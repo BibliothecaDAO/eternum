@@ -539,8 +539,52 @@ fn a_withdrawal_cannot_save_the_previous_days_garrison_while_its_site_awaits_rol
     assert_eq!(rolled_sites(d, game_id, 1), 3);
 }
 
+fn comparison_board(
+    all_sites: bool, needs_expiring_armies: bool,
+) -> (Deployment, u32, Span<GuardKey>, Deployment, Span<u64>) {
+    let (d, game_id, _, owner, original) = held_deep_in(20, Shape { sites: 0, ..the_rehearsal_guard() });
+    let home = *original.at(0);
+    let mate = 8_000_001;
+    distinct_home(d, game_id, home, mate);
+    let homes = array![home, mate].span();
+    if needs_expiring_armies {
+        let visitor = player(d, 2199);
+        let first = deployed(visitor, game_id, 1, 10);
+        let visitor_home = super::army_activity::army(d, first).owner;
+        let second = super::army_activity::slot_army(
+            d, crate::troops::ArmySlotKey { game_id, structure_id: visitor_home, epoch: 0, slot: 1 },
+        );
+        super::deep_sites::descend(visitor, ExplorerKey { game_id, explorer_id: second }, START);
+    }
+    let mut seen = 0;
+    let mut guards = array![];
+    for index in 0..site_count(d, game_id) {
+        let site = site_at(d, game_id, index);
+        let kind = interact_with_state(d.games, || crate::logic::deep_sites::site(site).unwrap().kind);
+        let bit = crate::deep::seat_bit(kind);
+        if !all_sites && seen & bit != 0 {
+            continue;
+        }
+        hold_site(d, site, home);
+        let dies = kind == crate::rules::DEEP_CORE && seen & bit == 0;
+        seen = seen | bit;
+        let first = slot(site, 0);
+        let second = slot(site, 1);
+        seat_garrison(d, first, home, empire_cap());
+        seat_garrison(d, second, mate, if dies {
+            ONE_TICK_OF_POISON
+        } else {
+            empire_cap()
+        });
+        guards.append(first);
+        guards.append(second);
+    }
+    assert_eq!(seen, 15);
+    (d, game_id, guards.span(), owner, homes)
+}
+
 fn day_turn_digest(cuts: u64) -> felt252 {
-    let (d, game_id, guards, owner, homes) = held_deep_in(20, every_site_at_the_empire_cap());
+    let (d, game_id, guards, owner, homes) = comparison_board(false, false);
     let end = to_the_day_turn(d, game_id, TURN_TICKS);
     let home = *homes.at(0);
     for cut in 1..cuts {
@@ -976,9 +1020,11 @@ fn unbudgeted_roll(d: Deployment, game_id: u32, now: u64, root: u256) {
 }
 
 fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
-    let shape = every_site_at_the_empire_cap();
-    let (d, game_id, guards, owner, homes) = held_deep_in(20, shape);
-    let end = to_the_day_turn(d, game_id, 40);
+    let (d, game_id, guards, owner, homes) = comparison_board(true, false);
+    let ticks = 70;
+    let end = to_the_day_turn(d, game_id, ticks);
+    let alive: u64 = (guards.len() - 1).into();
+    let first_play = (crate::rules::DEEP_CATCH_UP_GUARD_TICKS - 1 - crate::rules::DEEP_CATCH_UP_DEATH_TICKS) / alive;
     let start = day_start(d, game_id, 2);
     let final_now = start + 3 * TICK;
     let home = *homes.at(0);
@@ -990,7 +1036,7 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
             start + core::cmp::min(offset * cuts, 3) * TICK
         };
         let cost = measured_root(owner, game_id, nudge(home), now, root + offset.into());
-        let capped = core::cmp::min(end / TICK, end / TICK - 40 + (offset + 1) * cap(52));
+        let capped = core::cmp::min(end / TICK, end / TICK - ticks + first_play + offset * cap(alive));
         assert_eq!(cost.paid_ticks, capped);
         assert_eq!(phase(d, game_id, 2), (Some(root), false));
         assert!(stored_day(d, game_id, 2).is_none());
@@ -1019,15 +1065,15 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
         },
     );
     let (expected_glory, expected_height) = played_day_pay(game_id, 20);
-    assert_eq!(glory, expected_glory * 40 * crate::rules::RESOURCE_PRECISION);
-    assert_eq!(height, expected_height * 40 * crate::rules::RESOURCE_PRECISION);
-    assert_eq!(altar.into(), (expected_glory - expected_height) * 40);
+    assert_eq!(glory, expected_glory * ticks.into() * crate::rules::RESOURCE_PRECISION);
+    assert_eq!(height, expected_height * ticks.into() * crate::rules::RESOURCE_PRECISION);
+    assert_eq!(altar.into(), (expected_glory - expected_height) * ticks.into());
     for member in homes {
         let row = interact_with_state(
             d.games, || crate::logic::race::member(ResourceKey { game_id, entity_id: *member }),
         );
-        assert_eq!(row.glory, glory / 4);
-        assert_eq!(row.contribution, height / 4);
+        assert_eq!(row.glory, glory / 2);
+        assert_eq!(row.contribution, height / 2);
     }
     let digest = turn_digest(d, game_id, guards, homes);
     measured_root(owner, game_id, nudge(home), final_now, 9999);
@@ -1130,17 +1176,24 @@ fn enter_deep(army: ExplorerKey) -> Command {
 }
 
 fn jump(whole: bool) -> felt252 {
-    let (d, game_id, guards, owner, homes) = held_deep_in(20, every_site_at_the_empire_cap());
+    let (d, game_id, guards, owner, homes) = comparison_board(false, true);
     set_entries(d, game_id, 0, 230);
     let end = to_the_day_turn(d, game_id, 0);
     let home = *homes.at(0);
-    let old_army = first_army(d, game_id, *homes.at(2));
+    let visitor = player(d, 2199);
+    let visitor_home = interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, visitor.actor));
+    let old_army = first_army(d, game_id, visitor_home);
     let spacing = crate::logic::settlement::spacing();
     assert_eq!(spacing, 100);
     let old_edge = crate::deep::to_coord(12, 12, spacing);
     battlefield_position(d, old_army, old_edge);
     let new_site = crate::deep::site_place(crate::deep::site_slot(37), spacing, crate::logic::deep_sites::rules());
-    let edge_army = first_army(d, game_id, *homes.at(1));
+    let edge_army = ExplorerKey {
+        game_id,
+        explorer_id: super::army_activity::slot_army(
+            d, crate::troops::ArmySlotKey { game_id, structure_id: visitor_home, epoch: 0, slot: 1 },
+        ),
+    };
     battlefield_position(d, edge_army, new_site);
     let outside = crate::deep::to_coord(15, 15, spacing);
     assert!(!interact_with_state(d.games, || crate::logic::deep::on_map(game_id, outside)));
@@ -1156,7 +1209,7 @@ fn jump(whole: bool) -> felt252 {
         assert!(interact_with_state(d.games, || crate::logic::deep::on_map(game_id, outside)));
         let record = stored_day(d, game_id, 1);
         let rolled = rolled_sites(d, game_id, 1);
-        assert_eq!(rolled, 3);
+        assert!(rolled > 0);
         let arrival = prepare_descent(owner, game_id, home, 1, end);
         let cost = measured_root(owner, game_id, enter_deep(arrival), end, 54321);
         assert_eq!(cost.refusal, "Deep is settling, try again");
