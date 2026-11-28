@@ -1,5 +1,6 @@
 import { nativeFragmentConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
+import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import type { ShopItemKind, ShopPackId } from "@/ui/design-system/domain-icon-meaning";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
@@ -134,13 +135,21 @@ export const holdFragments = (store: NativeFactStore, player: string, balance: b
   store.applyFacts([fragmentSpendsOpen(store), fragmentsHeld(player, balance)] as never);
 };
 
-export const fragmentSpendsOpen = (store: NativeFactStore): LabFact => {
+const ALL_FRAGMENT_SPEND_BITS = FRAGMENT_SPEND_COMMANDS.reduce(
+  (mask, command) => mask | BigInt(nativeCommandBits[command]),
+  0n,
+);
+
+export const fragmentSpendsOpen = (
+  store: NativeFactStore,
+  commands: readonly FragmentSpendCommand[] = FRAGMENT_SPEND_COMMANDS,
+): LabFact => {
   const rules = store.require("SliceRules", { game_id: 1 });
-  const spends = FRAGMENT_SPEND_COMMANDS.reduce((mask, command) => mask | BigInt(nativeCommandBits[command]), 0n);
+  const spends = commands.reduce((mask, command) => mask | BigInt(nativeCommandBits[command]), 0n);
   return {
     model: "SliceRules",
     key: store.wireKeyOf("SliceRules", rules)!,
-    value: wire({ ...rules, command_mask: BigInt(rules.command_mask) | spends }),
+    value: wire({ ...rules, command_mask: (BigInt(rules.command_mask) & ~ALL_FRAGMENT_SPEND_BITS) | spends }),
   };
 };
 

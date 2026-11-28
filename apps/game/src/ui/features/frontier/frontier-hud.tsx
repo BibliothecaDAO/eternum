@@ -62,7 +62,7 @@ import { castleUpgradeRefusal } from "./upgrade/castle-upgrade";
 import { HudBands } from "./hud/hud-bands";
 import { MenuPage } from "./hud/menu-page";
 import { useHowToPlay } from "@/ui/modules/how-to-play";
-import { useFragmentsHeld, useFragmentsSold } from "./value/fragments";
+import { useFragmentCommandEnabled, useFragmentsHeld } from "./value/fragments";
 import { ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
@@ -494,12 +494,12 @@ const ArmyAction = ({
 /** The picked army in a phone's action row, with Spire while it stands at its spire. */
 const ActingArmy = ({ army, onOpenArmy }: { army: DockArmy; onOpenArmy: (explorerId: number) => void }) => {
   const spire = useArmySpireStatus(army.explorerId);
-  const sold = useFragmentsSold();
+  const canUseItem = useFragmentCommandEnabled("UseItem");
   return (
     <PickedArmy
       army={army}
       oaths={<ArmyOathSockets explorerId={army.explorerId} />}
-      refill={canUseStaminaRefill(army, sold) ? <ArmyRefill army={army} look="price" /> : undefined}
+      refill={canUseStaminaRefill(army, canUseItem) ? <ArmyRefill army={army} look="price" /> : undefined}
       spire={spire}
       onDetails={() => onOpenArmy(army.explorerId)}
       onClose={() => useUIStore.getState().deselectEntity()}
@@ -520,13 +520,13 @@ const DockFor = ({
 };
 
 const PendingOrder = ({ order, army }: { order: ArmyOrder; army: DockArmy }) => {
-  const sold = useFragmentsSold();
+  const canUseItem = useFragmentCommandEnabled("UseItem");
   return (
     <OrderBar
       kind={order.kind}
       stamina={order.stamina}
       wheat={order.wheat}
-      refill={canUseStaminaRefill(army, sold) ? <ArmyRefill army={army} look="button" /> : undefined}
+      refill={canUseStaminaRefill(army, canUseItem) ? <ArmyRefill army={army} look="button" /> : undefined}
       onCancel={() => useUIStore.getState().updateEntityActionHoveredHex(null)}
       onGo={() => requestOrderAt(order.target)}
     />

@@ -94,6 +94,7 @@ vi.mock("../hud/dock-armies", () => ({
 vi.mock("../value/fragments", () => ({
   useFragmentsHeld: () => game.fragments,
   useFragmentsSold: () => game.fragments !== null,
+  useFragmentCommandEnabled: () => game.fragments !== null,
 }));
 // The army stands away from its spire: its panel has no Spire (spire-card.test.tsx plays the spire).
 vi.mock("../spire-card", () => ({ useArmySpireStatus: () => null }));

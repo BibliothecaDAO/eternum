@@ -799,6 +799,7 @@ export const FRONTIER = {
     labor: n(questPreset.labor),
     essence: n(questPreset.essence),
     bonusPercent: `${n(questPreset.bonusPercent)}%`,
+    bonusExtra: `+${n(questPreset.bonusPercent - 100)}%`,
     wonderFragments: n(fragments.WONDER_QUEST_FRAGMENTS),
     levelStep: n(CONTRACT.questLevelStep),
     levelScale: Array.from(
@@ -1001,7 +1002,7 @@ export const FRONTIER = {
     statusNote: anySpendEnabled
       ? "Spending Fragments is on."
       : `Spending Fragments is turned off during the final testnet (${SEASON_ONE_CALENDAR.testnetDates} UTC).`,
-    sealRule: `Lasts the whole season. Gives ${n(questPreset.bonusPercent)}% daily quest labor and the Season 1 Realm skin. You can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
+    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and the Season 1 Realm skin. You can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
     staminaRule: `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item). Does not work inside the ${LAYER_NAMES[3]}.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item). Does not work inside the ${LAYER_NAMES[3]}.`,
     giftSealRule: `Creates a shareable Ancient Seal pass code you can copy or send to another player.`,

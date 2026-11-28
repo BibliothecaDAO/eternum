@@ -3,12 +3,14 @@ import { readFileSync } from "node:fs";
 import { readBaneDay, readBaneEffects } from "./banes";
 import { describe, expect, it } from "vitest";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
-import { RESOURCE_PRECISION, worldBanes } from "@bibliothecadao/types";
+import { FRAGMENT_SPEND_COMMANDS, RESOURCE_PRECISION, worldBanes } from "@bibliothecadao/types";
 import { nativeBaneConstants, nativeQuestConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeReleaseConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { dayAtIndex } from "../../utils/days";
 import { NativeFactStore } from "../native-fact-store";
-import { readDailyQuest } from "./quests";
+import { fragmentCommandSold, fragmentsSold, readDailyQuest } from "./quests";
 
 const BONUS_SOURCES = {
   seals: { model: "Seal", key: "1:0x111", value: { game_id: 1, account: "0x111", granted_at: 100 } },
@@ -579,4 +581,45 @@ it("reads the first days as calm before any roll, as the chain rolls no world ba
   store.applyFacts([{ model: "WorldBane", key: "1:0", value: null }]);
   expect(readBaneDay(store, 1, 7, lastQuietDay)).toEqual({ known: { bane: null } });
   expect(readBaneEffects(store, 1, 7, 100, baneDay.start).known?.windows).toEqual([]);
+});
+
+it("checks each fragment spend command bit individually against SliceRules.command_mask and SEAL_RELEASE", () => {
+  const { store } = fixture();
+  store.applyFacts([
+    {
+      model: "GameRelease",
+      key: "1",
+      value: {
+        game_id: 1,
+        release_id: nativeReleaseConstants.SEAL_RELEASE,
+        created_release_id: nativeReleaseConstants.SEAL_RELEASE,
+      },
+    },
+    {
+      model: "SliceRules",
+      key: "1",
+      value: { ...release.definition.rules, game_id: 1, command_mask: BigInt(nativeCommandBits.BuySeal) },
+    },
+  ] as never);
+
+  expect(fragmentsSold(store, 1)).toBe(true);
+  for (const command of FRAGMENT_SPEND_COMMANDS) {
+    expect(fragmentCommandSold(store, 1, command), command).toBe(command === "BuySeal");
+  }
+
+  store.applyFacts([
+    {
+      model: "GameRelease",
+      key: "1",
+      value: {
+        game_id: 1,
+        release_id: nativeReleaseConstants.SEAL_RELEASE - 1,
+        created_release_id: nativeReleaseConstants.SEAL_RELEASE - 1,
+      },
+    },
+  ] as never);
+  expect(fragmentsSold(store, 1)).toBe(false);
+  for (const command of FRAGMENT_SPEND_COMMANDS) {
+    expect(fragmentCommandSold(store, 1, command), `${command} pre-seal`).toBe(false);
+  }
 });

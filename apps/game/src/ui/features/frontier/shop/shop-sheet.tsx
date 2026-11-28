@@ -34,7 +34,7 @@ import { fragmentsHref } from "@/shell/shop/fragments-route";
 import { SEASON_ONE_REALM_SKINS, SeasonOneSkins } from "@/shell/shop/season-one-skins";
 import { toast } from "@/ui/features/event-feed/notify";
 
-import { useFragmentsHeld, useFragmentsSold } from "../value/fragments";
+import { useFragmentCommandEnabled, useFragmentsHeld, useFragmentsSold } from "../value/fragments";
 import {
   packSavingsPercent,
   readAccountItems,
@@ -75,7 +75,7 @@ const HUD_GIFT_SURFACE: GiftedSealCodesSurface = {
   notice: (line) => <HudNotice tone="bad" line={line} />,
 };
 
-export type PassState = { held: true } | { held: false; buying: boolean; onBuy: () => void };
+export type PassState = { held: true } | { held: false; buying: boolean; onBuy: (() => void) | null };
 
 export interface ShopViewProps {
   fragments: number;
@@ -89,9 +89,9 @@ export interface ShopViewProps {
   buyingPack: ShopPackId | null;
   gifting: boolean;
   gifts: readonly GiftedSealCode[];
-  onBuyItem: (kind: ShopItemKind) => void;
-  onBuyPack: (packId: ShopPackId) => void;
-  onBuyGiftSeal: () => void;
+  onBuyItem: ((kind: ShopItemKind) => void) | null;
+  onBuyPack: ((packId: ShopPackId) => void) | null;
+  onBuyGiftSeal: (() => void) | null;
   code: ReactNode;
   onGetFragments: () => void;
   onClose: () => void;
@@ -140,28 +140,34 @@ export const ShopView = ({
   onClose,
 }: ShopViewProps) => {
   const webCheckout = allowsWebCheckout();
+  const showBag = onBuyItem !== null || onBuyPack !== null || SHOP_ITEM_KINDS.some((kind) => bag[kind] > 0);
+  const showPass = pass === null || pass.held || pass.onBuy !== null || onBuyGiftSeal !== null || gifts.length > 0;
   return (
     <HudSheet label={SHOP_WORDS.title} beside={<FragmentsHeld fragments={fragments} />} onClose={onClose}>
-      <BagStrip bag={bag} />
-      <WelcomePackCard
-        fragments={fragments}
-        questBonus={questBonus}
-        claimed={welcomeClaimed}
-        boostSecondsLeft={boostSecondsLeft}
-        buyingPack={buyingPack}
-        onBuy={() => onBuyPack("Welcome")}
-      />
-      <PassSection
-        pass={pass}
-        fragments={fragments}
-        questBonus={questBonus}
-        bonusHeld={bonusHeld}
-        gifting={gifting}
-        gifts={gifts}
-        onBuyGiftSeal={onBuyGiftSeal}
-      />
-      <ItemsSection fragments={fragments} bag={bag} buyingItem={buyingItem} onBuyItem={onBuyItem} />
-      <PacksSection fragments={fragments} buyingPack={buyingPack} onBuyPack={onBuyPack} />
+      {showBag && <BagStrip bag={bag} />}
+      {onBuyPack && (
+        <WelcomePackCard
+          fragments={fragments}
+          questBonus={questBonus}
+          claimed={welcomeClaimed}
+          boostSecondsLeft={boostSecondsLeft}
+          buyingPack={buyingPack}
+          onBuy={() => onBuyPack("Welcome")}
+        />
+      )}
+      {showPass && (
+        <PassSection
+          pass={pass}
+          fragments={fragments}
+          questBonus={questBonus}
+          bonusHeld={bonusHeld}
+          gifting={gifting}
+          gifts={gifts}
+          onBuyGiftSeal={onBuyGiftSeal}
+        />
+      )}
+      {onBuyItem && <ItemsSection fragments={fragments} bag={bag} buyingItem={buyingItem} onBuyItem={onBuyItem} />}
+      {onBuyPack && <PacksSection fragments={fragments} buyingPack={buyingPack} onBuyPack={onBuyPack} />}
       <HudRow
         lead={<Icon name="fragment" size={32} />}
         title={SHOP_WORDS.fragments(fragments)}
@@ -265,9 +271,9 @@ const PassSection = ({
   bonusHeld: string | null;
   gifting: boolean;
   gifts: readonly GiftedSealCode[];
-  onBuyGiftSeal: () => void;
+  onBuyGiftSeal: (() => void) | null;
 }) => {
-  const giftButton = pass !== null && (
+  const giftButton = pass !== null && onBuyGiftSeal !== null && (
     <HudButton
       kind="secondary"
       icon="final-seal"
@@ -332,22 +338,25 @@ const PassFoot = ({
   fragments: number;
   giftButton: ReactNode;
 }) => {
+  if (!pass.onBuy && !giftButton) return null;
   const more = Math.max(0, PASS_PRICE - fragments);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="shop-sheet-pass-actions">
-        <HudButton
-          kind="primary"
-          icon="fragment"
-          disabled={more > 0}
-          busy={pass.buying ? SHOP_WORDS.getting : undefined}
-          onClick={pass.onBuy}
-        >
-          {formatCharge(PASS_PRICE)} · {SHOP_WORDS.getPass}
-        </HudButton>
+        {pass.onBuy && (
+          <HudButton
+            kind="primary"
+            icon="fragment"
+            disabled={more > 0}
+            busy={pass.buying ? SHOP_WORDS.getting : undefined}
+            onClick={pass.onBuy}
+          >
+            {formatCharge(PASS_PRICE)} · {SHOP_WORDS.getPass}
+          </HudButton>
+        )}
         {giftButton}
       </div>
-      {more > 0 && (
+      {pass.onBuy && more > 0 && (
         <span data-shop-short className="text-hud-label text-hud-muted">
           {SHOP_WORDS.short(fragments, purchasable(more), purchasable(more) * FRAGMENT_CENTS)}
         </span>
@@ -520,6 +529,10 @@ function useShopReading(
   const now = useCurrentBlockTimestamp();
   useNativeRevision(SHOP_MODELS);
   const fragments = useFragmentsHeld();
+  const canBuySeal = useFragmentCommandEnabled("BuySeal");
+  const canBuyGiftSeal = useFragmentCommandEnabled("BuyGiftSeal");
+  const canBuyItem = useFragmentCommandEnabled("BuyItem");
+  const canBuyPack = useFragmentCommandEnabled("BuyPack");
   const sendingSeal = useInFlight("seal", PASS_KEY) !== undefined;
   const sendingGift = useInFlight("seal", GIFT_KEY) !== undefined;
   const buyingPack = useInFlight("shopPack", PACK_ACTION_KEY) ?? null;
@@ -575,7 +588,7 @@ function useShopReading(
     pass: seal.known
       ? seal.known.present
         ? { held: true }
-        : { held: false, buying: sendingSeal, onBuy: buySeal }
+        : { held: false, buying: sendingSeal, onBuy: canBuySeal ? buySeal : null }
       : null,
     questBonus: quest ? questBonusPercent(quest) : null,
     bonusHeld: freeBonusHolder(setup.store, realm, owner, now),
@@ -586,9 +599,9 @@ function useShopReading(
     buyingPack,
     gifting: sendingGift,
     gifts: giftsQuery.data?.gifts ?? [],
-    onBuyItem: buyItem,
-    onBuyPack: buyPack,
-    onBuyGiftSeal: buyGiftSeal,
+    onBuyItem: canBuyItem ? buyItem : null,
+    onBuyPack: canBuyPack ? buyPack : null,
+    onBuyGiftSeal: canBuyGiftSeal ? buyGiftSeal : null,
   };
 }
 
