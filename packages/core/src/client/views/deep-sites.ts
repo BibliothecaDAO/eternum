@@ -80,26 +80,11 @@ export function readDeepSite(
   siteId: bigint,
   gameId = configManager.getActiveGameId(),
 ): DeepSiteView | undefined {
-  const reading = readSiteAtClock(store, timestamp, siteId, gameId);
-  return reading && deepSiteView(store, reading.today, reading.site, timestamp);
-}
-
-export function readDeepBeastTroops(
-  store: NativeFactStore,
-  timestamp: number,
-  siteId: bigint,
-  gameId = configManager.getActiveGameId(),
-): bigint | undefined {
-  const reading = readSiteAtClock(store, timestamp, siteId, gameId);
-  return reading && todaysBeast(store, reading.today, reading.site).troops;
-}
-
-function readSiteAtClock(store: NativeFactStore, timestamp: number, siteId: bigint, gameId: number) {
   if (!store.absenceKnown("DeepRules", { game_id: gameId }).known) return undefined;
   const today = readDeepDay(store, timestamp, gameId);
   if (!today) return undefined;
   const site = store.get("DeepSite", { game_id: gameId, entity_id: siteId });
-  return site && site.day <= BigInt(today.index) ? { today, site } : undefined;
+  return site && site.day <= BigInt(today.index) ? deepSiteView(store, today, site, timestamp) : undefined;
 }
 
 interface DeepDay {

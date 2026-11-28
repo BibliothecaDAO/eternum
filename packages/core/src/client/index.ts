@@ -37,7 +37,6 @@ export {
   homeAspect,
   isBesideDeepSite,
   readDeepSite,
-  readDeepBeastTroops,
   readDeepSiteDefender,
   readDeepMap,
   type DeepMap,

@@ -21,7 +21,7 @@ import {
 } from "./deep";
 import { armyCombatRefusal } from "./army-opponents";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import { sitePay, readDeepBeastTroops, readDeepSite } from "../client/views/deep-sites";
+import { sitePay, readDeepSite } from "../client/views/deep-sites";
 import { dayAtIndex } from "./days";
 
 const calendar = { startMainAt: 360, scheduledEndAt: 288360, endAt: 288360, dayUnitSeconds: 14400, seed: 1n };
@@ -167,16 +167,6 @@ describe("the shared Deep", () => {
       holder: 0n,
       garrisons: [],
     });
-  });
-
-  it("reads a site's beast from its guard and the day alone, while a new day is unprepared", () => {
-    const { rows, store } = fixture();
-    rows.DeepRules = [{ game_id: 7, loss_per_tick: precision, beasts: [{ count: 10n * precision, bow: false }] }];
-    rows.DeepSite = [{ game_id: 7, entity_id: 20n, kind: 0, ring: 0, day: 0n, aspect: 0 }];
-    rows.Guard = [{ game_id: 7, structure_id: 20n, slot: 0, troops: { count: 4n * precision } }];
-    expect(readDeepBeastTroops(store, 420, 20n, 7)).toBe(4n * precision);
-    expect(readDeepBeastTroops(store, dayAtIndex(calendar, 0).end, 20n, 7)).toBe(10n * precision);
-    expect(readDeepBeastTroops(store, 420, 21n, 7)).toBeUndefined();
   });
 });
 

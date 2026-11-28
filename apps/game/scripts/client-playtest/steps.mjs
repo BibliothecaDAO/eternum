@@ -5009,6 +5009,7 @@ const ACROSS_THE_PHONE_PX = [-120, 120];
 /** Where a site's model stands clear of a phone's open card (page px from the centre, upward): below the top bar, above the card. */
 const ABOVE_THE_CARD_PX = [-300, -60];
 const PAN_BURSTS = 16;
+const PAN_TAP_MS = 30;
 const underTheCard = (token) => token && token[1] >= UNDER_THE_CARD_PX[0] && token[1] <= UNDER_THE_CARD_PX[1];
 async function panTheRuinUnderTheCard(browser, state = FIGHT_STATE) {
   const readRuin = () => browser.read(state).ruinToken;
@@ -5026,7 +5027,7 @@ async function panInto(browser, axis, band, keys, readPoint) {
   let last = readPoint();
   for (let burst = 0; burst < PAN_BURSTS && last && (last[axis] < band[0] || last[axis] > band[1]); burst += 1) {
     const ahead = last[axis] < band[0];
-    browser.eval(`window.__playtest.pan(["${ahead ? forward : back}"], 30).then(() => true)`);
+    browser.eval(`window.__playtest.pan(["${ahead ? forward : back}"], ${PAN_TAP_MS}).then(() => true)`);
     await sleep(CAMERA_REPORT_MS);
     const now = readPoint();
     if (now && (ahead ? now[axis] < last[axis] : now[axis] > last[axis])) [forward, back] = [back, forward];
@@ -5061,14 +5062,17 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   for (let attempt = 0; attempt < PAN_BURSTS; attempt += 1) {
     const at = camera();
     const miss = [target.col - at.col, target.row - at.row];
-    if (Math.hypot(...miss) <= tolerance) return;
+    const distance = Math.hypot(...miss);
+    if (distance <= tolerance) return;
+    // A repeated key can overshoot the exact target when only one hex remains.
+    const maxHold = distance <= HEX_CLOSE ? PAN_TAP_MS : PAN_MS;
     const rights = (miss[0] * up[1] - miss[1] * up[0]) / determinant;
     const ups = (right[0] * miss[1] - right[1] * miss[0]) / determinant;
     for (const [key, opposite, amount] of [
       ["KeyD", "KeyA", rights],
       ["KeyW", "KeyS", ups],
     ]) {
-      const ticks = Math.round(Math.min(Math.abs(amount), 1) * PAN_MS);
+      const ticks = Math.min(Math.round(Math.abs(amount) * PAN_MS), maxHold);
       if (ticks > 0) await burst(amount > 0 ? key : opposite, ticks);
     }
   }
