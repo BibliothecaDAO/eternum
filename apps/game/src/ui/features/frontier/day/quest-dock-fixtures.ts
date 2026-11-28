@@ -1,4 +1,5 @@
 import { DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import { aspectName } from "@bibliothecadao/types";
 import { nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
 import { dayQuestFace } from "./day-quest-face";
 
@@ -10,6 +11,8 @@ const camps = dayQuestFace(quest.CAMPS);
 const cull = dayQuestFace(quest.CULL);
 const reward = { labor: 2_000, essence: 3_000 };
 const ashFall: BaneStanding = {
+  kind: "world",
+  kicker: WORDS.worldBaneKicker,
   name: "Ash Fall",
   title: WORDS.worldBaneTitle("Ash Fall"),
   chip: WORDS.productionChip(50),
@@ -20,7 +23,16 @@ const ashFall: BaneStanding = {
   mark: "▾",
   icon: "bane-world",
   painting: "bane-ash-fall",
-  standing: WORDS.baneProgress(4, 12, "5h"),
+  aspect: 2,
+  broken: false,
+  standing: WORDS.baneAspectProgress(aspectName(2), 4, 12, "5h"),
+};
+
+const ashFallLifted: BaneStanding = {
+  ...ashFall,
+  aspect: 3,
+  broken: true,
+  standing: WORDS.baneLifted,
 };
 
 export const QUEST_DOCK_CASES = {
@@ -31,15 +43,29 @@ export const QUEST_DOCK_CASES = {
   "Facts not settled": { ...base, quest: camps, reading: null },
   "World bane": {
     ...base,
-    speaker: 3,
+    speaker: 2,
     quest: cull,
     reading: { progress: 3_000, target: 6_000, reward, state: "running" },
     bane: ashFall,
   },
+  "World bane, part done": {
+    ...base,
+    speaker: 3,
+    quest: cull,
+    reading: { progress: 6_000, target: 6_000, reward, state: "collected" },
+    bane: { ...ashFall, aspect: 3, standing: WORDS.baneAspectProgress(aspectName(3), 1, 2, "11h") },
+  },
+  "World bane lifted": {
+    ...base,
+    speaker: 3,
+    quest: cull,
+    reading: { progress: 6_000, target: 6_000, reward: { labor: 4_000, essence: 6_000 }, state: "collected" },
+    bane: ashFallLifted,
+  },
   "World bane on a phone": {
     ...base,
     layout: "phone",
-    speaker: 3,
+    speaker: 2,
     quest: cull,
     reading: { progress: 3_000, target: 6_000, reward, state: "running" },
     bane: ashFall,

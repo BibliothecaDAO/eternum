@@ -2,7 +2,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
 import { aspectName, questCatalog, questLine } from "@bibliothecadao/types";
 
@@ -43,13 +42,19 @@ describe("the quest dock", () => {
     expect(button("Collect")).toBeUndefined();
   });
 
-  it("collects once the quest is done, and shows a check once collected", () => {
+  it("collects once the quest is done, and shows a green check once collected", () => {
     const onCollect = vi.fn();
     draw({ ...QUEST_DOCK_CASES["Quest done, Collect waits"], onCollect });
+    expect(host.querySelector('[role="meter"]')?.getAttribute("data-tone")).toBe("good");
     act(() => button("Collect")!.click());
     expect(onCollect).toHaveBeenCalledTimes(1);
     draw(QUEST_DOCK_CASES["Quest collected"]);
-    expect(host.querySelector('[aria-label="Collected"]')).not.toBeNull();
+    expect(host.querySelector("aside")?.hasAttribute("data-quest-done")).toBe(true);
+    expect(host.querySelector('[role="meter"]')?.getAttribute("data-tone")).toBe("good");
+    expect(host.querySelector('[data-quest-check="part"]')?.getAttribute("aria-label")).toBe(
+      DAY_BANNER_WORDS.collected,
+    );
+    expect(host.querySelector('[data-quest-check="lifted"]')).toBeNull();
     expect(button("Collect")).toBeUndefined();
   });
 
@@ -64,27 +69,23 @@ describe("the quest dock", () => {
     expect(button("Collect")).toBeUndefined();
   });
 
-  it("names a bane, what it does, how near the Aspect is to breaking it and when it clears, over its quest", () => {
+  it("heads a world bane as a World Event with no Aspect in the head or portrait, showing Aspect only on running quorum", () => {
     draw(QUEST_DOCK_CASES["World bane"]);
-    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-      `${aspectName(3)}: ${QUEST_DOCK_CASES["World bane"].bane.title}`,
+    const aside = host.querySelector("aside")!;
+    expect(aside.getAttribute("aria-label")).toBe(
+      `${DAY_BANNER_WORDS.worldBaneKicker}: ${QUEST_DOCK_CASES["World bane"].bane.name}`,
     );
-    expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
-      aspectMeaning(3),
-    );
-    draw({ ...QUEST_DOCK_CASES["World bane"], speaker: 2 });
-    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-      `${aspectName(2)}: ${QUEST_DOCK_CASES["World bane"].bane.title}`,
-    );
-    expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
-      aspectMeaning(2),
-    );
-    draw(QUEST_DOCK_CASES["World bane"]);
-    expect(host.querySelector("aside")?.getAttribute("data-tone")).toBe("bane");
+    expect(aside.getAttribute("data-tone")).toBe("bane");
+    expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
+    expect(host.querySelector(".emissary-dock__aspect")?.textContent).toBe(DAY_BANNER_WORDS.worldBaneKicker);
     expect(host.querySelector(".emissary-dock__portrait")?.getAttribute("data-icon")).toBe("bane-ash-fall");
+    expect(host.querySelector('[role="meter"]')?.getAttribute("data-tone")).toBe("bad");
     const bane = host.querySelector("[data-bane-row]")!;
     expect(bane.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(DAY_BANNER_WORDS.productionBane(50));
-    expect(bane.textContent).toBe("▾50% Production2× reward if brokenAspect progress: 4/12 · Ends in 5h");
+    expect(bane.querySelector("[data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe("2");
+    expect(bane.textContent).toBe(
+      `▾${DAY_BANNER_WORDS.productionChip(50)}${DAY_BANNER_WORDS.twiceIfBroken}${DAY_BANNER_WORDS.baneAspectProgress(aspectName(2), 4, 12, "5h")}`,
+    );
     const { quest, reading } = QUEST_DOCK_CASES["World bane"];
     expect(host.querySelector("[data-quest-objective]")?.textContent).toBe(
       `${quest.name} · ${questLine(quest, reading.target)}`,
@@ -92,9 +93,45 @@ describe("the quest dock", () => {
     expect(text()).not.toContain(DAY_BANNER_WORDS.fraction(reading.progress, reading.target));
   });
 
-  it("titles a phone's dock with the quest's name alone", () => {
+  it("shows green part-done on Bane Step 1, green + yellow Bane lifted on Step 2, and yellow Bane lifted when team lifts first", () => {
+    draw(QUEST_DOCK_CASES["World bane, part done"]);
+    expect(host.querySelector("aside")?.hasAttribute("data-quest-done")).toBe(true);
+    expect(host.querySelector("aside")?.hasAttribute("data-bane-lifted")).toBe(false);
+    expect(host.querySelector('[role="meter"]')?.getAttribute("data-tone")).toBe("good");
+    expect(host.querySelector('[data-quest-check="part"]')?.textContent).toBe(DAY_BANNER_WORDS.yourPartDone);
+    expect(host.querySelector('[data-quest-check="lifted"]')).toBeNull();
+    expect(host.querySelector("[data-bane-row] [data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe("3");
+
+    draw(QUEST_DOCK_CASES["World bane lifted"]);
+    expect(host.querySelector("aside")?.hasAttribute("data-quest-done")).toBe(true);
+    expect(host.querySelector("aside")?.hasAttribute("data-bane-lifted")).toBe(true);
+    expect(host.querySelector(".quest-dock__effect")?.hasAttribute("data-lifted")).toBe(true);
+    expect(host.querySelector(".quest-dock__twice")?.textContent).toBe(DAY_BANNER_WORDS.twiceUnlocked);
+    expect(host.querySelector(".quest-dock__break")?.hasAttribute("data-lifted")).toBe(true);
+    expect(host.querySelector(".quest-dock__break")?.textContent).toBe(DAY_BANNER_WORDS.baneLifted);
+    expect(host.querySelector("[data-bane-row] [data-aspect-mark]")).toBeNull();
+    expect(host.querySelector('[data-quest-check="part"]')?.textContent).toBe(DAY_BANNER_WORDS.yourPart);
+    expect(host.querySelector('[data-quest-check="lifted"]')?.textContent).toBe(DAY_BANNER_WORDS.baneLifted);
+
+    draw({
+      ...QUEST_DOCK_CASES["World bane lifted"],
+      reading: { progress: 3_000, target: 6_000, reward: { labor: 4_000, essence: 6_000 }, state: "running" },
+    });
+    expect(host.querySelector("aside")?.hasAttribute("data-quest-done")).toBe(false);
+    expect(host.querySelector("aside")?.hasAttribute("data-bane-lifted")).toBe(true);
+    expect(host.querySelector('[role="meter"]')?.getAttribute("data-tone")).toBe("bad");
+    expect(host.querySelector('[data-quest-check="part"]')).toBeNull();
+    expect(host.querySelector('[data-quest-check="lifted"]')?.textContent).toBe(DAY_BANNER_WORDS.baneLifted);
+  });
+
+  it("titles a phone's dock with the quest's name alone, and a world bane with World Bane: Name", () => {
     draw({ ...QUEST_DOCK_CASES["Quest running"], layout: "phone" });
     expect(host.querySelector(".emissary-dock__title")?.textContent).toBe("Camp-breakers");
+    draw(QUEST_DOCK_CASES["World bane on a phone"]);
+    expect(host.querySelector(".emissary-dock__title")?.textContent).toBe(
+      QUEST_DOCK_CASES["World bane on a phone"].bane.title,
+    );
+    expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
   });
 
   it("writes every quest's line with its target, one at a target of 1 and many above", () => {

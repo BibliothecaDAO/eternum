@@ -258,16 +258,18 @@ describe("bane collection", () => {
     game.win();
     game.draw();
     expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-      `${aspectName(2)}: ${DAY_BANNER_WORDS.teamBaneTitle(source.name)}`,
+      `${DAY_BANNER_WORDS.teamBaneKicker}: ${DAY_BANNER_WORDS.teamBaneTitle(source.name)}`,
     );
+    expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
     expect(host.querySelector(".emissary-dock__portrait")?.getAttribute("data-icon")).toBe("bane-altar-curse");
     expect(host.querySelector("[data-bane-row]")?.textContent).toBe(
-      `▾${DAY_BANNER_WORDS.heightChip}${DAY_BANNER_WORDS.baneBroken}`,
+      `▾${DAY_BANNER_WORDS.heightChip}${DAY_BANNER_WORDS.baneLifted}`,
     );
     const stand = questCatalog.find((quest) => quest.id === nativeQuestConstants.STAND)!;
     expect(host.querySelector("[data-quest-objective]")?.textContent).toBe(`${stand.name} · ${questLine(stand, 3)}`);
     expect(host.textContent).not.toContain(DAY_BANNER_WORDS.twiceIfBroken);
     expect(host.querySelector('[aria-label="Collected"]')).not.toBeNull();
+    expect(host.querySelector('[data-quest-check="lifted"]')?.textContent).toBe(DAY_BANNER_WORDS.baneLifted);
     expect(collectAgain()).toBeUndefined();
     expect(reward("Labor")).toBe("1,000 Labor");
   });
@@ -285,7 +287,7 @@ describe("bane collection", () => {
     const game = worldDay();
     game.draw();
     expect(host.querySelector("[data-bane-row]")?.textContent).toMatch(
-      /^▾50% Production2× reward if brokenAspect progress: 0\/2 · Ends in \d+[hm]$/,
+      new RegExp(`^▾50% Production2× reward if broken${aspectName(2)} 0/2 · \\d+[hm]$`),
     );
   });
 
@@ -328,6 +330,7 @@ describe("bane collection", () => {
         );
         expect(chip()?.hasAttribute("data-cleared")).toBe(true);
         expect(chip()?.hasAttribute("data-ready")).toBe(true);
+        expect(host.querySelector(".frontier-quest-orb__alert")).toBeNull();
         expect(badges()).toEqual(["check"]);
 
         const [key, progress] = [...game.store.entries("QuestProgress")].find(
@@ -370,16 +373,17 @@ describe("bane collection", () => {
   });
 
   it.each([2, 3] as const)(
-    "speaks with the player's own Aspect (%i) on World Banes, Team Banes, and daily quests",
+    "keeps World Bane and Team Bane heads free of player Aspect (%i) while keeping own Aspect on quorum and daily quests",
     (aspect) => {
       const ashFall = worldBanes.find((entry) => entry.id === nativeBaneConstants.ASH_FALL)!;
       const world = worldDay(aspect);
       world.draw();
       expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-        `${aspectName(aspect)}: ${DAY_BANNER_WORDS.worldBaneTitle(ashFall.name)}`,
+        `${DAY_BANNER_WORDS.worldBaneKicker}: ${ashFall.name}`,
       );
-      expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
-        aspectMeaning(aspect),
+      expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
+      expect(host.querySelector("[data-bane-row] [data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe(
+        String(aspect),
       );
       act(() => root?.unmount());
       host.remove();
@@ -408,10 +412,11 @@ describe("bane collection", () => {
       ]);
       team.draw();
       expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-        `${aspectName(aspect)}: ${DAY_BANNER_WORDS.teamBaneTitle(source.name)}`,
+        `${DAY_BANNER_WORDS.teamBaneKicker}: ${DAY_BANNER_WORDS.teamBaneTitle(source.name)}`,
       );
-      expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
-        aspectMeaning(aspect),
+      expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
+      expect(host.querySelector("[data-bane-row] [data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe(
+        String(aspect),
       );
       act(() => root?.unmount());
       host.remove();
@@ -433,6 +438,78 @@ describe("bane collection", () => {
       );
     },
   );
+
+  it("renders a progress bar and green/yellow checks on the World Bane pill across running, part-done, lifted, and team-first states", () => {
+    const game = worldDay(3);
+    const chip = () => host.querySelector("[data-daily-quest-chip]")!;
+    const share = () => host.querySelector<HTMLElement>(".frontier-quest-orb__share");
+    const shareBar = () => host.querySelector<HTMLElement>(".frontier-quest-orb__share > i");
+
+    game.store.applyFacts([
+      {
+        model: "QuestProgress",
+        key: "0xd004",
+        value: { game_id: 1, home: 7, day: BANE_DAY, progress: 1250, completed_level: 0 },
+      },
+    ]);
+    game.drawWith(<DailyQuestChip realm={game.realm()} />);
+    expect(share()?.getAttribute("data-share-tone")).toBe("bane");
+    expect(shareBar()?.style.width).toBe("50%");
+    expect(chip().hasAttribute("data-cleared")).toBe(false);
+    expect(chip().hasAttribute("data-lifted")).toBe(false);
+    expect(host.querySelector(".frontier-quest-orb__count")?.textContent).toBe(DAY_BANNER_WORDS.fraction(1250, 2500));
+
+    act(() =>
+      game.store.applyFacts([
+        {
+          model: "QuestProgress",
+          key: "0xd004",
+          value: { game_id: 1, home: 7, day: BANE_DAY, progress: 2500, completed_level: 1 },
+        },
+      ]),
+    );
+    expect(share()?.getAttribute("data-share-tone")).toBe("good");
+    expect(shareBar()?.style.width).toBe("100%");
+    expect(chip().hasAttribute("data-cleared")).toBe(true);
+    expect(chip().hasAttribute("data-ready")).toBe(true);
+    expect(chip().hasAttribute("data-lifted")).toBe(false);
+    expect(host.querySelector(".frontier-quest-orb__alert")).toBeNull();
+    expect(host.querySelector(".frontier-quest-orb__count[data-cleared]")).not.toBeNull();
+    expect(host.querySelector(".frontier-quest-orb__count[data-lifted]")).toBeNull();
+    expect(host.querySelector(".frontier-quest-orb__quorum")?.textContent).toContain("0/2");
+
+    act(() => game.store.applyFacts([game.grant("LaborGrant")]));
+    expect(chip().hasAttribute("data-ready")).toBe(false);
+    expect(host.querySelector(".frontier-quest-orb__alert")).toBeNull();
+
+    act(game.win);
+    expect(share()?.getAttribute("data-share-tone")).toBe("both");
+    expect(chip().hasAttribute("data-cleared")).toBe(true);
+    expect(chip().hasAttribute("data-ready")).toBe(true);
+    expect(chip().hasAttribute("data-lifted")).toBe(true);
+    expect(host.querySelector(".frontier-quest-orb__alert")).toBeNull();
+    expect(chip().getAttribute("data-tip")).toBe(DAY_BANNER_WORDS.baneLifted);
+    expect(host.querySelector(".frontier-quest-orb__kicker")?.textContent).toBe(DAY_BANNER_WORDS.baneLiftedKicker);
+    expect(host.querySelector(".frontier-quest-orb__count[data-cleared]")).not.toBeNull();
+    expect(host.querySelector(".frontier-quest-orb__count[data-lifted]")).not.toBeNull();
+    expect(host.querySelector(".frontier-quest-orb__quorum")).toBeNull();
+
+    act(() =>
+      game.store.applyFacts([
+        {
+          model: "QuestProgress",
+          key: "0xd004",
+          value: { game_id: 1, home: 7, day: BANE_DAY, progress: 1250, completed_level: 0 },
+        },
+      ]),
+    );
+    expect(share()?.getAttribute("data-share-tone")).toBe("bane");
+    expect(shareBar()?.style.width).toBe("50%");
+    expect(chip().hasAttribute("data-cleared")).toBe(false);
+    expect(chip().hasAttribute("data-lifted")).toBe(true);
+    expect(host.querySelector(".frontier-quest-orb__count[data-cleared]")).toBeNull();
+    expect(host.querySelector(".frontier-quest-orb__count[data-lifted]")).not.toBeNull();
+  });
 
   it("falls back to orderAspect when HomeAspect is absent and to teacherAspectOf only when unaligned", () => {
     const game = fixture();

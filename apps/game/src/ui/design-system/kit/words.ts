@@ -1040,6 +1040,8 @@ export const DAY_BANNER_WORDS = {
   undrawnTag: "1st tx",
   undrawnLine: "Today's quest and bane are drawn on the first transaction anyone sends today.",
   bane: "Bane",
+  worldBaneKicker: "World Bane",
+  teamBaneKicker: "Team Bane",
   worldBaneTitle: (name: string) => `World Bane: ${name}`,
   teamBaneTitle: (caster: string) => `Bane from ${caster}`,
   beastChip: (percent: number) => `${formatExact(percent)}% Guard strength`,
@@ -1057,10 +1059,14 @@ export const DAY_BANNER_WORDS = {
     percent === undefined
       ? `${name} bane: ${figure} paused until broken or ${end}`
       : `${name}: ${figure} ${formatExact(percent)}% until broken or ${end}`,
-  baneProgress: (completed: number, required: number, left: string) =>
-    `Aspect progress: ${formatExact(completed)}/${formatExact(required)} · Ends in ${left}`,
-  baneBroken: "Bane broken",
+  baneAspectProgress: (aspect: string, completed: number, required: number, left: string) =>
+    `${aspect} ${formatExact(completed)}/${formatExact(required)} · ${left}`,
+  baneLifted: "Bane lifted",
+  baneLiftedKicker: "Lifted",
+  yourPart: "Your part",
+  yourPartDone: "Your part done",
   twiceIfBroken: "2× reward if broken",
+  twiceUnlocked: "2× reward unlocked",
   rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
   summary: (objective: string, progress: number, target: number, labor: number) =>
     `${objective} · ${formatExact(progress)} of ${formatExact(target)} · +${formatExact(labor)} ${LABOR}`,

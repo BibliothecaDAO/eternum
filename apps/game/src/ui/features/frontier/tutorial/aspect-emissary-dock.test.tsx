@@ -9,8 +9,8 @@ import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
-import { AspectEmissaryDock } from "./aspect-emissary-dock";
-import { BUILD, MENU, OK, OPENING_WORDS, SETTINGS } from "@/ui/design-system/kit/words";
+import { AspectEmissaryDock, EmissaryCard } from "./aspect-emissary-dock";
+import { BUILD, DAY_BANNER_WORDS, MENU, OK, OPENING_WORDS, SETTINGS } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -383,5 +383,28 @@ describe("AspectEmissaryDock", () => {
   it("keeps the full card on a desktop, where sheets stand in the rail", () => {
     const { dock } = renderOverSheet("barracks", SETTINGS, "desktop");
     expect(dock().dataset.tutorialForm).toBe("card");
+  });
+
+  it("renders a World Event card with kicker and picture and no Aspect medallion when aspectId is omitted", () => {
+    act(() =>
+      root.render(
+        <EmissaryCard
+          kicker={DAY_BANNER_WORDS.worldBaneKicker}
+          layout="desktop"
+          label="Ash Fall"
+          title="Ash Fall"
+          tone="bane"
+          picture="bane-ash-fall"
+        >
+          <span>Body</span>
+        </EmissaryCard>,
+      ),
+    );
+    const aside = host.querySelector("aside")!;
+    expect(aside.getAttribute("aria-label")).toBe(`${DAY_BANNER_WORDS.worldBaneKicker}: Ash Fall`);
+    expect(aside.style.getPropertyValue("--hud-aspect")).toBe("");
+    expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
+    expect(host.querySelector(".emissary-dock__aspect")?.textContent).toBe(DAY_BANNER_WORDS.worldBaneKicker);
+    expect(host.querySelector(".emissary-dock__portrait")?.getAttribute("data-icon")).toBe("bane-ash-fall");
   });
 });
