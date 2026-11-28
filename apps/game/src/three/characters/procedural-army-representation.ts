@@ -9,9 +9,8 @@ interface ReconcileProceduralArmyRepresentationsInput {
   setLegacyModelVisible(entityId: number, visible: boolean): void;
 }
 
-/** T1 knights ship in the articulated runtime; other families retain their current presentation. */
 export function shouldPresentArmyProcedurally(modelType: ModelType | undefined, includeOtherFamilies = false): boolean {
-  return modelType === ModelType.Knight1 || (includeOtherFamilies && modelType !== undefined);
+  return includeOtherFamilies && modelType !== undefined;
 }
 
 /**

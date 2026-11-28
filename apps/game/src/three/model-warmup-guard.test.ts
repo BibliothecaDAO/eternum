@@ -6,11 +6,11 @@ const THREE_ROOT = path.resolve(import.meta.dirname);
 
 const PURE_ASSET_LOADER_ALLOWLIST = new Set([
   "characters/boat/quaternius-pirate-ship-assets.ts",
+  "characters/clip-troops/clip-troop-actor.ts",
   "characters/dragon/icy-dragon-assets.ts",
   "characters/horse/quaternius-horse-assets.ts",
   "characters/melee/procedural-melee-weapon-library.ts",
   "characters/quaternius-character-assets.ts",
-  "characters/t1-knight-default-character-assets.ts",
   "cosmetics/asset-cache.ts",
   "cosmetics/skin-asset-source.ts",
   "structures/deep-landmarks.ts",
@@ -27,6 +27,7 @@ const REQUIRED_WARMUP_OWNERS = [
   "managers/structure-manager.ts",
   "structures/rigged-beasts.ts",
   "managers/army-model.ts",
+  "characters/clip-troops/clip-troop-army-layer.ts",
   "characters/procedural-army-character-layer.ts",
   "cosmetics/attachment-manager.ts",
   "managers/map-site-manager.ts",
@@ -107,6 +108,7 @@ describe("model warm-up chokepoint guard", () => {
     for (const pattern of requiredWorldmapWiring) {
       expect(worldmapSource).toMatch(pattern);
     }
+    expect(armyManagerSource).toMatch(/new ClipTroopArmyLayer\(scene,\s*compilePipelines\)/);
     expect(armyManagerSource).toMatch(/new CosmeticAttachmentManager\(scene,\s*compilePipelines\)/);
     expect(structureManagerSource).toMatch(/new CosmeticAttachmentManager\(scene,\s*compilePipelines\)/);
     expect(structureManagerSource).toMatch(/new RiggedBeastLayer\(scene,\s*\{[\s\S]*compilePipelines/);

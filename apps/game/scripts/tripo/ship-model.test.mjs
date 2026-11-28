@@ -322,8 +322,6 @@ describe("ship-model pipeline", () => {
       shippedTroops.push({ file, modelPath });
     }
 
-    expect(shippedTroops.length).toBeGreaterThanOrEqual(2);
-
     for (const { file, modelPath } of shippedTroops) {
       const { root } = await assertDeliveredAsset(io, modelPath, "troop", MODEL_BUDGETS.troop);
       for (const material of root.listMaterials()) {

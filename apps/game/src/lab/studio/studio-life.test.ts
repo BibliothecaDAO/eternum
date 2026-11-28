@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ProceduralTerrainDebugRendererHandle } from "@/three/debug/procedural-terrain-debug-renderer";
 
+import { StudioArmies } from "./armies";
 import { createStudioBridge } from "./bridge";
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES } from "./takes";
@@ -137,5 +138,20 @@ describe("the set", () => {
     void bridge.take("battle");
     bridge.reset();
     expect(stage.status().cast).toEqual(["realm", "hyperstructure", "battle", "explorer"]);
+  });
+
+  it("plays attacker strike and defender blow clips through the studio army roster", () => {
+    const strike = vi.fn();
+    const takeBlow = vi.fn();
+    const target = new Vector3(4, 0, -2);
+    const armies = Object.assign(Object.create(StudioArmies.prototype), {
+      armies: new Map(),
+      clipTroops: { strike, takeBlow },
+    }) as StudioArmies;
+
+    armies.roster().playCombatClips(1, 2, target);
+
+    expect(strike).toHaveBeenCalledWith(1, target);
+    expect(takeBlow).toHaveBeenCalledWith(2);
   });
 });

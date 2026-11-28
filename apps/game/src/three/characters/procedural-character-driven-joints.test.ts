@@ -1,14 +1,13 @@
 import { Object3D, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import runtimeFit from "../../../asset-sources/characters/t1-knight-default/runtime-fit.json";
 import { validateHumanoidRigAdapter, type HumanoidDrivenJointDefinition } from "./humanoid-rig-adapter";
 import {
   assertDrivenJointsShareParent,
   resolveDrivenJointLocalRotation,
   resolveDrivenJointRotation,
 } from "./procedural-character-driven-joints";
-import { T1_KNIGHT_DEFAULT_HUMANOID_RIG_ADAPTER } from "./t1-knight-default-humanoid-rig-adapter";
+import { QUATERNIUS_HUMANOID_RIG_ADAPTER } from "./quaternius-humanoid-rig-adapter";
 
 const TOLERANCE = 1e-4;
 const TWIST: HumanoidDrivenJointDefinition = {
@@ -19,12 +18,6 @@ const TWIST: HumanoidDrivenJointDefinition = {
   axis: [1, 0, 0],
 };
 const HALF: HumanoidDrivenJointDefinition = { rule: "half", bone: "half", follows: "forearm", share: 0.5 };
-
-function definitionFor(bone: string) {
-  const definition = T1_KNIGHT_DEFAULT_HUMANOID_RIG_ADAPTER.drivenJoints.find((joint) => joint.bone === bone);
-  if (!definition) throw new Error(`No driven joint ${bone}`);
-  return definition;
-}
 
 function expectSameRotation(actual: Quaternion, expected: readonly number[]): void {
   const sign = actual.dot(new Quaternion().fromArray(expected)) < 0 ? -1 : 1;
@@ -39,35 +32,19 @@ function aboutAxis(axis: Vector3, degrees: number): Quaternion {
 }
 
 describe("driven joint rotation", () => {
-  it("reproduces every worked case in the runtime fit", () => {
-    expect(runtimeFit.driver_reference.cases).toHaveLength(66);
-    for (const { helper, follows_quaternion_xyzw: follows, helper_quaternion_xyzw: expected } of runtimeFit
-      .driver_reference.cases) {
-      const actual = resolveDrivenJointRotation(
-        definitionFor(helper),
-        new Quaternion().fromArray(follows),
-        new Quaternion(),
-      );
-      expectSameRotation(actual, expected);
-    }
-  });
-
   it("keeps a joint at rest when the followed joint is at rest", () => {
-    for (const definition of T1_KNIGHT_DEFAULT_HUMANOID_RIG_ADAPTER.drivenJoints) {
+    for (const definition of [HALF, TWIST]) {
       const actual = resolveDrivenJointRotation(definition, new Quaternion(), new Quaternion(0.3, 0.2, 0.1, 0.9));
       expectSameRotation(actual, [0, 0, 0, 1]);
     }
   });
 
   it("gives the same rotation for either sign of the followed rotation", () => {
-    for (const { helper, follows_quaternion_xyzw: follows } of runtimeFit.driver_reference.cases) {
+    const follows = aboutAxis(new Vector3(1, 0, 0), 70).toArray();
+    for (const definition of [HALF, TWIST]) {
       const [x, y, z, w] = follows;
-      const positive = resolveDrivenJointRotation(definitionFor(helper), new Quaternion(x, y, z, w), new Quaternion());
-      const negative = resolveDrivenJointRotation(
-        definitionFor(helper),
-        new Quaternion(-x, -y, -z, -w),
-        new Quaternion(),
-      );
+      const positive = resolveDrivenJointRotation(definition, new Quaternion(x, y, z, w), new Quaternion());
+      const negative = resolveDrivenJointRotation(definition, new Quaternion(-x, -y, -z, -w), new Quaternion());
       expectSameRotation(positive, negative.toArray());
     }
   });
@@ -107,7 +84,7 @@ describe("driven joint rotation", () => {
 describe("driven joint declarations", () => {
   it("rejects a joint that drives itself", () => {
     const issues = validateHumanoidRigAdapter({
-      ...T1_KNIGHT_DEFAULT_HUMANOID_RIG_ADAPTER,
+      ...QUATERNIUS_HUMANOID_RIG_ADAPTER,
       drivenJoints: [{ rule: "half", bone: "elbow_half_l", follows: "elbow_half_l", share: 0.5 }],
     });
     expect(issues).toContain("invalid-driven-joint:elbow_half_l");

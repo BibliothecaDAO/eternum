@@ -87,31 +87,6 @@ describe("procedural character runtime asset swaps", () => {
     runtime.dispose();
   });
 
-  it("replaces the Knight LOD while preserving its animation phase and planted feet", async () => {
-    const plantReset = vi.spyOn(ProceduralPlantController.prototype, "reset");
-    const poseReset = vi.spyOn(ProceduralCharacterPoseFilter.prototype, "reset");
-    const runtime = await ProceduralCharacterRuntime.create();
-    const hero = {
-      ...createDefaultProceduralCharacterConfig(),
-      appearanceId: "t1-knight-default" as const,
-    };
-    const actor = runtime.createActor(hero);
-    runtimeMocks.instantiate.mockClear();
-    runtimeMocks.avatarRebuild.mockClear();
-    runtimeMocks.replaceActiveModel.mockClear();
-    plantReset.mockClear();
-    poseReset.mockClear();
-
-    actor.updateConfig({ ...hero, renderDetail: "crowd" });
-
-    expect(runtimeMocks.instantiate).toHaveBeenCalledOnce();
-    expect(runtimeMocks.instantiate).toHaveBeenCalledWith("t1-knight-default", hero.tier, "crowd");
-    expect(runtimeMocks.replaceActiveModel).toHaveBeenCalledOnce();
-    expect(plantReset).not.toHaveBeenCalled();
-    expect(poseReset).not.toHaveBeenCalled();
-    runtime.dispose();
-  });
-
   it("keeps the existing model and config coherent when a replacement is unavailable", async () => {
     const plantReset = vi.spyOn(ProceduralPlantController.prototype, "reset");
     const poseReset = vi.spyOn(ProceduralCharacterPoseFilter.prototype, "reset");
@@ -123,15 +98,16 @@ describe("procedural character runtime asset swaps", () => {
     plantReset.mockClear();
     poseReset.mockClear();
     runtimeMocks.instantiate.mockImplementationOnce(() => {
-      throw new Error("Knight appearance was not loaded");
+      throw new Error("Replacement appearance was not loaded");
     });
 
     expect(() =>
       actor.updateConfig({
         ...hero,
-        appearanceId: "t1-knight-default",
+        appearanceId: "universal-base",
+        tier: 2,
       }),
-    ).toThrow("Knight appearance was not loaded");
+    ).toThrow("Replacement appearance was not loaded");
     expect(runtimeMocks.avatarRebuild).not.toHaveBeenCalled();
     expect(plantReset).not.toHaveBeenCalled();
     expect(poseReset).not.toHaveBeenCalled();

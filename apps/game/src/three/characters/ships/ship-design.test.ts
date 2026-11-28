@@ -139,7 +139,7 @@ describe("Procedural naval fleet kit", () => {
     }
     expect(isProceduralShipPath("ships/knight-t1.glb")).toBe(false);
     expect(isProceduralShipPath("procedural:ship:dragon:t1")).toBe(false);
-    expect(resolveProceduralShipKit("units/default_knight_lvl1.glb")).toBeNull();
+    expect(resolveProceduralShipKit("troops/knight-t1.glb")).toBeNull();
   });
 
   it("builds 3 draws per ship with distinct tier progression and zero hull textures", () => {

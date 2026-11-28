@@ -1,5 +1,5 @@
 import { ASPECT_HEX } from "@/tokens";
-import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { aspects, orders, type AspectId } from "@bibliothecadao/types";
 import {
   CanvasTexture,
@@ -243,7 +243,9 @@ const REALM_GROUP_ROWS = Math.ceil((orders.length + 1) / REALM_ATLAS_COLUMNS);
 export const REALM_BANNER_GROUP_SIZE = REALM_GROUP_ROWS * REALM_ATLAS_COLUMNS;
 export const REALM_ATLAS_ROWS = REALM_GROUP_ROWS * SETTLEMENT_RELATIONSHIP_ORDER.length;
 const orderRows = new Map(orders.map((order, index) => [order.orderId, index]));
+const aspectRows = new Map(aspects.map((aspect, index) => [aspect.id, index]));
 let orderArtwork: Promise<HTMLImageElement[]> | undefined;
+let aspectArtwork: Promise<HTMLImageElement[]> | undefined;
 
 function resolveOrderRow(orderId: number): number {
   const row = orderRows.get(orderId);
@@ -293,10 +295,23 @@ export function loadOrderArtwork(): Promise<HTMLImageElement[]> {
   }));
 }
 
-/** One order's emblem, or nothing for an order the catalog does not hold. */
 export async function loadOrderEmblem(orderId: number): Promise<HTMLImageElement | undefined> {
   const row = orderRows.get(orderId);
   return row === undefined ? undefined : (await loadOrderArtwork())[row];
+}
+
+function loadAspectArtwork(): Promise<HTMLImageElement[]> {
+  return (aspectArtwork ??= Promise.all(
+    aspects.map((aspect) => new ImageLoader().loadAsync(iconUrl(aspectMeaning(aspect.id), 256))),
+  ).catch((error) => {
+    aspectArtwork = undefined;
+    throw error;
+  }));
+}
+
+export async function loadAspectEmblem(aspect: AspectId): Promise<HTMLImageElement | undefined> {
+  const row = aspectRows.get(aspect);
+  return row === undefined ? undefined : (await loadAspectArtwork())[row];
 }
 
 export async function prepareRealmBannerAtlas(atlas: CanvasTexture): Promise<void> {

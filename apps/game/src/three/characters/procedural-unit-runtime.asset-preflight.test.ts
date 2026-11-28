@@ -128,47 +128,7 @@ describe("procedural unit runtime asset preflight", () => {
     expect(dispose).toHaveBeenCalledOnce();
     expect(runtime.areAssetsReady(config)).toBe(false);
   });
-
-  it("rejects unloaded direct Knight gear before creating a character actor", async () => {
-    const runtime = await ProceduralUnitRuntime.create();
-    const config = createUnavailableKnightGearConfig();
-
-    expect(() => runtime.createActor(config)).toThrow("Fitted gear t1-knight-default-sword was not loaded");
-    expect(runtimeMocks.characterCreateActor).not.toHaveBeenCalled();
-    runtime.dispose();
-  });
-
-  it("rejects Knight gear asked for on another rig before creating a character actor", async () => {
-    const runtime = await ProceduralUnitRuntime.create();
-    const config = createUnavailableKnightGearConfig();
-    config.humanoid.appearanceId = "modular-fantasy";
-
-    expect(() => runtime.createActor(config)).toThrow("fitted to t1-knight-default");
-    expect(runtimeMocks.characterCreateActor).not.toHaveBeenCalled();
-    runtime.dispose();
-  });
-
-  it("rejects unavailable review gear before mutating an existing actor", async () => {
-    const runtime = await ProceduralUnitRuntime.create();
-    const actor = { dispose: vi.fn(), updateConfig: vi.fn() };
-    (runtime as unknown as { actors: Set<typeof actor> }).actors.add(actor);
-
-    expect(() => runtime.updateActorConfig(actor as never, createUnavailableKnightGearConfig())).toThrow(
-      "Fitted gear t1-knight-default-sword was not loaded",
-    );
-    expect(actor.updateConfig).not.toHaveBeenCalled();
-    runtime.dispose();
-  });
 });
-
-function createUnavailableKnightGearConfig() {
-  const config = createDefaultProceduralUnitConfig();
-  config.kind = "knight";
-  config.humanoid.appearanceId = "t1-knight-default";
-  config.melee.weaponId = "t1-knight-default-sword";
-  config.melee.offhandId = "t1-knight-default-shield";
-  return config;
-}
 
 function expectRequestedFamilies(expected: readonly string[]) {
   for (const [family, create] of Object.entries({

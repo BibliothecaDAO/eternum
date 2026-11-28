@@ -39,7 +39,6 @@ import { resolveTripoPbr } from "./tripo-pbr-rules.mjs";
 
 const LUMA_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 const RIM_COLOR = color(new Color(spec.rim.color));
-/** Where a mesh drawn on its own, not as an instance, carries the colour its owner's cloth is dyed. */
 export const OWNER_CLOTH_COLOR = "ownerClothColor";
 
 class TripoStandardNodeMaterial extends FrostedStandardNodeMaterial {
@@ -227,7 +226,6 @@ function buildCalibratedColorNode(baseRgb: ReturnType<typeof sampleBaseRgb>, tro
   return graded.add(RIM_COLOR.mul(fresnel).mul(spec.rim.strength));
 }
 
-/** The owner's colour as this mesh carries it: per instance, per mesh, or not at all. */
 function resolveOwnerColorNode(mesh: Mesh & { instanceColor?: unknown }) {
   if (mesh.instanceColor) return instanceColor;
   if (mesh.userData[OWNER_CLOTH_COLOR] instanceof Color)

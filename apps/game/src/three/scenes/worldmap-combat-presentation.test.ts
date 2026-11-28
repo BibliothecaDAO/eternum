@@ -10,7 +10,8 @@ import { WorldmapCombatPresentation, type WorldmapCombatPresentationDeps } from 
 function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
   const armyManager = {
     getArmy: vi.fn(() => ({ tier: TroopTier.T2, category: TroopType.Knight })),
-  } as unknown as WorldmapCombatPresentationDeps["armyManager"];
+    playCombatClips: vi.fn(),
+  } satisfies WorldmapCombatPresentationDeps["armyManager"];
 
   const combatPresentation = {
     replayIndexed: vi.fn(() => true),

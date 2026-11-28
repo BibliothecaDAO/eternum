@@ -22,10 +22,11 @@ import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
 import {
   ARMY_PACE_SPEED,
   buildArmyModelAssetPath,
+  isClipTroopModelType,
   TROOP_TO_MODEL,
   TROOP_TO_SHIP_MODEL,
   isShipModel,
-} from "../constants";
+} from "../constants/army-constants";
 import { ArmyInstanceData, type ArmyPace, ModelData, ModelType, MovementData, SplineMovementData } from "../types/army";
 import { getHexForWorldPosition } from "../utils";
 import { applyEasing, EasingType } from "../utils/easing";
@@ -516,6 +517,7 @@ export class ArmyModel {
   public async preloadModels(modelTypes: Iterable<ModelType>): Promise<void> {
     const loads: Promise<ModelData>[] = [];
     for (const type of modelTypes) {
+      if (isClipTroopModelType(type)) continue;
       loads.push(this.ensureModel(type));
     }
     if (loads.length === 0) {
@@ -532,6 +534,7 @@ export class ArmyModel {
     const oldModelType = this.entityModelMap.get(entityId);
     if (oldModelType === modelType) return;
     this.entityModelMap.set(entityId, modelType);
+    if (isClipTroopModelType(modelType)) return;
     void this.ensureModel(modelType).catch((error) => {
       console.error(`Failed to load model for ${modelType}`, error);
     });
@@ -721,13 +724,16 @@ export class ArmyModel {
     const hasActiveCosmetic = desiredCosmeticId !== undefined && this.cosmeticModels.has(desiredCosmeticId);
 
     const previousRenderableModel = this.activeBaseModelByEntity.get(entityId) ?? null;
-    const activeBaseModel = resolveRenderableBaseModel({
-      hasActiveCosmetic,
-      desiredModel: desiredModelType,
-      previousRenderableModel,
-      isDesiredModelLoaded: desiredModelType !== null && this.models.has(desiredModelType),
-      isPreviousModelLoaded: previousRenderableModel !== null && this.models.has(previousRenderableModel),
-    });
+    const activeBaseModel =
+      desiredModelType !== null && isClipTroopModelType(desiredModelType)
+        ? null
+        : resolveRenderableBaseModel({
+            hasActiveCosmetic,
+            desiredModel: desiredModelType,
+            previousRenderableModel,
+            isDesiredModelLoaded: desiredModelType !== null && this.models.has(desiredModelType),
+            isPreviousModelLoaded: previousRenderableModel !== null && this.models.has(previousRenderableModel),
+          });
     const activeCosmetic = hasActiveCosmetic ? desiredCosmeticId! : null;
 
     const prevActiveBaseModel = previousRenderableModel;
@@ -1573,7 +1579,6 @@ export class ArmyModel {
     return this.movingInstances.has(entityId);
   }
 
-  /** The pace an army is travelling at, or nothing while it stands. */
   public getEntityPace(entityId: number): ArmyPace | undefined {
     if (!this.movingInstances.has(entityId)) return undefined;
     return this.splineMovingInstances.get(entityId)?.pace ?? "walk";

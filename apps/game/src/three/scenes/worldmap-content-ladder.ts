@@ -17,7 +17,6 @@ import { CameraView } from "./camera-view";
  * Camera pages and their loading fog remain visible in every band.
  * T1 knights use their production articulated model whenever army models are visible.
  * Other procedural families remain available through `?proceduralCharacters=1` under dev mode.
- * First-tier land troops play their own clips through `?clipTroops=1` under dev mode, until that presentation ships.
  */
 export interface WorldmapContentLadder {
   readonly band: CameraView;
@@ -33,14 +32,12 @@ export interface WorldmapContentLadder {
 
 const PROCEDURAL_CHARACTERS_ENABLED = isDevSearchFlagOn("proceduralCharacters");
 
-const CLIP_TROOPS_ENABLED = isDevSearchFlagOn("clipTroops");
-
 const NEAR_LADDER: WorldmapContentLadder = Object.freeze({
   band: CameraView.Close,
   structureModels: true,
   armyModels: true,
   proceduralCharacters: PROCEDURAL_CHARACTERS_ENABLED,
-  clipTroops: CLIP_TROOPS_ENABLED,
+  clipTroops: true,
   fx: true,
   labels: true,
   entityIcons: false,
@@ -51,7 +48,7 @@ const MID_LADDER: WorldmapContentLadder = Object.freeze({
   structureModels: true,
   armyModels: true,
   proceduralCharacters: PROCEDURAL_CHARACTERS_ENABLED,
-  clipTroops: CLIP_TROOPS_ENABLED,
+  clipTroops: true,
   fx: true,
   labels: true,
   entityIcons: false,

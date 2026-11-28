@@ -7,7 +7,6 @@ import {
 } from "./humanoid-rig-adapter";
 import type { CharacterPartId } from "./procedural-character-rig";
 import { QUATERNIUS_HUMANOID_RIG_ADAPTER } from "./quaternius-humanoid-rig-adapter";
-import { T1_KNIGHT_DEFAULT_HUMANOID_RIG_ADAPTER } from "./t1-knight-default-humanoid-rig-adapter";
 
 describe("humanoid rig adapter", () => {
   it("maps every canonical pose, diagnostic, hand, foot, and socket role", () => {
@@ -55,7 +54,12 @@ describe("humanoid rig adapter", () => {
         partBindings: { ...QUATERNIUS_HUMANOID_RIG_ADAPTER.partBindings, ...bindings },
       });
 
-    expect(validateHumanoidRigAdapter(T1_KNIGHT_DEFAULT_HUMANOID_RIG_ADAPTER)).toEqual([]);
+    expect(
+      withBindings({
+        upperArmLeft: { bone: "upperarm_l", childBone: "lowerarm_l", hinge: true },
+        forearmLeft: { bone: "lowerarm_l", childBone: "hand_l", hinge: true },
+      }),
+    ).toEqual([]);
     expect(withBindings({ upperArmLeft: { bone: "upperarm_l", childBone: "lowerarm_l", hinge: true } })).toContain(
       "hinge-arm-mismatch:left",
     );

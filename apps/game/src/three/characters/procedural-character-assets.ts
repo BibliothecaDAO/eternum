@@ -10,7 +10,6 @@ import {
   type ProceduralCharacterMaterialProfile,
 } from "./procedural-character-appearance";
 import type { ProceduralCharacterRenderDetail, ProceduralCharacterTier } from "./procedural-character-config";
-import { loadT1KnightDefaultCharacterAssetTemplate } from "./t1-knight-default-character-assets";
 import { loadQuaterniusCharacterAssetTemplate } from "./quaternius-character-assets";
 import { disposeSkinnedSceneTemplates, instantiateSkinnedScene } from "./skinned-asset-resources";
 
@@ -98,9 +97,6 @@ export class ProceduralCharacterLibrary {
     id: ProceduralCharacterAssetId,
     detail: ProceduralCharacterRenderDetail,
   ): Promise<LoadedProceduralCharacterAssetTemplate> {
-    if (id === "t1-knight-default-near" || id === "t1-knight-default-mid") {
-      return loadT1KnightDefaultCharacterAssetTemplate(detail);
-    }
     if (id !== "base") {
       await this.prepareTemplate("base", detail);
       if (this.disposed) throw new Error("Character library closed during loading");

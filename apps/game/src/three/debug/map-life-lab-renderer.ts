@@ -19,7 +19,8 @@ import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer
 import { clone as cloneWithSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { WebGPURenderer } from "three/webgpu";
 
-import { T1_KNIGHT_WORLD_SCALE } from "@/three/constants/army-constants";
+import { T1_CLIP_TROOP_MODELS } from "@/three/characters/clip-troops/clip-troop-models";
+import { TroopType } from "@bibliothecadao/types";
 import { fetchModel, modelPath } from "@/three/utils/model-url";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { configureRendererColorOutput } from "@/three/renderer-color-output";
@@ -151,7 +152,7 @@ type WildlifeLabWindow = Window & {
 };
 
 const CREATURE_MANIFEST_PATH = modelPath("biome-creatures/manifest.json");
-const KNIGHT_PATH = modelPath("characters/t1-knight-default/near/skin.glb");
+const KNIGHT_PATH = modelPath("troops/knight-t1.glb");
 const FLORA_SLOT = 3.4;
 const CREATURE_SLOT = 2.6;
 const CREATURE_ROW_Z = -4.5;
@@ -408,7 +409,7 @@ async function addCreatureRow(scene: Scene, input: MountMapLifeLabInput, knight:
 
 async function loadKnight(): Promise<Object3D> {
   const { scene } = await gltfLoader.loadAsync(KNIGHT_PATH);
-  scene.scale.setScalar(T1_KNIGHT_WORLD_SCALE);
+  scene.scale.setScalar(T1_CLIP_TROOP_MODELS[TroopType.Knight].worldScale);
   const bounds = new Box3().setFromObject(scene);
   scene.position.y = -bounds.min.y;
   enableShadows(scene);

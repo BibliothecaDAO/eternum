@@ -4,7 +4,6 @@ import { FAKE_CLIP_SECONDS, fakeClipTroopTemplate } from "./clip-troop-fixtures"
 
 const CLIP_SECONDS = FAKE_CLIP_SECONDS;
 
-/** Advances past a clip's end in steps, as frames do: one long step would skip the finish. */
 function advance(actor: ClipTroopActor, seconds: number): void {
   for (let elapsed = 0; elapsed < seconds; elapsed += 0.1) actor.update(0.1);
 }

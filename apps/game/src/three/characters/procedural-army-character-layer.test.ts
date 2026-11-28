@@ -104,8 +104,8 @@ describe("production Knight presentation", () => {
       layer.sync([army]);
       await vi.waitFor(() => expect(runtime.prepareAssets).toHaveBeenCalledTimes(1));
       expect(runtime.prepareAssets.mock.calls[0][0]).toMatchObject({
-        humanoid: { appearanceId: "t1-knight-default", renderDetail: "crowd" },
-        melee: { detailedEquipment: true, weaponId: "t1-knight-default-sword", offhandId: "t1-knight-default-shield" },
+        humanoid: { appearanceId: "modular-fantasy", renderDetail: "crowd" },
+        melee: { detailedEquipment: true, weaponId: "iron-longsword", offhandId: "round-shield" },
       });
       layer.sync([]);
       finish();
@@ -113,7 +113,7 @@ describe("production Knight presentation", () => {
       expect(layer.hasActor(42)).toBe(false);
       layer.sync([army]);
       expect(layer.hasActor(42)).toBe(true);
-      expect(object.scale.toArray()).toEqual([1.67, 1.67, 1.67]);
+      expect(object.scale.toArray()).toEqual([0.72, 0.72, 0.72]);
       expect(update).toHaveBeenCalledTimes(1);
       expect(update).toHaveBeenCalledWith(0);
       expect(runtime.createActor).toHaveBeenCalledWith(

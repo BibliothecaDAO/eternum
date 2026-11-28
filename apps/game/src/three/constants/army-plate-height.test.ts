@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { BufferGeometry, Float32BufferAttribute, Mesh } from "three";
+import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { ARMY_MODEL_TOP as PROBED_ARMY_TOP } from "../../../scripts/client-playtest/plates.mjs";
+import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { SHIP_WORLD_SCALE } from "../characters/ships/ship-design";
 import { isProceduralShipPath, resolveProceduralShipKit } from "../characters/ships/ship-kit";
 import { ModelType } from "../types/army";
@@ -14,9 +15,9 @@ import { getArmyGroundOffset } from "../utils/model-grounding";
 import {
   ARMY_MODEL_TOP,
   ARMY_PLATE_HEIGHT,
+  isClipTroopModelType,
   isShipModel,
   MODEL_TYPE_TO_FILE,
-  T1_KNIGHT_WORLD_SCALE,
 } from "./army-constants";
 
 /** How far over every army's drawn top its token's foot stands at least, and at most over the tallest one. */
@@ -59,6 +60,32 @@ const proceduralShipMeshes = (path: string): Mesh[] => {
   return meshes;
 };
 
+const CLIP_TROOP_WORLD_SCALE_BY_FILE = new Map(
+  Object.values(T1_CLIP_TROOP_MODELS).map((model) => [model.file, model.worldScale]),
+);
+
+const clipTroopDrawnTop = async (io: NodeIO, path: string): Promise<number> => {
+  const worldScale = CLIP_TROOP_WORLD_SCALE_BY_FILE.get(path);
+  if (worldScale === undefined) throw new Error(`Unknown clip troop model path: ${path}`);
+  const document = await io.readBinary(readFileSync(new URL(`../../../public/models/${path}`, import.meta.url)));
+  const box = new Box3();
+  const matrix = new Matrix4();
+  const vertex = new Vector3();
+  for (const node of document.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    matrix.fromArray(node.getWorldMatrix());
+    for (const primitive of mesh.listPrimitives()) {
+      const positions = primitive.getAttribute("POSITION")!.getArray()!;
+      for (let i = 0; i < positions.length; i += 3) {
+        vertex.set(positions[i], positions[i + 1], positions[i + 2]).applyMatrix4(matrix);
+        box.expandByPoint(vertex);
+      }
+    }
+  }
+  return box.max.y * worldScale;
+};
+
 const drawnTops = async () => {
   const { createDecoderModule } = createRequire(import.meta.url)("draco3dgltf");
   const io = new NodeIO()
@@ -66,24 +93,23 @@ const drawnTops = async () => {
     .registerDependencies({ "draco3d.decoder": await createDecoderModule() });
   const tops: { model: string; top: number }[] = [];
   for (const [modelType, file] of Object.entries(MODEL_TYPE_TO_FILE) as [ModelType, string][]) {
+    if (isClipTroopModelType(modelType)) {
+      tops.push({ model: file, top: await clipTroopDrawnTop(io, file) });
+      continue;
+    }
     const meshes = isProceduralShipPath(file) ? proceduralShipMeshes(file) : await rawMeshes(io, file);
     const top = isShipModel(modelType)
       ? topOf(meshes) * SHIP_WORLD_SCALE
       : topOf(meshes) + getArmyGroundOffset(meshes, modelType);
     tops.push({ model: file, top });
   }
-  const knight = await rawMeshes(io, "characters/t1-knight-default/near/skin.glb");
-  tops.push({
-    model: "t1-knight-default (shipped)",
-    top: (topOf(knight) + getArmyGroundOffset(knight)) * T1_KNIGHT_WORLD_SCALE,
-  });
   return tops;
 };
 
 describe("an army's label point (the owner, 2026-10-20: 'label should be above not on the army')", () => {
   it("stands over every army as drawn, and no further over the tallest than it needs", async () => {
     const tops = await drawnTops();
-    expect(tops).toHaveLength(Object.keys(MODEL_TYPE_TO_FILE).length + 1);
+    expect(tops).toHaveLength(Object.keys(MODEL_TYPE_TO_FILE).length);
     for (const { model, top } of tops)
       expect({ model, clear: ARMY_PLATE_HEIGHT - top >= CLEARANCE }).toEqual({ model, clear: true });
     const tallest = Math.max(...tops.map(({ top }) => top));

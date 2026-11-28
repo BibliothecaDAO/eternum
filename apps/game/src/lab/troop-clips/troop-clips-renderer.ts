@@ -9,12 +9,17 @@ import {
   type Headgear,
 } from "@/three/characters/clip-troops/clip-troop-actor";
 import { T1_CLIP_TROOP_MODELS } from "@/three/characters/clip-troops/clip-troop-models";
+import {
+  loadTroopShieldEmblem,
+  resolveTroopHeraldry,
+  troopShieldEmblemKey,
+  type TroopShieldEmblem,
+} from "@/three/characters/clip-troops/troop-heraldry";
 import { ModelLabEnvironment } from "@/three/debug/model-lab/model-lab-environment";
 import { readModelLabSettings } from "@/three/debug/model-lab/model-lab-settings";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { initializeRendererBackendRuntime } from "@/three/renderer-backend-runtime";
 import { configureRendererColorOutput } from "@/three/renderer-color-output";
-import { loadOrderArtwork } from "@/three/structures/settlement-appearance";
 import { getContactShadowResources } from "@/three/utils/contact-shadow";
 import { configureGltfTextureSupport } from "@/three/utils/gltf-loader";
 import { SIDE_HEX } from "@/tokens";
@@ -24,12 +29,15 @@ const TROOP_SPACING = 1.5;
 const FACING_YAW = 0.24;
 const CONTACT_SHADOW_LIFT = 0.02;
 
-/** The order whose emblem the shields carry when the lab opens. */
-export const DEFAULT_SHIELD_ORDER = orders[0].orderId;
-/** The colour the troops' cloth is dyed when the lab opens: the lab's troops are the viewer's own. */
-export const DEFAULT_CLOTH_COLOR = SIDE_HEX.own;
+export const DEFAULT_SHIELD_EMBLEM: TroopShieldEmblem = {
+  kind: "order",
+  orderId: orders.find((order) => order.orderId > 0)!.orderId,
+};
+export const DEFAULT_CLOTH_COLOR = resolveTroopHeraldry({
+  shieldEmblemOverride: DEFAULT_SHIELD_EMBLEM,
+  fallbackColor: SIDE_HEX.own,
+}).clothColor;
 
-/** The troops stand in the order the catalog names their types. */
 const LAB_TROOP_MODELS = Object.values(TroopType).map((type) => T1_CLIP_TROOP_MODELS[type]);
 
 export interface TroopClipsStats {
@@ -38,14 +46,10 @@ export interface TroopClipsStats {
 }
 
 export interface TroopClipsHandle {
-  /** Every clip name the loaded troops carry, in the order they were first met. */
   clips: readonly string[];
   play(clip: string): void;
-  /** Puts this head piece on every troop that carries a choice; a troop with a single piece keeps it. */
   wear(headgear: Headgear): void;
-  /** Draws this order's emblem on every shield, or leaves the shields bare when there is none. */
-  emblazon(orderId: number | null): void;
-  /** Dyes every troop's cloth this colour, as the map dyes it its owner's. */
+  emblazon(emblem: TroopShieldEmblem | null): void;
   dye(color: string): void;
   getStats(): TroopClipsStats;
   dispose(): void;
@@ -57,14 +61,12 @@ interface LoopRenderer extends RendererSurfaceLike {
 
 interface LabTroop {
   actor: ClipTroopActor;
-  /** Kept beside the troop, not inside it: its resources are shared and must outlive the troop. */
   contactShadow: Mesh;
 }
 
 export async function mountTroopClipsLab(
   container: HTMLElement,
   signal: AbortSignal,
-  /** Called once every troop has finished a one-off clip and stands at rest again. */
   onAllResting: () => void,
 ): Promise<TroopClipsHandle> {
   const rendererRuntime = await initializeRendererBackendRuntime({
@@ -76,7 +78,6 @@ export async function mountTroopClipsLab(
   });
   const renderer = rendererRuntime.renderer as LoopRenderer;
   const scene = new Scene();
-  // The environment's atmosphere takes its sky from the background the scene already has.
   scene.background = new Color(0x819997);
   const environment = new ModelLabEnvironment(scene);
   const templates: ClipTroopTemplate[] = [];
@@ -102,17 +103,13 @@ export async function mountTroopClipsLab(
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
     configureRendererColorOutput(renderer);
-    // A KTX2-compressed troop can only be decoded once the loader knows the renderer.
     configureGltfTextureSupport(rendererRuntime.renderer as Parameters<typeof configureGltfTextureSupport>[0]);
     mountCanvas(container, renderer.domElement);
 
     await environment.update(readModelLabSettings(new URLSearchParams("family=knight&biome=grassland")));
     signal.throwIfAborted();
 
-    const [loadedTemplates, orderArtwork] = await Promise.all([
-      Promise.all(LAB_TROOP_MODELS.map(loadClipTroopTemplate)),
-      loadOrderArtwork(),
-    ]);
+    const loadedTemplates = await Promise.all(LAB_TROOP_MODELS.map(loadClipTroopTemplate));
     signal.throwIfAborted();
     templates.push(...loadedTemplates);
     const reportRest = () => {
@@ -146,17 +143,29 @@ export async function mountTroopClipsLab(
     resizeObserver.observe(container);
     fitToContainer();
 
+    let activeEmblemKey = "";
     const play = (clip: string) => troops.forEach((troop) => troop.actor.play(clip));
     const wear = (headgear: Headgear) => troops.forEach((troop) => troop.actor.wear(headgear));
-    const emblazon = (orderId: number | null) => {
-      const artwork = orderId === null ? null : orderArtwork[orders.findIndex((order) => order.orderId === orderId)];
-      troops.forEach((troop) => troop.actor.emblazon(artwork));
+    const emblazon = (emblem: TroopShieldEmblem | null) => {
+      const nextKey = troopShieldEmblemKey(emblem ?? undefined);
+      activeEmblemKey = nextKey;
+      if (!emblem) {
+        troops.forEach((troop) => troop.actor.emblazon(null));
+        return;
+      }
+      void loadTroopShieldEmblem(emblem)
+        .then((artwork) => {
+          if (disposed || activeEmblemKey !== nextKey) return;
+          troops.forEach((troop) => troop.actor.emblazon(artwork ?? null));
+        })
+        .catch((cause: unknown) => {
+          console.error(`[TroopClipsLab] Failed to load emblem ${nextKey}`, cause);
+        });
     };
-    emblazon(DEFAULT_SHIELD_ORDER);
+    emblazon(DEFAULT_SHIELD_EMBLEM);
 
     let lastFrameMs = performance.now();
     renderer.setAnimationLoop(() => {
-      // Without a reset the counters add up frame after frame instead of reading one frame.
       renderer.info.reset();
       const now = performance.now();
       const deltaSeconds = Math.min((now - lastFrameMs) / 1000, 0.05);
@@ -174,7 +183,6 @@ export async function mountTroopClipsLab(
       emblazon,
       dye: (color) => troops.forEach((troop) => troop.actor.dye(color)),
       getStats: () => ({
-        // `calls` counts render passes since the renderer was made; `drawCalls` is the frame's own count.
         drawCalls: renderer.info.render.drawCalls ?? renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
       }),

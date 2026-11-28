@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { orders } from "@bibliothecadao/types";
+import { aspects, orders, type AspectId } from "@bibliothecadao/types";
 import {
   DEFAULT_HEADGEAR,
   HEADGEARS,
   RESTING_CLIP,
   type Headgear,
 } from "@/three/characters/clip-troops/clip-troop-actor";
+import {
+  resolveTroopHeraldry,
+  troopShieldEmblemKey,
+  type TroopShieldEmblem,
+} from "@/three/characters/clip-troops/troop-heraldry";
 import { SIDE_HEX, type Side } from "@/tokens";
 import {
   DEFAULT_CLOTH_COLOR,
-  DEFAULT_SHIELD_ORDER,
+  DEFAULT_SHIELD_EMBLEM,
   mountTroopClipsLab,
   type TroopClipsHandle,
   type TroopClipsStats,
@@ -19,7 +24,15 @@ import "./troop-clips-view.css";
 
 const STATS_REFRESH_MS = 500;
 
-/** The rigged troops delivered with their own animation clips, side by side, each playing the clip picked. */
+function parseEmblemChoice(value: string): TroopShieldEmblem | null {
+  if (value === "") return null;
+  const [kind, rawId] = value.split(":");
+  const id = Number(rawId);
+  if (kind === "aspect") return { kind: "aspect", aspect: id as AspectId };
+  if (kind === "order") return { kind: "order", orderId: id };
+  return null;
+}
+
 export function TroopClipsView() {
   const isCapture = new URLSearchParams(useLocation().search).get("capture") === "1";
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -27,7 +40,7 @@ export function TroopClipsView() {
   const [clips, setClips] = useState<readonly string[]>([]);
   const [playing, setPlaying] = useState(RESTING_CLIP);
   const [headgear, setHeadgear] = useState<Headgear>(DEFAULT_HEADGEAR);
-  const [shieldOrder, setShieldOrder] = useState<number | null>(DEFAULT_SHIELD_ORDER);
+  const [shieldEmblem, setShieldEmblem] = useState<TroopShieldEmblem | null>(DEFAULT_SHIELD_EMBLEM);
   const [clothColor, setClothColor] = useState(DEFAULT_CLOTH_COLOR);
   const [stats, setStats] = useState<TroopClipsStats | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,9 +75,15 @@ export function TroopClipsView() {
     rendererRef.current?.wear(choice);
   };
 
-  const emblazon = (orderId: number | null) => {
-    setShieldOrder(orderId);
-    rendererRef.current?.emblazon(orderId);
+  const emblazon = (choice: TroopShieldEmblem | null) => {
+    const heraldry = resolveTroopHeraldry({
+      fallbackColor: SIDE_HEX.own,
+      shieldEmblemOverride: choice,
+    });
+    setShieldEmblem(heraldry.shieldEmblem ?? null);
+    setClothColor(heraldry.clothColor);
+    rendererRef.current?.emblazon(heraldry.shieldEmblem ?? null);
+    rendererRef.current?.dye(heraldry.clothColor);
   };
 
   const dye = (color: string) => {
@@ -89,15 +108,26 @@ export function TroopClipsView() {
           ))}
           <select
             aria-label="Shield emblem"
-            value={shieldOrder ?? ""}
-            onChange={(event) => emblazon(event.target.value === "" ? null : Number(event.target.value))}
+            value={troopShieldEmblemKey(shieldEmblem ?? undefined)}
+            onChange={(event) => emblazon(parseEmblemChoice(event.target.value))}
           >
             <option value="">no emblem</option>
-            {orders.map((order) => (
-              <option key={order.orderId} value={order.orderId}>
-                {order.orderName}
-              </option>
-            ))}
+            <optgroup label="Aspects">
+              {aspects.map((aspect) => (
+                <option key={`aspect:${aspect.id}`} value={`aspect:${aspect.id}`}>
+                  {aspect.name}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Orders">
+              {orders
+                .filter((order) => order.orderId > 0)
+                .map((order) => (
+                  <option key={`order:${order.orderId}`} value={`order:${order.orderId}`}>
+                    {order.orderName}
+                  </option>
+                ))}
+            </optgroup>
           </select>
           {(Object.keys(SIDE_HEX) as Side[]).map((side) => (
             <button

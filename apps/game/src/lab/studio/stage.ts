@@ -100,7 +100,7 @@ export class StudioStage implements LabStage {
     scene.add(this.hyperstructure.group);
     this.armies = new StudioArmies(scene, terrain, compile);
     await this.armies.prepare();
-    this.combat = new CombatPresentationCoordinator(scene, { projectileHitQuery: this.armies.projectileTargets() });
+    this.combat = new CombatPresentationCoordinator(scene);
     this.combatBridge = new WorldmapCombatPresentation({
       armyManager: this.armies.roster(),
       getCombatPresentation: () => this.combat ?? undefined,

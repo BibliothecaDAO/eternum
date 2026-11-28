@@ -48,7 +48,7 @@ async function withKnightRuntime<T>(run: (runtime: ProceduralUnitRuntime) => Pro
 function createKnightConfig(animationMode: "idle" | "walk" | "run") {
   return applyProceduralUnitConfigPatch(createDefaultProceduralUnitConfig(), {
     kind: "knight",
-    humanoid: { animationMode, appearanceId: "t1-knight-default", renderDetail: "hero", tier: 1 },
+    humanoid: { animationMode, appearanceId: "modular-fantasy", renderDetail: "hero", tier: 1 },
   });
 }
 
@@ -153,7 +153,7 @@ describe("Knight procedural hybrid motion", () => {
   it("settles the death pose smoothly at completion", () => {
     const config = {
       ...createDefaultProceduralCharacterConfig(),
-      appearanceId: "t1-knight-default" as const,
+      appearanceId: "modular-fantasy" as const,
       tier: 1 as const,
     };
     const rig = resolveCharacterRig(config);

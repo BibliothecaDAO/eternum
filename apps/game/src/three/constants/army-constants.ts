@@ -1,4 +1,5 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { isProceduralShipPath, proceduralShipPath } from "../characters/ships/ship-kit";
 import { type ArmyPace, ModelType } from "../types/army";
 import { modelPath } from "../utils/model-url";
@@ -14,8 +15,6 @@ export const ARMY_MODEL_SCALE = 0.3;
 export const ARMY_PLATE_HEIGHT = 1.45;
 /** The tallest army as drawn over its tile, a T3 ship (army-plate-height.test.ts measures it). */
 export const ARMY_MODEL_TOP = 1.28;
-/** The shipped T1 knight's articulated model: authored 0.6135 tall, drawn at the old T1 model's 1.02 height. */
-export const T1_KNIGHT_WORLD_SCALE = 1.67;
 export const ARMY_PACE_SPEED: Record<ArmyPace, number> = { walk: 1, run: 1.5 };
 
 export const TROOP_TO_MODEL: Record<TroopType, Record<TroopTier, ModelType>> = {
@@ -62,14 +61,21 @@ const SHIP_MODEL_TYPES: ReadonlySet<ModelType> = new Set(
 export const isShipModel = (modelType: ModelType | undefined): boolean =>
   modelType !== undefined && SHIP_MODEL_TYPES.has(modelType);
 
+const CLIP_TROOP_MODEL_TYPES: ReadonlySet<ModelType> = new Set(
+  Object.values(TROOP_TO_MODEL).map((byTier) => byTier[TroopTier.T1]),
+);
+
+export const isClipTroopModelType = (modelType: ModelType | undefined): boolean =>
+  modelType !== undefined && CLIP_TROOP_MODEL_TYPES.has(modelType);
+
 export const MODEL_TYPE_TO_FILE: Record<ModelType, string> = {
-  [ModelType.Knight1]: "units/default_knight_lvl1.glb",
+  [ModelType.Knight1]: T1_CLIP_TROOP_MODELS[TroopType.Knight].file,
   [ModelType.Knight2]: "units/default_knight_lvl2.glb",
   [ModelType.Knight3]: "units/default_knight_lvl3.glb",
-  [ModelType.Crossbowman1]: "units/default_crossbowman_lvl1.glb",
+  [ModelType.Crossbowman1]: T1_CLIP_TROOP_MODELS[TroopType.Crossbowman].file,
   [ModelType.Crossbowman2]: "units/default_crossbowman_lvl2.glb",
   [ModelType.Crossbowman3]: "units/default_crossbowman_lvl3.glb",
-  [ModelType.Paladin1]: "units/default_paladin_lvl1.glb",
+  [ModelType.Paladin1]: T1_CLIP_TROOP_MODELS[TroopType.Paladin].file,
   [ModelType.Paladin2]: "units/default_paladin_lvl2.glb",
   [ModelType.Paladin3]: "units/default_paladin_lvl3.glb",
   [ModelType.ShipKnight1]: proceduralShipPath("knight", 1),

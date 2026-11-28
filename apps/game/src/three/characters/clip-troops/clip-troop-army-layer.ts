@@ -1,10 +1,10 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
-import type { Euler, Object3D, Vector3 } from "three";
-import { loadOrderEmblem } from "../../structures/settlement-appearance";
+import type { Euler, Scene, Vector3 } from "three";
+import type { PipelineCompiler } from "../../pipeline-compiler";
 import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { T1_CLIP_TROOP_MODELS, type ClipTroopModel } from "./clip-troop-models";
+import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
 
-/** What an army is doing on the map, as far as its troop's clip goes. */
 export type ClipTroopMotion = "idle" | "walk" | "run";
 
 export interface ClipTroopArmyPresentation {
@@ -13,10 +13,8 @@ export interface ClipTroopArmyPresentation {
   motion: ClipTroopMotion;
   position: Vector3;
   rotation?: Euler;
-  /** The owner's colour, as the map draws their things; the troop's cloth is dyed it. */
   color: string;
-  /** The order of the realm the army comes from; its emblem is drawn on the troop's shield. */
-  realmOrder?: number;
+  shieldEmblem?: TroopShieldEmblem;
 }
 
 interface TemplateNeed {
@@ -28,36 +26,27 @@ interface TemplateNeed {
 interface ArmyActorRecord {
   actor: ClipTroopActor;
   category: TroopType;
-  /** The colour the troop's cloth is dyed. */
   color?: string;
-  /** The order whose emblem the shield shows, or is about to show once its artwork is loaded. */
-  realmOrder?: number;
-  /** The way the troop faces while it strikes, whatever way its army last walked. */
+  shieldEmblemKey: string;
   strikeYaw?: number;
 }
 
-/** A troop that died: it lies where it fell for a moment, then is taken off the map. */
 interface FallenTroop {
   actor: ClipTroopActor;
   lyingSeconds: number;
 }
 
-type LoadEmblem = (orderId: number) => Promise<CanvasImageSource | undefined>;
+type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | undefined>;
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
 
-/** The troop files face +Z; an army on the map faces the other way along the same axis. */
 const FILE_TO_MAP_YAW = Math.PI;
 
-/** The clips a fight plays: the attacker's blow and the defender's flinch. */
 const STRIKE_CLIP = "attack";
 const BLOW_TAKEN_CLIP = "hit";
-/** How long a dead troop lies on the map once its death is played out. */
 const FALLEN_LINGER_SECONDS = 1.5;
 
-/** Decoding and cloning a troop is spread over frames, so a full screen of armies does not stall one frame. */
 const MAX_ACTOR_CREATIONS_PER_SYNC = 4;
 
-/** The model a land army of this troop is drawn from when it plays its own clips, if it has one. */
 export function resolveClipTroopModel(
   category: TroopType,
   tier: TroopTier,
@@ -66,25 +55,41 @@ export function resolveClipTroopModel(
   return !isNaval && tier === TroopTier.T1 ? T1_CLIP_TROOP_MODELS[category] : undefined;
 }
 
-/**
- * Draws visible armies as rigged troops playing their own clips. The army model keeps the authoritative movement and
- * slot; this layer mirrors its transform and turns its motion into a clip.
- */
+export interface ClipTroopArmyLayerOptions {
+  loadTemplate?: LoadTemplate;
+  loadEmblem?: LoadEmblem;
+}
+
 export class ClipTroopArmyLayer {
   private readonly actors = new Map<number, ArmyActorRecord>();
   private readonly fallen = new Set<FallenTroop>();
   private readonly templates = new Map<TroopType, TemplateNeed>();
   private readonly desiredEntityIds = new Set<number>();
+  private readonly loadTemplate: LoadTemplate;
+  private readonly loadEmblem: LoadEmblem;
   private shadowsEnabled = false;
   private disposed = false;
 
   constructor(
-    private readonly scene: Object3D,
-    private readonly loadTemplate: LoadTemplate = loadClipTroopTemplate,
-    private readonly loadEmblem: LoadEmblem = loadOrderEmblem,
-  ) {}
+    private readonly scene: Scene,
+    private readonly compilePipelines?: PipelineCompiler,
+    options?: ClipTroopArmyLayerOptions,
+  ) {
+    this.loadTemplate = options?.loadTemplate ?? loadClipTroopTemplate;
+    this.loadEmblem = options?.loadEmblem ?? loadTroopShieldEmblem;
+  }
 
-  /** Makes the drawn troops match these armies: new ones appear as their model is ready, gone ones are removed. */
+  async prewarmTemplates(categories: Iterable<TroopType> = Object.values(TroopType)): Promise<void> {
+    if (this.disposed) return;
+    for (const category of categories) {
+      if (this.disposed) return;
+      const need = this.ensureTemplateNeed(category);
+      if (need.template || need.failed) continue;
+      need.loading ??= this.loadTemplateInto(need, category);
+      await need.loading;
+    }
+  }
+
   sync(presentations: readonly ClipTroopArmyPresentation[]): void {
     if (this.disposed) return;
     this.removeActorsNoLongerPresented(presentations);
@@ -98,7 +103,9 @@ export class ClipTroopArmyLayer {
       if (!record) return;
       applyPresentation(record, presentation);
       if (record.color !== presentation.color) this.dye(record, presentation.color);
-      if (record.realmOrder !== presentation.realmOrder) this.emblazon(record, presentation.realmOrder);
+      if (record.shieldEmblemKey !== troopShieldEmblemKey(presentation.shieldEmblem)) {
+        this.emblazon(record, presentation.shieldEmblem);
+      }
     });
   }
 
@@ -107,7 +114,6 @@ export class ClipTroopArmyLayer {
     this.fallen.forEach((troop) => this.layToRest(troop, deltaSeconds));
   }
 
-  /** The army attacks: its troop turns to its target and strikes. */
   strike(entityId: number, target: Vector3): void {
     const record = this.actors.get(entityId);
     if (!record) return;
@@ -117,12 +123,10 @@ export class ClipTroopArmyLayer {
     record.actor.play(STRIKE_CLIP);
   }
 
-  /** The army is attacked: its troop flinches under the blow. */
   takeBlow(entityId: number): void {
     this.actors.get(entityId)?.actor.play(BLOW_TAKEN_CLIP);
   }
 
-  /** The army is destroyed: its troop dies where it stands and is taken away a moment later. */
   fall(entityId: number): void {
     const record = this.actors.get(entityId);
     if (!record) return;
@@ -173,10 +177,9 @@ export class ClipTroopArmyLayer {
     const actor = new ClipTroopActor(template);
     actor.object.name = `clip-troop-army:${presentation.entityId}`;
     actor.setCastShadow(this.shadowsEnabled);
-    // A shield stays bare until its army's emblem is known and loaded.
     actor.emblazon(null);
     this.scene.add(actor.object);
-    const record: ArmyActorRecord = { actor, category: presentation.category };
+    const record: ArmyActorRecord = { actor, category: presentation.category, shieldEmblemKey: "" };
     this.actors.set(presentation.entityId, record);
     return record;
   }
@@ -195,35 +198,43 @@ export class ClipTroopArmyLayer {
     this.fallen.delete(troop);
   }
 
-  /** Draws the order's emblem on the troop's shield, or bares the shield of an army with no known order. */
-  private emblazon(record: ArmyActorRecord, realmOrder: number | undefined): void {
-    record.realmOrder = realmOrder;
-    if (realmOrder === undefined) return record.actor.emblazon(null);
-    void this.loadEmblem(realmOrder)
+  private emblazon(record: ArmyActorRecord, shieldEmblem: TroopShieldEmblem | undefined): void {
+    const emblemKey = troopShieldEmblemKey(shieldEmblem);
+    record.shieldEmblemKey = emblemKey;
+    if (!shieldEmblem) return record.actor.emblazon(null);
+    void this.loadEmblem(shieldEmblem)
       .then((emblem) => {
-        // The army may have gone, or changed realm, while the artwork loaded.
-        if (this.disposed || record.realmOrder !== realmOrder || !record.actor.object.parent) return;
+        if (this.disposed || record.shieldEmblemKey !== emblemKey || !record.actor.object.parent) return;
         record.actor.emblazon(emblem ?? null);
       })
       .catch((error: unknown) => {
-        console.error(`[ClipTroopArmyLayer] Failed to load the emblem of order ${realmOrder}`, error);
+        console.error(`[ClipTroopArmyLayer] Failed to load the shield emblem ${emblemKey}`, error);
       });
   }
 
-  /** The troop's decoded model, or nothing while it loads; a failed load is not retried until the layer is rebuilt. */
-  private readyTemplate(category: TroopType): ClipTroopTemplate | undefined {
+  private ensureTemplateNeed(category: TroopType): TemplateNeed {
     let need = this.templates.get(category);
     if (!need) {
       need = { failed: false };
       this.templates.set(category, need);
     }
+    return need;
+  }
+
+  private readyTemplate(category: TroopType): ClipTroopTemplate | undefined {
+    const need = this.ensureTemplateNeed(category);
     if (!need.template && !need.loading && !need.failed) need.loading = this.loadTemplateInto(need, category);
     return need.template;
   }
 
   private loadTemplateInto(need: TemplateNeed, category: TroopType): Promise<void> {
     return this.loadTemplate(T1_CLIP_TROOP_MODELS[category])
-      .then((template) => {
+      .then(async (template) => {
+        if (this.disposed) {
+          template.dispose();
+          return;
+        }
+        await this.compilePipelines?.(template.scene, this.scene);
         if (this.disposed) template.dispose();
         else need.template = template;
       })
@@ -240,7 +251,6 @@ export class ClipTroopArmyLayer {
 function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyPresentation): void {
   const { actor } = record;
   actor.object.position.copy(presentation.position);
-  // A blow or a flinch is played to its end: the army's motion neither cuts it short nor turns the troop away.
   if (!actor.isLocomoting) {
     if (record.strikeYaw !== undefined) actor.object.rotation.set(0, record.strikeYaw, 0);
     return;

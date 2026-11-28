@@ -3,11 +3,6 @@ import type { ClipTroopTemplate } from "./clip-troop-actor";
 
 export const FAKE_CLIP_SECONDS = 1;
 
-/**
- * A troop template for tests, with no file behind it: the named head pieces, and a body each clip holds at its own
- * place along x (the first clip at 1, the second at 2), so a test reads which clip a troop plays from where its body is.
- * With a shield, it carries the square a troop file lays its shield's logo on.
- */
 export function fakeClipTroopTemplate(
   clipNames: string[],
   headgear: string[] = [],

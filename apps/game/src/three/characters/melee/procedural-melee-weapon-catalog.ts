@@ -5,11 +5,6 @@ import {
   type CharacterSocketId,
   type OptionalCharacterSocketId,
 } from "../procedural-character-sockets";
-import {
-  T1_KNIGHT_DEFAULT_BODY_POSES,
-  T1_KNIGHT_DEFAULT_SHIELD_ARM_POSES,
-  T1_KNIGHT_DEFAULT_SWORD_ARM_POSES,
-} from "./t1-knight-default-gear-poses";
 
 export type ProceduralMeleeOffhandSocket = Extract<CharacterSocketId, "gripLeft" | OptionalCharacterSocketId>;
 
@@ -17,16 +12,14 @@ export type ProceduralMeleeWeaponId =
   | "iron-longsword"
   | "runic-warhammer"
   | "winter-broadaxe"
-  | "winter-rider-battleaxe"
-  | "t1-knight-default-sword";
+  | "winter-rider-battleaxe";
 
 export type ProceduralMeleeOffhandId =
   | "none"
   | "round-shield"
   | "winter-rider-shield"
   | "winter-targe"
-  | "light-cavalry-shield"
-  | "t1-knight-default-shield";
+  | "light-cavalry-shield";
 
 /**
  * Where an arm holds gear that was fitted to a rig, in metres in that rig's own frame, relative to the chest (the point
@@ -132,17 +125,6 @@ const MELEE_KINDS = ["knight", "paladin"] as const;
 export const PROCEDURAL_MELEE_WEAPONS: readonly ProceduralMeleeWeaponDefinition[] = [
   {
     attackStyle: "slash",
-    armPoses: T1_KNIGHT_DEFAULT_SWORD_ARM_POSES,
-    assetAlignment: { pivot: "authored" },
-    bodyPoses: T1_KNIGHT_DEFAULT_BODY_POSES,
-    compatibleKinds: ["knight"],
-    fittedRigAdapterId: "t1-knight-default",
-    id: "t1-knight-default-sword",
-    label: "T1 Knight Default sword",
-    visualLength: 0.298393189907074, // sword.glb bounds: blade tip on +Y from the grip centre
-  },
-  {
-    attackStyle: "slash",
     compatibleKinds: MELEE_KINDS,
     id: "iron-longsword",
     label: "Iron Longsword",
@@ -176,17 +158,6 @@ export const PROCEDURAL_MELEE_WEAPONS: readonly ProceduralMeleeWeaponDefinition[
 ] as const;
 
 export const PROCEDURAL_MELEE_OFFHANDS: readonly ProceduralMeleeOffhandDefinition[] = [
-  {
-    armPoses: T1_KNIGHT_DEFAULT_SHIELD_ARM_POSES,
-    attachmentSocket: "forearmLeft",
-    assetAlignment: { pivot: "authored" },
-    compatibleKinds: ["knight"],
-    fittedRigAdapterId: "t1-knight-default",
-    gripToCenter: [0, 0, 0],
-    id: "t1-knight-default-shield",
-    label: "T1 Knight Default shield",
-    visualDiameter: 0.250672, // shield.glb bounds: x extent of the round face
-  },
   {
     compatibleKinds: MELEE_KINDS,
     gripToCenter: [0, 0, 0],

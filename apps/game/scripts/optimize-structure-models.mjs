@@ -28,10 +28,7 @@ function optimizeModel(model) {
   execFileSync(process.execPath, [fileURLToPath(new URL("scripts/compress-models.mjs", app)), "--only", model], {
     stdio: "inherit",
   });
-  const skinPrecision = model.startsWith("characters/t1-knight-default/")
-    ? ["--quantize-position", "20", "--quantize-generic", "20"]
-    : [];
-  execFileSync(gltfTransform, ["draco", input, output, "--method", "edgebreaker", ...skinPrecision], {
+  execFileSync(gltfTransform, ["draco", input, output, "--method", "edgebreaker"], {
     stdio: "inherit",
   });
   renameSync(output, input);

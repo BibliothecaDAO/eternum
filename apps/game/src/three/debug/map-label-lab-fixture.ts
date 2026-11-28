@@ -161,7 +161,7 @@ export async function createMapLabelFixture(
   const armies: MapLabelEntity[] = [];
   for (const [index, army] of [...ARMIES, ...(busy ? busyArmies() : [])].entries()) {
     const ground = beside(army.slot, -1);
-    const anchor = await place(modelPath("units/default_knight_lvl1.glb"), ground, 0.6);
+    const anchor = await place(modelPath("troops/knight-t1.glb"), ground, 0.6);
     armies.push({ ...armyEntity(anchor, homeOf(army.slot, army.relation) ?? realms[army.slot], army, index), ground });
   }
   return {

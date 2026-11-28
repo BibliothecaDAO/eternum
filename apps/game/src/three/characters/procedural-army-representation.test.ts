@@ -7,8 +7,9 @@ import {
 } from "./procedural-army-representation";
 
 describe("procedural army representation", () => {
-  it("ships only T1 Knights by default; other families stay in the development ladder", () => {
-    expect(shouldPresentArmyProcedurally(ModelType.Knight1)).toBe(true);
+  it("stays behind the development procedural-characters ladder once T1 troops ship as rigged clips", () => {
+    expect(shouldPresentArmyProcedurally(ModelType.Knight1)).toBe(false);
+    expect(shouldPresentArmyProcedurally(ModelType.Knight1, true)).toBe(true);
     expect(shouldPresentArmyProcedurally(ModelType.Crossbowman2)).toBe(false);
     expect(shouldPresentArmyProcedurally(ModelType.Crossbowman2, true)).toBe(true);
     expect(shouldPresentArmyProcedurally(ModelType.Paladin3)).toBe(false);

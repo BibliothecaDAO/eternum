@@ -69,28 +69,14 @@ describe("procedural melee attack cycle", () => {
     expect(strike.actionWeight).toBe(1);
   });
 
-  it("makes a weapon's attacks in turn by seed and generation, or the one the config names", () => {
+  it("uses each weapon's declared attack style when no fitted variants are listed", () => {
     const idle = createIdleProceduralMeleeAttackState();
-    const knight = applyProceduralMeleeConfigPatch(createDefaultProceduralMeleeConfig("knight"), {
-      offhandId: "t1-knight-default-shield",
-      weaponId: "t1-knight-default-sword",
-    });
-    const attacksOf = (seed: number) => {
-      const first = startProceduralMeleeAttack(idle, knight, seed);
-      const second = startProceduralMeleeAttack({ ...first, phase: "idle" }, knight, seed);
-      return [first.variant, second.variant];
-    };
-
+    const knight = createDefaultProceduralMeleeConfig("knight");
     expect(idle.variant).toBeUndefined();
+    expect(startProceduralMeleeAttack(idle, knight, 0).variant).toBe("slash");
     expect(startProceduralMeleeAttack(idle, createDefaultProceduralMeleeConfig("paladin"), 7).variant).toBe("smash");
-    expect(new Set(attacksOf(0))).toEqual(new Set(["cut", "chop"]));
-    expect(attacksOf(1)).toEqual([...attacksOf(0)].reverse());
-    const chop = applyProceduralMeleeConfigPatch(knight, { attackVariant: "chop" });
-    expect(startProceduralMeleeAttack(idle, chop, 0).variant).toBe("chop");
-    expect(startProceduralMeleeAttack(idle, chop, 1).variant).toBe("chop");
     expect(() => applyProceduralMeleeConfigPatch(knight, { attackVariant: "thrust" })).toThrow(
-      "t1-knight-default-sword makes no thrust attack",
+      "iron-longsword makes no thrust attack",
     );
-    expect(applyProceduralMeleeConfigPatch(chop, { weaponId: "iron-longsword" }).attackVariant).toBe("auto");
   });
 });

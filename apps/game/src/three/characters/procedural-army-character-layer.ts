@@ -1,5 +1,4 @@
 import type { ProceduralUnitActor, ProceduralUnitConfig, ProceduralUnitRuntime } from "@/three/characters";
-import { T1_KNIGHT_WORLD_SCALE } from "@/three/constants/army-constants";
 import { beginModelPreparation } from "@/three/model-preparation";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { CosmeticAttachmentTemplate } from "@/three/cosmetics/types";
@@ -302,16 +301,8 @@ export class ProceduralArmyCharacterLayer {
     }
 
     configureHitTarget(record.hitTarget, presentation.category, presentation.isNaval);
-    if (isT1FootKnight(presentation)) {
-      record.hitTarget.position.set(0, 0.31, 0);
-      record.hitTarget.scale.set(0.45, 0.64, 0.3);
-    }
     if (record.actor.mode === "animated") {
-      record.actor.object.scale.setScalar(
-        isT1FootKnight(presentation)
-          ? T1_KNIGHT_WORLD_SCALE
-          : resolveWorldCharacterScale(presentation.category, presentation.isNaval),
-      );
+      record.actor.object.scale.setScalar(resolveWorldCharacterScale(presentation.category, presentation.isNaval));
     }
   }
 

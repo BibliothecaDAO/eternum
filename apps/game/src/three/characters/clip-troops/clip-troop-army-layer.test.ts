@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { type Color, Euler, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
@@ -9,8 +8,10 @@ import {
   type ClipTroopMotion,
 } from "./clip-troop-army-layer";
 import { OWNER_CLOTH_COLOR } from "../../materials/tripo-model-material";
+import type { PipelineCompiler } from "../../pipeline-compiler";
 import { fakeClipTroopTemplate } from "./clip-troop-fixtures";
 import { T1_CLIP_TROOP_MODELS } from "./clip-troop-models";
+import { troopShieldEmblemKey } from "./troop-heraldry";
 
 const army = (entityId: number, motion: ClipTroopMotion = "idle", x = 0): ClipTroopArmyPresentation => ({
   entityId,
@@ -20,11 +21,10 @@ const army = (entityId: number, motion: ClipTroopMotion = "idle", x = 0): ClipTr
   position: new Vector3(x, 0, 0),
 });
 
-/** A layer whose troop model is ready after one turn of the event loop, as a decoded file is. */
 async function readyLayer(armies: ClipTroopArmyPresentation[]) {
   const scene = new Scene();
   const loadTemplate = vi.fn(async () => fakeClipTroopTemplate(["idle", "walk", "run"]));
-  const layer = new ClipTroopArmyLayer(scene, loadTemplate);
+  const layer = new ClipTroopArmyLayer(scene, undefined, { loadTemplate });
   layer.sync(armies);
   await Promise.resolve();
   await Promise.resolve();
@@ -48,7 +48,9 @@ describe("which armies play clips", () => {
 describe("the clip troop army layer", () => {
   it("has no troop to show until its model is decoded, then draws the army where it stands", async () => {
     const scene = new Scene();
-    const layer = new ClipTroopArmyLayer(scene, async () => fakeClipTroopTemplate(["idle"]));
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle"]),
+    });
     layer.sync([army(7, "idle", 3)]);
     expect(layer.hasActor(7)).toBe(false);
     await Promise.resolve();
@@ -56,6 +58,25 @@ describe("the clip troop army layer", () => {
     layer.sync([army(7, "idle", 3)]);
     expect(layer.hasActor(7)).toBe(true);
     expect(drawnClip(scene, 7)!.position.x).toBe(3);
+  });
+
+  it("compiles decoded troop templates through compilePipelines during prewarm before actors spawn", async () => {
+    const scene = new Scene();
+    const compilePipelines = vi.fn<PipelineCompiler>(async () => {});
+    const loadTemplate = vi.fn(async () => fakeClipTroopTemplate(["idle", "walk", "run"]));
+    const layer = new ClipTroopArmyLayer(scene, compilePipelines, { loadTemplate });
+
+    await layer.prewarmTemplates([TroopType.Knight, TroopType.Crossbowman, TroopType.Paladin]);
+
+    expect(loadTemplate).toHaveBeenCalledTimes(3);
+    expect(compilePipelines).toHaveBeenCalledTimes(3);
+    for (const [, targetScene] of compilePipelines.mock.calls) {
+      expect(targetScene).toBe(scene);
+    }
+
+    layer.sync([army(9, "idle", 5)]);
+    expect(layer.hasActor(9)).toBe(true);
+    expect(loadTemplate).toHaveBeenCalledTimes(3);
   });
 
   it("turns a troop to face the way its army faces, the troop files being authored facing the other way", async () => {
@@ -84,7 +105,6 @@ describe("the clip troop army layer", () => {
     const settle = () => {
       for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
     };
-    // The fixture's clips hold the body at 1 (idle), 2 (walk) and 3 (run).
     const bodyX = (entityId: number) => drawnClip(scene, entityId)!.getObjectByName("body")!.position.x;
     settle();
     expect([bodyX(1), bodyX(2), bodyX(3)].map(Math.round)).toEqual([2, 3, 1]);
@@ -93,37 +113,51 @@ describe("the clip troop army layer", () => {
     expect([bodyX(1), bodyX(2), bodyX(3)].map(Math.round)).toEqual([1, 3, 2]);
   });
 
-  it("draws each army's home order on its shield, bare when it has none, and dyes its cloth its owner's colour", async () => {
-    // jsdom has no canvas to paint on: the shield's drawing calls go nowhere.
+  it("draws each army's home order or aspect on its shield, bare when it has none, and dyes its cloth its colour", async () => {
     const painter = { clearRect: () => {}, drawImage: () => {} } as unknown as CanvasRenderingContext2D;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(painter);
-    const scene = new Scene();
-    const emblems = new Map([[4, document.createElement("canvas")]]);
-    const layer = new ClipTroopArmyLayer(
-      scene,
-      async () => fakeClipTroopTemplate(["idle"], [], true),
-      async (orderId) => emblems.get(orderId),
-    );
-    const armies = [{ ...army(1), realmOrder: 4 }, { ...army(2), realmOrder: 99 }, army(3)];
-    for (let pass = 0; pass < 2; pass += 1) {
-      layer.sync(armies);
-      await new Promise((resolve) => setTimeout(resolve));
+    vi.stubGlobal("document", {
+      createElement: () => ({ width: 0, height: 0, getContext: () => painter }),
+    });
+    try {
+      const scene = new Scene();
+      const artwork = { width: 64, height: 64 } as unknown as CanvasImageSource;
+      const emblems = new Map([
+        ["order:4", artwork],
+        ["aspect:4", artwork],
+      ]);
+      const layer = new ClipTroopArmyLayer(scene, undefined, {
+        loadTemplate: async () => fakeClipTroopTemplate(["idle"], [], true),
+        loadEmblem: async (emblem) => emblems.get(troopShieldEmblemKey(emblem)),
+      });
+      const armies: ClipTroopArmyPresentation[] = [
+        { ...army(1), shieldEmblem: { kind: "order", orderId: 4 } },
+        { ...army(2), shieldEmblem: { kind: "aspect", aspect: 4 } },
+        { ...army(3), shieldEmblem: { kind: "order", orderId: 99 } },
+        army(4),
+      ];
+      for (let pass = 0; pass < 2; pass += 1) {
+        layer.sync(armies);
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+      const logoShown = (entityId: number) => drawnClip(scene, entityId)!.getObjectByName("shield_logo")!.visible;
+      expect([logoShown(1), logoShown(2), logoShown(3), logoShown(4)]).toEqual([true, true, false, false]);
+      layer.sync([army(1), armies[1], armies[2], armies[3]]);
+      expect(logoShown(1)).toBe(false);
+      const clothColor = () =>
+        drawnClip(scene, 1)!.getObjectByName("shield_logo")!.userData[OWNER_CLOTH_COLOR] as Color;
+      expect(clothColor().getHexString()).toBe("22aa44");
+      layer.sync([{ ...army(1), color: "#aa2222" }]);
+      expect(clothColor().getHexString()).toBe("aa2222");
+    } finally {
+      vi.unstubAllGlobals();
     }
-    const logoShown = (entityId: number) => drawnClip(scene, entityId)!.getObjectByName("shield_logo")!.visible;
-    expect([logoShown(1), logoShown(2), logoShown(3)]).toEqual([true, false, false]);
-    layer.sync([army(1), armies[1], armies[2]]);
-    expect(logoShown(1)).toBe(false);
-    // The same troop's cloth is dyed its owner's colour, and follows a change of owner.
-    const clothColor = () => drawnClip(scene, 1)!.getObjectByName("shield_logo")!.userData[OWNER_CLOTH_COLOR] as Color;
-    expect(clothColor().getHexString()).toBe("22aa44");
-    layer.sync([{ ...army(1), color: "#aa2222" }]);
-    expect(clothColor().getHexString()).toBe("aa2222");
-    vi.restoreAllMocks();
   });
 
   it("has a fighting troop strike toward its target and its victim flinch, each back at rest once done", async () => {
     const scene = new Scene();
-    const layer = new ClipTroopArmyLayer(scene, async () => fakeClipTroopTemplate(["idle", "attack", "hit"]));
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "attack", "hit"]),
+    });
     const armies = [{ ...army(1), rotation: new Euler(0, 0.5, 0) }, army(2, "idle", 4)];
     for (let pass = 0; pass < 2; pass += 1) {
       layer.sync(armies);
@@ -135,7 +169,6 @@ describe("the clip troop army layer", () => {
     layer.takeBlow(2);
     layer.sync(armies);
     for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
-    // The fixture's clips hold the body at 2 (attack) and 3 (hit); the target stands along +x.
     expect([bodyX(1), bodyX(2)]).toEqual([2, 3]);
     expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(Math.PI / 2);
     for (let frame = 0; frame < 12; frame += 1) layer.update(0.1);
@@ -146,7 +179,9 @@ describe("the clip troop army layer", () => {
 
   it("lets a destroyed army's troop die where it stood, then takes it away", async () => {
     const scene = new Scene();
-    const layer = new ClipTroopArmyLayer(scene, async () => fakeClipTroopTemplate(["idle", "death"]));
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "death"]),
+    });
     for (let pass = 0; pass < 2; pass += 1) {
       layer.sync([army(1, "idle", 3)]);
       await Promise.resolve();
@@ -156,7 +191,6 @@ describe("the clip troop army layer", () => {
     layer.sync([]);
     expect(layer.hasActor(1)).toBe(false);
     for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
-    // Dying: the fixture's death clip holds the body at 2.
     expect(Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x)).toBe(2);
     expect(drawnClip(scene, 1)!.position.x).toBe(3);
     for (let frame = 0; frame < 30; frame += 1) layer.update(0.1);
@@ -176,7 +210,7 @@ describe("the clip troop army layer", () => {
     const loadTemplate = vi.fn(async () => {
       throw new Error("404");
     });
-    const layer = new ClipTroopArmyLayer(new Scene(), loadTemplate);
+    const layer = new ClipTroopArmyLayer(new Scene(), undefined, { loadTemplate });
     for (let pass = 0; pass < 3; pass += 1) {
       layer.sync([army(1)]);
       await Promise.resolve();
