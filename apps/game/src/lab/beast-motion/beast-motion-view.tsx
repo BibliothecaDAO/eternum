@@ -15,6 +15,7 @@ import {
   BEAST_MOTION_SPECIES_LIST,
   BEAST_MOTION_WAY_LABELS,
   BEAST_MOTION_WAYS,
+  isBeastShowcaseMode,
   type BeastMotionAction,
   type BeastMotionCamera,
   type BeastMotionCount,
@@ -205,7 +206,7 @@ export const BeastMotionView = () => {
             </div>
           </div>
 
-          {state.mode === "families" ? (
+          {state.mode === "rigged" ? null : state.mode === "families" ? (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Family</span>
               <div className="flex gap-1">
@@ -418,7 +419,9 @@ export const BeastMotionView = () => {
         className={cn("relative overflow-hidden", capture ? "h-screen w-screen" : "min-h-[600px] flex-1")}
       >
         {showLabels &&
-          (state.mode === "compare" || state.mode === "families" || (state.mode === "bench" && state.count === 1)) &&
+          (state.mode === "compare" ||
+            isBeastShowcaseMode(state.mode) ||
+            (state.mode === "bench" && state.count === 1)) &&
           labels.map(
             (label) =>
               label.visible && (

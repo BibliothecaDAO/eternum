@@ -15,6 +15,7 @@ import {
   createWorldFxRingMaterial,
   createWorldFxSmokeMaterial,
   WORLD_FX_PARTICLE_ATTRIBUTE,
+  type WorldFxPalette,
 } from "./world-fx-materials";
 
 type WorldFxParticleKind = "flame" | "smoke" | "spark";
@@ -84,11 +85,13 @@ export class WorldFxParticlePool {
   private activeCount = 0;
   private droppedCount = 0;
 
+  /** `palette` recolours an additive pool, fire by default; smoke has one colour. */
   constructor(
     readonly family: "additive" | "smoke",
     readonly capacity: number,
+    palette?: WorldFxPalette,
   ) {
-    const material = family === "additive" ? createWorldFxAdditiveMaterial() : createWorldFxSmokeMaterial();
+    const material = family === "additive" ? createWorldFxAdditiveMaterial(palette) : createWorldFxSmokeMaterial();
     this.mesh = createInstancedMesh(this.geometry, material, capacity);
     this.mesh.name = `world-fx-${family}-particles`;
     this.mesh.count = 0;

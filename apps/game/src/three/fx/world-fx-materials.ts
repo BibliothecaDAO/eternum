@@ -6,7 +6,15 @@ import { attribute, color, mix, smoothstep, uv } from "three/tsl";
 
 export const WORLD_FX_PARTICLE_ATTRIBUTE = "worldFxParticle";
 
-export function createWorldFxAdditiveMaterial(): MeshBasicNodeMaterial {
+/** The two colours an additive particle runs between as its tone goes from 0 to 1. */
+export interface WorldFxPalette {
+  readonly dim: string;
+  readonly bright: string;
+}
+
+const FIRE_PALETTE: WorldFxPalette = { dim: "#ff6a12", bright: "#fff2a6" };
+
+export function createWorldFxAdditiveMaterial(palette: WorldFxPalette = FIRE_PALETTE): MeshBasicNodeMaterial {
   const material = createTransparentMaterial("world-fx-additive", AdditiveBlending);
   const particle = attribute<"vec4">(WORLD_FX_PARTICLE_ATTRIBUTE, "vec4").clamp(0, 1);
   const coordinates = uv().sub(0.5).mul(2);
@@ -20,7 +28,7 @@ export function createWorldFxAdditiveMaterial(): MeshBasicNodeMaterial {
     .mul(0.12)
     .add(0.88);
 
-  material.colorNode = mix(color("#ff6a12"), color("#fff2a6"), particle.z);
+  material.colorNode = mix(color(palette.dim), color(palette.bright), particle.z);
   material.opacityNode = radial.mul(breakup).mul(particle.x).clamp(0, 1);
   return material;
 }
