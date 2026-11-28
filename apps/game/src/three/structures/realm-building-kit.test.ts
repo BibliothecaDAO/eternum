@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Mesh, Vector3, type Material } from "three";
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { describe, expect, it } from "vitest";
 import { FRONTIER_PAINTED_BUILDINGS } from "./frontier-painted-buildings";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
@@ -69,11 +70,34 @@ describe("runtime procedural realm tiered building kit", () => {
         expect(meshes.length).toBeGreaterThanOrEqual(1);
         expect(meshes.length).toBeLessThanOrEqual(2);
         expect(isProcgenMasonryMaterial(meshes[0].material as Material)).toBe(true);
+        expect((meshes[0].material as Material & { setupPosition?: unknown }).setupPosition).not.toBe(
+          MeshStandardNodeMaterial.prototype.setupPosition,
+        );
+        for (const mesh of meshes) {
+          const cloned = (mesh.material as Material).clone();
+          cloned.dispose();
+        }
+        const motionAttr = meshes[0].geometry.getAttribute("aMotion");
+        expect(motionAttr).toBeDefined();
+        const activeModes = new Set<number>();
+        for (let i = 0; i < motionAttr.count; i++) {
+          const mode = Math.floor(motionAttr.getW(i) + 0.0001);
+          if (mode > 0) activeModes.add(mode);
+        }
+        if (family === "farm") {
+          expect(activeModes.has(1)).toBe(true);
+          expect(activeModes.has(2)).toBe(true);
+        } else if (family === "workshop") {
+          expect(activeModes.has(4)).toBe(true);
+        } else {
+          expect(activeModes.has(3)).toBe(true);
+        }
 
         let totalTris = 0;
         let minY = Infinity;
         let maxY = -Infinity;
         let maxApothem = 0;
+        let maxGroundRadius = 0;
         const vertex = new Vector3();
 
         for (const mesh of meshes) {
@@ -99,6 +123,9 @@ describe("runtime procedural realm tiered building kit", () => {
             expect(Number.isFinite(vertex.z)).toBe(true);
             minY = Math.min(minY, vertex.y);
             maxY = Math.max(maxY, vertex.y);
+            if (vertex.y <= 0.06) {
+              maxGroundRadius = Math.max(maxGroundRadius, Math.hypot(vertex.x, vertex.z));
+            }
             const ax = Math.abs(vertex.x);
             const az = Math.abs(vertex.z);
             maxApothem = Math.max(maxApothem, ax, 0.5 * ax + HEX_APOTHEM * az);
@@ -115,6 +142,7 @@ describe("runtime procedural realm tiered building kit", () => {
         expect(totalTris).toBeLessThanOrEqual(catalogueEntry!.architectureTriangles);
         expect(minY).toBeGreaterThanOrEqual(-0.001);
         expect(minY).toBeLessThan(0.02);
+        expect(maxGroundRadius).toBeLessThan(0.75);
         expect(maxApothem).toBeLessThanOrEqual(HEX_APOTHEM);
         expect(maxY).toBeGreaterThan(previousHeight);
         previousHeight = maxY;

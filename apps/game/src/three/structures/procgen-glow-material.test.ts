@@ -158,4 +158,20 @@ describe("shared procedural glow node material", () => {
     prowess.dispose();
     channels.dispose();
   });
+
+  it("clones cleanly without losing preset glow properties or the shared program cache key", () => {
+    const source = createProcgenGlowMaterial(HYPERSTRUCTURE_CHANNEL_GLOW);
+    const cloned = source.clone();
+    expect(cloned).toBeInstanceOf(FrostedStandardNodeMaterial);
+    expect(cloned.customProgramCacheKey()).toBe(source.customProgramCacheKey());
+    expect(cloned.emissiveNode).toBe(source.emissiveNode);
+    expect(cloned.emissive.getHexString()).toBe(source.emissive.getHexString());
+    expect((cloned as unknown as Record<string, unknown>).glowPulseSpeed).toBe(HYPERSTRUCTURE_CHANNEL_GLOW.pulseSpeed);
+    expect((cloned as unknown as Record<string, unknown>).glowFissureWeight).toBe(
+      HYPERSTRUCTURE_CHANNEL_GLOW.fissureWeight,
+    );
+    expect(((cloned as unknown as Record<string, unknown>).glowFissureHotColor as Color).getHexString()).toBe("c8fff8");
+    cloned.dispose();
+    source.dispose();
+  });
 });

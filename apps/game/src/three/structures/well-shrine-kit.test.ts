@@ -1,5 +1,6 @@
 import { MAP_SITES } from "@/config/map-sites";
 import { Box3, Mesh, type Material } from "three";
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { describe, expect, it } from "vitest";
 import InstancedModel from "../managers/instanced-model";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
@@ -52,15 +53,15 @@ describe("procedural Well & Shrine map site kits", () => {
     expect(resolveProceduralWellShrineKit("/models/outposts/well.glb")).toBeNull();
   });
 
-  it("builds a grounded, floorless 2-mesh Well kit with shared procgen masonry and animated TSL water", () => {
+  it("builds a grounded, floorless 3-mesh Well kit with shared procgen masonry, TSL caustic water, and glowing lantern", () => {
     const kit = createWellKit();
     expect(kit.animations).toEqual([]);
     expectInsideGroundedHex(kit.scene, 1.15);
 
     const meshes = kit.scene.children.filter((child): child is Mesh => child instanceof Mesh);
-    expect(meshes.map((mesh) => mesh.name)).toEqual(["well:masonry", "well:water"]);
+    expect(meshes.map((mesh) => mesh.name)).toEqual(["well:masonry", "well:water", "well:lantern"]);
 
-    const [masonry, water] = meshes;
+    const [masonry, water, lantern] = meshes;
     expect(isProcgenMasonryMaterial(masonry!.material as Material)).toBe(true);
     const waterMaterial = water!.material as Material & {
       isNodeMaterial?: boolean;
@@ -75,27 +76,42 @@ describe("procedural Well & Shrine map site kits", () => {
     expect(waterMaterial.normalNode).toBeTruthy();
     expect(waterMaterial.colorNode).toBeTruthy();
     expect(waterMaterial.emissiveNode).toBeTruthy();
-    expect(waterMaterial.customProgramCacheKey?.()).toBe("eternum-procgen-well-water-v1");
+    expect(waterMaterial.customProgramCacheKey?.()).toBe("eternum-procgen-well-water-v2");
+
+    const lanternMaterial = lantern!.material as Material & {
+      isNodeMaterial?: boolean;
+      emissiveNode?: unknown;
+      map?: unknown;
+    };
+    expect(lanternMaterial.isNodeMaterial).toBe(true);
+    expect(lanternMaterial.map ?? null).toBeNull();
+    expect(lanternMaterial.emissiveNode).toBeTruthy();
+    for (const mesh of meshes) {
+      const cloned = (mesh.material as Material).clone();
+      cloned.dispose();
+    }
 
     const instanced = new InstancedModel(kit, 8, false, "Well");
-    expect(instanced.instancedMeshes).toHaveLength(2);
+    expect(instanced.instancedMeshes).toHaveLength(3);
     expect(instanced.instancedMeshes[0]!.material).toBe(masonry!.material);
     expect(instanced.instancedMeshes[1]!.material).toBe(water!.material);
+    expect(instanced.instancedMeshes[2]!.material).toBe(lantern!.material);
     instanced.dispose();
   });
 
-  it("builds a grounded, floorless 2-mesh Shrine kit with shared procgen masonry and animated TSL emissive aura", () => {
+  it("builds a grounded, floorless 3-mesh Shrine kit with shared masonry, counter-rotating TSL rune rings, and celestial beam", () => {
     const kit = createShrineKit();
     expect(kit.animations).toEqual([]);
     expectInsideGroundedHex(kit.scene, 1.35);
 
     const meshes = kit.scene.children.filter((child): child is Mesh => child instanceof Mesh);
-    expect(meshes.map((mesh) => mesh.name)).toEqual(["shrine:masonry", "shrine:aura"]);
+    expect(meshes.map((mesh) => mesh.name)).toEqual(["shrine:masonry", "shrine:aura", "shrine:beam"]);
 
-    const [masonry, aura] = meshes;
+    const [masonry, aura, beam] = meshes;
     expect(isProcgenMasonryMaterial(masonry!.material as Material)).toBe(true);
     const auraMaterial = aura!.material as Material & {
       isNodeMaterial?: boolean;
+      setupPosition?: unknown;
       colorNode?: unknown;
       emissiveNode?: unknown;
       map?: unknown;
@@ -103,14 +119,38 @@ describe("procedural Well & Shrine map site kits", () => {
     };
     expect(auraMaterial.isNodeMaterial).toBe(true);
     expect(auraMaterial.map ?? null).toBeNull();
+    expect(auraMaterial.setupPosition).not.toBe(MeshStandardNodeMaterial.prototype.setupPosition);
     expect(auraMaterial.colorNode).toBeTruthy();
     expect(auraMaterial.emissiveNode).toBeTruthy();
-    expect(auraMaterial.customProgramCacheKey?.()).toBe("eternum-procgen-shrine-aura-v1");
+    expect(auraMaterial.customProgramCacheKey?.()).toBe("eternum-procgen-shrine-aura-v2");
+    expect(aura!.geometry.getAttribute("aSpin")).toBeTruthy();
+    for (const mesh of meshes) {
+      const cloned = (mesh.material as Material).clone();
+      cloned.dispose();
+    }
+
+    const beamMaterial = beam!.material as Material & {
+      isNodeMaterial?: boolean;
+      transparent?: boolean;
+      depthWrite?: boolean;
+      opacityNode?: unknown;
+      emissiveNode?: unknown;
+      map?: unknown;
+      customProgramCacheKey?: () => string;
+    };
+    expect(beamMaterial.isNodeMaterial).toBe(true);
+    expect(beamMaterial.transparent).toBe(true);
+    expect(beamMaterial.depthWrite).toBe(false);
+    expect(beamMaterial.map ?? null).toBeNull();
+    expect(beamMaterial.opacityNode).toBeTruthy();
+    expect(beamMaterial.emissiveNode).toBeTruthy();
+    expect(beamMaterial.customProgramCacheKey?.()).toBe("eternum-procgen-shrine-beam-v1");
 
     const instanced = new InstancedModel(kit, 8, false, "Shrine");
-    expect(instanced.instancedMeshes).toHaveLength(2);
+    expect(instanced.instancedMeshes).toHaveLength(3);
     expect(instanced.instancedMeshes[0]!.material).toBe(masonry!.material);
     expect(instanced.instancedMeshes[1]!.material).toBe(aura!.material);
+    expect(instanced.instancedMeshes[2]!.material).toBe(beam!.material);
     instanced.dispose();
   });
 
