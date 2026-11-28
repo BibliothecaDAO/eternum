@@ -34,10 +34,10 @@ import {
 import { findNearestTerrainHex, terrainCellKey, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import { TERRAIN_BIOME_DESCRIPTORS, TERRAIN_BIOME_ORDER } from "@/three/terrain/terrain-palette";
 import { LAYER_BIOME_LOOKS } from "@/three/terrain/layer-biomes";
-import { getFloraSpeciesMetadata } from "@/three/terrain/flora-kit";
 import {
   TERRAIN_PROP_ARCHETYPE_IDS,
   getTerrainPropRole,
+  getTerrainPropSpeciesMetadata,
   isLayerPropId,
   type TerrainPropArchetypeId,
 } from "@/three/terrain/terrain-prop-catalog";
@@ -341,13 +341,15 @@ async function addFloraRow(runtime: GalleryRuntime, input: MountMapLifeLabInput,
   );
   TERRAIN_PROP_ARCHETYPE_IDS.forEach((archetype, index) => {
     const x = index * FLORA_SLOT;
-    const row = getFloraSpeciesMetadata(archetype);
+    const row = getTerrainPropSpeciesMetadata(archetype);
     const draws = getTerrainPropRole(archetype) === "canopy" ? "1 draw per kind, +1 shadow" : "1 draw per kind";
+    const kind = row.source === "glb" ? "leaf-card GLB" : "procedural (runtime)";
+    const size = row.bytes > 0 ? `${Math.round(row.bytes / 1024)} KB` : "0 KB";
     runtime.scene.add(createGalleryGround(x, 0, FLORA_SLOT * 0.48, floraGroundColour(input.ground, archetype)));
     const anchor = new Object3D();
     anchor.position.set(x, 0, 0);
     runtime.scene.add(anchor);
-    labelTile(anchor, row.height, archetype, PROCEDURAL, row.triangles[0], "0 KB", draws);
+    labelTile(anchor, row.height, archetype, kind, row.triangles[0], size, draws);
     runtime.scene.add(placeKnight(knight, x + 0.9, 0.9));
   });
   return TERRAIN_PROP_ARCHETYPE_IDS.length;

@@ -1,4 +1,6 @@
+import { BiomeType } from "@bibliothecadao/types/terrain";
 import {
+  Color,
   HalfFloatType,
   Mesh,
   NoToneMapping,
@@ -18,6 +20,7 @@ import { GroundLights } from "./ground-lights";
 import { createLayerFloorMaterial } from "./layer-floor-material";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { createTerrainMaterials } from "./terrain-material";
+import { TERRAIN_BIOME_DESCRIPTORS, terrainBiomeTones } from "./terrain-palette";
 
 type WebGLNodeBuilder = {
   camera: PerspectiveCamera;
@@ -116,6 +119,15 @@ describe("WebGL fallback terrain fragment shaders", () => {
       deep.dispose();
       biomeMap.dispose();
       lights.dispose();
+    }
+  });
+
+  it("derives every biome descriptor's primary and secondary ground paint from the same single-source tones table", () => {
+    for (const biome of Object.values(BiomeType)) {
+      const descriptor = TERRAIN_BIOME_DESCRIPTORS[biome];
+      const tones = terrainBiomeTones(biome);
+      expect(new Color(descriptor.primary).getHexString(), biome).toBe(tones.body.getHexString());
+      expect(new Color(descriptor.secondary).getHexString(), biome).toBe(tones.shadow.getHexString());
     }
   });
 });

@@ -1,27 +1,112 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { Mesh } from "three";
-import { describe, expect, it } from "vitest";
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FLORA_SPECIES, buildFloraSpeciesGeometry, buildFloraSpeciesMesh, getFloraSpeciesMetadata } from "./flora-kit";
 import { LAYER_BIOMES, type LayerBiome } from "./layer-biomes";
-import { loadTerrainPropCatalog } from "./terrain-prop-asset-cache";
-import { LAYER_PROP_IDS, TERRAIN_PROP_ARCHETYPE_IDS } from "./terrain-prop-catalog";
+import {
+  LAYER_PROP_IDS,
+  PROCEDURAL_FLORA_IDS,
+  SHIPPED_FLORA_IDS,
+  SHIPPED_FLORA_SPECIES,
+  TERRAIN_PROP_ARCHETYPE_IDS,
+  getTerrainPropSpeciesMetadata,
+  type ShippedFloraId,
+} from "./terrain-prop-catalog";
 import { getLayerPropBiomes } from "./terrain-props";
 
 const VARIANT_DIFFERENCE = 0.05;
 const SHIPPED_FLORA_DIRECTORY = fileURLToPath(new URL("../../../public/models/terrain-flora", import.meta.url));
+const REQUIRED_GLB_ATTRIBUTES = ["POSITION", "NORMAL", "COLOR_0", "_WIND_WEIGHT", "_WIND_BEND", "_GLOW"] as const;
 
-describe("runtime procedural terrain flora kit", () => {
-  it("ships zero terrain-flora GLB files and builds every catalog archetype in memory", async () => {
-    const shippedFiles = existsSync(SHIPPED_FLORA_DIRECTORY)
-      ? readdirSync(SHIPPED_FLORA_DIRECTORY).filter((file) => file.endsWith(".glb") || file === "manifest.json")
-      : [];
-    expect(shippedFiles).toEqual([]);
-    expect(Object.keys(FLORA_SPECIES).toSorted()).toEqual([...TERRAIN_PROP_ARCHETYPE_IDS].toSorted());
+interface GlbJsonChunk {
+  nodes?: Array<{ name?: string; mesh?: number }>;
+  meshes?: Array<{
+    primitives: Array<{
+      attributes: Record<string, number>;
+      indices?: number;
+    }>;
+  }>;
+  accessors?: Array<{ count: number }>;
+}
+
+function readGlbJson(filePath: string): { bytes: number; gltf: GlbJsonChunk } {
+  const buffer = readFileSync(filePath);
+  const jsonLength = buffer.readUInt32LE(12);
+  const gltf = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString("utf8")) as GlbJsonChunk;
+  return { bytes: buffer.length, gltf };
+}
+
+function createFakeShippedFloraGltf(id: ShippedFloraId): { scene: Group } {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+  geometry.setAttribute("normal", new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  geometry.setAttribute("color", new Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
+  geometry.setAttribute("_wind_weight", new Float32BufferAttribute([0, 0, 1], 1));
+  geometry.setAttribute("_wind_bend", new Float32BufferAttribute([0, 0, 1], 1));
+  geometry.setAttribute("_glow", new Float32BufferAttribute([0, 0, 0], 1));
+  const mesh = new Mesh(geometry);
+  mesh.name = `${id}-a`;
+  const scene = new Group();
+  scene.add(mesh);
+  return { scene };
+}
+
+describe("hybrid terrain flora catalog", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  it("ships only the five leaf-card GLBs and builds the remaining 17 species procedurally", () => {
+    const shippedFiles = existsSync(SHIPPED_FLORA_DIRECTORY) ? readdirSync(SHIPPED_FLORA_DIRECTORY).toSorted() : [];
+    expect(shippedFiles).toEqual([...SHIPPED_FLORA_IDS].map((id) => `${id}.glb`).toSorted());
+    expect(Object.keys(FLORA_SPECIES).toSorted()).toEqual([...PROCEDURAL_FLORA_IDS].toSorted());
+    expect(SHIPPED_FLORA_IDS.length + PROCEDURAL_FLORA_IDS.length).toBe(TERRAIN_PROP_ARCHETYPE_IDS.length);
+
+    for (const id of SHIPPED_FLORA_IDS) {
+      const spec = SHIPPED_FLORA_SPECIES[id];
+      const { bytes, gltf } = readGlbJson(join(SHIPPED_FLORA_DIRECTORY, `${id}.glb`));
+      expect(bytes, id).toBe(spec.bytes);
+      const nodes = gltf.nodes ?? [];
+      expect(
+        nodes.map((node) => node.name),
+        id,
+      ).toEqual([`${id}-a`, `${id}-b`, `${id}-c`]);
+      const triangles = nodes.map((node) => {
+        const primitive = gltf.meshes?.[node.mesh ?? -1]?.primitives[0];
+        expect(primitive, `${id}:${node.name}`).toBeDefined();
+        for (const attribute of REQUIRED_GLB_ATTRIBUTES) {
+          expect(primitive!.attributes[attribute], `${id}:${node.name}:${attribute}`).toBeTypeOf("number");
+        }
+        const accessorIndex = primitive!.indices ?? primitive!.attributes.POSITION;
+        return (gltf.accessors?.[accessorIndex]?.count ?? 0) / 3;
+      });
+      expect(triangles, id).toEqual(spec.triangles);
+      const meta = getTerrainPropSpeciesMetadata(id);
+      expect(meta).toMatchObject({ id, bytes: spec.bytes, radius: spec.radius, source: "glb" });
+    }
+  });
+
+  it("loads all 22 terrain prop archetypes through the hybrid asset cache", async () => {
+    vi.resetModules();
+    const { gltfLoader } = await import("../utils/gltf-loader");
+    const { loadTerrainPropCatalog } = await import("./terrain-prop-asset-cache");
+    const pathToId = new Map<string, ShippedFloraId>(
+      SHIPPED_FLORA_IDS.map((id) => [SHIPPED_FLORA_SPECIES[id].path, id]),
+    );
+    const loadSpy = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (url: string) => {
+      const id = pathToId.get(url);
+      if (!id) throw new Error(`Unexpected terrain flora GLB path: ${url}`);
+      return createFakeShippedFloraGltf(id) as unknown as Awaited<ReturnType<typeof gltfLoader.loadAsync>>;
+    });
 
     const catalog = await loadTerrainPropCatalog();
+    expect(loadSpy).toHaveBeenCalledTimes(SHIPPED_FLORA_IDS.length);
+
     for (const archetype of TERRAIN_PROP_ARCHETYPE_IDS) {
       const object = catalog.scene.getObjectByName(archetype);
       expect(object, archetype).toBeInstanceOf(Mesh);
@@ -35,7 +120,7 @@ describe("runtime procedural terrain flora kit", () => {
     }
   });
 
-  it.each(TERRAIN_PROP_ARCHETYPE_IDS)(
+  it.each(PROCEDURAL_FLORA_IDS)(
     "builds valid, non-degenerate, bounded geometry for %s across all variants",
     (archetype) => {
       const meta = getFloraSpeciesMetadata(archetype);
@@ -82,7 +167,7 @@ describe("runtime procedural terrain flora kit", () => {
     },
   );
 
-  it.each(TERRAIN_PROP_ARCHETYPE_IDS)("keeps %s still on its wood and at its base", (archetype) => {
+  it.each(PROCEDURAL_FLORA_IDS)("keeps %s still on its wood and at its base", (archetype) => {
     const species = FLORA_SPECIES[archetype];
     for (let seed = 0; seed < species.variants; seed++) {
       const { positions, foliage, bend } = buildFloraSpeciesMesh(archetype, seed);
@@ -99,26 +184,23 @@ describe("runtime procedural terrain flora kit", () => {
     }
   });
 
-  it.each(TERRAIN_PROP_ARCHETYPE_IDS)(
-    "keeps %s glow within 0 to 1, lit in the Hollow and dark elsewhere",
-    (archetype) => {
-      const layerId = LAYER_PROP_IDS.find((id) => id === archetype);
-      const hollowBiomes = new Set<LayerBiome>(LAYER_BIOMES[2]);
-      const hollow = layerId !== undefined && getLayerPropBiomes(layerId).every((biome) => hollowBiomes.has(biome));
-      const species = FLORA_SPECIES[archetype];
-      for (let seed = 0; seed < species.variants; seed++) {
-        const { glow } = buildFloraSpeciesMesh(archetype, seed);
-        for (const weight of glow) {
-          expect(weight).toBeGreaterThanOrEqual(0);
-          expect(weight).toBeLessThanOrEqual(1);
-          if (!hollow) expect(weight).toBe(0);
-        }
-        if (hollow) expect(Math.max(...glow)).toBeGreaterThan(0);
+  it.each(PROCEDURAL_FLORA_IDS)("keeps %s glow within 0 to 1, lit in the Hollow and dark elsewhere", (archetype) => {
+    const layerId = LAYER_PROP_IDS.find((id) => id === archetype);
+    const hollowBiomes = new Set<LayerBiome>(LAYER_BIOMES[2]);
+    const hollow = layerId !== undefined && getLayerPropBiomes(layerId).every((biome) => hollowBiomes.has(biome));
+    const species = FLORA_SPECIES[archetype];
+    for (let seed = 0; seed < species.variants; seed++) {
+      const { glow } = buildFloraSpeciesMesh(archetype, seed);
+      for (const weight of glow) {
+        expect(weight).toBeGreaterThanOrEqual(0);
+        expect(weight).toBeLessThanOrEqual(1);
+        if (!hollow) expect(weight).toBe(0);
       }
-    },
-  );
+      if (hollow) expect(Math.max(...glow)).toBeGreaterThan(0);
+    }
+  });
 
-  it.each(TERRAIN_PROP_ARCHETYPE_IDS)("grows %s variants as different plants, never clones", (archetype) => {
+  it.each(PROCEDURAL_FLORA_IDS)("grows %s variants as different plants, never clones", (archetype) => {
     const species = FLORA_SPECIES[archetype];
     const shapes = Array.from({ length: species.variants }, (_, seed) => {
       const { positions } = buildFloraSpeciesMesh(archetype, seed);

@@ -4,7 +4,6 @@ import {
   addFrond,
   addFrustum,
   addLump,
-  addSkirt,
   addTriangle,
   createFloraMesh,
   createRandom,
@@ -13,27 +12,22 @@ import {
   type LumpSpec,
   type Vec3,
 } from "./flora-geometry";
-import type { TerrainPropArchetypeId } from "./terrain-prop-catalog";
+import type { ProceduralFloraId } from "./terrain-prop-catalog";
 
 interface FloraSpeciesDefinition {
-  readonly id: TerrainPropArchetypeId;
+  readonly id: ProceduralFloraId;
   readonly height: number;
   readonly variants: number;
   build(seed: number): FloraMeshData;
 }
 
-export interface FloraSpeciesMetadata {
-  readonly id: TerrainPropArchetypeId;
+interface FloraSpeciesMetadata {
+  readonly id: ProceduralFloraId;
   readonly height: number;
   readonly radius: number;
   readonly variants: number;
   readonly triangles: readonly number[];
 }
-
-const BIRCH_BARK_WHITE = linearColour("#e4e0d2");
-const BIRCH_BARK_BAND = linearColour("#3b3631");
-const BIRCH_LEAF_LIGHT = linearColour("#a8c45a");
-const BIRCH_LEAF_DARK = linearColour("#557a34");
 
 const CORAL_STEM = linearColour("#5a3456");
 const CORAL_BRANCH = linearColour("#8a5486");
@@ -43,17 +37,8 @@ const CORAL_DEPTH_GLOW = [0.15, 0.45, 1] as const;
 const BOULDER_LIGHT = linearColour("#9a948a");
 const BOULDER_DARK = linearColour("#5a554e");
 
-const BROADLEAF_BARK = linearColour("#4e3524");
-const BROADLEAF_LEAF_LIGHT = linearColour("#86ad48");
-const BROADLEAF_LEAF_DARK = linearColour("#3e6b45");
-
 const CACTUS_SKIN = linearColour("#5c8b4c");
 const CACTUS_SKIN_DARK = linearColour("#3e6638");
-
-const CONIFER_BARK = linearColour("#3f2c20");
-const CONIFER_DARK = linearColour("#142e28");
-const CONIFER_LIGHT = linearColour("#386a58");
-const CONIFER_UNDER = linearColour("#0c1d19");
 
 const CYCAD_BARK = linearColour("#6b5238");
 const CYCAD_LIGHT = linearColour("#5e9a44");
@@ -96,16 +81,9 @@ const PALM_BARK_DARK = linearColour("#5f442c");
 const PALM_FROND_LIGHT = linearColour("#73a85c");
 const PALM_FROND_DARK = linearColour("#2c5a35");
 
-const RAINFOREST_BARK = linearColour("#5a4632");
-const RAINFOREST_LIGHT = linearColour("#3e8a36");
-const RAINFOREST_DARK = linearColour("#14391b");
-
 const ROOT_DARK = linearColour("#3e2b1e");
 const ROOT_LIGHT = linearColour("#6a4a30");
 const ROOT_KNOT = linearColour("#c08a46");
-
-const SHRUB_LIGHT = linearColour("#7c9a4c");
-const SHRUB_DARK = linearColour("#3b5a35");
 
 const SLATE_MAIN = linearColour("#262a33");
 const SLATE_TOP = linearColour("#3a404c");
@@ -133,261 +111,6 @@ const ROOT_SPAN = 0.3;
 const ROOT_STEPS = 7;
 
 export const FLORA_SPECIES = {
-  broadleaf: {
-    id: "broadleaf",
-    height: 1.5,
-    variants: 3,
-    build(seed: number): FloraMeshData {
-      const rng = createRandom(seed * 7919 + 17);
-      const mesh = createFloraMesh();
-      const height = this.height;
-      const lean: Vec3 = [(rng() - 0.5) * 0.06 * height, 0, (rng() - 0.5) * 0.06 * height];
-      const fork: Vec3 = [lean[0], height * 0.32, lean[2]];
-      addFrustum(mesh, {
-        from: [0, 0, 0],
-        to: [0, height * 0.05, 0],
-        fromRadius: height * 0.1,
-        toRadius: height * 0.07,
-        sides: 5,
-        colour: BROADLEAF_BARK,
-        rng,
-      });
-      addFrustum(mesh, {
-        from: [0, height * 0.05, 0],
-        to: fork,
-        fromRadius: height * 0.07,
-        toRadius: height * 0.055,
-        sides: 5,
-        colour: BROADLEAF_BARK,
-        rng,
-        twist: 0.5,
-      });
-      const crown: Vec3 = [fork[0], height * 0.62, fork[2]];
-      const turn = rng() * Math.PI * 2;
-      const lumps: LumpSpec[] = [
-        { centre: [crown[0], height * 0.68, crown[2]], radius: height * 0.22, squash: 0.85 },
-        ...[0, 1, 2, 3].map((side): LumpSpec => {
-          const angle = turn + (side * Math.PI) / 2 + (rng() - 0.5) * 0.9;
-          const radius = height * (0.12 + rng() * 0.09);
-          const out = height * 0.12 + radius * 0.75;
-          return {
-            centre: [
-              crown[0] + Math.cos(angle) * out,
-              height * (0.46 + rng() * 0.12),
-              crown[2] + Math.sin(angle) * out,
-            ],
-            radius,
-            squash: 0.78 + rng() * 0.1,
-            coarse: true,
-          };
-        }),
-      ];
-      for (const lump of lumps.slice(1)) {
-        const reachTo: Vec3 = [
-          lump.centre[0] * 0.7 + fork[0] * 0.3,
-          lump.centre[1] - lump.radius * 0.5,
-          lump.centre[2] * 0.7 + fork[2] * 0.3,
-        ];
-        addFrustum(mesh, {
-          from: fork,
-          to: reachTo,
-          fromRadius: height * 0.042,
-          toRadius: height * 0.022,
-          sides: 4,
-          colour: BROADLEAF_BARK,
-          rng,
-        });
-      }
-      lumps.forEach((lump, index) => {
-        addLump(mesh, lump, {
-          rng,
-          roughness: 0.1,
-          light: BROADLEAF_LEAF_LIGHT,
-          dark: BROADLEAF_LEAF_DARK,
-          attach: fork,
-          reach: height * 0.6,
-          neighbours: lumps.filter((_, other) => other !== index),
-        });
-      });
-      return mesh;
-    },
-  },
-  birch: {
-    id: "birch",
-    height: 1.6,
-    variants: 3,
-    build(seed: number): FloraMeshData {
-      const rng = createRandom(seed * 122949823 + 19);
-      const mesh = createFloraMesh();
-      const height = this.height;
-      const lean: Vec3 = [(rng() - 0.5) * height * 0.1, 0, (rng() - 0.5) * height * 0.1];
-      const trunkAt = (share: number): Vec3 => [lean[0] * share, height * 0.5 * share, lean[2] * share];
-      for (let band = 0; band < 4; band++) {
-        addFrustum(mesh, {
-          from: trunkAt(band / 4),
-          to: trunkAt((band + 1) / 4),
-          fromRadius: height * (0.042 - band * 0.004),
-          toRadius: height * (0.038 - band * 0.004),
-          sides: 5,
-          colour: band % 2 === 1 ? BIRCH_BARK_BAND : BIRCH_BARK_WHITE,
-          rng,
-        });
-      }
-      const top = trunkAt(1);
-      for (const side of [-1, 1] as const) {
-        const angle = rng() * Math.PI * 2 * side;
-        addFrustum(mesh, {
-          from: top,
-          to: [top[0] + Math.cos(angle) * height * 0.1, height * 0.62, top[2] + Math.sin(angle) * height * 0.1],
-          fromRadius: height * 0.022,
-          toRadius: height * 0.012,
-          sides: 4,
-          colour: BIRCH_BARK_WHITE,
-          rng,
-        });
-      }
-      const turn = rng() * Math.PI * 2;
-      const lumps: LumpSpec[] = [0, 1, 2, 3].map((index): LumpSpec => {
-        const angle = turn + index * 2.4;
-        const out = index === 0 ? 0 : height * (0.08 + rng() * 0.05);
-        return {
-          centre: [top[0] + Math.cos(angle) * out, height * (0.58 + index * 0.08), top[2] + Math.sin(angle) * out],
-          radius: height * (0.15 - index * 0.015 + rng() * 0.02),
-          squash: 1.05,
-          coarse: true,
-        };
-      });
-      lumps.forEach((lump, index) => {
-        addLump(mesh, lump, {
-          rng,
-          roughness: 0.14,
-          light: BIRCH_LEAF_LIGHT,
-          dark: BIRCH_LEAF_DARK,
-          attach: trunkAt(0.85),
-          reach: height * 0.45,
-          neighbours: lumps.filter((_, other) => other !== index),
-        });
-      });
-      return mesh;
-    },
-  },
-  "rainforest-canopy": {
-    id: "rainforest-canopy",
-    height: 2,
-    variants: 3,
-    build(seed: number): FloraMeshData {
-      const rng = createRandom(seed * 86028121 + 13);
-      const mesh = createFloraMesh();
-      const height = this.height;
-      const crownBase: Vec3 = [0, height * 0.66, 0];
-      addFrustum(mesh, {
-        from: [0, 0, 0],
-        to: crownBase,
-        fromRadius: height * 0.05,
-        toRadius: height * 0.03,
-        sides: 5,
-        colour: RAINFOREST_BARK,
-        rng,
-      });
-      const turn = rng() * Math.PI * 2;
-      for (let root = 0; root < 3; root++) {
-        const angle = turn + (root * Math.PI * 2) / 3;
-        addFrustum(mesh, {
-          from: [Math.cos(angle) * height * 0.13, 0, Math.sin(angle) * height * 0.13],
-          to: [Math.cos(angle) * height * 0.02, height * 0.16, Math.sin(angle) * height * 0.02],
-          fromRadius: height * 0.03,
-          toRadius: height * 0.012,
-          sides: 4,
-          colour: RAINFOREST_BARK,
-          rng,
-        });
-      }
-      const lumps: LumpSpec[] = [
-        { centre: [0, height * 0.84, 0], radius: height * 0.26, squash: 0.42 },
-        ...[0, 1, 2, 3].map((side): LumpSpec => {
-          const angle = turn + (side * Math.PI) / 2 + (rng() - 0.5) * 0.7;
-          const out = height * (0.3 + rng() * 0.05);
-          return {
-            centre: [Math.cos(angle) * out, height * (0.78 + rng() * 0.04), Math.sin(angle) * out],
-            radius: height * (0.17 + rng() * 0.04),
-            squash: 0.45,
-            coarse: true,
-          };
-        }),
-      ];
-      lumps.forEach((lump, index) => {
-        addLump(mesh, lump, {
-          rng,
-          roughness: 0.12,
-          light: RAINFOREST_LIGHT,
-          dark: RAINFOREST_DARK,
-          attach: crownBase,
-          reach: height * 0.5,
-          neighbours: lumps.filter((_, other) => other !== index),
-        });
-      });
-      return mesh;
-    },
-  },
-  conifer: {
-    id: "conifer",
-    height: 1.9,
-    variants: 3,
-    build(seed: number): FloraMeshData {
-      const rng = createRandom(seed * 104729 + 31);
-      const mesh = createFloraMesh();
-      const height = this.height;
-      const tiers = 6 + Math.floor(rng() * 3);
-      const widest = height / 4.4;
-      const lean: Vec3 = [(rng() - 0.5) * height * 0.05, 0, (rng() - 0.5) * height * 0.05];
-      const at = (share: number): Vec3 => [lean[0] * share, 0, lean[2] * share];
-      const bend = ([x, y, z]: Vec3): number =>
-        Math.min(1, Math.hypot(x, z) / widest) * Math.min(1, 0.25 + (y / height) * 0.9);
-      addFrustum(mesh, {
-        from: [0, 0, 0],
-        to: [lean[0] * 0.3, height * 0.3, lean[2] * 0.3],
-        fromRadius: height * 0.03,
-        toRadius: height * 0.016,
-        sides: 5,
-        colour: CONIFER_BARK,
-        rng,
-      });
-      const first = height * 0.14;
-      const last = height * 0.82;
-      for (let tier = 0; tier < tiers; tier++) {
-        const share = tier / (tiers - 1);
-        const bottom = first + (last - first) * share;
-        const top = bottom + height * (0.16 - share * 0.05);
-        addSkirt(mesh, {
-          centre: at(top / height),
-          innerRadius: height * 0.012,
-          outerRadius: widest * (1 - share * 0.78) * (0.9 + rng() * 0.2),
-          top,
-          bottom,
-          sides: 14,
-          notch: 0.42,
-          rng,
-          light: CONIFER_LIGHT,
-          dark: CONIFER_DARK,
-          under: CONIFER_UNDER,
-          bend,
-        });
-      }
-      const tip = at(1);
-      addFrustum(mesh, {
-        from: [tip[0], height * 0.9, tip[2]],
-        to: [tip[0], height, tip[2]],
-        fromRadius: height * 0.035,
-        toRadius: height * 0.003,
-        sides: 5,
-        colour: CONIFER_LIGHT,
-        rng,
-        foliage: true,
-        bend,
-      });
-      return mesh;
-    },
-  },
   palm: {
     id: "palm",
     height: 1.6,
@@ -474,43 +197,6 @@ export const FLORA_SPECIES = {
           rng,
         });
       }
-      return mesh;
-    },
-  },
-  shrub: {
-    id: "shrub",
-    height: 0.5,
-    variants: 3,
-    build(seed: number): FloraMeshData {
-      const rng = createRandom(seed * 15485863 + 7);
-      const mesh = createFloraMesh();
-      const height = this.height;
-      const turn = rng() * Math.PI * 2;
-      const lumps: LumpSpec[] = [
-        { centre: [0, height * 0.46, 0], radius: height * 0.48, squash: 0.95, coarse: true },
-        ...[0, 1].map((side): LumpSpec => {
-          const angle = turn + side * Math.PI * (0.8 + rng() * 0.4);
-          const radius = height * (0.3 + rng() * 0.08);
-          return {
-            centre: [Math.cos(angle) * height * 0.42, radius * 0.8, Math.sin(angle) * height * 0.42],
-            radius,
-            squash: 0.85,
-            coarse: true,
-          };
-        }),
-      ];
-      lumps.forEach((lump, index) => {
-        addLump(mesh, lump, {
-          rng,
-          roughness: 0.14,
-          light: SHRUB_LIGHT,
-          dark: SHRUB_DARK,
-          attach: [0, 0, 0],
-          reach: height * 1.1,
-          rise: height * 0.8,
-          neighbours: lumps.filter((_, other) => other !== index),
-        });
-      });
       return mesh;
     },
   },
@@ -993,15 +679,15 @@ export const FLORA_SPECIES = {
       return mesh;
     },
   },
-} as const satisfies Record<TerrainPropArchetypeId, FloraSpeciesDefinition>;
+} as const satisfies Record<ProceduralFloraId, FloraSpeciesDefinition>;
 
-const metadataCache = new Map<TerrainPropArchetypeId, FloraSpeciesMetadata>();
+const metadataCache = new Map<ProceduralFloraId, FloraSpeciesMetadata>();
 
-export function buildFloraSpeciesMesh(id: TerrainPropArchetypeId, seed = 0): FloraMeshData {
+export function buildFloraSpeciesMesh(id: ProceduralFloraId, seed = 0): FloraMeshData {
   return FLORA_SPECIES[id].build(seed);
 }
 
-export function buildFloraSpeciesGeometry(id: TerrainPropArchetypeId, seed = 0): BufferGeometry {
+export function buildFloraSpeciesGeometry(id: ProceduralFloraId, seed = 0): BufferGeometry {
   const data = buildFloraSpeciesMesh(id, seed);
   const raw = new BufferGeometry();
   raw.name = id;
@@ -1019,7 +705,7 @@ export function buildFloraSpeciesGeometry(id: TerrainPropArchetypeId, seed = 0):
   return indexed;
 }
 
-export function getFloraSpeciesMetadata(id: TerrainPropArchetypeId): FloraSpeciesMetadata {
+export function getFloraSpeciesMetadata(id: ProceduralFloraId): FloraSpeciesMetadata {
   const cached = metadataCache.get(id);
   if (cached) return cached;
   const species = FLORA_SPECIES[id];
@@ -1041,7 +727,7 @@ export function getFloraSpeciesMetadata(id: TerrainPropArchetypeId): FloraSpecie
   return metadata;
 }
 
-export function buildProceduralTerrainPropCatalog(archetypes: readonly TerrainPropArchetypeId[]): { scene: Group } {
+export function buildProceduralTerrainPropCatalog(archetypes: readonly ProceduralFloraId[]): { scene: Group } {
   const scene = new Group();
   scene.name = "terrain-flora-catalog";
   for (const id of archetypes) {
