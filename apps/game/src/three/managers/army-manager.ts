@@ -12,6 +12,11 @@ import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { gameWorkerManager } from "@/managers/game-worker-manager";
 import type { ProjectileSweepHit, ProjectileSweepRequest } from "@/three/projectiles/projectile-hit-query";
 import {
+  ClipTroopArmyLayer,
+  resolveClipTroopModel,
+  type ClipTroopArmyPresentation,
+} from "@/three/characters/clip-troops/clip-troop-army-layer";
+import {
   ProceduralArmyCharacterLayer,
   type ProceduralArmyCharacterLayerStats,
   type ProceduralArmyCharacterPresentation,
@@ -42,7 +47,7 @@ import {
   TROOP_TO_MODEL,
   TROOP_TO_SHIP_MODEL,
 } from "@/three/constants/army-constants";
-import { type ArmyPace, ModelType } from "@/three/types/army";
+import { type ArmyInstanceData, type ArmyPace, ModelType } from "@/three/types/army";
 import { GRAPHICS_DEV_GUI_ENABLED, createGuiFolder } from "@/three/utils/gui-manager";
 import { isAddressEqualToAccount } from "@/three/utils/utils";
 import { getExplorerStaminaSnapshot } from "@/utils/explorer-stamina";
@@ -243,6 +248,9 @@ export class ArmyManager {
   private readonly readyProceduralArmyEntityIds = new Set<number>();
   private readonly proceduralArmyPresentations = new Map<number, ProceduralArmyCharacterPresentation>();
   private readonly proceduralArmyPresentationBuffer: ProceduralArmyCharacterPresentation[] = [];
+  private readonly clipTroopArmyLayer: ClipTroopArmyLayer;
+  private readonly clipTroopPresentations = new Map<number, ClipTroopArmyPresentation>();
+  private readonly clipTroopPresentationBuffer: ClipTroopArmyPresentation[] = [];
   private armyAttachmentSignatures: Map<number, string> = new Map();
   private activeArmyAttachmentEntities: Set<number> = new Set();
   private armyAttachmentTransformScratch = new Map<string, AttachmentTransform>();
@@ -293,6 +301,7 @@ export class ArmyManager {
     this.armyModel = new ArmyModel(scene, (col, row) => this.groundBiomeOrLand(col, row), compilePipelines);
     this.armyModel.setModelsVisible(this.contentLadder.armyModels);
     this.proceduralArmyCharacterLayer = new ProceduralArmyCharacterLayer(scene, compilePipelines);
+    this.clipTroopArmyLayer = new ClipTroopArmyLayer(scene);
     this.scale = new Vector3().setScalar(ARMY_MODEL_SCALE);
     this.renderChunkSize = renderChunkSize;
     // Keep chunk stride aligned with world chunk size so visibility/fetch math matches.
@@ -860,6 +869,8 @@ export class ArmyManager {
     army.color = nextColor;
     this.armyPresentations.set(params.entityId, army);
     this.refreshArmyCompactLabel(army);
+    // An army that changes home takes the new realm's emblem: its troop is presented afresh.
+    if (structureChanged) this.clipTroopPresentations.delete(this.toNumericId(params.entityId));
 
     const slot = this.visibleArmyIndices.get(params.entityId);
     if (slot !== undefined && (ownerChanged || ownershipVisualChanged)) {
@@ -1302,6 +1313,16 @@ export class ArmyManager {
   private resolveHomeRealmName(army: ArmyData): string {
     if (!this.store || army.owningStructureId === null || army.owningStructureId === undefined) return "";
     return getEntityName(army.owningStructureId, this.store) ?? "";
+  }
+
+  /** The order of the realm an army comes from, read once per army: a realm keeps its order. */
+  private resolveHomeRealmOrder(army: ArmyData): number | undefined {
+    if (!this.store || army.owningStructureId === null || army.owningStructureId === undefined) return undefined;
+    const home = this.store.get("Structure", {
+      game_id: configManager.getActiveGameId(),
+      entity_id: safeInteger(army.owningStructureId),
+    });
+    return home?.metadata.order;
   }
 
   /**
@@ -2022,6 +2043,7 @@ export class ArmyManager {
     if (!playDefeatFx) {
       return;
     }
+    this.clipTroopArmyLayer.fall(numericEntityId);
 
     // console.debug(`[ArmyManager] Playing defeat FX for entity ${entityId}`);
     const { promise, instance } = this.fxManager.playFxAtCoords(
@@ -2288,6 +2310,7 @@ export class ArmyManager {
 
     if (!animationsPaused) this.updateAnimatedArmyPresentation(deltaTime);
     this.updateProceduralArmyCharacters(animationContext);
+    if (!animationsPaused) this.clipTroopArmyLayer.update(deltaTime);
 
     // One pass owns moving labels and attachment transforms.
     this.updateVisibleArmyPresentation();
@@ -2321,6 +2344,7 @@ export class ArmyManager {
 
   private updateProceduralArmyCharacters(animationContext: AnimationVisibilityContext | undefined): void {
     this.proceduralArmyPresentationBuffer.length = 0;
+    this.clipTroopPresentationBuffer.length = 0;
     this.desiredProceduralArmyEntityIds.clear();
 
     // Map-first boot prepares a hidden map before handing off to the requested scene.
@@ -2328,6 +2352,7 @@ export class ArmyManager {
       for (const army of this.visibleArmyRecords()) this.collectProceduralArmyPresentation(army, animationContext);
     }
     this.proceduralArmyCharacterLayer.sync(this.proceduralArmyPresentationBuffer);
+    this.clipTroopArmyLayer.sync(this.clipTroopPresentationBuffer);
     this.syncProceduralArmyRepresentationVisibility();
     this.pruneProceduralArmyPresentationCache();
   }
@@ -2339,13 +2364,12 @@ export class ArmyManager {
     const entityId = this.toNumericId(army.entityId);
     const instance = this.armyModel.getInstanceData(entityId);
     const modelType = this.armyModel.getAssignedModelType(entityId);
-    if (
-      !instance ||
-      !shouldPresentArmyProcedurally(modelType, this.contentLadder.proceduralCharacters) ||
-      !isAnimationPositionVisible(instance.position, animationContext)
-    ) {
+    if (!instance || !isAnimationPositionVisible(instance.position, animationContext)) return;
+    if (this.contentLadder.clipTroops && resolveClipTroopModel(army.category, army.tier, isShipModel(modelType))) {
+      this.collectClipTroopPresentation(army, entityId, instance);
       return;
     }
+    if (!shouldPresentArmyProcedurally(modelType, this.contentLadder.proceduralCharacters)) return;
 
     let presentation = this.proceduralArmyPresentations.get(entityId);
     if (!presentation) {
@@ -2371,10 +2395,36 @@ export class ArmyManager {
     this.proceduralArmyPresentationBuffer.push(presentation);
   }
 
+  /** A first-tier land army drawn as a rigged troop: it stands, walks or runs as the army model moves it. */
+  private collectClipTroopPresentation(army: ArmyData, entityId: number, instance: ArmyInstanceData): void {
+    let presentation = this.clipTroopPresentations.get(entityId);
+    if (!presentation) {
+      presentation = {
+        category: army.category,
+        color: army.color,
+        entityId,
+        motion: "idle",
+        position: instance.position,
+        realmOrder: this.resolveHomeRealmOrder(army),
+      };
+      this.clipTroopPresentations.set(entityId, presentation);
+    }
+    presentation.category = army.category;
+    presentation.color = army.color;
+    presentation.motion = this.armyModel.getEntityPace(entityId) ?? "idle";
+    presentation.position = instance.position;
+    presentation.rotation = instance.rotation;
+    this.desiredProceduralArmyEntityIds.add(entityId);
+    this.clipTroopPresentationBuffer.push(presentation);
+  }
+
   private syncProceduralArmyRepresentationVisibility(): void {
     this.readyProceduralArmyEntityIds.clear();
     this.proceduralArmyPresentationBuffer.forEach(({ entityId }) => {
       if (this.proceduralArmyCharacterLayer.hasActor(entityId)) this.readyProceduralArmyEntityIds.add(entityId);
+    });
+    this.clipTroopPresentationBuffer.forEach(({ entityId }) => {
+      if (this.clipTroopArmyLayer.hasActor(entityId)) this.readyProceduralArmyEntityIds.add(entityId);
     });
     reconcileProceduralArmyRepresentations({
       activeEntityIds: this.activeProceduralArmyEntityIds,
@@ -2387,6 +2437,9 @@ export class ArmyManager {
   private pruneProceduralArmyPresentationCache(): void {
     this.proceduralArmyPresentations.forEach((_presentation, entityId) => {
       if (!this.desiredProceduralArmyEntityIds.has(entityId)) this.proceduralArmyPresentations.delete(entityId);
+    });
+    this.clipTroopPresentations.forEach((_presentation, entityId) => {
+      if (!this.desiredProceduralArmyEntityIds.has(entityId)) this.clipTroopPresentations.delete(entityId);
     });
   }
 
@@ -2754,6 +2807,7 @@ export class ArmyManager {
     const shadowsEnabled = this.hexagonScene?.getShadowsEnabled() ?? true;
     this.armyModel.setShadowsEnabled(shadowsEnabled);
     this.proceduralArmyCharacterLayer.setShadowsEnabled(shadowsEnabled);
+    this.clipTroopArmyLayer.setShadowsEnabled(shadowsEnabled);
 
     if (this.currentCameraView === view) {
       return;
@@ -2925,6 +2979,12 @@ ${
     });
   }
 
+  /** A fight as the troops play it: the attacker turns to its target and strikes, the defender flinches. */
+  public playCombatClips(attackerId: ID, defenderId: ID, target: Vector3): void {
+    this.clipTroopArmyLayer.strike(this.toNumericId(attackerId), target);
+    this.clipTroopArmyLayer.takeBlow(this.toNumericId(defenderId));
+  }
+
   /**
    * Update army battle direction and label
    */
@@ -3074,9 +3134,12 @@ ${
     this.selectedArmyId = null;
 
     this.proceduralArmyPresentationBuffer.length = 0;
+    this.clipTroopPresentationBuffer.length = 0;
     this.syncProceduralArmyRepresentationVisibility();
     this.proceduralArmyCharacterLayer.dispose();
+    this.clipTroopArmyLayer.dispose();
     this.proceduralArmyPresentations.clear();
+    this.clipTroopPresentations.clear();
 
     // Dispose army model resources including shared materials
     this.armyModel.dispose();

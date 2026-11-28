@@ -434,6 +434,17 @@ export const ROOMS: LabRoom[] = [
         ],
       },
       {
+        title: "Troop clips",
+        views: [
+          view(
+            "Troop clips",
+            "/lab/troop-clips",
+            "troop-clips",
+            load(() => import("./troop-clips/troop-clips-view"), "TroopClipsView"),
+          ),
+        ],
+      },
+      {
         title: "Characters",
         views: [
           view(

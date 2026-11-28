@@ -27,6 +27,9 @@ const precompressedTextureSizeLimits = new Map([
   ["characters/t1-knight-default/mid/skin.glb", 512],
   ["characters/t1-knight-default/near/sword.glb", 512],
   ["characters/t1-knight-default/near/shield.glb", 512],
+  ["troops/knight-t1.glb", 1_024],
+  ["troops/archer-t1.glb", 1_024],
+  ["troops/paladin-t1.glb", 1_024],
 ]);
 const technicalTextureSlots = "{normalTexture,occlusionTexture,metallicRoughnessTexture}";
 const colorTextureSlots = "{baseColorTexture,emissiveTexture}";

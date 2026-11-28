@@ -23,6 +23,7 @@ vi.mock("../ui/features/debug/procedural-terrain-debug-view", () => ({
 vi.mock("../ui/features/debug/model-lab-view", () => ({ ModelLabView: () => <Tool name="models" /> }));
 vi.mock("./beast-motion/beast-motion-view", () => ({ BeastMotionView: () => <Tool name="beast-motion" /> }));
 vi.mock("./troop-motion/troop-motion-view", () => ({ TroopMotionView: () => <Tool name="troop-motion" /> }));
+vi.mock("./troop-clips/troop-clips-view", () => ({ TroopClipsView: () => <Tool name="troop-clips" /> }));
 vi.mock("../ui/features/debug/map-life-lab-view", () => ({ MapLifeLabView: () => <Tool name="life" /> }));
 vi.mock("./endgame-mist/view", () => ({ EndgameMistLabView: () => <Tool name="endgame" /> }));
 vi.mock("./day-end/view", () => ({ DayEndLabView: () => <Tool name="day-end" /> }));
@@ -169,6 +170,7 @@ it.each([
   ["/lab/life?mode=paddock&species=moose&view=map", "life", "Art", "Terrain"],
   ["/lab/beast-motion?action=attack&layer=2", "beast-motion", "Art", "Beast motion"],
   ["/lab/troop-motion?action=march", "troop-motion", "Art", "Troop motion"],
+  ["/lab/troop-clips", "troop-clips", "Art", "Troop clips"],
   ["/lab/chunks", "chunks", "Art", "Bench"],
   ["/lab/data?mode=frontier", "data", "Data", "Balance & data"],
   ["/lab/data/usage?mode=blitz", "ui-usage", "Data", "UI usage"],

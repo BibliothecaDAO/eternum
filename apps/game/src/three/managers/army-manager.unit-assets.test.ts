@@ -14,13 +14,25 @@ it("requests characters only for eligible units in the visible scene", () => {
   let model = ModelType.Crossbowman2;
   let inFrustum = true;
   const presented: { entityId: number }[][] = [];
+  const clipPresented: { entityId: number; motion: string }[][] = [];
+  let pace: "walk" | "run" | undefined;
+  const contentLadder = { armyModels: true, proceduralCharacters: false, clipTroops: false };
   const manager = Object.assign(Object.create(ArmyManager.prototype), {
-    contentLadder: { armyModels: true, proceduralCharacters: false },
+    contentLadder,
     armyPresentations: new Map([
       [42, { entityId: 42, category: TroopType.Knight, tier: TroopTier.T1, color: "#ffffff" }],
     ]),
     visibleArmyOrder: [42],
     proceduralArmyPresentationBuffer: [],
+    clipTroopPresentationBuffer: [],
+    clipTroopPresentations: new Map(),
+    clipTroopArmyLayer: {
+      sync: (values: (typeof clipPresented)[number]) => {
+        clipPresented.push(values.map((value) => ({ ...value })));
+      },
+      hasActor: () => false,
+      update: vi.fn(),
+    },
     proceduralArmyPresentations: new Map(),
     desiredProceduralArmyEntityIds: new Set(),
     readyProceduralArmyEntityIds: new Set(),
@@ -34,6 +46,7 @@ it("requests characters only for eligible units in the visible scene", () => {
     armyModel: {
       getInstanceData: () => ({ position }),
       getAssignedModelType: () => model,
+      getEntityPace: () => pace,
       updateMovements: vi.fn(),
       flushInstanceUploads: vi.fn(),
     },
@@ -69,6 +82,22 @@ it("requests characters only for eligible units in the visible scene", () => {
   inFrustum = true;
   tick(0.05, false);
   expect(presented.at(-1)).toEqual([expect.objectContaining({ entityId: 42 })]);
+  expect(clipPresented.at(-1)).toEqual([]);
+
+  // With clip troops on, the same first-tier knight is drawn by the clip layer instead, in its army's motion.
+  contentLadder.clipTroops = true;
+  tick(0.05, false);
+  expect(presented.at(-1)).toEqual([]);
+  expect(clipPresented.at(-1)).toEqual([expect.objectContaining({ entityId: 42, motion: "idle" })]);
+  pace = "run";
+  tick(0.05, false);
+  expect(clipPresented.at(-1)).toEqual([expect.objectContaining({ entityId: 42, motion: "run" })]);
+  model = ModelType.ShipKnight1;
+  tick(0.05, false);
+  expect(clipPresented.at(-1)).toEqual([]);
+  model = ModelType.Knight1;
+  contentLadder.clipTroops = false;
+
   useUIStore.setState({ showBlankOverlay: true });
   tick();
   expect(presented.at(-1)).toEqual([]);

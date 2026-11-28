@@ -1573,6 +1573,12 @@ export class ArmyModel {
     return this.movingInstances.has(entityId);
   }
 
+  /** The pace an army is travelling at, or nothing while it stands. */
+  public getEntityPace(entityId: number): ArmyPace | undefined {
+    if (!this.movingInstances.has(entityId)) return undefined;
+    return this.splineMovingInstances.get(entityId)?.pace ?? "walk";
+  }
+
   /**
    * Get the movement progress for an entity (0-1 across entire path)
    * @param entityId - The entity ID

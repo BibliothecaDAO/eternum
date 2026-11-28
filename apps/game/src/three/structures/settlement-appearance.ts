@@ -293,6 +293,12 @@ export function loadOrderArtwork(): Promise<HTMLImageElement[]> {
   }));
 }
 
+/** One order's emblem, or nothing for an order the catalog does not hold. */
+export async function loadOrderEmblem(orderId: number): Promise<HTMLImageElement | undefined> {
+  const row = orderRows.get(orderId);
+  return row === undefined ? undefined : (await loadOrderArtwork())[row];
+}
+
 export async function prepareRealmBannerAtlas(atlas: CanvasTexture): Promise<void> {
   const images = await loadOrderArtwork();
   const canvas = atlas.image as HTMLCanvasElement;

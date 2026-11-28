@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 
+import { getWorldPositionForHex } from "../utils";
 import { WorldmapCombatPresentation, type WorldmapCombatPresentationDeps } from "./worldmap-combat-presentation";
 
 function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
@@ -39,6 +40,19 @@ describe("WorldmapCombatPresentation", () => {
     expect(h.combatPresentation.replayIndexed).toHaveBeenCalledWith(
       expect.objectContaining({ attackerId: 1, defenderId: 2, tier: TroopTier.T2, troopType: TroopType.Knight }),
     );
+  });
+
+  it("has the armies play the fight, the attacker striking toward the defender's tile", () => {
+    const playCombatClips = vi.fn();
+    const armyManager = { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }), playCombatClips };
+    const h = createHarness({ armyManager });
+
+    h.runtime.replayIndexed(battle(1, 2));
+
+    expect(playCombatClips).toHaveBeenCalledTimes(1);
+    const [attackerId, defenderId, target] = playCombatClips.mock.calls[0];
+    expect([attackerId, defenderId]).toEqual([1, 2]);
+    expect(target).toEqual(getWorldPositionForHex({ col: 2, row: 2 }));
   });
 
   it("skips replay when the attacker is unknown", () => {
