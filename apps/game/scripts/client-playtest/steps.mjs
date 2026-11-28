@@ -1028,21 +1028,14 @@ const RESEARCH_ACTION_STEPS = [
 
 const SHOP_ACTION_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
-  clickToResultStep("refill", "BuyStamina", refillTheArmy, ({ played }) => played.watching && { watch: "refilled" }),
+  clickToResultStep("refill", "UseItem", refillTheArmy, ({ played }) => played.watching && { watch: "refilled" }),
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
 async function refillTheArmy({ browser }) {
   const panel = await openTheArmyPanel(browser);
   if (!panel.region) return { panel };
-  const price = await readUntil(() => browser.read(buttonLabelled("^Refill stamina · ")), Boolean, SHEET_WAIT_MS);
-  if (!price) return { panel, price };
-  browser.tap(price.offset);
-  const refill = await readUntil(
-    () => browser.read(buttonLabelled("^Refill · [0-9,]+ Fragments$")),
-    Boolean,
-    SHEET_WAIT_MS,
-  );
+  const refill = await readUntil(() => browser.read(buttonLabelled("^Use Refill → ")), Boolean, SHEET_WAIT_MS);
   if (!refill) return { panel, refill };
   watchFor(browser, "refilled", staminaRefilled);
   browser.tap(refill.offset);
@@ -1050,7 +1043,7 @@ async function refillTheArmy({ browser }) {
 }
 
 const staminaRefilled = `(() => {
-  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuyStamina").at(-1);
+  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
   const bought = answer?.answered.find(({ model }) => model === "ExplorerTroops")?.value.troops.stamina.Inline?.amount;
   const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;

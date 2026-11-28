@@ -711,3 +711,43 @@ it("matches every HERALD_PUBLIC_GET_ROUTES entry to its own route name without s
   expect(missing.status).toBe(404);
   expect(await missing.json()).toEqual({ error: "not_found" });
 });
+
+it("serves confirmed GiftSealPurchase rows sorted by id and filtered by optional buyer", async () => {
+  const giftSeals = [
+    { key: "0x1", value: { game_id: "7", id: "3", buyer: "0x00a1" } },
+    { key: "0x2", value: { game_id: "7", id: "1", buyer: "0xb2" } },
+    { key: "0x3", value: { game_id: "7", id: "2", buyer: "0xa1" } },
+    { key: "0x4", value: { game_id: "8", id: "1", buyer: "0xa1" } },
+  ];
+  const served = createHeraldRequestHandler({
+    ...httpState,
+    fold: {
+      ...httpState.fold,
+      modelRows: (model) => (model === "GiftSealPurchase" ? giftSeals : httpState.fold.modelRows(model)),
+    },
+  });
+  const all = await served(new Request("http://herald/games/7/gift-seals"));
+  expect(all.status).toBe(200);
+  expect(all.headers.get("X-Confirmed-Block")).toBe("12");
+  expect(await all.json()).toEqual({
+    confirmed_block: 12,
+    game_id: "7",
+    purchases: [
+      { id: "1", buyer: "0xb2" },
+      { id: "2", buyer: "0xa1" },
+      { id: "3", buyer: "0xa1" },
+    ],
+  });
+  const filtered = await served(new Request("http://herald/games/7/gift-seals?buyer=0x0a1"));
+  expect(filtered.status).toBe(200);
+  expect(await filtered.json()).toEqual({
+    confirmed_block: 12,
+    game_id: "7",
+    purchases: [
+      { id: "2", buyer: "0xa1" },
+      { id: "3", buyer: "0xa1" },
+    ],
+  });
+  const invalid = await served(new Request("http://herald/games/7/gift-seals?buyer=not-an-address"));
+  expect([invalid.status, await invalid.json()]).toEqual([400, { error: "invalid_buyer" }]);
+});

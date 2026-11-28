@@ -169,6 +169,17 @@ const orderIntentSchema = Schema.Struct({
 });
 export type OrderIntent = typeof orderIntentSchema.Type;
 const sealCodeSchema = Schema.Struct({ held: Schema.Boolean });
+const giftedSealCodeSchema = Schema.Struct({
+  eventId: Schema.String,
+  chainId: Schema.String,
+  gameId: Schema.Number,
+  purchaseId: Schema.String,
+  redeemed: Schema.Boolean,
+  redeemedAt: Schema.NullOr(Schema.Number),
+  code: Schema.NullOr(Schema.String),
+});
+export type GiftedSealCode = typeof giftedSealCodeSchema.Type;
+const giftedSealCodesSchema = Schema.Struct({ gifts: Schema.Array(giftedSealCodeSchema) });
 export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable"] as const;
 export type SealCodeRefusal = (typeof SEAL_CODE_REFUSALS)[number];
 export const isSealCodeRefusal = (code: string | undefined): code is SealCodeRefusal =>
@@ -625,6 +636,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     );
   const getSealCode = async (): Promise<SealCode> =>
     readJson(await request("/seal-code", { method: "GET", cache: "no-store" }), decode(sealCodeSchema));
+  const giftedSealCodes = async (game?: {
+    chainId: string;
+    gameId: number;
+  }): Promise<{ gifts: readonly GiftedSealCode[] }> => {
+    const query = game ? `?${new URLSearchParams({ chain: game.chainId, game: String(game.gameId) }).toString()}` : "";
+    return readJson(
+      await request(`/seal-code/gifted${query}`, { method: "GET", cache: "no-store" }),
+      decode(giftedSealCodesSchema),
+    );
+  };
   const redeemSealCode = async (code: string): Promise<SealCode> =>
     readJson(await request("/seal-code", { method: "POST", body: JSON.stringify({ code }) }), decode(sealCodeSchema));
 
@@ -808,6 +829,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     getOrderIntent,
     chooseOrder,
     getSealCode,
+    giftedSealCodes,
     redeemSealCode,
     createShare,
     sharePosted,

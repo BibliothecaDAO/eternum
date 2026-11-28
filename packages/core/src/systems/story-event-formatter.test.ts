@@ -524,6 +524,7 @@ describe("every story the chain can tell", () => {
     GuardDeleteStory: { structure_id: 5, slot: 0 },
     TroopsTransferred: { source: { Explorer: 7 }, target: { Explorer: 8 }, amount },
     LordsWithdrawn: { account: "0x111", amount },
+    GiftSealBought: { id: 1 },
     SiteUsed: { explorer_id: 7, coord, benefit: { Shrine: 200 } },
     SkillPointSpent: { explorer_id: 7, choice: "Battle", tier: 2, point_rank: 2, stamina: 30 },
     SitePayout: {

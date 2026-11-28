@@ -9,9 +9,9 @@ import { armyStaminaCosts, troopFigures, type ArmyStaminaCosts } from "../deploy
 import { useArmySpireStatus } from "../spire-card";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { ArmyDetail } from "./army-panel";
-import { ArmyRefill, sellsStamina } from "./army-refill";
+import { ArmyRefill, canUseStaminaRefill } from "./army-refill";
 import { ArmyDeleteButton, ArmyDeleteConfirm } from "./army-delete";
-import { useFragmentsHeld } from "../value/fragments";
+import { useFragmentsSold } from "../value/fragments";
 
 export const FrontierArmy = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
   const { setup } = useGame();
@@ -44,16 +44,16 @@ const ArmyPanel = ({
 }) => {
   const spire = useArmySpireStatus(army.explorerId);
   const [deleting, setDeleting] = useState(false);
-  const held = useFragmentsHeld();
+  const sold = useFragmentsSold();
   if (!army.stamina) return null;
-  const refill = sellsStamina(army, held) ? <ArmyRefill army={army} look="price" /> : undefined;
+  const refill = canUseStaminaRefill(army, sold) ? <ArmyRefill army={army} look="price" /> : undefined;
   return (
     <HudSheet label={army.label} onClose={onClose}>
       <ArmyDetail
         army={{ ...army, category: army.troopsFact.category, figures, staminaCosts, stamina: army.stamina }}
       />
       <ArmyOathEffects explorerId={army.explorerId} />
-      <ArmyRelicSlots explorerId={army.explorerId} />
+      <ArmyRelicSlots explorerId={army.explorerId} ethereal={army.ethereal} />
       {deleting && <ArmyDeleteConfirm army={army} onCancel={() => setDeleting(false)} onDeleted={onClose} />}
       <HudWindowFoot note={<ArmyOathSockets explorerId={army.explorerId} />}>
         <span className="army-foot__verbs">

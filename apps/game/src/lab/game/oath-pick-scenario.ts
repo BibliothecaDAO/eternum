@@ -152,7 +152,7 @@ function answerReroll(command: LabCommand, chain: NativeFactStore, player: strin
       key: chain.wireKeyOf("ArmyProgress", current)!,
       value: wire(rerollOath(current, expected!, index!, oath)),
     },
-    fragmentsSpent(chain, player, BigInt(nativeFragmentConstants.OATH_REROLL_FRAGMENTS)),
+    fragmentsSpent(chain, player, BigInt(nativeFragmentConstants.ITEM_PRICE_OATH_REROLL)),
   ];
 }
 

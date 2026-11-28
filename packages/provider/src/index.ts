@@ -699,16 +699,54 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async buy_stamina(props: SystemProps.SystemSigner & { explorerId: number; fragments: number }) {
+  public async buy_item(
+    props: SystemProps.SystemSigner & { itemKind: "StaminaRefill" | "OathReroll" | "FillRelics"; quantity: number },
+  ) {
     return this.submitCommand(
       props.signer,
-      { kind: "BuyStamina", value: { explorer_id: props.explorerId, fragments: props.fragments } },
-      TransactionType.BUY_STAMINA,
+      {
+        kind: "BuyItem",
+        value: { item_kind: { kind: props.itemKind, value: undefined }, quantity: props.quantity },
+      },
+      TransactionType.BUY_ITEM,
+    );
+  }
+
+  public async buy_pack(
+    props: SystemProps.SystemSigner & { packId: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" },
+  ) {
+    return this.submitCommand(
+      props.signer,
+      { kind: "BuyPack", value: { pack_id: { kind: props.packId, value: undefined } } },
+      TransactionType.BUY_PACK,
+    );
+  }
+
+  public async use_item(
+    props: SystemProps.SystemSigner & {
+      itemKind: "StaminaRefill" | "FillRelics";
+      explorerId: number;
+    },
+  ) {
+    return this.submitCommand(
+      props.signer,
+      {
+        kind: "UseItem",
+        value: {
+          item_kind: { kind: props.itemKind, value: undefined },
+          explorer_id: props.explorerId,
+        },
+      },
+      TransactionType.USE_ITEM,
     );
   }
 
   public async buy_seal(props: SystemProps.SystemSigner) {
     return this.submitCommand(props.signer, { kind: "BuySeal", value: undefined }, TransactionType.BUY_SEAL);
+  }
+
+  public async buy_gift_seal(props: SystemProps.SystemSigner) {
+    return this.submitCommand(props.signer, { kind: "BuyGiftSeal", value: undefined }, TransactionType.BUY_GIFT_SEAL);
   }
 
   public async reroll_oath(

@@ -86,7 +86,7 @@ export const seasonOneDesign = {
     knightGuardDamageTakenPercent: 75,
     scoutRevealStamina: 10,
   },
-  stamina: { reveal: 20, move: 10, attack: 30, defence: 0, wellPercent: 40, perFragment: 2, logisticsStepStamina: 30 },
+  stamina: { reveal: 20, move: 10, attack: 30, defence: 0, wellPercent: 40, logisticsStepStamina: 30 },
   oaths: {
     count: 16,
     passStamina: 40,
@@ -148,7 +148,7 @@ export const seasonOneDesign = {
     troopsPerCacheFragment: 100,
     cachePercentByLayer: [19, 10, 5],
     wonderQuest: 10,
-    oathReroll: 25,
+    oathReroll: 40,
     ancientSeal: 1000,
   },
   quest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1500, laborBonusPercent: 150 },

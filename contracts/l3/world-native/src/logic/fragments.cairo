@@ -1,10 +1,25 @@
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::fragments::FragmentCredit;
+use crate::fragments::{
+    BuyItem, BuyPack, FragmentCredit, GiftSealBought, ShopItemKind, ShopPackId, UseItem, item_kind_id, item_price,
+    pack_id_index, pack_price,
+};
 use crate::stamina::{StaminaSourceTrait, StaminaTrait};
 
 pub fn balance(game_id: u32, account: ContractAddress) -> u128 {
     crate::state::read().entry.fragments.read((game_id, account))
+}
+
+pub fn item_count(game_id: u32, account: ContractAddress, kind: ShopItemKind) -> u16 {
+    crate::state::read().entry.account_items.read((game_id, account, item_kind_id(kind)))
+}
+
+pub fn is_pack_claimed(game_id: u32, account: ContractAddress, pack: ShopPackId) -> bool {
+    crate::state::read().entry.pack_claimed.read((game_id, account, pack_id_index(pack)))
+}
+
+pub fn quest_boost_expires_at(game_id: u32, account: ContractAddress) -> u64 {
+    crate::state::read().entry.quest_boosts.read((game_id, account))
 }
 
 pub fn add(game_id: u32, account: ContractAddress, amount: u128) {
@@ -34,36 +49,160 @@ pub fn buy_seal(game_id: u32, actor: ContractAddress, context: crate::commands::
     crate::logic::entry::grant_seal(game_id, actor);
 }
 
-pub fn buy_stamina(
-    game_id: u32,
-    actor: ContractAddress,
-    command: crate::fragments::BuyStamina,
-    context: crate::commands::ActionContext,
-) {
+pub fn buy_gift_seal(game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext) {
+    let execution = crate::commands::execution_context(game_id, context);
+    crate::game::assert_playing(execution.game.unbox(), context.timestamp);
+    spend(game_id, actor, crate::fragments::SEAL_FRAGMENTS.into());
+    let id = crate::state::read().entry.gift_seal_count.read(game_id) + 1;
+    let state = crate::state::write();
+    state.entry.gift_seal_count.write(game_id, id);
+    state.entry.gift_seal_buyers.write((game_id, id), actor);
+    emit('GiftSealPurchase', array![game_id.into(), id.into()], array![actor.into()]);
+    crate::logic::stories::emit_account_story(
+        game_id, actor, crate::ownership::Story::GiftSealBought(GiftSealBought { id }), context.timestamp,
+    );
+}
+
+pub fn buy_item(game_id: u32, actor: ContractAddress, command: BuyItem, context: crate::commands::ActionContext) {
+    let execution = crate::commands::execution_context(game_id, context);
+    crate::game::assert_playing(execution.game.unbox(), context.timestamp);
+    assert!(command.quantity >= 1, "invalid item quantity");
+    let cost: u128 = item_price(command.item_kind) * command.quantity.into();
+    let next = checked_item_sum(item_count(game_id, actor, command.item_kind), command.quantity);
+    spend(game_id, actor, cost);
+    write_item_count(game_id, actor, command.item_kind, next);
+}
+
+pub fn buy_pack(game_id: u32, actor: ContractAddress, command: BuyPack, context: crate::commands::ActionContext) {
+    let execution = crate::commands::execution_context(game_id, context);
+    crate::game::assert_playing(execution.game.unbox(), context.timestamp);
+    if command.pack_id == ShopPackId::Welcome {
+        assert!(!is_pack_claimed(game_id, actor, ShopPackId::Welcome), "pack already claimed");
+    }
+    spend(game_id, actor, pack_price(command.pack_id));
+    match command.pack_id {
+        ShopPackId::Welcome => {
+            write_pack_claimed(game_id, actor, ShopPackId::Welcome);
+            add(game_id, actor, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
+            let base = core::cmp::max(quest_boost_expires_at(game_id, actor), context.timestamp);
+            write_quest_boost(game_id, actor, base + crate::fragments::WELCOME_PACK_BOOST_SECONDS.into());
+        },
+        ShopPackId::Expedition => {
+            add_items(game_id, actor, ShopItemKind::StaminaRefill, crate::fragments::EXPEDITION_PACK_REFILLS);
+            add_items(game_id, actor, ShopItemKind::OathReroll, crate::fragments::EXPEDITION_PACK_REROLLS);
+            add_items(game_id, actor, ShopItemKind::FillRelics, crate::fragments::EXPEDITION_PACK_FILL_RELICS);
+        },
+        ShopPackId::Refills10 => {
+            add_items(game_id, actor, ShopItemKind::StaminaRefill, crate::fragments::REFILL_PACK_QTY);
+        },
+        ShopPackId::Rerolls10 => {
+            add_items(game_id, actor, ShopItemKind::OathReroll, crate::fragments::REROLL_PACK_QTY);
+        },
+    }
+}
+
+pub fn use_item(game_id: u32, actor: ContractAddress, command: UseItem, context: crate::commands::ActionContext) {
     let execution = crate::commands::execution_context(game_id, context);
     crate::game::assert_playing(execution.game.unbox(), context.timestamp);
     let key = crate::troops::ExplorerKey { game_id, explorer_id: command.explorer_id };
     let army = crate::logic::troops::command_explorer(key, Some(actor), context.timestamp, execution);
     assert!(army.troops.count != 0, "explorer is dead");
-    assert!(crate::logic::expeditions::depth_at(game_id, army.coord) < 3, "no stamina is sold in the Deep");
+    assert!(crate::logic::expeditions::depth_at(game_id, army.coord) < 3, "no item is used in the Deep");
+    match command.item_kind {
+        ShopItemKind::StaminaRefill => apply_stamina_refill(game_id, actor, key, army, execution),
+        ShopItemKind::FillRelics => apply_fill_relics(game_id, actor, key, context.timestamp),
+        ShopItemKind::OathReroll => panic!("use reroll_oath to spend an oath reroll"),
+    }
+}
+
+pub fn try_consume_item(game_id: u32, account: ContractAddress, kind: ShopItemKind) -> bool {
+    let held = item_count(game_id, account, kind);
+    if held == 0 {
+        return false;
+    }
+    write_item_count(game_id, account, kind, held - 1);
+    true
+}
+
+fn consume_item(game_id: u32, account: ContractAddress, kind: ShopItemKind) {
+    assert!(try_consume_item(game_id, account, kind), "not enough items");
+}
+
+fn apply_stamina_refill(
+    game_id: u32,
+    actor: ContractAddress,
+    key: crate::troops::ExplorerKey,
+    army: crate::troops::ExplorerTroops,
+    execution: crate::commands::ExecutionContext,
+) {
     let maximum = crate::progression::stamina_max(
         crate::logic::progression::require(key), army.troops.category, execution.rules.unbox().troop_stamina_config,
     );
     let mut stamina = army.troops.stamina.inline();
-    assert!(
-        command.fragments != 0
-            && maximum > stamina.amount
-            && command.fragments <= crate::fragments::stamina_fragments(maximum - stamina.amount),
-        "stamina over its bar",
-    );
-    spend(game_id, actor, command.fragments.into());
-    stamina.amount += command.fragments * crate::fragments::STAMINA_PER_FRAGMENT.into();
+    assert!(stamina.amount < maximum, "stamina is already full");
+    consume_item(game_id, actor, ShopItemKind::StaminaRefill);
+    stamina.amount = maximum;
+    stamina.remainder = 0;
     stamina.clamp(maximum);
     crate::logic::army_slot_storage::persist(
         key,
         crate::troops::ExplorerRecordTrait::into_record(crate::logic::troops::explorer(key).expect('missing explorer')),
         crate::troops::Troops { stamina: crate::troops::StaminaSource::Inline(stamina), ..army.troops },
     );
+}
+
+fn apply_fill_relics(game_id: u32, actor: ContractAddress, key: crate::troops::ExplorerKey, timestamp: u64) {
+    let mut loadout = crate::logic::army_relics::read(key);
+    let mut filled: u8 = 0;
+    for kind_id in 0_u8..crate::army_relics::RELIC_KIND_COUNT {
+        let kind = crate::army_relics::kind_at(kind_id);
+        if crate::army_relics::rank_of(loadout, kind) != 0 {
+            continue;
+        }
+        let active =
+            match crate::logic::army_relics::effect(
+                crate::army_relics::ArmyRelicEffectKey { game_id, explorer_id: key.explorer_id, kind },
+            ) {
+            Some(value) => timestamp < value.expires_at,
+            None => false,
+        };
+        if active {
+            continue;
+        }
+        crate::army_relics::set_rank(ref loadout, kind, 1);
+        filled += 1;
+    }
+    assert!(filled > 0, "no empty relic slots");
+    consume_item(game_id, actor, ShopItemKind::FillRelics);
+    crate::logic::army_relics::write(key, loadout);
+}
+
+fn add_items(game_id: u32, account: ContractAddress, kind: ShopItemKind, quantity: u8) {
+    let next = checked_item_sum(item_count(game_id, account, kind), quantity);
+    write_item_count(game_id, account, kind, next);
+}
+
+fn checked_item_sum(current: u16, added: u8) -> u16 {
+    let sum: u32 = current.into() + added.into();
+    assert!(sum <= 65535_u32, "item count overflow");
+    sum.try_into().unwrap()
+}
+
+fn write_item_count(game_id: u32, account: ContractAddress, kind: ShopItemKind, count: u16) {
+    let kind_id = item_kind_id(kind);
+    crate::state::write().entry.account_items.write((game_id, account, kind_id), count);
+    emit('AccountItem', array![game_id.into(), account.into(), kind_id.into()], array![count.into()]);
+}
+
+fn write_pack_claimed(game_id: u32, account: ContractAddress, pack: ShopPackId) {
+    let pack_index = pack_id_index(pack);
+    crate::state::write().entry.pack_claimed.write((game_id, account, pack_index), true);
+    emit('PackClaimed', array![game_id.into(), account.into(), pack_index.into()], array![1]);
+}
+
+fn write_quest_boost(game_id: u32, account: ContractAddress, expires_at: u64) {
+    crate::state::write().entry.quest_boosts.write((game_id, account), expires_at);
+    emit('QuestBoost', array![game_id.into(), account.into()], array![expires_at.into()]);
 }
 
 pub fn spend(game_id: u32, account: ContractAddress, amount: u128) {

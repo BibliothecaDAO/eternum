@@ -62,6 +62,10 @@ const stories: Record<string, { fields: number[]; expected: unknown }> = {
     fields: [17, 200, 0, 0],
     expected: { account: 17n, amount: 200n, prize_rank: 0n, prize_count: 0n },
   },
+  GiftSealBought: {
+    fields: [7],
+    expected: { id: 7n },
+  },
   ExplorerCreateStory: {
     fields: [7, 3, 1, 2, 100, 4],
     expected: {

@@ -72,6 +72,7 @@ const QUEST_MODEL_SELECTOR = {
   LaborGrant: "home",
   BaneGrant: "home",
   Seal: "account",
+  QuestBoost: "account",
   SettledRealm: "home",
   HomeAspect: "home",
   BaneRules: "bane-game",

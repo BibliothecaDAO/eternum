@@ -13,6 +13,7 @@ import { readDailyQuest } from "./quests";
 const BONUS_SOURCES = {
   seals: { model: "Seal", key: "1:0x111", value: { game_id: 1, account: "0x111", granted_at: 100 } },
   holds_realm: { model: "SettledRealm", key: "1:123", value: { game_id: 1, realm_id: 123, home: 7 } },
+  quest_boosts: { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: 200 } },
 } satisfies Record<string, Parameters<NativeFactStore["applyFacts"]>[0][number]>;
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
@@ -161,6 +162,18 @@ describe("daily quest facts", () => {
       });
     },
   );
+
+  it("ignores an expired QuestBoost at or past its expiry timestamp", () => {
+    const { store, read, progress } = fixture();
+    progress(30, 2);
+    store.applyFacts([
+      { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: 100 } },
+    ]);
+    expect(read()?.reading.known).toMatchObject({
+      target: 30n,
+      reward: { labor: 2000n * BigInt(RESOURCE_PRECISION), essence: 3000n * BigInt(RESOURCE_PRECISION) },
+    });
+  });
 
   it("does not infer a missing receipt or bonus from an incomplete snapshot", () => {
     const { store, read, progress } = fixture();

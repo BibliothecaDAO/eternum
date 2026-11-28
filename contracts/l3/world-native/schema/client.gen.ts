@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Crossbowman": "Crossbowman"
 } as const;
-export const nativeFactSchemaIdentity = "d01a91ffb822c1ab1813950e6713a47eeb92245fe8316b0bcb35d2b83adc2acd";
+export const nativeFactSchemaIdentity = "96936784d1fad2408695616c74bb66adb4b10abb6a68f0c2580615e6b4d3181a";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -111,6 +111,11 @@ export const nativeIdentifiers = {
     "SCOUTS_LODGE": 43,
     "SCOUTS_LODGE_LEVEL": 1
   },
+  "fragment": {
+    "EXPEDITION_PACK_REFILLS": 3,
+    "EXPEDITION_PACK_REROLLS": 3,
+    "EXPEDITION_PACK_FILL_RELICS": 1
+  },
   "family": {
     "FRONTIER": 1,
     "BLITZ": 2
@@ -205,7 +210,8 @@ export const nativeStoryVariants = [
   "SitePayout",
   "SpireDiscovered",
   "SiteUsed",
-  "RelicCollected"
+  "RelicCollected",
+  "GiftSealBought"
 ] as const;
 export type NativeStoryVariant = (typeof nativeStoryVariants)[number];
 export interface NativeRows {
@@ -218,6 +224,10 @@ export interface NativeRows {
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
   Fragments: { readonly game_id: number; readonly account: bigint; readonly balance: bigint };
   Seal: { readonly game_id: number; readonly account: bigint; readonly granted_at: bigint };
+  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics"; readonly count: number };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10"; readonly claimed: boolean };
+  QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
+  GiftSealPurchase: { readonly game_id: number; readonly id: bigint; readonly buyer: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint; readonly available: bigint; readonly consumed: bigint; readonly swept: bigint };
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint; readonly amount: bigint };
   DepositReceipt: { readonly game_id: number; readonly id: bigint; readonly commitment: bigint; readonly account: bigint; readonly amount: bigint; readonly cancelled: boolean };
@@ -309,6 +319,10 @@ export interface NativeKeys {
   FragmentCredit: { readonly game_id: number; readonly id: bigint };
   Fragments: { readonly game_id: number; readonly account: bigint };
   Seal: { readonly game_id: number; readonly account: bigint };
+  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" };
+  QuestBoost: { readonly game_id: number; readonly account: bigint };
+  GiftSealPurchase: { readonly game_id: number; readonly id: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint };
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint };
   DepositReceipt: { readonly game_id: number; readonly id: bigint };
@@ -535,6 +549,71 @@ export const nativeFactModels = {
       "game_id": "u32",
       "account": "felt",
       "granted_at": "u64"
+    }
+  },
+  "AccountItem": {
+    "keys": [
+      "game_id",
+      "account",
+      "item_kind"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "account": "felt",
+      "item_kind": {
+        "enum": [
+          "StaminaRefill",
+          "OathReroll",
+          "FillRelics"
+        ]
+      },
+      "count": "u16"
+    }
+  },
+  "PackClaimed": {
+    "keys": [
+      "game_id",
+      "account",
+      "pack_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "account": "felt",
+      "pack_id": {
+        "enum": [
+          "Welcome",
+          "Expedition",
+          "Refills10",
+          "Rerolls10"
+        ]
+      },
+      "claimed": "boolean"
+    }
+  },
+  "QuestBoost": {
+    "keys": [
+      "game_id",
+      "account"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "account": "felt",
+      "expires_at": "u64"
+    }
+  },
+  "GiftSealPurchase": {
+    "keys": [
+      "game_id",
+      "id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "id": "u64",
+      "buyer": "felt"
     }
   },
   "SpendLords": {
@@ -2260,6 +2339,26 @@ export const nativeSyncScopes = {
     ]
   },
   "Seal": "shared",
+  "AccountItem": {
+    "owners": [
+      "account"
+    ]
+  },
+  "PackClaimed": {
+    "owners": [
+      "account"
+    ]
+  },
+  "QuestBoost": {
+    "owners": [
+      "account"
+    ]
+  },
+  "GiftSealPurchase": {
+    "owners": [
+      "buyer"
+    ]
+  },
   "SpendLords": {
     "owners": [
       "account"

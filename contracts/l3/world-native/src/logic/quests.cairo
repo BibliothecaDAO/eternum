@@ -22,9 +22,11 @@ fn reward(bonus: bool, level: u8) -> (u128, u128) {
     crate::quests::reward(crate::balance::quests::LABOR_AMOUNT, crate::balance::quests::ESSENCE_AMOUNT, percent, level)
 }
 
-pub fn labor_bonus(home: ResourceKey, owner: starknet::ContractAddress) -> bool {
+pub fn labor_bonus(home: ResourceKey, owner: starknet::ContractAddress, timestamp: u64) -> bool {
     let state = crate::state::read();
-    state.entry.seals.read((home.game_id, owner)).is_some() || holds_realm(home, owner)
+    state.entry.seals.read((home.game_id, owner)).is_some()
+        || holds_realm(home, owner)
+        || timestamp < state.entry.quest_boosts.read((home.game_id, owner))
 }
 
 pub fn holds_wonder(home: ResourceKey, owner: starknet::ContractAddress) -> bool {
@@ -162,7 +164,7 @@ pub mod QuestState {
             level: u8,
             context: crate::commands::ExecutionContext,
         ) -> crate::entry::LaborGrant {
-            let (labor, essence) = super::reward(super::labor_bonus(home, actor), level);
+            let (labor, essence) = super::reward(super::labor_bonus(home, actor, context.timestamp), level);
             let resources = IResourceOperationsLibraryDispatcher {
                 class_hash: crate::logic::release::class_of(home.game_id, crate::slots::RESOURCES),
             };

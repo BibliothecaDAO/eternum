@@ -221,8 +221,8 @@ export const SURFACES = [
   { name: "frontier-explore", path: "/lab/kit/hud/explore", mark: "frontier" },
   { name: "frontier-stores", path: "/lab/kit/hud/stores", mark: "frontier" },
   { name: "frontier-site-camp", path: "/lab/kit/hud/site-camp", mark: "frontier" },
-  { name: "frontier-army-refill", path: "/lab/kit/hud/army-refill", mark: "frontier" },
   ...[
+    "army-refill-ready",
     "castle",
     "castle-short",
     "building-farm",
@@ -381,18 +381,6 @@ const main = async () => {
         run("wait", SETTLE_MS);
         if (waitFor) run("wait", waitFor);
         if (name === "frontier-merge") run("wait", '[role="dialog"][aria-label="Transfer troops"]');
-        if (name === "frontier-army-refill") {
-          run("wait", '[aria-label="Stamina to refill"]');
-          run("focus", '[aria-label="Stamina to refill"]');
-          run("press", "Home");
-          for (let point = 0; point < 25; point++) run("press", "ArrowRight");
-          const text = JSON.parse(
-            run("eval", `document.querySelector('[role="dialog"][aria-label="Refill"]').innerText`),
-          );
-          if (!text.includes("20 → 45") || !text.includes("1,240 → 1,215") || !text.includes("Refill · 25 LORDS"))
-            throw new Error(`${shot}: partial refill balances differ`);
-          writeFileSync(join(values.out, `${shot}-interaction.json`), JSON.stringify({ amount: 25, text }, null, 2));
-        }
         if (name === "home-icons") {
           const cells = JSON.parse(
             run(

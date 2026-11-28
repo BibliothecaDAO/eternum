@@ -3843,6 +3843,62 @@
       "source": {
         "sha256": "05e35b4965faa7e700c85e3e4e3d47cbd8026367e4c587e6beead7e75c797f1e"
       }
+    },
+    {
+      "id": "item-stamina-refill",
+      "label": "Stamina Refill",
+      "family": "Shop",
+      "source": {
+        "sha256": "31c3fd40f6f1184709b48fee4a77eb69225c2774aaa4764c0da6d71566e6690d"
+      }
+    },
+    {
+      "id": "item-oath-reroll",
+      "label": "Oath Reroll",
+      "family": "Shop",
+      "source": {
+        "sha256": "4165570e60fd6e54714eb0c5e73d900e74307a92c732dec7808215ca1ba668eb"
+      }
+    },
+    {
+      "id": "item-fill-relics",
+      "label": "Fill Relics",
+      "family": "Shop",
+      "source": {
+        "sha256": "c56758b5c98ba3c3515cd4db9a7b4309d7ea955e045554f99073f4e771736566"
+      }
+    },
+    {
+      "id": "pack-welcome",
+      "label": "Welcome Pack",
+      "family": "Shop",
+      "source": {
+        "sha256": "5336c15f8c030f5bf76f7ac8604d7cb9d067653eab136401809a2c334b3e1e82"
+      }
+    },
+    {
+      "id": "pack-expedition",
+      "label": "Expedition Pack",
+      "family": "Shop",
+      "source": {
+        "sha256": "6c76753b7d6fe85294a8374e5aaf787bc5aed35e0f40dc43836526d36ca95756"
+      }
+    },
+    {
+      "id": "pack-refills-10",
+      "label": "10x Stamina Refills",
+      "family": "Shop",
+      "source": {
+        "sha256": "b02f2e676634bad791432a9fd59b98c39730ecc26d63dee5c7a8fb1ff6743911"
+      }
+    },
+    {
+      "id": "pack-rerolls-10",
+      "label": "10x Oath Rerolls",
+      "family": "Shop",
+      "source": {
+        "sha256": "ab86d718869bab2ea0d03a4261404fe3736193631c84788ae4732d375d13c4a9"
+      }
     }
   ]
 }

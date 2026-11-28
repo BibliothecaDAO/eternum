@@ -7,7 +7,8 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { loadOpening, skipTutorial } from "../opening/opening-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sellingFragments } from "../value/fragments-fixture";
-import { TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { SHOP_ITEM_PRICE } from "../value/shop-items";
+import { SHOP_WORDS, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 
 // The real Frontier HUD on the lab's game with an army out (the lab's frontier-army view); only the network and the
 // identity stand in.
@@ -164,11 +165,11 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
-    const refill = () => [rowButton(/^Refill /).getAttribute("aria-label"), rowButton(/^Refill /).disabled];
-    const price = "Refill stamina · 30 Fragments · Needs 30 Fragments, have 0";
-    expect(refill()).toEqual([price, true]);
+    const refill = () => [rowButton(/^Use Refill/).getAttribute("aria-label"), rowButton(/^Use Refill/).disabled];
+    const expected = `${SHOP_WORDS.refillItem(150, 0)} · ${SHOP_WORDS.noRefillsHeld(SHOP_ITEM_PRICE.StaminaRefill)}`;
+    expect(refill()).toEqual([expected, true]);
     await act(async () => store.applyFacts([realmLords(40)] as never));
-    expect(refill()).toEqual([price, true]);
+    expect(refill()).toEqual([expected, true]);
     expect(host.querySelector("[data-kit-sheet]")).toBeNull();
   });
 

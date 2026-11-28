@@ -1,4 +1,5 @@
 import { type SentCommand, untilApplied } from "@/sync/action-outcome";
+import type { ShopItemKind, ShopPackId } from "@/ui/design-system/domain-icon-meaning";
 import type { BuildingType } from "@bibliothecadao/types";
 import { useMemo } from "react";
 import { create } from "zustand";
@@ -25,6 +26,9 @@ interface InFlight {
   tier: true;
   shipment: true;
   seal: true;
+  relics: true;
+  shopItem: ShopItemKind;
+  shopPack: ShopPackId;
 }
 type Subject = keyof InFlight;
 type Key = string | number;

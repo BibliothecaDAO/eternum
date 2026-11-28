@@ -1,13 +1,8 @@
-import { useState } from "react";
-import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
-import { formatCount, formatHeldAgainst, formatShortChange, FRAGMENT, FRAGMENTS } from "@bibliothecadao/types";
-import { HudButton, HudChip, HudSheet, HudSlider } from "@/ui/design-system/kit/hud-elements";
-import { CANCEL, needsHave, REFILL, REFILLING, STAMINA } from "@/ui/design-system/kit/words";
+import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { HudButton } from "@/ui/design-system/kit/hud-elements";
+import { REFILLING, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
-const POINTS = nativeFragmentConstants.STAMINA_PER_FRAGMENT;
-
-export const fragmentsToFill = (stamina: { current: number; max: number }): number =>
-  Math.max(0, Math.ceil((stamina.max - stamina.current) / POINTS));
+import { SHOP_ITEM_PRICE } from "../value/shop-items";
 
 const refillOutOfReach = (held: number | undefined): boolean => held === undefined || held < 1;
 
@@ -19,103 +14,54 @@ export const RefillButton = ({
   held: number | undefined;
   refilling?: boolean;
   onRefill: () => void;
-}) => (
-  <HudButton
-    kind="secondary"
-    icon="stamina"
-    disabled={refillOutOfReach(held)}
-    busy={refilling ? REFILLING : undefined}
-    onClick={onRefill}
-  >
-    {REFILL}
-  </HudButton>
-);
+}) => {
+  const short = refillOutOfReach(held);
+  const count = Math.max(0, held ?? 0);
+  const hint = SHOP_WORDS.noRefillsHeld(SHOP_ITEM_PRICE.StaminaRefill);
+  return (
+    <HudButton
+      kind="secondary"
+      icon={shopItemMeaning("StaminaRefill")}
+      tone={short ? "bad" : undefined}
+      disabled={short}
+      busy={refilling ? REFILLING : undefined}
+      title={short ? hint : undefined}
+      data-use-stamina-refill=""
+      onClick={onRefill}
+    >
+      {SHOP_WORDS.refillItemShort(count)}
+    </HudButton>
+  );
+};
 
 export const RefillPrice = ({
-  price,
+  max,
   held,
   refilling = false,
   onRefill,
 }: {
-  price: number;
+  max: number;
   held: number | undefined;
   refilling?: boolean;
   onRefill: () => void;
 }) => {
   const short = refillOutOfReach(held);
-  const pair = formatHeldAgainst(held, price);
-  const holds = needsHave(pair.need, FRAGMENTS, pair.held);
+  const count = Math.max(0, held ?? 0);
+  const hint = SHOP_WORDS.noRefillsHeld(SHOP_ITEM_PRICE.StaminaRefill);
+  const label = SHOP_WORDS.refillItem(max, count);
   return (
     <HudButton
       kind="secondary"
-      icon="fragment"
+      icon={shopItemMeaning("StaminaRefill")}
       tone={short ? "bad" : undefined}
       disabled={short}
       busy={refilling ? REFILLING : undefined}
-      title={short ? holds : undefined}
-      aria-label={`${REFILL} ${STAMINA} · ${formatCount(price, FRAGMENT, FRAGMENTS)}${short ? ` · ${holds}` : ""}`}
+      title={short ? hint : undefined}
+      aria-label={short ? `${label} · ${hint}` : label}
+      data-use-stamina-refill=""
       onClick={onRefill}
     >
-      <span className="flex flex-col items-start text-hud-label leading-tight">
-        <span>{REFILL}</span>
-        <span className="tabular-nums">{formatCount(price, FRAGMENT, FRAGMENTS)}</span>
-      </span>
+      <span className="tabular-nums">{label}</span>
     </HudButton>
-  );
-};
-
-export const RefillConfirm = ({
-  stamina,
-  held,
-  sending,
-  onRefill,
-  onCancel,
-}: {
-  stamina: { current: number; max: number };
-  held: number | undefined;
-  sending: boolean;
-  onRefill: (fragments: number) => void;
-  onCancel: () => void;
-}) => {
-  const needed = fragmentsToFill(stamina);
-  const affordable = Math.min(needed, Math.max(0, Math.floor(held ?? 0)));
-  const [selected, setSelected] = useState(affordable);
-  const fragments = Math.min(selected, affordable);
-  const after = Math.min(stamina.max, stamina.current + fragments * POINTS);
-  return (
-    <HudSheet label={REFILL} onClose={onCancel}>
-      <div className="flex items-center justify-center gap-2">
-        <HudChip icons={["stamina"]} label={STAMINA}>
-          {formatShortChange(stamina.current, after)}
-        </HudChip>
-        <HudChip icons={["fragment"]} label={FRAGMENTS}>
-          {formatShortChange(held, held === undefined ? undefined : held - fragments)}
-        </HudChip>
-      </div>
-      <HudSlider
-        label={FRAGMENTS}
-        value={fragments}
-        min={0}
-        max={needed}
-        stop={affordable}
-        disabled={sending || affordable === 0}
-        onChange={setSelected}
-      />
-      <div className="grid grid-cols-3 gap-2">
-        <HudButton kind="quiet" onClick={onCancel}>
-          {CANCEL}
-        </HudButton>
-        <span className="col-span-2 grid">
-          <HudButton
-            kind="primary"
-            disabled={fragments <= 0 || held === undefined}
-            busy={sending ? REFILLING : undefined}
-            onClick={() => onRefill(fragments)}
-          >
-            {REFILL} · {formatCount(fragments, FRAGMENT, FRAGMENTS)}
-          </HudButton>
-        </span>
-      </div>
-    </HudSheet>
   );
 };

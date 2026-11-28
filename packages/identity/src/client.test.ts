@@ -372,4 +372,43 @@ describe("decoded identity boundary", () => {
     expect(await client.createStripeIntent({ chainId: "0x1", gameId: 7, fragments: 500 })).toEqual(stripeIntent);
     expect(await client.stripePayment("pi_123")).toEqual({ state: "delivered", fragments: 500 });
   });
+
+  it("reads the signed-in buyer's gifted Seal codes with optional game filtering and no-store caching", async () => {
+    const gifts = {
+      gifts: [
+        {
+          eventId: "gift:0x1:7:1",
+          chainId: "0x1",
+          gameId: 7,
+          purchaseId: "1",
+          redeemed: false,
+          redeemedAt: null,
+          code: "CHAR-M234",
+        },
+        {
+          eventId: "gift:0x1:7:2",
+          chainId: "0x1",
+          gameId: 7,
+          purchaseId: "2",
+          redeemed: true,
+          redeemedAt: 1_795_856_000,
+          code: null,
+        },
+      ],
+    };
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => Response.json(gifts));
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+
+    expect(await client.giftedSealCodes()).toEqual(gifts);
+    expect(fetch.mock.calls[0]).toEqual([
+      "https://realms.test/api/seal-code/gifted",
+      expect.objectContaining({ credentials: "include", cache: "no-store", method: "GET" }),
+    ]);
+
+    expect(await client.giftedSealCodes({ chainId: "0x1", gameId: 7 })).toEqual(gifts);
+    expect(fetch.mock.calls[1]).toEqual([
+      "https://realms.test/api/seal-code/gifted?chain=0x1&game=7",
+      expect.objectContaining({ credentials: "include", cache: "no-store", method: "GET" }),
+    ]);
+  });
 });

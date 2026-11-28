@@ -161,7 +161,8 @@ export const frontierPhrases = (
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
   const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
-  const staminaRule = `Refills ${n(nativeFragments.STAMINA_PER_FRAGMENT)} stamina per Fragment on the ${personalLayersAnd}`;
+  const staminaRule = `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item). Does not work inside the ${LAYER_NAMES[3]}.`;
+  const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item). Does not work inside the ${LAYER_NAMES[3]}.`;
   const oathSlotPrices = preset.research
     .filter((step) => step.row === nativeResearch.ROW_KNIGHT_OATHS)
     .sort((a, b) => a.tier - b.tier)
@@ -176,7 +177,7 @@ export const frontierPhrases = (
       .filter(([key]) => key !== "lords")
       .map(([, token]) => token.symbol),
   );
-  const rerollRule = `Spend ${n(nativeFragments.OATH_REROLL_FRAGMENTS)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
+  const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
   const angerAttack = oathAttackStamina(bit(nativeOaths.ANGER), stamina.staminaAttackReq);
@@ -469,8 +470,13 @@ export const frontierPhrases = (
         `You pay with ${allPayTokens} from your linked`,
         `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments`,
         `Lasts the whole season.`,
+        `Gift Pass Code`,
         staminaRule,
         rerollRule,
+        fillRelicsRule,
+        `Welcome Pack`,
+        `Expedition Pack`,
+        `${n(nativeFragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(nativeFragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
         `Nothing sold adds Glory:`,
         `reaches ${n(FRIEND_GLORY)} Glory in the Deep pays you ${n(FRIEND_FRAGMENTS)} Fragments, with no cap per season.`,
       ],

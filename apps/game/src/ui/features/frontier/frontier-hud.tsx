@@ -62,14 +62,14 @@ import { castleUpgradeRefusal } from "./upgrade/castle-upgrade";
 import { HudBands } from "./hud/hud-bands";
 import { MenuPage } from "./hud/menu-page";
 import { useHowToPlay } from "@/ui/modules/how-to-play";
-import { useFragmentsHeld } from "./value/fragments";
+import { useFragmentsHeld, useFragmentsSold } from "./value/fragments";
 import { ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { NextOrderBar, OrderBar } from "./hud/order-bar";
 import { PickedArmy } from "./hud/picked-army";
 import { ArmyOathSockets } from "./army/oath-slots";
-import { ArmyRefill, sellsStamina } from "./army/army-refill";
+import { ArmyRefill, canUseStaminaRefill } from "./army/army-refill";
 import { useArmySpireStatus } from "./spire-card";
 import { OpeningProvider } from "./opening/opening-context";
 import { OpeningOffer } from "./opening/opening-offer";
@@ -494,12 +494,12 @@ const ArmyAction = ({
 /** The picked army in a phone's action row, with Spire while it stands at its spire. */
 const ActingArmy = ({ army, onOpenArmy }: { army: DockArmy; onOpenArmy: (explorerId: number) => void }) => {
   const spire = useArmySpireStatus(army.explorerId);
-  const held = useFragmentsHeld();
+  const sold = useFragmentsSold();
   return (
     <PickedArmy
       army={army}
       oaths={<ArmyOathSockets explorerId={army.explorerId} />}
-      refill={sellsStamina(army, held) ? <ArmyRefill army={army} look="price" /> : undefined}
+      refill={canUseStaminaRefill(army, sold) ? <ArmyRefill army={army} look="price" /> : undefined}
       spire={spire}
       onDetails={() => onOpenArmy(army.explorerId)}
       onClose={() => useUIStore.getState().deselectEntity()}
@@ -520,13 +520,13 @@ const DockFor = ({
 };
 
 const PendingOrder = ({ order, army }: { order: ArmyOrder; army: DockArmy }) => {
-  const held = useFragmentsHeld();
+  const sold = useFragmentsSold();
   return (
     <OrderBar
       kind={order.kind}
       stamina={order.stamina}
       wheat={order.wheat}
-      refill={sellsStamina(army, held) ? <ArmyRefill army={army} look="button" /> : undefined}
+      refill={canUseStaminaRefill(army, sold) ? <ArmyRefill army={army} look="button" /> : undefined}
       onCancel={() => useUIStore.getState().updateEntityActionHoveredHex(null)}
       onGo={() => requestOrderAt(order.target)}
     />

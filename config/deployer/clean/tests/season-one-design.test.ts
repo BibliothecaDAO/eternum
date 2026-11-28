@@ -170,7 +170,6 @@ function generatedSeasonOne(): Design {
       attack: stamina.stamina_attack_req,
       defence: stamina.stamina_defense_req,
       wellPercent: rules.WELL_REFILL_PERCENT,
-      perFragment: fragments.STAMINA_PER_FRAGMENT,
       logisticsStepStamina: rules.LOGISTICS_STEP_STAMINA,
     },
     oaths: {
@@ -237,7 +236,7 @@ function generatedSeasonOne(): Design {
         fragments.HOLLOW_CACHE_PERCENT,
       ],
       wonderQuest: fragments.WONDER_QUEST_FRAGMENTS,
-      oathReroll: fragments.OATH_REROLL_FRAGMENTS,
+      oathReroll: fragments.ITEM_PRICE_OATH_REROLL,
       ancientSeal: fragments.SEAL_FRAGMENTS,
     },
     quest: {

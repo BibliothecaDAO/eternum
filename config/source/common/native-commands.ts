@@ -22,7 +22,6 @@ const arenaClosedCommands: NativeCommand[] = [
   "Research",
   "InteractSite",
   "BuySeal",
-  "BuyStamina",
   "ChooseOath",
   "RerollOath",
   "ClaimDailyQuest",

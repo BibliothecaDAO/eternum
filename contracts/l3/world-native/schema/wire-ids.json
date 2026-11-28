@@ -378,7 +378,7 @@
     {
       "id": 75,
       "name": "BuyStamina",
-      "retired": false
+      "retired": true
     },
     {
       "id": 76,
@@ -400,6 +400,30 @@
     {
       "id": 79,
       "name": "SetRealmSkin",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 80,
+      "name": "BuyItem",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 81,
+      "name": "BuyPack",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 82,
+      "name": "UseItem",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 83,
+      "name": "BuyGiftSeal",
       "retired": false,
       "family": "frontier"
     }
@@ -593,6 +617,11 @@
     {
       "id": 37,
       "name": "RelicCollected",
+      "retired": false
+    },
+    {
+      "id": 38,
+      "name": "GiftSealBought",
       "retired": false
     }
   ]

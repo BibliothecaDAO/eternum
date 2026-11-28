@@ -65,7 +65,10 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.INTERACT_SITE]: "Site visited",
   [TransactionType.CLAIM_DAILY_QUEST]: "Quest reward collected",
   [TransactionType.APPLY_RELIC]: "Relic used",
-  [TransactionType.BUY_STAMINA]: "Stamina refilled",
+  [TransactionType.BUY_ITEM]: "Item bought",
+  [TransactionType.BUY_PACK]: "Pack bought",
+  [TransactionType.USE_ITEM]: "Item used",
+  [TransactionType.BUY_GIFT_SEAL]: `Gift ${ANCIENT_SEAL} bought`,
   [TransactionType.BUY_SEAL]: `${ANCIENT_SEAL} bought`,
 };
 

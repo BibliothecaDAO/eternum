@@ -507,3 +507,18 @@ it("validates the whole rebuilt overlay before publishing any of its actions", a
   expect(native.receiptFailures).toBe(1);
   expect(live.snapshot("1").models.find((model) => model.model === "TileOpt")!.rows).toEqual([]);
 });
+
+it("keeps GiftSealPurchase hidden from confirmed modelRows while only pre-confirmed and exposes it on confirmation", async () => {
+  const { live, confirmed } = fixture();
+  const purchase = rowEvent("GiftSealPurchase", ["1", "1"], { buyer: "0xa1" });
+  live.acceptReceipt({ ...receipt([purchase], "0x901"), finality_status: "PRE_CONFIRMED" });
+  expect(live.modelRows("GiftSealPurchase")).toEqual([]);
+  confirmed.transactions.push({ receipt: receipt([purchase], "0x901"), transaction: { type: "INVOKE" } });
+  await live.acceptSubscribedHead({ block_number: 10, timestamp: 100 });
+  expect(live.modelRows("GiftSealPurchase")).toHaveLength(1);
+  expect(live.modelRows("GiftSealPurchase")[0]!.value).toMatchObject({
+    game_id: "0x1",
+    id: "0x1",
+    buyer: "0xa1",
+  });
+});

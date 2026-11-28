@@ -80,7 +80,7 @@ import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { AspectEmissaryDock } from "@/ui/features/frontier/tutorial/aspect-emissary-dock";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
-import { fragmentsToFill, RefillButton, RefillConfirm, RefillPrice } from "@/ui/features/frontier/army/refill";
+import { RefillButton, RefillPrice } from "@/ui/features/frontier/army/refill";
 import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
@@ -369,7 +369,6 @@ const CASTLE_SIDE = (level: number, wheatStore: number) => ({
 
 type LabArmySheet = {
   fragments?: number;
-  confirm?: boolean;
   stamina?: number;
   ethereal?: EtherealLayer;
 };
@@ -662,13 +661,6 @@ const STATES = {
   "building-conscription-camp": { clock: CLOCK, stores: STORES, armies: ARMIES, building: "conscription-camp" },
   "building-rations-depot": { clock: CLOCK, stores: STORES, armies: ARMIES, building: "rations-depot" },
   "building-scouts-lodge": { clock: CLOCK, stores: STORES, armies: ARMIES, building: "scouts-lodge" },
-  "army-refill": {
-    clock: CLOCK,
-    stores: STORES,
-    armies: ARMIES,
-    selected: 0,
-    army: { stamina: 20, fragments: LAB_FRAGMENTS, confirm: true },
-  },
   "army-refill-ready": {
     clock: CLOCK,
     stores: STORES,
@@ -981,7 +973,16 @@ export const HudLab = () => {
             pass={lab.shop.held ? { held: true } : { held: false, buying: false, onBuy: noop }}
             questBonus={50}
             bonusHeld={null}
-            bar={180}
+            bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0 }}
+            welcomeClaimed={false}
+            boostSecondsLeft={0}
+            buyingItem={null}
+            buyingPack={null}
+            gifting={false}
+            gifts={[]}
+            onBuyItem={noop}
+            onBuyPack={noop}
+            onBuyGiftSeal={noop}
             code={<ShopCodeField />}
             onGetFragments={noop}
             onClose={noop}
@@ -1111,7 +1112,7 @@ const LabPicked = ({ lab }: { lab: LabState }) => {
     <PickedArmy
       army={army}
       oaths={<OathSockets oaths={[]} slots={2} />}
-      refill={<RefillPrice price={fragmentsToFill(army.stamina!)} held={fragments} onRefill={noop} />}
+      refill={<RefillPrice max={army.stamina!.max} held={fragments > 0 ? 2 : 0} onRefill={noop} />}
       onDetails={noop}
       onClose={noop}
     />
@@ -1152,14 +1153,12 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
   const stamina = { ...base.stamina, current: army.stamina ?? base.stamina.current };
   const view = { ...base, stamina, ethereal: army.ethereal };
-  if (army.confirm)
-    return <RefillConfirm stamina={stamina} held={army.fragments} sending={false} onRefill={noop} onCancel={noop} />;
   return (
     <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
       <ArmyDetail army={view} />
       <HudWindowFoot>
         {army.fragments !== undefined && (
-          <RefillPrice price={fragmentsToFill(stamina)} held={army.fragments} onRefill={noop} />
+          <RefillPrice max={stamina.max} held={army.fragments > 0 ? 2 : 0} onRefill={noop} />
         )}
         <HudIconButton icon="trash" label={ARMY_MANAGEMENT.remove} kind="danger" size="sm" onClick={noop} />
       </HudWindowFoot>

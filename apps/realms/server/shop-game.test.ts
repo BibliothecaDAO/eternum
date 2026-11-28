@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
+import { FRAGMENT_SPEND_COMMANDS, seasonGameName, testnetGameName } from "@bibliothecadao/types";
 
 import { nativeCommandBits } from "../../../contracts/l3/world-native/schema/commands.gen";
 import { readEnrolledAccounts } from "./day-open";
@@ -42,7 +42,10 @@ const gameOf = (id: number, status = "Live", mode = "frontier") => ({
   expedition: { seed: calendar.seed.toString(), day_unit_seconds: UNIT },
 });
 const NOW = START + UNIT * 4;
-const SEASON_ONE_SPENDS = BigInt(nativeCommandBits.BuySeal) | BigInt(nativeCommandBits.BuyStamina);
+const SEASON_ONE_SPENDS = FRAGMENT_SPEND_COMMANDS.reduce(
+  (mask, command) => mask | BigInt(nativeCommandBits[command]),
+  0n,
+);
 const accountOf = (realmsId: string) => realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, GUARDIAN_KEY);
 
 const databases: { close(): Promise<void> }[] = [];

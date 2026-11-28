@@ -51,7 +51,9 @@ pub fn reroll(
     let progress = crate::oaths::reroll(
         crate::logic::progression::require(key), command, crate::random::game_root(ref root, game_id),
     );
-    crate::logic::fragments::spend(game_id, actor, crate::fragments::OATH_REROLL_FRAGMENTS.into());
+    if !crate::logic::fragments::try_consume_item(game_id, actor, crate::fragments::ShopItemKind::OathReroll) {
+        crate::logic::fragments::spend(game_id, actor, crate::fragments::ITEM_PRICE_OATH_REROLL.into());
+    }
     crate::logic::progression::write(key, progress);
 }
 

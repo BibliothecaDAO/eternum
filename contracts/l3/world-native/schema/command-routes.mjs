@@ -1,7 +1,10 @@
 // Live routes define dispatch; permanent wire IDs live in wire-ids.json. Payload types come from production ABIs.
 export const commandRoutes = [
   { name: "BuySeal", logic: "bridge", entrypoint: "buy_seal" },
-  { name: "BuyStamina", logic: "relics", entrypoint: "buy_stamina" },
+  { name: "BuyGiftSeal", logic: "bridge", entrypoint: "buy_gift_seal" },
+  { name: "BuyItem", logic: "bridge", entrypoint: "buy_item" },
+  { name: "BuyPack", logic: "bridge", entrypoint: "buy_pack" },
+  { name: "UseItem", logic: "relics", entrypoint: "use_item" },
   { name: "ChooseOath", logic: "relics", entrypoint: "choose_oath" },
   { name: "RerollOath", logic: "relics", entrypoint: "reroll_oath" },
   { name: "ClaimDailyQuest", logic: "bridge", entrypoint: "claim_daily_quest" },

@@ -59,8 +59,11 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
   const settle_season = (props: Parameters<typeof provider.settle_season>[0]) => provider.settle_season(props);
   const enter_depth = (props: Parameters<typeof provider.enter_depth>[0]) => provider.enter_depth(props);
   const choose_oath = (props: Parameters<typeof provider.choose_oath>[0]) => provider.choose_oath(props);
-  const buy_stamina = (props: Parameters<typeof provider.buy_stamina>[0]) => provider.buy_stamina(props);
+  const buy_item = (props: Parameters<typeof provider.buy_item>[0]) => provider.buy_item(props);
+  const buy_pack = (props: Parameters<typeof provider.buy_pack>[0]) => provider.buy_pack(props);
+  const use_item = (props: Parameters<typeof provider.use_item>[0]) => provider.use_item(props);
   const buy_seal = (props: Parameters<typeof provider.buy_seal>[0]) => provider.buy_seal(props);
+  const buy_gift_seal = (props: Parameters<typeof provider.buy_gift_seal>[0]) => provider.buy_gift_seal(props);
   const reroll_oath = (props: Parameters<typeof provider.reroll_oath>[0]) => provider.reroll_oath(props);
   const research = (props: Parameters<typeof provider.research>[0]) => provider.research(props);
 
@@ -266,8 +269,11 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     enter_depth: withAuth(enter_depth),
     research: withAuth(research),
     choose_oath: withAuth(choose_oath),
-    buy_stamina: withAuth(buy_stamina),
+    buy_item: withAuth(buy_item),
+    buy_pack: withAuth(buy_pack),
+    use_item: withAuth(use_item),
     buy_seal: withAuth(buy_seal),
+    buy_gift_seal: withAuth(buy_gift_seal),
     reroll_oath: withAuth(reroll_oath),
 
     burn_resource_for_resource_production: withAuth(burn_resource_for_resource_production),

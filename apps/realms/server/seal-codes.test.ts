@@ -1,12 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { IdentityAuth } from "./auth";
-import { readSealCode, sealCodeHash } from "./public-codes";
+import { deriveGiftSealCode, readSealCode, sealCodeHash } from "./public-codes";
 import {
   deliverQueuedSealGrants,
+  handleGiftedSealCodes,
   handleOperatorSealCodes,
   handleSealCode,
   holdsSeal,
+  type GiftSealWorld,
   type SealCodeWorld,
 } from "./seal-codes";
 import type { EnteredGames, NamedGame } from "./shop-game";
@@ -242,4 +244,253 @@ it("summarizes issued, redeemed, remaining, and expired seal codes grouped by la
       { label: "playtest", issued: 3, redeemed: 1, remaining: 1, expired: 1 },
     ],
   });
+});
+
+it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only codes, hides plaintext once redeemed, and preserves redeemed seals on gifter deletion", async () => {
+  const { db, redeem } = await sealCodes([]);
+  const baseNow = Math.floor(Date.now() / 1000);
+  const shardUrl = "https://herald.realms.test";
+  const buyerAccount = "0x0000a1";
+  const authFor = (realmsId: string | null) =>
+    ({ api: { getSession: async () => (realmsId ? { user: { realmsId } } : null) } }) as unknown as IdentityAuth;
+  const purchasesByGame = new Map<number, { id: string; buyer: string }[]>([
+    [
+      7,
+      [
+        { id: "1", buyer: "0xa1" },
+        { id: "2", buyer: "0x0a1" },
+      ],
+    ],
+    [8, [{ id: "1", buyer: "0xa1" }]],
+  ]);
+  const fetchShard = vi.fn<typeof fetch>(async (input, init) => {
+    expect(init?.redirect).toBe("manual");
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    const match = /^\/games\/(\d+)\/gift-seals$/.exec(url.pathname);
+    expect(match).not.toBeNull();
+    expect(url.searchParams.get("buyer")).toBe(buyerAccount);
+    const gameId = Number(match![1]);
+    return Response.json({
+      confirmed_block: 42,
+      game_id: String(gameId),
+      purchases: purchasesByGame.get(gameId) ?? [],
+    });
+  });
+  const world: GiftSealWorld = {
+    db,
+    secret: SECRET,
+    buyerAccount: async () => buyerAccount,
+    targetsFor: async (game) =>
+      game
+        ? [{ ...game, shardUrl }]
+        : [
+            { chainId: "0x1", gameId: 7, shardUrl },
+            { chainId: "0x1", gameId: 8, shardUrl },
+          ],
+    fetchShard,
+  };
+
+  const first = await handleGiftedSealCodes(
+    new Request("https://realms.test/api/seal-code/gifted", { method: "GET" }),
+    authFor(PLAYER),
+    world,
+  );
+  expect(first.status).toBe(200);
+  expect(first.headers.get("cache-control")).toBe("no-store");
+  const expectedCode1 = await deriveGiftSealCode(SECRET, "gift:0x1:7:1");
+  const expectedCode2 = await deriveGiftSealCode(SECRET, "gift:0x1:7:2");
+  const expectedCode3 = await deriveGiftSealCode(SECRET, "gift:0x1:8:1");
+  expect(await first.json()).toEqual({
+    gifts: [
+      {
+        eventId: "gift:0x1:7:1",
+        chainId: "0x1",
+        gameId: 7,
+        purchaseId: "1",
+        redeemed: false,
+        redeemedAt: null,
+        code: expectedCode1,
+      },
+      {
+        eventId: "gift:0x1:7:2",
+        chainId: "0x1",
+        gameId: 7,
+        purchaseId: "2",
+        redeemed: false,
+        redeemedAt: null,
+        code: expectedCode2,
+      },
+      {
+        eventId: "gift:0x1:8:1",
+        chainId: "0x1",
+        gameId: 8,
+        purchaseId: "1",
+        redeemed: false,
+        redeemedAt: null,
+        code: expectedCode3,
+      },
+    ],
+  });
+
+  const duplicate = await handleGiftedSealCodes(
+    new Request("https://realms.test/api/seal-code/gifted", { method: "GET" }),
+    authFor(PLAYER),
+    world,
+  );
+  expect(duplicate.status).toBe(200);
+  expect(((await duplicate.json()) as { gifts: unknown[] }).gifts).toHaveLength(3);
+  const giftCount = await db
+    .prepare('SELECT COUNT(*) AS "n" FROM "seal_codes" WHERE "gift_event_id" IS NOT NULL')
+    .first<{ n: number }>();
+  expect(Number(giftCount?.n)).toBe(3);
+
+  const rawRows = JSON.stringify((await db.prepare('SELECT * FROM "seal_codes"').all()).results);
+  for (const code of [expectedCode1, expectedCode2, expectedCode3]) {
+    expect(rawRows).not.toContain(code);
+    expect(rawRows).not.toContain(code.replace("-", ""));
+  }
+
+  const filtered = await handleGiftedSealCodes(
+    new Request("https://realms.test/api/seal-code/gifted?chain=0x01&game=7", { method: "GET" }),
+    authFor(PLAYER),
+    world,
+  );
+  expect(filtered.status).toBe(200);
+  expect(((await filtered.json()) as { gifts: { eventId: string }[] }).gifts.map((gift) => gift.eventId)).toEqual([
+    "gift:0x1:7:1",
+    "gift:0x1:7:2",
+  ]);
+
+  expect(await redeem("0xb2", expectedCode1)).toEqual([200, { held: true }]);
+  expect(await redeem("0xc3", expectedCode1)).toEqual([410, { error: "code_unavailable" }]);
+
+  const afterRedeem = await handleGiftedSealCodes(
+    new Request("https://realms.test/api/seal-code/gifted?chain=0x1&game=7", { method: "GET" }),
+    authFor(PLAYER),
+    world,
+  );
+  expect(afterRedeem.status).toBe(200);
+  const afterBody = (await afterRedeem.json()) as {
+    gifts: {
+      eventId: string;
+      redeemed: boolean;
+      redeemedAt: number | null;
+      code: string | null;
+    }[];
+  };
+  expect(afterBody.gifts[0]).toMatchObject({
+    eventId: "gift:0x1:7:1",
+    redeemed: true,
+    code: null,
+  });
+  expect(typeof afterBody.gifts[0]!.redeemedAt).toBe("number");
+  expect(afterBody.gifts[1]).toMatchObject({
+    eventId: "gift:0x1:7:2",
+    redeemed: false,
+    redeemedAt: null,
+    code: expectedCode2,
+  });
+  const afterText = JSON.stringify(afterBody);
+  expect(afterText).not.toContain(expectedCode1);
+  expect(afterText).not.toContain("0xb2");
+
+  const rotatedSecret = "rotated-operator-secret-after-gift-purchase";
+  const rotatedResponse = await handleGiftedSealCodes(
+    new Request("https://realms.test/api/seal-code/gifted?chain=0x1&game=7", { method: "GET" }),
+    authFor(PLAYER),
+    { ...world, secret: rotatedSecret },
+  );
+  expect(rotatedResponse.status).toBe(200);
+  const rotatedCode2 = await deriveGiftSealCode(rotatedSecret, "gift:0x1:7:2");
+  expect(rotatedCode2).not.toBe(expectedCode2);
+  const rotatedBody = (await rotatedResponse.json()) as {
+    gifts: { eventId: string; redeemed: boolean; code: string | null }[];
+  };
+  expect(rotatedBody.gifts[0]).toMatchObject({ eventId: "gift:0x1:7:1", redeemed: true, code: null });
+  expect(rotatedBody.gifts[1]).toMatchObject({ eventId: "gift:0x1:7:2", redeemed: false, code: rotatedCode2 });
+  expect(await redeem("0xc3", expectedCode2)).toEqual([410, { error: "code_unavailable" }]);
+  expect(await redeem("0xc3", rotatedCode2)).toEqual([200, { held: true }]);
+
+  const summary = await handleOperatorSealCodes(
+    new Request("https://realms.test/api/operator/seal-codes", { method: "GET" }),
+    db,
+    SECRET,
+    () => baseNow,
+  );
+  expect(await summary.json()).toEqual({
+    labels: [
+      { label: "gift-seal", issued: 3, redeemed: 2, remaining: 1, expired: 0 },
+      { label: "playtest", issued: 2, redeemed: 0, remaining: 2, expired: 0 },
+    ],
+  });
+
+  await db.prepare('DELETE FROM "user" WHERE "realmsId" = ?1').bind(PLAYER).run();
+  expect(await holdsSeal(db, "0xb2")).toBe(true);
+});
+
+it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Herald gift-seal responses", async () => {
+  const { db } = await sealCodes([]);
+  const authFor = (realmsId: string | null) =>
+    ({ api: { getSession: async () => (realmsId ? { user: { realmsId } } : null) } }) as unknown as IdentityAuth;
+  const makeWorld = (fetchShard: typeof fetch): GiftSealWorld => ({
+    db,
+    secret: SECRET,
+    buyerAccount: async () => "0xa1",
+    targetsFor: async () => [{ chainId: "0x1", gameId: 7, shardUrl: "https://herald.realms.test" }],
+    fetchShard,
+  });
+
+  expect(
+    (
+      await handleGiftedSealCodes(
+        new Request("https://realms.test/api/seal-code/gifted", { method: "GET" }),
+        authFor(null),
+        makeWorld(vi.fn()),
+      )
+    ).status,
+  ).toBe(401);
+
+  expect(
+    (
+      await handleGiftedSealCodes(
+        new Request("https://realms.test/api/seal-code/gifted", { method: "POST" }),
+        authFor(PLAYER),
+        makeWorld(vi.fn()),
+      )
+    ).status,
+  ).toBe(405);
+
+  expect(
+    (
+      await handleGiftedSealCodes(
+        new Request("https://realms.test/api/seal-code/gifted?chain=bad&game=0", { method: "GET" }),
+        authFor(PLAYER),
+        makeWorld(vi.fn()),
+      )
+    ).status,
+  ).toBe(400);
+
+  for (const response of [
+    new Response(null, { status: 302, headers: { location: "https://evil.test" } }),
+    Response.json({ error: "unavailable" }, { status: 503 }),
+    Response.json({ game_id: "7", purchases: [{ id: "1", buyer: "0xa1" }] }),
+    Response.json({ confirmed_block: 10, game_id: "8", purchases: [{ id: "1", buyer: "0xa1" }] }),
+    Response.json({ confirmed_block: 10, game_id: "7", purchases: [{ id: "1", buyer: "0xb2" }] }),
+  ]) {
+    const fetchShard = vi.fn<typeof fetch>(async (_input, init) => {
+      expect(init?.redirect).toBe("manual");
+      return response;
+    });
+    const result = await handleGiftedSealCodes(
+      new Request("https://realms.test/api/seal-code/gifted", { method: "GET" }),
+      authFor(PLAYER),
+      makeWorld(fetchShard),
+    );
+    expect([result.status, await result.json()]).toEqual([503, { error: "gift_seals_unavailable" }]);
+  }
+
+  const mintedCount = await db
+    .prepare('SELECT COUNT(*) AS "n" FROM "seal_codes" WHERE "gift_event_id" IS NOT NULL')
+    .first<{ n: number }>();
+  expect(Number(mintedCount?.n)).toBe(0);
 });

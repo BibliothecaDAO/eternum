@@ -10,7 +10,21 @@ import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { L2_LORDS } from "@/runtime/l2-rpc";
+import {
+  SHOP_ITEM_KINDS,
+  shopItemMeaning,
+  shopPackMeaning,
+  WELCOME_PACK_HERO_URL,
+} from "@/ui/design-system/domain-icon-meaning";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import {
+  packSavingsPercent,
+  REPEATABLE_SHOP_PACKS,
+  SHOP_ITEM_PRICE,
+  SHOP_PACK_CONTENTS,
+  SHOP_PACK_PRICE,
+  shopPackDetail,
+} from "@/ui/features/frontier/value/shop-items";
 import {
   AppButton,
   AppChip,
@@ -27,7 +41,9 @@ import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
 import { gameRefOf, useDirectory } from "../herald";
 import { Loading } from "../loading";
+import { useGiftedSealCodes } from "../play/gifted-seal-codes";
 import { SealCodeCard } from "../play/seal-code-card";
+import { GiftedSealCodesList, type GiftedSealCodesSurface } from "./gifted-seal-codes-list";
 import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { nextOf } from "../return-path";
@@ -291,19 +307,64 @@ const ShopWorkspace = ({
   );
 };
 
-const SpendZone = ({ owner, questBonusPercent }: { owner: string | null; questBonusPercent: number | null }) => (
-  <AppPanel
-    title={FRAGMENTS_PAGE_WORDS.passTab}
-    icon="final-seal"
-    cue={<AppChip tone="gold">{FRAGMENTS_PAGE_WORDS.passBadge}</AppChip>}
-  >
-    <div className="shop-spend" data-shop-spend>
-      <SealShowcase questBonusPercent={questBonusPercent} />
-      <SealCodeCard owner={owner} embedded />
-      <FragmentUses />
+const APP_GIFT_SURFACE: GiftedSealCodesSurface = {
+  kind: "app",
+  heading: (title) => <h3 className="shop-uses__title">{title}</h3>,
+  chip: (tone, text) => <AppChip tone={tone}>{text}</AppChip>,
+  action: (kind, label, onClick) => (
+    <AppButton kind={kind} onClick={onClick}>
+      {label}
+    </AppButton>
+  ),
+  notice: (line) => <AppNotice tone="bad" line={line} />,
+};
+
+const SpendZone = ({ owner, questBonusPercent }: { owner: string | null; questBonusPercent: number | null }) => {
+  const giftsQuery = useGiftedSealCodes(owner);
+  const gifts = giftsQuery.data?.gifts ?? [];
+  return (
+    <AppPanel
+      title={FRAGMENTS_PAGE_WORDS.passTab}
+      icon="final-seal"
+      cue={<AppChip tone="gold">{FRAGMENTS_PAGE_WORDS.passBadge}</AppChip>}
+    >
+      <div className="shop-spend" data-shop-spend>
+        <WelcomePackShowcase questBonusPercent={questBonusPercent} />
+        <SealShowcase questBonusPercent={questBonusPercent} />
+        <SealCodeCard owner={owner} embedded />
+        {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />}
+        <FragmentUses />
+      </div>
+    </AppPanel>
+  );
+};
+
+const WelcomePackShowcase = ({ questBonusPercent }: { questBonusPercent: number | null }) => {
+  const content = SHOP_PACK_CONTENTS.Welcome;
+  return (
+    <div className="shop-welcome-hero" data-app-welcome-pack>
+      <div className="shop-welcome-hero__media">
+        <img src={WELCOME_PACK_HERO_URL} alt="" className="shop-welcome-hero__art" />
+      </div>
+      <div className="shop-welcome-hero__body">
+        <div className="shop-welcome-hero__head">
+          <div className="shop-welcome-hero__title">
+            <Icon name={shopPackMeaning("Welcome")} size={30} />
+            <h3 className="shop-seal-hero__title">{SHOP_WORDS.packs.Welcome}</h3>
+            <AppChip tone="gold">{SHOP_WORDS.welcomeOnceBadge}</AppChip>
+          </div>
+          <span className="shop-seal-hero__cost">
+            <Icon name="fragment" size={16} />
+            {formatCharge(SHOP_PACK_PRICE.Welcome)}
+          </span>
+        </div>
+        <p className="text-app-label text-app-muted">
+          {SHOP_WORDS.welcomeSummary(content.fragments, content.boostDays, questBonusPercent)}
+        </p>
+      </div>
     </div>
-  </AppPanel>
-);
+  );
+};
 
 const SealShowcase = ({ questBonusPercent }: { questBonusPercent: number | null }) => (
   <div className="shop-seal-hero">
@@ -339,17 +400,37 @@ const SealShowcase = ({ questBonusPercent }: { questBonusPercent: number | null 
 );
 
 const FragmentUses = () => (
-  <div className="shop-uses">
+  <div className="shop-uses" data-app-shop-catalog>
     <h3 className="shop-uses__title">{FRAGMENTS_PAGE_WORDS.inGameUsesTitle}</h3>
     <ul className="shop-uses__list">
-      <li className="shop-uses__item">
-        <Icon name="stamina" size={20} />
-        <span>{FRAGMENTS_PAGE_WORDS.inGameStamina(nativeFragmentConstants.STAMINA_PER_FRAGMENT)}</span>
-      </li>
-      <li className="shop-uses__item">
-        <Icon name="refresh" size={20} />
-        <span>{FRAGMENTS_PAGE_WORDS.inGameOath(nativeFragmentConstants.OATH_REROLL_FRAGMENTS)}</span>
-      </li>
+      {SHOP_ITEM_KINDS.map((kind) => (
+        <li key={kind} className="shop-uses__item">
+          <Icon name={shopItemMeaning(kind)} size={24} />
+          <span>{FRAGMENTS_PAGE_WORDS.inGameItem(kind, SHOP_ITEM_PRICE[kind])}</span>
+        </li>
+      ))}
+    </ul>
+    <h3 className="shop-uses__title">{SHOP_WORDS.packsHeading}</h3>
+    <ul className="shop-uses__list">
+      {REPEATABLE_SHOP_PACKS.map((packId) => {
+        const savings = packSavingsPercent(packId);
+        return (
+          <li key={packId} className="shop-uses__item shop-uses__pack">
+            <Icon name={shopPackMeaning(packId)} size={28} />
+            <span className="shop-uses__pack-meta">
+              <span className="shop-uses__pack-title">
+                <span>{SHOP_WORDS.packs[packId]}</span>
+                {savings !== null && <AppChip tone="good">{SHOP_WORDS.saveBadge(savings)}</AppChip>}
+              </span>
+              <span className="text-app-label text-app-muted">{shopPackDetail(packId)}</span>
+            </span>
+            <span className="shop-seal-hero__cost">
+              <Icon name="fragment" size={14} />
+              {formatCharge(SHOP_PACK_PRICE[packId])}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   </div>
 );

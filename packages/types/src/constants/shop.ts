@@ -3,7 +3,14 @@ export const MIN_FRAGMENTS = 100;
 export const FRAGMENTS_A_DAY = 10_000;
 export const FRIEND_GLORY = 100;
 export const FRIEND_FRAGMENTS = 100;
-export const FRAGMENT_SPEND_COMMANDS = ["BuySeal", "BuyStamina", "RerollOath"] as const;
+export const FRAGMENT_SPEND_COMMANDS = [
+  "BuySeal",
+  "BuyGiftSeal",
+  "BuyItem",
+  "BuyPack",
+  "UseItem",
+  "RerollOath",
+] as const;
 
 /** Every LORDS amount the shop shows or charges is a multiple of this, so a price ends in 5 or 0. */
 const LORDS_STEP = 5;

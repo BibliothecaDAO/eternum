@@ -105,6 +105,11 @@
       "SCOUTS_LODGE": 43,
       "SCOUTS_LODGE_LEVEL": 1
     },
+    "fragment": {
+      "EXPEDITION_PACK_REFILLS": 3,
+      "EXPEDITION_PACK_REROLLS": 3,
+      "EXPEDITION_PACK_FILL_RELICS": 1
+    },
     "family": {
       "FRONTIER": 1,
       "BLITZ": 2
@@ -2440,6 +2445,124 @@
           "name": "granted_at",
           "type": "core::integer::u64",
           "id": "0x6772616e7465645f6174",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountItem",
+      "identity": "0x4163636f756e744974656d",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "item_kind",
+          "type": "world_native::fragments::ShopItemKind",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "count",
+          "type": "core::integer::u16",
+          "id": "0x636f756e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 1
+    },
+    {
+      "name": "PackClaimed",
+      "identity": "0x5061636b436c61696d6564",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "claimed",
+          "type": "core::bool",
+          "id": "0x636c61696d6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 1
+    },
+    {
+      "name": "QuestBoost",
+      "identity": "0x5175657374426f6f7374",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "expires_at",
+          "type": "core::integer::u64",
+          "id": "0x657870697265735f6174",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
+      "name": "GiftSealPurchase",
+      "identity": "0x476966745365616c5075726368617365",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "buyer",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "id": "0x6275796572",
           "feltLength": 1
         }
       ],
@@ -7101,9 +7224,24 @@
           "wireId": 74
         },
         {
-          "name": "BuyStamina",
-          "type": "world_native::fragments::BuyStamina",
-          "wireId": 75
+          "name": "BuyGiftSeal",
+          "type": "()",
+          "wireId": 83
+        },
+        {
+          "name": "BuyItem",
+          "type": "world_native::fragments::BuyItem",
+          "wireId": 80
+        },
+        {
+          "name": "BuyPack",
+          "type": "world_native::fragments::BuyPack",
+          "wireId": 81
+        },
+        {
+          "name": "UseItem",
+          "type": "world_native::fragments::UseItem",
+          "wireId": 82
         },
         {
           "name": "ChooseOath",
@@ -7886,17 +8024,27 @@
         }
       ]
     },
-    "world_native::fragments::BuyStamina": {
+    "world_native::fragments::BuyItem": {
       "type": "struct",
-      "name": "world_native::fragments::BuyStamina",
+      "name": "world_native::fragments::BuyItem",
       "members": [
         {
-          "name": "explorer_id",
-          "type": "core::integer::u64"
+          "name": "item_kind",
+          "type": "world_native::fragments::ShopItemKind"
         },
         {
-          "name": "fragments",
-          "type": "core::integer::u64"
+          "name": "quantity",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::fragments::BuyPack": {
+      "type": "struct",
+      "name": "world_native::fragments::BuyPack",
+      "members": [
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId"
         }
       ]
     },
@@ -7915,6 +8063,70 @@
         {
           "name": "amount",
           "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::fragments::GiftSealBought": {
+      "type": "struct",
+      "name": "world_native::fragments::GiftSealBought",
+      "members": [
+        {
+          "name": "id",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
+    "world_native::fragments::ShopItemKind": {
+      "type": "enum",
+      "name": "world_native::fragments::ShopItemKind",
+      "variants": [
+        {
+          "name": "StaminaRefill",
+          "type": "()"
+        },
+        {
+          "name": "OathReroll",
+          "type": "()"
+        },
+        {
+          "name": "FillRelics",
+          "type": "()"
+        }
+      ]
+    },
+    "world_native::fragments::ShopPackId": {
+      "type": "enum",
+      "name": "world_native::fragments::ShopPackId",
+      "variants": [
+        {
+          "name": "Welcome",
+          "type": "()"
+        },
+        {
+          "name": "Expedition",
+          "type": "()"
+        },
+        {
+          "name": "Refills10",
+          "type": "()"
+        },
+        {
+          "name": "Rerolls10",
+          "type": "()"
+        }
+      ]
+    },
+    "world_native::fragments::UseItem": {
+      "type": "struct",
+      "name": "world_native::fragments::UseItem",
+      "members": [
+        {
+          "name": "item_kind",
+          "type": "world_native::fragments::ShopItemKind"
+        },
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -8637,6 +8849,11 @@
           "name": "RelicCollected",
           "type": "world_native::army_relics::RelicCollected",
           "wireId": 37
+        },
+        {
+          "name": "GiftSealBought",
+          "type": "world_native::fragments::GiftSealBought",
+          "wireId": 38
         }
       ]
     },
@@ -10577,5 +10794,5 @@
       ]
     }
   },
-  "identity": "d01a91ffb822c1ab1813950e6713a47eeb92245fe8316b0bcb35d2b83adc2acd"
+  "identity": "96936784d1fad2408695616c74bb66adb4b10abb6a68f0c2580615e6b4d3181a"
 }

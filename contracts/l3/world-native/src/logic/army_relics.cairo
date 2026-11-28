@@ -16,7 +16,7 @@ pub fn read(key: ExplorerKey) -> ArmyRelics {
     }
 }
 
-fn write(key: ExplorerKey, loadout: ArmyRelics) {
+pub fn write(key: ExplorerKey, loadout: ArmyRelics) {
     assert!(
         loadout.blade <= 5
             && loadout.ward <= 5

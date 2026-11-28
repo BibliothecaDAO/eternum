@@ -1279,5 +1279,33 @@
   "faceted/relic-antidote": {
     "verdict": "beats shipped",
     "reason": "Season 1 Facets painting approved 2026-11-27 for Frontier Antidote army relic: emerald serpent-vial matching the four Season 1 army relic masters."
+  },
+  "faceted/item-stamina-refill": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Stamina Refill consumable item (golden-amber flask with glowing lightning stamina elixir)."
+  },
+  "faceted/item-oath-reroll": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Oath Reroll consumable item (gilded circular compass-seal with violet arcane swirl)."
+  },
+  "faceted/item-fill-relics": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Fill Relics consumable item (ornate coffer overflowing with glowing army relics)."
+  },
+  "faceted/pack-welcome": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Welcome Pack bundle (amethyst Fragment crest with golden boost seal)."
+  },
+  "faceted/pack-expedition": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Expedition Pack bundle (field satchel with Stamina Refills, Oath Rerolls, and Fill Relics)."
+  },
+  "faceted/pack-refills-10": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the 10x Stamina Refills value bundle (stacked golden stamina flasks)."
+  },
+  "faceted/pack-rerolls-10": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the 10x Oath Rerolls value bundle (ring of gilded violet Oath reroll seals)."
   }
 }

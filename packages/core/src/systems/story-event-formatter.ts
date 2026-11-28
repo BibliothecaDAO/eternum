@@ -300,6 +300,17 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     }
     return rankedStory([`${kindLabel} `, result, " collected"], [army], "prize");
   },
+  GiftSealBought: (event, payload, components, resolvePlayerName) => {
+    const id = toNumber(payload.id);
+    if (id === null) throw new Error("Incomplete gift seal story");
+    return {
+      title: isViewer(event.ownerAddress, event.viewerAddress ?? null)
+        ? "Gift Seal bought"
+        : `${playerOf(event, components, resolvePlayerName)} bought a Gift Seal`,
+      description: "Pass code ready to share",
+      icon: "prize",
+    };
+  },
   LordsWithdrawn: (event, payload, components, resolvePlayerName) => {
     const amount = toNumber(payload.amount);
     if (amount === null) throw new Error("Incomplete LORDS withdrawal story");

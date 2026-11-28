@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "d01a91ffb822c1ab1813950e6713a47eeb92245fe8316b0bcb35d2b83adc2acd",
+  "schemaIdentity": "96936784d1fad2408695616c74bb66adb4b10abb6a68f0c2580615e6b4d3181a",
   "commandAbi": [
     {
       "type": "interface",
@@ -29,9 +29,24 @@
           "wireId": 74
         },
         {
-          "name": "BuyStamina",
-          "type": "world_native::fragments::BuyStamina",
-          "wireId": 75
+          "name": "BuyGiftSeal",
+          "type": "()",
+          "wireId": 83
+        },
+        {
+          "name": "BuyItem",
+          "type": "world_native::fragments::BuyItem",
+          "wireId": 80
+        },
+        {
+          "name": "BuyPack",
+          "type": "world_native::fragments::BuyPack",
+          "wireId": 81
+        },
+        {
+          "name": "UseItem",
+          "type": "world_native::fragments::UseItem",
+          "wireId": 82
         },
         {
           "name": "ChooseOath",
@@ -232,14 +247,78 @@
     },
     {
       "type": "struct",
-      "name": "world_native::fragments::BuyStamina",
+      "name": "world_native::fragments::BuyItem",
       "members": [
         {
-          "name": "explorer_id",
-          "type": "core::integer::u64"
+          "name": "item_kind",
+          "type": "world_native::fragments::ShopItemKind"
         },
         {
-          "name": "fragments",
+          "name": "quantity",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    {
+      "type": "enum",
+      "name": "world_native::fragments::ShopItemKind",
+      "variants": [
+        {
+          "name": "StaminaRefill",
+          "type": "()"
+        },
+        {
+          "name": "OathReroll",
+          "type": "()"
+        },
+        {
+          "name": "FillRelics",
+          "type": "()"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::fragments::BuyPack",
+      "members": [
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId"
+        }
+      ]
+    },
+    {
+      "type": "enum",
+      "name": "world_native::fragments::ShopPackId",
+      "variants": [
+        {
+          "name": "Welcome",
+          "type": "()"
+        },
+        {
+          "name": "Expedition",
+          "type": "()"
+        },
+        {
+          "name": "Refills10",
+          "type": "()"
+        },
+        {
+          "name": "Rerolls10",
+          "type": "()"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::fragments::UseItem",
+      "members": [
+        {
+          "name": "item_kind",
+          "type": "world_native::fragments::ShopItemKind"
+        },
+        {
+          "name": "explorer_id",
           "type": "core::integer::u64"
         }
       ]
@@ -1036,6 +1115,22 @@
     },
     {
       "name": "Seal",
+      "scope": "game"
+    },
+    {
+      "name": "AccountItem",
+      "scope": "game"
+    },
+    {
+      "name": "PackClaimed",
+      "scope": "game"
+    },
+    {
+      "name": "QuestBoost",
+      "scope": "game"
+    },
+    {
+      "name": "GiftSealPurchase",
       "scope": "game"
     },
     {

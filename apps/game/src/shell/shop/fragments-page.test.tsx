@@ -74,6 +74,8 @@ vi.mock("../profile/profile-pages", () => ({
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 import { IdentityRequestError } from "@realms-world/identity";
 import { identityClient } from "@/hooks/context/identity-session";
+import { SHOP_ITEM_KINDS, WELCOME_PACK_HERO_URL } from "@/ui/design-system/domain-icon-meaning";
+import { REPEATABLE_SHOP_PACKS, SHOP_ITEM_PRICE, shopPackDetail } from "@/ui/features/frontier/value/shop-items";
 import { installWallet } from "@/ui/modules/identity/test-wallet";
 
 import { setViewportWidth } from "../frame/test-viewport";
@@ -158,6 +160,7 @@ const UNKNOWN = new IdentityRequestError(404, "unknown_payment");
 
 beforeEach(() => {
   vi.spyOn(identityClient, "shopPaymentMethods").mockImplementation(async () => paymentMethods.read);
+  vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
 });
 
 afterEach(async () => {
@@ -311,15 +314,42 @@ it("resolves the active Frontier season on /shop, supports custom amounts >= 100
     },
   ];
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
+  vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({
+    gifts: [
+      {
+        eventId: "e1",
+        chainId: GAME.chainId,
+        gameId: GAME.gameId,
+        purchaseId: "1",
+        redeemed: false,
+        redeemedAt: null,
+        code: "GIFT9999",
+      },
+    ],
+  });
   const price = vi
     .spyOn(identityClient, "priceFragments")
     .mockResolvedValue({ fragments: 250, cents: 250, quote: QUOTE });
   const page = await mount("/shop");
+  await vi.waitFor(() => expect(page.querySelector('[data-gifted-code="GIFT9999"]')).not.toBeNull());
+  expect(page.querySelector('[data-gifted-code="GIFT9999"]')?.textContent).toContain(SHOP_WORDS.giftCodeReady);
   expect(page.querySelector("[data-shop-spend]")?.textContent).toContain("The Ancient Seal");
   expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.questBonus(50));
   expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(
     SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length),
   );
+  expect(page.querySelector<HTMLImageElement>("[data-app-welcome-pack] img")?.getAttribute("src")).toBe(
+    WELCOME_PACK_HERO_URL,
+  );
+  const catalogText = page.querySelector("[data-app-shop-catalog]")?.textContent ?? "";
+  for (const kind of SHOP_ITEM_KINDS) {
+    expect(catalogText).toContain(FRAGMENTS_PAGE_WORDS.inGameItem(kind, SHOP_ITEM_PRICE[kind]));
+  }
+  for (const packId of REPEATABLE_SHOP_PACKS) {
+    expect(catalogText).toContain(SHOP_WORDS.packs[packId]);
+    expect(catalogText).toContain(shopPackDetail(packId));
+  }
+  expect(catalogText).not.toContain(SHOP_WORDS.packs.Welcome);
   const customInput = page.querySelector<HTMLInputElement>("[data-fragment-custom] input")!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(customInput, "250");

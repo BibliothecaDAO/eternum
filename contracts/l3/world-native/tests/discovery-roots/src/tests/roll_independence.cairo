@@ -5,7 +5,14 @@ const FRESH_WORLD_ROOTS: u64 = 2;
 
 fn typed_commands() -> Array<Command> {
     array![
-        Command::BuySeal(()), Command::BuyStamina(crate::fragments::BuyStamina { explorer_id: 999999, fragments: 1 }),
+        Command::BuySeal(()), Command::BuyGiftSeal(()),
+        Command::BuyItem(
+            crate::fragments::BuyItem { item_kind: crate::fragments::ShopItemKind::StaminaRefill, quantity: 1 },
+        ),
+        Command::BuyPack(crate::fragments::BuyPack { pack_id: crate::fragments::ShopPackId::Expedition }),
+        Command::UseItem(
+            crate::fragments::UseItem { item_kind: crate::fragments::ShopItemKind::StaminaRefill, explorer_id: 999999 },
+        ),
         Command::ChooseOath(
             crate::oaths::ChooseOath { explorer_id: 999999, expected_pick: 571, oath: None, replace: None },
         ),
@@ -290,6 +297,18 @@ fn typed_commands() -> Array<Command> {
 #[test_case(name: "route_40_roots_08_15", 40, 8)]
 #[test_case(name: "route_40_roots_16_23", 40, 16)]
 #[test_case(name: "route_40_roots_24_31", 40, 24)]
+#[test_case(name: "route_41_roots_00_07", 41, 0)]
+#[test_case(name: "route_41_roots_08_15", 41, 8)]
+#[test_case(name: "route_41_roots_16_23", 41, 16)]
+#[test_case(name: "route_41_roots_24_31", 41, 24)]
+#[test_case(name: "route_42_roots_00_07", 42, 0)]
+#[test_case(name: "route_42_roots_08_15", 42, 8)]
+#[test_case(name: "route_42_roots_16_23", 42, 16)]
+#[test_case(name: "route_42_roots_24_31", 42, 24)]
+#[test_case(name: "route_43_roots_00_07", 43, 0)]
+#[test_case(name: "route_43_roots_08_15", 43, 8)]
+#[test_case(name: "route_43_roots_16_23", 43, 16)]
+#[test_case(name: "route_43_roots_24_31", 43, 24)]
 #[feature("safe_dispatcher")]
 fn all_typed_entry_refusals_are_root_independent(index: u32, start: u64) {
     let commands = typed_commands();
@@ -485,6 +504,18 @@ fn all_typed_entry_refusals_are_root_independent(index: u32, start: u64) {
 #[test_case(name: "route_40_roots_08_15", 40, 8)]
 #[test_case(name: "route_40_roots_16_23", 40, 16)]
 #[test_case(name: "route_40_roots_24_31", 40, 24)]
+#[test_case(name: "route_41_roots_00_07", 41, 0)]
+#[test_case(name: "route_41_roots_08_15", 41, 8)]
+#[test_case(name: "route_41_roots_16_23", 41, 16)]
+#[test_case(name: "route_41_roots_24_31", 41, 24)]
+#[test_case(name: "route_42_roots_00_07", 42, 0)]
+#[test_case(name: "route_42_roots_08_15", 42, 8)]
+#[test_case(name: "route_42_roots_16_23", 42, 16)]
+#[test_case(name: "route_42_roots_24_31", 42, 24)]
+#[test_case(name: "route_43_roots_00_07", 43, 0)]
+#[test_case(name: "route_43_roots_08_15", 43, 8)]
+#[test_case(name: "route_43_roots_16_23", 43, 16)]
+#[test_case(name: "route_43_roots_24_31", 43, 24)]
 fn all_real_domain_verdicts_are_root_independent(index: u32, start: u64) {
     let commands = typed_commands();
     assert_eq!(commands.len(), routes());

@@ -2,12 +2,40 @@ use starknet::ContractAddress;
 
 pub const WONDER_QUEST_FRAGMENTS: u16 = 10;
 pub const SEAL_FRAGMENTS: u16 = 1000;
-pub const OATH_REROLL_FRAGMENTS: u16 = 25;
-pub const STAMINA_PER_FRAGMENT: u16 = 2;
 pub const CACHE_TROOPS_PER_FRAGMENT: u16 = 100;
 pub const SURFACE_CACHE_PERCENT: u8 = 19;
 pub const VEIL_CACHE_PERCENT: u8 = 10;
 pub const HOLLOW_CACHE_PERCENT: u8 = 5;
+
+pub const ITEM_PRICE_STAMINA_REFILL: u16 = 150;
+pub const ITEM_PRICE_OATH_REROLL: u16 = 40;
+pub const ITEM_PRICE_FILL_RELICS: u16 = 120;
+pub const PACK_PRICE_WELCOME: u16 = 500;
+pub const PACK_PRICE_EXPEDITION: u16 = 500;
+pub const PACK_PRICE_REFILLS_10: u16 = 1150;
+pub const PACK_PRICE_REROLLS_10: u16 = 300;
+pub const WELCOME_PACK_FRAGMENTS: u16 = 500;
+pub const WELCOME_PACK_BOOST_SECONDS: u32 = 604800;
+pub const EXPEDITION_PACK_REFILLS: u8 = 3;
+pub const EXPEDITION_PACK_REROLLS: u8 = 3;
+pub const EXPEDITION_PACK_FILL_RELICS: u8 = 1;
+pub const REFILL_PACK_QTY: u8 = 10;
+pub const REROLL_PACK_QTY: u8 = 10;
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub enum ShopItemKind {
+    StaminaRefill,
+    OathReroll,
+    FillRelics,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub enum ShopPackId {
+    Welcome,
+    Expedition,
+    Refills10,
+    Rerolls10,
+}
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct FragmentCredit {
@@ -17,26 +45,78 @@ pub struct FragmentCredit {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct BuyStamina {
+pub struct BuyItem {
+    pub item_kind: ShopItemKind,
+    pub quantity: u8,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct BuyPack {
+    pub pack_id: ShopPackId,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct UseItem {
+    pub item_kind: ShopItemKind,
     pub explorer_id: u64,
-    pub fragments: u64,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct GiftSealBought {
+    pub id: u64,
 }
 
 #[starknet::interface]
 pub trait ISealShop<T> {
     fn buy_seal(ref self: T, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext);
-}
-
-#[starknet::interface]
-pub trait IStaminaShop<T> {
-    fn buy_stamina(
-        ref self: T, game_id: u32, actor: ContractAddress, command: BuyStamina, context: crate::commands::ActionContext,
+    fn buy_gift_seal(ref self: T, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext);
+    fn buy_item(
+        ref self: T, game_id: u32, actor: ContractAddress, command: BuyItem, context: crate::commands::ActionContext,
+    );
+    fn buy_pack(
+        ref self: T, game_id: u32, actor: ContractAddress, command: BuyPack, context: crate::commands::ActionContext,
     );
 }
 
-pub fn stamina_fragments(gap: u64) -> u64 {
-    let points: u64 = STAMINA_PER_FRAGMENT.into();
-    (gap + points - 1) / points
+#[starknet::interface]
+pub trait IItemShop<T> {
+    fn use_item(
+        ref self: T, game_id: u32, actor: ContractAddress, command: UseItem, context: crate::commands::ActionContext,
+    );
+}
+
+pub fn item_kind_id(kind: ShopItemKind) -> u8 {
+    match kind {
+        ShopItemKind::StaminaRefill => 0,
+        ShopItemKind::OathReroll => 1,
+        ShopItemKind::FillRelics => 2,
+    }
+}
+
+pub fn pack_id_index(pack: ShopPackId) -> u8 {
+    match pack {
+        ShopPackId::Welcome => 0,
+        ShopPackId::Expedition => 1,
+        ShopPackId::Refills10 => 2,
+        ShopPackId::Rerolls10 => 3,
+    }
+}
+
+pub fn item_price(kind: ShopItemKind) -> u128 {
+    match kind {
+        ShopItemKind::StaminaRefill => ITEM_PRICE_STAMINA_REFILL.into(),
+        ShopItemKind::OathReroll => ITEM_PRICE_OATH_REROLL.into(),
+        ShopItemKind::FillRelics => ITEM_PRICE_FILL_RELICS.into(),
+    }
+}
+
+pub fn pack_price(pack: ShopPackId) -> u128 {
+    match pack {
+        ShopPackId::Welcome => PACK_PRICE_WELCOME.into(),
+        ShopPackId::Expedition => PACK_PRICE_EXPEDITION.into(),
+        ShopPackId::Refills10 => PACK_PRICE_REFILLS_10.into(),
+        ShopPackId::Rerolls10 => PACK_PRICE_REROLLS_10.into(),
+    }
 }
 
 pub fn holds_cache(seed: u256, depth: u8) -> bool {

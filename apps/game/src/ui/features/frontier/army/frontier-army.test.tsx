@@ -91,7 +91,10 @@ vi.mock("../sites/well-refill", () => ({ useWellRefill: (_id: number, ratio: num
 vi.mock("../hud/dock-armies", () => ({
   useDockArmies: () => [{ ...army, ethereal: game.ethereal, ...(game.staminaKnown ? {} : { stamina: undefined }) }],
 }));
-vi.mock("../value/fragments", () => ({ useFragmentsHeld: () => game.fragments }));
+vi.mock("../value/fragments", () => ({
+  useFragmentsHeld: () => game.fragments,
+  useFragmentsSold: () => game.fragments !== null,
+}));
 // The army stands away from its spire: its panel has no Spire (spire-card.test.tsx plays the spire).
 vi.mock("../spire-card", () => ({ useArmySpireStatus: () => null }));
 
@@ -255,7 +258,7 @@ it("opens an earned pick before the army's stamina is known, its cards answerabl
 it("redraws the card at its place for its Fragments, once a pick, never short of Fragments or in the Deep", async () => {
   const { FrontierOathPick } = await import("./oath-pick");
   const { nativeFragmentConstants, nativeOathConstants: oaths } = await import("@bibliothecadao/eternum/game-client");
-  const price = nativeFragmentConstants.OATH_REROLL_FRAGMENTS;
+  const price = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL;
   const offer = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
   const redraws = () => [...host.querySelectorAll<HTMLButtonElement>("[data-reroll-oath]")];
   const show = (pick: number, fragments: number | null, ethereal: number | undefined) => {

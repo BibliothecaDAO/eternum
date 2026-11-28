@@ -1804,6 +1804,41 @@
       "art": "relic-antidote",
       "label": "Antidote Relic",
       "family": "Relics"
+    },
+    "item-stamina-refill": {
+      "art": "item-stamina-refill",
+      "label": "Stamina Refill",
+      "family": "Shop"
+    },
+    "item-oath-reroll": {
+      "art": "item-oath-reroll",
+      "label": "Oath Reroll",
+      "family": "Shop"
+    },
+    "item-fill-relics": {
+      "art": "item-fill-relics",
+      "label": "Fill Relics",
+      "family": "Shop"
+    },
+    "pack-welcome": {
+      "art": "pack-welcome",
+      "label": "Welcome Pack",
+      "family": "Shop"
+    },
+    "pack-expedition": {
+      "art": "pack-expedition",
+      "label": "Expedition Pack",
+      "family": "Shop"
+    },
+    "pack-refills-10": {
+      "art": "pack-refills-10",
+      "label": "10x Stamina Refills",
+      "family": "Shop"
+    },
+    "pack-rerolls-10": {
+      "art": "pack-rerolls-10",
+      "label": "10x Oath Rerolls",
+      "family": "Shop"
     }
   },
   "resources": {

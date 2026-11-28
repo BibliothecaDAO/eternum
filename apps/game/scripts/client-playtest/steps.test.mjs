@@ -1294,7 +1294,7 @@ describe("the Season 1 rehearsal", () => {
     const shown = ["[data-oath-pick]", "[data-reroll-oath]"];
     const browser = {
       read: (expression) => {
-        if (expression.includes("__eternumFragmentSpends")) return ["BuySeal", "BuyStamina"];
+        if (expression.includes("__eternumFragmentSpends")) return ["BuySeal", "BuyItem"];
         return shown.some((selector) => expression.includes(selector)) ? { offset: [0, 0] } : null;
       },
       tap: vi.fn(),

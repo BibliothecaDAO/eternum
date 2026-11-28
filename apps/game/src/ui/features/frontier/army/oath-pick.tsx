@@ -15,6 +15,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { aspectVariables } from "@/tokens";
 import { HudButton, HudChip, HudModalLayer, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { OATH_PICK } from "@/ui/design-system/kit/words";
+import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -29,11 +30,12 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 import { useFragmentsHeld } from "../value/fragments";
+import { useAccountItemCount } from "../value/shop-items";
 import type { PickEffectBase } from "../pick-effect-format";
 import { usePickEffectBase } from "../pick-effect-text";
 import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
 
-const REDRAW_COST = nativeFragmentConstants.OATH_REROLL_FRAGMENTS;
+const REDRAW_COST = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL;
 const REDRAW_PRICE = formatCount(REDRAW_COST, FRAGMENT, FRAGMENTS);
 
 const useWaitingPick = (explorerId: number) => {
@@ -49,16 +51,32 @@ export function FrontierOathPick({ realm }: { realm: NativeRows["Structure"] | n
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const army = useDockArmies(realm).find(({ explorerId }) => explorerId === selectedId);
   const fragments = useFragmentsHeld();
+  const rerollsHeld = useAccountItemCount("OathReroll");
   if (!allowed || !army) return null;
-  return <WaitingOathPick army={army} fragments={army.ethereal === DEEP_DEPTH ? null : fragments} />;
+  const inDeep = army.ethereal === DEEP_DEPTH;
+  return <WaitingOathPick army={army} fragments={inDeep ? null : fragments} rerollsHeld={inDeep ? 0 : rerollsHeld} />;
 }
 
-const WaitingOathPick = ({ army, fragments }: { army: DockArmy; fragments: number | null }) => {
+const WaitingOathPick = ({
+  army,
+  fragments,
+  rerollsHeld,
+}: {
+  army: DockArmy;
+  fragments: number | null;
+  rerollsHeld: number;
+}) => {
   const progress = useWaitingPick(army.explorerId);
   if (!progress) return null;
   return (
     <HudModalLayer>
-      <ArmyOathPick key={army.explorerId} army={army} progress={progress} fragments={fragments} />
+      <ArmyOathPick
+        key={army.explorerId}
+        army={army}
+        progress={progress}
+        fragments={fragments}
+        rerollsHeld={rerollsHeld}
+      />
     </HudModalLayer>
   );
 };
@@ -79,7 +97,7 @@ function OathChoice({
   fresh: boolean;
   disabled: boolean;
   onChoose: () => void;
-  swap?: { index: number; disabled: boolean; onSwap: () => void };
+  swap?: { index: number; disabled: boolean; rerollsHeld: number; onSwap: () => void };
   spread: boolean;
 }) {
   const name = oathName(id);
@@ -118,12 +136,26 @@ function OathChoice({
             disabled={swap.disabled}
             onClick={swap.onSwap}
             data-reroll-oath={swap.index}
-            aria-label={OATH_PICK.swapFor(name, REDRAW_PRICE)}
+            data-use-oath-reroll={swap.rerollsHeld > 0 ? "" : undefined}
+            aria-label={
+              swap.rerollsHeld > 0
+                ? OATH_PICK.swapWithItem(name, swap.rerollsHeld)
+                : OATH_PICK.swapFor(name, REDRAW_PRICE)
+            }
           >
-            <Icon name="refresh" size={16} />
-            {spread && <i>{OATH_PICK.swap} ·</i>}
-            <Icon name="fragment" size={16} />
-            <b>{formatShort(REDRAW_COST)}</b>
+            {swap.rerollsHeld > 0 ? (
+              <>
+                <Icon name={shopItemMeaning("OathReroll")} size={16} />
+                <b>{OATH_PICK.rerollItem(swap.rerollsHeld)}</b>
+              </>
+            ) : (
+              <>
+                <Icon name="refresh" size={16} />
+                {spread && <i>{OATH_PICK.swap} ·</i>}
+                <Icon name="fragment" size={16} />
+                <b>{formatShort(REDRAW_COST)}</b>
+              </>
+            )}
           </button>
         )
       )}
@@ -165,10 +197,12 @@ function ArmyOathPick({
   army,
   progress,
   fragments,
+  rerollsHeld,
 }: {
   army: DockArmy;
   progress: NativeRows["ArmyProgress"];
   fragments: number | null;
+  rerollsHeld: number;
 }) {
   const { setup, account } = useGame();
   const baseFor = usePickEffectBase(army.explorerId);
@@ -278,7 +312,8 @@ function ArmyOathPick({
                     rerollIndex !== null && fragments !== null
                       ? {
                           index: rerollIndex,
-                          disabled: busy || fragments < REDRAW_COST,
+                          rerollsHeld,
+                          disabled: busy || (rerollsHeld < 1 && fragments < REDRAW_COST),
                           onSwap: () => void reroll(rerollIndex),
                         }
                       : undefined

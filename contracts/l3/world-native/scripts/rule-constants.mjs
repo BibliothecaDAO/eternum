@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-const TUNABLE = /_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_FRAGMENT|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES)$/;
+const TUNABLE =
+  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_FRAGMENT|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|BOOST_SECONDS|QTY)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
@@ -134,7 +135,7 @@ async function readRealmSkinConstants(root) {
 }
 
 async function readFragmentConstants(root) {
-  return unsignedConstants(await readFile(new URL("src/fragments.cairo", root), "utf8"), "8|16");
+  return unsignedConstants(await readFile(new URL("src/fragments.cairo", root), "utf8"), "8|16|32");
 }
 
 async function readArrivalConstants(root) {

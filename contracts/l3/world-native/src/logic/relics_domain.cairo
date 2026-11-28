@@ -19,15 +19,15 @@ pub mod RelicsLogic {
     impl ArmyProgression = RelicState::ArmyProgressionImpl<ContractState>;
 
     #[abi(embed_v0)]
-    impl StaminaShop of crate::fragments::IStaminaShop<ContractState> {
-        fn buy_stamina(
+    impl ItemShop of crate::fragments::IItemShop<ContractState> {
+        fn use_item(
             ref self: ContractState,
             game_id: u32,
             actor: starknet::ContractAddress,
-            command: crate::fragments::BuyStamina,
+            command: crate::fragments::UseItem,
             context: crate::commands::ActionContext,
         ) {
-            crate::logic::fragments::buy_stamina(game_id, actor, command, context);
+            crate::logic::fragments::use_item(game_id, actor, command, context);
         }
     }
 

@@ -13,9 +13,11 @@ vi.mock("@/sync/action-outcome", async (original) => ({
 import { configManager } from "@bibliothecadao/eternum";
 import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { GameProvider } from "@/hooks/context/game-context";
+import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
-import { ArmyRefill, sellsStamina } from "./army-refill";
 import { sellingFragments } from "../value/fragments-fixture";
+import { SHOP_ITEM_PRICE } from "../value/shop-items";
+import { ArmyRefill, canUseStaminaRefill } from "./army-refill";
 import { transferArmies } from "./transfer-fixture";
 
 const PLAYER = "0x111";
@@ -39,7 +41,7 @@ const army = (over: Partial<DockArmy> = {}): DockArmy =>
   ({ explorerId: 201, stamina: { current: 20, max: 150, perExplore: 20 }, ethereal: undefined, ...over }) as DockArmy;
 
 const render = (
-  held: number,
+  heldRefills: number,
   shown: DockArmy,
   look: "price" | "button" = "price",
   release: number = nativeReleaseConstants.SEAL_RELEASE,
@@ -49,9 +51,9 @@ const render = (
   store.applyFacts([
     ...(selling ? sellingFragments(store) : []),
     {
-      model: "Fragments",
-      key: "0xf7a1",
-      value: { game_id: 1, account: PLAYER, balance: String(held) },
+      model: "AccountItem",
+      key: "0x17e0",
+      value: { game_id: 1, account: PLAYER, item_kind: "StaminaRefill", count: heldRefills },
     },
     {
       model: "GameRelease",
@@ -59,56 +61,57 @@ const render = (
       value: { game_id: 1, release_id: release, created_release_id: release },
     },
   ] as never);
-  const buy = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
+  const useItem = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
   act(() =>
     root.render(
       <GameProvider
-        value={{ store, systemCalls: { buy_stamina: buy } } as never}
-        account={{ address: PLAYER } as never}
+        value={{ store, systemCalls: { use_item: useItem } } as never}
+        account={{ address: PLAYER, account: { address: PLAYER } } as never}
       >
         <ArmyRefill army={shown} look={look} />
       </GameProvider>,
     ),
   );
-  return { buy };
+  return { useItem };
 };
-const button = (find: (button: HTMLButtonElement) => boolean) =>
-  [...host.querySelectorAll<HTMLButtonElement>("button")].find(find);
 
-it("prices a full bar at 2 points a Fragment and buys only what the account holds", async () => {
-  const { buy } = render(40, army());
-  const price = button((each) => each.textContent === "Refill65 Fragments");
-  expect(price?.disabled).toBe(false);
-  await act(async () => price!.click());
-  expect(host.textContent).toContain("20 → 100");
-  expect(host.textContent).toContain("40 → 0");
-  await act(async () => button((each) => each.textContent === "Refill · 40 Fragments")!.click());
-  expect(buy).toHaveBeenCalledOnce();
-  expect(buy.mock.calls[0][0]).toMatchObject({ explorerId: 201, fragments: 40 });
+it("uses one held Stamina Refill in a single tap to fill stamina straight to max", async () => {
+  const { useItem } = render(3, army());
+  const button = host.querySelector<HTMLButtonElement>("[data-use-stamina-refill]");
+  expect(button?.textContent).toBe(SHOP_WORDS.refillItem(150, 3));
+  expect(button?.disabled).toBe(false);
+  await act(async () => button!.click());
+  expect(useItem).toHaveBeenCalledOnce();
+  expect(useItem.mock.calls[0][0]).toMatchObject({ itemKind: "StaminaRefill", explorerId: 201 });
 });
 
-it("takes no press without a Fragment, and says what it needs", () => {
+it("shows the compact held count on the order bar button", async () => {
+  const { useItem } = render(2, army(), "button");
+  const button = host.querySelector<HTMLButtonElement>("[data-use-stamina-refill]");
+  expect(button?.textContent).toBe(SHOP_WORDS.refillItemShort(2));
+  await act(async () => button!.click());
+  expect(useItem).toHaveBeenCalledOnce();
+});
+
+it("disables the refill button with a shop hint when no Stamina Refill item is held", () => {
   render(0, army());
-  const price = button((each) => each.textContent === "Refill65 Fragments");
-  expect(price?.disabled).toBe(true);
-  expect(price?.title).toContain("65");
+  const button = host.querySelector<HTMLButtonElement>("[data-use-stamina-refill]");
+  expect(button?.disabled).toBe(true);
+  expect(button?.title).toBe(SHOP_WORDS.noRefillsHeld(SHOP_ITEM_PRICE.StaminaRefill));
 });
 
-it("sells no stamina in the Deep or to a full bar", () => {
-  expect(sellsStamina(army(), 40)).toBe(true);
-  expect(sellsStamina(army({ ethereal: 3 }), 40)).toBe(false);
-  expect(sellsStamina(army({ stamina: { current: 150, max: 150, perExplore: 20 } }), 40)).toBe(false);
-  expect(sellsStamina(army({ stamina: { current: 149, max: 150, perExplore: 20 } }), 40)).toBe(true);
-  render(40, army({ ethereal: 3 }));
+it("blocks Stamina Refill in the Deep or when stamina is already full", () => {
+  expect(canUseStaminaRefill(army(), true)).toBe(true);
+  expect(canUseStaminaRefill(army({ ethereal: 3 }), true)).toBe(false);
+  expect(canUseStaminaRefill(army({ stamina: { current: 150, max: 150, perExplore: 20 } }), true)).toBe(false);
+  expect(canUseStaminaRefill(army({ stamina: { current: 149, max: 150, perExplore: 20 } }), true)).toBe(true);
+  render(3, army({ ethereal: 3 }));
   expect(host.querySelectorAll("button")).toHaveLength(0);
 });
 
-it("sells no stamina in a game whose rules take no Fragment spend, as the Season 1 playtest's release", () => {
-  render(40, army(), "price", nativeReleaseConstants.SEAL_RELEASE, false);
+it("hides stamina refills when fragment spends are turned off or before Seal release", () => {
+  render(3, army(), "price", nativeReleaseConstants.SEAL_RELEASE, false);
   expect(host.querySelectorAll("button")).toHaveLength(0);
-});
-
-it("sells no stamina in a game on a release before the Seal's", () => {
-  render(40, army(), "price", nativeReleaseConstants.SEAL_RELEASE - 1);
+  render(3, army(), "price", nativeReleaseConstants.SEAL_RELEASE - 1);
   expect(host.querySelectorAll("button")).toHaveLength(0);
 });

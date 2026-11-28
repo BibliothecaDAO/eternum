@@ -18,6 +18,7 @@ export const DAILY_QUEST_MODELS = [
   "BaneGrant",
   "Seal",
   "SettledRealm",
+  "QuestBoost",
 ] as const;
 
 export const questBonusPercent = (rules: Pick<NativeRows["QuestRules"], "bonus_percent">): number =>
@@ -116,7 +117,7 @@ function readQuestFacts(store: NativeFactStore, at: QuestAt, bane: BaneDay | nul
   const extra: NativeFactResult<{ row: NativeRows["BaneGrant"] | undefined }> =
     bane?.type === "world" ? readReceipt(store, "BaneGrant", key, at.structure.owner) : { known: { row: undefined } };
   if (!extra.known) return extra;
-  const bonus = readLaborBonus(store, game_id, home, at.structure.owner);
+  const bonus = readLaborBonus(store, game_id, home, at.structure.owner, at.timestamp);
   if (!bonus.known) return bonus;
   return {
     known: {
@@ -139,20 +140,37 @@ function readReceipt(
   return absent.known ? { known: { row: undefined } } : { unknown: absent.unknown };
 }
 
-export type LaborBonusSource = "seal" | "realm" | null;
+export type LaborBonusSource = "seal" | "realm" | "boost" | null;
 
 export function readLaborBonus(
   store: NativeFactStore,
   gameId: number,
   home: number,
   owner: bigint,
+  timestamp?: number,
 ): NativeFactResult<{ source: LaborBonusSource }> {
   const seal = readSeasonPass(store, gameId, owner);
   if (!seal.known) return seal;
   if (seal.known.present) return { known: { source: "seal" } };
   const held = heldRealmForHome(store, { gameId, entityId: home }) !== null;
   const realm = presentOrKnownAbsent(store, "SettledRealm", held || undefined, { game_id: gameId, home });
-  return realm.known ? { known: { source: realm.known.present ? "realm" : null } } : realm;
+  if (!realm.known) return realm;
+  if (realm.known.present) return { known: { source: "realm" } };
+  const boost = readQuestBoost(store, gameId, owner, timestamp);
+  return boost.known ? { known: { source: boost.known.present ? "boost" : null } } : boost;
+}
+
+function readQuestBoost(
+  store: NativeFactStore,
+  gameId: number,
+  account: bigint,
+  timestamp: number | undefined,
+): NativeFactResult<{ present: boolean }> {
+  const key = { game_id: gameId, account };
+  const row = store.get("QuestBoost", key);
+  if (row) return { known: { present: timestamp !== undefined && BigInt(timestamp) < row.expires_at } };
+  const absence = store.absenceKnown("QuestBoost", key);
+  return absence.known ? { known: { present: false } } : { unknown: absence.unknown };
 }
 
 export function fragmentsSold(store: NativeFactStore, gameId: number): boolean {

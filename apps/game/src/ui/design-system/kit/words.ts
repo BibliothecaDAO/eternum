@@ -330,6 +330,7 @@ import {
 } from "@realms-world/identity";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
+import type { ShopItemKind, ShopPackId } from "../domain-icon-meaning";
 import {
   ARMY_RELIC_KIND_NAMES,
   aspectName,
@@ -638,6 +639,31 @@ export const SEASON = "Season";
 export const RANK = "Rank";
 export const SITES = "Sites";
 export const SITES_CLEARED = "Sites cleared";
+const DEEP = layerName(3);
+const SHOP_ITEM_WORDS = {
+  StaminaRefill: {
+    name: "Stamina Refill",
+    short: "Refill",
+    detail: `Full bar · above the ${DEEP}`,
+  },
+  OathReroll: {
+    name: "Oath Reroll",
+    short: "Reroll",
+    detail: "Swap one offered Oath",
+  },
+  FillRelics: {
+    name: "Fill Relics",
+    short: "Fill Relics",
+    detail: `Tier I in every empty slot · above the ${DEEP}`,
+  },
+} as const satisfies Record<ShopItemKind, { readonly name: string; readonly short: string; readonly detail: string }>;
+const SHOP_PACK_WORDS = {
+  Welcome: "Welcome Pack",
+  Expedition: "Expedition Pack",
+  Refills10: `${SHOP_ITEM_WORDS.StaminaRefill.name} ×10`,
+  Rerolls10: `${SHOP_ITEM_WORDS.OathReroll.name} ×10`,
+} as const satisfies Record<ShopPackId, string>;
+
 export const OATH_WAITING = "Oath ready: choose which army takes it";
 export const OATH_PICK = {
   title: "Swear an Oath",
@@ -650,6 +676,9 @@ export const OATH_PICK = {
   another: "Choose another",
   swap: "Swap",
   swapFor: (oath: string, price: string) => `Swap ${oath} for ${price}`,
+  rerollItem: (held: number) => `Use ${SHOP_ITEM_WORDS.OathReroll.short} (×${formatExact(held)})`,
+  swapWithItem: (oath: string, held: number) =>
+    `Swap ${oath} using held ${SHOP_ITEM_WORDS.OathReroll.name} (×${formatExact(held)})`,
   swapsPerPick: "1 swap per pick",
   swapsShort: "1 swap",
   rerollUsed: "Reroll used",
@@ -872,7 +901,6 @@ export const SPIRE_WORDS = {
   commits: (army: string, left: string) => `${army} stays until the day ends (${left})`,
 } as const;
 
-const DEEP = layerName(3);
 export const ATTACK_REFUSAL_WORDS = {
   "answer-oath-first": "Choose an Oath first",
   "game-not-started": "The season has not started",
@@ -1054,7 +1082,7 @@ export interface OpeningRules {
   oathPassStamina: number;
   spireDepthFactor: number;
   staminaPerSecond: number;
-  staminaPerFragment: number;
+  staminaRefillFragments: number;
   relicMinutesPerTier: number;
   scoutExploreStamina: number;
   exploreStamina: number;
@@ -1104,7 +1132,7 @@ export const OPENING_WORDS = {
     "daily-quest": () => "Today's quest is done. Collect its Labor and Essence reward.",
     essence: () => "Essence buys permanent upgrades and lore for your Realm.",
     shop: (rules: OpeningRules) =>
-      `Stamina returns ${formatRate(rules.staminaPerSecond)}. A ${FRAGMENT} refills ${formatAmount(rules.staminaPerFragment)} now or unlocks ${ANCIENT_SEAL}.`,
+      `Stamina returns ${formatRate(rules.staminaPerSecond)}. A full refill takes ${formatCount(rules.staminaRefillFragments, FRAGMENT, FRAGMENTS)}, or save for ${ANCIENT_SEAL}.`,
     relic: (rules: OpeningRules) =>
       `Relics last ${formatAmount(rules.relicMinutesPerTier)} minutes per tier. Each army carries ${ARMY_RELIC_SLOTS}.`,
     "well-lore": () => "Well lore is learned. Uncovered wells appear on the map.",
@@ -1578,11 +1606,47 @@ export const LEAVE = "Leave";
 /** Buying stamina points for LORDS. */
 export const REFILL = "Refill";
 export const REFILLING = "Refilling…";
-export const REFILL_FAILED = "Could not buy refill.";
+export const REFILL_FAILED = "Could not use stamina refill.";
 
 export const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${FRAGMENTS} ${formatExact(held)}`,
+  myBag: "My Bag",
+  bagCount: (count: number) => `×${formatExact(count)}`,
+  ownedCount: (count: number) => `Owned: ×${formatExact(count)}`,
+  welcomeOnceBadge: "Once only",
+  welcomeHeld: `${SHOP_PACK_WORDS.Welcome} active`,
+  welcomeSummary: (fragments: number, days: number, bonusPercent: number | null) =>
+    bonusPercent !== null && bonusPercent > 0
+      ? `${formatCount(fragments, FRAGMENT, FRAGMENTS)} · ${formatExact(days)}d +${formatExact(bonusPercent)}% daily quests`
+      : `${formatCount(fragments, FRAGMENT, FRAGMENTS)} · ${formatExact(days)}d daily quest boost`,
+  boostActive: (left: string) => `Quest boost · ${left} left`,
+  itemsHeading: "Items",
+  packsHeading: "Value Packs",
+  saveBadge: (percent: number) => `-${formatExact(percent)}%`,
+  items: SHOP_ITEM_WORDS,
+  packs: SHOP_PACK_WORDS,
+  packExpeditionDetail: (refills: number, rerolls: number, fill: number) =>
+    `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${SHOP_ITEM_WORDS.FillRelics.short} ×${formatExact(fill)}`,
+  packRefillsDetail: (qty: number, each: number) => `${formatExact(qty)}× full refill · ${formatExact(each)} each`,
+  packRerollsDetail: (qty: number, each: number) => `${formatExact(qty)}× Oath swap · ${formatExact(each)} each`,
+  buying: "Buying…",
+  itemFailed: "Could not buy item.",
+  packFailed: "Could not buy pack.",
+  giftPass: "Gift Pass Code",
+  gifting: "Creating…",
+  giftFailed: `Could not buy gift ${ANCIENT_SEAL}.`,
+  giftedCodesTitle: "Your Gift Pass Codes",
+  giftCodeReady: "Ready",
+  giftCodeUsed: "Used",
+  copyCode: "Copy code",
+  copyLink: "Share link",
+  copied: "Copied",
+  refillItem: (max: number, held: number) =>
+    `Use ${SHOP_ITEM_WORDS.StaminaRefill.short} → ${formatExact(max)}/${formatExact(max)} (×${formatExact(held)})`,
+  refillItemShort: (held: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} (×${formatExact(held)})`,
+  noRefillsHeld: (price: number) =>
+    `Hold a ${SHOP_ITEM_WORDS.StaminaRefill.name} from the Shop (${formatCount(price, FRAGMENT, FRAGMENTS)})`,
   pass: ANCIENT_SEAL,
   founderBadge: "S1 Founder",
   passFor: "For the whole season",
@@ -1597,11 +1661,7 @@ export const SHOP_WORDS = {
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
   held: `You have the ${ANCIENT_SEAL}`,
   haveCode: "Have a code?",
-  fragmentsLine: (cents: number) => `${formatCount(cents, "cent")} each. Stamina, rerolls, the ${ANCIENT_SEAL}.`,
-  stamina: "Stamina refill",
-  staminaLine: (points: number, bar: number, fragments: number, cents: number) =>
-    `Each ${FRAGMENT} refills ${formatExact(points)} points. A bar of ${formatExact(bar)} is ${formatCount(fragments, FRAGMENT, FRAGMENTS)}, ${formatDollars(cents)}.`,
-  oathSwapLine: (cost: number) => `Oath swap: ${formatCount(cost, FRAGMENT, FRAGMENTS)}`,
+  fragmentsLine: (cents: number) => `${formatCount(cents, "cent")} each. Items, packs, the ${ANCIENT_SEAL}.`,
 } as const;
 
 export const FRAGMENTS_PAGE_WORDS = {
@@ -1644,9 +1704,8 @@ export const FRAGMENTS_PAGE_WORDS = {
   sealCardTitle: `The ${ANCIENT_SEAL}`,
   sealInGameNote: `Activate your ${ANCIENT_SEAL} inside your Realm once you hold enough ${FRAGMENTS}.`,
   inGameUsesTitle: `In-game ${FRAGMENTS} uses`,
-  inGameStamina: (points: number) =>
-    `Refill stamina above the ${DEEP} (+${formatExact(points)} stamina per ${FRAGMENT})`,
-  inGameOath: (cost: number) => `Swap one Oath card (${formatCount(cost, FRAGMENT, FRAGMENTS)})`,
+  inGameItem: (kind: ShopItemKind, cost: number) =>
+    `${SHOP_ITEM_WORDS[kind].name} · ${SHOP_ITEM_WORDS[kind].detail} (${formatCount(cost, FRAGMENT, FRAGMENTS)})`,
   closedTitle: `${FRAGMENTS} shop closed`,
   closedLine: `${FRAGMENTS} purchases and spends are closed right now. You can still use an ${ANCIENT_SEAL} code below.`,
   noLiveSeason: "No live Frontier season right now. Check back when the season opens.",
@@ -2659,6 +2718,10 @@ export const RELIC_WORDS = {
   previewReplaced: (from: string, to: string) => `Replaces ${from} → ${to}`,
   previewDiscarded: (held: string) => `Lower tier discarded (keeping ${held})`,
   mergedCallout: (from: string, to: string) => `Merged ${from} → ${to}`,
+  fillEmpty: (empty: number, held: number) =>
+    `Fill ${formatCount(empty, "empty slot", "empty slots")} (×${formatExact(held)} held)`,
+  filling: "Filling…",
+  fillFailed: "Could not fill relic slots.",
 } as const;
 
 const STAMINA_TITLE = `${STAMINA[0]!.toUpperCase()}${STAMINA.slice(1)}`;

@@ -1,4 +1,4 @@
-import { nativeOathConstants } from "@bibliothecadao/eternum/game-client";
+import { nativeFragmentConstants, nativeOathConstants } from "@bibliothecadao/eternum/game-client";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 
 export const OPENING_RULES: OpeningRules = {
@@ -10,7 +10,7 @@ export const OPENING_RULES: OpeningRules = {
   oathPassStamina: nativeOathConstants.PASS_STAMINA,
   spireDepthFactor: 2,
   staminaPerSecond: 1 / 60,
-  staminaPerFragment: 2,
+  staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
   relicMinutesPerTier: 30,
   scoutExploreStamina: 10,
   exploreStamina: 20,

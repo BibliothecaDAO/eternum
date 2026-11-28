@@ -115,6 +115,12 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
   nothing.
 - `GET /api/operator/seal-codes` (operator token): returns `{labels: [{label, issued, redeemed, remaining, expired}]}`
   grouped by `label`.
+- `GET /api/seal-code/gifted` (signed-in buyer, optional `?chain=&game=`): syncs confirmed `GiftSealPurchase` rows from
+  Herald (`/games/:gameId/gift-seals?buyer=<account>`), mints one idempotent `seal_codes` row per
+  `gift:<chainId>:<gameId>:<purchaseId>` event (storing only the SHA-256 hash), and returns
+  `{gifts: [{eventId, chainId, gameId, purchaseId, redeemed, redeemedAt, code}]}` with `cache-control: no-store` (`code`
+  is `null` once redeemed; rotating `OPERATOR_TOKEN` transparently re-hashes any still unredeemed gift row so a buyer
+  never loses an unclaimed gift).
 
 ```bash
 curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: application/json" \

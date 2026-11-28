@@ -101,4 +101,27 @@ describe("player command callers", () => {
     expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "CreateExplorer" });
     expect(decoded()).toEqual({ structure_id: 12n, category: 0n, tier: 0n, amount: 100n, direction: 4n, slot: 2n });
   });
+
+  it("encodes BuyItem, BuyPack, UseItem and BuyGiftSeal through the compiled command ABI", async () => {
+    const { calls, signer, submit, decoded } = setup();
+    await calls.buy_item({ signer, itemKind: "StaminaRefill", quantity: 3 });
+    expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "BuyItem" });
+    const boughtItem = decoded();
+    expect(boughtItem.item_kind.activeVariant()).toBe("StaminaRefill");
+    expect(boughtItem.quantity).toBe(3n);
+
+    await calls.buy_pack({ signer, packId: "Expedition" });
+    expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "BuyPack" });
+    expect(decoded().pack_id.activeVariant()).toBe("Expedition");
+
+    await calls.use_item({ signer, itemKind: "FillRelics", explorerId: 90 });
+    expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "UseItem" });
+    const fillRelics = decoded();
+    expect(fillRelics.item_kind.activeVariant()).toBe("FillRelics");
+    expect(fillRelics.explorer_id).toBe(90n);
+
+    await calls.buy_gift_seal({ signer });
+    expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "BuyGiftSeal" });
+    expect(decoded()).toEqual({});
+  });
 });

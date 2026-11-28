@@ -182,7 +182,7 @@ function useOpeningRules(rules: ExpeditionRules, realm: NativeRows["Structure"] 
     oathPassStamina: nativeOathConstants.PASS_STAMINA,
     spireDepthFactor: previewRuinGuardBounds(2, 1)[0] / previewRuinGuardBounds(1, 0)[0],
     staminaPerSecond: pickBase.staminaPerSecond,
-    staminaPerFragment: nativeFragmentConstants.STAMINA_PER_FRAGMENT,
+    staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
     relicMinutesPerTier: slice.relic_seconds_per_rank / 60,
     scoutExploreStamina: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,
     exploreStamina: pickBase.revealStamina,

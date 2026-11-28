@@ -1255,6 +1255,44 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "granted_at", type: "core::integer::u64" }],
     ),
     model(
+      "AccountItem",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "item_kind", type: "world_native::fragments::ShopItemKind" },
+      ],
+      [{ name: "count", type: "core::integer::u16" }],
+    ),
+    model(
+      "PackClaimed",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+      ],
+      [{ name: "claimed", type: "core::bool" }],
+    ),
+    model(
+      "QuestBoost",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+      ],
+      [{ name: "expires_at", type: "core::integer::u64" }],
+    ),
+    model(
+      "GiftSealPurchase",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "id", type: "core::integer::u64" },
+      ],
+      [{ name: "buyer", type: "core::starknet::contract_address::ContractAddress" }],
+    ),
+    model(
       "SpendLords",
       "game",
       [
@@ -1762,6 +1800,10 @@ export const syncScopes = {
   FragmentCredit: { owners: ["account"] },
   Fragments: { owners: ["account"] },
   Seal: "shared",
+  AccountItem: { owners: ["account"] },
+  PackClaimed: { owners: ["account"] },
+  QuestBoost: { owners: ["account"] },
+  GiftSealPurchase: { owners: ["buyer"] },
   SpendLords: { owners: ["account"] },
   PrincipalWithdrawal: { owners: ["account"] },
   DepositReceipt: { owners: ["account"] },

@@ -214,7 +214,7 @@ const commandEnabled = (name: keyof typeof nativeCommandBits) =>
   (frontierPreset.commandMask & BigInt(nativeCommandBits[name])) !== 0n;
 
 const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandEnabled(name));
-const barFragments = n(Math.ceil(stamina.staminaKnightMax / fragments.STAMINA_PER_FRAGMENT));
+const welcomePackDaysValue = Math.round(fragments.WELCOME_PACK_BOOST_SECONDS / 86_400);
 const logisticsStepValue = logisticsStamina(1);
 const logisticsBonusValue = logisticsStamina(rule.ATTRIBUTE_CAP);
 const logisticsMaxValue = stamina.staminaKnightMax + logisticsBonusValue;
@@ -654,7 +654,6 @@ export const FRONTIER = {
     logisticsStepAmount: `+${n(logisticsStepValue)}`,
     logisticsBonus: `+${n(logisticsBonusValue)}`,
     logisticsMax: n(logisticsMaxValue),
-    perFragment: n(fragments.STAMINA_PER_FRAGMENT),
   },
   combat: {
     formula: combatFormula,
@@ -918,8 +917,8 @@ export const FRONTIER = {
     extraSlots: n(research.OATH_SLOTS_STEPS),
     maxSlots: n(research.OATH_SLOTS_BASE + research.OATH_SLOTS_STEPS),
     passStamina: n(oaths.PASS_STAMINA),
-    rerollFragments: n(fragments.OATH_REROLL_FRAGMENTS),
-    rerollNote: `Spend ${n(fragments.OATH_REROLL_FRAGMENTS)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
+    rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
+    rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
     vitriolLoss: n(holdVitriolLoss),
     reflectionWell: `${n(oaths.REFLECTION_WELL_PERCENT)}%`,
     detectionLimit: n(oaths.DETECTION_EMPTY_REVEAL_LIMIT),
@@ -1003,12 +1002,26 @@ export const FRONTIER = {
     statusNote: anySpendEnabled
       ? "Spending Fragments is on."
       : `Spending Fragments is turned off during the final testnet (${SEASON_ONE_CALENDAR.testnetDates} UTC).`,
-    sealRule: `Lasts the whole season. Gives ${n(questPreset.bonusPercent)}% daily quest labor and the Season 1 Realm skin. You can also get the Seal with a code.`,
-    staminaRule: `Refills ${n(fragments.STAMINA_PER_FRAGMENT)} stamina per Fragment on the ${personalLayersAnd} (${barFragments} Fragments for a full ${n(stamina.staminaKnightMax)} bar). Does not work inside the ${LAYER_NAMES[3]}.`,
+    sealRule: `Lasts the whole season. Gives ${n(questPreset.bonusPercent)}% daily quest labor and the Season 1 Realm skin. You can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
+    staminaRule: `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item). Does not work inside the ${LAYER_NAMES[3]}.`,
+    fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item). Does not work inside the ${LAYER_NAMES[3]}.`,
+    giftSealRule: `Creates a shareable Ancient Seal pass code you can copy or send to another player.`,
     fragmentPrice: dollars(FRAGMENT_CENTS),
     minFragments: n(MIN_FRAGMENTS),
     dailyCap: n(FRAGMENTS_A_DAY),
     sealFragments: n(fragments.SEAL_FRAGMENTS),
+    staminaRefillFragments: n(fragments.ITEM_PRICE_STAMINA_REFILL),
+    oathRerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
+    fillRelicsFragments: n(fragments.ITEM_PRICE_FILL_RELICS),
+    welcomePackFragments: n(fragments.PACK_PRICE_WELCOME),
+    welcomePackGrant: n(fragments.WELCOME_PACK_FRAGMENTS),
+    welcomePackDays: n(welcomePackDaysValue),
+    expeditionPackFragments: n(fragments.PACK_PRICE_EXPEDITION),
+    expeditionPackSummary: `${n(fragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(fragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(fragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
+    refills10PackFragments: n(fragments.PACK_PRICE_REFILLS_10),
+    refills10Qty: n(fragments.REFILL_PACK_QTY),
+    rerolls10PackFragments: n(fragments.PACK_PRICE_REROLLS_10),
+    rerolls10Qty: n(fragments.REROLL_PACK_QTY),
     packs: Object.values(STORE_PRODUCTS).map((pack) => ({
       fragments: n(pack.fragments),
       price: dollars(pack.cents),

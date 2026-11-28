@@ -421,3 +421,89 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.shop-welcome-hero {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgb(var(--app-gold) / 0.45);
+  border-radius: var(--app-radius-panel);
+  background: var(--app-surface-2);
+}
+
+.shop-welcome-hero__media {
+  aspect-ratio: 16 / 7;
+  width: 100%;
+  overflow: hidden;
+}
+
+.shop-welcome-hero__art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.shop-welcome-hero__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.875rem 1rem;
+}
+
+.shop-welcome-hero__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.shop-welcome-hero__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shop-gift-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-control);
+  padding: 0.5rem 0.65rem;
+}
+
+.shop-gift-row__code {
+  font-family: var(--app-face-mono);
+  font-size: var(--app-text-label);
+  color: var(--app-ink);
+}
+
+.shop-gift-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.shop-uses__pack {
+  justify-content: space-between;
+}
+
+.shop-uses__pack-meta {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.shop-uses__pack-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}

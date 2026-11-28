@@ -90,17 +90,23 @@ const requestedModels = (url: URL): string[] =>
     .map((model) => model.trim())
     .filter(Boolean);
 
-const requestedPlayer = (url: URL): string | undefined => {
-  const player = url.searchParams.get("player");
-  if (!player) return undefined;
+const requestedAddress = (url: URL, name: "player" | "buyer"): string | undefined => {
+  const value = url.searchParams.get(name);
+  if (!value) return undefined;
   try {
-    const address = BigInt(player);
+    const address = BigInt(value);
     if (address > 0n) return `0x${address.toString(16)}`;
   } catch {
     // The stable field error below is more useful than BigInt's parser error.
   }
-  throw new Error("Herald directory player must be a positive address");
+  throw new Error(
+    name === "player"
+      ? "Herald directory player must be a positive address"
+      : "Herald gift seal buyer must be a positive address",
+  );
 };
+
+const requestedPlayer = (url: URL): string | undefined => requestedAddress(url, "player");
 
 const paginationValue = (
   url: URL,
@@ -167,6 +173,41 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     };
     const response = jsonResponse(body);
     response.headers.set("X-Confirmed-Block", String(state.confirmedBlock()));
+    return response;
+  };
+
+  const answerGiftSeals = (url: URL, requestedGame: string): Response => {
+    let buyer: string | undefined;
+    try {
+      buyer = requestedAddress(url, "buyer");
+    } catch {
+      return jsonResponse({ error: "invalid_buyer" }, 400);
+    }
+    const targetGame = BigInt(requestedGame);
+    const targetBuyer = buyer ? BigInt(buyer) : null;
+    const purchases = state.fold
+      .modelRows("GiftSealPurchase")
+      .filter((row) => {
+        if (BigInt(String(row.value.game_id)) !== targetGame) return false;
+        if (targetBuyer !== null && BigInt(String(row.value.buyer)) !== targetBuyer) return false;
+        return true;
+      })
+      .map((row) => ({
+        id: BigInt(String(row.value.id)).toString(),
+        buyer: `0x${BigInt(String(row.value.buyer)).toString(16)}`,
+      }))
+      .sort((left, right) => {
+        const a = BigInt(left.id);
+        const b = BigInt(right.id);
+        return a < b ? -1 : a > b ? 1 : 0;
+      });
+    const confirmedBlock = state.confirmedBlock();
+    const response = jsonResponse({
+      confirmed_block: confirmedBlock,
+      game_id: targetGame.toString(),
+      purchases,
+    });
+    response.headers.set("X-Confirmed-Block", String(confirmedBlock));
     return response;
   };
 
@@ -277,6 +318,8 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     if (route.name === "stats") return answerGameStats(route.params[0]);
 
     if (route.name === "roster") return answerAspectRoster(url, route.params[0], Number(route.params[1]));
+
+    if (route.name === "giftSeals") return answerGiftSeals(url, route.params[0]);
 
     if (route.name === "storyEvents") {
       if (!state.history || state.undecodableEventCount() > 0)

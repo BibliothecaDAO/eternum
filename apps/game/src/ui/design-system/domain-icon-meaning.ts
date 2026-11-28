@@ -65,6 +65,7 @@ const storyMeanings = {
   LordsWithdrawn: "lords",
   SiteUsed: "claim",
   RelicCollected: "ruin",
+  GiftSealBought: "final-seal",
 } satisfies Record<NativeStoryVariant | "BattleEvent" | "RaidEvent" | keyof typeof archivedStoryMeanings, IconMeaning>;
 
 /** A story's painting, by its kind: the one table every Feed, Events and Log row reads. */
@@ -215,3 +216,38 @@ export function rewardChestMeaning(band?: number, opened = false): IconMeaning {
 export function aspectCardUrl(aspect: AspectId): string {
   return `/images/aspects/${aspectName(aspect).toLowerCase()}-card.webp`;
 }
+
+export type ShopItemKind = NativeRows["AccountItem"]["item_kind"];
+
+export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
+
+const SHOP_ITEM_MEANINGS = {
+  StaminaRefill: "item-stamina-refill",
+  OathReroll: "item-oath-reroll",
+  FillRelics: "item-fill-relics",
+} as const satisfies Record<ShopItemKind, IconMeaning>;
+
+export function shopItemMeaning(kind: ShopItemKind): IconMeaning {
+  const meaning = SHOP_ITEM_MEANINGS[kind];
+  iconDefinition(meaning);
+  return meaning;
+}
+
+export type ShopPackId = NativeRows["PackClaimed"]["pack_id"];
+
+export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
+
+const SHOP_PACK_MEANINGS = {
+  Welcome: "pack-welcome",
+  Expedition: "pack-expedition",
+  Refills10: "pack-refills-10",
+  Rerolls10: "pack-rerolls-10",
+} as const satisfies Record<ShopPackId, IconMeaning>;
+
+export function shopPackMeaning(packId: ShopPackId): IconMeaning {
+  const meaning = SHOP_PACK_MEANINGS[packId];
+  iconDefinition(meaning);
+  return meaning;
+}
+
+export const WELCOME_PACK_HERO_URL = "/images/shop/welcome-pack-hero.webp";

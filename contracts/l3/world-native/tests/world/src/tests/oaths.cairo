@@ -597,7 +597,7 @@ fn a_new_army_holds_two_oaths_before_any_research_and_refuses_a_third_without_a_
 fn a_reroll_costs_its_fragments_and_redraws_one_card_from_the_oaths_neither_held_nor_shown() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     let offer = reroll_offer();
-    let price: u128 = crate::fragments::OATH_REROLL_FRAGMENTS.into();
+    let price: u128 = crate::fragments::ITEM_PRICE_OATH_REROLL.into();
     open_pick(d, key, offer);
     earn_fragments(d, game_id, price * 2);
     reroll_card(d, key, offer, 1, FIXTURE_START + 10);
@@ -623,7 +623,7 @@ fn a_reroll_costs_its_fragments_and_redraws_one_card_from_the_oaths_neither_held
 fn a_reroll_needs_its_fragments() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     open_pick(d, key, reroll_offer());
-    earn_fragments(d, game_id, crate::fragments::OATH_REROLL_FRAGMENTS.into() - 1);
+    earn_fragments(d, game_id, crate::fragments::ITEM_PRICE_OATH_REROLL.into() - 1);
     reroll_card(d, key, reroll_offer(), 1, FIXTURE_START + 10);
 }
 
@@ -632,7 +632,7 @@ fn a_reroll_needs_its_fragments() {
 fn a_pick_is_rerolled_once() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     open_pick(d, key, reroll_offer());
-    earn_fragments(d, game_id, crate::fragments::OATH_REROLL_FRAGMENTS.into() * 2);
+    earn_fragments(d, game_id, crate::fragments::ITEM_PRICE_OATH_REROLL.into() * 2);
     reroll_card(d, key, reroll_offer(), 1, FIXTURE_START + 10);
     reroll_card(d, key, read_progress(d, key).oath_pick, 0, FIXTURE_START + 11);
 }
@@ -642,7 +642,7 @@ fn a_pick_is_rerolled_once() {
 fn a_reroll_of_a_pick_already_redrawn_is_refused() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     open_pick(d, key, reroll_offer());
-    earn_fragments(d, game_id, crate::fragments::OATH_REROLL_FRAGMENTS.into() * 2);
+    earn_fragments(d, game_id, crate::fragments::ITEM_PRICE_OATH_REROLL.into() * 2);
     reroll_card(d, key, reroll_offer(), 1, FIXTURE_START + 10);
     reroll_card(d, key, reroll_offer(), 0, FIXTURE_START + 11);
 }
@@ -656,7 +656,7 @@ fn no_card_is_rerolled_when_every_other_oath_is_held() {
         | crate::oaths::bit(crate::oaths::SKILL);
     hold_oaths(d, key, 65535 ^ shown);
     open_pick(d, key, reroll_offer());
-    earn_fragments(d, game_id, crate::fragments::OATH_REROLL_FRAGMENTS.into());
+    earn_fragments(d, game_id, crate::fragments::ITEM_PRICE_OATH_REROLL.into());
     reroll_card(d, key, reroll_offer(), 2, FIXTURE_START + 13);
 }
 
@@ -665,7 +665,7 @@ fn no_card_is_rerolled_when_every_other_oath_is_held() {
 fn no_card_is_rerolled_in_the_deep() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     open_pick(d, key, reroll_offer());
-    earn_fragments(d, game_id, crate::fragments::OATH_REROLL_FRAGMENTS.into());
+    earn_fragments(d, game_id, crate::fragments::ITEM_PRICE_OATH_REROLL.into());
     super::progression::place_army_at_depth(d, key, 3);
     reroll_card(d, key, reroll_offer(), 2, FIXTURE_START + 14);
 }

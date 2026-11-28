@@ -8,10 +8,11 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentBlockTimestamp
 import { GameProvider } from "@/hooks/context/game-context";
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { configManager } from "@bibliothecadao/eternum";
+import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
 import { campBeside } from "../sites/site-fixture";
+import { sellingFragments } from "../value/fragments-fixture";
 import { ArmyRelicSlots } from "./army-relic-slots";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -54,21 +55,22 @@ const armyWithRelics = () => {
   return store;
 };
 
-const draw = (store: ReturnType<typeof armyWithRelics>) => {
+const draw = (store: ReturnType<typeof armyWithRelics>, ethereal?: number) => {
   const apply = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
+  const useItem = vi.fn(() => Promise.resolve({ transaction_hash: "0x2" }));
   const host = document.createElement("div");
   root = createRoot(host);
   act(() =>
     root!.render(
       <GameProvider
-        value={{ store, systemCalls: { apply_relic: apply } } as unknown as GameClientSetup}
-        account={{ address: "0x111", account: {} } as never}
+        value={{ store, systemCalls: { apply_relic: apply, use_item: useItem } } as unknown as GameClientSetup}
+        account={{ address: "0x111", account: { address: "0x111" } } as never}
       >
-        <ArmyRelicSlots explorerId={201} />
+        <ArmyRelicSlots explorerId={201} ethereal={ethereal} />
       </GameProvider>,
     ),
   );
-  return { host, apply };
+  return { host, apply, useItem };
 };
 
 it("renders the 5-slot dock with Roman tier gems, active summary, and selected action tray", () => {
@@ -194,4 +196,31 @@ it("shows nothing for an army that carries and runs no relic", () => {
   ] as never);
   const { host } = draw(store as never);
   expect(host.innerHTML).toBe("");
+});
+
+it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(FillRelics), and hides in Deep", async () => {
+  const { store } = campBeside();
+  configManager.setActiveGame(1);
+  store.applyFacts([
+    ...sellingFragments(store),
+    {
+      model: "ArmyRelics",
+      key: "0xa1",
+      value: { game_id: 1, explorer_id: 201, blade: 0, ward: 0, plunder: 0, stamina_regen: 0, antidote: 0 },
+    },
+    {
+      model: "AccountItem",
+      key: "0x17e2",
+      value: { game_id: 1, account: "0x111", item_kind: "FillRelics", count: 2 },
+    },
+  ] as never);
+  const { host, useItem } = draw(store as never);
+  const fillButton = host.querySelector<HTMLButtonElement>("[data-use-fill-relics]");
+  expect(fillButton?.textContent).toBe(RELIC_WORDS.fillEmpty(5, 2));
+  await act(async () => fillButton!.click());
+  expect(useItem).toHaveBeenCalledWith(expect.objectContaining({ itemKind: "FillRelics", explorerId: 201 }));
+
+  act(() => root?.unmount());
+  const deep = draw(store as never, DEEP_DEPTH);
+  expect(deep.host.querySelector("[data-use-fill-relics]")).toBeNull();
 });
