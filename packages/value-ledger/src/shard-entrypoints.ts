@@ -13,6 +13,8 @@ const ROUTES = {
   set_ledger_operator: "admin",
   grant_seal: "admin",
   credit_fragments: "admin",
+  credit_pack: "admin",
+  credit_seal: "admin",
   register_entitlement: "admin",
   register_village_pass: "admin",
   authority_call: "refused",

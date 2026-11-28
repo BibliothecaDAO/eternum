@@ -1,26 +1,30 @@
 use starknet::ContractAddress;
 
-pub const WONDER_QUEST_FRAGMENTS: u16 = 10;
 pub const SEAL_FRAGMENTS: u16 = 1000;
+pub const SEAL_DAILY_QUEST_FRAGMENTS: u16 = 20;
+pub const WELCOME_PACK_DAILY_QUEST_FRAGMENTS: u16 = 20;
 pub const CACHE_TROOPS_PER_FRAGMENT: u16 = 100;
 pub const SURFACE_CACHE_PERCENT: u8 = 19;
 pub const VEIL_CACHE_PERCENT: u8 = 10;
 pub const HOLLOW_CACHE_PERCENT: u8 = 5;
 
-pub const ITEM_PRICE_STAMINA_REFILL: u16 = 150;
-pub const ITEM_PRICE_OATH_REROLL: u16 = 40;
-pub const ITEM_PRICE_FILL_RELICS: u16 = 120;
-pub const PACK_PRICE_WELCOME: u16 = 500;
-pub const PACK_PRICE_EXPEDITION: u16 = 500;
-pub const PACK_PRICE_REFILLS_10: u16 = 1150;
-pub const PACK_PRICE_REROLLS_10: u16 = 300;
-pub const WELCOME_PACK_FRAGMENTS: u16 = 500;
-pub const WELCOME_PACK_BOOST_SECONDS: u32 = 604800;
+pub const ITEM_PRICE_STAMINA_REFILL: u16 = 100;
+pub const ITEM_PRICE_OATH_REROLL: u16 = 25;
+pub const ITEM_PRICE_FILL_RELICS: u16 = 75;
+pub const PACK_PRICE_WELCOME: u16 = 499;
+pub const PACK_PRICE_EXPEDITION: u16 = 249;
+pub const PACK_PRICE_REFILLS_10: u16 = 799;
+pub const PACK_PRICE_REROLLS_10: u16 = 199;
+pub const PACK_PRICE_FILL_RELICS_10: u16 = 499;
+pub const WELCOME_PACK_REFILLS: u8 = 1;
+pub const WELCOME_PACK_REROLLS: u8 = 1;
+pub const WELCOME_PACK_BOOST_SECONDS: u32 = 432000;
 pub const EXPEDITION_PACK_REFILLS: u8 = 3;
 pub const EXPEDITION_PACK_REROLLS: u8 = 3;
 pub const EXPEDITION_PACK_FILL_RELICS: u8 = 1;
 pub const REFILL_PACK_QTY: u8 = 10;
 pub const REROLL_PACK_QTY: u8 = 10;
+pub const FILL_RELICS_PACK_QTY: u8 = 10;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub enum ShopItemKind {
@@ -35,6 +39,7 @@ pub enum ShopPackId {
     Expedition,
     Refills10,
     Rerolls10,
+    FillRelics10,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -45,14 +50,22 @@ pub struct FragmentCredit {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct BuyItem {
-    pub item_kind: ShopItemKind,
-    pub quantity: u8,
+pub struct PackCredit {
+    pub id: felt252,
+    pub account: ContractAddress,
+    pub pack_id: ShopPackId,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct BuyPack {
-    pub pack_id: ShopPackId,
+pub struct SealCredit {
+    pub id: felt252,
+    pub account: ContractAddress,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct BuyItem {
+    pub item_kind: ShopItemKind,
+    pub quantity: u8,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -72,9 +85,6 @@ pub trait ISealShop<T> {
     fn buy_gift_seal(ref self: T, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext);
     fn buy_item(
         ref self: T, game_id: u32, actor: ContractAddress, command: BuyItem, context: crate::commands::ActionContext,
-    );
-    fn buy_pack(
-        ref self: T, game_id: u32, actor: ContractAddress, command: BuyPack, context: crate::commands::ActionContext,
     );
 }
 
@@ -99,6 +109,7 @@ pub fn pack_id_index(pack: ShopPackId) -> u8 {
         ShopPackId::Expedition => 1,
         ShopPackId::Refills10 => 2,
         ShopPackId::Rerolls10 => 3,
+        ShopPackId::FillRelics10 => 4,
     }
 }
 
@@ -107,15 +118,6 @@ pub fn item_price(kind: ShopItemKind) -> u128 {
         ShopItemKind::StaminaRefill => ITEM_PRICE_STAMINA_REFILL.into(),
         ShopItemKind::OathReroll => ITEM_PRICE_OATH_REROLL.into(),
         ShopItemKind::FillRelics => ITEM_PRICE_FILL_RELICS.into(),
-    }
-}
-
-pub fn pack_price(pack: ShopPackId) -> u128 {
-    match pack {
-        ShopPackId::Welcome => PACK_PRICE_WELCOME.into(),
-        ShopPackId::Expedition => PACK_PRICE_EXPEDITION.into(),
-        ShopPackId::Refills10 => PACK_PRICE_REFILLS_10.into(),
-        ShopPackId::Rerolls10 => PACK_PRICE_REROLLS_10.into(),
     }
 }
 

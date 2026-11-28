@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { solanaPaymentRail } from "@realms-world/chain";
+import { solanaPaymentRail, SPL_MEMO_PROGRAM_ID } from "@realms-world/chain";
 
 import {
   normalizeSolanaSignature,
@@ -33,7 +33,7 @@ const buildSolanaTx = (overrides: Partial<SolanaTransactionResult> = {}): Solana
       instructions: [
         {
           program: "spl-memo",
-          programId: "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+          programId: SPL_MEMO_PROGRAM_ID,
           parsed: QUOTE_ID,
         },
       ],

@@ -73,7 +73,7 @@ export type CombatMark = "blade" | "bow";
 export const troopMark = (category: ExchangeTroops["category"]): CombatMark =>
   category === "Crossbowman" ? "bow" : "blade";
 
-export const dealsLightDamage = (category: ExchangeTroops["category"]): boolean => category !== "Knight";
+export const dealsScoutDamage = (category: ExchangeTroops["category"]): boolean => category === "Paladin";
 
 export const takesDeepGuardCut = (category: ExchangeTroops["category"]): boolean => category === "Knight";
 
@@ -226,10 +226,10 @@ const exchangeDamage = (
 
   attackerDamage = mul(attackerDamage, incomingMultiplier(defender, context.defenderIsStructureGuard));
   defenderDamage = mul(defenderDamage, incomingMultiplier(attacker, context.attackerIsStructureGuard));
-  if (dealsLightDamage(attacker.category))
-    attackerDamage = mul(attackerDamage, percent(nativeRuleConstants.FRONTIER_LIGHT_DAMAGE_PERCENT));
-  if (dealsLightDamage(defender.category))
-    defenderDamage = mul(defenderDamage, percent(nativeRuleConstants.FRONTIER_LIGHT_DAMAGE_PERCENT));
+  if (dealsScoutDamage(attacker.category))
+    attackerDamage = mul(attackerDamage, percent(nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT));
+  if (dealsScoutDamage(defender.category))
+    defenderDamage = mul(defenderDamage, percent(nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT));
 
   const attackerBoosts = activeBoosts(attacker, context.timestamp);
   const defenderBoosts = activeBoosts(defender, context.timestamp);

@@ -3,12 +3,11 @@ import "./home-source-picker.css";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { aspectName, type AspectId } from "@bibliothecadao/types";
 
-import { realmQuestBonus } from "@/shell/season";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton } from "@/ui/design-system/kit/app-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
-import { REALM_SIDE_WORDS } from "@/ui/design-system/kit/words";
+import { HOME_STEP_WORDS, REALM_SIDE_WORDS } from "@/ui/design-system/kit/words";
 
 import { aspectOfOrder, type AspectOffer } from "./aspect-picker";
 
@@ -62,7 +61,7 @@ export const RealmSideWarning = ({
             {realm.name} <span className="home-picker__id">{`#${realmId}`}</span>
           </span>
           {questBonusPercent !== null && questBonusPercent > 0 && (
-            <span className="realm-side__note">{realmQuestBonus(questBonusPercent, Boolean(realm.wonder))}</span>
+            <span className="realm-side__note">{HOME_STEP_WORDS.questBonus(questBonusPercent)}</span>
           )}
         </span>
         <AspectMark aspect={realmAspect} size={32} decorative />

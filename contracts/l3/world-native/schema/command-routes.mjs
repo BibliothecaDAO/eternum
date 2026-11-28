@@ -3,7 +3,6 @@ export const commandRoutes = [
   { name: "BuySeal", logic: "bridge", entrypoint: "buy_seal" },
   { name: "BuyGiftSeal", logic: "bridge", entrypoint: "buy_gift_seal" },
   { name: "BuyItem", logic: "bridge", entrypoint: "buy_item" },
-  { name: "BuyPack", logic: "bridge", entrypoint: "buy_pack" },
   { name: "UseItem", logic: "relics", entrypoint: "use_item" },
   { name: "ChooseOath", logic: "relics", entrypoint: "choose_oath" },
   { name: "RerollOath", logic: "relics", entrypoint: "reroll_oath" },

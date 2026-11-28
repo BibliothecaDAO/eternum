@@ -1,6 +1,10 @@
-use starknet::storage::StorageMapReadAccess;
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::quests::QuestProgress;
 use crate::resources::ResourceKey;
+
+const SEAL_DRIP_BIT: u8 = 1;
+const WELCOME_DRIP_BIT: u8 = 2;
+const SECONDS_PER_DAY: u64 = 86400;
 
 pub fn read(home: ResourceKey, day: u64) -> QuestProgress {
     let (progress, completed_level) = crate::state::read().quests.progress.read((home.game_id, home.entity_id, day));
@@ -29,8 +33,35 @@ pub fn labor_bonus(home: ResourceKey, owner: starknet::ContractAddress, timestam
         || timestamp < state.entry.quest_boosts.read((home.game_id, owner))
 }
 
-pub fn holds_wonder(home: ResourceKey, owner: starknet::ContractAddress) -> bool {
-    holds_realm(home, owner) && crate::logic::structures::record(home).metadata.has_wonder
+fn grant_daily_fragment_drip(game_id: u32, actor: starknet::ContractAddress, day: u64, timestamp: u64) {
+    let state = crate::state::read();
+    let paid = state.entry.quest_drip_grants.read((game_id, actor, day));
+    let mut next = paid;
+    let mut amount: u128 = 0;
+    if (paid & SEAL_DRIP_BIT) == 0 && state.entry.seals.read((game_id, actor)).is_some() {
+        next = next | SEAL_DRIP_BIT;
+        amount += crate::fragments::SEAL_DAILY_QUEST_FRAGMENTS.into();
+    }
+    let welcome_claims = state.entry.welcome_drip_claims.read((game_id, actor));
+    let max_welcome_claims: u8 = (crate::fragments::WELCOME_PACK_BOOST_SECONDS.into() / SECONDS_PER_DAY)
+        .try_into()
+        .unwrap();
+    let mut claimed_welcome = false;
+    if (paid & WELCOME_DRIP_BIT) == 0
+        && timestamp < state.entry.quest_boosts.read((game_id, actor))
+        && welcome_claims < max_welcome_claims {
+        next = next | WELCOME_DRIP_BIT;
+        amount += crate::fragments::WELCOME_PACK_DAILY_QUEST_FRAGMENTS.into();
+        claimed_welcome = true;
+    }
+    if next != paid {
+        let mut writable = crate::state::write();
+        writable.entry.quest_drip_grants.write((game_id, actor, day), next);
+        if claimed_welcome {
+            writable.entry.welcome_drip_claims.write((game_id, actor), welcome_claims + 1);
+        }
+        crate::logic::fragments::add(game_id, actor, amount);
+    }
 }
 
 fn holds_realm(home: ResourceKey, owner: starknet::ContractAddress) -> bool {
@@ -131,9 +162,7 @@ pub mod QuestState {
             if self.data.entry.home_labor_grants.read(key).is_none() {
                 let grant = self.grant_reward(home, actor, progress.completed_level, context);
                 crate::logic::entry::record_labor_grant(day, grant);
-                if super::holds_wonder(home, actor) {
-                    crate::logic::fragments::add(game_id, actor, crate::fragments::WONDER_QUEST_FRAGMENTS.into());
-                }
+                super::grant_daily_fragment_drip(game_id, actor, day, context.timestamp);
             }
             if crate::logic::banes::won(home, day) && self.data.banes.bonus_grants.read(key).is_none() {
                 let grant = self.grant_reward(home, actor, progress.completed_level, context);

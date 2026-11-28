@@ -19,6 +19,16 @@ export type ValuePlaneContract =
 
 export const EVM_PAYMENT_CHAIN_ID = 1 as const;
 export const SOLANA_PAYMENT_CLUSTER = "mainnet-beta" as const;
+export const SPL_TOKEN_PROGRAM_ID =
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+export const SPL_ASSOCIATED_TOKEN_PROGRAM_ID =
+  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+export const SPL_MEMO_PROGRAM_ID =
+  "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+export const SOLANA_MEMO_PROGRAM_IDS = [
+  SPL_MEMO_PROGRAM_ID,
+  "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo",
+] as const;
 
 export interface EvmPaymentRail {
   readonly chainId: typeof EVM_PAYMENT_CHAIN_ID;

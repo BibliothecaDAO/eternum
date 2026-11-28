@@ -6,18 +6,20 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
-import type { SentPayment, ShopGameRef } from "./fragment-payment";
+import { purchaseSummary, shopRefusalOf, type SentPayment, type ShopGameRef } from "./fragment-payment";
+import type { DirectPurchaseTarget } from "./fragments-route";
 import { loadStripeJs, type StripeElements, type StripeInstance } from "./stripe-loader";
 
 interface StripeCheckoutProps {
   readonly game: ShopGameRef;
   readonly fragments: number;
+  readonly target?: DirectPurchaseTarget;
   readonly publishableKey: string;
   readonly onPaid: (payment: SentPayment) => void;
   readonly onCancel: () => void;
 }
 
-const StripeCheckout = ({ game, fragments, publishableKey, onPaid, onCancel }: StripeCheckoutProps) => {
+const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCancel }: StripeCheckoutProps) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stripeRef = useRef<StripeInstance | null>(null);
   const elementsRef = useRef<StripeElements | null>(null);
@@ -29,6 +31,9 @@ const StripeCheckout = ({ game, fragments, publishableKey, onPaid, onCancel }: S
   const [attempt, setAttempt] = useState(0);
 
   const { chainId, gameId } = game;
+  const targetKey = target ? (target.kind === "pack" ? `pack:${target.packId}` : "seal") : `fragments:${fragments}`;
+  const summary = purchaseSummary(fragments, target);
+  const refusal = shopRefusalOf(loadError);
 
   useEffect(() => {
     let active = true;
@@ -38,7 +43,9 @@ const StripeCheckout = ({ game, fragments, publishableKey, onPaid, onCancel }: S
     setDecline(null);
     const boot = async () => {
       try {
-        const created = await identityClient.createStripeIntent({ chainId, gameId, fragments });
+        const created = await identityClient.createStripeIntent(
+          target ? { chainId, gameId, target } : { chainId, gameId, fragments },
+        );
         if (!active) return;
         setIntent(created);
         const stripe = await loadStripeJs(publishableKey);
@@ -61,7 +68,7 @@ const StripeCheckout = ({ game, fragments, publishableKey, onPaid, onCancel }: S
       stripeRef.current = null;
       elementsRef.current = null;
     };
-  }, [chainId, gameId, fragments, publishableKey, attempt]);
+  }, [chainId, gameId, fragments, target, targetKey, publishableKey, attempt]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -82,6 +89,7 @@ const StripeCheckout = ({ game, fragments, publishableKey, onPaid, onCancel }: S
         quoteId: intent.intentId,
         hash: result.paymentIntent?.id ?? intent.intentId,
         fragments: intent.fragments,
+        ...(target ? { target } : {}),
         rail: "stripe",
       });
     } catch (caught) {
@@ -91,17 +99,14 @@ const StripeCheckout = ({ game, fragments, publishableKey, onPaid, onCancel }: S
   };
 
   return (
-    <AppPanel icon="fragment" title={FRAGMENTS_PAGE_WORDS.stripeHeading}>
+    <AppPanel icon={summary.icon} title={FRAGMENTS_PAGE_WORDS.stripeHeading}>
       <form className="flex flex-col gap-3" data-stripe-checkout onSubmit={(event) => void submit(event)}>
-        <AppFigure
-          tone="gold"
-          value={FRAGMENTS_PAGE_WORDS.price(fragments)}
-          label={FRAGMENTS_PAGE_WORDS.pack(fragments)}
-        />
+        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
         {!ready && loadError === null && <AppNotice line={FRAGMENTS_PAGE_WORDS.stripeLoading} />}
         <div ref={mountRef} className="shop-stripe-element" data-stripe-element />
         {decline && <AppNotice tone="bad" line={decline} />}
-        {loadError !== null && (
+        {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
+        {loadError !== null && !refusal && (
           <ServiceFailure service="season" error={loadError} retry={() => setAttempt((count) => count + 1)} />
         )}
         <div className="flex flex-wrap gap-2">
@@ -109,11 +114,11 @@ const StripeCheckout = ({ game, fragments, publishableKey, onPaid, onCancel }: S
             kind="primary"
             size="lg"
             type="submit"
-            icon="fragment"
+            icon={summary.icon}
             disabled={!ready || submitting}
             busy={submitting ? FRAGMENTS_PAGE_WORDS.stripeProcessing : undefined}
           >
-            {FRAGMENTS_PAGE_WORDS.pay(fragments)}
+            {FRAGMENTS_PAGE_WORDS.pay(summary.cents)}
           </AppButton>
           <AppButton kind="quiet" disabled={submitting} onClick={onCancel}>
             {FRAGMENTS_PAGE_WORDS.cancelCheckout}

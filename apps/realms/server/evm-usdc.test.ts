@@ -116,6 +116,12 @@ describe("EVM mainnet USDC verification", () => {
 
   it("binds every EVM USDC transfer to the quote calldata suffix, refusing unquoted or another player's transfers", async () => {
     expect(hasMatchingEvmQuoteSuffix(transferCalldata(RAIL.treasury, 5_000_000n, QUOTE_ID), QUOTE_ID)).toBe(true);
+    expect(
+      hasMatchingEvmQuoteSuffix(
+        `0x6a761202${"00".repeat(32)}${transferCalldata(RAIL.treasury, 5_000_000n, QUOTE_ID).slice(2)}${"ff".repeat(65)}`,
+        QUOTE_ID,
+      ),
+    ).toBe(true);
     expect(hasMatchingEvmQuoteSuffix(transferCalldata(RAIL.treasury, 5_000_000n), QUOTE_ID)).toBe(false);
     expect(hasMatchingEvmQuoteSuffix(transferCalldata(RAIL.treasury, 5_000_000n, OTHER_QUOTE_ID), QUOTE_ID)).toBe(
       false,
@@ -168,9 +174,25 @@ describe("EVM mainnet USDC verification", () => {
         treasury: RAIL.treasury,
         quoteId: QUOTE_ID,
         txHash: TX_HASH,
-        fetchImpl: makeRpc(100 + EVM_MIN_CONFIRMATIONS - 2),
+        fetchImpl: async (_input, init) => {
+          const { method } = JSON.parse(String(init?.body)) as { method: string };
+          if (method === "eth_chainId") return Response.json({ jsonrpc: "2.0", id: 1, result: "0x1" });
+          return Response.json({ jsonrpc: "2.0", id: 1, result: null });
+        },
       }),
     ).toEqual({ status: "pending" });
+
+    expect(
+      await readEvmUsdcTransfer({
+        rpcUrl: "https://eth.example",
+        chainId: EVM_PAYMENT_CHAIN_ID,
+        usdc: RAIL.usdc,
+        treasury: RAIL.treasury,
+        quoteId: QUOTE_ID,
+        txHash: TX_HASH,
+        fetchImpl: makeRpc(100 + EVM_MIN_CONFIRMATIONS - 2),
+      }),
+    ).toEqual({ status: "confirming", quoteMatched: true });
 
     expect(
       await readEvmUsdcTransfer({
@@ -194,7 +216,7 @@ describe("EVM mainnet USDC verification", () => {
         txHash: TX_HASH,
         fetchImpl: makeRpc(100 + EVM_MIN_CONFIRMATIONS, "0x1", transferCalldata(RAIL.treasury, 5_000_000n)),
       }),
-    ).toEqual({ status: "reverted" });
+    ).toEqual({ status: "unquoted", payer: PAYER, paidUnits: 5_000_000n, timestamp: 1_000 });
 
     expect(
       await readEvmUsdcTransfer({
@@ -209,6 +231,32 @@ describe("EVM mainnet USDC verification", () => {
           "0x1",
           transferCalldata(RAIL.treasury, 5_000_000n, OTHER_QUOTE_ID),
         ),
+      }),
+    ).toEqual({ status: "unquoted", payer: PAYER, paidUnits: 5_000_000n, timestamp: 1_000 });
+
+    expect(
+      await readEvmUsdcTransfer({
+        rpcUrl: "https://eth.example",
+        chainId: EVM_PAYMENT_CHAIN_ID,
+        usdc: RAIL.usdc,
+        treasury: RAIL.treasury,
+        quoteId: QUOTE_ID,
+        txHash: TX_HASH,
+        fetchImpl: async (_input, init) => {
+          const { method } = JSON.parse(String(init?.body)) as { method: string };
+          if (method === "eth_chainId") return Response.json({ jsonrpc: "2.0", id: 1, result: "0x1" });
+          if (method === "eth_getTransactionReceipt") {
+            return Response.json({ jsonrpc: "2.0", id: 1, result: { status: "0x1", blockNumber: "0x64", logs: [] } });
+          }
+          if (method === "eth_blockNumber") {
+            return Response.json({
+              jsonrpc: "2.0",
+              id: 1,
+              result: `0x${(100 + EVM_MIN_CONFIRMATIONS).toString(16)}`,
+            });
+          }
+          throw new Error(`unexpected ${method}`);
+        },
       }),
     ).toEqual({ status: "reverted" });
 

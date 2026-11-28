@@ -1,12 +1,12 @@
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
-import { fragmentSpendsOpen } from "@/lab/game/shop-scenario";
+import { fragmentSpendsClosed, fragmentSpendsOpen } from "@/lab/game/shop-scenario";
 import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 
 export const sellingFragments = (
   store: NativeFactStore,
-  commands: readonly FragmentSpendCommand[] = FRAGMENT_SPEND_COMMANDS,
+  commands: boolean | readonly FragmentSpendCommand[] = FRAGMENT_SPEND_COMMANDS,
 ) => {
   const release = store.get("GameRelease", { game_id: 1 });
   return [
@@ -20,6 +20,8 @@ export const sellingFragments = (
         created_release_id: nativeReleaseConstants.SEAL_RELEASE,
       },
     },
-    fragmentSpendsOpen(store, commands),
+    commands === false
+      ? fragmentSpendsClosed(store)
+      : fragmentSpendsOpen(store, commands === true ? FRAGMENT_SPEND_COMMANDS : commands),
   ];
 };

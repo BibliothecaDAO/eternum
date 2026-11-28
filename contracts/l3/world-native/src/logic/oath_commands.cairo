@@ -12,7 +12,6 @@ pub fn requires_answer(game_id: u32, command: Command) -> bool {
         Command::BuySeal(_) => false,
         Command::BuyGiftSeal(_) => false,
         Command::BuyItem(_) => false,
-        Command::BuyPack(_) => false,
         Command::UseItem(value) => waiting(game_id, value.explorer_id),
         Command::ChooseOath(_) => false,
         Command::RerollOath(_) => false,

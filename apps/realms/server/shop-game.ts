@@ -1,5 +1,5 @@
 import type { IdentityAuth } from "./auth";
-import { spendsFragments } from "@bibliothecadao/eternum/game-client";
+import { ONCE_ONLY_SHOP_PACKS, spendsFragments, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { openSeasonGameIds, readEnrolledAccounts, runningFrontierGameIds } from "./day-open";
 import { directoryShard, directoryShardOf, fetchShardGames, gamesUrl } from "./directory";
 import type { IdentityEnv } from "./env";
@@ -27,6 +27,13 @@ export const namedGame = (chain: unknown, game: unknown): NamedGame | null => {
 };
 
 export type ShopAccess = (realmsId: string, game: NamedGame) => Promise<boolean>;
+
+interface ShopEntitlements {
+  readonly sealHeld: boolean;
+  readonly claimedPacks: ReadonlySet<ShopPackId>;
+}
+
+export type ReadShopEntitlements = (realmsId: string, game: NamedGame) => Promise<ShopEntitlements>;
 
 export type EnteredGames = (realmsId: string) => Promise<NamedGame[]>;
 
@@ -60,6 +67,39 @@ export async function openSeasonGames(
 }
 
 const SHOP_MODELS = ["PlayerEntry", "SliceRules"] as const;
+const ENTITLEMENT_MODELS = ["Seal", "PackClaimed"] as const;
+
+export const shopEntitlementsOf = (
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN">,
+  now: () => number,
+): ReadShopEntitlements => {
+  const accountOf = playerAccounts(env);
+  return async (realmsId, { chainId, gameId }) => {
+    const shard = await directoryShardOf(env.DB, chainId);
+    if (!shard) return { sealHeld: false, claimedPacks: new Set<ShopPackId>() };
+    const account = await accountOf(realmsId);
+    const catalogue = await readReleaseCatalogue(shard.url);
+    const facts = await readGameFacts(
+      shard.url,
+      gameId,
+      ENTITLEMENT_MODELS,
+      now() * 1000,
+      { actor: account },
+      catalogue,
+    );
+    const actor = BigInt(account);
+    const claimedPacks = new Set<ShopPackId>();
+    for (const packId of ONCE_ONLY_SHOP_PACKS) {
+      if (facts.get("PackClaimed", { game_id: gameId, account: actor, pack_id: packId })?.claimed === true) {
+        claimedPacks.add(packId);
+      }
+    }
+    return {
+      sealHeld: facts.get("Seal", { game_id: gameId, account: actor }) !== undefined,
+      claimedPacks,
+    };
+  };
+};
 
 /** The shop's rule, read from the game's shard: its directory says the game runs, its enrollment says who plays. */
 export const shopAccessOf = (

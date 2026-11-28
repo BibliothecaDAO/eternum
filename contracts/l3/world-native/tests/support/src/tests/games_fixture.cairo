@@ -1343,6 +1343,24 @@ pub mod GamesFixture {
                 credit,
             )
         }
+        fn credit_pack(ref self: TContractState, game_id: u32, credit: crate::fragments::PackCredit) {
+            crate::entry::IHomeGrantsDispatcherTrait::credit_pack(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
+                },
+                game_id,
+                credit,
+            )
+        }
+        fn credit_seal(ref self: TContractState, game_id: u32, credit: crate::fragments::SealCredit) {
+            crate::entry::IHomeGrantsDispatcherTrait::credit_seal(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
+                },
+                game_id,
+                credit,
+            )
+        }
     }
 
     #[starknet::embeddable]

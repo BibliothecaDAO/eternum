@@ -33,7 +33,12 @@ import {
   scaleGameClocks,
   seasonDayUnitSeconds,
 } from "../../../source/common/season-clock";
-import { RESOURCE_PRECISION, ResourcesIds, deepSites } from "../../../../packages/types/src/constants";
+import {
+  FRAGMENT_SPEND_COMMANDS,
+  RESOURCE_PRECISION,
+  ResourcesIds,
+  deepSites,
+} from "../../../../packages/types/src/constants";
 import { buildNativeGameParams, loadNativePresetConfiguration } from "../registrar/native-preset";
 import { launchGame } from "../launch/runner";
 
@@ -51,7 +56,11 @@ describe("native presets", () => {
     for (const retired of ["OpenRelicChest", "CraftRelic", "CloseSeason", "ContributeHyperstructure"])
       expect(nativeCommandBits).not.toHaveProperty(retired);
     const mask = nativePresets[FRONTIER_S1_PRESET_ID]!.commandMask;
+    expect(mask).toBe(frontierPreset.commandMask);
     expect(mask & BigInt(nativeCommandBits.ApplyRelic)).not.toBe(0n);
+    for (const command of FRAGMENT_SPEND_COMMANDS) {
+      expect(mask & BigInt(nativeCommandBits[command])).not.toBe(0n);
+    }
   });
 
   test("Season 1 grants its starting stock at home while historical presets retain theirs", () => {

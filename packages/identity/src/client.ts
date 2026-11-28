@@ -259,9 +259,17 @@ const invitedFriendsSchema = Schema.Struct({
   ),
 });
 export type InvitedFriends = typeof invitedFriendsSchema.Type;
+const directShopTargetSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("fragments"), usdCents: Schema.Number }),
+  Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("seal") }),
+]);
+export type DirectShopTarget = typeof directShopTargetSchema.Type;
+type DirectItemTarget = Exclude<DirectShopTarget, { kind: "fragments" }>;
 const fragmentPriceSchema = Schema.Struct({
   fragments: Schema.Number,
   cents: Schema.Number,
+  target: Schema.optional(directShopTargetSchema),
   quote: Schema.NullOr(
     Schema.Struct({
       id: Schema.String,
@@ -279,6 +287,7 @@ export type FragmentPrice = typeof fragmentPriceSchema.Type;
 const fragmentPaymentSchema = Schema.Struct({
   state: Schema.Literals(["delivering", "delivered"]),
   fragments: Schema.optional(Schema.Number),
+  target: Schema.optional(directShopTargetSchema),
 });
 export type FragmentPayment = typeof fragmentPaymentSchema.Type;
 
@@ -305,6 +314,7 @@ export type ShopPaymentMethods = typeof shopPaymentMethodsSchema.Type;
 const externalPaymentQuoteSchema = Schema.Struct({
   fragments: Schema.Number,
   cents: Schema.Number,
+  target: Schema.optional(directShopTargetSchema),
   quote: Schema.Struct({
     id: Schema.String,
     rail: Schema.Literals(["evm", "solana"]),
@@ -324,6 +334,7 @@ const stripePaymentIntentSchema = Schema.Struct({
   clientSecret: Schema.String,
   fragments: Schema.Number,
   cents: Schema.Number,
+  target: Schema.optional(directShopTargetSchema),
 });
 export type StripePaymentIntent = typeof stripePaymentIntentSchema.Type;
 
@@ -688,14 +699,24 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
   const joinedShare = async (): Promise<JoinedShare> =>
     readJson(await request("/shares/joined", { method: "GET", cache: "no-store" }), decode(joinedShareSchema));
 
-  const priceFragments = async (game: { chainId: string; gameId: number }, fragments: number): Promise<FragmentPrice> =>
-    readJson(
-      await request(
-        `/shop/fragments?${new URLSearchParams({ chain: game.chainId, game: String(game.gameId), fragments: String(fragments) })}`,
-        { method: "GET", cache: "no-store" },
-      ),
+  const priceFragments = async (
+    game: { chainId: string; gameId: number },
+    purchase: number | DirectItemTarget,
+  ): Promise<FragmentPrice> => {
+    const params: Record<string, string> = { chain: game.chainId, game: String(game.gameId) };
+    if (typeof purchase === "number") {
+      params.fragments = String(purchase);
+    } else if (purchase.kind === "pack") {
+      params.targetKind = "pack";
+      params.packId = purchase.packId;
+    } else {
+      params.targetKind = "seal";
+    }
+    return readJson(
+      await request(`/shop/fragments?${new URLSearchParams(params)}`, { method: "GET", cache: "no-store" }),
       decode(fragmentPriceSchema),
     );
+  };
 
   const payFragments = async (quoteId: string, transactionHash: string): Promise<FragmentPayment> =>
     readJson(
@@ -715,20 +736,21 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(shopPaymentMethodsSchema),
     );
 
-  const quoteExternalPayment = async (input: {
-    chainId: string;
-    gameId: number;
-    fragments: number;
-    rail: "evm" | "solana";
-    networkChainId?: number;
-  }): Promise<ExternalPaymentQuote> =>
+  const quoteExternalPayment = async (
+    input: {
+      chainId: string;
+      gameId: number;
+      rail: "evm" | "solana";
+      networkChainId?: number;
+    } & ({ fragments: number; target?: undefined } | { target: DirectItemTarget; fragments?: undefined }),
+  ): Promise<ExternalPaymentQuote> =>
     readJson(
       await request("/shop/external/quote", {
         method: "POST",
         body: JSON.stringify({
           chain: input.chainId,
           game: input.gameId,
-          fragments: input.fragments,
+          ...(input.target ? { target: input.target } : { fragments: input.fragments }),
           rail: input.rail,
           ...(input.networkChainId !== undefined ? { networkChainId: input.networkChainId } : {}),
         }),
@@ -748,15 +770,20 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(fragmentPaymentSchema),
     );
 
-  const createStripeIntent = async (input: {
-    chainId: string;
-    gameId: number;
-    fragments: number;
-  }): Promise<StripePaymentIntent> =>
+  const createStripeIntent = async (
+    input: {
+      chainId: string;
+      gameId: number;
+    } & ({ fragments: number; target?: undefined } | { target: DirectItemTarget; fragments?: undefined }),
+  ): Promise<StripePaymentIntent> =>
     readJson(
       await request("/shop/stripe/intent", {
         method: "POST",
-        body: JSON.stringify({ chain: input.chainId, game: input.gameId, fragments: input.fragments }),
+        body: JSON.stringify({
+          chain: input.chainId,
+          game: input.gameId,
+          ...(input.target ? { target: input.target } : { fragments: input.fragments }),
+        }),
       }),
       decode(stripePaymentIntentSchema),
     );

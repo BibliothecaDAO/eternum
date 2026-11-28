@@ -1,19 +1,38 @@
-import { FRAGMENT_CENTS, FRAGMENTS_A_DAY } from "@bibliothecadao/types";
+import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 
 import type { IdentityAuth } from "./auth";
 import { stripeCredentialsOf, type IdentityEnv, type StripeCredentials } from "./env";
-import { creditFragmentsOf, type FragmentCredit } from "./fragment-credit";
 import {
+  creditFragmentsOf,
+  creditPackOf,
+  grantDirectSealOf,
+  type DirectSealGrant,
+  type FragmentCredit,
+  type PackCredit,
+} from "./fragment-credit";
+import {
+  atomicFragmentReceiptStatements,
+  DAY_SECONDS,
   deliverFragmentCredits,
   fragmentsReservedOn,
   PAYMENT_BODY_BYTES,
   paymentStatusResponse,
+  reservedFragmentsOnDaySql,
   settlePurchaseOutcome,
   stripeIntentSpelling,
 } from "./fragment-payments";
-import { isFragmentAmount } from "./fragment-price";
 import { json, readBody } from "./http";
-import { authorizeShop, namedGame, type ShopAccess } from "./shop-game";
+import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
+import {
+  deliverDirectShopFulfillments,
+  directTargetConflict,
+  isOnceOnlyDirectTarget,
+  parseDirectTargetBody,
+  queueDirectFulfillmentStatement,
+  STRIPE_RESERVATION_SECONDS,
+  targetOfRow,
+  type DirectShopTargetKind,
+} from "./shop-targets";
 
 const STRIPE_INTENTS_URL = "https://api.stripe.com/v1/payment_intents";
 const WEBHOOK_BODY_BYTES = 262_144;
@@ -22,8 +41,11 @@ export const STRIPE_WEBHOOK_TOLERANCE_SECONDS = 300;
 export interface StripePaymentWorld {
   db: D1Database;
   access?: ShopAccess | undefined;
+  readEntitlements?: ReadShopEntitlements | undefined;
   credentials: StripeCredentials | null;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
+  creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
+  grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
   fetchImpl?: typeof fetch | undefined;
   now: () => number;
 }
@@ -34,6 +56,8 @@ interface StoredIntent {
   chainId: string;
   gameId: number;
   fragments: number;
+  targetKind: DirectShopTargetKind;
+  packId: string | null;
   cents: number;
   status: string;
 }
@@ -41,16 +65,29 @@ interface StoredIntent {
 export const stripePaymentWorldOf = (
   env: Pick<
     IdentityEnv,
-    "DB" | "STRIPE_SECRET_KEY" | "STRIPE_WEBHOOK_SECRET" | "STRIPE_PUBLISHABLE_KEY" | "VALUE_RELAY" | "OPERATOR_TOKEN"
+    | "DB"
+    | "ENVIRONMENT"
+    | "GUARDIAN"
+    | "STRIPE_SECRET_KEY"
+    | "STRIPE_WEBHOOK_SECRET"
+    | "STRIPE_PUBLISHABLE_KEY"
+    | "VALUE_RELAY"
+    | "OPERATOR_TOKEN"
   >,
   access?: ShopAccess,
-): StripePaymentWorld => ({
-  db: env.DB,
-  access,
-  credentials: stripeCredentialsOf(env),
-  creditFragments: creditFragmentsOf(env),
-  now: () => Math.floor(Date.now() / 1000),
-});
+): StripePaymentWorld => {
+  const now = () => Math.floor(Date.now() / 1000);
+  return {
+    db: env.DB,
+    access,
+    readEntitlements: shopEntitlementsOf(env, now),
+    credentials: stripeCredentialsOf(env),
+    creditFragments: creditFragmentsOf(env),
+    creditPack: creditPackOf(env),
+    grantDirectSeal: grantDirectSealOf(env),
+    now,
+  };
+};
 
 export async function handleStripeIntent(
   request: Request,
@@ -65,36 +102,109 @@ export async function handleStripeIntent(
   const game = namedGame(body.chain, body.game);
   const seat = await authorizeShop(request, auth, world.access, game);
   if (seat instanceof Response) return seat;
-  if (!isFragmentAmount(body.fragments)) return json({ error: "invalid_fragments" }, 400);
-  const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
-  if (body.fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
-  const cents = body.fragments * FRAGMENT_CENTS;
+  const parsed = parseDirectTargetBody(body.raw);
+  if ("error" in parsed) return json({ error: parsed.error }, 400);
+  if (parsed.targetKind === "fragments") {
+    const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
+    if (parsed.fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
+  } else {
+    try {
+      const conflict = await directTargetConflict(world.db, {
+        owner: seat.owner,
+        game: game!,
+        targetKind: parsed.targetKind,
+        packId: parsed.packId,
+        now: world.now(),
+        includeInFlight: true,
+        readEntitlements: world.readEntitlements,
+      });
+      if (conflict) return json({ error: conflict }, 409);
+    } catch (error) {
+      console.error("[shop] entitlements check failed", error);
+      return json({ error: "shop_unavailable" }, 503);
+    }
+  }
   let created: { id: string; client_secret: string };
   try {
     created = await createStripePaymentIntent(world.credentials.secretKey, {
-      cents,
+      cents: parsed.cents,
       owner: seat.owner,
       chainId: game!.chainId,
       gameId: game!.gameId,
-      fragments: body.fragments,
+      fragments: parsed.responseFragments,
+      targetKind: parsed.targetKind,
+      packId: parsed.packId,
       fetchImpl: world.fetchImpl,
     });
   } catch (error) {
     console.error("[shop] stripe payment intent creation failed", error);
     return json({ error: "stripe_unavailable" }, 503);
   }
-  await world.db
-    .prepare(
-      `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "cents", "status", "created_at")
-       VALUES (?, ?, ?, ?, ?, ?, 'created', ?)`,
-    )
-    .bind(created.id, seat.owner, game!.chainId, game!.gameId, body.fragments, cents, world.now())
-    .run();
+  const now = world.now();
+  if (parsed.targetKind === "fragments") {
+    const dayStart = now - (now % DAY_SECONDS);
+    const reserved = reservedFragmentsOnDaySql("?2", "?10", "?11", "?12");
+    const inserted = await world.db
+      .prepare(
+        `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id", "cents", "status", "created_at")
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'created', ?9
+         WHERE (${reserved}) + ?5 <= ?13`,
+      )
+      .bind(
+        created.id,
+        seat.owner,
+        game!.chainId,
+        game!.gameId,
+        parsed.fragments,
+        parsed.targetKind,
+        parsed.packId,
+        parsed.cents,
+        now,
+        dayStart,
+        dayStart + DAY_SECONDS,
+        now - STRIPE_RESERVATION_SECONDS,
+        FRAGMENTS_A_DAY,
+      )
+      .run();
+    if (inserted.meta.changes === 0) {
+      await cancelStripePaymentIntent(world.credentials.secretKey, created.id, world.fetchImpl).catch(() => {});
+      const remaining = Math.max(FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, now)), 0);
+      return json({ error: "daily_cap", remaining }, 429);
+    }
+  } else {
+    if (isOnceOnlyDirectTarget(parsed.targetKind, parsed.packId)) {
+      await cancelUnpaidDirectIntents(world, {
+        owner: seat.owner,
+        chainId: game!.chainId,
+        gameId: game!.gameId,
+        targetKind: parsed.targetKind,
+        packId: parsed.packId,
+      });
+    }
+    await world.db
+      .prepare(
+        `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id", "cents", "status", "created_at")
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'created', ?)`,
+      )
+      .bind(
+        created.id,
+        seat.owner,
+        game!.chainId,
+        game!.gameId,
+        parsed.fragments,
+        parsed.targetKind,
+        parsed.packId,
+        parsed.cents,
+        now,
+      )
+      .run();
+  }
   return json({
     intentId: created.id,
     clientSecret: created.client_secret,
-    fragments: body.fragments,
-    cents,
+    fragments: parsed.responseFragments,
+    cents: parsed.cents,
+    ...(parsed.targetKind !== "fragments" ? { target: parsed.target } : {}),
   });
 }
 
@@ -111,7 +221,8 @@ export async function handleStripePayment(
   const stored = intentId
     ? await world.db
         .prepare(
-          `SELECT "intent_id" AS "intentId", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments", "cents", "status"
+          `SELECT "intent_id" AS "intentId", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
+           "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status"
            FROM "stripe_payment_intents" WHERE "intent_id" = ?`,
         )
         .bind(intentId)
@@ -120,8 +231,9 @@ export async function handleStripePayment(
   if (!stored || stored.owner !== owner) return json({ error: "unknown_payment" }, 404);
   return paymentStatusResponse(world.db, {
     receipt: `stripe:${stored.intentId}`,
-    refused: stored.status === "canceled",
+    refused: stored.status === "canceled" || stored.status === "failed",
     fragments: stored.fragments,
+    target: stored.targetKind !== "fragments" ? targetOfRow(stored) : undefined,
     refund: { token: "usd", wei: String(stored.cents) },
   });
 }
@@ -151,6 +263,10 @@ export async function handleStripeWebhook(request: Request, world: StripePayment
         .bind(status, event.object.id)
         .run();
     }
+  } else if (event.type === "charge.refunded") {
+    await recordChargeRefunded(world, event.object);
+  } else if (event.type === "charge.dispute.created") {
+    await recordChargeDisputed(world, event.object);
   }
   return json({ received: true });
 }
@@ -176,6 +292,8 @@ async function createStripePaymentIntent(
     chainId: string;
     gameId: number;
     fragments: number;
+    targetKind: DirectShopTargetKind;
+    packId: string | null;
     fetchImpl?: typeof fetch | undefined;
   },
 ): Promise<{ id: string; client_secret: string }> {
@@ -187,6 +305,8 @@ async function createStripePaymentIntent(
     "metadata[chain_id]": input.chainId,
     "metadata[game_id]": String(input.gameId),
     "metadata[fragments]": String(input.fragments),
+    "metadata[target_kind]": input.targetKind,
+    ...(input.packId ? { "metadata[pack_id]": input.packId } : {}),
     "metadata[cents]": String(input.cents),
   });
   const fetchImpl = input.fetchImpl ?? fetch;
@@ -215,7 +335,8 @@ async function settleSucceededIntent(
   if (!intentObj.id) return;
   const stored = await world.db
     .prepare(
-      `SELECT "intent_id" AS "intentId", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments", "cents", "status", "created_at" AS "createdAt"
+      `SELECT "intent_id" AS "intentId", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
+       "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status", "created_at" AS "createdAt"
        FROM "stripe_payment_intents" WHERE "intent_id" = ?`,
     )
     .bind(intentObj.id)
@@ -228,10 +349,12 @@ async function settleSucceededIntent(
     .first<string>("outcome");
   if (existingReceipt) {
     if (existingReceipt === "fragments") await deliverFragmentCredits(world, receipt);
+    if (existingReceipt === "pack" || existingReceipt === "seal") await deliverDirectShopFulfillments(world, receipt);
     return;
   }
   if (stored.status === "succeeded") {
-    await deliverFragmentCredits(world, receipt);
+    if (stored.targetKind === "fragments") await deliverFragmentCredits(world, receipt);
+    else await deliverDirectShopFulfillments(world, receipt);
     return;
   }
   if (stored.status.startsWith("unfulfilled_")) return;
@@ -244,33 +367,207 @@ async function settleSucceededIntent(
     createdAt: stored.createdAt,
     expired: false,
     paidEnough,
-    additionalFragments: stored.fragments,
+    targetKind: stored.targetKind,
+    packId: stored.packId,
+    chainId: stored.chainId,
+    gameId: stored.gameId,
+    receipt,
+    readEntitlements: world.readEntitlements,
   });
+  const fulfilled = outcome === "fragments" || outcome === "pack" || outcome === "seal";
   const now = world.now();
+  if (outcome === "fragments" && stored.owner) {
+    await world.db.batch([
+      ...atomicFragmentReceiptStatements(world.db, {
+        receipt,
+        product: "stripe",
+        owner: stored.owner,
+        fragments: stored.fragments,
+        chainId: stored.chainId,
+        gameId: stored.gameId,
+        createdAt: stored.createdAt,
+        now,
+      }),
+      world.db
+        .prepare(
+          `UPDATE "stripe_payment_intents"
+           SET "status" = CASE
+             WHEN EXISTS (SELECT 1 FROM "store_receipts" WHERE "receipt" = ?1 AND "outcome" = 'fragments') THEN 'succeeded'
+             ELSE COALESCE((SELECT "outcome" FROM "store_receipts" WHERE "receipt" = ?1), 'unfulfilled_daily_cap')
+           END
+           WHERE "intent_id" = ?2 AND "status" IN ('created', 'failed', 'canceled')`,
+        )
+        .bind(receipt, stored.intentId),
+    ]);
+    await deliverFragmentCredits(world, receipt);
+    return;
+  }
   await world.db.batch([
     world.db
       .prepare(
         `UPDATE "stripe_payment_intents" SET "status" = ? WHERE "intent_id" = ? AND "status" IN ('created', 'failed', 'canceled')`,
       )
-      .bind(outcome === "fragments" ? "succeeded" : outcome, stored.intentId),
+      .bind(fulfilled ? "succeeded" : outcome, stored.intentId),
     world.db
       .prepare(
         `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome") VALUES (?, 'stripe', ?, ?, ?)
          ON CONFLICT ("receipt") DO NOTHING`,
       )
       .bind(receipt, now, stored.owner, outcome),
-    ...(outcome === "fragments" && stored.owner
+    ...((outcome === "pack" || outcome === "seal") && stored.owner
       ? [
-          world.db
-            .prepare(
-              `INSERT INTO "fragment_credits" ("receipt", "owner", "fragments", "created_at", "chain_id", "game_id")
-               VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT ("receipt") DO NOTHING`,
-            )
-            .bind(receipt, stored.owner, stored.fragments, now, stored.chainId, stored.gameId),
+          queueDirectFulfillmentStatement(world.db, {
+            receipt,
+            owner: stored.owner,
+            chainId: stored.chainId,
+            gameId: stored.gameId,
+            targetKind: outcome,
+            packId: stored.packId,
+            now,
+          }),
         ]
       : []),
   ]);
-  if (outcome === "fragments") await deliverFragmentCredits(world, receipt);
+  if (outcome === "pack" || outcome === "seal") await deliverDirectShopFulfillments(world, receipt);
+}
+
+async function cancelUnpaidDirectIntents(
+  world: StripePaymentWorld,
+  input: {
+    owner: string;
+    chainId: string;
+    gameId: number;
+    targetKind: DirectShopTargetKind;
+    packId: string | null;
+  },
+) {
+  const existing = await world.db
+    .prepare(
+      `SELECT "intent_id" AS "intentId" FROM "stripe_payment_intents"
+       WHERE "owner" = ?1 AND "chain_id" = ?2 AND "game_id" = ?3 AND "target_kind" = ?4
+       AND (("pack_id" IS NULL AND ?5 IS NULL) OR "pack_id" = ?5) AND "status" = 'created'`,
+    )
+    .bind(input.owner, input.chainId, input.gameId, input.targetKind, input.packId)
+    .all<{ intentId: string }>();
+  if (existing.results.length === 0) return;
+  await world.db
+    .prepare(
+      `UPDATE "stripe_payment_intents" SET "status" = 'canceled'
+       WHERE "owner" = ?1 AND "chain_id" = ?2 AND "game_id" = ?3 AND "target_kind" = ?4
+       AND (("pack_id" IS NULL AND ?5 IS NULL) OR "pack_id" = ?5) AND "status" = 'created'`,
+    )
+    .bind(input.owner, input.chainId, input.gameId, input.targetKind, input.packId)
+    .run();
+  if (!world.credentials) return;
+  for (const row of existing.results) {
+    await cancelStripePaymentIntent(world.credentials.secretKey, row.intentId, world.fetchImpl).catch(() => {});
+  }
+}
+
+async function cancelStripePaymentIntent(
+  secretKey: string,
+  intentId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const response = await fetchImpl(`${STRIPE_INTENTS_URL}/${encodeURIComponent(intentId)}/cancel`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { authorization: `Bearer ${secretKey}` },
+  });
+  if (response.status >= 300 && response.status < 400) throw new Error("stripe_redirect_refused");
+  if (!response.ok) throw new Error(`stripe_http_${response.status}`);
+}
+
+async function recordChargeRefunded(
+  world: StripePaymentWorld,
+  obj: {
+    id?: string | undefined;
+    payment_intent?: string | undefined;
+    refund_id?: string | undefined;
+    refunded?: boolean | undefined;
+    amount_refunded?: number | undefined;
+  },
+) {
+  const intentId = obj.payment_intent;
+  if (!intentId) return;
+  const stored = await world.db
+    .prepare(`SELECT "cents" FROM "stripe_payment_intents" WHERE "intent_id" = ?`)
+    .bind(intentId)
+    .first<{ cents: number }>();
+  if (!stored) return;
+  const fullyRefunded =
+    obj.refunded === true && typeof obj.amount_refunded === "number" && obj.amount_refunded >= stored.cents;
+  if (!fullyRefunded) {
+    console.warn("[shop] stripe partial charge refund", {
+      intentId,
+      chargeId: obj.id ?? null,
+      amountRefunded: obj.amount_refunded ?? null,
+      cents: stored.cents,
+    });
+    return;
+  }
+  const refundId = obj.refund_id ?? obj.id ?? "re_webhook";
+  const receipt = `stripe:${intentId}`;
+  console.warn("[shop] stripe charge refunded", { intentId, refundId });
+  await world.db.batch([
+    world.db
+      .prepare(
+        `UPDATE "stripe_payment_intents"
+         SET "refund_id" = COALESCE("refund_id", ?1),
+             "status" = CASE WHEN "status" = 'created' THEN 'canceled' ELSE "status" END
+         WHERE "intent_id" = ?2`,
+      )
+      .bind(refundId, intentId),
+    world.db
+      .prepare(
+        `UPDATE "store_receipts" SET "outcome" = 'refunded'
+         WHERE "receipt" = ?1 AND (
+           EXISTS (SELECT 1 FROM "fragment_credits" WHERE "receipt" = ?1 AND "status" = 'pending')
+           OR EXISTS (SELECT 1 FROM "direct_shop_fulfillments" WHERE "receipt" = ?1 AND "status" = 'pending')
+         )`,
+      )
+      .bind(receipt),
+    world.db.prepare(`DELETE FROM "fragment_credits" WHERE "receipt" = ? AND "status" = 'pending'`).bind(receipt),
+    world.db
+      .prepare(
+        `UPDATE "direct_shop_fulfillments" SET "status" = 'refused' WHERE "receipt" = ? AND "status" = 'pending'`,
+      )
+      .bind(receipt),
+  ]);
+}
+
+async function recordChargeDisputed(
+  world: StripePaymentWorld,
+  obj: { id?: string | undefined; payment_intent?: string | undefined },
+) {
+  const intentId = obj.payment_intent;
+  if (!intentId) return;
+  const receipt = `stripe:${intentId}`;
+  console.warn("[shop] stripe dispute created", { intentId, disputeId: obj.id ?? null });
+  await world.db.batch([
+    world.db
+      .prepare(
+        `UPDATE "stripe_payment_intents"
+         SET "status" = CASE WHEN "status" = 'created' THEN 'disputed' ELSE "status" END
+         WHERE "intent_id" = ?`,
+      )
+      .bind(intentId),
+    world.db
+      .prepare(
+        `UPDATE "store_receipts" SET "outcome" = 'disputed'
+         WHERE "receipt" = ?1 AND (
+           EXISTS (SELECT 1 FROM "fragment_credits" WHERE "receipt" = ?1 AND "status" = 'pending')
+           OR EXISTS (SELECT 1 FROM "direct_shop_fulfillments" WHERE "receipt" = ?1 AND "status" = 'pending')
+         )`,
+      )
+      .bind(receipt),
+    world.db.prepare(`DELETE FROM "fragment_credits" WHERE "receipt" = ? AND "status" = 'pending'`).bind(receipt),
+    world.db
+      .prepare(
+        `UPDATE "direct_shop_fulfillments" SET "status" = 'refused' WHERE "receipt" = ? AND "status" = 'pending'`,
+      )
+      .bind(receipt),
+  ]);
 }
 
 function parseSignatureHeader(header: string): { timestamp: number; signatures: string[] } | null {
@@ -305,10 +602,10 @@ function constantTimeEqual(a: string, b: string): boolean {
 
 async function readIntentRequest(
   request: Request,
-): Promise<{ chain: unknown; game: unknown; fragments: number } | null> {
+): Promise<{ chain: unknown; game: unknown; raw: Record<string, unknown> } | null> {
   try {
     const body = JSON.parse(await readBody(request, PAYMENT_BODY_BYTES)) as Record<string, unknown>;
-    return { chain: body.chain, game: body.game, fragments: Number(body.fragments) };
+    return { chain: body.chain, game: body.game, raw: body };
   } catch {
     return null;
   }
@@ -316,21 +613,51 @@ async function readIntentRequest(
 
 function parseStripeEvent(payload: string): {
   type: string;
-  object: { id?: string | undefined; amount_received?: number | undefined; currency?: string | undefined };
+  object: {
+    id?: string | undefined;
+    amount_received?: number | undefined;
+    currency?: string | undefined;
+    payment_intent?: string | undefined;
+    refund_id?: string | undefined;
+    refunded?: boolean | undefined;
+    amount_refunded?: number | undefined;
+  };
 } | null {
   try {
     const parsed = JSON.parse(payload) as {
       type?: unknown;
-      data?: { object?: { id?: unknown; amount_received?: unknown; currency?: unknown } };
+      data?: {
+        object?: {
+          id?: unknown;
+          amount_received?: unknown;
+          currency?: unknown;
+          payment_intent?: unknown;
+          refunded?: unknown;
+          amount_refunded?: unknown;
+          refunds?: { data?: { id?: unknown }[] };
+        };
+      };
     };
     if (typeof parsed.type !== "string" || !parsed.data?.object) return null;
     const obj = parsed.data.object;
+    const rawIntent = obj.payment_intent;
+    const paymentIntent =
+      typeof rawIntent === "string"
+        ? rawIntent
+        : rawIntent && typeof rawIntent === "object" && typeof (rawIntent as { id?: unknown }).id === "string"
+          ? (rawIntent as { id: string }).id
+          : undefined;
+    const firstRefundId = obj.refunds?.data?.[0]?.id;
     return {
       type: parsed.type,
       object: {
         id: typeof obj.id === "string" ? obj.id : undefined,
         amount_received: typeof obj.amount_received === "number" ? obj.amount_received : undefined,
         currency: typeof obj.currency === "string" ? obj.currency : undefined,
+        payment_intent: paymentIntent,
+        refund_id: typeof firstRefundId === "string" ? firstRefundId : undefined,
+        refunded: typeof obj.refunded === "boolean" ? obj.refunded : undefined,
+        amount_refunded: typeof obj.amount_refunded === "number" ? obj.amount_refunded : undefined,
       },
     };
   } catch {

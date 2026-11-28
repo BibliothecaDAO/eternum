@@ -258,7 +258,7 @@ it("stops a forecast at the cooldown after this attack", () => {
   });
 });
 
-it("applies the Scout damage reduction to attacker and defender", () => {
+it("applies the 75% damage reduction only to Scouts while Knights and Crossbowmen deal full damage", () => {
   const { rules, cases } = readFixture();
   const base = cases[0]!;
   const troops = (category: ExchangeTroops["category"]): ExchangeTroops => ({
@@ -277,6 +277,10 @@ it("applies the Scout damage reduction to attacker and defender", () => {
     attackerIsStructureGuard: false,
     defenderIsStructureGuard: false,
   };
+  const flatRules = {
+    ...rules,
+    damage: { ...rules.damage, damage_scaling_factor: 36893488147419103232n, damage_biome_bonus_num: 0 },
+  };
   for (const [attacker, outgoing] of [
     ["Knight", 437n],
     ["Paladin", 328n],
@@ -285,10 +289,7 @@ it("applies the Scout damage reduction to attacker and defender", () => {
       ["Knight", 437n],
       ["Paladin", 328n],
     ] as const) {
-      const result = resolveExchange(troops(attacker), troops(defender), context, {
-        ...rules,
-        damage: { ...rules.damage, damage_scaling_factor: 36893488147419103232n, damage_biome_bonus_num: 0 },
-      });
+      const result = resolveExchange(troops(attacker), troops(defender), context, flatRules);
       expect(result).toMatchObject({
         ok: true,
         defenderLoss: outgoing * 1_000_000_000n,
@@ -296,6 +297,11 @@ it("applies the Scout damage reduction to attacker and defender", () => {
       });
     }
   }
+  expect(resolveExchange(troops("Crossbowman"), troops("Crossbowman"), context, flatRules)).toMatchObject({
+    ok: true,
+    defenderLoss: 437n * 1_000_000_000n,
+    attackerLoss: 437n * 1_000_000_000n,
+  });
 });
 
 it("matches native refunds and cooldowns when an attack wipes the defender or neither side deals damage", () => {
@@ -372,11 +378,11 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
   });
   const context = { ...base.context, attackerIsStructureGuard: false, defenderIsStructureGuard: false };
   const cases: [ExchangeTroops["category"], ExchangeTroops["category"], bigint, bigint][] = [
-    ["Crossbowman", "Knight", 328n, 294n],
-    ["Knight", "Crossbowman", 294n, 328n],
-    ["Crossbowman", "Paladin", 328n, 220n],
-    ["Paladin", "Crossbowman", 220n, 328n],
-    ["Crossbowman", "Crossbowman", 328n, 328n],
+    ["Crossbowman", "Knight", 437n, 246n],
+    ["Knight", "Crossbowman", 246n, 437n],
+    ["Crossbowman", "Paladin", 437n, 185n],
+    ["Paladin", "Crossbowman", 185n, 437n],
+    ["Crossbowman", "Crossbowman", 437n, 437n],
   ];
   for (const [a, b, dealt, taken] of cases) {
     const result = resolveExchange(army(a), army(b), context, rules);

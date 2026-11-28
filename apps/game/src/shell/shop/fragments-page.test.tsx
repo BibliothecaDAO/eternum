@@ -73,9 +73,15 @@ vi.mock("../profile/profile-pages", () => ({
 
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 import { IdentityRequestError } from "@realms-world/identity";
+import {
+  nativeFragmentConstants,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_PRICE,
+  SHOP_PACK_PRICE_CENTS,
+} from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
-import { SHOP_ITEM_KINDS, WELCOME_PACK_HERO_URL } from "@/ui/design-system/domain-icon-meaning";
-import { REPEATABLE_SHOP_PACKS, SHOP_ITEM_PRICE, shopPackDetail } from "@/ui/features/frontier/value/shop-items";
+import { WELCOME_PACK_HERO_URL } from "@/ui/design-system/domain-icon-meaning";
+import { REPEATABLE_SHOP_PACKS, shopPackDetail, welcomePackSummary } from "@/ui/features/frontier/value/shop-items";
 import { installWallet } from "@/ui/modules/identity/test-wallet";
 
 import { setViewportWidth } from "../frame/test-viewport";
@@ -336,11 +342,26 @@ it("resolves the active Frontier season on /shop, supports custom amounts >= 100
   expect(page.querySelector("[data-shop-spend]")?.textContent).toContain("The Ancient Seal");
   expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.questBonus(50));
   expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(
+    SHOP_WORDS.sealDailyDrip(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS),
+  );
+  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.sealPaysNext);
+  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.directCheckoutNote);
+  expect(page.querySelector("[data-app-welcome-pack]")?.textContent).toContain(welcomePackSummary(50));
+  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(
     SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length),
   );
   expect(page.querySelector<HTMLImageElement>("[data-app-welcome-pack] img")?.getAttribute("src")).toBe(
     WELCOME_PACK_HERO_URL,
   );
+  expect(
+    page.querySelector<HTMLImageElement>('[data-app-shop-pack="FillRelics10"] img')?.getAttribute("src"),
+  ).toContain("pack-fill-relics-10");
+  expect(page.querySelectorAll("[data-app-shop-singles] [data-direct-buy]")).toHaveLength(0);
+  expect(page.querySelector('[data-direct-buy="seal"]')).not.toBeNull();
+  expect(page.querySelector('[data-direct-buy="pack:Welcome"]')).not.toBeNull();
+  for (const packId of REPEATABLE_SHOP_PACKS) {
+    expect(page.querySelector(`[data-direct-buy="pack:${packId}"]`)).not.toBeNull();
+  }
   const catalogText = page.querySelector("[data-app-shop-catalog]")?.textContent ?? "";
   for (const kind of SHOP_ITEM_KINDS) {
     expect(catalogText).toContain(FRAGMENTS_PAGE_WORDS.inGameItem(kind, SHOP_ITEM_PRICE[kind]));
@@ -524,7 +545,42 @@ it("displays the S1 Founder badge and hides all web checkout rails inside Google
     expect(shellPage.querySelector("[data-stripe-checkout]")).toBeNull();
     expect(shellPage.querySelector("[data-evm-checkout]")).toBeNull();
     expect(shellPage.querySelector("[data-solana-checkout]")).toBeNull();
+    expect(shellPage.querySelector("[data-direct-buy]")).toBeNull();
+    expect(shellPage.textContent).not.toContain(SHOP_WORDS.directCheckoutNote);
   }
+});
+
+it("runs direct checkout for Packs and Seal and handles 409 conflicts", async () => {
+  setViewportWidth(1440);
+  const wallet = installWallet("argentX", { account: WALLET });
+  const price = vi
+    .spyOn(identityClient, "priceFragments")
+    .mockRejectedValueOnce(new IdentityRequestError(409, "seal_already_held"))
+    .mockResolvedValueOnce({
+      fragments: 0,
+      cents: SHOP_PACK_PRICE_CENTS.FillRelics10,
+      target: { kind: "pack", packId: "FillRelics10" },
+      quote: QUOTE,
+    });
+  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
+  vi.spyOn(identityClient, "payFragments").mockResolvedValue({
+    state: "delivered",
+    target: { kind: "pack", packId: "FillRelics10" },
+  });
+
+  const page = await mount(fragmentsHref(GAME, "/g/0x52/7/map#shop", { kind: "seal" }));
+  expect(page.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
+  await press(page, FRAGMENTS_PAGE_WORDS.pay(nativeFragmentConstants.SEAL_FRAGMENTS));
+  expect(price).toHaveBeenCalledWith(GAME, { kind: "seal" });
+  await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.seal_already_held));
+
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-direct-buy="pack:FillRelics10"]')!.click());
+  expect(page.querySelector('[data-direct-checkout="pack:FillRelics10"]')).not.toBeNull();
+  await press(page, FRAGMENTS_PAGE_WORDS.pay(SHOP_PACK_PRICE_CENTS.FillRelics10));
+  expect(price).toHaveBeenCalledWith(GAME, { kind: "pack", packId: "FillRelics10" });
+  await settled(() => expect(wallet.transactions()).toHaveLength(1));
+  await settled(() => expect(page.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());
+  expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.deliveredPack("FillRelics10"));
 });
 
 it("emits both 95% treasury and 5% veLords transfers when a Starknet quote carries a veLords split", async () => {

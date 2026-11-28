@@ -1,7 +1,6 @@
-const SOLANA_MEMO_PROGRAMS = new Set([
-  "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
-  "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo",
-]);
+import { SOLANA_MEMO_PROGRAM_IDS } from "@realms-world/chain";
+
+const SOLANA_MEMO_PROGRAMS = new Set<string>(SOLANA_MEMO_PROGRAM_IDS);
 
 export interface SolanaTokenBalance {
   accountIndex: number;

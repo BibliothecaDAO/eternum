@@ -8,9 +8,9 @@ pub struct CommandRoute {
     pub batch: bool,
 }
 
-pub const COMMAND_IDS: [u32; 44] = [
-    74, 83, 80, 81, 82, 73, 76, 72, 0, 1, 2, 3, 4, 6, 8, 10, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 29, 43, 53,
-    54, 55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 69, 79,
+pub const COMMAND_IDS: [u32; 43] = [
+    74, 83, 80, 82, 73, 76, 72, 0, 1, 2, 3, 4, 6, 8, 10, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 29, 43, 53, 54,
+    55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 69, 79,
 ];
 pub const COMMAND_ROUTES: [Option<CommandRoute>; 84] = [
     Some(CommandRoute { logic: 6, selector: selector!("create_explorer"), items_offset: None, batch: false }),
@@ -79,8 +79,7 @@ pub const COMMAND_ROUTES: [Option<CommandRoute>; 84] = [
     Some(CommandRoute { logic: 13, selector: selector!("buy_seal"), items_offset: None, batch: false }), None,
     Some(CommandRoute { logic: 14, selector: selector!("reroll_oath"), items_offset: None, batch: false }), None, None,
     Some(CommandRoute { logic: 5, selector: selector!("set_realm_skin"), items_offset: None, batch: false }),
-    Some(CommandRoute { logic: 13, selector: selector!("buy_item"), items_offset: None, batch: false }),
-    Some(CommandRoute { logic: 13, selector: selector!("buy_pack"), items_offset: None, batch: false }),
+    Some(CommandRoute { logic: 13, selector: selector!("buy_item"), items_offset: None, batch: false }), None,
     Some(CommandRoute { logic: 14, selector: selector!("use_item"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 13, selector: selector!("buy_gift_seal"), items_offset: None, batch: false }),
 ];
@@ -90,7 +89,6 @@ pub enum Command {
     BuySeal,
     BuyGiftSeal,
     BuyItem: crate::fragments::BuyItem,
-    BuyPack: crate::fragments::BuyPack,
     UseItem: crate::fragments::UseItem,
     ChooseOath: crate::oaths::ChooseOath,
     RerollOath: crate::oaths::RerollOath,
@@ -140,10 +138,6 @@ pub impl CommandSerde of Serde<Command> {
             Command::BuyGiftSeal(_) => { output.append(83); },
             Command::BuyItem(value) => {
                 output.append(80);
-                Serde::serialize(value, ref output);
-            },
-            Command::BuyPack(value) => {
-                output.append(81);
                 Serde::serialize(value, ref output);
             },
             Command::UseItem(value) => {
@@ -387,7 +381,7 @@ pub impl CommandSerde of Serde<Command> {
             78 => None,
             79 => Some(Command::SetRealmSkin(Serde::deserialize(ref serialized)?)),
             80 => Some(Command::BuyItem(Serde::deserialize(ref serialized)?)),
-            81 => Some(Command::BuyPack(Serde::deserialize(ref serialized)?)),
+            81 => None,
             82 => Some(Command::UseItem(Serde::deserialize(ref serialized)?)),
             83 => Some(Command::BuyGiftSeal(())),
             _ => None,

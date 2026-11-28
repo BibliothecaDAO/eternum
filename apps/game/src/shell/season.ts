@@ -1,7 +1,6 @@
 import { aspects, catalogOrder, formatDate, type AspectId } from "@bibliothecadao/types";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import {
-  nativeFragmentConstants,
   nativeRaceConstants,
   raceStage,
   raceStageHeight,
@@ -16,7 +15,6 @@ import {
   ASPECT_PAGE_WORDS,
   DAY,
   DAY_BANNER_WORDS,
-  HOME_STEP_WORDS,
   PLAY_WORDS,
   SEASON,
   dayOfSeason,
@@ -98,9 +96,6 @@ export const RACE_STAGE_COUNT = nativeRaceConstants.STAGE_COUNT;
 export const questBonusPercentOf = (
   game: Pick<DirectoryGame, "quest_bonus_percent"> | null | undefined,
 ): number | null => game?.quest_bonus_percent ?? null;
-
-export const realmQuestBonus = (bonusPercent: number, wonder: boolean): string =>
-  HOME_STEP_WORDS.questBonus(bonusPercent, wonder ? nativeFragmentConstants.WONDER_QUEST_FRAGMENTS : 0);
 
 export const seasonDaysOf = (game: Pick<DirectoryGame, "aspect_race"> | null | undefined): number | null =>
   game?.aspect_race?.season_days ?? null;

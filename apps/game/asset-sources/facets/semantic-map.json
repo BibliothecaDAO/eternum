@@ -1839,6 +1839,11 @@
     "label": "10x Oath Rerolls",
     "family": "Shop"
   },
+  "pack-fill-relics-10": {
+    "art": "pack-fill-relics-10",
+    "label": "10x Fill Relics",
+    "family": "Shop"
+  },
   "shop": {
     "art": "shop",
     "label": "Shop",

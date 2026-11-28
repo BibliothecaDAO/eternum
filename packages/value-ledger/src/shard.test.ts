@@ -1,7 +1,7 @@
 import { gameRegistryRow } from "../../core/src/test-support/game-registry";
 import { gamesAbi as abi, gamesEvent, response } from "../test-support/abi";
 import { beforeEach, expect, it, vi } from "vitest";
-import { shortString, ec, CallData } from "starknet";
+import { shortString, ec, CallData, CairoCustomEnum } from "starknet";
 import { ShardOperator } from "./shard";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
@@ -169,6 +169,43 @@ it("grants a Seal through the generated Games ABI", async () => {
     contractAddress: "0x10",
     entrypoint: "grant_seal",
     calldata: ["7", "291"],
+  });
+});
+
+it("credits a direct shop pack through the generated Games ABI", async () => {
+  const operator = new ShardOperator({
+    chainId: "0x1",
+    rpcUrl: "https://shard.test",
+    gamesAddress: "0x10",
+    accountAddress: "0x20",
+    privateKey: "0x1",
+  });
+  await operator.admin("credit_pack", {
+    game_id: 7,
+    credit: {
+      id: "0x99",
+      account: "0x123",
+      pack_id: new CairoCustomEnum({ FillRelics10: {} }),
+    },
+  });
+  expect(rpc.execute).toHaveBeenCalledTimes(1);
+  expect(rpc.execute.mock.calls[0]![0]).toEqual({
+    contractAddress: "0x10",
+    entrypoint: "credit_pack",
+    calldata: ["7", "153", "291", "4"],
+  });
+  await operator.admin("credit_seal", {
+    game_id: 7,
+    credit: {
+      id: "0xaa",
+      account: "0x123",
+    },
+  });
+  expect(rpc.execute).toHaveBeenCalledTimes(2);
+  expect(rpc.execute.mock.calls[1]![0]).toEqual({
+    contractAddress: "0x10",
+    entrypoint: "credit_seal",
+    calldata: ["7", "170", "291"],
   });
 });
 

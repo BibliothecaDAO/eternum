@@ -1,64 +1,31 @@
 import { configManager } from "@bibliothecadao/eternum";
-import { nativeFragmentConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import {
+  SHOP_ITEM_PRICE,
+  SHOP_PACK_CONTENTS,
+  SHOP_PACK_IDS,
+  SHOP_PACK_PRICE_CENTS,
+  type NativeFactStore,
+  type ShopItemKind,
+  type ShopPackId,
+} from "@bibliothecadao/eternum/game-client";
+import { FRAGMENT_CENTS } from "@bibliothecadao/types";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { SHOP_PACK_IDS, type ShopItemKind, type ShopPackId } from "@/ui/design-system/domain-icon-meaning";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
-const DAY_SECONDS = 86_400;
 
-export const SHOP_ITEM_PRICE = {
-  StaminaRefill: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
-  OathReroll: nativeFragmentConstants.ITEM_PRICE_OATH_REROLL,
-  FillRelics: nativeFragmentConstants.ITEM_PRICE_FILL_RELICS,
-} as const satisfies Record<ShopItemKind, number>;
-
-export const SHOP_PACK_PRICE = {
-  Welcome: nativeFragmentConstants.PACK_PRICE_WELCOME,
-  Expedition: nativeFragmentConstants.PACK_PRICE_EXPEDITION,
-  Refills10: nativeFragmentConstants.PACK_PRICE_REFILLS_10,
-  Rerolls10: nativeFragmentConstants.PACK_PRICE_REROLLS_10,
-} as const satisfies Record<ShopPackId, number>;
-
-interface ShopPackContents {
-  readonly onceOnly: boolean;
-  readonly fragments: number;
-  readonly boostDays: number;
-  readonly items: readonly { readonly kind: ShopItemKind; readonly count: number }[];
-}
-
-export const SHOP_PACK_CONTENTS = {
-  Welcome: {
-    onceOnly: true,
-    fragments: nativeFragmentConstants.WELCOME_PACK_FRAGMENTS,
-    boostDays: Math.round(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS / DAY_SECONDS),
-    items: [],
-  },
-  Expedition: {
-    onceOnly: false,
-    fragments: 0,
-    boostDays: 0,
-    items: [
-      { kind: "StaminaRefill", count: nativeFragmentConstants.EXPEDITION_PACK_REFILLS },
-      { kind: "OathReroll", count: nativeFragmentConstants.EXPEDITION_PACK_REROLLS },
-      { kind: "FillRelics", count: nativeFragmentConstants.EXPEDITION_PACK_FILL_RELICS },
-    ],
-  },
-  Refills10: {
-    onceOnly: false,
-    fragments: 0,
-    boostDays: 0,
-    items: [{ kind: "StaminaRefill", count: nativeFragmentConstants.REFILL_PACK_QTY }],
-  },
-  Rerolls10: {
-    onceOnly: false,
-    fragments: 0,
-    boostDays: 0,
-    items: [{ kind: "OathReroll", count: nativeFragmentConstants.REROLL_PACK_QTY }],
-  },
-} as const satisfies Record<ShopPackId, ShopPackContents>;
+export const welcomePackSummary = (questBonusPercent: number | null): string => {
+  const content = SHOP_PACK_CONTENTS.Welcome;
+  return SHOP_WORDS.welcomeSummary(
+    packItemCount("Welcome", "StaminaRefill"),
+    packItemCount("Welcome", "OathReroll"),
+    content.boostDays,
+    questBonusPercent,
+    content.dailyDripFragments,
+  );
+};
 
 export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = SHOP_PACK_IDS.filter(
   (packId): packId is Exclude<ShopPackId, "Welcome"> => !SHOP_PACK_CONTENTS[packId].onceOnly,
@@ -76,22 +43,29 @@ const SHOP_PACK_DETAIL = {
     ),
   Refills10: () => {
     const qty = packItemCount("Refills10", "StaminaRefill");
-    return SHOP_WORDS.packRefillsDetail(qty, Math.round(SHOP_PACK_PRICE.Refills10 / qty));
+    return SHOP_WORDS.packRefillsDetail(qty, Math.round(SHOP_PACK_PRICE_CENTS.Refills10 / qty));
   },
   Rerolls10: () => {
     const qty = packItemCount("Rerolls10", "OathReroll");
-    return SHOP_WORDS.packRerollsDetail(qty, Math.round(SHOP_PACK_PRICE.Rerolls10 / qty));
+    return SHOP_WORDS.packRerollsDetail(qty, Math.round(SHOP_PACK_PRICE_CENTS.Rerolls10 / qty));
+  },
+  FillRelics10: () => {
+    const qty = packItemCount("FillRelics10", "FillRelics");
+    return SHOP_WORDS.packFillRelicsDetail(qty, Math.round(SHOP_PACK_PRICE_CENTS.FillRelics10 / qty));
   },
 } as const satisfies Record<Exclude<ShopPackId, "Welcome">, () => string>;
 
 export const shopPackDetail = (packId: Exclude<ShopPackId, "Welcome">): string => SHOP_PACK_DETAIL[packId]();
 
-const packItemValue = (packId: ShopPackId): number =>
-  SHOP_PACK_CONTENTS[packId].items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
+const packItemValueCents = (packId: ShopPackId): number =>
+  SHOP_PACK_CONTENTS[packId].items.reduce(
+    (sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count * FRAGMENT_CENTS,
+    0,
+  );
 
 export const packSavingsPercent = (packId: ShopPackId): number | null => {
-  const retail = packItemValue(packId);
-  const price = SHOP_PACK_PRICE[packId];
+  const retail = packItemValueCents(packId);
+  const price = SHOP_PACK_PRICE_CENTS[packId];
   if (retail <= price || retail === 0) return null;
   return Math.round(((retail - price) / retail) * 100);
 };

@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { CallData, hash } from "starknet";
+import { CairoCustomEnum, CallData, hash } from "starknet";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
-import { creditFriendFragments } from "./fragment-credit";
+import { creditFriendFragments, creditFriendPack, grantDirectSeal } from "./fragment-credit";
 
 const admin = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/value-ledger/shard", () => ({
@@ -17,8 +17,17 @@ const target = (account: string | null) => ({
   identity: { accountForRealmsId: async () => account },
 });
 const credit = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "friend:0x1:7:0xabc", amount: 100 };
+const packCredit = {
+  chainId: "0x1",
+  gameId: 7,
+  realmsId: "0x2",
+  id: "stripe:pi_pack_1",
+  packId: "FillRelics10" as const,
+};
+const directSeal = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "stripe:pi_seal_1" };
 
 it("credits the sharer's account under the payout's own id as a friend's Fragments, the same id on every retry", async () => {
+  admin.mockReset();
   admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
   await creditFriendFragments(target("0x123"), credit);
   await creditFriendFragments(target("0x123"), credit);
@@ -45,6 +54,100 @@ it("asks for a retry when the chain refuses the credit, and credits nothing for 
   admin.mockReset();
   await expect(creditFriendFragments(target(null), credit)).rejects.toMatchObject({ code: "account_unavailable" });
   await expect(creditFriendFragments(target("0x123"), { ...credit, chainId: "0x2" })).rejects.toMatchObject({
+    code: "shard_chain_differs",
+  });
+  expect(admin).not.toHaveBeenCalled();
+});
+
+it("credits a direct shop pack idempotently and maps already-claimed reverts to 409", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  await creditFriendPack(target("0x123"), packCredit);
+  await creditFriendPack(target("0x123"), { ...packCredit, packId: "Welcome" });
+  expect(admin.mock.calls).toEqual([
+    [
+      "credit_pack",
+      {
+        game_id: 7,
+        credit: {
+          id: hash.starknetKeccak(packCredit.id).toString(),
+          account: "0x123",
+          pack_id: new CairoCustomEnum({ FillRelics10: {} }),
+        },
+      },
+    ],
+    [
+      "credit_pack",
+      {
+        game_id: 7,
+        credit: {
+          id: hash.starknetKeccak(packCredit.id).toString(),
+          account: "0x123",
+          pack_id: new CairoCustomEnum({ Welcome: {} }),
+        },
+      },
+    ],
+  ]);
+
+  admin.mockReset().mockRejectedValue(new Error("pack already claimed"));
+  await expect(creditFriendPack(target("0x123"), { ...packCredit, packId: "Welcome" })).rejects.toMatchObject({
+    status: 409,
+    code: "pack_already_claimed",
+  });
+
+  admin.mockReset().mockRejectedValue(new Error("rpc timeout"));
+  await expect(creditFriendPack(target("0x123"), packCredit)).rejects.toMatchObject({
+    status: 503,
+    code: "pack_credit_unavailable",
+  });
+});
+
+it("credits a direct Seal idempotently via credit_seal, maps seal_already_held and game_ended to 409, and rejects unknown accounts or mismatched chains", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  const expectedId = hash.starknetKeccak(directSeal.id).toString();
+  expect(await grantDirectSeal(target("0x123"), directSeal)).toEqual({
+    id: expectedId,
+    granted: true,
+    account: "0x123",
+  });
+  expect(await grantDirectSeal(target("0x123"), directSeal)).toEqual({
+    id: expectedId,
+    granted: true,
+    account: "0x123",
+  });
+  expect(admin.mock.calls).toEqual([
+    ["credit_seal", { game_id: 7, credit: { id: expectedId, account: "0x123" } }],
+    ["credit_seal", { game_id: 7, credit: { id: expectedId, account: "0x123" } }],
+  ]);
+
+  admin.mockReset().mockRejectedValue(new Error("seal already held"));
+  await expect(grantDirectSeal(target("0x123"), directSeal)).rejects.toMatchObject({
+    status: 409,
+    code: "seal_already_held",
+  });
+
+  admin.mockReset().mockRejectedValue(new Error("game ended"));
+  await expect(creditFriendFragments(target("0x123"), credit)).rejects.toMatchObject({
+    status: 409,
+    code: "game_ended",
+  });
+  await expect(creditFriendPack(target("0x123"), packCredit)).rejects.toMatchObject({
+    status: 409,
+    code: "game_ended",
+  });
+  await expect(grantDirectSeal(target("0x123"), directSeal)).rejects.toMatchObject({
+    status: 409,
+    code: "game_ended",
+  });
+
+  admin.mockReset();
+  await expect(grantDirectSeal(target(null), directSeal)).rejects.toMatchObject({
+    status: 404,
+    code: "account_unavailable",
+  });
+  await expect(grantDirectSeal(target("0x123"), { ...directSeal, chainId: "0x2" })).rejects.toMatchObject({
+    status: 409,
     code: "shard_chain_differs",
   });
   expect(admin).not.toHaveBeenCalled();

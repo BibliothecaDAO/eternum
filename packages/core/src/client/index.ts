@@ -74,4 +74,17 @@ export { questWeek } from "../utils/daily-quest";
 export { TRIUMPH_MODELS, triumphPercentsOf, type TriumphStage } from "./views/triumphs";
 
 export { SITE_EFFECT_MODELS, readSiteEffects, readSiteReward } from "./views/site-effects";
+export {
+  directShopTargetCents,
+  isOnceOnlyShopPack,
+  ONCE_ONLY_SHOP_PACKS,
+  SEAL_PRICE_CENTS,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_PRICE,
+  SHOP_PACK_CONTENTS,
+  SHOP_PACK_IDS,
+  SHOP_PACK_PRICE_CENTS,
+  type ShopItemKind,
+  type ShopPackId,
+} from "./views/shop";
 export { GUARD_MODELS } from "../utils/army";

@@ -17,7 +17,9 @@ export interface EvmReceipt {
 
 export type EvmTransferVerification =
   | { status: "pending" }
+  | { status: "confirming"; quoteMatched?: boolean }
   | { status: "reverted" }
+  | { status: "unquoted"; payer: string; paidUnits: bigint; timestamp: number }
   | { status: "confirmed"; payer: string; paidUnits: bigint; timestamp: number };
 
 export const normalizeEvmTxHash = (value: unknown): string | null =>
@@ -33,8 +35,15 @@ export const evmQuoteCalldataSuffix = (quoteId: string): string => {
 
 export function hasMatchingEvmQuoteSuffix(input: string | undefined, quoteId: string): boolean {
   if (typeof input !== "string" || !/^0x[0-9a-fA-F]+$/.test(input)) return false;
+  const hex = input.slice(2).toLowerCase();
+  if (hex.length < 8 + 128 + 32 || hex.length % 2 !== 0) return false;
   const suffix = evmQuoteCalldataSuffix(quoteId);
-  return input.length >= 10 + 128 + suffix.length && input.toLowerCase().endsWith(suffix);
+  let at = hex.indexOf(suffix);
+  while (at !== -1) {
+    if (at % 2 === 0 && at >= 8 + 128) return true;
+    at = hex.indexOf(suffix, at + 1);
+  }
+  return false;
 }
 
 export function decodeEvmUsdcTransfers(
@@ -86,14 +95,15 @@ export async function readEvmUsdcTransfer(options: {
   const latestHex = await evmRpcCall<string>(options.rpcUrl, "eth_blockNumber", [], options.fetchImpl);
   const latestBlock = parseHexNumber(latestHex);
   if (receiptBlock === null || latestBlock === null) throw new Error("evm_rpc_invalid_block_number");
-  if (latestBlock - receiptBlock + 1 < EVM_MIN_CONFIRMATIONS) return { status: "pending" };
-  const tx = await evmRpcCall<{ input?: string } | null>(
-    options.rpcUrl,
-    "eth_getTransactionByHash",
-    [options.txHash],
-    options.fetchImpl,
-  );
-  if (!tx || !hasMatchingEvmQuoteSuffix(tx.input, options.quoteId)) return { status: "reverted" };
+  if (latestBlock - receiptBlock + 1 < EVM_MIN_CONFIRMATIONS) {
+    const tx = await evmRpcCall<{ input?: string } | null>(
+      options.rpcUrl,
+      "eth_getTransactionByHash",
+      [options.txHash],
+      options.fetchImpl,
+    );
+    return { status: "confirming", quoteMatched: Boolean(tx && hasMatchingEvmQuoteSuffix(tx.input, options.quoteId)) };
+  }
   const transfer = decodeEvmUsdcTransfers(receipt.logs ?? [], {
     usdc: options.usdc,
     treasury: options.treasury,
@@ -107,6 +117,15 @@ export async function readEvmUsdcTransfer(options: {
   );
   const timestamp = parseHexNumber(block?.timestamp);
   if (timestamp === null) throw new Error("evm_rpc_block_missing");
+  const tx = await evmRpcCall<{ input?: string } | null>(
+    options.rpcUrl,
+    "eth_getTransactionByHash",
+    [options.txHash],
+    options.fetchImpl,
+  );
+  if (!tx || !hasMatchingEvmQuoteSuffix(tx.input, options.quoteId)) {
+    return { status: "unquoted", payer: transfer.payer, paidUnits: transfer.paidUnits, timestamp };
+  }
   return { status: "confirmed", payer: transfer.payer, paidUnits: transfer.paidUnits, timestamp };
 }
 

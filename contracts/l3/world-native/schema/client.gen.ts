@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Crossbowman": "Crossbowman"
 } as const;
-export const nativeFactSchemaIdentity = "96936784d1fad2408695616c74bb66adb4b10abb6a68f0c2580615e6b4d3181a";
+export const nativeFactSchemaIdentity = "5c627a12075db60d0cdab00cdd51cd1de73a457fe9b3c68d9e8a7e36fd828cb9";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -112,6 +112,8 @@ export const nativeIdentifiers = {
     "SCOUTS_LODGE_LEVEL": 1
   },
   "fragment": {
+    "WELCOME_PACK_REFILLS": 1,
+    "WELCOME_PACK_REROLLS": 1,
     "EXPEDITION_PACK_REFILLS": 3,
     "EXPEDITION_PACK_REROLLS": 3,
     "EXPEDITION_PACK_FILL_RELICS": 1
@@ -222,10 +224,11 @@ export interface NativeRows {
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly empty_reveals: number; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
+  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
   Fragments: { readonly game_id: number; readonly account: bigint; readonly balance: bigint };
   Seal: { readonly game_id: number; readonly account: bigint; readonly granted_at: bigint };
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics"; readonly count: number };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10"; readonly claimed: boolean };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10"; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint; readonly buyer: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint; readonly available: bigint; readonly consumed: bigint; readonly swept: bigint };
@@ -317,10 +320,11 @@ export interface NativeKeys {
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
   FragmentCredit: { readonly game_id: number; readonly id: bigint };
+  PackCredit: { readonly game_id: number; readonly id: bigint };
   Fragments: { readonly game_id: number; readonly account: bigint };
   Seal: { readonly game_id: number; readonly account: bigint };
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint };
@@ -527,6 +531,27 @@ export const nativeFactModels = {
       "amount": "u128"
     }
   },
+  "PackCredit": {
+    "keys": [
+      "game_id",
+      "id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "id": "felt",
+      "account": "felt",
+      "pack_id": {
+        "enum": [
+          "Welcome",
+          "Expedition",
+          "Refills10",
+          "Rerolls10",
+          "FillRelics10"
+        ]
+      }
+    }
+  },
   "Fragments": {
     "keys": [
       "game_id",
@@ -586,7 +611,8 @@ export const nativeFactModels = {
           "Welcome",
           "Expedition",
           "Refills10",
-          "Rerolls10"
+          "Rerolls10",
+          "FillRelics10"
         ]
       },
       "claimed": "boolean"
@@ -2329,6 +2355,11 @@ export const nativeSyncScopes = {
     ]
   },
   "FragmentCredit": {
+    "owners": [
+      "account"
+    ]
+  },
+  "PackCredit": {
     "owners": [
       "account"
     ]

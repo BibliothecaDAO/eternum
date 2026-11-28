@@ -977,11 +977,10 @@ export const HudLab = () => {
             welcomeClaimed={false}
             boostSecondsLeft={0}
             buyingItem={null}
-            buyingPack={null}
             gifting={false}
             gifts={[]}
             onBuyItem={noop}
-            onBuyPack={noop}
+            onDirectCheckout={noop}
             onBuyGiftSeal={noop}
             code={<ShopCodeField />}
             onGetFragments={noop}

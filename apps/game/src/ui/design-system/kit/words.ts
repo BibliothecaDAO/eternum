@@ -330,13 +330,12 @@ import {
 } from "@realms-world/identity";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
-import type { ShopItemKind, ShopPackId } from "../domain-icon-meaning";
+import type { ShopItemKind, ShopPackId } from "@bibliothecadao/eternum/game-client";
 import {
   ARMY_RELIC_KIND_NAMES,
   aspectName,
   type AspectId,
   FRAGMENT,
-  FRAGMENT_CENTS,
   FRAGMENTS,
   ANCIENT_SEAL,
   formatAmount,
@@ -664,6 +663,7 @@ const SHOP_PACK_WORDS = {
   Expedition: "Expedition Pack",
   Refills10: `${SHOP_ITEM_WORDS.StaminaRefill.name} ×10`,
   Rerolls10: `${SHOP_ITEM_WORDS.OathReroll.name} ×10`,
+  FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
 } as const satisfies Record<ShopPackId, string>;
 
 export const OATH_WAITING = "Oath ready: choose which army takes it";
@@ -1324,7 +1324,7 @@ const STRIKE_RULE_WORDS = {
   bow: `Strikes first vs ${COMBAT_MARK_WORDS.blade}`,
 } as const satisfies Record<CombatMark, string>;
 export interface TroopFigures {
-  lightCut: number;
+  scoutCut: number;
   guardCut: number;
   scoutReveal: number;
   baseReveal: number;
@@ -1332,33 +1332,33 @@ export interface TroopFigures {
 }
 export interface TroopTraits {
   mark: CombatMark;
-  light: boolean;
+  reducedDamage: boolean;
   guard: boolean;
   scout: boolean;
 }
 const scoutRevealLine = (figures: TroopFigures) => `${formatExact(figures.scoutReveal)} stamina reveal`;
-const lightDamageLine = (figures: TroopFigures) => `${lessPercent(figures.lightCut)} less damage`;
+const scoutDamageLine = (figures: TroopFigures) => `${lessPercent(figures.scoutCut)} less damage`;
 const guardDeepLine = (figures: TroopFigures) =>
   `${lessPercent(figures.guardCut)} less damage taken guarding in the ${DEEP}`;
-const troopLines = ({ mark, light, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
+const troopLines = ({ mark, reducedDamage, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
   const result: string[] = [];
   if (mark === "bow") result.push(STRIKE_RULE_WORDS.bow);
   if (scout) result.push(scoutRevealLine(figures));
-  if (light) result.push(lightDamageLine(figures));
+  if (reducedDamage) result.push(scoutDamageLine(figures));
   if (guard) result.push(guardDeepLine(figures));
   return result;
 };
 export const TROOP_TRAIT_WORDS = {
   lines: troopLines,
-  pills: ({ mark, light, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
+  pills: ({ mark, reducedDamage, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
     const result: string[] = [];
     if (mark === "bow") result.push(STRIKE_RULE_WORDS.bow);
     if (scout) result.push(scoutRevealLine(figures));
     if (guard) result.push(`${lessPercent(figures.guardCut)} less guarding`);
-    if (light) result.push(lightDamageLine(figures));
+    if (reducedDamage) result.push(scoutDamageLine(figures));
     return result;
   },
-  damageValue: lightDamageLine,
+  damageValue: scoutDamageLine,
   guardValue: guardDeepLine,
 } as const;
 export const BEAST_MARK_TIPS = {
@@ -1615,10 +1615,10 @@ export const SHOP_WORDS = {
   ownedCount: (count: number) => `Owned: ×${formatExact(count)}`,
   welcomeOnceBadge: "Once only",
   welcomeHeld: `${SHOP_PACK_WORDS.Welcome} active`,
-  welcomeSummary: (fragments: number, days: number, bonusPercent: number | null) =>
+  welcomeSummary: (refills: number, rerolls: number, days: number, bonusPercent: number | null, dailyDrip: number) =>
     bonusPercent !== null && bonusPercent > 0
-      ? `${formatCount(fragments, FRAGMENT, FRAGMENTS)} · ${formatExact(days)}d +${formatExact(bonusPercent)}% daily quests`
-      : `${formatCount(fragments, FRAGMENT, FRAGMENTS)} · ${formatExact(days)}d daily quest boost`,
+      ? `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${formatExact(days)}d +${formatExact(bonusPercent)}% daily quests · +${formatExact(dailyDrip)} ${FRAGMENTS}/day`
+      : `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${formatExact(days)}d daily quest boost · +${formatExact(dailyDrip)} ${FRAGMENTS}/day`,
   boostActive: (left: string) => `Quest boost · ${left} left`,
   itemsHeading: "Items",
   packsHeading: "Value Packs",
@@ -1627,11 +1627,14 @@ export const SHOP_WORDS = {
   packs: SHOP_PACK_WORDS,
   packExpeditionDetail: (refills: number, rerolls: number, fill: number) =>
     `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${SHOP_ITEM_WORDS.FillRelics.short} ×${formatExact(fill)}`,
-  packRefillsDetail: (qty: number, each: number) => `${formatExact(qty)}× full refill · ${formatExact(each)} each`,
-  packRerollsDetail: (qty: number, each: number) => `${formatExact(qty)}× Oath swap · ${formatExact(each)} each`,
+  packRefillsDetail: (qty: number, eachCents: number) =>
+    `${formatExact(qty)}× full refill · ${formatDollars(eachCents)} each`,
+  packRerollsDetail: (qty: number, eachCents: number) =>
+    `${formatExact(qty)}× Oath swap · ${formatDollars(eachCents)} each`,
+  packFillRelicsDetail: (qty: number, eachCents: number) =>
+    `${formatExact(qty)}× Fill Relics · ${formatDollars(eachCents)} each`,
   buying: "Buying…",
   itemFailed: "Could not buy item.",
-  packFailed: "Could not buy pack.",
   giftPass: "Gift Pass Code",
   gifting: "Creating…",
   giftFailed: `Could not buy gift ${ANCIENT_SEAL}.`,
@@ -1650,6 +1653,11 @@ export const SHOP_WORDS = {
   founderBadge: "S1 Founder",
   passFor: "For the whole season",
   questBonus: (percent: number) => `Daily quest pays ${formatExact(percent)}% more`,
+  sealDailyDrip: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)} per daily quest`,
+  sealPaysNext: "Your pass pays for next season's pass",
+  directCheckoutNote: "Buy directly with card or crypto. No Fragment conversion needed.",
+  cashOnly: "Card or crypto",
+  fragmentsOnly: `${FRAGMENTS} only`,
   skinsIncluded: (count: number) =>
     `All ${formatCount(count, `${COSMETICS_WORDS.families["season-1"]} Aspect skin`, `${COSMETICS_WORDS.families["season-1"]} Aspect skins`)}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives this bonus`,
@@ -1660,7 +1668,7 @@ export const SHOP_WORDS = {
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
   held: `You have the ${ANCIENT_SEAL}`,
   haveCode: "Have a code?",
-  fragmentsLine: (cents: number) => `${formatCount(cents, "cent")} each. Items, packs, the ${ANCIENT_SEAL}.`,
+  fragmentsLine: (cents: number) => `${formatCount(cents, "cent")} each. Items and the ${ANCIENT_SEAL}.`,
 } as const;
 
 export const FRAGMENTS_PAGE_WORDS = {
@@ -1695,9 +1703,11 @@ export const FRAGMENTS_PAGE_WORDS = {
   solanaNoWallet: "No Solana wallet detected. Install Phantom, Solflare, or Backpack to pay with USDC.",
   solanaChooseWallet: "Choose a Solana wallet",
   solanaSending: "Confirm USDC transfer in wallet…",
-  usdcPay: (fragments: number) => `Send ${formatDollars(fragments * FRAGMENT_CENTS)} USDC`,
+  usdcPay: (cents: number) => `Send ${formatDollars(cents)} USDC`,
   externalVerifying: "Verifying your transfer…",
   cancelCheckout: "Choose another amount",
+  directCheckoutHeading: "Direct checkout",
+  buyDirect: (cents: number) => `Buy · ${formatDollars(cents)}`,
   veLordsSplit: (treasuryLords: number, veLords: number) =>
     `${formatExact(treasuryLords)} LORDS to treasury · ${formatExact(veLords)} LORDS to veLords`,
   sealCardTitle: `The ${ANCIENT_SEAL}`,
@@ -1710,15 +1720,18 @@ export const FRAGMENTS_PAGE_WORDS = {
   noLiveSeason: "No live Frontier season right now. Check back when the season opens.",
   pack: (fragments: number) => formatCount(fragments, FRAGMENT, FRAGMENTS),
   sealPack: `The ${ANCIENT_SEAL}`,
-  price: (fragments: number) => formatDollars(fragments * FRAGMENT_CENTS),
-  pay: (fragments: number) => `Pay ${formatDollars(fragments * FRAGMENT_CENTS)}`,
+  price: (cents: number) => formatDollars(cents),
+  pay: (cents: number) => `Pay ${formatDollars(cents)}`,
   payWithTokens: (symbols: readonly string[]) => `Pay with ${symbols.join(" · ")}`,
   pricing: "Getting your price…",
   treasuryReceives: (lords: number) => `The treasury receives ${formatExact(lords)} LORDS`,
   noPrice: "Price unavailable. Try again in a minute.",
   dailyCap: `That is more ${FRAGMENTS} than one day allows.`,
   delivering: `Sending your ${FRAGMENTS}…`,
+  deliveringItem: "Delivering your purchase…",
   delivered: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)}`,
+  deliveredSeal: `${ANCIENT_SEAL} delivered`,
+  deliveredPack: (packId: ShopPackId) => `${SHOP_PACK_WORDS[packId]} delivered`,
   backToShop: "Back to the shop",
   linkWallet: "Link a wallet to pay",
   payFrom: (wallet: string) => `Pay from your wallet ${wallet}`,
@@ -1735,6 +1748,8 @@ export const FRAGMENTS_PAGE_WORDS = {
     quote_paid: "This price was already paid.",
     transaction_used: `That payment already bought ${FRAGMENTS}.`,
     unknown_quote: "This price expired. Choose again.",
+    seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
+    pack_already_claimed: "You already bought this once-only pack.",
   },
 } as const;
 
@@ -1790,10 +1805,7 @@ export const HOME_STEP_WORDS = {
   playFreeTab: "Play Free (Pick Any Aspect)",
   playFreeNote: (percent: number) =>
     `Pick any Aspect & Order. No +${formatExact(percent)}% daily quest labor bonus unless you get an ${ANCIENT_SEAL}.`,
-  questBonus: (percent: number, wonderFragments = 0) =>
-    wonderFragments > 0
-      ? `+${formatExact(percent)}% daily quest labor · +${formatExact(wonderFragments)} ${FRAGMENTS} per quest`
-      : `+${formatExact(percent)}% daily quest labor`,
+  questBonus: (percent: number) => `+${formatExact(percent)}% daily quest labor`,
   taken: "Taken",
   keepFree: "Continue with my free home",
   attachTitle: "Choose a quest bonus",

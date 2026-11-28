@@ -6,7 +6,14 @@ import {
   registerHomeSource,
   type RealmEntryClaim,
 } from "./realm-entry";
-import { creditFriendFragments, FriendCredit } from "./fragment-credit";
+import {
+  creditFriendFragments,
+  creditFriendPack,
+  DirectSealGrant,
+  FriendCredit,
+  grantDirectSeal,
+  PackCredit,
+} from "./fragment-credit";
 import { PlayerRequestError } from "./player-request";
 import { joinShardOperator } from "./shard-account";
 import { decodeRelaySettings, ledgerAddress, ledgerContractOf, type RelaySettings } from "./environment";
@@ -437,6 +444,32 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
+  creditPack(credit: PackCredit) {
+    return this.operateShard(credit.chainId, (shard) =>
+      creditFriendPack(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        credit,
+      ),
+    );
+  }
+  grantDirectSeal(grant: DirectSealGrant) {
+    return this.operateShard(grant.chainId, (shard) =>
+      grantDirectSeal(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        grant,
+      ),
+    );
+  }
   private async operateShard<T>(
     chainId: string,
     operate: (shard: Awaited<ReturnType<typeof readRegisteredShard>>) => Promise<T>,
@@ -611,8 +644,12 @@ export default {
     const env = { ...raw, ...decodeRelaySettings(raw) };
     if (new URL(request.url).pathname === "/api/value/operator/seal" && request.method === "POST")
       return operatorSealGrant(request, env);
+    if (new URL(request.url).pathname === "/api/value/operator/direct-seal" && request.method === "POST")
+      return operatorDirectSealGrant(request, env);
     if (new URL(request.url).pathname === "/api/value/operator/fragments" && request.method === "POST")
       return operatorFragmentCredit(request, env);
+    if (new URL(request.url).pathname === "/api/value/operator/pack" && request.method === "POST")
+      return operatorPackCredit(request, env);
     if (new URL(request.url).pathname === "/api/value/operator/reset" && request.method === "POST") {
       if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
         return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -732,6 +769,38 @@ async function operatorFragmentCredit(request: Request, env: RelayEnv): Promise<
   if (Option.isNone(credit)) return Response.json({ error: "invalid_fragment_credit" }, { status: 400 });
   try {
     const result = await relayOf(env, credit.value.chainId).creditFragments(credit.value);
+    if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
+    return Response.json(result.entry);
+  } catch {
+    return Response.json({ error: "value_service_unavailable" }, { status: 503 });
+  }
+}
+
+async function operatorPackCredit(request: Request, env: RelayEnv): Promise<Response> {
+  if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  const credit = Schema.decodeUnknownOption(PackCredit, { onExcessProperty: "error" })(
+    await request.json().catch(() => null),
+  );
+  if (Option.isNone(credit)) return Response.json({ error: "invalid_pack_credit" }, { status: 400 });
+  try {
+    const result = await relayOf(env, credit.value.chainId).creditPack(credit.value);
+    if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
+    return Response.json(result.entry);
+  } catch {
+    return Response.json({ error: "value_service_unavailable" }, { status: 503 });
+  }
+}
+
+async function operatorDirectSealGrant(request: Request, env: RelayEnv): Promise<Response> {
+  if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  const grant = Schema.decodeUnknownOption(DirectSealGrant, { onExcessProperty: "error" })(
+    await request.json().catch(() => null),
+  );
+  if (Option.isNone(grant)) return Response.json({ error: "invalid_direct_seal" }, { status: 400 });
+  try {
+    const result = await relayOf(env, grant.value.chainId).grantDirectSeal(grant.value);
     if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
     return Response.json(result.entry);
   } catch {

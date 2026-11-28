@@ -97,6 +97,7 @@ export const frontierPhrases = (
     desktopAppPlaceWords,
     relicWords,
     settingsWords,
+    shopWords,
     relicKinds,
     commandBits,
     calendar,
@@ -161,8 +162,8 @@ export const frontierPhrases = (
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
   const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
-  const staminaRule = `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item). Does not work inside the ${LAYER_NAMES[3]}.`;
-  const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item). Does not work inside the ${LAYER_NAMES[3]}.`;
+  const staminaRule = `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
+  const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
   const oathSlotPrices = preset.research
     .filter((step) => step.row === nativeResearch.ROW_KNIGHT_OATHS)
     .sort((a, b) => a.tier - b.tier)
@@ -423,8 +424,10 @@ export const frontierPhrases = (
         `up to ${n(config.realmMaxLevel)}x at castle level ${n(config.realmMaxLevel)} (${rankName(config.realmMaxLevel - 1)})`,
         `multiply by ${n(contract.questLevelStep)} at each castle level (${questLevelScale}).`,
         `${n(preset.dailyQuest.labor)} labor and ${n(preset.dailyQuest.essence)} Essence`,
-        `by +${n(preset.dailyQuest.bonusPercent - 100)}% (to ${n(preset.dailyQuest.bonusPercent)}%).`,
-        `+${n(nativeFragments.WONDER_QUEST_FRAGMENTS)} Fragments`,
+        `by +${n(preset.dailyQuest.bonusPercent - 100)}% (to ${n(preset.dailyQuest.bonusPercent)}%)`,
+        `+${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments`,
+        shopWords.sealPaysNext,
+        `+${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest for ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days`,
       ],
     },
     {
@@ -467,17 +470,21 @@ export const frontierPhrases = (
           ? `Spending Fragments is on.`
           : `Spending Fragments is turned off during the final testnet (${calendar.testnetDates} UTC).`,
         `Custom amounts cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, from ${n(MIN_FRAGMENTS)} up to ${n(FRAGMENTS_A_DAY)} Fragments per day.`,
-        `You pay with ${allPayTokens} from your linked`,
-        `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments`,
+        `or ${allPayTokens} from your linked`,
+        `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${((nativeFragments.SEAL_FRAGMENTS * FRAGMENT_CENTS) / 100).toFixed(2)}`,
         `Lasts the whole season. Gives +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor`,
+        shopWords.sealPaysNext,
         `Gift Pass Code`,
         staminaRule,
         rerollRule,
         fillRelicsRule,
-        `Welcome Pack`,
-        `${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor.`,
-        `Expedition Pack`,
+        `Welcome Pack $${(nativeFragments.PACK_PRICE_WELCOME / 100).toFixed(2)}`,
+        `Once per account. Grants ${n(nativeFragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor`,
+        `Expedition Pack $${(nativeFragments.PACK_PRICE_EXPEDITION / 100).toFixed(2)}`,
         `${n(nativeFragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(nativeFragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
+        `10× Stamina Refills $${(nativeFragments.PACK_PRICE_REFILLS_10 / 100).toFixed(2)}`,
+        `10× Oath Rerolls $${(nativeFragments.PACK_PRICE_REROLLS_10 / 100).toFixed(2)}`,
+        `10× Fill Relics $${(nativeFragments.PACK_PRICE_FILL_RELICS_10 / 100).toFixed(2)}`,
         `Nothing sold adds Glory:`,
         `reaches ${n(FRIEND_GLORY)} Glory in the Deep pays you ${n(FRIEND_FRAGMENTS)} Fragments, with no cap per season.`,
       ],
@@ -645,6 +652,7 @@ export const loadBalanceSources = async () => {
       DESKTOP_APP_PLACE_WORDS: desktopAppPlaceWords,
       RELIC_WORDS: relicWords,
       SETTINGS_WORDS: settingsWords,
+      SHOP_WORDS: shopWords,
       WORDS: appWords,
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
     const { aspectMeaning, iconUrl } = await server.ssrLoadModule(
@@ -732,6 +740,7 @@ export const loadBalanceSources = async () => {
       desktopAppPlaceWords,
       relicWords,
       settingsWords,
+      shopWords,
       relicKinds,
       commandBits,
       aspectMeaning,

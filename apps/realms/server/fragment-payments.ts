@@ -9,16 +9,33 @@ import {
 
 import type { IdentityAuth } from "./auth";
 import { readDefaultWallet } from "./default-wallets";
-import { creditFragmentsOf, type FragmentCredit } from "./fragment-credit";
+import {
+  creditFragmentsOf,
+  creditPackOf,
+  grantDirectSealOf,
+  type DirectSealGrant,
+  type FragmentCredit,
+  type PackCredit,
+} from "./fragment-credit";
 import { evmRpcUrlOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
 import { normalizeEvmTxHash } from "./evm-usdc";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
 import { readPaymentReceipt } from "./l2";
 import { readLinkedWallet } from "./linked-wallet";
+import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
+import {
+  deliverDirectShopFulfillments,
+  directTargetConflict,
+  queueDirectFulfillmentStatement,
+  STRIPE_RESERVATION_SECONDS,
+  targetOfRow,
+  type DirectShopTarget,
+  type DirectShopTargetKind,
+} from "./shop-targets";
 import { normalizeSolanaSignature } from "./solana-usdc";
 
-const DAY_SECONDS = 86_400;
+export const DAY_SECONDS = 86_400;
 export const UNSEEN_PAYMENT_SECONDS = 3_600;
 export const PAYMENT_BODY_BYTES = 1024;
 
@@ -38,6 +55,9 @@ export interface FragmentPaymentWorld {
   readReceipt: (transactionHash: string) => Promise<SettledReceipt | null>;
   payersOf: (realmsId: string) => Promise<string[]>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
+  creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
+  grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
+  readEntitlements?: ReadShopEntitlements | undefined;
   settleExternal?: (() => Promise<void>) | undefined;
   now: () => number;
 }
@@ -51,20 +71,34 @@ export const lordsPayeeOf = (env: Pick<IdentityEnv, "ENVIRONMENT">): LordsPayee 
 export const fragmentPaymentWorldOf = (
   env: Pick<
     IdentityEnv,
-    "DB" | "ENVIRONMENT" | "L2_RPC_URL" | "VALUE_RELAY" | "OPERATOR_TOKEN" | "EVM_RPC_URL" | "SOLANA_RPC_URL"
+    | "DB"
+    | "GUARDIAN"
+    | "ENVIRONMENT"
+    | "L2_RPC_URL"
+    | "VALUE_RELAY"
+    | "OPERATOR_TOKEN"
+    | "EVM_RPC_URL"
+    | "SOLANA_RPC_URL"
   >,
-): FragmentPaymentWorld => ({
-  db: env.DB,
-  readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
-  payersOf: async (realmsId) =>
-    [(await readDefaultWallet(env.DB, realmsId))?.address, (await readLinkedWallet(env.DB, realmsId))?.address].filter(
-      (address): address is string => Boolean(address),
-    ),
-  creditFragments: creditFragmentsOf(env),
-  settleExternal:
-    evmRpcUrlOf(env) || solanaRpcUrlOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
-  now: () => Math.floor(Date.now() / 1000),
-});
+): FragmentPaymentWorld => {
+  const now = () => Math.floor(Date.now() / 1000);
+  return {
+    db: env.DB,
+    readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
+    payersOf: async (realmsId) =>
+      [
+        (await readDefaultWallet(env.DB, realmsId))?.address,
+        (await readLinkedWallet(env.DB, realmsId))?.address,
+      ].filter((address): address is string => Boolean(address)),
+    creditFragments: creditFragmentsOf(env),
+    creditPack: creditPackOf(env),
+    grantDirectSeal: grantDirectSealOf(env),
+    readEntitlements: shopEntitlementsOf(env, now),
+    settleExternal:
+      evmRpcUrlOf(env) || solanaRpcUrlOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
+    now,
+  };
+};
 
 interface Quote {
   id: string;
@@ -72,6 +106,8 @@ interface Quote {
   chainId: string;
   gameId: number;
   fragments: number;
+  targetKind: DirectShopTargetKind;
+  packId: string | null;
   lordsWei: string;
   token: string;
   treasury: string;
@@ -88,12 +124,21 @@ interface Quote {
 
 export type PaymentOutcome =
   | "fragments"
+  | "pack"
+  | "seal"
   | "unfulfilled_expired"
   | "unfulfilled_underpaid"
   | "unfulfilled_daily_cap"
-  | "unfulfilled_deleted";
+  | "unfulfilled_deleted"
+  | "unfulfilled_already_held"
+  | "unfulfilled_already_claimed"
+  | "unfulfilled_game_ended"
+  | "unfulfilled_unquoted"
+  | "refunded"
+  | "disputed";
 
-const QUOTE_COLUMNS = `"id", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments", "lords_wei" AS "lordsWei",
+const QUOTE_COLUMNS = `"id", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
+  "target_kind" AS "targetKind", "pack_id" AS "packId", "lords_wei" AS "lordsWei",
   "token", "treasury", "treasury_wei" AS "treasuryWei", "ve_lords" AS "veLords", "ve_lords_wei" AS "veLordsWei",
   "expires_at" AS "expiresAt", "created_at" AS "createdAt", "transaction_hash" AS "transactionHash", "refused", "payers", "paid_wei" AS "paidWei"`;
 
@@ -111,7 +156,11 @@ export async function handleFragmentPay(request: Request, auth: IdentityAuth, wo
   if (world.now() > quote.expiresAt && !(await world.readReceipt(asked.transactionHash)))
     return json({ error: "quote_expired" }, 410);
   const payers = await world.payersOf(owner);
-  if (!(await claimQuote(world.db, quote.id, asked.transactionHash, payers))) return json({ error: "quote_paid" }, 409);
+  if (!(await claimQuote(world.db, quote.id, asked.transactionHash, payers))) {
+    const raced = await quoteById(world.db, quote.id);
+    if (raced?.transactionHash === asked.transactionHash) return answerFor(world, await confirmPayment(world, raced));
+    return json({ error: "quote_paid" }, 409);
+  }
   const claimed = await quoteById(world.db, quote.id);
   return answerFor(world, await confirmPayment(world, claimed!));
 }
@@ -138,6 +187,7 @@ export async function settleFragmentPayments(world: FragmentPaymentWorld) {
   }
   if (world.settleExternal) await world.settleExternal();
   await deliverFragmentCredits(world);
+  await deliverDirectShopFulfillments(world);
 }
 
 export async function handleShopRefunds(db: D1Database) {
@@ -245,56 +295,74 @@ async function recordStripeRefund(db: D1Database, refund: { transactionHash: str
   return json({ refunded: intentId, refundTransaction: refundId });
 }
 
-const STRIPE_RESERVATION_SECONDS = 600;
-
-const fragmentsBoughtOn = async (db: D1Database, owner: string, moment: number) => {
-  const dayStart = moment - (moment % DAY_SECONDS);
-  const [lords, external, stripe] = await Promise.all([
-    db
-      .prepare(
-        `SELECT coalesce(sum(q."fragments"), 0) AS "bought" FROM "fragment_quotes" q
-         WHERE q."owner" = ?1 AND q."transaction_hash" IS NOT NULL AND q."refused" = 0
-         AND q."created_at" >= ?2 AND q."created_at" < ?2 + ?3
-         AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
-           WHERE r."receipt" = 'lords:' || q."transaction_hash" AND r."outcome" <> 'fragments')`,
-      )
-      .bind(owner, dayStart, DAY_SECONDS)
-      .first<number>("bought"),
-    db
-      .prepare(
-        `SELECT coalesce(sum(q."fragments"), 0) AS "bought" FROM "external_payment_quotes" q
-         WHERE q."owner" = ?1 AND q."receipt" IS NOT NULL AND q."refused" = 0
-         AND q."created_at" >= ?2 AND q."created_at" < ?2 + ?3
-         AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
-           WHERE r."receipt" = q."receipt" AND r."outcome" <> 'fragments')`,
-      )
-      .bind(owner, dayStart, DAY_SECONDS)
-      .first<number>("bought"),
-    db
-      .prepare(
-        `SELECT coalesce(sum("fragments"), 0) AS "bought" FROM "stripe_payment_intents"
-         WHERE "owner" = ?1 AND "created_at" >= ?2 AND "created_at" < ?2 + ?3 AND "status" = 'succeeded'`,
-      )
-      .bind(owner, dayStart, DAY_SECONDS)
-      .first<number>("bought"),
-  ]);
-  return (lords ?? 0) + (external ?? 0) + (stripe ?? 0);
+const dailyFragmentsSumSql = (
+  mode: "reserved" | "committed",
+  params: { owner: string; dayStart: string; dayEnd: string; extra: string },
+) => {
+  const { owner, dayStart, dayEnd, extra } = params;
+  if (mode === "committed") {
+    return `(
+  (SELECT coalesce(sum(q."fragments"), 0) FROM "fragment_quotes" q
+   JOIN "store_receipts" r ON r."receipt" = 'lords:' || q."transaction_hash"
+   WHERE q."owner" = ${owner} AND q."target_kind" = 'fragments' AND q."refused" = 0
+   AND q."created_at" >= ${dayStart} AND q."created_at" < ${dayEnd}
+   AND r."outcome" = 'fragments' AND r."receipt" <> ${extra})
+  +
+  (SELECT coalesce(sum(q."fragments"), 0) FROM "external_payment_quotes" q
+   JOIN "store_receipts" r ON r."receipt" = q."receipt"
+   WHERE q."owner" = ${owner} AND q."target_kind" = 'fragments' AND q."refused" = 0
+   AND q."created_at" >= ${dayStart} AND q."created_at" < ${dayEnd}
+   AND r."outcome" = 'fragments' AND r."receipt" <> ${extra})
+  +
+  (SELECT coalesce(sum(s."fragments"), 0) FROM "stripe_payment_intents" s
+   JOIN "store_receipts" r ON r."receipt" = 'stripe:' || s."intent_id"
+   WHERE s."owner" = ${owner} AND s."target_kind" = 'fragments'
+   AND s."created_at" >= ${dayStart} AND s."created_at" < ${dayEnd}
+   AND r."outcome" = 'fragments' AND r."receipt" <> ${extra})
+)`;
+  }
+  return `(
+  (SELECT coalesce(sum(q."fragments"), 0) FROM "fragment_quotes" q
+   WHERE q."owner" = ${owner} AND q."target_kind" = 'fragments' AND q."transaction_hash" IS NOT NULL AND q."refused" = 0
+   AND q."created_at" >= ${dayStart} AND q."created_at" < ${dayEnd}
+   AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
+     WHERE r."receipt" = 'lords:' || q."transaction_hash" AND r."outcome" <> 'fragments'))
+  +
+  (SELECT coalesce(sum(q."fragments"), 0) FROM "external_payment_quotes" q
+   WHERE q."owner" = ${owner} AND q."target_kind" = 'fragments' AND q."receipt" IS NOT NULL AND q."refused" = 0
+   AND q."created_at" >= ${dayStart} AND q."created_at" < ${dayEnd}
+   AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
+     WHERE r."receipt" = q."receipt" AND r."outcome" <> 'fragments'))
+  +
+  (SELECT coalesce(sum(s."fragments"), 0) FROM "stripe_payment_intents" s
+   WHERE s."owner" = ${owner} AND s."target_kind" = 'fragments'
+   AND s."created_at" >= ${dayStart} AND s."created_at" < ${dayEnd}
+   AND ((s."status" = 'succeeded' AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
+     WHERE r."receipt" = 'stripe:' || s."intent_id" AND r."outcome" <> 'fragments'))
+     OR (s."status" = 'created' AND s."created_at" > ${extra})))
+)`;
 };
+
+export const reservedFragmentsOnDaySql = (
+  ownerParam: string,
+  dayStartParam: string,
+  dayEndParam: string,
+  pendingCutoffParam: string,
+) =>
+  dailyFragmentsSumSql("reserved", {
+    owner: ownerParam,
+    dayStart: dayStartParam,
+    dayEnd: dayEndParam,
+    extra: pendingCutoffParam,
+  });
 
 export const fragmentsReservedOn = async (db: D1Database, owner: string, moment: number) => {
   const dayStart = moment - (moment % DAY_SECONDS);
-  const [bought, pendingStripe] = await Promise.all([
-    fragmentsBoughtOn(db, owner, moment),
-    db
-      .prepare(
-        `SELECT coalesce(sum("fragments"), 0) AS "pending" FROM "stripe_payment_intents"
-         WHERE "owner" = ?1 AND "created_at" >= ?2 AND "created_at" < ?2 + ?3
-         AND "status" = 'created' AND "created_at" > ?4`,
-      )
-      .bind(owner, dayStart, DAY_SECONDS, moment - STRIPE_RESERVATION_SECONDS)
-      .first<number>("pending"),
-  ]);
-  return bought + (pendingStripe ?? 0);
+  const reserved = await db
+    .prepare(`SELECT ${reservedFragmentsOnDaySql("?1", "?2", "?3", "?4")} AS "reserved"`)
+    .bind(owner, dayStart, dayStart + DAY_SECONDS, moment - STRIPE_RESERVATION_SECONDS)
+    .first<number>("reserved");
+  return reserved ?? 0;
 };
 
 async function confirmPayment(world: FragmentPaymentWorld, quote: Quote): Promise<Quote> {
@@ -307,7 +375,9 @@ async function confirmPayment(world: FragmentPaymentWorld, quote: Quote): Promis
   if (!paid) return refuse(world.db, quote.id).then(() => ({ ...quote, refused: 1 }));
   const outcome = await purchaseOutcome(world, quote, paid, settled.timestamp);
   await recordPurchase(world.db, quote, paid, outcome, world.now());
-  if (outcome === "fragments") await deliverFragmentCredits(world, `lords:${quote.transactionHash}`);
+  const receipt = `lords:${quote.transactionHash}`;
+  if (outcome === "fragments") await deliverFragmentCredits(world, receipt);
+  if (outcome === "pack" || outcome === "seal") await deliverDirectShopFulfillments(world, receipt);
   return { ...quote, paidWei: paid.wei.toString() };
 }
 
@@ -340,14 +410,36 @@ export async function settlePurchaseOutcome(
     createdAt: number;
     expired: boolean;
     paidEnough: boolean;
-    additionalFragments?: number;
+    targetKind?: DirectShopTargetKind | undefined;
+    packId?: string | null | undefined;
+    chainId?: string | undefined;
+    gameId?: number | undefined;
+    receipt?: string | undefined;
+    readEntitlements?: ReadShopEntitlements | undefined;
   },
 ): Promise<PaymentOutcome> {
   if (!input.owner) return "unfulfilled_deleted";
   if (input.expired) return "unfulfilled_expired";
   if (!input.paidEnough) return "unfulfilled_underpaid";
-  const bought = await fragmentsBoughtOn(db, input.owner, input.createdAt);
-  return bought + (input.additionalFragments ?? 0) > FRAGMENTS_A_DAY ? "unfulfilled_daily_cap" : "fragments";
+  const targetKind = input.targetKind ?? "fragments";
+  if (targetKind === "pack" || targetKind === "seal") {
+    if (input.chainId !== undefined && input.gameId !== undefined) {
+      const conflict = await directTargetConflict(db, {
+        owner: input.owner,
+        game: { chainId: input.chainId, gameId: input.gameId },
+        targetKind,
+        packId: input.packId ?? null,
+        now: input.createdAt,
+        includeInFlight: false,
+        excludeReceipt: input.receipt,
+        readEntitlements: input.readEntitlements,
+      });
+      if (conflict === "seal_already_held") return "unfulfilled_already_held";
+      if (conflict === "pack_already_claimed") return "unfulfilled_already_claimed";
+    }
+    return targetKind;
+  }
+  return "fragments";
 }
 
 async function purchaseOutcome(
@@ -361,7 +453,62 @@ async function purchaseOutcome(
     createdAt: quote.createdAt,
     expired: paidAt > quote.expiresAt,
     paidEnough: paid.treasuryWei >= BigInt(quote.treasuryWei) && paid.veLordsWei >= BigInt(quote.veLordsWei),
+    targetKind: quote.targetKind,
+    packId: quote.packId,
+    chainId: quote.chainId,
+    gameId: quote.gameId,
+    receipt: `lords:${quote.transactionHash}`,
+    readEntitlements: world.readEntitlements,
   });
+}
+
+export function atomicFragmentReceiptStatements(
+  db: D1Database,
+  input: {
+    receipt: string;
+    product: "lords" | "evm_usdc" | "solana_usdc" | "stripe";
+    owner: string;
+    fragments: number;
+    chainId: string;
+    gameId: number;
+    createdAt: number;
+    now: number;
+  },
+): D1PreparedStatement[] {
+  const dayStart = input.createdAt - (input.createdAt % DAY_SECONDS);
+  const dayEnd = dayStart + DAY_SECONDS;
+  const committed = dailyFragmentsSumSql("committed", {
+    owner: "?4",
+    dayStart: "?5",
+    dayEnd: "?6",
+    extra: "?1",
+  });
+  return [
+    db
+      .prepare(
+        `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome")
+         SELECT ?1, ?2, ?3, ?4,
+           CASE WHEN (${committed}) + ?7 <= ?8 THEN 'fragments' ELSE 'unfulfilled_daily_cap' END
+         ON CONFLICT ("receipt") DO NOTHING`,
+      )
+      .bind(input.receipt, input.product, input.now, input.owner, dayStart, dayEnd, input.fragments, FRAGMENTS_A_DAY),
+    db
+      .prepare(
+        `INSERT INTO "fragment_credits" ("receipt", "owner", "fragments", "created_at", "chain_id", "game_id")
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6
+         WHERE EXISTS (SELECT 1 FROM "store_receipts" WHERE "receipt" = ?1 AND "outcome" = 'fragments')
+         ON CONFLICT ("receipt") DO NOTHING`,
+      )
+      .bind(input.receipt, input.owner, input.fragments, input.now, input.chainId, input.gameId),
+  ];
+}
+
+export async function readRelayErrorCode(response: Response): Promise<string | null> {
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: unknown } | null;
+  return typeof body?.error === "string" ? body.error : null;
 }
 
 const recordPurchase = (
@@ -376,22 +523,38 @@ const recordPurchase = (
     db
       .prepare(`UPDATE "fragment_quotes" SET "payer" = ?, "paid_wei" = ? WHERE "id" = ?`)
       .bind(paid.payer, paid.wei.toString(), quote.id),
-    db
-      .prepare(
-        `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome") VALUES (?, 'lords', ?, ?, ?)
-         ON CONFLICT ("receipt") DO NOTHING`,
-      )
-      .bind(receipt, now, quote.owner, outcome),
-    ...(outcome === "fragments"
-      ? [
+    ...(outcome === "fragments" && quote.owner
+      ? atomicFragmentReceiptStatements(db, {
+          receipt,
+          product: "lords",
+          owner: quote.owner,
+          fragments: quote.fragments,
+          chainId: quote.chainId,
+          gameId: quote.gameId,
+          createdAt: quote.createdAt,
+          now,
+        })
+      : [
           db
             .prepare(
-              `INSERT INTO "fragment_credits" ("receipt", "owner", "fragments", "created_at", "chain_id", "game_id")
-               VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT ("receipt") DO NOTHING`,
+              `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome") VALUES (?, 'lords', ?, ?, ?)
+               ON CONFLICT ("receipt") DO NOTHING`,
             )
-            .bind(receipt, quote.owner, quote.fragments, now, quote.chainId, quote.gameId),
-        ]
-      : []),
+            .bind(receipt, now, quote.owner, outcome),
+          ...((outcome === "pack" || outcome === "seal") && quote.owner
+            ? [
+                queueDirectFulfillmentStatement(db, {
+                  receipt,
+                  owner: quote.owner,
+                  chainId: quote.chainId,
+                  gameId: quote.gameId,
+                  targetKind: outcome,
+                  packId: quote.packId,
+                  now,
+                }),
+              ]
+            : []),
+        ]),
   ]);
 };
 
@@ -416,11 +579,19 @@ export async function deliverFragmentCredits(
         amount: credit.fragments,
       })
       .catch(() => null);
-    if (sent?.ok)
+    if (sent?.ok) {
       await world.db
         .prepare(`UPDATE "fragment_credits" SET "status" = 'delivered' WHERE "receipt" = ?`)
         .bind(credit.receipt)
         .run();
+    } else if (sent?.status === 409 && (await readRelayErrorCode(sent)) === "game_ended") {
+      await world.db.batch([
+        world.db.prepare(`DELETE FROM "fragment_credits" WHERE "receipt" = ?`).bind(credit.receipt),
+        world.db
+          .prepare(`UPDATE "store_receipts" SET "outcome" = 'unfulfilled_game_ended' WHERE "receipt" = ?`)
+          .bind(credit.receipt),
+      ]);
+    }
   }
 }
 
@@ -430,6 +601,7 @@ export async function paymentStatusResponse(
     receipt: string | null;
     refused: boolean;
     fragments: number;
+    target?: DirectShopTarget | undefined;
     refund: { token: string; wei: string | null };
   },
 ): Promise<Response> {
@@ -440,14 +612,26 @@ export async function paymentStatusResponse(
         .first<PaymentOutcome>("outcome")
     : null;
   if (outcome) {
-    if (outcome !== "fragments") return json({ error: "refund_due", refund: input.refund }, 409);
-    const delivered = await db
-      .prepare(`SELECT "status" FROM "fragment_credits" WHERE "receipt" = ?`)
-      .bind(input.receipt!)
-      .first<string>("status");
-    return delivered === "delivered"
-      ? json({ state: "delivered", fragments: input.fragments }, 200)
-      : json({ state: "delivering", fragments: input.fragments }, 202);
+    if (outcome === "fragments") {
+      const delivered = await db
+        .prepare(`SELECT "status" FROM "fragment_credits" WHERE "receipt" = ?`)
+        .bind(input.receipt!)
+        .first<string>("status");
+      return delivered === "delivered"
+        ? json({ state: "delivered", fragments: input.fragments }, 200)
+        : json({ state: "delivering", fragments: input.fragments }, 202);
+    }
+    if (outcome === "pack" || outcome === "seal") {
+      const status = await db
+        .prepare(`SELECT "status" FROM "direct_shop_fulfillments" WHERE "receipt" = ?`)
+        .bind(input.receipt!)
+        .first<string>("status");
+      if (status === "refused") return json({ error: "refund_due", refund: input.refund }, 409);
+      return status === "delivered"
+        ? json({ state: "delivered", target: input.target }, 200)
+        : json({ state: "delivering", target: input.target }, 202);
+    }
+    return json({ error: "refund_due", refund: input.refund }, 409);
   }
   if (input.refused) return json({ error: "payment_refused" }, 409);
   return json({ state: "delivering" }, 202);
@@ -458,6 +642,7 @@ const answerFor = (world: FragmentPaymentWorld, quote: Quote) =>
     receipt: quote.transactionHash ? `lords:${quote.transactionHash}` : null,
     refused: Boolean(quote.refused),
     fragments: quote.fragments,
+    target: quote.targetKind !== "fragments" ? targetOfRow(quote) : undefined,
     refund: { token: quote.token, wei: quote.paidWei },
   });
 

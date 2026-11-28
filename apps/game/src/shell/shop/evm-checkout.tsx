@@ -11,16 +11,18 @@ import {
   sendEvmUsdcTransfer,
   type Eip6963ProviderDetail,
 } from "./evm-usdc";
-import type { SentPayment, ShopGameRef } from "./fragment-payment";
+import { purchaseSummary, shopRefusalOf, type SentPayment, type ShopGameRef } from "./fragment-payment";
+import type { DirectPurchaseTarget } from "./fragments-route";
 
 interface EvmCheckoutProps {
   readonly game: ShopGameRef;
   readonly fragments: number;
+  readonly target?: DirectPurchaseTarget;
   readonly onPaid: (payment: SentPayment) => void;
   readonly onCancel: () => void;
 }
 
-const EvmCheckout = ({ game, fragments, onPaid, onCancel }: EvmCheckoutProps) => {
+const EvmCheckout = ({ game, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
   const [providers, setProviders] = useState<Eip6963ProviderDetail[] | null>(null);
   const [chosenUuid, setChosenUuid] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
@@ -40,6 +42,8 @@ const EvmCheckout = ({ game, fragments, onPaid, onCancel }: EvmCheckoutProps) =>
   }, []);
 
   const selected = providers?.find(({ info }) => info.uuid === chosenUuid) ?? providers?.[0] ?? null;
+  const summary = purchaseSummary(fragments, target);
+  const refusal = shopRefusalOf(error);
 
   const pay = async () => {
     if (!selected || stage !== "idle") return;
@@ -47,13 +51,11 @@ const EvmCheckout = ({ game, fragments, onPaid, onCancel }: EvmCheckoutProps) =>
     setChainRefused(false);
     setStage("sending");
     try {
-      const { quote } = await identityClient.quoteExternalPayment({
-        chainId: game.chainId,
-        gameId: game.gameId,
-        fragments,
-        rail: "evm",
-        networkChainId: 1,
-      });
+      const { quote } = await identityClient.quoteExternalPayment(
+        target
+          ? { chainId: game.chainId, gameId: game.gameId, target, rail: "evm", networkChainId: 1 }
+          : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "evm", networkChainId: 1 },
+      );
       if (quote.chainId !== 1) throw new Error("EVM payment quote is not on Ethereum mainnet");
       const hash = await sendEvmUsdcTransfer(selected.provider, {
         usdc: quote.token,
@@ -61,9 +63,15 @@ const EvmCheckout = ({ game, fragments, onPaid, onCancel }: EvmCheckoutProps) =>
         usdcAmount: quote.usdcUnits,
         memo: quote.memo,
       });
+      onPaid({
+        quoteId: quote.id,
+        hash,
+        fragments: target ? 0 : fragments,
+        ...(target ? { target } : {}),
+        rail: "evm",
+      });
       setStage("verifying");
-      const result = await identityClient.payExternalPayment(quote.id, hash);
-      onPaid({ quoteId: quote.id, hash, fragments: result.fragments ?? fragments, rail: "evm" });
+      await identityClient.payExternalPayment(quote.id, hash).catch(() => {});
     } catch (caught) {
       if (caught instanceof EvmChainRefusedError) {
         setChainRefused(true);
@@ -77,11 +85,7 @@ const EvmCheckout = ({ game, fragments, onPaid, onCancel }: EvmCheckoutProps) =>
   return (
     <AppPanel icon="brand-usdc" title={FRAGMENTS_PAGE_WORDS.evmHeading}>
       <div className="flex flex-col gap-3" data-evm-checkout>
-        <AppFigure
-          tone="gold"
-          value={FRAGMENTS_PAGE_WORDS.price(fragments)}
-          label={FRAGMENTS_PAGE_WORDS.pack(fragments)}
-        />
+        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
         {providers !== null && providers.length === 0 && (
           <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmNoWallet} />
         )}
@@ -105,7 +109,8 @@ const EvmCheckout = ({ game, fragments, onPaid, onCancel }: EvmCheckoutProps) =>
           </div>
         )}
         {chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain} />}
-        {error !== null && <ServiceFailure service="season" error={error} retry={() => void pay()} />}
+        {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
+        {error !== null && !refusal && <ServiceFailure service="season" error={error} retry={() => void pay()} />}
         <div className="flex flex-wrap gap-2">
           <AppButton
             kind="primary"
@@ -121,7 +126,7 @@ const EvmCheckout = ({ game, fragments, onPaid, onCancel }: EvmCheckoutProps) =>
             }
             onClick={() => void pay()}
           >
-            {FRAGMENTS_PAGE_WORDS.usdcPay(fragments)}
+            {FRAGMENTS_PAGE_WORDS.usdcPay(summary.cents)}
           </AppButton>
           <AppButton kind="quiet" disabled={stage !== "idle"} onClick={onCancel}>
             {FRAGMENTS_PAGE_WORDS.cancelCheckout}

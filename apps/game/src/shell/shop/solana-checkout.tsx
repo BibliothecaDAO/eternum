@@ -5,7 +5,8 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
-import type { SentPayment, ShopGameRef } from "./fragment-payment";
+import { purchaseSummary, shopRefusalOf, type SentPayment, type ShopGameRef } from "./fragment-payment";
+import type { DirectPurchaseTarget } from "./fragments-route";
 import {
   deriveAssociatedTokenAddress,
   discoverSolanaWallets,
@@ -16,11 +17,12 @@ import {
 interface SolanaCheckoutProps {
   readonly game: ShopGameRef;
   readonly fragments: number;
+  readonly target?: DirectPurchaseTarget;
   readonly onPaid: (payment: SentPayment) => void;
   readonly onCancel: () => void;
 }
 
-const SolanaCheckout = ({ game, fragments, onPaid, onCancel }: SolanaCheckoutProps) => {
+const SolanaCheckout = ({ game, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
   const [wallets, setWallets] = useState<SolanaStandardWallet[] | null>(null);
   const [chosenName, setChosenName] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
@@ -39,6 +41,8 @@ const SolanaCheckout = ({ game, fragments, onPaid, onCancel }: SolanaCheckoutPro
   }, []);
 
   const selected = wallets?.find(({ name }) => name === chosenName) ?? wallets?.[0] ?? null;
+  const summary = purchaseSummary(fragments, target);
+  const refusal = shopRefusalOf(error);
 
   const pay = async () => {
     if (!selected || stage !== "idle") return;
@@ -48,12 +52,11 @@ const SolanaCheckout = ({ game, fragments, onPaid, onCancel }: SolanaCheckoutPro
       const connected = await selected.features["standard:connect"]!.connect();
       const account = connected.accounts[0] ?? selected.accounts[0];
       if (!account) throw new Error("No Solana account connected");
-      const { quote } = await identityClient.quoteExternalPayment({
-        chainId: game.chainId,
-        gameId: game.gameId,
-        fragments,
-        rail: "solana",
-      });
+      const { quote } = await identityClient.quoteExternalPayment(
+        target
+          ? { chainId: game.chainId, gameId: game.gameId, target, rail: "solana" }
+          : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "solana" },
+      );
       if (!quote.memo || !quote.recentBlockhash) {
         throw new Error("Solana quote missing memo or recentBlockhash");
       }
@@ -67,14 +70,15 @@ const SolanaCheckout = ({ game, fragments, onPaid, onCancel }: SolanaCheckoutPro
         quoteId: quote.memo,
         recentBlockhash: quote.recentBlockhash,
       });
-      setStage("verifying");
-      const result = await identityClient.payExternalPayment(quote.id, signature);
       onPaid({
         quoteId: quote.id,
         hash: signature,
-        fragments: result.fragments ?? fragments,
+        fragments: target ? 0 : fragments,
+        ...(target ? { target } : {}),
         rail: "solana",
       });
+      setStage("verifying");
+      await identityClient.payExternalPayment(quote.id, signature).catch(() => {});
     } catch (caught) {
       setError(caught);
       setStage("idle");
@@ -84,11 +88,7 @@ const SolanaCheckout = ({ game, fragments, onPaid, onCancel }: SolanaCheckoutPro
   return (
     <AppPanel icon="brand-usdc" title={FRAGMENTS_PAGE_WORDS.solanaHeading}>
       <div className="flex flex-col gap-3" data-solana-checkout>
-        <AppFigure
-          tone="gold"
-          value={FRAGMENTS_PAGE_WORDS.price(fragments)}
-          label={FRAGMENTS_PAGE_WORDS.pack(fragments)}
-        />
+        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
         {wallets !== null && wallets.length === 0 && (
           <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.solanaNoWallet} />
         )}
@@ -111,7 +111,8 @@ const SolanaCheckout = ({ game, fragments, onPaid, onCancel }: SolanaCheckoutPro
             </div>
           </div>
         )}
-        {error !== null && <ServiceFailure service="season" error={error} retry={() => void pay()} />}
+        {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
+        {error !== null && !refusal && <ServiceFailure service="season" error={error} retry={() => void pay()} />}
         <div className="flex flex-wrap gap-2">
           <AppButton
             kind="primary"
@@ -127,7 +128,7 @@ const SolanaCheckout = ({ game, fragments, onPaid, onCancel }: SolanaCheckoutPro
             }
             onClick={() => void pay()}
           >
-            {FRAGMENTS_PAGE_WORDS.usdcPay(fragments)}
+            {FRAGMENTS_PAGE_WORDS.usdcPay(summary.cents)}
           </AppButton>
           <AppButton kind="quiet" disabled={stage !== "idle"} onClick={onCancel}>
             {FRAGMENTS_PAGE_WORDS.cancelCheckout}

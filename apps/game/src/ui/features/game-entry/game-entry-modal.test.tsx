@@ -248,7 +248,7 @@ it("starts a holder on their first Realm, wonders first, and founds with it", as
     await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
     expect(entry.strip()).toEqual([`${realmChoice(538)} *`, realmChoice(3)]);
     expect(entry.host.textContent).toContain("The Glowing Geyser");
-    expect(entry.host.textContent).toContain(HOME_STEP_WORDS.questBonus(50, 10));
+    expect(entry.host.textContent).toContain(HOME_STEP_WORDS.questBonus(50));
     expect(entry.host.querySelector('input[aria-label="Realm number"]')).toBeNull();
     await entry.press(COUNTDOWN_WORDS.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));

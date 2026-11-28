@@ -259,3 +259,117 @@ it("excludes unfulfilled external receipts and abandoned Stripe intents from dai
   ]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 6_000 }]);
 });
+
+it("accepts a mined EVM transfer with fewer than 12 confirmations after quote expiry instead of returning 410", async () => {
+  const { world, quote, pay, status, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = qBody.quote as { id: string; expiresAt: number };
+  world.now = () => offer.expiresAt + 60;
+  evmAnswers.set(EVM_HASH, { status: "confirming" });
+
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt - 10,
+  });
+  await settleExternalPayments(world);
+  expect(await status(EVM_HASH)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
+});
+
+it("preserves Safe/AA unquoted USDC transfers for operator refund without wiping tx_hash or crediting", async () => {
+  const { world, quote, pay, status, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = qBody.quote as { id: string };
+  const safeAddress = "0x3333333333333333333333333333333333333333";
+  evmAnswers.set(EVM_HASH, {
+    status: "unquoted",
+    payer: safeAddress,
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 15,
+  });
+
+  expect(await pay(offer.id, EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(await status(EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(credits).toEqual([]);
+  const refunds = (await (await handleShopRefunds(world.db)).json()) as {
+    refunds: { rail: string; transactionHash: string; reason: string; payer: string; wei: string }[];
+  };
+  expect(refunds.refunds).toEqual([
+    expect.objectContaining({
+      rail: "evm",
+      transactionHash: EVM_HASH,
+      reason: "unfulfilled_unquoted",
+      payer: safeAddress,
+      wei: "5000000",
+    }),
+  ]);
+});
+
+it("enforces the daily Fragment cap atomically when two external settlements race", async () => {
+  const { quote, pay, evmAnswers, credits } = await harness();
+  const [, q1] = await quote({ chain: "0x1", game: 7, fragments: 6_000, rail: "evm" });
+  const [, q2] = await quote({ chain: "0x1", game: 7, fragments: 6_000, rail: "evm" });
+  const hash1 = `0x${"aa".repeat(32)}`;
+  const hash2 = `0x${"bb".repeat(32)}`;
+  evmAnswers.set(hash1, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 60_000_000n,
+    timestamp: NOW + 5,
+  });
+  evmAnswers.set(hash2, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 60_000_000n,
+    timestamp: NOW + 6,
+  });
+  const results = await Promise.all([
+    pay((q1.quote as { id: string }).id, hash1),
+    pay((q2.quote as { id: string }).id, hash2),
+  ]);
+  expect(results.map(([code]) => code).sort()).toEqual([200, 409]);
+  expect(credits).toHaveLength(1);
+});
+
+it("lets the real quote owner reclaim their tx hash if another account front-ran it into unfulfilled_unquoted", async () => {
+  const { world, quote, pay, credits } = await harness();
+  const [, ownerQuoteBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" }, OWNER);
+  const [, attackerQuoteBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" }, OTHER);
+  const ownerQuote = ownerQuoteBody.quote as { id: string };
+  const attackerQuote = attackerQuoteBody.quote as { id: string };
+
+  world.verifyEvm = async ({ quoteId }) =>
+    quoteId === ownerQuote.id
+      ? {
+          status: "confirmed",
+          payer: "0x1111111111111111111111111111111111111111",
+          paidUnits: 5_000_000n,
+          timestamp: NOW + 10,
+        }
+      : {
+          status: "unquoted",
+          payer: "0x1111111111111111111111111111111111111111",
+          paidUnits: 5_000_000n,
+          timestamp: NOW + 10,
+        };
+
+  expect(await pay(attackerQuote.id, EVM_HASH, OTHER)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(credits).toEqual([]);
+
+  expect(await pay(ownerQuote.id, EVM_HASH, OWNER)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
+  expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
+});

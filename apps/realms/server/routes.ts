@@ -35,7 +35,7 @@ import {
 } from "./external-payments";
 import { handlePaymentMethods } from "./payment-methods";
 import { handleStripeIntent, handleStripePayment, handleStripeWebhook, stripePaymentWorldOf } from "./stripe-payments";
-import { shopAccessOf } from "./shop-game";
+import { shopAccessOf, shopEntitlementsOf } from "./shop-game";
 import { handlePurchaseCheck, handleStoreReceipt, storeVerifiersOf } from "./store-receipts";
 import { handleOpeningProgress } from "./opening-progress";
 import { handleOrderIntent } from "./order-intent";
@@ -200,6 +200,7 @@ export const routeIdentityRequest = async (
     return handleFragmentPrice(request, auth, {
       db: env.DB,
       access: shopAccessOf(env, platform.fetchShard, nowSeconds),
+      readEntitlements: shopEntitlementsOf(env, nowSeconds),
       readLordsQuote: avnuQuote,
       payee: lordsPayeeOf(env),
       now: nowSeconds,

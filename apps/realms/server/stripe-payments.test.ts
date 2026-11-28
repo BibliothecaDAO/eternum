@@ -373,7 +373,7 @@ it("polls Stripe credit delivery status across unauthorized, unknown, delivering
     world,
   );
   const failed = await poll("pi_test_1");
-  expect([failed.status, await failed.json()]).toEqual([202, { state: "delivering" }]);
+  expect([failed.status, await failed.json()]).toEqual([409, { error: "payment_refused" }]);
 
   await world.db
     .prepare(
@@ -448,4 +448,175 @@ it("polls Stripe credit delivery status across unauthorized, unknown, delivering
     409,
     { error: "refund_due", refund: { token: "usd", wei: "500" } },
   ]);
+});
+
+it("handles Stripe charge.refunded and charge.dispute.created webhooks cleanly without double-refunding or delivering", async () => {
+  const { world } = await setup(true);
+  world.creditFragments = async () => new Response(null, { status: 503 });
+
+  const sendWebhook = async (event: unknown, offset = 0) => {
+    const body = JSON.stringify(event);
+    return handleStripeWebhook(
+      new Request("https://realms.test/api/shop/stripe/webhook", {
+        method: "POST",
+        headers: { "stripe-signature": await signWebhook(body, CREDS.webhookSecret, NOW + offset) },
+        body,
+      }),
+      world,
+    );
+  };
+
+  await world.db
+    .prepare(
+      `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "cents", "status", "created_at")
+       VALUES ('pi_refunded', ?1, '0x1', 7, 500, 500, 'created', ?2),
+              ('pi_disputed', ?1, '0x1', 7, 500, 500, 'created', ?2)`,
+    )
+    .bind(OWNER, NOW)
+    .run();
+
+  await sendWebhook({
+    type: "payment_intent.succeeded",
+    data: { object: { id: "pi_refunded", amount_received: 500, currency: "usd" } },
+  });
+  await sendWebhook(
+    {
+      type: "payment_intent.succeeded",
+      data: { object: { id: "pi_disputed", amount_received: 500, currency: "usd" } },
+    },
+    1,
+  );
+
+  const partialRefundResp = await sendWebhook(
+    {
+      type: "charge.refunded",
+      data: {
+        object: {
+          id: "ch_1",
+          payment_intent: "pi_refunded",
+          refunded: false,
+          amount_refunded: 200,
+          refunds: { data: [{ id: "re_partial_1" }] },
+        },
+      },
+    },
+    2,
+  );
+  expect(partialRefundResp.status).toBe(200);
+  expect(
+    (await world.db.prepare(`SELECT "receipt" FROM "fragment_credits" WHERE "receipt" = 'stripe:pi_refunded'`).all())
+      .results,
+  ).toHaveLength(1);
+  expect(
+    (
+      await world.db
+        .prepare(`SELECT "refund_id" AS "refundId" FROM "stripe_payment_intents" WHERE "intent_id" = 'pi_refunded'`)
+        .first<{ refundId: string | null }>()
+    )?.refundId,
+  ).toBeNull();
+
+  const refundResp = await sendWebhook(
+    {
+      type: "charge.refunded",
+      data: {
+        object: {
+          id: "ch_1",
+          payment_intent: "pi_refunded",
+          refunded: true,
+          amount_refunded: 500,
+          refunds: { data: [{ id: "re_wh_1" }] },
+        },
+      },
+    },
+    3,
+  );
+  expect(refundResp.status).toBe(200);
+
+  const disputeResp = await sendWebhook(
+    {
+      type: "charge.dispute.created",
+      data: { object: { id: "dp_1", payment_intent: "pi_disputed" } },
+    },
+    4,
+  );
+  expect(disputeResp.status).toBe(200);
+
+  const pendingCredits = await world.db.prepare(`SELECT "receipt" FROM "fragment_credits"`).all();
+  expect(pendingCredits.results).toEqual([]);
+
+  const refundIntent = await world.db
+    .prepare(`SELECT "refund_id" AS "refundId" FROM "stripe_payment_intents" WHERE "intent_id" = 'pi_refunded'`)
+    .first<{ refundId: string | null }>();
+  expect(refundIntent?.refundId).toBe("re_wh_1");
+
+  await world.db
+    .prepare(
+      `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "cents", "status", "created_at")
+       VALUES ('pi_owed', ?1, '0x1', 7, 500, 500, 'unfulfilled_underpaid', ?2)`,
+    )
+    .bind(OWNER, NOW)
+    .run();
+  await world.db
+    .prepare(
+      `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome")
+       VALUES ('stripe:pi_owed', 'stripe', ?1, ?2, 'unfulfilled_underpaid')`,
+    )
+    .bind(NOW, OWNER)
+    .run();
+
+  await sendWebhook(
+    {
+      type: "charge.refunded",
+      data: { object: { id: "ch_owed", payment_intent: "pi_owed", refunded: false, amount_refunded: 100 } },
+    },
+    5,
+  );
+  expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toHaveLength(1);
+
+  await sendWebhook(
+    {
+      type: "charge.refunded",
+      data: { object: { id: "ch_owed", payment_intent: "pi_owed", refunded: true, amount_refunded: 500 } },
+    },
+    6,
+  );
+  expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
+});
+
+it("enforces the daily Fragment cap atomically when two Stripe intents race past the pre-check", async () => {
+  const { world } = await setup(true);
+  let nextIntent = 0;
+  let releaseFirstFetch!: () => void;
+  const firstFetchGate = new Promise<void>((resolve) => {
+    releaseFirstFetch = resolve;
+  });
+  let cancelled: string[] = [];
+  world.fetchImpl = vi.fn<typeof fetch>(async (input) => {
+    const url = String(input);
+    if (url.endsWith("/cancel")) {
+      cancelled.push(url);
+      return Response.json({ id: "canceled" });
+    }
+    const num = ++nextIntent;
+    if (num === 1) await firstFetchGate;
+    return Response.json({ id: `pi_race_${num}`, client_secret: `pi_race_${num}_secret` });
+  });
+
+  const makeReq = () =>
+    handleStripeIntent(
+      new Request("https://realms.test/api/shop/stripe/intent", {
+        method: "POST",
+        body: JSON.stringify({ chain: "0x1", game: 7, fragments: 6_000 }),
+      }),
+      signedIn(OWNER),
+      world,
+    );
+
+  const p1 = makeReq();
+  const p2 = makeReq();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  releaseFirstFetch();
+  const [r1, r2] = await Promise.all([p1, p2]);
+  expect([r1.status, r2.status].sort()).toEqual([200, 429]);
+  expect(cancelled).toHaveLength(1);
 });

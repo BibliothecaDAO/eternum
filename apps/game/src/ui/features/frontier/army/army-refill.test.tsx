@@ -16,7 +16,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import { sellingFragments } from "../value/fragments-fixture";
-import { SHOP_ITEM_PRICE } from "../value/shop-items";
+import { SHOP_ITEM_PRICE } from "@bibliothecadao/eternum/game-client";
 import { ArmyRefill, canUseStaminaRefill } from "./army-refill";
 import { transferArmies } from "./transfer-fixture";
 
@@ -48,10 +48,8 @@ const render = (
   selling: boolean | readonly FragmentSpendCommand[] = true,
 ) => {
   const store = transferArmies();
-  const spendFacts =
-    selling === false ? [] : selling === true ? sellingFragments(store) : sellingFragments(store, selling);
   store.applyFacts([
-    ...spendFacts,
+    ...sellingFragments(store, selling),
     {
       model: "AccountItem",
       key: "0x17e0",

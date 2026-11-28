@@ -412,7 +412,7 @@
     {
       "id": 81,
       "name": "BuyPack",
-      "retired": false,
+      "retired": true,
       "family": "frontier"
     },
     {

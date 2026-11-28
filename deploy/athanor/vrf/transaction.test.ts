@@ -43,6 +43,8 @@ test("only the single data-listed Games entries admit administrative invokes", (
     "apply_release",
     "create_game",
     "credit_fragments",
+    "credit_pack",
+    "credit_seal",
     "grant_seal",
     "open_release",
     "play",

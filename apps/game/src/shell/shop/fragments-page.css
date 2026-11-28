@@ -507,3 +507,39 @@
   align-items: center;
   gap: 0.4rem;
 }
+
+.shop-uses__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.shop-uses__pack-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.shop-direct-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  border: 1.5px solid rgb(var(--app-gold) / 0.5);
+  border-radius: var(--app-radius-panel);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, rgb(var(--app-gold)) 12%, var(--app-surface-2)),
+    color-mix(in srgb, var(--app-surface) 96%, transparent)
+  );
+  padding: 0.875rem 1rem;
+}
+
+.shop-direct-item__meta {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+}

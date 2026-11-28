@@ -60,7 +60,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
   const enter_depth = (props: Parameters<typeof provider.enter_depth>[0]) => provider.enter_depth(props);
   const choose_oath = (props: Parameters<typeof provider.choose_oath>[0]) => provider.choose_oath(props);
   const buy_item = (props: Parameters<typeof provider.buy_item>[0]) => provider.buy_item(props);
-  const buy_pack = (props: Parameters<typeof provider.buy_pack>[0]) => provider.buy_pack(props);
   const use_item = (props: Parameters<typeof provider.use_item>[0]) => provider.use_item(props);
   const buy_seal = (props: Parameters<typeof provider.buy_seal>[0]) => provider.buy_seal(props);
   const buy_gift_seal = (props: Parameters<typeof provider.buy_gift_seal>[0]) => provider.buy_gift_seal(props);
@@ -270,7 +269,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     research: withAuth(research),
     choose_oath: withAuth(choose_oath),
     buy_item: withAuth(buy_item),
-    buy_pack: withAuth(buy_pack),
     use_item: withAuth(use_item),
     buy_seal: withAuth(buy_seal),
     buy_gift_seal: withAuth(buy_gift_seal),

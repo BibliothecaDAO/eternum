@@ -1,5 +1,5 @@
 use snforge_std::interact_with_state;
-use starknet::storage::{StorageMapReadAccess, StoragePointerReadAccess};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use world_test_support::tests::Deployment;
 use world_test_support::tests::entry::{
     EventSpyTrait, EventsFilterTrait, IHomeGrantsSafeDispatcherTrait, ISettlementEntrySafeDispatcherTrait,
@@ -359,21 +359,31 @@ fn a_late_seal_attaches_the_bonus_without_bypassing_any_quest() {
     );
 }
 
+fn credit_welcome_pack(d: super::Deployment, game_id: u32, at: u64) {
+    snforge_std::start_cheat_block_timestamp(d.games, at);
+    interact_with_state(
+        d.games,
+        || {
+            crate::logic::fragments::credit_pack(
+                game_id,
+                crate::fragments::PackCredit {
+                    id: 'welcome', account: d.actor, pack_id: crate::fragments::ShopPackId::Welcome,
+                },
+            );
+        },
+    );
+    snforge_std::stop_cheat_block_timestamp(d.games);
+}
+
 #[test]
 fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires() {
     let (d, game_id) = quest_game();
     let home = found(d, game_id);
+    assert!(!interact_with_state(d.games, || crate::logic::quests::labor_bonus(home, d.actor, FIXTURE_START)));
+    credit_welcome_pack(d, game_id, FIXTURE_START);
     interact_with_state(
         d.games,
         || {
-            assert!(!crate::logic::quests::labor_bonus(home, d.actor, FIXTURE_START));
-            crate::logic::fragments::add(game_id, d.actor, crate::fragments::PACK_PRICE_WELCOME.into());
-            crate::logic::fragments::buy_pack(
-                game_id,
-                d.actor,
-                crate::fragments::BuyPack { pack_id: crate::fragments::ShopPackId::Welcome },
-                crate::commands::action_context(crate::commands::load_context(game_id, 0, FIXTURE_START)),
-            );
             let expires_at = FIXTURE_START + crate::fragments::WELCOME_PACK_BOOST_SECONDS.into();
             assert_eq!(crate::logic::fragments::quest_boost_expires_at(game_id, d.actor), expires_at);
             assert!(crate::logic::quests::labor_bonus(home, d.actor, FIXTURE_START));
@@ -401,19 +411,8 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
     );
     let (d2, game_id2) = quest_game();
     let home2 = found(d2, game_id2);
-    interact_with_state(
-        d2.games,
-        || {
-            crate::logic::entry::grant_seal(game_id2, d2.actor);
-            crate::logic::fragments::add(game_id2, d2.actor, crate::fragments::PACK_PRICE_WELCOME.into());
-            crate::logic::fragments::buy_pack(
-                game_id2,
-                d2.actor,
-                crate::fragments::BuyPack { pack_id: crate::fragments::ShopPackId::Welcome },
-                crate::commands::action_context(crate::commands::load_context(game_id2, 0, FIXTURE_START)),
-            );
-        },
-    );
+    interact_with_state(d2.games, || crate::logic::entry::grant_seal(game_id2, d2.actor));
+    credit_welcome_pack(d2, game_id2, FIXTURE_START);
     observe(d2, home2, crate::quests::REVEALS, 15);
     assert!(
         execute_in_game(
@@ -450,7 +449,144 @@ fn held_quest_fragments(wonder: u32) -> u128 {
 }
 
 #[test]
-fn a_held_wonder_pays_ten_fragments_for_a_quest_once_and_a_realm_without_one_pays_none() {
-    assert_eq!(held_quest_fragments(2), crate::fragments::WONDER_QUEST_FRAGMENTS.into());
+fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_per_day() {
+    assert_eq!(held_quest_fragments(2), 0);
     assert_eq!(held_quest_fragments(1), 0);
+
+    let (d_seal, game_seal) = quest_game();
+    let home_seal = found(d_seal, game_seal);
+    interact_with_state(d_seal.games, || crate::logic::entry::grant_seal(game_seal, d_seal.actor));
+    observe(d_seal, home_seal, crate::quests::REVEALS, 15);
+    assert!(
+        execute_in_game(
+            d_seal,
+            game_seal,
+            Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home_seal.entity_id, day: 0 }),
+            FIXTURE_START,
+        ),
+    );
+    assert_eq!(
+        interact_with_state(d_seal.games, || crate::logic::fragments::balance(game_seal, d_seal.actor)),
+        crate::fragments::SEAL_DAILY_QUEST_FRAGMENTS.into(),
+    );
+
+    let (d_welcome, game_welcome) = quest_game();
+    let home_welcome = found(d_welcome, game_welcome);
+    credit_welcome_pack(d_welcome, game_welcome, FIXTURE_START);
+    let before_welcome = interact_with_state(
+        d_welcome.games, || crate::logic::fragments::balance(game_welcome, d_welcome.actor),
+    );
+    assert_eq!(before_welcome, 0);
+    observe(d_welcome, home_welcome, crate::quests::REVEALS, 15);
+    assert!(
+        execute_in_game(
+            d_welcome,
+            game_welcome,
+            Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home_welcome.entity_id, day: 0 }),
+            FIXTURE_START,
+        ),
+    );
+    assert_eq!(
+        interact_with_state(d_welcome.games, || crate::logic::fragments::balance(game_welcome, d_welcome.actor)),
+        before_welcome + crate::fragments::WELCOME_PACK_DAILY_QUEST_FRAGMENTS.into(),
+    );
+
+    let (d_both, game_both) = quest_game();
+    let home_both = found(d_both, game_both);
+    interact_with_state(d_both.games, || crate::logic::entry::grant_seal(game_both, d_both.actor));
+    credit_welcome_pack(d_both, game_both, FIXTURE_START);
+    let before_both = interact_with_state(d_both.games, || crate::logic::fragments::balance(game_both, d_both.actor));
+    assert_eq!(before_both, 0);
+    observe(d_both, home_both, crate::quests::REVEALS, 15);
+    assert!(
+        execute_in_game(
+            d_both,
+            game_both,
+            Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home_both.entity_id, day: 0 }),
+            FIXTURE_START,
+        ),
+    );
+    let expected_stacked: u128 = crate::fragments::SEAL_DAILY_QUEST_FRAGMENTS.into()
+        + crate::fragments::WELCOME_PACK_DAILY_QUEST_FRAGMENTS.into();
+    assert_eq!(
+        interact_with_state(d_both.games, || crate::logic::fragments::balance(game_both, d_both.actor)),
+        before_both + expected_stacked,
+    );
+    interact_with_state(
+        d_both.games,
+        || {
+            assert_eq!(crate::state::read().entry.quest_drip_grants.read((game_both, d_both.actor, 0)), 3);
+            crate::state::write().entry.home_labor_grants.write((game_both, home_both.entity_id, 0), None);
+        },
+    );
+    assert!(
+        execute_in_game(
+            d_both,
+            game_both,
+            Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home_both.entity_id, day: 0 }),
+            FIXTURE_START,
+        ),
+    );
+    assert_eq!(
+        interact_with_state(d_both.games, || crate::logic::fragments::balance(game_both, d_both.actor)),
+        before_both + expected_stacked,
+    );
+}
+
+#[test]
+fn welcome_pack_daily_drip_caps_at_five_claims_across_six_quest_days() {
+    let (d_cap, game_cap) = quest_game();
+    let home_cap = found(d_cap, game_cap);
+    let buy_at = FIXTURE_START + 1;
+    credit_welcome_pack(d_cap, game_cap, buy_at);
+    let before_cap = interact_with_state(d_cap.games, || crate::logic::fragments::balance(game_cap, d_cap.actor));
+    assert_eq!(before_cap, 0);
+    let mut claim_day: u64 = 0;
+    while claim_day < 6 {
+        let day = claim_day;
+        let day_start = interact_with_state(
+            d_cap.games,
+            || {
+                let game = crate::logic::game::game(game_cap);
+                let unit = crate::clock::day_unit_seconds(game);
+                let mut info = crate::days::day_of(game, unit, FIXTURE_START);
+                while info.index < day {
+                    info = crate::days::day_of(game, unit, info.end);
+                }
+                info.start
+            },
+        );
+        let at = if day == 0 {
+            buy_at
+        } else {
+            day_start
+        };
+        assert!(at < buy_at + crate::fragments::WELCOME_PACK_BOOST_SECONDS.into());
+        interact_with_state(
+            d_cap.games,
+            || {
+                crate::state::write().quests.progress.write((game_cap, home_cap.entity_id, day), (15, 1));
+            },
+        );
+        assert!(
+            execute_in_game(
+                d_cap,
+                game_cap,
+                Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home_cap.entity_id, day }),
+                at,
+            ),
+        );
+        claim_day += 1;
+    }
+    let expected_five: u128 = 5 * crate::fragments::WELCOME_PACK_DAILY_QUEST_FRAGMENTS.into();
+    assert_eq!(
+        interact_with_state(d_cap.games, || crate::logic::fragments::balance(game_cap, d_cap.actor)),
+        before_cap + expected_five,
+    );
+    assert_eq!(
+        interact_with_state(
+            d_cap.games, || crate::state::read().entry.welcome_drip_claims.read((game_cap, d_cap.actor)),
+        ),
+        5,
+    );
 }

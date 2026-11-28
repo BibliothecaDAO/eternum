@@ -1,11 +1,12 @@
-import { FRAGMENT_CENTS, FRAGMENTS_A_DAY, MIN_FRAGMENTS } from "@bibliothecadao/types";
+import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 import { splitLordsPayment } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import { json } from "./http";
 import { quoteLords, type LordsQuoteReader } from "./lords-price";
 import { fragmentsReservedOn, type LordsPayee } from "./fragment-payments";
-import { authorizeShop, namedGame, type NamedGame, type ShopAccess } from "./shop-game";
+import { authorizeShop, namedGame, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
+import { directTargetConflict, parseDirectTargetQuery, type ResolvedDirectPurchase } from "./shop-targets";
 
 export const QUOTE_SECONDS = 600;
 const WEI_PER_LORDS = 10n ** 18n;
@@ -13,6 +14,7 @@ const WEI_PER_LORDS = 10n ** 18n;
 export interface FragmentPriceWorld {
   db: D1Database;
   access: ShopAccess;
+  readEntitlements?: ReadShopEntitlements | undefined;
   readLordsQuote: LordsQuoteReader;
   payee: LordsPayee;
   now: () => number;
@@ -28,23 +30,43 @@ export async function handleFragmentPrice(
   const game = namedGame(url.searchParams.get("chain"), url.searchParams.get("game"));
   const seat = await authorizeShop(request, auth, world.access, game);
   if (seat instanceof Response) return seat;
-  const fragments = Number(url.searchParams.get("fragments"));
-  if (!isFragmentAmount(fragments)) return json({ error: "invalid_fragments" }, 400);
-  const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
-  if (fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
-  const cents = fragments * FRAGMENT_CENTS;
-  const lords = await quoteLords(cents, world.readLordsQuote);
-  if (lords === null) return json({ fragments, cents, quote: null });
-  return json({ fragments, cents, quote: await recordQuote(world, seat.owner, game!, fragments, lords) });
+  const parsed = parseDirectTargetQuery(url.searchParams);
+  if ("error" in parsed) return json({ error: parsed.error }, 400);
+  if (parsed.targetKind === "fragments") {
+    const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
+    if (parsed.fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
+  } else {
+    try {
+      const conflict = await directTargetConflict(world.db, {
+        owner: seat.owner,
+        game: game!,
+        targetKind: parsed.targetKind,
+        packId: parsed.packId,
+        now: world.now(),
+        includeInFlight: true,
+        readEntitlements: world.readEntitlements,
+      });
+      if (conflict) return json({ error: conflict }, 409);
+    } catch (error) {
+      console.error("[shop] entitlements check failed", error);
+      return json({ error: "shop_unavailable" }, 503);
+    }
+  }
+  const lords = await quoteLords(parsed.cents, world.readLordsQuote);
+  const base = {
+    fragments: parsed.responseFragments,
+    cents: parsed.cents,
+    ...(parsed.targetKind !== "fragments" ? { target: parsed.target } : {}),
+  };
+  if (lords === null) return json({ ...base, quote: null });
+  return json({ ...base, quote: await recordQuote(world, seat.owner, game!, parsed, lords) });
 }
-
-export const isFragmentAmount = (fragments: number) => Number.isSafeInteger(fragments) && fragments >= MIN_FRAGMENTS;
 
 async function recordQuote(
   world: FragmentPriceWorld,
   owner: string,
   game: NamedGame,
-  fragments: number,
+  purchase: ResolvedDirectPurchase,
   lords: number,
 ) {
   const now = world.now();
@@ -62,15 +84,18 @@ async function recordQuote(
   };
   await world.db
     .prepare(
-      `INSERT INTO "fragment_quotes" ("id", "owner", "chain_id", "game_id", "fragments", "lords_wei", "token", "treasury",
-       "treasury_wei", "ve_lords", "ve_lords_wei", "expires_at", "created_at") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO "fragment_quotes" ("id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id",
+       "lords_wei", "token", "treasury", "treasury_wei", "ve_lords", "ve_lords_wei", "expires_at", "created_at")
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       quote.id,
       owner,
       game.chainId,
       game.gameId,
-      fragments,
+      purchase.fragments,
+      purchase.targetKind,
+      purchase.packId,
       quote.lordsWei,
       quote.token,
       quote.treasury,

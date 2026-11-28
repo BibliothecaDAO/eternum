@@ -1237,6 +1237,15 @@ export function defineFactModels({ struct, model: declare }) {
       struct("fragments::FragmentCredit").filter(({ name }) => name !== "id"),
     ),
     model(
+      "PackCredit",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "id", type: "core::felt252" },
+      ],
+      struct("fragments::PackCredit").filter(({ name }) => name !== "id"),
+    ),
+    model(
       "Fragments",
       "game",
       [
@@ -1798,6 +1807,7 @@ export const syncScopes = {
   LordsWithdrawal: { owners: ["account"] },
   LaborGrant: { owners: ["account"] },
   FragmentCredit: { owners: ["account"] },
+  PackCredit: { owners: ["account"] },
   Fragments: { owners: ["account"] },
   Seal: "shared",
   AccountItem: { owners: ["account"] },

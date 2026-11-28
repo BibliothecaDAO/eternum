@@ -10,7 +10,6 @@ import { useHeldRealms } from "@/hooks/use-holdings";
 import { useLayout } from "@/shell/frame/layout";
 import { linkWalletHref } from "@/shell/profile/settings-route";
 import { returnPathOf } from "@/shell/return-path";
-import { realmQuestBonus } from "@/shell/season";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
@@ -289,8 +288,7 @@ function Featured({
         <div className="home-picker__bonus">
           <span className="home-picker__bonus-value">
             <Icon name="labor" size={18} />
-            {choice.wonder && <Icon name="fragment" size={18} />}
-            {realmQuestBonus(questBonusPercent, Boolean(choice.wonder))}
+            {HOME_STEP_WORDS.questBonus(questBonusPercent)}
           </span>
         </div>
       )}

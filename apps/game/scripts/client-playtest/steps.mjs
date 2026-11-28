@@ -5906,6 +5906,10 @@ export const UNMEASURED_COMMANDS = {
     "lab-map-sites checks a Well and a Shrine on desktop and phone; click timing baselines are not recorded",
   ClaimDailyQuest: "lab-daily-quest checks collection on desktop and phone; click timing baselines are not recorded",
   ApplyRelic: "army relic activation has a control, but its desktop and phone timing baselines are not recorded",
+  BuyItem:
+    "shop item purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; click timing baselines are not recorded",
+  BuyGiftSeal:
+    "gift Seal purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; click timing baselines are not recorded",
   MarkGameSettled:
     "sent by the value relay's operator once a season's game has ended (apps/value-relay), never by a player",
   SetEntityName: "no control in the game sends it: only the provider's set_entity_name, which nothing calls",

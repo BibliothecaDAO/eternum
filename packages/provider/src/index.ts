@@ -712,16 +712,6 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async buy_pack(
-    props: SystemProps.SystemSigner & { packId: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" },
-  ) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "BuyPack", value: { pack_id: { kind: props.packId, value: undefined } } },
-      TransactionType.BUY_PACK,
-    );
-  }
-
   public async use_item(
     props: SystemProps.SystemSigner & {
       itemKind: "StaminaRefill" | "FillRelics";

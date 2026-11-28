@@ -140,9 +140,10 @@ export interface StripeCredentials {
 }
 
 export const stripeCredentialsOf = (
-  env: Pick<IdentityEnv, "STRIPE_SECRET_KEY" | "STRIPE_WEBHOOK_SECRET" | "STRIPE_PUBLISHABLE_KEY">,
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "STRIPE_SECRET_KEY" | "STRIPE_WEBHOOK_SECRET" | "STRIPE_PUBLISHABLE_KEY">,
 ): StripeCredentials | null => {
   const {
+    ENVIRONMENT: environment,
     STRIPE_SECRET_KEY: secretKey,
     STRIPE_WEBHOOK_SECRET: webhookSecret,
     STRIPE_PUBLISHABLE_KEY: publishableKey,
@@ -152,6 +153,12 @@ export const stripeCredentialsOf = (
     throw new Error(
       "identity_environment_invalid: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_PUBLISHABLE_KEY are set together",
     );
+  if (environment === "production") {
+    if (!secretKey.startsWith("sk_live_") || !publishableKey.startsWith("pk_live_"))
+      throw new Error("identity_environment_invalid: production requires live Stripe keys");
+  } else if (secretKey.startsWith("sk_live_") || publishableKey.startsWith("pk_live_")) {
+    throw new Error("identity_environment_invalid: non-production refuses live Stripe keys");
+  }
   return { secretKey, webhookSecret, publishableKey };
 };
 

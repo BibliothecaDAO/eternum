@@ -215,6 +215,26 @@ it("requires the generated push pair but no sign-in provider or duplicated const
       "STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_PUBLISHABLE_KEY",
     );
   }
+  const liveStripe = {
+    STRIPE_SECRET_KEY: "sk_live_123",
+    STRIPE_WEBHOOK_SECRET: "whsec_live_123",
+    STRIPE_PUBLISHABLE_KEY: "pk_live_123",
+  };
+  expect(() => decodeIdentityEnv({ ...settings, ...liveStripe })).toThrow("non-production refuses live Stripe keys");
+  expect(() => decodeIdentityEnv({ ...settings, ...stripe, STRIPE_PUBLISHABLE_KEY: "pk_live_123" })).toThrow(
+    "non-production refuses live Stripe keys",
+  );
+  expect(stripeCredentialsOf(decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...liveStripe }))).toEqual({
+    secretKey: "sk_live_123",
+    webhookSecret: "whsec_live_123",
+    publishableKey: "pk_live_123",
+  });
+  expect(() => decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...stripe })).toThrow(
+    "production requires live Stripe keys",
+  );
+  expect(() =>
+    decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...liveStripe, STRIPE_PUBLISHABLE_KEY: "pk_test_123" }),
+  ).toThrow("production requires live Stripe keys");
   expect(evmRpcUrlOf(decoded)).toBeNull();
   expect(solanaRpcUrlOf(decoded)).toBeNull();
   expect(evmRpcUrlOf(decodeIdentityEnv({ ...settings, EVM_RPC_URL: "https://eth.example" }))).toBe(

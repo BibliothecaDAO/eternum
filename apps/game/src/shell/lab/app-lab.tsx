@@ -1,6 +1,6 @@
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
-import { aspects, catalogOrder, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
+import { aspects, catalogOrder, FRAGMENT_CENTS, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { splitLordsPayment } from "@realms-world/chain";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -30,7 +30,9 @@ import { COSMETICS_PATH } from "../cosmetics/cosmetics-route";
 import { answerAvnuRead, answerTokenBalances, isAvnuRead } from "./lab-pay-tokens";
 import { PlayerPage, ProfilePage, SettingsRedirect } from "../profile/profile-pages";
 import { PROFILE_PATH } from "../profile/settings-route";
+import { directTargetCents } from "../shop/fragment-payment";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
+import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "../season-tab/results-page";
 import { SeasonPage } from "../season-tab/season-page";
 import {
@@ -412,12 +414,20 @@ const answerIdentity = (screen: LabScreen) => {
     sealCode = { held: true };
     return sealCode;
   };
-  identityClient.priceFragments = async (_game, fragments) => {
-    const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(fragments)) / 1_000n;
+  identityClient.priceFragments = async (_game, purchase) => {
+    const cents =
+      typeof purchase === "number"
+        ? purchase * FRAGMENT_CENTS
+        : purchase.kind === "seal"
+          ? directTargetCents({ kind: "seal" })
+          : directTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
+    const fragments = typeof purchase === "number" ? purchase : 0;
+    const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(cents)) / 1_000n;
     const split = splitLordsPayment(total);
     return {
       fragments,
-      cents: fragments,
+      cents,
+      ...(typeof purchase === "number" ? {} : { target: purchase }),
       quote: {
         ...LAB_FRAGMENT_QUOTE,
         lordsWei: String(total),

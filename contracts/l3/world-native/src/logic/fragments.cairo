@@ -1,8 +1,8 @@
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::fragments::{
-    BuyItem, BuyPack, FragmentCredit, GiftSealBought, ShopItemKind, ShopPackId, UseItem, item_kind_id, item_price,
-    pack_id_index, pack_price,
+    BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, UseItem, item_kind_id,
+    item_price, pack_id_index,
 };
 use crate::stamina::{StaminaSourceTrait, StaminaTrait};
 
@@ -41,6 +41,37 @@ pub fn credit(game_id: u32, credit: FragmentCredit) {
     add(game_id, credit.account, credit.amount);
 }
 
+pub fn credit_pack(game_id: u32, credit: PackCredit) {
+    assert!(credit.id != 0, "empty pack credit");
+    assert!(credit.account != 0.try_into().unwrap(), "invalid pack account");
+    let pack_index = pack_id_index(credit.pack_id);
+    let receipt = (credit.account, pack_index);
+    if let Some(previous) = crate::state::read().entry.pack_credits.read((game_id, credit.id)) {
+        assert!(previous == receipt, "pack credit differs");
+        return;
+    }
+    let game = crate::logic::game::game(game_id);
+    let timestamp = starknet::get_block_timestamp();
+    assert!(game.end_at == 0 || timestamp < game.end_at, "game ended");
+    crate::state::write().entry.pack_credits.write((game_id, credit.id), Some(receipt));
+    emit('PackCredit', array![game_id.into(), credit.id], array![credit.account.into(), pack_index.into()]);
+    grant_pack_contents(game_id, credit.account, credit.pack_id, timestamp);
+}
+
+pub fn credit_seal(game_id: u32, credit: SealCredit) {
+    assert!(credit.id != 0, "empty seal credit");
+    assert!(credit.account != 0.try_into().unwrap(), "invalid seal account");
+    if let Some(previous) = crate::state::read().entry.seal_credits.read((game_id, credit.id)) {
+        assert!(previous == credit.account, "seal credit differs");
+        return;
+    }
+    assert!(crate::state::read().entry.seals.read((game_id, credit.account)).is_none(), "seal already held");
+    let game = crate::logic::game::game(game_id);
+    assert!(game.end_at == 0 || starknet::get_block_timestamp() < game.end_at, "game ended");
+    crate::state::write().entry.seal_credits.write((game_id, credit.id), Some(credit.account));
+    crate::logic::entry::grant_seal(game_id, credit.account);
+}
+
 pub fn buy_seal(game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext) {
     let execution = crate::commands::execution_context(game_id, context);
     crate::game::assert_playing(execution.game.unbox(), context.timestamp);
@@ -73,30 +104,29 @@ pub fn buy_item(game_id: u32, actor: ContractAddress, command: BuyItem, context:
     write_item_count(game_id, actor, command.item_kind, next);
 }
 
-pub fn buy_pack(game_id: u32, actor: ContractAddress, command: BuyPack, context: crate::commands::ActionContext) {
-    let execution = crate::commands::execution_context(game_id, context);
-    crate::game::assert_playing(execution.game.unbox(), context.timestamp);
-    if command.pack_id == ShopPackId::Welcome {
-        assert!(!is_pack_claimed(game_id, actor, ShopPackId::Welcome), "pack already claimed");
-    }
-    spend(game_id, actor, pack_price(command.pack_id));
-    match command.pack_id {
+fn grant_pack_contents(game_id: u32, account: ContractAddress, pack_id: ShopPackId, timestamp: u64) {
+    match pack_id {
         ShopPackId::Welcome => {
-            write_pack_claimed(game_id, actor, ShopPackId::Welcome);
-            add(game_id, actor, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
-            let base = core::cmp::max(quest_boost_expires_at(game_id, actor), context.timestamp);
-            write_quest_boost(game_id, actor, base + crate::fragments::WELCOME_PACK_BOOST_SECONDS.into());
+            assert!(!is_pack_claimed(game_id, account, ShopPackId::Welcome), "pack already claimed");
+            write_pack_claimed(game_id, account, ShopPackId::Welcome);
+            add_items(game_id, account, ShopItemKind::StaminaRefill, crate::fragments::WELCOME_PACK_REFILLS);
+            add_items(game_id, account, ShopItemKind::OathReroll, crate::fragments::WELCOME_PACK_REROLLS);
+            let base = core::cmp::max(quest_boost_expires_at(game_id, account), timestamp);
+            write_quest_boost(game_id, account, base + crate::fragments::WELCOME_PACK_BOOST_SECONDS.into());
         },
         ShopPackId::Expedition => {
-            add_items(game_id, actor, ShopItemKind::StaminaRefill, crate::fragments::EXPEDITION_PACK_REFILLS);
-            add_items(game_id, actor, ShopItemKind::OathReroll, crate::fragments::EXPEDITION_PACK_REROLLS);
-            add_items(game_id, actor, ShopItemKind::FillRelics, crate::fragments::EXPEDITION_PACK_FILL_RELICS);
+            add_items(game_id, account, ShopItemKind::StaminaRefill, crate::fragments::EXPEDITION_PACK_REFILLS);
+            add_items(game_id, account, ShopItemKind::OathReroll, crate::fragments::EXPEDITION_PACK_REROLLS);
+            add_items(game_id, account, ShopItemKind::FillRelics, crate::fragments::EXPEDITION_PACK_FILL_RELICS);
         },
         ShopPackId::Refills10 => {
-            add_items(game_id, actor, ShopItemKind::StaminaRefill, crate::fragments::REFILL_PACK_QTY);
+            add_items(game_id, account, ShopItemKind::StaminaRefill, crate::fragments::REFILL_PACK_QTY);
         },
         ShopPackId::Rerolls10 => {
-            add_items(game_id, actor, ShopItemKind::OathReroll, crate::fragments::REROLL_PACK_QTY);
+            add_items(game_id, account, ShopItemKind::OathReroll, crate::fragments::REROLL_PACK_QTY);
+        },
+        ShopPackId::FillRelics10 => {
+            add_items(game_id, account, ShopItemKind::FillRelics, crate::fragments::FILL_RELICS_PACK_QTY);
         },
     }
 }

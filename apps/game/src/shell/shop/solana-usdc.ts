@@ -1,8 +1,8 @@
-export const SPL_TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
-export const SPL_MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+import { SPL_ASSOCIATED_TOKEN_PROGRAM_ID, SPL_MEMO_PROGRAM_ID, SPL_TOKEN_PROGRAM_ID } from "@realms-world/chain";
+
+export { SPL_MEMO_PROGRAM_ID, SPL_TOKEN_PROGRAM_ID };
 export const SOLANA_MAINNET_CHAIN = "solana:mainnet";
 
-const SPL_ASSOCIATED_TOKEN_PROGRAM_ID = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 const SOLANA_USDC_DECIMALS = 6;
 const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const BASE58_LOOKUP = new Map([...BASE58_ALPHABET].map((char, index) => [char, BigInt(index)]));

@@ -14,7 +14,7 @@ import {
   nativeRuleConstants as rule,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import { deepAlliesGarrison } from "@bibliothecadao/eternum/game-client";
+import { deepAlliesGarrison, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { MAINNET_TOKENS } from "../../../../packages/chain/src/tokens";
 import { logisticsStamina } from "../../../../packages/core/src/utils/attribute-tiers";
 import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-reach";
@@ -45,6 +45,7 @@ import {
   DESKTOP_APP_PLACE_WORDS,
   RELIC_WORDS,
   SETTINGS_WORDS,
+  SHOP_WORDS,
   WORDS,
 } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName } from "../../../game/src/ui/features/frontier/army/oath-details";
@@ -444,16 +445,16 @@ const crossbowsBeatBladeAtExample = matchupGuardSizes.every((guardCount) => {
   const knights = runFight("Knight", send, "Knight", guardCount);
   return crossbows.wins && crossbows.kept > knights.kept;
 });
-const knightsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
+const crossbowsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
   advantageMultipliers.every((multiplier) => {
     const send = Math.round(guardCount * multiplier);
     const knights = runFight("Knight", send, "Crossbowman", guardCount);
     const crossbows = runFight("Crossbowman", send, "Crossbowman", guardCount);
-    return knights.wins && knights.kept > crossbows.kept;
+    return crossbows.wins && crossbows.kept > knights.kept;
   }),
 );
 const knightsLoseEvenSmallBow = !runFight("Knight", campMid, "Crossbowman", campMid).wins;
-if (!crossbowsBeatBladeAtExample || !knightsBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
+if (!crossbowsBeatBladeAtExample || !crossbowsBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
@@ -518,13 +519,10 @@ const bowDeepBeasts = deepSites
   .map((site) => DEEP_BEASTS[site.key].name)
   .join(", ");
 
-const guardMark = (bow: boolean) =>
-  bow
-    ? {
-        weapon: COMBAT_CLASS_WORDS.bow,
-        bring: `${FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many} (${FRONTIER_TROOP_NAMES[TroopType.Knight].many} at ${exampleMultiplier}x+)`,
-      }
-    : { weapon: COMBAT_CLASS_WORDS.blade, bring: FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many };
+const guardMark = (bow: boolean) => ({
+  weapon: bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade,
+  bring: FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many,
+});
 
 const uniformRiftEssenceBps = (depths: readonly { riftEssenceBps: number }[]) => {
   const first = depths[0]?.riftEssenceBps;
@@ -791,7 +789,7 @@ export const FRONTIER = {
     outputStep: pct(frontierPreset.board.outputStepBps),
   },
   attributes: {
-    lightDamageReduction: `${100 - rule.FRONTIER_LIGHT_DAMAGE_PERCENT}%`,
+    scoutDamageReduction: `${100 - rule.FRONTIER_SCOUT_DAMAGE_PERCENT}%`,
     knightGuardReduction: `${100 - rule.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}%`,
   },
   quest: {
@@ -800,7 +798,11 @@ export const FRONTIER = {
     essence: n(questPreset.essence),
     bonusPercent: `${n(questPreset.bonusPercent)}%`,
     bonusExtra: `+${n(questPreset.bonusPercent - 100)}%`,
-    wonderFragments: n(fragments.WONDER_QUEST_FRAGMENTS),
+    sealDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS),
+    welcomeDailyFragments: n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
+    combinedDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
+    welcomeTotalDrip: n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
+    sealSeasonDrip: n(racePreset.seasonDays * fragments.SEAL_DAILY_QUEST_FRAGMENTS),
     levelStep: n(CONTRACT.questLevelStep),
     levelScale: Array.from(
       { length: config.realmMaxLevel },
@@ -1002,26 +1004,30 @@ export const FRONTIER = {
     statusNote: anySpendEnabled
       ? "Spending Fragments is on."
       : `Spending Fragments is turned off during the final testnet (${SEASON_ONE_CALENDAR.testnetDates} UTC).`,
-    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and the Season 1 Realm skin. You can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
-    staminaRule: `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item). Does not work inside the ${LAYER_NAMES[3]}.`,
-    fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item). Does not work inside the ${LAYER_NAMES[3]}.`,
+    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${SHOP_WORDS.sealPaysNext}), and the Season 1 Realm skin. Buy with Fragments or directly with card or crypto without converting first; you can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
+    sealPaysNext: SHOP_WORDS.sealPaysNext,
+    staminaRule: `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
+    fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
     giftSealRule: `Creates a shareable Ancient Seal pass code you can copy or send to another player.`,
     fragmentPrice: dollars(FRAGMENT_CENTS),
     minFragments: n(MIN_FRAGMENTS),
     dailyCap: n(FRAGMENTS_A_DAY),
     sealFragments: n(fragments.SEAL_FRAGMENTS),
+    sealPrice: dollars(SEAL_PRICE_CENTS),
     staminaRefillFragments: n(fragments.ITEM_PRICE_STAMINA_REFILL),
     oathRerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
     fillRelicsFragments: n(fragments.ITEM_PRICE_FILL_RELICS),
-    welcomePackFragments: n(fragments.PACK_PRICE_WELCOME),
-    welcomePackGrant: n(fragments.WELCOME_PACK_FRAGMENTS),
+    welcomePackPrice: dollars(SHOP_PACK_PRICE_CENTS.Welcome),
     welcomePackDays: n(welcomePackDaysValue),
-    expeditionPackFragments: n(fragments.PACK_PRICE_EXPEDITION),
+    welcomePackSummary: `Once per account. Grants ${n(fragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(fragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor (non-stacking with Ancient Seal or Realm NFT; highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with Ancient Seal to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
+    expeditionPackPrice: dollars(SHOP_PACK_PRICE_CENTS.Expedition),
     expeditionPackSummary: `${n(fragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(fragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(fragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
-    refills10PackFragments: n(fragments.PACK_PRICE_REFILLS_10),
+    refills10PackPrice: dollars(SHOP_PACK_PRICE_CENTS.Refills10),
     refills10Qty: n(fragments.REFILL_PACK_QTY),
-    rerolls10PackFragments: n(fragments.PACK_PRICE_REROLLS_10),
+    rerolls10PackPrice: dollars(SHOP_PACK_PRICE_CENTS.Rerolls10),
     rerolls10Qty: n(fragments.REROLL_PACK_QTY),
+    fillRelics10PackPrice: dollars(SHOP_PACK_PRICE_CENTS.FillRelics10),
+    fillRelics10Qty: n(fragments.FILL_RELICS_PACK_QTY),
     packs: Object.values(STORE_PRODUCTS).map((pack) => ({
       fragments: n(pack.fragments),
       price: dollars(pack.cents),

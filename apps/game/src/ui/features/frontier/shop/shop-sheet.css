@@ -17,6 +17,13 @@
   gap: theme(spacing[1.5]);
 }
 
+.shop-sheet-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: theme(spacing.2);
+}
+
 .shop-sheet-welcome {
   display: flex;
   flex-direction: column;

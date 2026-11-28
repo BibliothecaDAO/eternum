@@ -3901,6 +3901,14 @@
       }
     },
     {
+      "id": "pack-fill-relics-10",
+      "label": "10x Fill Relics",
+      "family": "Shop",
+      "source": {
+        "sha256": "767a0a15d28122555337ec0d35596dab9429224d2edb4a8b708b6d3cab2e123f"
+      }
+    },
+    {
       "id": "shop",
       "label": "Shop",
       "family": "Shell",

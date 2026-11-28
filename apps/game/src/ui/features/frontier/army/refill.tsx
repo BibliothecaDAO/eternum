@@ -2,7 +2,7 @@ import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { REFILLING, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
-import { SHOP_ITEM_PRICE } from "../value/shop-items";
+import { SHOP_ITEM_PRICE } from "@bibliothecadao/eternum/game-client";
 
 const refillOutOfReach = (held: number | undefined): boolean => held === undefined || held < 1;
 

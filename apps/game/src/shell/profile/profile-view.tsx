@@ -37,7 +37,7 @@ import { Loading } from "../loading";
 import { ageOf } from "../play/ages";
 import { useOrderIntent } from "../play/order-intent";
 import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "../play/season-invite";
-import { questBonusPercentOf, realmQuestBonus, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
+import { questBonusPercentOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
 import { chooseSeason } from "../season-pick";
 import { HistoryRow } from "../season-tab/history-row";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
@@ -298,7 +298,7 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
                   {questBonusPercent !== null && questBonusPercent > 0 && (
                     <span className="profile-realm-tile__bonus">
                       <Icon name="labor" size={12} />
-                      {realmQuestBonus(questBonusPercent, Boolean(info?.wonder))}
+                      {HOME_STEP_WORDS.questBonus(questBonusPercent)}
                     </span>
                   )}
                 </div>

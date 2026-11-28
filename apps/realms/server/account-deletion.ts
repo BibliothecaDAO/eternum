@@ -90,6 +90,7 @@ const DELETED_BY_REALMS_ID = [
   ["order_intents", "owner"],
   ["seal_grants", "owner"],
   ["fragment_credits", "owner"],
+  ["direct_shop_fulfillments", "owner"],
   ["news_email_sends", "realmsId"],
   ["share_payouts", "sharer"],
   ["default_wallets", "realms_id"],

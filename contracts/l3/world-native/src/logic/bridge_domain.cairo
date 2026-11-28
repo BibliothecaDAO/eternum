@@ -57,15 +57,6 @@ pub mod BridgeLogic {
         ) {
             crate::logic::fragments::buy_item(game_id, actor, command, context);
         }
-        fn buy_pack(
-            ref self: ContractState,
-            game_id: u32,
-            actor: starknet::ContractAddress,
-            command: crate::fragments::BuyPack,
-            context: crate::commands::ActionContext,
-        ) {
-            crate::logic::fragments::buy_pack(game_id, actor, command, context);
-        }
     }
     #[storage]
     #[allow(starknet::colliding_storage_paths)]

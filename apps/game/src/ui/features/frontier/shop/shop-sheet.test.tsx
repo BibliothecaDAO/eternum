@@ -20,15 +20,22 @@ vi.mock("@/sync/action-outcome", async (original) => ({
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
-import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeFragmentConstants,
+  SEAL_PRICE_CENTS,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_PRICE,
+  SHOP_PACK_IDS,
+  SHOP_PACK_PRICE_CENTS,
+} from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../value/fragments-fixture";
 import { GameProvider } from "@/hooks/context/game-context";
 import { SEASON_ONE_REALM_SKINS } from "@/shell/shop/season-one-skins";
-import { SHOP_ITEM_KINDS, SHOP_PACK_IDS, WELCOME_PACK_HERO_URL } from "@/ui/design-system/domain-icon-meaning";
+import { shopPackMeaning, WELCOME_PACK_HERO_URL } from "@/ui/design-system/domain-icon-meaning";
 import { transferArmies } from "../army/transfer-fixture";
-import { SHOP_ITEM_PRICE, SHOP_PACK_CONTENTS, SHOP_PACK_PRICE } from "../value/shop-items";
+import { REPEATABLE_SHOP_PACKS, welcomePackSummary } from "../value/shop-items";
 import { ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
-import { ANCIENT_SEAL } from "@bibliothecadao/types";
+import { ANCIENT_SEAL, formatDollars } from "@bibliothecadao/types";
 import { FRAGMENTS_PAGE_WORDS, INVITE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 const PLAYER = "0x111";
@@ -50,13 +57,13 @@ afterEach(() => {
 });
 
 const text = () => host.textContent ?? "";
-const getPass = () =>
-  [...host.querySelectorAll("button")].find((button) => button.textContent?.includes("Get the Ancient Seal"));
+const getPass = () => host.querySelector<HTMLButtonElement>("[data-buy-seal-fragments]") ?? undefined;
+const getDirectPass = () => host.querySelector<HTMLButtonElement>("[data-buy-seal-direct]") ?? undefined;
 
 const view = (over: Partial<ShopViewProps>) => {
   const onBuy = vi.fn();
   const onBuyItem = vi.fn();
-  const onBuyPack = vi.fn();
+  const onDirectCheckout = vi.fn();
   const onBuyGiftSeal = vi.fn();
   act(() =>
     root.render(
@@ -69,11 +76,10 @@ const view = (over: Partial<ShopViewProps>) => {
         welcomeClaimed={false}
         boostSecondsLeft={0}
         buyingItem={null}
-        buyingPack={null}
         gifting={false}
         gifts={[]}
         onBuyItem={onBuyItem}
-        onBuyPack={onBuyPack}
+        onDirectCheckout={onDirectCheckout}
         onBuyGiftSeal={onBuyGiftSeal}
         code={<i data-code />}
         onGetFragments={() => {}}
@@ -82,16 +88,20 @@ const view = (over: Partial<ShopViewProps>) => {
       />,
     ),
   );
-  return { onBuy, onBuyItem, onBuyPack, onBuyGiftSeal };
+  return { onBuy, onBuyItem, onDirectCheckout, onBuyGiftSeal };
 };
 
 describe("the shop", () => {
-  it("offers the Welcome Pack, Ancient Seal, Gift Pass, 3 items, and 3 repeatable value packs from nativeFragmentConstants", () => {
+  it("offers the Welcome Pack, Ancient Seal, Gift Pass, 3 items, and 4 repeatable value packs from nativeFragmentConstants", () => {
     view({ bag: { StaminaRefill: 2, OathReroll: 1, FillRelics: 0 } });
     expect(text()).toContain(ANCIENT_SEAL);
     expect(text()).toContain(SHOP_WORDS.founderBadge);
     expect(text()).toContain(SHOP_WORDS.passFor);
     expect(text()).toContain(SHOP_WORDS.questBonus(50));
+    expect(text()).toContain(SHOP_WORDS.sealDailyDrip(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS));
+    expect(text()).toContain(SHOP_WORDS.sealPaysNext);
+    expect(text()).toContain(SHOP_WORDS.directCheckoutNote);
+    expect(text()).toContain(welcomePackSummary(50));
     expect(getPass()?.disabled).toBe(true);
     expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(340, 660, 660));
     expect(host.querySelector("[data-code]")).not.toBeNull();
@@ -102,6 +112,11 @@ describe("the shop", () => {
     expect(host.querySelector<HTMLImageElement>('[data-shop-pack="Welcome"] img')?.getAttribute("src")).toBe(
       WELCOME_PACK_HERO_URL,
     );
+    expect(shopPackMeaning("FillRelics10")).toBe("pack-fill-relics-10");
+    expect(host.querySelector<HTMLImageElement>('[data-shop-pack="FillRelics10"] img')?.getAttribute("src")).toContain(
+      "pack-fill-relics-10",
+    );
+    expect(SHOP_PACK_PRICE_CENTS.FillRelics10).toBe(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10);
     expect([...host.querySelectorAll("[data-shop-item]")].map((el) => el.getAttribute("data-shop-item"))).toEqual([
       ...SHOP_ITEM_KINDS,
     ]);
@@ -113,18 +128,68 @@ describe("the shop", () => {
     ).toEqual(SEASON_ONE_REALM_SKINS.map((skin) => skin.id));
   });
 
-  it("buys Welcome Pack, individual items, repeatable packs, and Gift Pass Code, and marks Welcome Pack once-only", () => {
-    const { onBuyItem, onBuyPack, onBuyGiftSeal } = view({ fragments: 1_500 });
-    act(() => host.querySelector<HTMLButtonElement>('[data-shop-pack="Welcome"] button')!.click());
-    expect(onBuyPack).toHaveBeenCalledWith("Welcome");
+  it("offers cash-only packs with no global toggle, both cash and Fragments for the Ancient Seal, and Fragments-only singles", () => {
+    const { onBuy, onBuyItem, onDirectCheckout } = view({ fragments: 0 });
+    expect(host.querySelector("[data-shop-payment-toggle]")).toBeNull();
+    expect(host.querySelector('[role="radiogroup"]')).toBeNull();
+    expect(host.querySelector("[data-shop-items]")?.textContent).toContain(SHOP_WORDS.fragmentsOnly);
+    expect(host.querySelector("[data-shop-packs]")?.textContent).toContain(SHOP_WORDS.cashOnly);
+
+    const welcomeButton = host.querySelector<HTMLButtonElement>('[data-buy-pack="Welcome"]')!;
+    expect(welcomeButton.disabled).toBe(false);
+    expect(welcomeButton.textContent).toContain(FRAGMENTS_PAGE_WORDS.pay(SHOP_PACK_PRICE_CENTS.Welcome));
+    expect(host.querySelector('[data-shop-pack="Welcome"]')?.textContent).not.toContain("500 Fragments");
+    act(() => welcomeButton.click());
+    expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId: "Welcome" });
+
+    expect(getPass()?.disabled).toBe(true);
+    const directSeal = getDirectPass()!;
+    expect(directSeal.disabled).toBe(false);
+    expect(directSeal.textContent).toContain(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+    act(() => directSeal.click());
+    expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "seal" });
+
+    for (const packId of REPEATABLE_SHOP_PACKS) {
+      const button = host.querySelector<HTMLButtonElement>(`[data-buy-pack="${packId}"]`)!;
+      expect(button.disabled).toBe(false);
+      expect(button.textContent).toBe(formatDollars(SHOP_PACK_PRICE_CENTS[packId]));
+      act(() => button.click());
+      expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId });
+    }
+
+    for (const kind of SHOP_ITEM_KINDS) {
+      const button = host.querySelector<HTMLButtonElement>(`[data-buy-item="${kind}"]`)!;
+      expect(button.disabled).toBe(true);
+      expect(button.textContent).not.toContain("$");
+    }
+    expect(onBuy).not.toHaveBeenCalled();
+    expect(onBuyItem).not.toHaveBeenCalled();
+  });
+
+  it("opens direct checkout URL with target parameters when paying for a pack inside ShopSheet", () => {
+    renderShop([]);
+    act(() => host.querySelector<HTMLButtonElement>('[data-buy-pack="FillRelics10"]')!.click());
+    const opened = new URL(host.querySelector("[data-opened]")!.textContent!, "https://realms.test");
+    expect(opened.pathname).toBe("/shop");
+    expect(opened.searchParams.get("chain")).toBe("0x1");
+    expect(opened.searchParams.get("game")).toBe("1");
+    expect(opened.searchParams.get("target")).toBe("pack");
+    expect(opened.searchParams.get("pack")).toBe("FillRelics10");
+    expect(opened.searchParams.get("next")).toBe("/g/0x1/1/map#shop");
+  });
+
+  it("buys individual items and Gift Pass Code with Fragments, routes packs to direct checkout, and marks Welcome Pack once-only", () => {
+    const { onBuyItem, onDirectCheckout, onBuyGiftSeal } = view({ fragments: 1_500 });
+    act(() => host.querySelector<HTMLButtonElement>('[data-buy-pack="Welcome"]')!.click());
+    expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId: "Welcome" });
     act(() => host.querySelector<HTMLButtonElement>('[data-buy-item="FillRelics"]')!.click());
     expect(onBuyItem).toHaveBeenCalledWith("FillRelics");
     act(() => host.querySelector<HTMLButtonElement>('[data-buy-pack="Expedition"]')!.click());
-    expect(onBuyPack).toHaveBeenCalledWith("Expedition");
+    expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId: "Expedition" });
     act(() => host.querySelector<HTMLButtonElement>("[data-buy-gift-seal]")!.click());
     expect(onBuyGiftSeal).toHaveBeenCalledOnce();
     expect(SHOP_ITEM_PRICE.StaminaRefill).toBe(nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL);
-    expect(SHOP_PACK_PRICE.Refills10).toBe(nativeFragmentConstants.PACK_PRICE_REFILLS_10);
+    expect(SHOP_PACK_PRICE_CENTS.Refills10).toBe(nativeFragmentConstants.PACK_PRICE_REFILLS_10);
 
     view({
       fragments: 1_500,
@@ -186,19 +251,10 @@ describe("the shop", () => {
     expect(host.querySelector("[data-gifted-codes]")?.textContent).not.toContain(INVITE_WORDS.copyFailed);
   });
 
-  it("disables Welcome Pack and all repeatable packs while any pack purchase is in flight", () => {
-    view({ fragments: 1_500, buyingPack: "Expedition" });
-    expect(host.querySelector<HTMLButtonElement>('[data-shop-pack="Welcome"] button')?.disabled).toBe(true);
-    expect(host.querySelector<HTMLButtonElement>('[data-buy-pack="Expedition"]')?.disabled).toBe(true);
-    expect(host.querySelector<HTMLButtonElement>('[data-buy-pack="Refills10"]')?.disabled).toBe(true);
-  });
-
   it("omits a quest boost percentage on the Welcome Pack while questBonus is unknown", () => {
     view({ questBonus: null });
     const welcome = host.querySelector('[data-shop-pack="Welcome"]')?.textContent ?? "";
-    expect(welcome).toContain(
-      SHOP_WORDS.welcomeSummary(SHOP_PACK_CONTENTS.Welcome.fragments, SHOP_PACK_CONTENTS.Welcome.boostDays, null),
-    );
+    expect(welcome).toContain(welcomePackSummary(null));
     expect(welcome).not.toContain("+50%");
   });
 
@@ -253,20 +309,26 @@ describe("the shop", () => {
     expect(opened.searchParams.get("next")).toBe("/g/0x1/1/map#shop");
   });
 
-  it("offers only actions whose command bit is enabled in SliceRules.command_mask", () => {
+  it("offers only fragment-spend actions whose command bit is enabled in SliceRules.command_mask while keeping cash-only packs", () => {
     renderShop([], ["BuySeal"]);
     expect(getPass()).toBeDefined();
+    expect(getDirectPass()).toBeDefined();
     expect(host.querySelector("[data-buy-gift-seal]")).toBeNull();
     expect(host.querySelector("[data-shop-items]")).toBeNull();
-    expect(host.querySelector("[data-shop-packs]")).toBeNull();
-    expect(host.querySelector('[data-shop-pack="Welcome"]')).toBeNull();
+    expect(host.querySelector("[data-shop-packs]")).not.toBeNull();
+    expect(host.querySelector('[data-shop-pack="Welcome"]')).not.toBeNull();
+
+    renderShop([], ["BuyGiftSeal"]);
+    expect(getPass()).toBeUndefined();
+    expect(host.querySelector("[data-buy-gift-seal]")).not.toBeNull();
+    expect(host.querySelector("[data-shop-items]")).toBeNull();
 
     renderShop([], ["BuyItem"]);
     expect(getPass()).toBeUndefined();
     expect(host.querySelector("[data-buy-gift-seal]")).toBeNull();
     expect(host.querySelector("[data-shop-items]")).not.toBeNull();
-    expect(host.querySelector("[data-shop-packs]")).toBeNull();
-    expect(host.querySelector('[data-shop-pack="Welcome"]')).toBeNull();
+    expect(host.querySelector("[data-shop-packs]")).not.toBeNull();
+    expect(host.querySelector('[data-shop-pack="Welcome"]')).not.toBeNull();
     expect(host.querySelector("[data-shop=code]")).not.toBeNull();
   });
 
@@ -333,16 +395,27 @@ describe("the shop", () => {
   });
 
   it.each(["play", "app-store"] as const)(
-    "hides Get Fragments inside the %s store shell while keeping in-game Seal spend and code redemption",
+    "hides Get Fragments, cash-only packs, and direct web checkout inside the %s store shell while keeping in-game Seal spend, claimed Welcome status, and code redemption",
     (channel) => {
       appChannel.current = channel;
       view({ fragments: 1_250 });
       expect(text()).toContain(SHOP_WORDS.founderBadge);
       expect(getPass()).toBeDefined();
+      expect(getDirectPass()).toBeUndefined();
       expect(host.querySelector("[data-code]")).not.toBeNull();
+      expect(host.querySelector("[data-shop-packs]")).toBeNull();
+      expect(host.querySelector('[data-shop-pack="Welcome"]')).toBeNull();
+      expect(host.querySelector("[data-buy-pack]")).toBeNull();
+      expect(text()).not.toContain(SHOP_WORDS.directCheckoutNote);
+      expect(text()).not.toContain("$");
       expect(
         [...host.querySelectorAll("button")].some((button) => button.textContent === FRAGMENTS_PAGE_WORDS.title),
       ).toBe(false);
+
+      view({ fragments: 1_250, welcomeClaimed: true, boostSecondsLeft: 3_600 });
+      expect(host.querySelector('[data-shop-pack="Welcome"]')?.hasAttribute("data-claimed")).toBe(true);
+      expect(host.querySelector('[data-shop-pack="Welcome"] button')).toBeNull();
+      expect(text()).not.toContain("$");
     },
   );
 });
@@ -386,9 +459,7 @@ const matchesHasSelector = (element: Element, selector: string): boolean => {
 
 const renderShop = (facts: object[], selling: boolean | readonly FragmentSpendCommand[] = true) => {
   const store = transferArmies();
-  const spendFacts =
-    selling === false ? [] : selling === true ? sellingFragments(store) : sellingFragments(store, selling);
-  store.applyFacts([...facts, ...spendFacts] as never);
+  store.applyFacts([...facts, ...sellingFragments(store, selling)] as never);
   act(() =>
     root.render(
       <MemoryRouter initialEntries={["/g/0x1/1/map"]}>

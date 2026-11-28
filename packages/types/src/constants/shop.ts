@@ -3,14 +3,7 @@ export const MIN_FRAGMENTS = 100;
 export const FRAGMENTS_A_DAY = 10_000;
 export const FRIEND_GLORY = 100;
 export const FRIEND_FRAGMENTS = 100;
-export const FRAGMENT_SPEND_COMMANDS = [
-  "BuySeal",
-  "BuyGiftSeal",
-  "BuyItem",
-  "BuyPack",
-  "UseItem",
-  "RerollOath",
-] as const;
+export const FRAGMENT_SPEND_COMMANDS = ["BuySeal", "BuyGiftSeal", "BuyItem", "UseItem", "RerollOath"] as const;
 
 /** Every LORDS amount the shop shows or charges is a multiple of this, so a price ends in 5 or 0. */
 const LORDS_STEP = 5;
@@ -29,7 +22,7 @@ export const roundUpLords = (wei: bigint): number => {
 };
 
 export const STORE_PRODUCTS = {
-  "fragments-100": { fragments: 100, cents: 99 },
-  "fragments-500": { fragments: 500, cents: 499 },
-  "fragments-1000": { fragments: 1_000, cents: 999 },
+  "fragments-100": { fragments: 100, cents: 100 * FRAGMENT_CENTS },
+  "fragments-500": { fragments: 500, cents: 500 * FRAGMENT_CENTS },
+  "fragments-1000": { fragments: 1_000, cents: 1_000 * FRAGMENT_CENTS },
 } as const satisfies Record<string, { fragments: number; cents: number }>;

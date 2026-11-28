@@ -105,6 +105,14 @@ pub mod EntryAdministration {
             super::assert_ledger_operator();
             crate::logic::fragments::credit(game_id, credit)
         }
+        fn credit_pack(ref self: ComponentState<TContractState>, game_id: u32, credit: crate::fragments::PackCredit) {
+            super::assert_ledger_operator();
+            crate::logic::fragments::credit_pack(game_id, credit)
+        }
+        fn credit_seal(ref self: ComponentState<TContractState>, game_id: u32, credit: crate::fragments::SealCredit) {
+            super::assert_ledger_operator();
+            crate::logic::fragments::credit_seal(game_id, credit)
+        }
     }
     #[embeddable_as(ResourceContextImpl)]
     pub impl ResourceContextView<

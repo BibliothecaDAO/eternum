@@ -451,11 +451,11 @@ pub impl TroopsImpl of TroopsTrait {
 
         ALPHA_DAMAGE_DEALT *= bravo._incoming_damage_multiplier(context.defender_is_structure_guard);
         BRAVO_DAMAGE_DEALT *= alpha._incoming_damage_multiplier(context.attacker_is_structure_guard);
-        if alpha.category != TroopType::Knight {
-            ALPHA_DAMAGE_DEALT *= Self::_combat_percent_multiplier(crate::rules::FRONTIER_LIGHT_DAMAGE_PERCENT.into());
+        if alpha.category == TroopType::Paladin {
+            ALPHA_DAMAGE_DEALT *= Self::_combat_percent_multiplier(crate::rules::FRONTIER_SCOUT_DAMAGE_PERCENT.into());
         }
-        if bravo.category != TroopType::Knight {
-            BRAVO_DAMAGE_DEALT *= Self::_combat_percent_multiplier(crate::rules::FRONTIER_LIGHT_DAMAGE_PERCENT.into());
+        if bravo.category == TroopType::Paladin {
+            BRAVO_DAMAGE_DEALT *= Self::_combat_percent_multiplier(crate::rules::FRONTIER_SCOUT_DAMAGE_PERCENT.into());
         }
 
         /////////////////////////////////////////////////

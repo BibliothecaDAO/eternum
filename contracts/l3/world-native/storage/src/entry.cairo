@@ -22,4 +22,8 @@ pub struct EntryAdministrationStorage {
     pub quest_boosts: Map<(u32, ContractAddress), u64>,
     pub gift_seal_count: Map<u32, u64>,
     pub gift_seal_buyers: Map<(u32, u64), ContractAddress>,
+    pub pack_credits: Map<(u32, felt252), Option<(ContractAddress, u8)>>,
+    pub seal_credits: Map<(u32, felt252), Option<ContractAddress>>,
+    pub quest_drip_grants: Map<(u32, ContractAddress, u64), u8>,
+    pub welcome_drip_claims: Map<(u32, ContractAddress), u8>,
 }

@@ -16,7 +16,12 @@ import {
   type ArchivedStoryVariant,
   type FrontierSpecies,
 } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import {
+  safeInteger,
+  type NativeFactStore,
+  type ShopItemKind,
+  type ShopPackId,
+} from "@bibliothecadao/eternum/game-client";
 import {
   nativeFactModels,
   type NativeRows,
@@ -217,10 +222,6 @@ export function aspectCardUrl(aspect: AspectId): string {
   return `/images/aspects/${aspectName(aspect).toLowerCase()}-card.webp`;
 }
 
-export type ShopItemKind = NativeRows["AccountItem"]["item_kind"];
-
-export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
-
 const SHOP_ITEM_MEANINGS = {
   StaminaRefill: "item-stamina-refill",
   OathReroll: "item-oath-reroll",
@@ -233,15 +234,12 @@ export function shopItemMeaning(kind: ShopItemKind): IconMeaning {
   return meaning;
 }
 
-export type ShopPackId = NativeRows["PackClaimed"]["pack_id"];
-
-export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
-
 const SHOP_PACK_MEANINGS = {
   Welcome: "pack-welcome",
   Expedition: "pack-expedition",
   Refills10: "pack-refills-10",
   Rerolls10: "pack-rerolls-10",
+  FillRelics10: "pack-fill-relics-10",
 } as const satisfies Record<ShopPackId, IconMeaning>;
 
 export function shopPackMeaning(packId: ShopPackId): IconMeaning {

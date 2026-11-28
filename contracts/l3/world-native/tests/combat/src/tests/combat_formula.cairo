@@ -103,19 +103,21 @@ fn frontier_knights_take_less_damage_in_guard_slots_even_without_stamina() {
 }
 
 #[test]
-fn scouts_deal_three_quarters_damage_on_either_side() {
+fn scouts_deal_three_quarters_damage_on_either_side_while_knights_and_crossbowmen_deal_full_damage() {
     let damage = TroopDamageConfig {
         damage_biome_bonus_num: 0, damage_scaling_factor: 36893488147419103232, ..damage_config(),
     };
-    for (attacker, outgoing) in array![(TroopType::Knight, 437_u128), (TroopType::Paladin, 328)] {
-        for (defender, incoming) in array![(TroopType::Knight, 437_u128), (TroopType::Paladin, 328)] {
-            let mut alpha = test_troops(attacker, TroopTier::T1, 1000, 100);
-            let mut bravo = test_troops(defender, TroopTier::T1, 1000, 100);
-            let (dealt, taken, _, _) = alpha
-                .damage_with_context(ref bravo, context(Biome::Grassland), stamina_config(), damage, 1, 0);
-            assert_eq!(dealt, outgoing * RESOURCE_PRECISION);
-            assert_eq!(taken, incoming * RESOURCE_PRECISION);
-        }
+    for (attacker, defender, outgoing, incoming) in array![
+        (TroopType::Knight, TroopType::Knight, 437_u128, 437_u128), (TroopType::Knight, TroopType::Paladin, 437, 328),
+        (TroopType::Paladin, TroopType::Knight, 328, 437), (TroopType::Paladin, TroopType::Paladin, 328, 328),
+        (TroopType::Crossbowman, TroopType::Crossbowman, 437, 437),
+    ] {
+        let mut alpha = test_troops(attacker, TroopTier::T1, 1000, 100);
+        let mut bravo = test_troops(defender, TroopTier::T1, 1000, 100);
+        let (dealt, taken, _, _) = alpha
+            .damage_with_context(ref bravo, context(Biome::Grassland), stamina_config(), damage, 1, 0);
+        assert_eq!(dealt, outgoing * RESOURCE_PRECISION);
+        assert_eq!(taken, incoming * RESOURCE_PRECISION);
     }
 }
 
@@ -173,10 +175,10 @@ fn frontier_bows_hit_before_blades_on_every_attack_and_both_bows_fire_together()
     };
     let stamina = TroopStaminaConfig { damage_stamina_refund: false, stamina_attack_req: 30, ..stamina_config() };
     for (a, b, dealt, taken) in array![
-        (TroopType::Crossbowman, TroopType::Knight, 328_u128, 294_u128),
-        (TroopType::Knight, TroopType::Crossbowman, 294, 328), (TroopType::Crossbowman, TroopType::Paladin, 328, 220),
-        (TroopType::Paladin, TroopType::Crossbowman, 220, 328),
-        (TroopType::Crossbowman, TroopType::Crossbowman, 328, 328),
+        (TroopType::Crossbowman, TroopType::Knight, 437_u128, 246_u128),
+        (TroopType::Knight, TroopType::Crossbowman, 246, 437), (TroopType::Crossbowman, TroopType::Paladin, 437, 185),
+        (TroopType::Paladin, TroopType::Crossbowman, 185, 437),
+        (TroopType::Crossbowman, TroopType::Crossbowman, 437, 437),
     ] {
         let mut attacker = test_troops(a, TroopTier::T1, 1000, 100);
         let mut defender = test_troops(b, TroopTier::T1, 1000, 100);
