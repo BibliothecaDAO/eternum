@@ -88,7 +88,7 @@ export interface StructurePlate {
   /** What taking it gives, said in words: "1,200 Essence", "50 Labor"; a Shrine's point, "[III] +1". */
   reward?: RankedWords | string;
   /** The same as an amount of a unit, for a mark that shows it (the lab's icon study). */
-  holding?: PlateReward;
+  holding?: { amount: number; unit: string };
   /**
    * Guard slots in slot order; empty when it stands undefended. Null where the game grants no guard slots and it holds
    * none (a Frontier realm: nobody can attack it), so its plate has no guard row.
@@ -113,10 +113,16 @@ export const guardsToTell = <T>(guards: T[], gameHasGuardSlots: boolean): T[] | 
   guards.length > 0 || gameHasGuardSlots ? guards : undefined;
 
 /** What taking a camp or a rift gives: an amount of a unit ("Essence", "Labor"). */
-export interface PlateReward {
-  amount: number;
-  unit: string;
-}
+export type PlateReward = { amount: number; unit: string } | { label: RankedWords | string };
+
+const rewardText = (reward: PlateReward | undefined): RankedWords | string | undefined => {
+  if (!reward) return undefined;
+  if ("label" in reward) return reward.label;
+  return reward.amount > 0 ? `${formatExact(reward.amount)} ${reward.unit}` : undefined;
+};
+
+const rewardHolding = (reward: PlateReward | undefined): { amount: number; unit: string } | undefined =>
+  reward && "amount" in reward && reward.amount > 0 ? reward : undefined;
 
 export type MapPlate = ArmyPlate | StructurePlate;
 
@@ -227,8 +233,8 @@ export const buildStructurePlate = (
     named,
     // A site's name as its holder and every list read it (siteDisplayName, through the manager): the plate never makes one.
     place: named ? undefined : structure.structureName.trim() || undefined,
-    reward: reward && reward.amount > 0 ? `${formatExact(reward.amount)} ${reward.unit}` : undefined,
-    holding: reward && reward.amount > 0 ? reward : undefined,
+    reward: rewardText(reward),
+    holding: rewardHolding(reward),
     icon: structure.frontierBeast
       ? beastMeaning(structure.frontierBeast.beast)
       : structure.structureType === StructureType.Mine && structure.mineKind !== undefined

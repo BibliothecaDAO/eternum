@@ -546,4 +546,24 @@ describe("a Frontier site's guards on its map plate", () => {
       max: release.definition.rules.troop_stamina_config.stamina_knight_max,
     });
   });
+
+  it("refreshes a Ruin plate when RuinRelic or RuinCache facts arrive", () => {
+    const { store } = campBeside("Ruin");
+    const refreshed: number[] = [];
+    const manager = Object.assign(Object.create(StructureManager.prototype), {
+      store,
+      storeUnsubscribes: [] as (() => void)[],
+      compactLabelIds: new Set<number>(),
+      refreshStructurePresentation: vi.fn((entityId: number) => refreshed.push(entityId)),
+    }) as { subscribeToStructurePresentationComponents(): void; storeUnsubscribes: (() => void)[] };
+    manager.subscribeToStructurePresentationComponents();
+    store.applyFacts([
+      { model: "RuinRelic", key: "0x912", value: { game_id: 1, entity_id: SITE, kind: "Blade", rank: 3 } },
+    ] as never);
+    store.applyFacts([
+      { model: "RuinCache", key: "0x913", value: { game_id: 1, entity_id: SITE, fragments: "100" } },
+    ] as never);
+    manager.storeUnsubscribes.forEach((unsubscribe) => unsubscribe());
+    expect(refreshed).toEqual([SITE, SITE]);
+  });
 });

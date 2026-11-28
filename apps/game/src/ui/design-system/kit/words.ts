@@ -2698,7 +2698,7 @@ export const ARRIVAL_AUTOMATION_WORDS = {
 const ARMY_RELIC_SLOTS = Object.keys(ARMY_RELIC_KIND_NAMES).length;
 export const RELIC_WORDS = {
   title: "Relics",
-  cache: (fragments: number) => `Ancient cache: ${formatExact(fragments)} ${FRAGMENTS}`,
+  cache: (fragments: number) => `Ancient cache: ${formatCount(fragments, FRAGMENT, FRAGMENTS)}`,
   kinds: ARMY_RELIC_KIND_NAMES,
   empty: "Empty",
   switchOn: "Activate",
