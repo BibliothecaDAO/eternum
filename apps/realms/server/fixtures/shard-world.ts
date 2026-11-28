@@ -1,12 +1,14 @@
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
-import { nativeBaneConstants, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { deepSites, RESOURCE_PRECISION, TileOccupier } from "@bibliothecadao/types";
+import { deepLayout, nativeBaneConstants, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import { RESOURCE_PRECISION, TileOccupier } from "@bibliothecadao/types";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
 import { dayAtIndex } from "../../../../packages/core/src/utils/days";
+
+const deep = release.definition.economy.deep.Some;
 
 export const siteGuardTroops = (ticksUntilClear: number, clearableTroops = 1200) =>
   clearableTroops + ticksUntilClear * frontierSeasonOnePreset.deep.lossPerTick;
@@ -226,19 +228,7 @@ export const snapshot = (
                 key: "0xdee3",
                 value: {
                   game_id: GAME_ID,
-                  gate_distance: 4,
-                  rings: [{ radius: 5, realms: 0 }],
-                  beasts: [
-                    { count: 100, bow: false },
-                    { count: 100, bow: true },
-                    { count: 100, bow: false },
-                    { count: 100, bow: true },
-                  ],
-                  loss_per_tick: 100,
-                  core_per_tick: 500,
-                  mine_per_tick: 500,
-                  building_pay: { alone: 6, pair: 3, crowd: 2 },
-                  altar_threshold: 1500,
+                  ...deep,
                 },
               },
             ],
@@ -286,7 +276,7 @@ export interface DeepSiteFixture {
   aspect: number;
   lore: boolean;
   lastTick: number;
-  entered?: number;
+  settling?: boolean;
 }
 
 export function siteSnapshot(
@@ -325,59 +315,58 @@ export function siteSnapshot(
     row(NEIGHBOUR_HOME, { home: NEIGHBOUR_HOME, aspect: site.aspect }),
   ]);
   put("RealmKnowledge", [row(HOME, { structure_id: HOME, learned: site.lore ? String(3n << 48n) : "0" })]);
-  const offsets = {
-    foundation: { x: 10, y: 25 },
-    core: { x: 25, y: 10 },
-    mine: { x: 25, y: 25 },
-    altar: { x: 40, y: 25 },
-  } satisfies Record<(typeof deepSites)[number]["key"], { x: number; y: number }>;
-  put("DeepRules", [
-    row(1, {
-      gate_distance: 4,
-      rings:
-        site.entered === undefined
-          ? [{ radius: 5, realms: 0 }]
-          : [
-              { radius: 5, realms: 0 },
-              { radius: 8, realms: 1 },
-            ],
-      beasts: deepSites.map((_, kind) => ({ count: 10000 * RESOURCE_PRECISION, bow: kind % 2 === 1 })),
-      loss_per_tick: frontierSeasonOnePreset.deep.lossPerTick * RESOURCE_PRECISION,
-      core_per_tick: 500 * RESOURCE_PRECISION,
-      mine_per_tick: 500 * RESOURCE_PRECISION,
-      building_pay: { alone: 6, pair: 3, crowd: 2 },
-      altar_threshold: 1500,
-    }),
-  ]);
-  const rings = site.entered === undefined ? [0] : [0, 1];
-  const ringKinds = [...deepSites, ...deepSites.slice(0, nativeRuleConstants.DEEP_RING_SITES - deepSites.length)];
-  const sites = rings.flatMap((ring) =>
-    ringKinds.map((kind, place) => ({
-      ring,
-      kind,
-      id: 800 + 100 * ring + place,
-      at: place < deepSites.length ? offsets[kind.key] : { x: 10 + 30 * (place - deepSites.length), y: 10 },
-    })),
-  );
-  const mine = deepSites.find((kind) => kind.key === "mine")!;
-  const held = 800 + mine.id;
+  put("DeepRules", [row(1, deep)]);
+  put("DeepDay", [row(TODAY, { day: TODAY, size: 1, points: [0, 1, 2, 3] })]);
+  const kinds = [
+    [nativeRuleConstants.DEEP_FOUNDATION],
+    [
+      nativeRuleConstants.DEEP_FOUNDATION,
+      nativeRuleConstants.DEEP_CORE,
+      nativeRuleConstants.DEEP_MINE,
+      nativeRuleConstants.DEEP_ALTAR,
+      nativeRuleConstants.DEEP_CORE,
+      nativeRuleConstants.DEEP_MINE,
+    ],
+    [
+      nativeRuleConstants.DEEP_CORE,
+      nativeRuleConstants.DEEP_MINE,
+      nativeRuleConstants.DEEP_ALTAR,
+      nativeRuleConstants.DEEP_CORE,
+      nativeRuleConstants.DEEP_MINE,
+      nativeRuleConstants.DEEP_ALTAR,
+    ],
+  ];
+  const positions = [0, 0, 0];
+  const sites = deepLayout(REGION_SPACING, deep, 1).map(({ ring, col, row }, slot) => ({
+    ring,
+    col,
+    row,
+    id: 800 + slot,
+    kind: kinds[ring]![positions[ring]!++]!,
+  }));
+  const held = sites.find(({ kind }) => kind === nativeRuleConstants.DEEP_MINE)!.id;
   put(
     "DeepSite",
-    sites.map(({ ring, kind, id }) =>
-      row(id, { entity_id: id, kind: kind.id, ring, day: TODAY, aspect: id === held ? site.aspect : 0 }),
+    sites.map(({ ring, kind, id }, slot) =>
+      row(id, {
+        entity_id: id,
+        kind,
+        ring,
+        day: site.settling && slot === sites.length - 1 ? TODAY - 1 : TODAY,
+        aspect: id === held ? site.aspect : 0,
+      }),
     ),
   );
-  put("DeepEntries", site.entered === undefined ? [] : [row(2, { day: TODAY, count: site.entered })]);
   put("GarrisonSlot", [row(held, { structure_id: held, slot: 1, home: NEIGHBOUR_HOME })]);
   put("DeepTick", [row(1, { paid_tick: site.lastTick })]);
   put("DeepArmy", [row(NEIGHBOUR_ARMY, { explorer_id: NEIGHBOUR_ARMY, last_tick: site.lastTick })]);
   put("TileOccupancy", [
     armyPosition(ARMY, HOME, bar),
-    ...sites.map(({ ring, id, at }) =>
+    ...sites.map(({ id, col, row: rows }) =>
       row(id, {
         entity_id: id,
-        col: at.x + 25,
-        row: at.y + 325 + 3 * ring,
+        col,
+        row: rows,
         alt: false,
         category: TileOccupier.DeepSite,
         is_structure: false,

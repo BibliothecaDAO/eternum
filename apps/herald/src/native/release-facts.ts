@@ -98,7 +98,7 @@ function deriveSettlement(emit: EmitRule, settlement: PresetRecord) {
 function deriveEconomy(emit: EmitRule, economy: PresetRecord) {
   if ("deep" in economy) {
     const deep = some(economy.deep);
-    if (deep) emit("DeepRules", deep);
+    if (deep && "ring_spacing" in deep) emit("DeepRules", deep);
   }
   if ("race" in economy) {
     const race = some(economy.race);

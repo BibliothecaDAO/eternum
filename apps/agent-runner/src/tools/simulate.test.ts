@@ -120,8 +120,9 @@ it.each([4, 5, 6, 7])("reports field-fight survivors from Knight exchange %i and
   const scaled = (troops: number) => BigInt(troops) * BigInt(RESOURCE_PRECISION);
   writeFact(game.store, "DeepRules", [gameId], {
     game_id: gameId,
-    gate_distance: deep.gateDistance,
-    rings: deep.rings.slice(0, 1).map(({ radius, realms }) => ({ radius, realms })),
+    ring_spacing: deep.ringSpacing,
+    growth: deep.growth,
+    edge_rings: deep.edgeRings,
     beasts: deepSites.map(({ key }) => ({ count: scaled(deep.beasts[key].count), bow: deep.beasts[key].bow })),
     loss_per_tick: scaled(deep.lossPerTick),
     core_per_tick: scaled(deep.corePerTick),

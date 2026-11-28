@@ -12,7 +12,6 @@ import {
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
 import {
   buildArmyRestedNotification,
-  buildRingOpenNotification,
   buildSiteVulnerableNotification,
   includesKind,
   buildDayOpen,
@@ -40,7 +39,7 @@ import {
 import { followDeepSites } from "./deep-site-stream";
 import { ShardReleaseMismatchError } from "@bibliothecadao/eternum/game-client";
 import { readReleaseCatalogue, type ReleaseCatalogue } from "./game-facts";
-import { readDeepAlerts, type DeepRingOpening, type DeepSiteWatch } from "./deep-site-watch";
+import { readDeepAlerts, type DeepSiteWatch } from "./deep-site-watch";
 import { decodeIdentityEnv, type IdentityEnv } from "./env";
 import { planDayOpenings, readEnrolledAccounts, type DayOpening } from "./day-open";
 import { NotificationPreferenceStore } from "./notification-preference-store";
@@ -259,8 +258,8 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
     await this.ctx.storage.transaction(async (txn) => {
       for (const [key, watch] of await txn.list<DeepSiteWatch>({ prefix: "site-watch:" }))
         if (!running.has(watch.gameId) || watch.until <= Date.now()) await txn.delete(key);
-      for (const prefix of ["site-notified:", "ring-notified:"])
-        for (const [key, until] of await txn.list<number>({ prefix })) if (until <= Date.now()) await txn.delete(key);
+      for (const [key, until] of await txn.list<number>({ prefix: "site-notified:" }))
+        if (until <= Date.now()) await txn.delete(key);
     });
   }
 
@@ -292,21 +291,12 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
     for (const gameId of [...this.changedSiteGames]) {
       this.changedSiteGames.delete(gameId);
       try {
-        const { watches, rings, actors } = await siteWatchesForGame(env, shard, gameId);
+        const { watches, actors } = await siteWatchesForGame(env, shard, gameId);
         this.syncPlayerSiteStreams(shard, gameId, actors);
-        const now = Date.now();
-        const ringAlerts = await Promise.all(
-          rings.map(async (ring) => ({ ring, alerts: await ringOpenAlerts(env, shard, ring, now) })),
-        );
         await this.ctx.storage.transaction(async (txn) => {
           await txn.delete([...(await txn.list({ prefix: `site-watch:${gameId}:` })).keys()]);
           for (const watch of watches)
             if ((await txn.get(siteNotifiedKey(watch))) === undefined) await txn.put(siteWatchKey(watch), watch);
-          for (const { ring, alerts } of ringAlerts) {
-            if ((await txn.get(ringNotifiedKey(ring))) !== undefined) continue;
-            for (const entry of alerts) await putNewest(txn, entry);
-            await txn.put(ringNotifiedKey(ring), ring.until);
-          }
         });
         console.info("deep_site_watches", shard.url, gameId, watches.length);
       } catch (error) {
@@ -342,7 +332,7 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
   }
 
   private async wakeSite(env: IdentityEnv, shard: Required<WatchedShard>, watch: DeepSiteWatch, now: number) {
-    const fresh = (await readDeepAlerts(shard.url, watch, now, await readReleaseCatalogue(shard.url))).sites
+    const fresh = (await readDeepAlerts(shard.url, watch, now, await readReleaseCatalogue(shard.url)))
       .filter((candidate) => siteWatchKey(candidate) === siteWatchKey(watch))
       .sort((left, right) => left.dueAt - right.dueAt)[0];
     const ready = fresh && fresh.dueAt <= now;
@@ -882,19 +872,16 @@ const readShard = async <T>(url: string, path: string): Promise<T> => {
 const siteWatchKey = (watch: DeepSiteWatch) => `site-watch:${watch.gameId}:${watch.owner}:${watch.kind}:${watch.day}`;
 const siteNotifiedKey = (watch: DeepSiteWatch) =>
   `site-notified:${watch.gameId}:${watch.owner}:${watch.kind}:${watch.day}`;
-const ringNotifiedKey = (ring: DeepRingOpening) =>
-  `ring-notified:${ring.gameId}:${ring.owner}:${ring.ring}:${ring.day}`;
 
 /** Enrollment, consent and current realm facts are read before planning the next threshold. */
 async function siteWatchesForGame(
   env: IdentityEnv,
   shard: WatchedShard,
   gameId: number,
-): Promise<{ watches: DeepSiteWatch[]; rings: DeepRingOpening[]; actors: Set<string> }> {
+): Promise<{ watches: DeepSiteWatch[]; actors: Set<string> }> {
   const accounts = await readEnrolledAccounts(shard.url, gameId);
   let catalogue: ReleaseCatalogue | undefined;
   const planned = new Map<string, DeepSiteWatch>();
-  const rings = new Map<string, DeepRingOpening>();
   const actors = new Set<string>();
   for (let offset = 0; offset < accounts.length; offset += 100) {
     const owners = await realmsIdsOfAccounts(env.DB, accounts.slice(offset, offset + 100));
@@ -920,14 +907,13 @@ async function siteWatchesForGame(
       actors.add(actor);
       catalogue ??= await readReleaseCatalogue(shard.url);
       const alerts = await readDeepAlerts(shard.url, { gameId, actor, owner }, Date.now(), catalogue);
-      for (const watch of alerts.sites) {
+      for (const watch of alerts) {
         const previous = planned.get(siteWatchKey(watch));
         if (!previous || previous.dueAt > watch.dueAt) planned.set(siteWatchKey(watch), watch);
       }
-      for (const ring of alerts.rings) rings.set(ringNotifiedKey(ring), ring);
     }
   }
-  return { watches: [...planned.values()], rings: [...rings.values()], actors };
+  return { watches: [...planned.values()], actors };
 }
 
 async function siteAlerts(
@@ -938,15 +924,6 @@ async function siteAlerts(
 ): Promise<OutboxEntry[]> {
   const notification = buildSiteVulnerableNotification({ ...watch, chainId: shard.chainId, now });
   return (await deepAlerts(env, watch.owner, notification, now)).map((entry) => ({ ...entry, siteWatch: watch }));
-}
-
-async function ringOpenAlerts(
-  env: IdentityEnv,
-  shard: WatchedShard,
-  ring: DeepRingOpening,
-  now: number,
-): Promise<OutboxEntry[]> {
-  return deepAlerts(env, ring.owner, buildRingOpenNotification({ ...ring, chainId: shard.chainId, now }), now);
 }
 
 async function deepAlerts(
@@ -970,7 +947,7 @@ async function deepAlerts(
 }
 
 async function siteStillReady(shard: WatchedShard, watch: DeepSiteWatch, now: number): Promise<boolean> {
-  return (await readDeepAlerts(shard.url, watch, now, await readReleaseCatalogue(shard.url))).sites.some(
+  return (await readDeepAlerts(shard.url, watch, now, await readReleaseCatalogue(shard.url))).some(
     (fresh) => siteWatchKey(fresh) === siteWatchKey(watch) && fresh.siteId === watch.siteId && fresh.dueAt <= now,
   );
 }

@@ -318,8 +318,9 @@ describe("a release's rule rows", () => {
 
 it("projects optional Deep rules from verified registration and publishes no row for None", () => {
   const deep = {
-    gate_distance: 4,
-    rings: [{ radius: 5, realms: 0 }],
+    ring_spacing: 6,
+    growth: [100, 200],
+    edge_rings: 1,
     beasts: [
       { count: 10_000_000_000_000n, bow: false },
       { count: 10_000_000_000_000n, bow: true },
@@ -329,7 +330,7 @@ it("projects optional Deep rules from verified registration and publishes no row
     loss_per_tick: BigInt(frontierSeasonOnePreset.deep.lossPerTick) * BigInt(RESOURCE_PRECISION),
     core_per_tick: 500_000_000_000n,
     mine_per_tick: 500_000_000_000n,
-    building_pay: { alone: 6, pair: 3, crowd: 2 },
+    building_pay: { center: 2, ring: 1 },
     altar_threshold: 1_500,
   };
   for (const enabled of [false, true]) {
@@ -416,8 +417,9 @@ it("projects optional race rules from verified registration into the native fact
       if (enabled) {
         definition.economy.race = new CairoOption(CairoOptionVariant.Some, rules);
         definition.economy.deep = new CairoOption(CairoOptionVariant.Some, {
-          gate_distance: 4,
-          rings: [{ radius: 5, realms: 0 }],
+          ring_spacing: 6,
+          growth: [100, 200],
+          edge_rings: 1,
           beasts: [
             { count: 10000_000000000n, bow: false },
             { count: 10000_000000000n, bow: true },
@@ -427,7 +429,7 @@ it("projects optional race rules from verified registration into the native fact
           loss_per_tick: BigInt(frontierSeasonOnePreset.deep.lossPerTick) * BigInt(RESOURCE_PRECISION),
           core_per_tick: 500_000000000n,
           mine_per_tick: 500_000000000n,
-          building_pay: { alone: 6, pair: 3, crowd: 2 },
+          building_pay: { center: 2, ring: 1 },
           altar_threshold: 1500,
         });
       } else {
@@ -567,6 +569,7 @@ describe("a game's rule rows follow its release", () => {
     }
     const direct = world();
     direct.native.applyReceipt(direct.fold, receipt(launch(on(24))), 11, 0);
+    expect(walked.fold.gameRows("DeepRules", "1")).toEqual([]);
     expect(ruleRows(walked.fold)).toEqual(ruleRows(direct.fold));
   });
 
