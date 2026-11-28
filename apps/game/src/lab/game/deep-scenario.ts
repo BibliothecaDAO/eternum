@@ -8,10 +8,17 @@ import {
   nativeResearchConstants,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { deepSites, RESOURCE_PRECISION, StructureType, TileOccupier } from "@bibliothecadao/types";
-import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import {
+  BiomeType,
+  deepSites,
+  getHexesWithinRadius,
+  RESOURCE_PRECISION,
+  StructureType,
+  TileOccupier,
+} from "@bibliothecadao/types";
+import { applySpireDiscovery, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type LabFact, type LabScenario, wire } from "./lab-chain";
-import { spireScenario } from "./spire-scenario";
+import { revealedTile, spireScenario } from "./spire-scenario";
 
 export const HELD_SITE = "altar" satisfies (typeof deepSites)[number]["key"];
 
@@ -206,6 +213,26 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
     startsAt,
     opensOn: variant === "crowded" ? gate : center,
     answer: () => [],
+  };
+};
+
+export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "settling"): LabScenario => {
+  const scenario = deepScenario(variant);
+  const { store, startsAt } = scenario;
+  const { spire } = applySpireDiscovery(store, 2, startsAt);
+  store.applyFacts([
+    { model: "DeepArmy", key: "0xdee7", value: null },
+    ...getHexesWithinRadius(spire.col, spire.row, 4).map((hex, index) =>
+      revealedTile(`0x6de${index.toString(16)}`, hex, BiomeType.Underground),
+    ),
+  ] as never);
+  return {
+    ...scenario,
+    opensOn: spire,
+    answer: (command) => {
+      if (command.kind === "EnterDepth" && variant !== "grown") throw new Error("Deep is settling, try again");
+      return [];
+    },
   };
 };
 

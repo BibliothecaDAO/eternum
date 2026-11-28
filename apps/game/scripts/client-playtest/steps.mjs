@@ -4496,8 +4496,12 @@ const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION) =
     play: async ({ browser, extraScreenshot }) => {
       browser.hover(POINTER_PARKED);
       await sleep(HOVER_SETTLE_MS);
-      await panToHex(browser, browser.read("window.__eternumMapSelection?.siteHexes?.['deep:foundation'] ?? null"));
-      // Zoom out around the Heart to check the board and the representative plates.
+      const sites = browser.read("window.__eternumMapSelection?.siteHexes");
+      const heart = sites?.["deep:foundation"];
+      const core = sites?.["deep:core"];
+      // The phone frames the Heart and the next ring between their plates.
+      const center = !onADesktop() && heart && core ? { col: (heart.col + core.col) / 2, row: heart.row } : heart;
+      await panToHex(browser, center);
       browser.eval(`window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES}).then(() => true)`);
       await sleep(ZOOM_SETTLE_MS);
       const framed = await readUntil(
@@ -7165,6 +7169,28 @@ export const STEP_SETS = {
   "lab-deep-settling": {
     game: labSpireGame("deep-settling"),
     steps: deepBoardSteps("settling", (board) => board.day?.size === 3 && board.rings.length === 13, showUnrolledSite),
+  },
+  "lab-deep-spire-settling": {
+    game: labSpireGame("deep-spire-settling"),
+    steps: [
+      {
+        name: "enter-on-map",
+        play: ({ browser }) =>
+          browser.read(VIEW_SWITCH_WORD) === LAYER_NAMES[2] ? null : chooseLayer(LAYER_NAMES[2])({ browser }),
+        settleMs: 3_000,
+        verify: inScene("map", LAYER_NAMES[2]),
+      },
+      ...LAB_SPIRE_STEPS.slice(1, 3),
+      {
+        name: "spire-deep-row-settling",
+        play: pressSpire,
+        settleMs: 0,
+        verify: ({ played: { state } }) =>
+          state.depths.some((row) => row.depth === DEEP_LAYER && row.enabled && Boolean(row.line))
+            ? completed(state)
+            : failed("A settling Deep must offer Enter from the Spire", state),
+      },
+    ],
   },
   "lab-deep-crowded": {
     game: labSpireGame("deep-crowded"),

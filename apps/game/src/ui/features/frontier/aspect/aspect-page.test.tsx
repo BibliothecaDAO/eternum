@@ -90,7 +90,7 @@ describe("the race board from native facts", () => {
       pool: 52_000,
       share: 13_000,
       stage: 3,
-      altar: { charge: 300, threshold: 1500 },
+      altar: { charge: 300, threshold: store.require("DeepRules", { game_id: 1 }).altar_threshold },
     });
     expect(page.standing?.triumphs).toEqual([
       { stage: 1, day: 2 },

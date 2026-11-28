@@ -349,7 +349,7 @@ export class MapSiteManager {
   }
 
   private sitePlate(kind: DeepKind, view: DeepSiteView): MapPlate {
-    if (!view.settled) return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon, DEEP_WORDS.settling);
+    if (!view.settled) return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon, DEEP_WORDS.siteSettling);
     if (view.holder !== 0n) return this.claimedPlate(kind, view);
     if (view.beastTroops > 0n)
       return beastPlate(

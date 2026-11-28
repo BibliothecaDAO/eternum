@@ -484,7 +484,7 @@ const deepSizes = Array.from({ length: deepPreset.growth.length + 1 }, (_, index
     gate: n(radius - deepPreset.ringSpacing * deepPreset.edgeRings),
     radius: n(radius),
     tiles: n(1 + 3 * radius * (radius + 1)),
-    realms: n(deepPreset.growth[index - 1] ?? 0),
+    realms: index === 0 ? "Start" : n(deepPreset.growth[index - 1]!),
   };
 });
 const deepSitePays: Record<(typeof deepSites)[number]["key"], string> = {

@@ -1154,21 +1154,22 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - **Today** shows the week's seven quests with today marked.
 
 The Deep is a shared hexagon with a Hyperstructure archive at the Heart. It starts with 13 sites and grows to 25 and 43
-as the season passes 100 and 200 founded Realms. Each size adds a band of six tiles. Inner rings hold all site kinds and
-the outer ring has corner sites without an Archive. The floor and minimap grow when the day is prepared. The camera
-stays at the selected hex. Each day's four gates wear their assigned Aspect's crest. An army enters on the first free
-tile in its gate's arrival order. On desktop, choose **Deep** from the top-centre place switch. On a phone, tap
-**Surface** in the bottom bar's second tab, then **Deep**. Spires and the Season page also open the view at today's
-gate. Spectators and players entering the view before the day is prepared see the Heart. An unopened day hides the
-gates. During a rollover, prior sites show settling and already rolled sites show today's beasts. The visible map is
-retained while the reader syncs after reconnect. An army at the edge has no move or Explore beyond the hexagon.
+the day after 100 or 200 different Realms send an army into it in one day. Each size adds a band of six tiles. Inner
+rings hold all site kinds and the outer ring has corner sites without an Archive. The floor and minimap grow when the
+day is prepared. The camera stays at the selected hex. Each day's four gates wear their assigned Aspect's crest. An army
+enters on the first free tile in its gate's arrival order. On desktop, choose **Deep** from the top-centre place switch.
+On a phone, tap **Surface** in the bottom bar's second tab, then **Deep**. Spires and the Season page also open the view
+at today's gate. Spectators and players entering the view before the day is prepared see the Heart. An unopened day
+hides the gates. During a rollover, prior sites show settling and already rolled sites show today's beasts. The visible
+map is retained while the reader syncs after reconnect. An army at the edge has no move or Explore beyond the hexagon.
 
 Select a site to see its **Heart** or **Ring** tag, per-tick pay, defender, and up to four guard slots in attack order.
 The Heart pays 2 Glory and height a tick, while ring Archives and Altars pay one unit of their respective yields and
 Glory. The Altar bar fills to 1,000. With an army beside a held site, press **Guard** or **Withdraw** as appropriate.
-Allies can garrison Archives or Altars. The owner garrisons Essence cores and Ethereal mines. Entry, site attacks, and
-garrison transfers wait while the day settles. Use `/lab/game?scenario=deep` for size 1, `/lab/game?scenario=deep-grown`
-for size 3, `deep-settling` for rollover and `deep-crowded` for gate occupancy.
+Allies can garrison Archives or Altars. The owner garrisons Essence cores and Ethereal mines. The Spire offers **Enter**
+on unopened and settling days, when sending an order can advance the rollover. Enter waits during sync, and site attacks
+and garrison transfers wait until the day is ready. Use `/lab/game?scenario=deep` for size 1, `deep-grown` for size 3,
+`deep-settling` for rollover, `deep-crowded` for gate occupancy, and `deep-spire-settling` for the Spire row.
 
 Each Aspect’s tower height appears on **Season, Aspects**. The towers have no map entities.
 

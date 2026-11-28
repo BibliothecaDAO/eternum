@@ -22,7 +22,6 @@ import {
   hasSharedDeep,
   isAtExpeditionSpire,
   isViewerOwner,
-  mapCenter,
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
 import { aspectName, formatHeldAgainst, layerName } from "@bibliothecadao/types";
@@ -48,7 +47,6 @@ const SPIRE_MODELS = [
   "DeepRules",
   "DeepDay",
   "DeepSite",
-  "DeepTick",
   "Guard",
   "GarrisonSlot",
   "HomeAspect",
@@ -152,12 +150,14 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
           (each) => each.aspect === aspect,
         )
       : undefined;
-  const center = gate ? mapCenter(store.require("SliceRules", { game_id: gameId }).map_center_offset) : 0;
   const choice = (depth: 1 | 2 | 3) => {
     if (!actor || !position || !beside) return { why: null, open: false };
     if (depth === DEEP_DEPTH && sharedDeep) {
       const block = readDeepOrderBlock(store, gameId, proven);
-      return { why: block ? DEEP_WORDS[block] : null, open: block === undefined };
+      return {
+        why: block === "syncing" ? DEEP_WORDS.syncing : block === "settling" ? DEEP_WORDS.spireSettling : null,
+        open: block !== "syncing",
+      };
     }
     if (spire.targetDepth !== undefined) return { why: null, open: true };
     const landing = { game_id: gameId, alt: false, col: position.x, row: position.y + depth * rules.spacing };
@@ -177,11 +177,7 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   return (
     <div className="flex flex-col gap-2">
-      {gate && (
-        <p className="text-hud-body text-hud-ink">
-          {DEEP_WORDS.todayGate(aspectName(gate.aspect), gate.col - center, gate.row - center)}
-        </p>
-      )}
+      {gate && <p className="text-hud-body text-hud-ink">{DEEP_WORDS.todayGate(aspectName(gate.aspect))}</p>}
       {actor ? (
         <div className="flex flex-wrap items-center gap-2">
           <HudChip icons={[actor.art]} label={ARMY}>

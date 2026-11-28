@@ -29,14 +29,15 @@ sites. Armies can pass through other armies but cannot end a move on an occupied
 ## The Heart, rings, and growth
 
 A Hyperstructure archive always stands at the Heart. Inner rings hold all four site kinds. The outer ring holds only
-corner sites and has no Archive. The first transaction of each day that prepares the Deep assigns the four gates to the
-Aspects and starts rolling the sites to the new day. A day may take several transactions to settle. Entering the Deep,
-attacking a site, and moving troops into or out of a garrison wait until the day settles.
+corner sites and has no Archive. Each day the Deep settles before it opens: the day's first orders, from any player
+anywhere in the game, give each Aspect its gate for the day and set out fresh sites. On a busy morning this takes a few
+orders. Until it is ready, entering the Deep, attacking a site, and moving troops into or out of a garrison wait.
 
-At day preparation, the Deep grows when the season's total founded Realms reaches the next threshold. It can grow two
-sizes in one day. The edge and gates move out by {FRONTIER.deep.ringSpacing} tiles for each size gained.
+The first day {FRONTIER.deep.sizes[1].realms} different Realms send an army into the Deep, it grows one size from the
+next day, and again the first day {FRONTIER.deep.sizes[2].realms} do. It never shrinks, and one day can grow it two
+sizes. The edge and gates move out by {FRONTIER.deep.ringSpacing} tiles for each size gained.
 
-<PipeTable headers={["Size", "Realms founded", "Sites", "Gate distance", "Map radius", "Tiles"]}>
+<PipeTable headers={["Size", "Realms sent in one day", "Sites", "Gate distance", "Map radius", "Tiles"]}>
   {FRONTIER.deep.sizesTable}
 </PipeTable>
 

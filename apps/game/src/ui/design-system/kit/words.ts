@@ -926,11 +926,11 @@ const slotFill = (filled: number, total: number) => `${formatExact(filled)}/${fo
 export const DEEP_WORDS = {
   title: DEEP,
   gate: "Gate",
-  todayGate: (aspect: string, col: number, row: number) =>
-    `Today’s ${aspect} gate is at (${formatExact(col)}, ${formatExact(row)}).`,
-  settling: `${DEEP} is settling, try again`,
-  catchingUp: `The ${DEEP} is catching up, try again in a moment`,
-  syncing: `Synchronizing the ${DEEP}…`,
+  todayGate: (aspect: string) => `Gates move each day. Today’s ${aspect} gate is marked on the map.`,
+  settling: `The ${DEEP} is settling for today. Orders open when it is ready`,
+  spireSettling: `The ${DEEP} is settling for today. Entering helps it open.`,
+  siteSettling: "Settling",
+  syncing: `Loading the ${DEEP}…`,
   orderFailed: `Could not send ${DEEP} order.`,
   purpose: {
     foundation: "Raises Aspect height & pays Glory by guards.",

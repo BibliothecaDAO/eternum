@@ -93,7 +93,6 @@ export type DeepBlock =
   | "slotsFull"
   | "ownerOnly"
   | "settling"
-  | "catchingUp"
   | "syncing";
 
 export type DeepTransfer = { most: number; onSend: (amount: number, targetSlot?: number) => void };

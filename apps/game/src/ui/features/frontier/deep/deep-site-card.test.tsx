@@ -108,6 +108,12 @@ const draw = (now?: number, scenario = deepScenario()) => {
   };
 };
 
+const drawWithUnpaidTick = () => {
+  const scenario = deepScenario();
+  const { tick_config } = scenario.store.require("SliceRules", { game_id: 1 });
+  return draw(scenario.startsAt + Number(tick_config.armies_tick_in_seconds), scenario);
+};
+
 describe("the Deep site's live native binding", () => {
   it("reads every site's tick payment and Altar charge from its current rules and facts", () => {
     const scenario = raceScenario();
@@ -214,19 +220,23 @@ describe("the Deep site's live native binding", () => {
     }
   });
 
-  it("guards an empty slot and withdraws from its own matching slot through Transfer", async () => {
-    const hud = draw();
+  it("guards and withdraws through Transfer on a ready day with an unpaid tick", async () => {
+    const hud = drawWithUnpaidTick();
     const site = () =>
       deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
+    const precision = BigInt(RESOURCE_PRECISION);
+    const loss = hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick;
+    const guardCount = Number(loss / precision) + 100;
     try {
       const slot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
-      await hud.transfer(DEEP_WORDS.guardShort, 100);
+      expect(hud.button(DEEP_WORDS.guardShort)?.disabled).toBe(false);
+      await hud.transfer(DEEP_WORDS.guardShort, guardCount);
       expect(hud.guard).toHaveBeenCalledWith(
         expect.objectContaining({
           from_explorer_id: 201,
           to_structure_id: Number(site().id),
           to_guard_slot: slot,
-          count: 100 * RESOURCE_PRECISION,
+          count: guardCount * RESOURCE_PRECISION,
         }),
       );
       const army = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
@@ -238,7 +248,7 @@ describe("the Deep site's live native binding", () => {
             key: hud.store.wireKeyOf("ExplorerTroops", army)!,
             value: {
               ...army,
-              troops: { ...army.troops, count: army.troops.count - 100n * BigInt(RESOURCE_PRECISION) },
+              troops: { ...army.troops, count: army.troops.count - BigInt(guardCount) * precision },
             },
           },
           {
@@ -255,12 +265,13 @@ describe("the Deep site's live native binding", () => {
               slot,
               destroyed_tick: 0,
               oaths: 0,
-              troops: { ...existing.troops, count: 100n * BigInt(RESOURCE_PRECISION) },
+              troops: { ...existing.troops, count: BigInt(guardCount) * precision },
             },
           },
         ]),
       );
       hud.render();
+      expect(hud.button(DEEP_WORDS.withdraw)?.disabled).toBe(false);
       await hud.transfer(DEEP_WORDS.withdraw, 50);
       expect(hud.withdraw).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -275,8 +286,8 @@ describe("the Deep site's live native binding", () => {
     }
   });
 
-  it("sends a rival slot through the existing guard attack provider", async () => {
-    const hud = draw();
+  it("attacks a rival slot through the guard attack provider on a ready day with an unpaid tick", async () => {
+    const hud = drawWithUnpaidTick();
     try {
       const held = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((site) => site.kind === HELD)!;
       const row = hud.store.require("DeepSite", { game_id: 1, entity_id: held.id });

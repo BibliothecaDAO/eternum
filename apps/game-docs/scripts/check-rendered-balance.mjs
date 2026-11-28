@@ -351,7 +351,7 @@ export const frontierPhrases = (
             size,
           );
           const gate = radius - preset.deep.ringSpacing * preset.deep.edgeRings;
-          return `${size} ${n(preset.deep.growth[index - 1] ?? 0)} ${n(deepSiteCount(size))} ${n(gate)} ${n(radius)} ${n(1 + 3 * radius * (radius + 1))}`;
+          return `${size} ${index === 0 ? "Start" : n(preset.deep.growth[index - 1])} ${n(deepSiteCount(size))} ${n(gate)} ${n(radius)} ${n(1 + 3 * radius * (radius + 1))}`;
         }),
         `The ${deepSites.length} site kinds and their beasts`,
         `Clearing the last defender claims the site for your player. Your army stays beside the site`,
