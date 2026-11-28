@@ -22,10 +22,39 @@
   color: var(--app-muted);
 }
 
-.cosmetics__owned {
-  margin-left: auto;
+.cosmetics__wearing {
+  display: inline-flex;
+  align-items: center;
+  gap: theme(spacing.2);
+  border: 1px solid color-mix(in srgb, var(--app-good) 45%, transparent);
+  border-radius: var(--app-radius-round);
+  background: color-mix(in srgb, var(--app-good) 12%, var(--app-well));
+  padding: 0.3rem 0.85rem 0.3rem 0.5rem;
   font-size: var(--app-text-label);
+}
+
+.cosmetics__wearing-label {
   color: var(--app-muted);
+}
+
+.cosmetics__wearing-name {
+  font-family: var(--app-face-strong);
+  font-weight: var(--app-weight-strong);
+  color: var(--app-good);
+}
+
+.cosmetics__wearing-dot {
+  width: 0.2rem;
+  height: 0.2rem;
+  border-radius: var(--app-radius-round);
+  background: var(--app-muted);
+}
+
+.cosmetics__wearing-aspect {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--app-ink);
 }
 
 .cosmetics__workspace {
@@ -49,17 +78,108 @@
 .cosmetics__stage {
   position: relative;
   display: grid;
-  height: 15.75rem;
+  height: 16.5rem;
   place-items: center;
   border: 1px solid var(--app-line-strong);
   border-radius: var(--app-radius-control);
-  background: var(--app-well);
+  background: radial-gradient(circle at 50% 52%, rgb(var(--app-gold) / 0.14), transparent 68%), var(--app-well);
 }
 
-.cosmetics__stage > .app-chip {
+.cosmetics__stage[data-equipped="true"] {
+  border-color: color-mix(in srgb, var(--app-good) 50%, transparent);
+  background:
+    radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--app-good) 14%, transparent), transparent 68%),
+    var(--app-well);
+}
+
+.cosmetics__stage[data-locked="true"] > [data-icon] {
+  filter: saturate(0.55) brightness(0.8);
+}
+
+.cosmetics__stage-pill {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--app-line-strong);
+  border-radius: var(--app-radius-control);
+  background: color-mix(in srgb, var(--app-ground) 88%, transparent);
+  padding: 0.2rem 0.55rem;
+  font-family: var(--app-face-label);
+  font-size: var(--app-text-label);
+  color: var(--app-ink);
+}
+
+.cosmetics__stage-pill--rank {
   top: theme(spacing.2);
   left: theme(spacing.2);
+}
+
+.cosmetics__stage-pill--aspect {
+  top: theme(spacing.2);
+  right: theme(spacing.2);
+}
+
+.cosmetics__stage-pill--equipped {
+  top: theme(spacing.2);
+  right: theme(spacing.2);
+  border-color: var(--app-good);
+  background: var(--app-good);
+  font-weight: var(--app-weight-strong);
+  color: var(--app-dark);
+}
+
+.cosmetics__matching {
+  position: absolute;
+  right: theme(spacing.2);
+  bottom: theme(spacing.2);
+  display: inline-flex;
+  align-items: center;
+  gap: theme(spacing.2);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-control);
+  background: color-mix(in srgb, var(--app-ground) 88%, transparent);
+  padding: 0.25rem 0.55rem;
+  font-size: var(--app-text-label);
+  color: var(--app-muted);
+}
+
+.cosmetics__aspects {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: theme(spacing.1);
+}
+
+.cosmetics__aspect {
+  display: inline-flex;
+  min-height: 2.15rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0 theme(spacing.1);
+  font-size: var(--app-text-label);
+  font-weight: var(--app-weight-strong);
+}
+
+.cosmetics__yours-dot {
+  width: 0.32rem;
+  height: 0.32rem;
+  flex-shrink: 0;
+  border-radius: var(--app-radius-round);
+  background: var(--app-good);
+}
+
+.cosmetics__aspect-note {
+  display: flex;
+  min-height: 2.15rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-control);
+  background: var(--app-well);
+  padding: 0 theme(spacing.3);
+  font-size: var(--app-text-label);
+  color: var(--app-muted);
 }
 
 .cosmetics__ranks {
@@ -77,131 +197,156 @@
   font-size: var(--app-text-label);
 }
 
-.cosmetics__matching {
+.cosmetics__actions {
   display: flex;
   align-items: center;
-  gap: theme(spacing.3);
-  border: 1px solid var(--app-line);
-  border-radius: var(--app-radius-control);
-  padding: theme(spacing.2) theme(spacing.3);
+  gap: theme(spacing.2);
 }
 
-.cosmetics__matching > span {
-  display: flex;
+.cosmetics__equipped-status {
+  display: inline-flex;
+  height: var(--app-control);
   flex: 1;
-  flex-direction: column;
-  font-size: var(--app-text-label);
-  color: var(--app-muted);
-}
-
-.cosmetics__matching strong {
-  color: var(--app-ink);
+  align-items: center;
+  justify-content: center;
+  gap: theme(spacing.2);
+  border: 1px solid color-mix(in srgb, var(--app-good) 55%, transparent);
+  border-radius: var(--app-radius-control);
+  background: color-mix(in srgb, var(--app-good) 14%, var(--app-well));
+  font-family: var(--app-face-control);
+  font-size: var(--app-text-control);
+  font-weight: var(--app-weight-control);
+  color: var(--app-good);
 }
 
 .cosmetics__note {
+  display: flex;
+  min-height: var(--app-control);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-control);
+  background: var(--app-well);
+  padding: 0 theme(spacing.3);
   font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
-.cosmetics__families {
+.cosmetics__shelves {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: theme(spacing.5);
-}
-
-.cosmetics__row {
-  display: grid;
-  gap: theme(spacing.5);
-}
-
-.cosmetics__row[data-families="3"] {
-  grid-template-columns: 2fr 1fr 1fr;
+  gap: theme(spacing.4);
 }
 
 .cosmetics__cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: theme(spacing.3);
 }
 
 .cosmetics__card {
+  position: relative;
   display: flex;
   width: 100%;
-  flex-direction: column;
-  gap: theme(spacing.2);
-  padding: theme(spacing.2);
+  min-height: 7.5rem;
+  align-items: center;
+  gap: theme(spacing.3);
+  padding: theme(spacing.3);
   text-align: left;
 }
 
+.cosmetics__card[data-equipped="true"] {
+  border-color: color-mix(in srgb, var(--app-good) 65%, transparent);
+  background:
+    radial-gradient(circle at 22% 50%, color-mix(in srgb, var(--app-good) 14%, transparent), transparent 68%),
+    var(--app-surface-2);
+}
+
+.cosmetics__card[data-standing="pass"] .cosmetics__art,
+.cosmetics__card[data-standing="event"] .cosmetics__art,
+.cosmetics__card[data-standing="wonder"] .cosmetics__art {
+  filter: saturate(0.45);
+  opacity: 0.5;
+}
+
+.cosmetics__card[data-standing="pass"] .cosmetics__name,
+.cosmetics__card[data-standing="event"] .cosmetics__name,
+.cosmetics__card[data-standing="wonder"] .cosmetics__name {
+  color: var(--app-muted);
+}
+
 .cosmetics__art {
-  position: relative;
   display: grid;
-  aspect-ratio: 4 / 3;
+  width: 5.5rem;
+  height: 5.5rem;
+  flex-shrink: 0;
   place-items: center;
-  border-radius: var(--app-radius-control);
-  background: var(--app-well);
 }
 
-.cosmetics__card[data-standing="pass"] .cosmetics__art > :first-child,
-.cosmetics__card[data-standing="event"] .cosmetics__art > :first-child {
-  filter: grayscale(0.55) brightness(0.76);
-  opacity: 0.78;
-}
-
-.cosmetics__card[data-other-aspect="true"] .cosmetics__art > :first-child {
-  opacity: 0.72;
-}
-
-.cosmetics__card-note {
-  font-size: var(--app-text-label);
-  color: var(--app-muted);
-}
-
-.cosmetics__wearable {
+.cosmetics__card-info {
   display: flex;
+  min-width: 0;
+  flex: 1;
   flex-direction: column;
-  gap: theme(spacing.2);
-}
-
-.cosmetics__badge {
-  position: absolute;
-  top: theme(spacing.1);
-  right: theme(spacing.1);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  border: 1px solid var(--app-gold);
-  border-radius: var(--app-radius-round);
-  background: var(--app-ground);
-  padding: 0.1rem 0.5rem;
-  font-family: var(--app-face-label);
-  font-size: var(--app-text-label);
-  color: var(--app-gold);
-}
-
-.cosmetics__preview .cosmetics__badge {
-  position: static;
-}
-
-.cosmetics__badge[data-standing="pass"],
-.cosmetics__badge[data-standing="event"] {
-  border-color: var(--app-line-strong);
-  color: var(--app-muted);
-}
-
-.cosmetics__badge[data-other-aspect="true"] {
-  border-color: color-mix(in srgb, var(--app-gold) 55%, var(--app-line-strong));
-  color: color-mix(in srgb, var(--app-gold) 78%, var(--app-muted));
+  gap: 0.3rem;
 }
 
 .cosmetics__name {
-  display: flex;
-  align-items: center;
-  gap: theme(spacing.1);
   font-family: var(--app-face-strong);
   font-weight: var(--app-weight-strong);
   color: var(--app-ink);
+}
+
+.cosmetics__card-sub {
+  font-size: var(--app-text-label);
+  color: var(--app-muted);
+}
+
+.cosmetics__card-aspects {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.1rem;
+}
+
+.cosmetics__card-aspect {
+  display: inline-flex;
+  opacity: 0.65;
+}
+
+.cosmetics__card-aspect[data-yours="true"] {
+  opacity: 1;
+}
+
+.cosmetics__equipped-badge {
+  position: absolute;
+  top: theme(spacing.2);
+  right: theme(spacing.2);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: var(--app-radius-round);
+  background: var(--app-good);
+  padding: 0.12rem 0.55rem;
+  font-family: var(--app-face-label);
+  font-size: var(--app-text-label);
+  font-weight: var(--app-weight-strong);
+  color: var(--app-dark);
+}
+
+.cosmetics__lock-badge {
+  position: absolute;
+  top: theme(spacing.2);
+  right: theme(spacing.2);
+  display: inline-grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-round);
+  background: color-mix(in srgb, var(--app-ground) 85%, transparent);
+  color: var(--app-muted);
 }
 
 .cosmetics-shortcut {
@@ -228,6 +373,11 @@
 }
 
 @media (max-width: 1023px) {
+  .cosmetics__wearing {
+    width: 100%;
+    justify-content: space-between;
+  }
+
   .cosmetics__workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -237,19 +387,23 @@
   }
 
   .cosmetics__stage {
-    height: 8rem;
+    height: 13rem;
   }
 
-  .cosmetics__row[data-families="3"] {
-    grid-template-columns: minmax(0, 1fr);
+  .cosmetics__card {
+    min-height: 9rem;
+    flex-direction: column;
+    align-items: center;
+    padding: theme(spacing.3) theme(spacing.2);
+    text-align: center;
   }
 
-  .cosmetics__cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .cosmetics__art {
+    width: 4.5rem;
+    height: 4.5rem;
   }
-}
 
-.cosmetics__badge[data-standing="equipped"] {
-  border-color: var(--app-good);
-  color: var(--app-good);
+  .cosmetics__card-info {
+    align-items: center;
+  }
 }

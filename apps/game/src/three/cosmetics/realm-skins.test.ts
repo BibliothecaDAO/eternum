@@ -9,14 +9,15 @@ import {
 import { entryRealmPainting, realmPaintingKind } from "@/ui/design-system/home-icons";
 import { COSMETICS_WORDS } from "@/ui/design-system/kit/words";
 import {
-  BASE_REALM_SKIN,
+  BASE_WARDROBE_FAMILY,
   REALM_RANKS,
-  REALM_SKIN_DEFAULT_ORDER,
   REALM_SKINS,
+  WARDROBE_SKIN_FAMILIES,
   realmSkinIcon,
-  realmSkinStanding,
-  realmSkinWearableOnRealm,
+  wardrobeFamilySkin,
+  wardrobeFamilyStanding,
   wornRealmSkin,
+  wornWardrobeFamily,
   type RealmSkinFacts,
 } from "./realm-skins";
 
@@ -27,14 +28,23 @@ const NOTHING: RealmSkinFacts = {
   equipped: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,
 };
 const skin = (id: string) => REALM_SKINS.find((each) => each.id === id)!;
+const family = (id: string) => WARDROBE_SKIN_FAMILIES.find((each) => each.id === id)!;
 
 describe("the realm skin catalog", () => {
-  it("lists every family the page names, each with a skin", () => {
+  it("lists every family the page names, each with a skin and an exhaustive wardrobe entry", () => {
     expect(new Set(REALM_SKINS.map((each) => each.family))).toEqual(new Set(Object.keys(COSMETICS_WORDS.families)));
+    expect(WARDROBE_SKIN_FAMILIES.map((each) => each.code).sort()).toEqual([...DRAWN_REALM_SKINS].sort());
+    expect(WARDROBE_SKIN_FAMILIES.map((each) => each.id)).toEqual([
+      "season-1",
+      "devcon-golden",
+      "devcon",
+      "base",
+      "wonder",
+    ]);
   });
 
   it("gives every skin in the catalog a painting at every rank and draws every Season 1 Aspect", () => {
-    expect(REALM_RANKS.map((rank) => realmSkinIcon(BASE_REALM_SKIN, rank))).toEqual([
+    expect(REALM_RANKS.map((rank) => realmSkinIcon(wardrobeFamilySkin(BASE_WARDROBE_FAMILY, null), rank))).toEqual([
       "realm-0",
       "realm-1",
       "realm-2",
@@ -57,77 +67,56 @@ describe("the realm skin catalog", () => {
         for (const rank of REALM_RANKS) expect(realmSkinIcon(each, rank)).toBeTruthy();
       }
     }
-    expect(REALM_SKIN_DEFAULT_ORDER).toEqual([
-      COSMETICS_WORDS.families.wonder,
-      COSMETICS_WORDS.families["season-1"],
-      COSMETICS_WORDS.goldenDevcon,
-      COSMETICS_WORDS.devcon,
-      COSMETICS_WORDS.families.base,
-    ]);
+  });
+
+  it("resolves Aspect-matched wardrobe families to the chosen Aspect and flat families directly", () => {
+    expect(wardrobeFamilySkin(family("season-1"), 3).id).toBe("season-1-havoc");
+    expect(wardrobeFamilySkin(family("season-1"), null).id).toBe("season-1-prowess");
+    expect(wardrobeFamilySkin(family("wonder"), 4).id).toBe("wonder-insight");
+    expect(wardrobeFamilySkin(family("devcon-golden"), 2).id).toBe("devcon-golden");
+    expect(wardrobeFamilySkin(family("devcon"), 2).id).toBe("devcon");
+    expect(wardrobeFamilySkin(family("base"), 2).id).toBe("base");
   });
 });
 
-describe("a realm skin's standing, from the facts alone", () => {
-  it("always owns the base skin and owns Devcon skins only when held or dev-unlocked", () => {
-    expect(realmSkinStanding(BASE_REALM_SKIN, NOTHING)).toBe("owned");
+describe("a wardrobe family's standing, from the facts alone", () => {
+  it("always owns Base, unlocks Season 1 with Seal, Devcon by holding, Wonder on an Aspect Wonder realm, and all in dev", () => {
+    expect(wardrobeFamilyStanding(family("base"), NOTHING)).toBe("owned");
     const everythingElse: RealmSkinFacts = { ...NOTHING, sealHeld: true, aspect: 1, hasWonder: true };
-    expect(realmSkinStanding(skin("devcon"), everythingElse)).toBe("event");
-    expect(realmSkinStanding(skin("devcon-golden"), everythingElse)).toBe("event");
+    expect(wardrobeFamilyStanding(family("devcon"), everythingElse)).toBe("event");
+    expect(wardrobeFamilyStanding(family("devcon-golden"), everythingElse)).toBe("event");
+    expect(wardrobeFamilyStanding(family("season-1"), NOTHING)).toBe("pass");
+    expect(wardrobeFamilyStanding(family("season-1"), { ...NOTHING, sealHeld: true })).toBe("owned");
 
-    expect(realmSkinStanding(skin("devcon"), { ...NOTHING, devconHeld: true })).toBe("owned");
-    expect(realmSkinStanding(skin("devcon-golden"), { ...NOTHING, devconHeld: true })).toBe("event");
-    expect(realmSkinStanding(skin("devcon"), { ...NOTHING, goldenDevconHeld: true })).toBe("owned");
-    expect(realmSkinStanding(skin("devcon-golden"), { ...NOTHING, goldenDevconHeld: true })).toBe("owned");
+    expect(wardrobeFamilyStanding(family("devcon"), { ...NOTHING, devconHeld: true })).toBe("owned");
+    expect(wardrobeFamilyStanding(family("devcon-golden"), { ...NOTHING, devconHeld: true })).toBe("event");
+    expect(wardrobeFamilyStanding(family("devcon"), { ...NOTHING, goldenDevconHeld: true })).toBe("owned");
+    expect(wardrobeFamilyStanding(family("devcon-golden"), { ...NOTHING, goldenDevconHeld: true })).toBe("owned");
+
+    expect(wardrobeFamilyStanding(family("wonder"), { ...NOTHING, hasWonder: true })).toBe("wonder");
+    expect(wardrobeFamilyStanding(family("wonder"), { ...NOTHING, aspect: 4 })).toBe("wonder");
+    expect(wardrobeFamilyStanding(family("wonder"), { ...NOTHING, aspect: 4, hasWonder: true })).toBe("owned");
 
     const devUnlocked: RealmSkinFacts = { ...NOTHING, aspect: 2, devUnlocked: true };
-    expect(realmSkinStanding(skin("devcon"), devUnlocked)).toBe("owned");
-    expect(realmSkinStanding(skin("devcon-golden"), devUnlocked)).toBe("owned");
-    expect(realmSkinStanding(skin("season-1-luminary"), devUnlocked)).toBe("owned");
-    expect(realmSkinStanding(skin("wonder-luminary"), devUnlocked)).toBe("owned");
-  });
-
-  it("owns all four Season 1 Aspect skins once the Seal is held, regardless of realm Aspect", () => {
-    const seasonOne = REALM_SKINS.filter((each) => each.family === "season-1");
-    expect(seasonOne).toHaveLength(4);
-    for (const each of seasonOne) {
-      expect(realmSkinStanding(each, { ...NOTHING, aspect: 2 })).toBe("pass");
-      expect(realmSkinStanding(each, { ...NOTHING, sealHeld: true, aspect: 2 })).toBe("owned");
-      expect(realmSkinStanding(each, { ...NOTHING, sealHeld: true, aspect: null })).toBe("owned");
+    for (const each of WARDROBE_SKIN_FAMILIES) {
+      expect(wardrobeFamilyStanding(each, devUnlocked)).toBe("owned");
     }
-  });
-
-  it("marks only the realm's own Aspect and unaligned skins as wearable on the realm", () => {
-    const luminaryRealm: RealmSkinFacts = { ...NOTHING, sealHeld: true, aspect: 2 };
-    expect(realmSkinWearableOnRealm(BASE_REALM_SKIN, luminaryRealm)).toBe(true);
-    expect(realmSkinWearableOnRealm(skin("season-1-luminary"), luminaryRealm)).toBe(true);
-    expect(realmSkinWearableOnRealm(skin("season-1-prowess"), luminaryRealm)).toBe(false);
-    expect(realmSkinWearableOnRealm(skin("season-1-havoc"), luminaryRealm)).toBe(false);
-    expect(realmSkinWearableOnRealm(skin("season-1-insight"), luminaryRealm)).toBe(false);
-
-    const noRealm: RealmSkinFacts = { ...NOTHING, sealHeld: true, aspect: null };
-    expect(realmSkinWearableOnRealm(BASE_REALM_SKIN, noRealm)).toBe(true);
-    for (const each of REALM_SKINS.filter((item) => item.family === "season-1")) {
-      expect(realmSkinWearableOnRealm(each, noRealm)).toBe(false);
-    }
-  });
-
-  it("owns the Wonder skin of the realm's own Aspect only while that realm holds a Wonder", () => {
-    expect(realmSkinStanding(skin("wonder-insight"), { ...NOTHING, aspect: 4, hasWonder: true })).toBe("owned");
-    expect(realmSkinStanding(skin("wonder-prowess"), { ...NOTHING, aspect: 4, hasWonder: true })).toBe("wonder");
-    expect(realmSkinStanding(skin("wonder-insight"), { ...NOTHING, aspect: 4 })).toBe("wonder");
   });
 });
 
 describe("the skin a realm wears", () => {
   const wonderRealm: RealmSkinFacts = { ...NOTHING, sealHeld: true, aspect: 3, hasWonder: true };
 
-  it("wears the first family it holds and the game can draw, in the default order, while its owner equips nothing", () => {
+  it("wears the highest held family while its owner equips nothing and maps to the wardrobe family", () => {
     expect(wornRealmSkin(NOTHING)?.id).toBe("base");
+    expect(wornWardrobeFamily(NOTHING).id).toBe("base");
     expect(wornRealmSkin({ ...NOTHING, sealHeld: true, aspect: 3 })?.id).toBe("season-1-havoc");
+    expect(wornWardrobeFamily({ ...NOTHING, sealHeld: true, aspect: 3 }).id).toBe("season-1");
     expect(wornRealmSkin(wonderRealm)?.id).toBe("wonder-havoc");
+    expect(wornWardrobeFamily(wonderRealm).id).toBe("wonder");
   });
 
-  it("wears the family its owner equipped while the realm holds it and the game can draw it, else the default order", () => {
+  it("wears the family its owner equipped while the realm holds it and the game can draw it", () => {
     expect(wornRealmSkin({ ...wonderRealm, equipped: REALM_SKIN_FAMILIES.BASE_REALM_SKIN })?.id).toBe("base");
     expect(wornRealmSkin({ ...wonderRealm, equipped: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN })?.id).toBe(
       "season-1-havoc",
