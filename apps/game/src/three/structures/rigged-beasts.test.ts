@@ -1,0 +1,246 @@
+import { beastOfModel } from "@bibliothecadao/types";
+import {
+  AnimationClip,
+  Bone,
+  BoxGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  NumberKeyframeTrack,
+  PerspectiveCamera,
+  Scene,
+  Skeleton,
+  SkinnedMesh,
+  Uint16BufferAttribute,
+  Vector3,
+} from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FrostedStandardNodeMaterial } from "@/three/effects/game-map-material-library";
+import { gltfLoader } from "@/three/utils/gltf-loader";
+import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
+import {
+  RIGGED_BEAST_LIST,
+  RIGGED_BEAST_SPECS,
+  RiggedBeastLayer,
+  riggedBeastCatalogName,
+  riggedBeastHeight,
+  riggedBeastRenderScale,
+  type RiggedBeastSpec,
+} from "./rigged-beasts";
+
+function makeRiggedGltf(species: RiggedBeastSpecies): GLTF {
+  const root = new Group();
+  const rootBone = new Bone();
+  rootBone.name = "mixamorigHips";
+  const spec: RiggedBeastSpec = RIGGED_BEAST_SPECS[species];
+  const bones: Bone[] = [rootBone];
+
+  const attachBone = (name: string) => {
+    if (bones.some((bone) => bone.name === name)) return;
+    const bone = new Bone();
+    bone.name = name;
+    bone.position.set(0, 0.5, 0);
+    rootBone.add(bone);
+    bones.push(bone);
+  };
+  if (spec.attack.kind !== "blow") attachBone(spec.attack.bone);
+  if (spec.aura) attachBone(spec.aura.bone);
+
+  const geometry = new BoxGeometry(0.4, 0.8, 0.4);
+  const count = geometry.getAttribute("position").count;
+  geometry.setAttribute("skinIndex", new Uint16BufferAttribute(new Uint16Array(count * 4), 4));
+  const weights = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) weights[i * 4] = 1;
+  geometry.setAttribute("skinWeight", new Float32BufferAttribute(weights, 4));
+
+  const material = new MeshStandardMaterial({ transparent: true, depthWrite: false });
+  const mesh = new SkinnedMesh(geometry, material);
+  mesh.add(rootBone);
+  mesh.bind(new Skeleton(bones));
+  root.add(mesh);
+
+  const clip = (name: string, duration: number) =>
+    new AnimationClip(name, duration, [new NumberKeyframeTrack("mixamorigHips.position[1]", [0, duration], [0, 0.1])]);
+
+  return {
+    scene: root,
+    animations: [clip("idle", 2), clip("attack", 2.4), clip("hit", 1.2), clip("death", 3.0)],
+  } as unknown as GLTF;
+}
+
+function mountedIds(layer: RiggedBeastLayer): number[] {
+  const ids: number[] = [];
+  layer.forEachMountedEntityId((id) => ids.push(id));
+  return ids;
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("rigged Frontier beasts runtime", () => {
+  it("maps every rigged species from the catalog with positive scale and height", () => {
+    expect(RIGGED_BEAST_LIST.map((spec) => spec.species).sort()).toEqual([...RIGGED_FRONTIER_BEAST_SPECIES].sort());
+    for (const spec of RIGGED_BEAST_LIST) {
+      const row = beastOfModel(spec.species);
+      expect(spec.path).toBe(FRONTIER_BEASTS[spec.species].path);
+      expect(riggedBeastCatalogName(spec.species)).toBe(row.name);
+      expect(riggedBeastRenderScale(spec.species, row.scale)).toBeGreaterThan(0);
+      expect(riggedBeastHeight(spec.species, row.scale)).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("prewarms all rigged species, depth materials and VFX pipelines through PipelineCompiler", async () => {
+    const loadSpy = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path: string) => {
+      const match = RIGGED_BEAST_LIST.find((spec) => spec.path === path);
+      if (!match) throw new Error(`Unexpected path ${path}`);
+      return makeRiggedGltf(match.species);
+    });
+    const compilePipelines = vi.fn(async () => {});
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const layer = new RiggedBeastLayer(scene, {
+      getCamera: () => camera,
+      compilePipelines,
+    });
+
+    await layer.prewarmAll();
+
+    expect(loadSpy).toHaveBeenCalledTimes(RIGGED_FRONTIER_BEAST_SPECIES.length);
+    for (const species of RIGGED_FRONTIER_BEAST_SPECIES) {
+      expect(layer.hasSpecies(species)).toBe(true);
+    }
+    expect(compilePipelines).toHaveBeenCalledTimes(RIGGED_FRONTIER_BEAST_SPECIES.length * 4 + 1);
+    layer.dispose();
+  });
+
+  it("applies depth-layer glow materials on Veil/Hollow/Deep mounts and restores base material on Surface", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("golem"));
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const layer = new RiggedBeastLayer(scene, {
+      getCamera: () => camera,
+      compilePipelines: async () => {},
+    });
+
+    await layer.ensureSpecies("golem");
+    const depthMaterials = new Set<unknown>();
+    for (const depth of [1, 2, 3] as const) {
+      layer.mount(10, {
+        species: "golem",
+        position: new Vector3(0, 0, 0),
+        rotationY: 0,
+        catalogScale: beastOfModel("golem").scale,
+        layer: depth,
+      });
+      const mesh = layer.group.children[0].children.find((child) => child instanceof Mesh) as Mesh;
+      expect(mesh.material).toBeInstanceOf(FrostedStandardNodeMaterial);
+      depthMaterials.add(mesh.material);
+    }
+    expect(depthMaterials.size).toBe(3);
+
+    layer.mount(10, {
+      species: "golem",
+      position: new Vector3(0, 0, 0),
+      rotationY: 0,
+      catalogScale: beastOfModel("golem").scale,
+      layer: 0,
+    });
+    const mesh = layer.group.children[0].children.find((child) => child instanceof Mesh) as Mesh;
+    expect(mesh.material).toBeInstanceOf(MeshStandardMaterial);
+    layer.dispose();
+  });
+
+  it("drives concurrent Wyvern fire breaths on independent channels without stomping each other", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const layer = new RiggedBeastLayer(scene, {
+      getCamera: () => camera,
+      compilePipelines: async () => {},
+    });
+
+    await layer.ensureSpecies("wyvern");
+    layer.mount(1, {
+      species: "wyvern",
+      position: new Vector3(-6, 0, 0),
+      rotationY: 0,
+      catalogScale: beastOfModel("wyvern").scale,
+      layer: 0,
+    });
+    layer.mount(2, {
+      species: "wyvern",
+      position: new Vector3(6, 0, 0),
+      rotationY: 0,
+      catalogScale: beastOfModel("wyvern").scale,
+      layer: 0,
+    });
+
+    expect(layer.triggerCombat(1, { targetPosition: new Vector3(-6, 0, 4), defeated: false })).toBe(true);
+    expect(layer.triggerCombat(2, { targetPosition: new Vector3(6, 0, 4), defeated: false })).toBe(true);
+
+    layer.mount(1, {
+      species: "wyvern",
+      position: new Vector3(-6, 0, 0),
+      rotationY: 0,
+      catalogScale: beastOfModel("wyvern").scale,
+      layer: 0,
+    });
+
+    layer.update(1.0);
+    const effectsRoot = scene.getObjectByName("rigged-beast-effects")!;
+    const activeJets = effectsRoot.children.filter(
+      (child) => child.type === "Group" && child.visible && child.children.some((part) => part.renderOrder === 32),
+    );
+    expect(activeJets).toHaveLength(2);
+    expect(activeJets[0].position.x).not.toBeCloseTo(activeJets[1].position.x, 1);
+    layer.dispose();
+  });
+
+  it("mounts animated instances, faces combat targets, plays death across unmount, and culls offscreen", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const layer = new RiggedBeastLayer(scene, {
+      getCamera: () => camera,
+      compilePipelines: async () => {},
+    });
+
+    await layer.ensureSpecies("wyvern");
+    expect(
+      layer.mount(42, {
+        species: "wyvern",
+        position: new Vector3(4, 0, 4),
+        rotationY: 0,
+        catalogScale: beastOfModel("wyvern").scale,
+        layer: 0,
+      }),
+    ).toBe(true);
+    expect(mountedIds(layer)).toEqual([42]);
+    expect(layer.group.children).toHaveLength(1);
+
+    const attackerPos = new Vector3(10, 0, 4);
+    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false })).toBe(true);
+    expect(layer.group.children[0].rotation.y).toBeCloseTo(Math.PI / 2, 3);
+
+    layer.update(0.1, {
+      cameraPosition: new Vector3(4, 10, 14),
+      maxDistance: 60,
+      visibilityManager: {
+        isPointVisible: () => true,
+        isBoxVisible: () => true,
+      } as never,
+    });
+
+    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: true })).toBe(true);
+    layer.unmount(42);
+    expect(mountedIds(layer)).toEqual([]);
+    expect(layer.group.children).toHaveLength(1);
+
+    layer.update(3.5);
+    expect(layer.group.children).toHaveLength(0);
+    layer.dispose();
+  });
+});

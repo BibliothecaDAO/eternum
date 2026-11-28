@@ -26,8 +26,8 @@ function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
   return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, combatPresentation };
 }
 
-const battle = (attackerId: number, defenderId: number) =>
-  ({ battleData: { attackerId, defenderId } }) as unknown as BattleEventSystemUpdate;
+const battle = (attackerId: number, defenderId: number, winnerId = defenderId) =>
+  ({ battleData: { attackerId, defenderId, winnerId } }) as unknown as BattleEventSystemUpdate;
 
 describe("WorldmapCombatPresentation", () => {
   it("replays a confirmed battle in one coordinator call without animating actors", () => {
@@ -61,14 +61,20 @@ describe("WorldmapCombatPresentation", () => {
     expect(h.combatPresentation.replayIndexed).not.toHaveBeenCalled();
   });
 
-  it("falls back to the defender structure hex when the defender is not an army", () => {
+  it("falls back to the defender structure hex when the defender is not an army and notifies structure combat", () => {
+    const onStructureCombat = vi.fn();
     const h = createHarness({
       getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
       getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
+      onStructureCombat,
     });
 
-    h.runtime.replayIndexed(battle(1, 2));
+    h.runtime.replayIndexed(battle(1, 2, 2));
 
     expect(h.combatPresentation.replayIndexed).toHaveBeenCalledTimes(1);
+    expect(onStructureCombat).toHaveBeenCalledWith(2, expect.objectContaining({ defeated: false }));
+
+    h.runtime.replayIndexed(battle(1, 2, 1));
+    expect(onStructureCombat).toHaveBeenLastCalledWith(2, expect.objectContaining({ defeated: true }));
   });
 });

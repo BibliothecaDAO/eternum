@@ -25,6 +25,7 @@ const PURE_ASSET_LOADER_ALLOWLIST = new Set([
 
 const REQUIRED_WARMUP_OWNERS = [
   "managers/structure-manager.ts",
+  "structures/rigged-beasts.ts",
   "managers/army-model.ts",
   "characters/procedural-army-character-layer.ts",
   "cosmetics/attachment-manager.ts",
@@ -108,5 +109,6 @@ describe("model warm-up chokepoint guard", () => {
     }
     expect(armyManagerSource).toMatch(/new CosmeticAttachmentManager\(scene,\s*compilePipelines\)/);
     expect(structureManagerSource).toMatch(/new CosmeticAttachmentManager\(scene,\s*compilePipelines\)/);
+    expect(structureManagerSource).toMatch(/new RiggedBeastLayer\(scene,\s*\{[\s\S]*compilePipelines/);
   });
 });

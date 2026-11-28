@@ -9,7 +9,7 @@ import {
   type InstancedMotionSlotState,
   type MotionMathOps,
 } from "../utils/instanced-motion";
-import type { FrontierSpecies } from "./frontier-beast";
+import type { StaticBeastSpecies } from "./frontier-beast";
 
 export type BeastMotionAction = "idle" | "attack" | "hit" | "death";
 type BeastMotionArchetype = "winged" | "serpentine" | "floating" | "brute" | "tails";
@@ -50,17 +50,6 @@ export function encodeBeastIdle(idle: BeastIdle): readonly [number, number, numb
 }
 
 export const BEAST_MOTION_PROFILES = {
-  cyclops: {
-    archetype: "brute",
-    swayAmp: 0.028,
-    wingAmp: 0,
-    tailAmp: 0,
-    hoverAmp: 0,
-    attackDuration: 0.85,
-    hitDuration: 0.55,
-    deathDuration: 1.05,
-    height: 1.15,
-  },
   hydra: {
     archetype: "serpentine",
     swayAmp: 0.042,
@@ -82,17 +71,6 @@ export const BEAST_MOTION_PROFILES = {
     hitDuration: 0.58,
     deathDuration: 1.1,
     height: 0.94,
-  },
-  wraith: {
-    archetype: "floating",
-    swayAmp: 0.036,
-    wingAmp: 0,
-    tailAmp: 0.042,
-    hoverAmp: 0.052,
-    attackDuration: 0.75,
-    hitDuration: 0.5,
-    deathDuration: 0.95,
-    height: 1.26,
   },
   banshee: {
     archetype: "floating",
@@ -127,17 +105,6 @@ export const BEAST_MOTION_PROFILES = {
     deathDuration: 1.08,
     height: 1.15,
   },
-  golem: {
-    archetype: "brute",
-    swayAmp: 0.02,
-    wingAmp: 0,
-    tailAmp: 0,
-    hoverAmp: 0,
-    attackDuration: 0.95,
-    hitDuration: 0.6,
-    deathDuration: 1.15,
-    height: 1.15,
-  },
   ettin: {
     archetype: "brute",
     swayAmp: 0.036,
@@ -148,17 +115,6 @@ export const BEAST_MOTION_PROFILES = {
     hitDuration: 0.54,
     deathDuration: 1.06,
     height: 1.15,
-  },
-  "dark-fey": {
-    archetype: "winged",
-    swayAmp: 0.024,
-    wingAmp: 0.17,
-    tailAmp: 0.02,
-    hoverAmp: 0.048,
-    attackDuration: 0.72,
-    hitDuration: 0.48,
-    deathDuration: 0.9,
-    height: 1.4,
   },
   kappa: {
     archetype: "tails",
@@ -181,17 +137,6 @@ export const BEAST_MOTION_PROFILES = {
     hitDuration: 0.5,
     deathDuration: 0.95,
     height: 1.15,
-  },
-  wyvern: {
-    archetype: "winged",
-    swayAmp: 0.03,
-    wingAmp: 0.19,
-    tailAmp: 0.056,
-    hoverAmp: 0.014,
-    attackDuration: 0.82,
-    hitDuration: 0.54,
-    deathDuration: 1.04,
-    height: 1.093,
   },
   ammit: {
     archetype: "serpentine",
@@ -259,9 +204,9 @@ export const BEAST_MOTION_PROFILES = {
     deathDuration: 1.02,
     height: 1.15,
   },
-} as const satisfies Record<FrontierSpecies, BeastMotionProfile>;
+} as const satisfies Record<StaticBeastSpecies, BeastMotionProfile>;
 
-export function createBeastMotionController(species: FrontierSpecies, capacity: number): BeastMotionController {
+export function createBeastMotionController(species: StaticBeastSpecies, capacity: number): BeastMotionController {
   const profile = BEAST_MOTION_PROFILES[species];
   return new InstancedMotionController<BeastMotionAction>(
     {
@@ -418,7 +363,7 @@ function buildBeastDisplacement<T>(
 }
 
 export function evaluateBeastMotionDisplacement(
-  species: FrontierSpecies,
+  species: StaticBeastSpecies,
   localPos: readonly [number, number, number],
   state: Pick<BeastMotionSlotState, "action" | "progress" | "clock" | "active">,
   idleOverride?: BeastIdle,
@@ -438,7 +383,7 @@ export function evaluateBeastMotionDisplacement(
   });
 }
 
-export function createBeastMotionNode(species: FrontierSpecies, clockNode: Node<"float">) {
+export function createBeastMotionNode(species: StaticBeastSpecies, clockNode: Node<"float">) {
   const motion = attribute<"vec4">("beastMotion", "vec4");
   const idle = attribute<"vec3">("beastIdle", "vec3");
   const phase = float(instanceIndex).mul(INSTANCED_MOTION_GOLDEN_PHASE);

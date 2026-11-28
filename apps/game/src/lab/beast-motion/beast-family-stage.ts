@@ -8,7 +8,10 @@ import {
   Matrix4,
   Quaternion,
   Vector3,
+  type Camera,
+  type Scene,
 } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { float, positionLocal } from "three/tsl";
 import { FrostedStandardNodeMaterial } from "@/three/effects/game-map-material-library";
 import { mapAnimationTime } from "@/three/effects/endgame/state";
@@ -19,8 +22,15 @@ import {
   type BeastMotionAction,
   type BeastMotionController,
 } from "@/three/structures/beast-motion";
-import { FRONTIER_BEASTS, type FrontierSpecies } from "@/three/structures/frontier-beast";
+import {
+  FRONTIER_BEASTS,
+  isRiggedBeastSpecies,
+  type FrontierSpecies,
+  type StaticBeastSpecies,
+} from "@/three/structures/frontier-beast";
 import { FrontierModel, type BeastLayer } from "@/three/structures/frontier-model";
+import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
+import { RiggedBeastActor, disposeRiggedTemplate } from "@/three/structures/rigged-beasts";
 import { terrainHexCorners } from "@/three/terrain/terrain-coordinates";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
@@ -45,12 +55,21 @@ interface FamilyMember {
   readonly idle: BeastIdle;
 }
 
-interface MountedFamilyBeast {
-  readonly member: FamilyMember;
-  readonly model: FrontierModel;
-  readonly controller: BeastMotionController;
-  readonly position: Vector3;
-}
+type MountedFamilyBeast =
+  | {
+      readonly kind: "static";
+      readonly member: FamilyMember;
+      readonly model: FrontierModel;
+      readonly controller: BeastMotionController;
+      readonly position: Vector3;
+    }
+  | {
+      readonly kind: "rigged";
+      readonly member: FamilyMember;
+      readonly actor: RiggedBeastActor;
+      readonly template: GLTF;
+      readonly position: Vector3;
+    };
 
 export interface FamilyBeastLabelAnchor {
   readonly name: string;
@@ -96,8 +115,13 @@ export class BeastFamilyStage {
   public readonly group = new Group();
   private readonly mounted: MountedFamilyBeast[] = [];
   private readonly outlines: Line[] = [];
+  private readonly effects: RiggedBeastEffects;
   private activeFamily: BeastFamilyShowcaseId | null = null;
   private generation = 0;
+
+  constructor(scene: Scene, camera: Camera) {
+    this.effects = new RiggedBeastEffects(scene, camera);
+  }
 
   public async loadFamily(
     family: BeastFamilyShowcaseId,
@@ -108,7 +132,12 @@ export class BeastFamilyStage {
     const gltfs = await Promise.all(
       members.map((member) => gltfLoader.loadAsync(FRONTIER_BEASTS[member.species].path)),
     );
-    if (token !== this.generation) return;
+    if (token !== this.generation) {
+      members.forEach((member, index) => {
+        if (isRiggedBeastSpecies(member.species)) disposeRiggedTemplate(gltfs[index].scene);
+      });
+      return;
+    }
 
     this.clear();
     this.activeFamily = family;
@@ -119,32 +148,43 @@ export class BeastFamilyStage {
       const x = index * spacing - halfSpan;
       const z = 0;
       const groundY = sampleGroundY(x, z);
-      const model = new FrontierModel(gltfs[index], 2, member.species);
-      const controller = createBeastMotionController(member.species, 2);
-      const [idleMotion, idleSpeed, idleHeight] = encodeBeastIdle(member.idle);
-      const idleAttr = new InstancedBufferAttribute(
-        new Float32Array([idleMotion, idleSpeed, idleHeight, idleMotion, idleSpeed, idleHeight]),
-        3,
-      );
-      const displacement = createBeastMotionNode(member.species, float(mapAnimationTime));
-      for (const mesh of model.instancedMeshes) {
-        mesh.geometry.setAttribute("beastIdle", idleAttr);
-        mesh.geometry.setAttribute("beastMotion", controller.attribute);
-        if (mesh.material instanceof FrostedStandardNodeMaterial) {
-          mesh.material.positionNode = positionLocal.add(displacement);
+      const position = new Vector3(x, groundY, z);
+
+      if (isRiggedBeastSpecies(member.species)) {
+        const template = gltfs[index];
+        const actor = new RiggedBeastActor(template, member.species, { castShadow: true });
+        actor.setPlacement(position, 0, member.scale, member.layer);
+        this.group.add(actor.root);
+        this.mounted.push({ kind: "rigged", member, actor, template, position });
+      } else {
+        const staticSpecies = member.species as StaticBeastSpecies;
+        const model = new FrontierModel(gltfs[index], 2, staticSpecies);
+        const controller = createBeastMotionController(staticSpecies, 2);
+        const [idleMotion, idleSpeed, idleHeight] = encodeBeastIdle(member.idle);
+        const idleAttr = new InstancedBufferAttribute(
+          new Float32Array([idleMotion, idleSpeed, idleHeight, idleMotion, idleSpeed, idleHeight]),
+          3,
+        );
+        const displacement = createBeastMotionNode(staticSpecies, float(mapAnimationTime));
+        for (const mesh of model.instancedMeshes) {
+          mesh.geometry.setAttribute("beastIdle", idleAttr);
+          mesh.geometry.setAttribute("beastMotion", controller.attribute);
+          if (mesh.material instanceof FrostedStandardNodeMaterial) {
+            mesh.material.positionNode = positionLocal.add(displacement);
+          }
         }
+        POS_TMP.set(x, groundY, z);
+        QUAT_TMP.identity();
+        SCALE_TMP.setScalar(member.scale);
+        MATRIX_TMP.compose(POS_TMP, QUAT_TMP, SCALE_TMP);
+        model.setMatrixAt(0, MATRIX_TMP);
+        controller.setPlacementAt(0, MATRIX_TMP);
+        model.setLayerAt(0, member.layer);
+        model.setCount(1);
+        model.needsUpdate();
+        this.group.add(model.group);
+        this.mounted.push({ kind: "static", member, model, controller, position });
       }
-      POS_TMP.set(x, groundY, z);
-      QUAT_TMP.identity();
-      SCALE_TMP.setScalar(member.scale);
-      MATRIX_TMP.compose(POS_TMP, QUAT_TMP, SCALE_TMP);
-      model.setMatrixAt(0, MATRIX_TMP);
-      controller.setPlacementAt(0, MATRIX_TMP);
-      model.setLayerAt(0, member.layer);
-      model.setCount(1);
-      model.needsUpdate();
-      this.group.add(model.group);
-      this.mounted.push({ member, model, controller, position: new Vector3(x, groundY, z) });
 
       const outline = createHexOutline(x, z, groundY);
       this.group.add(outline);
@@ -158,14 +198,22 @@ export class BeastFamilyStage {
 
   public triggerAction(action: BeastMotionAction): void {
     for (const entry of this.mounted) {
-      entry.controller.playActionAt(0, action, mapAnimationTime.value);
+      if (entry.kind === "rigged") entry.actor.playAction(action);
+      else entry.controller.playActionAt(0, action, mapAnimationTime.value);
     }
   }
 
-  public update(_deltaSeconds: number): void {
+  public update(deltaSeconds: number): void {
+    let hasRigged = false;
     for (const entry of this.mounted) {
-      entry.controller.update(mapAnimationTime.value, [0]);
+      if (entry.kind === "rigged") {
+        hasRigged = true;
+        entry.actor.update(deltaSeconds, this.effects, true);
+      } else {
+        entry.controller.update(mapAnimationTime.value, [0]);
+      }
     }
+    if (hasRigged) this.effects.update(deltaSeconds);
   }
 
   public getLabelAnchors(): FamilyBeastLabelAnchor[] {
@@ -180,10 +228,16 @@ export class BeastFamilyStage {
   }
 
   public clear(): void {
+    this.effects.clear();
     while (this.mounted.length > 0) {
       const entry = this.mounted.pop()!;
-      this.group.remove(entry.model.group);
-      entry.model.dispose();
+      if (entry.kind === "rigged") {
+        entry.actor.dispose();
+        disposeRiggedTemplate(entry.template.scene);
+      } else {
+        this.group.remove(entry.model.group);
+        entry.model.dispose();
+      }
     }
     while (this.outlines.length > 0) {
       const line = this.outlines.pop()!;
@@ -196,6 +250,7 @@ export class BeastFamilyStage {
   public dispose(): void {
     this.generation++;
     this.clear();
+    this.effects.dispose();
     this.group.removeFromParent();
   }
 }

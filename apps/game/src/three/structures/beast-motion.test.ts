@@ -11,9 +11,9 @@ import {
   createBeastMotionNode,
   evaluateBeastMotionDisplacement,
 } from "./beast-motion";
-import { FRONTIER_BEASTS, type FrontierSpecies } from "./frontier-beast";
+import { STATIC_FRONTIER_BEAST_SPECIES } from "./frontier-beast";
 
-const ALL_SPECIES = Object.keys(FRONTIER_BEASTS) as FrontierSpecies[];
+const ALL_SPECIES = STATIC_FRONTIER_BEAST_SPECIES;
 
 afterEach(() => {
   mapAnimationTime.value = 0;
@@ -48,12 +48,12 @@ describe("Pure-maths beast motion module", () => {
 
   it("reads catalog idle motion, speed and height directly without duplicating values", () => {
     const state = { action: "idle" as const, progress: 0, clock: 0.6, active: true };
-    const lowLift = evaluateBeastMotionDisplacement("wraith", [0, 0.5, 0], state, {
+    const lowLift = evaluateBeastMotionDisplacement("banshee", [0, 0.5, 0], state, {
       motion: "lift",
       speed: 1.2,
       height: 0.028,
     });
-    const tallLift = evaluateBeastMotionDisplacement("wraith", [0, 0.5, 0], state, {
+    const tallLift = evaluateBeastMotionDisplacement("banshee", [0, 0.5, 0], state, {
       motion: "lift",
       speed: 1.2,
       height: 0.5,
@@ -62,7 +62,7 @@ describe("Pure-maths beast motion module", () => {
   });
 
   it("plays an attack once with forward lunge displacement and returns cleanly to idle", () => {
-    const controller = createBeastMotionController("wyvern", 4);
+    const controller = createBeastMotionController("ammit", 4);
     controller.setPlacementAt(0, new Matrix4().makeTranslation(2, 0, 3));
     controller.playActionAt(0, "attack", 1);
     expect(controller.getStateAt(0, 1).action).toBe("attack");
@@ -76,7 +76,7 @@ describe("Pure-maths beast motion module", () => {
       const state = controller.getStateAt(0, now);
       if (state.action === "attack") {
         sawAttack = true;
-        const disp = evaluateBeastMotionDisplacement("wyvern", [0, 0.7, 0.15], state);
+        const disp = evaluateBeastMotionDisplacement("ammit", [0, 0.7, 0.15], state);
         if (disp[2] > maxForwardLunge) maxForwardLunge = disp[2];
       }
     }

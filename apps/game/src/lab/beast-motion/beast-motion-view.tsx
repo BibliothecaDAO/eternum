@@ -1,7 +1,7 @@
 import { LAYER_NAMES, beastOfModel } from "@bibliothecadao/types";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { FrontierSpecies } from "@/three/structures/frontier-beast";
+import type { StaticBeastSpecies } from "@/three/structures/frontier-beast";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import {
   BEAST_MOTION_ACTIONS,
@@ -15,6 +15,7 @@ import {
   BEAST_MOTION_SPECIES_LIST,
   BEAST_MOTION_WAY_LABELS,
   BEAST_MOTION_WAYS,
+  isBeastShowcaseMode,
   type BeastMotionAction,
   type BeastMotionCamera,
   type BeastMotionCount,
@@ -59,8 +60,8 @@ function readInitialState(params: URLSearchParams): BeastMotionState {
     ? (rawFamily as BeastFamilyShowcaseId)
     : BEAST_MOTION_DEFAULTS.family;
   const rawSpecies = params.get("species");
-  const species = BEAST_MOTION_SPECIES_LIST.includes(rawSpecies as FrontierSpecies)
-    ? (rawSpecies as FrontierSpecies)
+  const species = BEAST_MOTION_SPECIES_LIST.includes(rawSpecies as StaticBeastSpecies)
+    ? (rawSpecies as StaticBeastSpecies)
     : BEAST_MOTION_DEFAULTS.species;
   const rawWay = params.get("way");
   const way = BEAST_MOTION_WAYS.includes(rawWay as BeastMotionWay)
@@ -205,7 +206,7 @@ export const BeastMotionView = () => {
             </div>
           </div>
 
-          {state.mode === "families" ? (
+          {state.mode === "rigged" ? null : state.mode === "families" ? (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Family</span>
               <div className="flex gap-1">
@@ -232,7 +233,7 @@ export const BeastMotionView = () => {
               <select
                 aria-label="Beast species"
                 value={state.species}
-                onChange={(event) => patchState({ species: event.target.value as FrontierSpecies })}
+                onChange={(event) => patchState({ species: event.target.value as StaticBeastSpecies })}
                 className="border border-white/15 bg-stone-950 px-2.5 py-1.5 text-xs font-semibold text-amber-100"
               >
                 {BEAST_MOTION_SPECIES_LIST.map((species) => (
@@ -418,7 +419,9 @@ export const BeastMotionView = () => {
         className={cn("relative overflow-hidden", capture ? "h-screen w-screen" : "min-h-[600px] flex-1")}
       >
         {showLabels &&
-          (state.mode === "compare" || state.mode === "families" || (state.mode === "bench" && state.count === 1)) &&
+          (state.mode === "compare" ||
+            isBeastShowcaseMode(state.mode) ||
+            (state.mode === "bench" && state.count === 1)) &&
           labels.map(
             (label) =>
               label.visible && (

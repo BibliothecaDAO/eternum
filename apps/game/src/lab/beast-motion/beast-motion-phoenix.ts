@@ -18,7 +18,7 @@ import {
 import { FrostedStandardNodeMaterial } from "@/three/effects/game-map-material-library";
 import { createTripoModelMaterial } from "@/three/materials/tripo-model-material";
 import { BEAST_MOTION_PROFILES, createBeastMotionNode } from "@/three/structures/beast-motion";
-import type { FrontierSpecies } from "@/three/structures/frontier-beast";
+import type { StaticBeastSpecies } from "@/three/structures/frontier-beast";
 import {
   createBeastEmberGeometry,
   createBeastEmberMaterial,
@@ -59,7 +59,7 @@ function buildBaseBeastMaterial(
 export function createPureMathsBeastMaterial(
   source: MeshStandardMaterial,
   uniforms: BeastShaderUniforms,
-  species: FrontierSpecies,
+  species: StaticBeastSpecies,
 ): FrostedStandardNodeMaterial {
   const phaseOffset = float(instanceIndex).mul(2.399963).mul(float(uniforms.phaseSpread));
   const material = buildBaseBeastMaterial(source, uniforms, phaseOffset);
@@ -77,7 +77,7 @@ export function createRigBeastMaterial(
 export function createHybridBeastMaterial(
   source: MeshStandardMaterial,
   uniforms: BeastShaderUniforms,
-  species: FrontierSpecies,
+  species: StaticBeastSpecies,
   bounds: Box3,
 ): FrostedStandardNodeMaterial {
   const material = buildBaseBeastMaterial(source, uniforms, float(0));

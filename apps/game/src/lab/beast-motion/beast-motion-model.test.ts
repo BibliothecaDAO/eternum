@@ -62,7 +62,7 @@ describe("beast motion model", () => {
     expect(deathDown.deathProgress).toBe(1);
   });
 
-  it("binds normalized hybrid skin weights and poses all 19 beasts cleanly", () => {
+  it("binds normalized hybrid skin weights and poses all static beasts cleanly", () => {
     const { geometry, bounds } = sampleBeastGeometry();
     for (const species of BEAST_MOTION_SPECIES_LIST) {
       const skinned = applyBeastSpatialSkinning(geometry, species, bounds, "hybrid");
@@ -84,7 +84,7 @@ describe("beast motion model", () => {
       hybridRig.skeleton.dispose();
     }
 
-    const fullSkinned = applyBeastSpatialSkinning(geometry, "wyvern", bounds, "full");
+    const fullSkinned = applyBeastSpatialSkinning(geometry, "ammit", bounds, "full");
     const fullWeights = fullSkinned.getAttribute("skinWeight");
     for (let i = 0; i < fullWeights.count; i++) {
       const sum = fullWeights.getX(i) + fullWeights.getY(i) + fullWeights.getZ(i) + fullWeights.getW(i);
