@@ -1307,5 +1307,9 @@
   "faceted/pack-rerolls-10": {
     "verdict": "beats shipped",
     "reason": "Approved Season 1 Facets icon for the 10x Oath Rerolls value bundle (ring of gilded violet Oath reroll seals)."
+  },
+  "faceted/shop": {
+    "verdict": "beats shipped",
+    "reason": "Owner-requested Ivory relief shopfront for Shop navigation tiles; matches utility nav glyphs and stays separate from Trade and Fragments currency."
   }
 }

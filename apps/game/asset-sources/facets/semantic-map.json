@@ -1838,5 +1838,10 @@
     "art": "pack-rerolls-10",
     "label": "10x Oath Rerolls",
     "family": "Shop"
+  },
+  "shop": {
+    "art": "shop",
+    "label": "Shop",
+    "family": "Shell"
   }
 }

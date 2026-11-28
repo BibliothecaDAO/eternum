@@ -17,12 +17,14 @@ it("opens named menu actions independently of their badges, with their own seman
   const root = createRoot(host);
   const onToday = vi.fn(),
     onFeed = vi.fn(),
+    onShop = vi.fn(),
     onSettings = vi.fn();
   try {
     await act(async () =>
       root.render(
         <MenuPage
           onFeed={onFeed}
+          onShop={onShop}
           onToday={onToday}
           onSettings={onSettings}
           guide="https://docs.realms.party/frontier/"
@@ -34,6 +36,7 @@ it("opens named menu actions independently of their badges, with their own seman
     for (const [label, name, callback] of [
       ["Today", "calendar", onToday],
       ["Feed", "chronicles", onFeed],
+      ["Shop", "shop", onShop],
       ["Settings", "settings", onSettings],
     ] as const) {
       const button = [...host.querySelectorAll<HTMLButtonElement>("nav button")].find(

@@ -18,7 +18,7 @@ import { nativeResearchConstants as research } from "@bibliothecadao/eternum/gam
 import { EARLY_REALM, MID_REALM } from "./progression-fixture";
 import { ResearchPanel } from "./research-panel";
 import { CastleResearch } from "../upgrade/castle-view";
-import { readResearchTree, type TreeNode } from "./research-tree";
+import { readResearchTree, RESEARCH_ERAS, type TreeNode } from "./research-tree";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -732,4 +732,55 @@ it("toggles the mobile scroll-fade indicator based on remaining scroll distance"
     scroller.dispatchEvent(new Event("scroll"));
   });
   expect(viewport.hasAttribute("data-scroll-more")).toBe(false);
+});
+
+it("bands the mobile research tree by realm rank from RESEARCH_ERAS and marks locked ranks", () => {
+  layoutAt(false);
+  const early = readResearchTree(EARLY_REALM);
+  act(() =>
+    root.render(
+      <ResearchPanel
+        nodes={early}
+        picked={null}
+        onPick={vi.fn()}
+        sending={new Set()}
+        fixFor={() => undefined}
+        onResearch={vi.fn()}
+        onClose={vi.fn()}
+        castleLevel={EARLY_REALM.castleLevel}
+      />,
+    ),
+  );
+  const bands = [...host.querySelectorAll<HTMLElement>("[data-era-band]")];
+  expect(bands.map((band) => Number(band.getAttribute("data-era-band")))).toEqual([...RESEARCH_ERAS]);
+  expect(bands.map((band) => band.querySelector(".research-era-head__name")?.textContent)).toEqual(
+    RESEARCH_ERAS.map((era) => rankName(era)),
+  );
+  expect(bands.map((band) => band.hasAttribute("data-current-era"))).toEqual([true, false, false]);
+  expect(bands.map((band) => band.hasAttribute("data-era-locked"))).toEqual([false, true, true]);
+  expect(bands[0]!.querySelector(".research-era-head__current")?.textContent).toBe(RESEARCH_TREE.currentEra);
+  expect(
+    [...bands[1]!.querySelectorAll("[data-node]")].map((node) => node.getAttribute("data-node")).toSorted(),
+  ).toEqual([`row-${research.ROW_CONSCRIPTION}`, "shrine"].toSorted());
+  expect(
+    [...bands[2]!.querySelectorAll("[data-node]")].map((node) => node.getAttribute("data-node")).toSorted(),
+  ).toEqual([`row-${research.ROW_RATIONS}`, `row-${research.ROW_SUPPLY_YARD}`, "spire"].toSorted());
+
+  act(() =>
+    root.render(
+      <ResearchPanel
+        nodes={nodes}
+        picked={null}
+        onPick={vi.fn()}
+        sending={new Set()}
+        fixFor={() => undefined}
+        onResearch={vi.fn()}
+        onClose={vi.fn()}
+        castleLevel={MID_REALM.castleLevel}
+      />,
+    ),
+  );
+  const midBands = [...host.querySelectorAll<HTMLElement>("[data-era-band]")];
+  expect(midBands.map((band) => band.hasAttribute("data-current-era"))).toEqual([false, true, false]);
+  expect(midBands.map((band) => band.hasAttribute("data-era-locked"))).toEqual([false, false, true]);
 });
