@@ -4501,7 +4501,7 @@ const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION) =
       const core = sites?.["deep:core"];
       // The phone frames the Heart and the next ring between their plates.
       const center = !onADesktop() && heart && core ? { col: (heart.col + core.col) / 2, row: heart.row } : heart;
-      await panToHex(browser, center);
+      await panToHex(browser, center, onADesktop() ? HEX_CLOSE : 0);
       browser.eval(`window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES}).then(() => true)`);
       await sleep(ZOOM_SETTLE_MS);
       const framed = await readUntil(
@@ -5040,9 +5040,10 @@ const HEX_CLOSE = 1;
 /**
  * Walks the camera to a contract hex as a player's keys do. Each key's pull is first measured (the camera's move for
  * one 400 ms hold of D and one of W, as the screen's axes lie across the hex grid), then bursts are sized to close the
- * remaining distance until the camera is within a hex of the target.
+ * remaining distance until the camera is within a hex of the target. Each burst is at most the measured hold;
+ * a noisy camera read can otherwise extrapolate the key hold far outside the map.
  */
-async function panToHex(browser, target) {
+async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   if (!target) throw new Error("The map has not published the hex to walk to");
   const camera = () => browser.read(`window.__eternumMapSelection?.camera ?? null`);
   const burst = async (key, ticks) => {
@@ -5060,15 +5061,16 @@ async function panToHex(browser, target) {
   for (let attempt = 0; attempt < PAN_BURSTS; attempt += 1) {
     const at = camera();
     const miss = [target.col - at.col, target.row - at.row];
-    if (Math.hypot(...miss) <= HEX_CLOSE) return;
+    if (Math.hypot(...miss) <= tolerance) return;
     const rights = (miss[0] * up[1] - miss[1] * up[0]) / determinant;
     const ups = (right[0] * miss[1] - right[1] * miss[0]) / determinant;
     for (const [key, opposite, amount] of [
       ["KeyD", "KeyA", rights],
       ["KeyW", "KeyS", ups],
-    ])
-      if (Math.abs(amount) * PAN_MS >= 1)
-        await burst(amount > 0 ? key : opposite, Math.round(Math.abs(amount) * PAN_MS));
+    ]) {
+      const ticks = Math.round(Math.min(Math.abs(amount), 1) * PAN_MS);
+      if (ticks > 0) await burst(amount > 0 ? key : opposite, ticks);
+    }
   }
 }
 
