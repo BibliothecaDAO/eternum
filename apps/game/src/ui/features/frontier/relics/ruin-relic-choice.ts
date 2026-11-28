@@ -37,7 +37,10 @@ export const ruinRelicState = (
   now: number,
 ): RuinRelicState => {
   const cache = store.get("RuinCache", { game_id: site.game_id, entity_id: site.entity_id });
-  if (cache) return { kind: "cache", fragments: Number(cache.fragments) };
+  if (cache) {
+    const fragments = Number(cache.fragments);
+    return fragments > 0 ? { kind: "cache", fragments } : { kind: "none" };
+  }
   const relic = relicPaidBy(store, site);
   if (relic === null) return { kind: "none" };
   if (relic === undefined) return { kind: "unknown", relic: null };

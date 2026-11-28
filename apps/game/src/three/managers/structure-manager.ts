@@ -486,6 +486,8 @@ export class StructureManager {
           } else if (
             change.model === "Structure" ||
             change.model === "ExpeditionSite" ||
+            change.model === "RuinRelic" ||
+            change.model === "RuinCache" ||
             change.model === "StructureBuildings" ||
             change.model === "RealmSkin"
           ) {

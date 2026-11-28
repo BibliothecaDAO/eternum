@@ -5,19 +5,18 @@ import { tierNumeral } from "@bibliothecadao/types";
 
 import { relicMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
-import { HudTier } from "@/ui/design-system/kit/hud-elements";
+import { HudRanked } from "@/ui/design-system/kit/hud-elements";
 import { type Rank, RELIC_WORDS } from "@/ui/design-system/kit/words";
 
 import { type PickEffectBase } from "../pick-effect-format";
-import { relicEffect, relicName, type ArmyRelic } from "./relic-catalog";
+import { relicEffect, relicName, relicRankedName, type ArmyRelic } from "./relic-catalog";
 
 export const RelicPay = ({ relic, pickBase }: { relic: ArmyRelic; pickBase: PickEffectBase }) => (
   <span className="flex items-center gap-1.5" data-ruin-relic aria-label={RELIC_WORDS.guards(relicName(relic))}>
     <Icon name={relicMeaning(relic.kind)} size={20} />
     <span className="flex min-w-0 flex-col">
       <span className="flex items-center gap-1 text-hud-label text-hud-ink">
-        <span>{relicName(relic)}</span>
-        <HudTier tier={relic.rank as Rank} size="line" />
+        <HudRanked words={relicRankedName(relic)} />
       </span>
       <span data-relic-effect className="text-hud-label text-hud-muted">
         {relicEffect(relic, pickBase)}

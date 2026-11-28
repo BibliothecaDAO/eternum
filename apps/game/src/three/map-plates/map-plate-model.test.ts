@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { HUD_SHEET, SEAT_COLOURS, seatSide } from "@/tokens";
 import { homeIcon } from "@/ui/design-system/home-icons";
+import { SITE_OATH } from "@/ui/design-system/kit/words";
+import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 
 import { attackOrder, buildArmyPlate, buildStructurePlate, guardsToTell } from "./map-plate-model";
 
@@ -195,6 +197,53 @@ it("names a Frontier guard by its beast while retaining its combat stack and sit
     [{ kind: "title", text: "Wyvern" }],
   ]);
   expect(plate.guards).toEqual([{ type: "knight", tier: 1, count: 2800, beast: "wyvern" }]);
+});
+
+it("carries ranked relic and Oath labels on guarded site plates without a numeric holding", () => {
+  const ranked = relicRankedName({ kind: "Antidote", rank: 2 });
+  const ruin = buildStructurePlate(
+    structure({
+      frontier: true,
+      structureName: siteName(29),
+      structureType: StructureType.Ruin,
+      frontierBeast: frontierBeast(0),
+      guardArmies: [{ slot: 0, category: "Knight", tier: 1, count: 9_050 }],
+      owner: { address: 0n, ownerName: "", guildName: "" },
+    }),
+    0,
+    { label: ranked },
+  );
+  expect(ruin.reward).toEqual(ranked);
+  expect(ruin.holding).toBeUndefined();
+  expect(plateRows(ruin)).toEqual([
+    [{ kind: "owner", text: `${siteName(29)} Ruin` }],
+    [{ kind: "title", text: ruin.beast }],
+    [
+      { kind: "troops", troops: { type: "knight", tier: null, count: 9_050, beast: ruin.guards![0]!.beast } },
+      { kind: "divider" },
+      { kind: "ranked", words: ranked },
+    ],
+  ]);
+
+  const wraith = buildStructurePlate(
+    structure({
+      frontier: true,
+      structureName: siteName(31),
+      structureType: StructureType.Beasts,
+      frontierBeast: frontierBeast(1),
+      guardArmies: [{ slot: 0, category: "Crossbowman", tier: 1, count: 5_930 }],
+      owner: { address: 0n, ownerName: "", guildName: "" },
+    }),
+    0,
+    { label: SITE_OATH.label },
+  );
+  expect(wraith.reward).toBe(SITE_OATH.label);
+  expect(wraith.holding).toBeUndefined();
+  expect(plateRows(wraith).at(-1)).toEqual([
+    { kind: "troops", troops: { type: "crossbowman", tier: null, count: 5_930, beast: wraith.guards![0]!.beast } },
+    { kind: "divider" },
+    { kind: "label", text: SITE_OATH.label },
+  ]);
 });
 
 describe("a watched plate (side-colours-4: a watching viewer sees each player's seat)", () => {

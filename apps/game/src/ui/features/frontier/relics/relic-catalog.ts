@@ -1,6 +1,6 @@
 import { deepLossForArmy } from "@bibliothecadao/eternum";
 import { nativeRuleConstants as rule, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatExact, formatPercent, TIER_WORDS } from "@bibliothecadao/types";
+import { formatExact, formatPercent, TIER_WORDS, type RankedWords } from "@bibliothecadao/types";
 
 import { type RelicKind } from "../../../design-system/domain-icon-meaning";
 import { PICK_EFFECT_WORDS, RELIC_WORDS } from "../../../design-system/kit/words";
@@ -51,6 +51,8 @@ const COMPACT_STATS = {
 const KIND_WORDS: Record<RelicKind, string> = RELIC_WORDS.kinds;
 
 export const relicName = ({ kind, rank }: ArmyRelic): string => `${tierWord(rank)} ${KIND_WORDS[kind]}`;
+
+export const relicRankedName = (relic: ArmyRelic): RankedWords => [`${relicName(relic)} `, { rank: relic.rank }];
 
 export const relicEffect = ({ kind, rank }: ArmyRelic, base: PickEffectBase): string => RELICS[kind](rank, base);
 
