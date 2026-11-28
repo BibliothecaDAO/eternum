@@ -145,7 +145,6 @@ export class EndgameFixtureScene {
       const w = terrainHexToWorld(p.col, p.row);
       matrix.makeRotationY(i * 0.6).setPosition(w.x, terrain.sampleHeight(w.x, w.z) + 0.025, w.z);
       realms.setMatrixAt(i, matrix);
-      realms.setRelationshipAt(i, p === this.fixture.realm ? "owned" : "enemy");
       realms.setOrderAt(i, (i % 16) + 1);
     });
     realms.setCount(sites.length);

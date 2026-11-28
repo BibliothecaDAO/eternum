@@ -88,7 +88,6 @@ export class StudioStage implements LabStage {
       const realm = new SettlementModel(gltf, 1, "realm");
       realm.setCount(1);
       realm.setMatrixAt(0, this.placementMatrix("realm", facingTheMapCamera(asset.path)));
-      realm.setRelationshipAt(0, "owned");
       realm.setOrderAt(0, 5);
       realm.setWonderEntityAt(0, 1001);
       await realm.prepare();

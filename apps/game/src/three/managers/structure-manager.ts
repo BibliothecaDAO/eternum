@@ -1726,15 +1726,15 @@ export class StructureManager {
         });
       }
       if (binding.model instanceof SettlementModel) {
-        const isFriendlySupplyPost = binding.model.kind === "village" && structure.supplyPost && structure.isMine;
-        const aspect = isFriendlySupplyPost ? realmOrderAspect(structure.realmOrder, structure.realmAspect) : null;
-        if (aspect !== null) {
-          binding.model.setAspectAt(binding.instanceIndex, aspect);
+        const realmAspect = realmOrderAspect(structure.realmOrder, structure.realmAspect);
+        if (binding.model.kind === "realm") {
+          binding.model.setOrderAt(binding.instanceIndex, structure.realmOrder, realmAspect);
+        } else if (structure.supplyPost && structure.isMine && realmAspect !== null) {
+          binding.model.setAspectAt(binding.instanceIndex, realmAspect);
         } else {
           binding.model.setRelationshipAt(binding.instanceIndex, resolveSettlementRelationship(structure.isMine));
         }
         binding.model.setWonderEntityAt(binding.instanceIndex, structure.entityId);
-        if (binding.model.kind === "realm") binding.model.setOrderAt(binding.instanceIndex, structure.realmOrder);
       }
     }
     if (bindings.length > 0) {

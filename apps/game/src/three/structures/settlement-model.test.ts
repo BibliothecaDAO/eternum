@@ -138,29 +138,31 @@ describe("gameplay realms", () => {
     expect(buildingModelPaths()[BUILDINGS_GROUPS.REALMS]).toEqual(REALM_MODEL_PATHS);
   });
 
-  it("keeps order zero and other orders independent, and clears reused slots with missing metadata", async () => {
+  it("keeps Aspect-colored order banners independent without an OrderStandard totem pole, and clears reused slots with missing metadata", async () => {
     vi.spyOn(ImageLoader.prototype, "loadAsync").mockResolvedValue({ width: 128, height: 128 } as HTMLImageElement);
     const { model, banner, hutCloth } = fixture("realm");
     await model.prepare();
     model.setCount(3);
-    model.setRelationshipAt(0, "owned");
+    expect(() => model.setRelationshipAt(0, "owned")).toThrow("Only non-realm settlements take relationship cloth");
     model.setOrderAt(0, 0);
     model.setOrderAt(1, orders.at(-1)!.orderId);
     const [, flag, trim] = model.instancedMeshes;
     const heraldry = flag.geometry.getAttribute("settlementHeraldry");
     expect(heraldry.array.slice(0, 3)).toEqual(
       new Float32Array([
-        resolveRealmBannerRow(0, "owned"),
+        resolveRealmBannerRow(0),
         resolveRealmBannerRow(orders.at(-1)!.orderId),
         resolveRealmBannerRow(undefined),
       ]),
     );
+    expect(model.group.getObjectByName("Order stone signum")).toBeUndefined();
     expect(trim.geometry.getAttribute("settlementHeraldry")).toBe(heraldry);
     expect(trim.geometry).not.toBe(hutCloth.geometry);
     expect(banner.geometry.getAttribute("settlementHeraldry")).toBeUndefined();
     model.removeInstance(0);
     model.setMatrixAt(0, new Matrix4());
-    model.setRelationshipAt(0, "enemy");
+    model.setOrderAt(0, undefined, aspects[0].id);
+    expect(heraldry.getX(0)).toBe(resolveRealmBannerRow(undefined, aspects[0].id));
     model.setOrderAt(0, undefined);
     expect(heraldry.getX(0)).toBe(resolveRealmBannerRow(undefined));
     expect(heraldry.getX(1)).toBe(resolveRealmBannerRow(orders.at(-1)!.orderId));

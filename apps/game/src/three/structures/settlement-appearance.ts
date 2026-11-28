@@ -1,6 +1,7 @@
+import brandPalette from "@/brand/palette.json";
 import { ASPECT_HEX } from "@/tokens";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
-import { aspects, orders, type AspectId } from "@bibliothecadao/types";
+import { aspects, catalogOrder, orders, type AspectId } from "@bibliothecadao/types";
 import {
   CanvasTexture,
   SRGBColorSpace,
@@ -20,10 +21,26 @@ export type SettlementRelationship = keyof typeof SETTLEMENT_RELATIONSHIPS;
 export const SETTLEMENT_RELATIONSHIP_ORDER = Object.keys(SETTLEMENT_RELATIONSHIPS) as SettlementRelationship[];
 export const VILLAGE_BANNER_ROWS = SETTLEMENT_RELATIONSHIP_ORDER.length + aspects.length;
 
+const BANNER_TRIM_GOLD = brandPalette.brand["mark-gold"];
+const BANNER_MEDALLION_DARK = "#17141c";
+const BANNER_SHADE_DARK = "rgba(18, 14, 22, 0.24)";
+const BANNER_TOP_SHADOW = "rgba(12, 10, 16, 0.32)";
+
 export function resolveVillageAspectRow(aspect: AspectId): number {
   const index = aspects.findIndex((entry) => entry.id === aspect);
   if (index < 0) throw new Error(`Unknown aspect: ${aspect}`);
   return SETTLEMENT_RELATIONSHIP_ORDER.length + index;
+}
+
+export function resolveRealmBannerColor(orderId: number | undefined, aspect?: AspectId | null): string {
+  if (orderId !== undefined) {
+    const order = catalogOrder(orderId);
+    if (order.aspect !== null) return ASPECT_HEX[order.aspect];
+    if (aspect != null) return ASPECT_HEX[aspect];
+    return order.color;
+  }
+  if (aspect != null) return ASPECT_HEX[aspect];
+  return orders[0]!.color;
 }
 
 /** Relationship cloth is isolated from pooled materials; the model owns its clones. */
@@ -31,7 +48,6 @@ export class SettlementAppearance {
   private readonly cloth: MeshStandardMaterial[] = [];
   private readonly banners = new Set<MeshStandardMaterial>();
   private bannerTexture: CanvasTexture | null = null;
-  private relationship: SettlementRelationship = "enemy";
   private readonly isRealm: boolean;
   private artwork?: HTMLImageElement;
   private revision = 0;
@@ -66,29 +82,33 @@ export class SettlementAppearance {
   }
 
   setRelationship(relationship: SettlementRelationship): void {
+    if (this.isRealm) throw new Error("Only non-realm settlements take relationship cloth");
     const appearance = SETTLEMENT_RELATIONSHIPS[relationship];
     if (!appearance) throw new Error(`Unknown settlement relationship: ${relationship}`);
     if (this.disposed) return;
-    this.relationship = relationship;
-    for (const material of this.cloth) material.color.set(appearance.color);
-    if (this.banners.size === 0) return;
-    this.bannerTexture ??= createBannerTexture();
-    if (this.isRealm) paintOrderBanner(this.bannerTexture, appearance.color, this.artwork);
-    else paintVillageBanner(this.bannerTexture, appearance.color);
-    this.applyBannerTexture();
+    this.paintCloth(appearance.color);
   }
 
-  async setOrder(orderId: number | undefined): Promise<void> {
+  async setOrder(orderId: number | undefined, aspect?: AspectId | null): Promise<void> {
     if (this.disposed) return;
     const revision = ++this.revision;
     this.artwork = undefined;
-    this.setRelationship(this.relationship);
-    if (orderId === undefined) return;
-    const row = resolveOrderRow(orderId);
-    const artwork = (await loadOrderArtwork())[row];
+    const spec = resolveRealmBannerSpec(orderId, aspect);
+    this.paintCloth(spec.color);
+    if (spec.artworkOrderIndex === null) return;
+    const artwork = (await loadOrderArtwork())[spec.artworkOrderIndex];
     if (this.disposed || revision !== this.revision) return;
     this.artwork = artwork;
-    this.setRelationship(this.relationship);
+    this.paintCloth(spec.color);
+  }
+
+  private paintCloth(color: string): void {
+    for (const material of this.cloth) material.color.set(color);
+    if (this.banners.size === 0) return;
+    this.bannerTexture ??= createBannerTexture();
+    if (this.isRealm) paintOrderBanner(this.bannerTexture, color, this.artwork);
+    else paintVillageBanner(this.bannerTexture, color);
+    this.applyBannerTexture();
   }
 
   private applyBannerTexture(): void {
@@ -181,21 +201,52 @@ function paintOrderBanner(texture: CanvasTexture, color: string, artwork?: HTMLI
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Realm banner canvas is unavailable");
   context.clearRect(0, 0, 256, 512);
-  if (artwork) {
-    const scale = 172 / Math.max(artwork.width, artwork.height);
-    const width = artwork.width * scale;
-    const height = artwork.height * scale;
-    context.drawImage(artwork, (256 - width) / 2, 205 - height / 2, width, height);
-    context.globalCompositeOperation = "source-in";
-    context.fillStyle = "#f3e5c7";
-    context.fillRect(0, 0, 256, 512);
-  }
-  context.globalCompositeOperation = "destination-over";
+  context.globalCompositeOperation = "source-over";
+
   context.fillStyle = color;
   context.fillRect(0, 0, 256, 512);
-  context.globalCompositeOperation = "source-over";
+
+  context.fillStyle = BANNER_TOP_SHADOW;
+  context.fillRect(0, 0, 256, 28);
+  context.fillStyle = BANNER_SHADE_DARK;
+  context.fillRect(0, 0, 18, 512);
+  context.fillRect(238, 0, 18, 512);
+  context.fillRect(0, 444, 256, 68);
+
+  context.fillStyle = BANNER_TRIM_GOLD;
+  context.fillRect(14, 24, 228, 8);
+  context.fillRect(14, 24, 8, 434);
+  context.fillRect(234, 24, 8, 434);
+  context.fillRect(14, 450, 228, 8);
+
+  if (artwork) {
+    drawOrderMedallion(context);
+    const scale = 152 / Math.max(artwork.width, artwork.height);
+    const width = artwork.width * scale;
+    const height = artwork.height * scale;
+    context.drawImage(artwork, (256 - width) / 2, 224 - height / 2, width, height);
+  }
+
   texture.name = "Realm order heraldry";
   texture.needsUpdate = true;
+}
+
+function drawOrderMedallion(context: CanvasRenderingContext2D): void {
+  const drawHex = (radius: number, fill: string) => {
+    context.fillStyle = fill;
+    context.beginPath();
+    for (let corner = 0; corner < 6; corner++) {
+      const angle = Math.PI / 2 - (corner * Math.PI) / 3;
+      const px = 128 + Math.cos(angle) * radius;
+      const py = 224 - Math.sin(angle) * radius;
+      if (corner === 0) context.moveTo(px, py);
+      else context.lineTo(px, py);
+    }
+    context.closePath();
+    context.fill();
+  };
+  drawHex(96, BANNER_TRIM_GOLD);
+  drawHex(87, BANNER_MEDALLION_DARK);
 }
 
 function drawStampPolygon(context: CanvasRenderingContext2D, points: readonly (readonly [number, number])[]): void {
@@ -238,14 +289,20 @@ export function resolveSettlementRelationship(isMine: boolean): SettlementRelati
 
 export const REALM_ATLAS_COLUMNS = 4;
 export const REALM_BANNER_TILE = { width: 128, height: 256 } as const;
-const REALM_NEUTRAL_ROW = orders.length;
-const REALM_GROUP_ROWS = Math.ceil((orders.length + 1) / REALM_ATLAS_COLUMNS);
-export const REALM_BANNER_GROUP_SIZE = REALM_GROUP_ROWS * REALM_ATLAS_COLUMNS;
-export const REALM_ATLAS_ROWS = REALM_GROUP_ROWS * SETTLEMENT_RELATIONSHIP_ORDER.length;
+const REALM_GODS_ASPECT_OFFSET = orders.length;
+const REALM_UNMARKED_ASPECT_OFFSET = orders.length + aspects.length;
+const REALM_NEUTRAL_ROW = orders.length + aspects.length * 2;
+export const REALM_ATLAS_ROWS = Math.ceil((REALM_NEUTRAL_ROW + 1) / REALM_ATLAS_COLUMNS);
 const orderRows = new Map(orders.map((order, index) => [order.orderId, index]));
 const aspectRows = new Map(aspects.map((aspect, index) => [aspect.id, index]));
 let orderArtwork: Promise<HTMLImageElement[]> | undefined;
 let aspectArtwork: Promise<HTMLImageElement[]> | undefined;
+
+interface RealmBannerSpec {
+  readonly row: number;
+  readonly color: string;
+  readonly artworkOrderIndex: number | null;
+}
 
 function resolveOrderRow(orderId: number): number {
   const row = orderRows.get(orderId);
@@ -253,12 +310,55 @@ function resolveOrderRow(orderId: number): number {
   return row;
 }
 
-export function resolveRealmBannerRow(
-  orderId: number | undefined,
-  relationship: SettlementRelationship = "enemy",
-): number {
-  const row = orderId === undefined ? REALM_NEUTRAL_ROW : resolveOrderRow(orderId);
-  return row + SETTLEMENT_RELATIONSHIP_ORDER.indexOf(relationship) * REALM_BANNER_GROUP_SIZE;
+function resolveRealmBannerSpec(orderId: number | undefined, aspect?: AspectId | null): RealmBannerSpec {
+  if (orderId !== undefined) {
+    const orderIndex = resolveOrderRow(orderId);
+    const color = resolveRealmBannerColor(orderId, aspect);
+    if (orderId === 0 && aspect != null) {
+      const aspectIndex = aspectRows.get(aspect);
+      if (aspectIndex !== undefined) {
+        return { row: REALM_GODS_ASPECT_OFFSET + aspectIndex, color, artworkOrderIndex: orderIndex };
+      }
+    }
+    return { row: orderIndex, color, artworkOrderIndex: orderIndex };
+  }
+  if (aspect != null) {
+    const aspectIndex = aspectRows.get(aspect);
+    if (aspectIndex !== undefined) {
+      return { row: REALM_UNMARKED_ASPECT_OFFSET + aspectIndex, color: ASPECT_HEX[aspect], artworkOrderIndex: null };
+    }
+  }
+  return { row: REALM_NEUTRAL_ROW, color: resolveRealmBannerColor(undefined), artworkOrderIndex: null };
+}
+
+export function resolveRealmBannerRow(orderId: number | undefined, aspect?: AspectId | null): number {
+  return resolveRealmBannerSpec(orderId, aspect).row;
+}
+
+function allRealmBannerSpecs(): RealmBannerSpec[] {
+  return [
+    ...orders.map((order) => resolveRealmBannerSpec(order.orderId)),
+    ...aspects.map((aspect) => resolveRealmBannerSpec(0, aspect.id)),
+    ...aspects.map((aspect) => resolveRealmBannerSpec(undefined, aspect.id)),
+    resolveRealmBannerSpec(undefined),
+  ];
+}
+
+function drawRealmAtlasTile(
+  context: CanvasRenderingContext2D,
+  stamp: CanvasTexture,
+  row: number,
+  color: string,
+  artwork?: HTMLImageElement,
+): void {
+  paintOrderBanner(stamp, color, artwork);
+  context.drawImage(
+    stamp.image as HTMLCanvasElement,
+    (row % REALM_ATLAS_COLUMNS) * REALM_BANNER_TILE.width,
+    Math.floor(row / REALM_ATLAS_COLUMNS) * REALM_BANNER_TILE.height,
+    REALM_BANNER_TILE.width,
+    REALM_BANNER_TILE.height,
+  );
 }
 
 export function createRealmBannerAtlas(): CanvasTexture {
@@ -267,16 +367,11 @@ export function createRealmBannerAtlas(): CanvasTexture {
   canvas.height = REALM_ATLAS_ROWS * REALM_BANNER_TILE.height;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Realm banner atlas canvas is unavailable");
-  // Missing order metadata leaves unmarked cloth in the current ownership color.
-  for (const [group, relationship] of SETTLEMENT_RELATIONSHIP_ORDER.entries()) {
-    context.fillStyle = SETTLEMENT_RELATIONSHIPS[relationship].color;
-    context.fillRect(
-      0,
-      group * REALM_GROUP_ROWS * REALM_BANNER_TILE.height,
-      canvas.width,
-      REALM_GROUP_ROWS * REALM_BANNER_TILE.height,
-    );
+  const stamp = createBannerTexture();
+  for (const spec of allRealmBannerSpecs()) {
+    drawRealmAtlasTile(context, stamp, spec.row, spec.color);
   }
+  stamp.dispose();
   const atlas = new CanvasTexture(canvas);
   atlas.name = "Realm order banners";
   atlas.colorSpace = SRGBColorSpace;
@@ -320,18 +415,14 @@ export async function prepareRealmBannerAtlas(atlas: CanvasTexture): Promise<voi
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Realm banner atlas canvas is unavailable");
   const stamp = createBannerTexture();
-  for (const relationship of SETTLEMENT_RELATIONSHIP_ORDER) {
-    for (const [index, order] of [...orders, undefined].entries()) {
-      const row = resolveRealmBannerRow(order?.orderId, relationship);
-      paintOrderBanner(stamp, SETTLEMENT_RELATIONSHIPS[relationship].color, images[index]);
-      context.drawImage(
-        stamp.image as HTMLCanvasElement,
-        (row % REALM_ATLAS_COLUMNS) * REALM_BANNER_TILE.width,
-        Math.floor(row / REALM_ATLAS_COLUMNS) * REALM_BANNER_TILE.height,
-        REALM_BANNER_TILE.width,
-        REALM_BANNER_TILE.height,
-      );
-    }
+  for (const spec of allRealmBannerSpecs()) {
+    drawRealmAtlasTile(
+      context,
+      stamp,
+      spec.row,
+      spec.color,
+      spec.artworkOrderIndex !== null ? images[spec.artworkOrderIndex] : undefined,
+    );
   }
   stamp.dispose();
   atlas.needsUpdate = true;

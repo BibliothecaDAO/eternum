@@ -246,8 +246,8 @@ export async function mountStaticLineup(
           if (model instanceof SettlementModel) {
             await model.prepare();
             for (let index = 0; index < capacity; index++) {
-              model.setRelationshipAt(index, "owned");
               if (model.kind === "realm") model.setOrderAt(index, 1);
+              else model.setRelationshipAt(index, "owned");
             }
           }
           batch = { model, count: 0, parts: [] };

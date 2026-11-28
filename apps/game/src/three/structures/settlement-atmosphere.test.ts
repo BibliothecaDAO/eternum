@@ -78,3 +78,28 @@ it("animates local scene clones through their shared effects and materials", () 
   gem.geometry.dispose();
   original.dispose();
 });
+
+it("spawns GPU smoke wisps for procedural smokeAnchors even without legacy flame meshes", () => {
+  const source = new Group();
+  const body = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial());
+  source.add(body);
+  source.userData.smokeAnchors = [
+    [-0.2, 0.72, -0.15],
+    [0.24, 0.74, -0.1],
+  ];
+  const instances = new InstancedMesh(body.geometry, body.material, 4);
+  instances.count = 2;
+  const group = new Group();
+  group.add(instances);
+  const atmosphere = new SettlementAtmosphere(source, [instances]);
+  const smoke = group.getObjectByName("settlement-smoke") as InstancedMesh;
+  expect(smoke).toBeInstanceOf(InstancedMesh);
+  expect(smoke.instanceMatrix).toBe(instances.instanceMatrix);
+  atmosphere.update(0.5, { windX: 0.2, windZ: 0.1 });
+  expect(smoke.count).toBe(2);
+  atmosphere.dispose();
+  expect(group.getObjectByName("settlement-smoke")).toBeUndefined();
+  body.geometry.dispose();
+  body.material.dispose();
+  instances.dispose();
+});

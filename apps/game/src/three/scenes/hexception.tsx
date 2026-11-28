@@ -282,7 +282,7 @@ export default class HexceptionScene extends HexagonScene {
       appearance: SettlementAppearance;
       animation: SettlementAnimation;
       relationship?: SettlementRelationship;
-      orderId?: number;
+      orderKey?: string;
     }
   >();
   private buildingInstances: Map<string, Group> = new Map();
@@ -650,7 +650,7 @@ export default class HexceptionScene extends HexagonScene {
     });
     if (isSettlementModelPath(path)) {
       const appearance = new SettlementAppearance(model, meshes);
-      appearance.setRelationship("enemy");
+      if (!isRealmModelPath(path)) appearance.setRelationship("enemy");
       this.settlementPresentations.set(path, { appearance, animation: new SettlementAnimation(model, meshes) });
       model.userData.settlementModelPath = path;
     }
@@ -1605,7 +1605,7 @@ export default class HexceptionScene extends HexagonScene {
     if (selection.tierPath && isWonderModelPath(selection.tierPath)) {
       const aura = new RealmLivingAura(buildingData.model);
       aura.setEntityAt(0, this.shownRealmId);
-      instance.add(aura.mesh);
+      instance.add(...aura.allMeshes);
       this.wonderAuras.set(key, aura);
     }
     instance.scale.set(0.01, 0.01, 0.01);
@@ -2092,16 +2092,22 @@ export default class HexceptionScene extends HexagonScene {
     const wind = this.getWeatherAtmosphereState() ?? { windX: 0, windZ: 0 };
     for (const [path, presentation] of this.settlementPresentations) {
       if (!activePaths.has(path)) continue;
-      const relationship = resolveSettlementRelationship(!!structure && isAddressEqualToAccount(structure.owner));
-      if (relationship !== presentation.relationship) {
-        presentation.appearance.setRelationship(relationship);
-        presentation.relationship = relationship;
-      }
-      if (isRealmModelPath(path) && structure?.metadata.order !== presentation.orderId) {
-        presentation.orderId = structure?.metadata.order;
-        void presentation.appearance.setOrder(presentation.orderId).catch((error) => {
-          console.error("[Hexception] Unable to prepare realm heraldry", error);
-        });
+      if (isRealmModelPath(path)) {
+        const orderId = structure?.metadata.order;
+        const aspect = structure ? realmAspect(this.game.store, structure) : null;
+        const orderKey = `${orderId ?? "none"}:${aspect ?? "none"}`;
+        if (orderKey !== presentation.orderKey) {
+          presentation.orderKey = orderKey;
+          void presentation.appearance.setOrder(orderId, aspect).catch((error) => {
+            console.error("[Hexception] Unable to prepare realm heraldry", error);
+          });
+        }
+      } else {
+        const relationship = resolveSettlementRelationship(!!structure && isAddressEqualToAccount(structure.owner));
+        if (relationship !== presentation.relationship) {
+          presentation.appearance.setRelationship(relationship);
+          presentation.relationship = relationship;
+        }
       }
       presentation.animation.update(deltaTime, wind);
     }

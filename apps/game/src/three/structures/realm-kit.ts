@@ -262,6 +262,7 @@ function assembleKitGltf(name: string, aspect: AspectId, parts: KitParts, palett
     scene.add(glowMesh);
   }
   scene.userData.flagAnchors = parts.anchors;
+  scene.userData.wonderAspect = aspect;
   return asProceduralGltf(scene);
 }
 
