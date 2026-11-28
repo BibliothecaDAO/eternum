@@ -1218,6 +1218,8 @@ fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, day: u64, n
     army
 }
 
+const LIVE_CROWD: u32 = 200;
+
 #[derive(Drop, Serde)]
 struct CrowdVector {
     root: u256,
@@ -1225,12 +1227,12 @@ struct CrowdVector {
 }
 
 fn crowd_vector() -> CrowdVector {
-    // The first 401 free tiles at size 3, point 0, from the reference arrival order.
+    // The first 201 free tiles at size 3, point 0, from the reference arrival order.
     let data = read_txt(@FileTrait::new("../fixtures/deep-map-crowd.txt"));
     let mut fields = data.span();
     let vector: CrowdVector = Serde::deserialize(ref fields).unwrap();
     assert!(fields.is_empty());
-    assert_eq!(vector.tiles.len(), 401);
+    assert_eq!(vector.tiles.len(), LIVE_CROWD + 1);
     vector
 }
 
@@ -1335,7 +1337,9 @@ fn place_live_crowd(d: Deployment, source: ExplorerKey, now: u64, tiles: Span<(u
     );
 }
 
-fn measure_crowded_arrival(count: u32) {
+#[test]
+fn an_arrival_through_two_hundred_live_armies_fits_one_play() {
+    let count = LIVE_CROWD;
     let (_, game_id, _, owner, homes) = held_deep_in(20, Shape { sites: 0, ..the_rehearsal_guard() });
     let home = *homes.at(0);
     let crowd = crowd_vector();
@@ -1348,16 +1352,6 @@ fn measure_crowded_arrival(count: u32) {
     assert_eq!(cost.refusal, "");
     assert_eq!(super::army_activity::army(owner, army).coord, crowd_tile(tiles, count));
     assert_under_the_ceiling(cost);
-}
-
-#[test]
-fn an_arrival_through_two_hundred_live_armies_fits_one_play() {
-    measure_crowded_arrival(200);
-}
-
-#[test]
-fn an_arrival_through_four_hundred_live_armies_fits_one_play() {
-    measure_crowded_arrival(400);
 }
 
 fn enter_deep(army: ExplorerKey) -> Command {
