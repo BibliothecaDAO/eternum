@@ -843,7 +843,13 @@ fn full_grown_board(seed: felt252, size: u8, dying: u32) -> GrownBoard {
     } else {
         230
     });
-    roll_until_ready(owner, game_id, home, 1, now, 987654321);
+    let costs = roll_until_ready(owner, game_id, home, 1, now, 987654321);
+    let label = if size == 2 {
+        "size one to two, unheld"
+    } else {
+        "size one to three, unheld"
+    };
+    assert_roll_measurement(label, costs);
     assert_eq!(site_count(d, game_id), crate::deep::site_count(size));
     let mut guards = array![];
     let mut homes = array![];
@@ -999,6 +1005,47 @@ fn every_play_of_a_one_to_three_rollover_fits() {
     let costs = roll_until_ready(owner, game_id, *homes.at(0), 1, end, 4321);
     assert_roll_measurement("size one to three", costs);
     assert_eq!(rolled_sites(d, game_id, 1), 43);
+}
+
+#[test]
+fn two_to_three_rollover_fits_when_yesterdays_armies_occupy_every_new_site() {
+    let (d, game_id, _, owner, homes) = held_deep_in(20, Shape { sites: 0, ..the_rehearsal_guard() });
+    let home = *homes.at(0);
+    let now = day_start(d, game_id, 1);
+    set_entries(d, game_id, 0, 100);
+    roll_until_ready(owner, game_id, home, 1, now, 987654321);
+    let old_count = crate::deep::site_count(2);
+    let new_count = crate::deep::site_count(3);
+    assert_eq!(site_count(d, game_id), old_count);
+
+    let source = prepare_descent(owner, game_id, home, 1, now);
+    let tiles = interact_with_state(
+        d.games,
+        || {
+            let spacing = crate::logic::settlement::spacing();
+            let settings = crate::logic::deep_sites::rules();
+            let mut tiles = array![];
+            for index in old_count..new_count {
+                let coord = crate::deep::site_place(crate::deep::site_slot(index), spacing, settings);
+                assert!(crate::logic::deep::on_map(game_id, coord));
+                tiles.append(coord);
+            }
+            tiles
+        },
+    );
+    let armies = place_deep_armies(owner, source, now, tiles.span());
+    set_entries(d, game_id, 1, 200);
+    let end = day_start(d, game_id, 2);
+    let costs = roll_until_ready(owner, game_id, home, 2, end, 4321);
+    assert_roll_measurement("size two to three, unheld with expired armies", costs);
+    assert_eq!(rolled_sites(d, game_id, 2), new_count);
+    interact_with_state(
+        d.games, || {
+            for army in armies {
+                assert!(crate::logic::troops::explorer(*army).is_none());
+            }
+        },
+    );
 }
 
 #[test]
@@ -1294,7 +1341,9 @@ fn expired_armies_on_the_gate_and_in_the_first_shell_leave_the_first_two_arrival
     );
 }
 
-fn place_live_crowd(d: Deployment, source: ExplorerKey, now: u64, tiles: Span<(u8, u8)>, count: u32) {
+fn place_deep_armies(
+    d: Deployment, source: ExplorerKey, now: u64, tiles: Span<crate::troops::Coord>,
+) -> Span<ExplorerKey> {
     let template = super::army_activity::army(d, source);
     interact_with_state(
         d.games,
@@ -1303,16 +1352,23 @@ fn place_live_crowd(d: Deployment, source: ExplorerKey, now: u64, tiles: Span<(u
             let template_home = state.structures.structures.read((source.game_id, template.owner));
             let template_slot = state.troops.slots.read((source.game_id, template.owner, 1, 0));
             let progress = state.troops.progress.read((source.game_id, source.explorer_id));
+            let weight = state.resources.weights.read((source.game_id, source.explorer_id));
             assert!(template_slot.initialized);
-            for index in 0..count {
+            let mut armies = array![];
+            for index in 0..tiles.len() {
                 let ordinal: u64 = index.into();
                 let id = 9_000_000 + ordinal;
                 let home = 8_000_000 + ordinal;
-                let coord = crowd_tile(tiles, index);
+                let coord = *tiles.at(index);
                 let key = (source.game_id, id);
+                let explorer = ExplorerKey { game_id: source.game_id, explorer_id: id };
                 let army = crate::troops::ExplorerTroops { coord, owner: home, ..template };
                 state.structures.structures.write((source.game_id, home), template_home);
-                state.troops.explorers.write(key, crate::troops::ExplorerRecordTrait::into_record(army));
+                state.resources.resource_exists.write(key, true);
+                state.resources.weights.write(key, weight);
+                crate::logic::troops::TroopState::create(
+                    explorer, crate::troops::ExplorerRecordTrait::into_record(army),
+                );
                 state.troops.army_days.write(key, Some(1));
                 state
                     .troops
@@ -1332,9 +1388,11 @@ fn place_live_crowd(d: Deployment, source: ExplorerKey, now: u64, tiles: Span<(u
                 assert_eq!(state.map.occupancy.read(tile), 0);
                 state.map.occupancy.write(tile, crate::map::occupancy_bits(occupancy));
                 state.map.entity_tiles.write(key, crate::map::position_bits(coord));
+                armies.append(explorer);
             }
+            armies.span()
         },
-    );
+    )
 }
 
 #[test]
@@ -1346,7 +1404,11 @@ fn an_arrival_through_two_hundred_live_armies_fits_one_play() {
     let now = roll_to_point_zero(owner, game_id, home, crowd.root);
     let army = prepare_descent(owner, game_id, home, 1, now);
     let tiles = crowd.tiles;
-    place_live_crowd(owner, army, now, tiles, count);
+    let mut occupied = array![];
+    for index in 0..count {
+        occupied.append(crowd_tile(tiles, index));
+    }
+    place_deep_armies(owner, army, now, occupied.span());
     let cost = measured(owner, game_id, enter_deep(army), now);
     println!("arrival through {} armies: {} Sierra gas, {} events", count, cost.gas, cost.events);
     assert_eq!(cost.refusal, "");
