@@ -32,8 +32,8 @@ it("shows the troop class mark and trait strip instead of a duplicated count, be
   for (const pill of TROOP_TRAIT_WORDS.pills(troopTraits(EARLY_ARMY.category!), PRESET_TROOP_FIGURES)) {
     expect(strip.textContent).toContain(pill);
   }
-  expect(strip.textContent).not.toContain(UNIT_DETAILS_WORDS.beastHeadline.bow);
   expect(strip.textContent).not.toContain(UNIT_DETAILS_WORDS.strikeRule.blade);
+  expect(strip.textContent).not.toMatch(/full damage|hits together/i);
   expect(strip.textContent).not.toContain("· -");
   expect(stats.textContent).toContain("Full in 4h");
   const meter = host.querySelector('[role="meter"][aria-label="stamina"]')!;
@@ -57,8 +57,10 @@ it("shows the troop class mark and trait strip instead of a duplicated count, be
   );
   const rangedStrip = host.querySelector("[data-troop-trait-strip]")!;
   expect(rangedStrip.textContent).toContain(COMBAT_MARK_WORDS.bow);
-  expect(rangedStrip.textContent).not.toContain(UNIT_DETAILS_WORDS.beastHeadline.bow);
-  expect(rangedStrip.textContent).not.toContain(UNIT_DETAILS_WORDS.strikeRule.bow);
+  for (const pill of TROOP_TRAIT_WORDS.pills(troopTraits(TroopType.Crossbowman), PRESET_TROOP_FIGURES)) {
+    expect(rangedStrip.textContent).toContain(pill);
+  }
+  expect(rangedStrip.textContent).not.toMatch(/full damage|hits together/i);
   expect(host.textContent).not.toContain(FULL_IN);
 
   const partialSeconds = 4 * 3_600 + 28 * 60;

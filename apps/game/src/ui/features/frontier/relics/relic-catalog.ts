@@ -1,6 +1,6 @@
 import { deepLossForArmy } from "@bibliothecadao/eternum";
 import { nativeRuleConstants as rule, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatExact, formatPercent, TIER_WORDS, type RankedWords } from "@bibliothecadao/types";
+import { formatDuration, formatExact, formatPercent, TIER_WORDS, type RankedWords } from "@bibliothecadao/types";
 
 import { type RelicKind } from "../../../design-system/domain-icon-meaning";
 import { PICK_EFFECT_WORDS, RELIC_WORDS } from "../../../design-system/kit/words";
@@ -62,6 +62,11 @@ export const relicSeconds = (
   { rank }: ArmyRelic,
   rules: Pick<NativeRows["SliceRules"], "relic_seconds_per_rank">,
 ): number => rules.relic_seconds_per_rank * rank;
+
+export const relicDuration = (
+  relic: ArmyRelic,
+  rules: Pick<NativeRows["SliceRules"], "relic_seconds_per_rank">,
+): string => formatDuration(relicSeconds(relic, rules), { days: false });
 
 const tierWord = (rank: number): string => {
   const word = TIER_WORDS[rank - 1];

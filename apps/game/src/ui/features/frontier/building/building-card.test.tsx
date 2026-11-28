@@ -236,8 +236,8 @@ it("renders clean plain troop traits on troop building cards with zero dot-minus
     for (const line of TROOP_TRAIT_WORDS.lines(traits, PRESET_TROOP_FIGURES)) {
       expect(traitCard.textContent).toContain(line);
     }
-    expect(traitCard.textContent).not.toContain(UNIT_DETAILS_WORDS.beastHeadline.bow);
-    expect(traitCard.textContent).not.toContain(UNIT_DETAILS_WORDS.strikeRule[traits.mark]);
+    expect(traitCard.textContent).not.toContain(UNIT_DETAILS_WORDS.strikeRule.blade);
+    expect(traitCard.textContent).not.toMatch(/full damage|hits together/i);
     expect(traitCard.textContent).not.toContain("· -");
     expect(traitCard.textContent).not.toContain("—");
   }

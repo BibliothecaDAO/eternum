@@ -56,16 +56,20 @@ export const TroopTraitStrip = ({ category, figures }: { category: TroopType; fi
         <Icon name={mark.icon} size={13} />
         {mark.label}
       </span>
-      {pills.map((line, index) => (
-        <span
-          key={line}
-          className="troop-trait-pill"
-          data-tone={index === 0 && traits.scout ? "good" : index > 0 || traits.light ? "muted" : undefined}
-        >
-          {index === 0 && traits.scout && <Icon name="stamina" size={12} />}
-          {line}
-        </span>
-      ))}
+      {pills.map((line, index) => {
+        const isScoutReveal = index === 0 && traits.scout;
+        const isLightPenalty = traits.light && index === pills.length - 1;
+        return (
+          <span
+            key={line}
+            className="troop-trait-pill"
+            data-tone={isScoutReveal ? "good" : isLightPenalty ? "muted" : undefined}
+          >
+            {isScoutReveal && <Icon name="stamina" size={12} />}
+            {line}
+          </span>
+        );
+      })}
     </div>
   );
 };

@@ -18,6 +18,7 @@ it("marks every beast's class as Melee or Ranged, its tip telling strike order a
     ).body.firstElementChild!;
     expect(badge.getAttribute("data-combat-mark")).toBe(COMBAT_MARK_WORDS[expected[category]]);
     expect(badge.getAttribute("data-tip")).toBe(BEAST_MARK_TIPS[expected[category]]);
+    expect(badge.getAttribute("data-tip")).not.toMatch(/full damage|hits together/i);
   }
 });
 

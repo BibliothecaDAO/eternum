@@ -142,6 +142,9 @@ export const TileCard = ({
   const relics = useRuinRelicChoice(selected.kind === "site" ? selected.site : null, armyId);
   const pickBase = usePickEffectBase(armyId)();
   const relic = relics && "relic" in relics.state ? relics.state.relic : undefined;
+  const relicSecondsPerRank = setup.store.get("SliceRules", {
+    game_id: configManager.getActiveGameId(),
+  })?.relic_seconds_per_rank;
 
   const attackSite = async () => {
     if (!attack || !account.account || armyId === null) return;
@@ -200,7 +203,7 @@ export const TileCard = ({
       pay={sitePay(plan)}
       holdsOath={plan.holdsOath}
       opensPost={plan.opensPost}
-      relic={relic && <RelicPay relic={relic} pickBase={pickBase} />}
+      relic={relic && <RelicPay relic={relic} pickBase={pickBase} secondsPerRank={relicSecondsPerRank} />}
       cache={relics?.state.kind === "cache" ? relics.state.fragments : undefined}
       replacement={
         relics?.state.kind === "outcome" && (
@@ -209,6 +212,7 @@ export const TileCard = ({
             outcome={relics.state.outcome}
             previousRank={relics.state.previousRank}
             resultRank={relics.state.resultRank}
+            secondsPerRank={relicSecondsPerRank}
           />
         )
       }

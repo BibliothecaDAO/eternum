@@ -315,11 +315,11 @@ function buildCalloutHead(
 ): string {
   const prefix =
     subject.role === "enemyGuard" ? UNIT_DETAILS_WORDS.classGuard(markKey) : UNIT_DETAILS_WORDS.classUnit(markKey);
-  if (subject.role === "beast" || subject.role === "deepBeast") {
-    return `${prefix} · ${UNIT_DETAILS_WORDS.beastHeadline[markKey]}`;
+  if (subject.role === "beast" || subject.role === "deepBeast" || !subject.figures) {
+    return prefix;
   }
-  if (!subject.figures) return prefix;
-  return `${prefix} · ${UNIT_DETAILS_WORDS.headline(traits, subject.figures)}`;
+  const headline = UNIT_DETAILS_WORDS.headline(traits, subject.figures);
+  return headline ? `${prefix} · ${headline}` : prefix;
 }
 
 function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof troopTraits>): UnitDetailsRow[] {
@@ -328,11 +328,13 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
     rows.push({ label: UNIT_DETAILS_WORDS.rows.strength, value: formatExact(subject.strength) });
   }
   if (subject.role === "player" && subject.figures) {
-    rows.push({
-      label: UNIT_DETAILS_WORDS.rows.damage,
-      value: TROOP_TRAIT_WORDS.damageValue(traits, subject.figures),
-      tone: traits.light ? "warn" : "good",
-    });
+    if (traits.light) {
+      rows.push({
+        label: UNIT_DETAILS_WORDS.rows.damage,
+        value: TROOP_TRAIT_WORDS.damageValue(subject.figures),
+        tone: "warn",
+      });
+    }
     if (traits.guard) {
       rows.push({
         label: UNIT_DETAILS_WORDS.rows.guardDeep,
