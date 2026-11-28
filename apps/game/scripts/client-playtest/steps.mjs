@@ -3657,8 +3657,8 @@ function labCosmeticsSteps() {
     },
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
-      name: "use-default-order",
-      play: equipOnTheCosmeticsPage("base", "COSMETICS_WORDS.useDefaultOrder", '[data-skin^="wonder-"]'),
+      name: "use-auto",
+      play: equipOnTheCosmeticsPage("base", "COSMETICS_WORDS.useAuto", '[data-skin="wonder"]'),
       settleMs: 0,
       verify: wornOnTheCosmeticsPage,
     },

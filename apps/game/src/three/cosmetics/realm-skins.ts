@@ -10,15 +10,24 @@ import { homeIcon, seasonOnePainting, wonderPainting, type HomePaintingKind } fr
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { COSMETICS_WORDS } from "@/ui/design-system/kit/words";
 
-export type RealmSkinFamily = keyof typeof COSMETICS_WORDS.families;
+type RealmSkinFamily = keyof typeof COSMETICS_WORDS.families;
 
-export interface RealmSkin {
+interface RealmSkin {
   readonly id: string;
   readonly family: RealmSkinFamily;
   readonly code: DrawnRealmSkin;
   readonly name: string;
   readonly aspect?: AspectId;
   readonly paintings: HomePaintingKind;
+}
+
+export interface WardrobeSkinFamily {
+  readonly code: DrawnRealmSkin;
+  readonly id: string;
+  readonly name: string;
+  readonly aspectMatched: boolean;
+  readonly subtitle: string;
+  readonly order: number;
 }
 
 export interface RealmSkinFacts {
@@ -31,13 +40,14 @@ export interface RealmSkinFacts {
   readonly devUnlocked?: boolean;
 }
 
-export type RealmSkinStanding = keyof typeof COSMETICS_WORDS.standing;
+export type RealmSkinStanding = "owned" | "pass" | "event" | "wonder";
 
 export const REALM_RANKS = Object.values(RealmLevels).filter((rank): rank is RealmLevels => typeof rank === "number");
 
+export const DEFAULT_PREVIEW_ASPECT: AspectId = aspects[0].id;
 const slugOf = (aspect: AspectId) => aspectName(aspect).toLowerCase();
 
-export const BASE_REALM_SKIN: RealmSkin = {
+const BASE_REALM_SKIN: RealmSkin = {
   id: "base",
   family: "base",
   code: REALM_SKIN_FAMILIES.BASE_REALM_SKIN,
@@ -83,38 +93,90 @@ export const REALM_SKINS: readonly RealmSkin[] = [
   BASE_REALM_SKIN,
 ];
 
-export const realmSkinWearableOnRealm = (skin: RealmSkin, facts: RealmSkinFacts): boolean =>
+const WARDROBE_FAMILY_BY_CODE = {
+  [REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN]: {
+    code: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN,
+    id: "season-1",
+    name: COSMETICS_WORDS.families["season-1"],
+    aspectMatched: true,
+    subtitle: COSMETICS_WORDS.matchesYourAspect,
+    order: 0,
+  },
+  [REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN]: {
+    code: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN,
+    id: "devcon-golden",
+    name: COSMETICS_WORDS.goldenDevcon,
+    aspectMatched: false,
+    subtitle: COSMETICS_WORDS.anyRealm,
+    order: 1,
+  },
+  [REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN]: {
+    code: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN,
+    id: "devcon",
+    name: COSMETICS_WORDS.devcon,
+    aspectMatched: false,
+    subtitle: COSMETICS_WORDS.anyRealm,
+    order: 2,
+  },
+  [REALM_SKIN_FAMILIES.BASE_REALM_SKIN]: {
+    code: REALM_SKIN_FAMILIES.BASE_REALM_SKIN,
+    id: "base",
+    name: COSMETICS_WORDS.families.base,
+    aspectMatched: false,
+    subtitle: COSMETICS_WORDS.classicLook,
+    order: 3,
+  },
+  [REALM_SKIN_FAMILIES.WONDER_REALM_SKIN]: {
+    code: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN,
+    id: "wonder",
+    name: COSMETICS_WORDS.families.wonder,
+    aspectMatched: true,
+    subtitle: COSMETICS_WORDS.wonderOnly,
+    order: 4,
+  },
+} as const satisfies Record<DrawnRealmSkin, WardrobeSkinFamily>;
+
+export const BASE_WARDROBE_FAMILY: WardrobeSkinFamily = WARDROBE_FAMILY_BY_CODE[REALM_SKIN_FAMILIES.BASE_REALM_SKIN];
+
+export const WARDROBE_SKIN_FAMILIES: readonly WardrobeSkinFamily[] = DRAWN_REALM_SKINS.map(
+  (code) => WARDROBE_FAMILY_BY_CODE[code],
+).sort((left, right) => left.order - right.order);
+
+const isSkinWearableOnRealm = (skin: RealmSkin, facts: RealmSkinFacts): boolean =>
   skin.aspect === undefined || skin.aspect === facts.aspect;
 
-export const realmSkinStanding = (skin: RealmSkin, facts: RealmSkinFacts): RealmSkinStanding => {
-  if (skin.family === "season-1") {
-    return holdsRealmSkin({ ...facts, aspect: skin.aspect ?? facts.aspect }, skin.code) ? "owned" : "pass";
-  }
-  if (skin.family === "devcon") {
-    return holdsRealmSkin(facts, skin.code) ? "owned" : "event";
-  }
-  if (realmSkinWearableOnRealm(skin, facts) && holdsRealmSkin(facts, skin.code)) return "owned";
-  return skin.family === "wonder" ? "wonder" : "pass";
+export const wardrobeFamilySkin = (family: WardrobeSkinFamily, aspect: AspectId | null): RealmSkin => {
+  const targetAspect = family.aspectMatched ? (aspect ?? DEFAULT_PREVIEW_ASPECT) : undefined;
+  return (
+    REALM_SKINS.find((skin) => skin.code === family.code && skin.aspect === targetAspect) ??
+    REALM_SKINS.find((skin) => skin.code === family.code) ??
+    BASE_REALM_SKIN
+  );
 };
 
-const REALM_SKIN_ORDER_LABELS = {
-  [REALM_SKIN_FAMILIES.WONDER_REALM_SKIN]: COSMETICS_WORDS.families.wonder,
-  [REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN]: COSMETICS_WORDS.families["season-1"],
-  [REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN]: COSMETICS_WORDS.goldenDevcon,
-  [REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN]: COSMETICS_WORDS.devcon,
-  [REALM_SKIN_FAMILIES.BASE_REALM_SKIN]: COSMETICS_WORDS.families.base,
-} as const satisfies Record<DrawnRealmSkin, string>;
-
-export const REALM_SKIN_DEFAULT_ORDER: readonly string[] = DRAWN_REALM_SKINS.map(
-  (code) => REALM_SKIN_ORDER_LABELS[code],
-);
+export const wardrobeFamilyStanding = (family: WardrobeSkinFamily, facts: RealmSkinFacts): RealmSkinStanding => {
+  if (family.code === REALM_SKIN_FAMILIES.BASE_REALM_SKIN) return "owned";
+  if (family.code === REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN) {
+    return holdsRealmSkin({ ...facts, aspect: facts.aspect ?? DEFAULT_PREVIEW_ASPECT }, family.code) ? "owned" : "pass";
+  }
+  if (
+    family.code === REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN ||
+    family.code === REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN
+  ) {
+    return holdsRealmSkin(facts, family.code) ? "owned" : "event";
+  }
+  return facts.aspect !== null && holdsRealmSkin(facts, family.code) ? "owned" : "wonder";
+};
 
 export const wornRealmSkin = (facts: RealmSkinFacts): RealmSkin => {
   const code = wornRealmSkinFamily(facts, facts.equipped);
-  return REALM_SKINS.find((skin) => skin.code === code && realmSkinWearableOnRealm(skin, facts)) ?? BASE_REALM_SKIN;
+  return REALM_SKINS.find((skin) => skin.code === code && isSkinWearableOnRealm(skin, facts)) ?? BASE_REALM_SKIN;
 };
 
+export const wornWardrobeFamily = (facts: RealmSkinFacts): WardrobeSkinFamily =>
+  WARDROBE_FAMILY_BY_CODE[wornRealmSkin(facts).code];
+
 export const wearsDefaultSkin = (facts: RealmSkinFacts): boolean =>
-  wornRealmSkin(facts).id === wornRealmSkin({ ...facts, equipped: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN }).id;
+  wornRealmSkin(facts).code === wornRealmSkin({ ...facts, equipped: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN }).code;
 
 export const realmSkinIcon = (skin: RealmSkin, level: RealmLevels): IconMeaning => homeIcon(skin.paintings, level);
