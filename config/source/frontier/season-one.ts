@@ -103,13 +103,9 @@ export const frontierSeasonOnePreset = {
     questCounts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 15000],
   },
   deep: {
-    gateDistance: 24,
-    rings: [
-      { radius: 7, realms: 0 },
-      { radius: 11, realms: 50 },
-      { radius: 15, realms: 100 },
-      { radius: 19, realms: 150 },
-    ],
+    ringSpacing: 6,
+    growth: [100, 200],
+    edgeRings: 1,
     beasts: {
       foundation: { count: 15000, bow: false },
       core: { count: 12000, bow: true },
@@ -119,8 +115,8 @@ export const frontierSeasonOnePreset = {
     lossPerTick: 200,
     corePerTick: 300,
     minePerTick: 300,
-    buildingPay: { alone: 6, pair: 3, crowd: 2 },
-    altarThreshold: 1500,
+    buildingPay: { center: 2, ring: 1 },
+    altarThreshold: 1000,
   },
   race: {
     seasonDays: 50,

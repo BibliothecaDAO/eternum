@@ -1,5 +1,5 @@
 {
-  "release": 29,
+  "release": 30,
   "definition": {
     "rules": {
       "battle_config": {
@@ -2135,25 +2135,12 @@
       },
       "deep": {
         "Some": {
-          "gate_distance": 24,
-          "rings": [
-            {
-              "radius": 7,
-              "realms": 0
-            },
-            {
-              "radius": 11,
-              "realms": 50
-            },
-            {
-              "radius": 15,
-              "realms": 100
-            },
-            {
-              "radius": 19,
-              "realms": 150
-            }
+          "ring_spacing": 6,
+          "growth": [
+            100,
+            200
           ],
+          "edge_rings": 1,
           "beasts": [
             {
               "count": "15000000000000",
@@ -2176,11 +2163,10 @@
           "core_per_tick": "300000000000",
           "mine_per_tick": "300000000000",
           "building_pay": {
-            "alone": 6,
-            "pair": 3,
-            "crowd": 2
+            "center": 2,
+            "ring": 1
           },
-          "altar_threshold": 1500
+          "altar_threshold": 1000
         }
       },
       "discovery": {

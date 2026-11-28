@@ -65,13 +65,14 @@ export interface NativePreset {
     spoilsPercent: number;
   };
   deep: null | {
-    gateDistance: number;
-    rings: readonly { radius: number; realms: number }[];
+    ringSpacing: number;
+    growth: readonly number[];
+    edgeRings: number;
     beasts: Record<DeepKind, { count: number; bow: boolean }>;
     lossPerTick: number;
     corePerTick: number;
     minePerTick: number;
-    buildingPay: { alone: number; pair: number; crowd: number };
+    buildingPay: { center: number; ring: number };
     altarThreshold: number;
   };
   banes: null | {

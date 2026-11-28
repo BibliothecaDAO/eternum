@@ -768,7 +768,7 @@ test("Season 1 and its check preset share the canonical Aspect mapping", () => {
 
 const deepFixture = () => structuredClone(frontierSeasonOnePreset.deep);
 
-test("an optional Deep preset serializes its rings, its beasts in kind order and resource precision", () => {
+test("an optional Deep preset serializes its growth and edge, its beasts in kind order and resource precision", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
   const previous = source.deep;
   try {
@@ -777,8 +777,9 @@ test("an optional Deep preset serializes its rings, its beasts in kind order and
     const built = buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
     const scaled = (amount: number) => BigInt(amount) * BigInt(RESOURCE_PRECISION);
     expect(built.economy.deep.unwrap()).toEqual({
-      gate_distance: deep.gateDistance,
-      rings: deep.rings,
+      ring_spacing: deep.ringSpacing,
+      growth: deep.growth,
+      edge_rings: deep.edgeRings,
       beasts: deepSites.map(({ key }) => ({ count: scaled(deep.beasts[key].count), bow: deep.beasts[key].bow })),
       loss_per_tick: scaled(deep.lossPerTick),
       core_per_tick: scaled(deep.corePerTick),
@@ -797,13 +798,17 @@ test("the Deep codec refuses fractional or empty amounts", () => {
   const fixture = deepFixture();
   const malformed = [
     { ...fixture, beasts: { ...fixture.beasts, core: { count: 0, bow: true } } },
-    { ...fixture, rings: [{ radius: 0, realms: 0 }] },
-    { ...fixture, gateDistance: 0 },
+    { ...fixture, growth: [0, 200] },
+    { ...fixture, growth: [100, 100] },
+    { ...fixture, ringSpacing: 0 },
+    { ...fixture, edgeRings: 0 },
+    { ...fixture, edgeRings: 1.5 },
+    { ...fixture, ringSpacing: 9 },
     { ...fixture, lossPerTick: 0.5 },
     { ...fixture, corePerTick: 0 },
-    { ...fixture, buildingPay: { alone: 6, pair: 3, crowd: 0 } },
-    { ...fixture, buildingPay: { alone: 6, pair: 7, crowd: 2 } },
-    { ...fixture, buildingPay: { alone: 6, pair: 3, crowd: 2.5 } },
+    { ...fixture, buildingPay: { center: 2, ring: 0 } },
+    { ...fixture, buildingPay: { center: 2, ring: 3 } },
+    { ...fixture, buildingPay: { center: 2.5, ring: 1 } },
     { ...fixture, altarThreshold: 0 },
   ];
   try {
