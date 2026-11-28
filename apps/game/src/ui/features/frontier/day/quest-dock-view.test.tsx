@@ -2,8 +2,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
-import { questCatalog, questLine } from "@bibliothecadao/types";
+import { aspectName, questCatalog, questLine } from "@bibliothecadao/types";
 
 import { QUEST_DOCK_CASES } from "./quest-dock-fixtures";
 import { QuestDockView, type QuestDockProps } from "./quest-dock-view";
@@ -65,7 +66,20 @@ describe("the quest dock", () => {
 
   it("names a bane, what it does, how near the Aspect is to breaking it and when it clears, over its quest", () => {
     draw(QUEST_DOCK_CASES["World bane"]);
-    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe("Havoc: World Bane: Ash Fall");
+    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+      `${aspectName(3)}: ${QUEST_DOCK_CASES["World bane"].bane.title}`,
+    );
+    expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
+      aspectMeaning(3),
+    );
+    draw({ ...QUEST_DOCK_CASES["World bane"], speaker: 2 });
+    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+      `${aspectName(2)}: ${QUEST_DOCK_CASES["World bane"].bane.title}`,
+    );
+    expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
+      aspectMeaning(2),
+    );
+    draw(QUEST_DOCK_CASES["World bane"]);
     expect(host.querySelector("aside")?.getAttribute("data-tone")).toBe("bane");
     expect(host.querySelector(".emissary-dock__portrait")?.getAttribute("data-icon")).toBe("bane-ash-fall");
     const bane = host.querySelector("[data-bane-row]")!;

@@ -4,9 +4,15 @@ import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { dayLeftCompact, DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import { DAILY_QUEST_MODELS, type ExpeditionRules, readDailyQuest, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
+import {
+  DAILY_QUEST_MODELS,
+  type ExpeditionRules,
+  readDailyQuest,
+  realmAspect,
+  UNROLLED_WORLD_DAY,
+} from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type AspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { type AspectId, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import { create } from "zustand";
 
@@ -24,7 +30,9 @@ export const closeQuestDock = () => useQuestDockState.setState({ open: false });
 
 type QuestReading = NonNullable<NonNullable<ReturnType<typeof readDailyQuest>>["reading"]["known"]>;
 
-export const questSpeaker = (reading: QuestReading | undefined): AspectId => {
+export const questSpeaker = (reading: QuestReading | undefined, ownAspect?: AspectId | null): AspectId => {
+  if (reading?.bane?.aspect) return catalogAspectId(reading.bane.aspect);
+  if (ownAspect != null) return ownAspect;
   const moment = reading?.bane ? "bane" : "quest";
   const speaker = teacherAspectOf(moment, undefined);
   if (speaker === null) throw new Error(`The ${moment} lesson names no Aspect of its own`);
@@ -48,6 +56,7 @@ export const QuestDock = ({
   const collecting = useInFlight("quest", key) !== undefined;
   if (!today) return null;
   const reading = today.reading.known;
+  const ownAspect = realmAspect(setup.store, realm);
   const collect = () => {
     if (!reading || (reading.state !== "done" && reading.state !== "again") || key === null) return;
     return sendOnce("quest", key, true, () =>
@@ -61,7 +70,7 @@ export const QuestDock = ({
   return (
     <QuestDockView
       layout={layout}
-      speaker={questSpeaker(reading)}
+      speaker={questSpeaker(reading, ownAspect)}
       quest={reading ? dayQuestFace(reading.quest.id) : null}
       reading={reading ? questReading(reading) : null}
       undrawn={today.reading.unknown === UNROLLED_WORLD_DAY}

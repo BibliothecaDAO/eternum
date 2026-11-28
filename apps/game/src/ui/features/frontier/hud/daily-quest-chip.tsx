@@ -6,7 +6,7 @@ import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { Icon } from "@/ui/design-system/icon";
 import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
-import { DAILY_QUEST_MODELS, readDailyQuest, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
+import { DAILY_QUEST_MODELS, readDailyQuest, realmAspect, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
 import { questLine, UNKNOWN } from "@bibliothecadao/types";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
@@ -35,7 +35,12 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
   const bane = reading?.bane ? baneFace(reading.bane, setup.store, realm.game_id) : null;
   const questCleared = cleared && !bane;
   const undrawn = today.reading.unknown === UNROLLED_WORLD_DAY;
-  const icon = bane ? bane.icon : undrawn ? "hourglass" : resolveAspectEmissary(questSpeaker(reading)).portrait;
+  const ownAspect = realmAspect(setup.store, realm);
+  const icon = bane
+    ? bane.icon
+    : undrawn
+      ? "hourglass"
+      : resolveAspectEmissary(questSpeaker(reading, ownAspect)).portrait;
   const share = reading?.bane ? breakShare(reading.bane) : target > 0 ? progress / target : 0;
   const tag = bane ? DAY_BANNER_WORDS.bane : undrawn ? DAY_BANNER_WORDS.undrawnTag : reading && !cleared ? count : null;
 

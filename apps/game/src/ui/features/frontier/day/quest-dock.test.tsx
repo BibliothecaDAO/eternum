@@ -4,11 +4,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
 import { chainOf } from "@/lab/game/lab-chain";
 import { questScenario } from "@/lab/game/quest-scenario";
-import { dayAtIndex, readDailyQuest, readExpeditionRules } from "@bibliothecadao/eternum";
+import { dayAtIndex, readDailyQuest, readExpeditionRules, realmAspect } from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { RESOURCE_PRECISION, aspects, questCatalog, questLine } from "@bibliothecadao/types";
+import {
+  aspectName,
+  aspects,
+  type AspectId,
+  orderAspect,
+  questCatalog,
+  questLine,
+  RESOURCE_PRECISION,
+  worldBanes,
+} from "@bibliothecadao/types";
 import { nativeBaneConstants, nativeQuestConstants, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { useBaneToday } from "./bane-face";
 import { questSpeaker, QuestDock } from "./quest-dock";
 import { DailyQuestChip } from "../hud/daily-quest-chip";
@@ -102,7 +112,7 @@ describe("the quest dock", () => {
   });
 });
 
-function worldDay() {
+function worldDay(aspect: AspectId = 2) {
   const fixtureGame = fixture();
   const { store } = fixtureGame;
   const registry = store.require("GameRegistry", { game_id: 1 });
@@ -117,8 +127,8 @@ function worldDay() {
   const start = dayAtIndex(calendar, BANE_DAY).start;
   clock.now = start + 20;
   store.applyFacts([
-    { model: "HomeAspect", key: "0xd000", value: { game_id: 1, home: 7, aspect: 2 } },
-    { model: "AspectActivity", key: "0xd001", value: { game_id: 1, aspect: 2, day: BANE_DAY - 1, active: 5 } },
+    { model: "HomeAspect", key: "0xd000", value: { game_id: 1, home: 7, aspect } },
+    { model: "AspectActivity", key: "0xd001", value: { game_id: 1, aspect, day: BANE_DAY - 1, active: 5 } },
     {
       model: "BaneRules",
       key: "0xd002",
@@ -157,7 +167,7 @@ function worldDay() {
       {
         model: "BaneProgress",
         key: "0xd005",
-        value: { game_id: 1, aspect: 2, day: BANE_DAY, completed: 2, ended_at: start + 10 },
+        value: { game_id: 1, aspect, day: BANE_DAY, completed: 2, ended_at: start + 10 },
       },
     ]);
   return { ...fixtureGame, grant, win };
@@ -247,7 +257,9 @@ describe("bane collection", () => {
     ]);
     game.win();
     game.draw();
-    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(`Havoc: Bane from ${source.name}`);
+    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+      `${aspectName(2)}: ${DAY_BANNER_WORDS.teamBaneTitle(source.name)}`,
+    );
     expect(host.querySelector(".emissary-dock__portrait")?.getAttribute("data-icon")).toBe("bane-altar-curse");
     expect(host.querySelector("[data-bane-row]")?.textContent).toBe(
       `▾${DAY_BANNER_WORDS.heightChip}${DAY_BANNER_WORDS.baneBroken}`,
@@ -312,7 +324,7 @@ describe("bane collection", () => {
         game.drawWith(<DailyQuestChip realm={game.realm()} />);
         expect(today().reading.known!.state).toBe("done");
         expect(host.querySelector("[data-daily-quest-chip] [data-icon]")?.getAttribute("data-icon")).toBe(
-          resolveAspectEmissary(questSpeaker(today().reading.known)).portrait,
+          resolveAspectEmissary(questSpeaker(today().reading.known, realmAspect(game.store, game.realm()))).portrait,
         );
         expect(chip()?.hasAttribute("data-cleared")).toBe(true);
         expect(chip()?.hasAttribute("data-ready")).toBe(true);
@@ -355,5 +367,93 @@ describe("bane collection", () => {
 
     readState(false);
     readState(true);
+  });
+
+  it.each([2, 3] as const)(
+    "speaks with the player's own Aspect (%i) on World Banes, Team Banes, and daily quests",
+    (aspect) => {
+      const ashFall = worldBanes.find((entry) => entry.id === nativeBaneConstants.ASH_FALL)!;
+      const world = worldDay(aspect);
+      world.draw();
+      expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+        `${aspectName(aspect)}: ${DAY_BANNER_WORDS.worldBaneTitle(ashFall.name)}`,
+      );
+      expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
+        aspectMeaning(aspect),
+      );
+      act(() => root?.unmount());
+      host.remove();
+
+      const team = worldDay(aspect);
+      const source = aspects.find((entry) => entry.id !== aspect)!;
+      team.store.applyFacts([
+        { model: "FirstTeamBane", key: "0xd006", value: { game_id: 1, issued_day: 0 } },
+        {
+          model: "TeamBane",
+          key: "0xd007",
+          value: {
+            game_id: 1,
+            aspect,
+            day: BANE_DAY,
+            issued_day: 0,
+            source: source.id,
+            quest: nativeQuestConstants.STAND,
+          },
+        },
+        {
+          model: "QuestProgress",
+          key: "0xd004",
+          value: { game_id: 1, home: 7, day: BANE_DAY, progress: 3, completed_level: 1 },
+        },
+      ]);
+      team.draw();
+      expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+        `${aspectName(aspect)}: ${DAY_BANNER_WORDS.teamBaneTitle(source.name)}`,
+      );
+      expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
+        aspectMeaning(aspect),
+      );
+      act(() => root?.unmount());
+      host.remove();
+
+      const daily = fixture();
+      const homeAspectKey = [...daily.store.entries("HomeAspect")].find(([, row]) => row.home === 7n)?.[0] ?? "0xd010";
+      daily.store.applyFacts([{ model: "HomeAspect", key: homeAspectKey, value: { game_id: 1, home: 7, aspect } }]);
+      const reading = readDailyQuest(daily.store, 1, 7, clock.now)!.reading.known!;
+      daily.draw();
+      expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+        `${aspectName(aspect)}: ${DAY_BANNER_WORDS.questTitle(reading.quest.name)}`,
+      );
+      expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
+        aspectMeaning(aspect),
+      );
+      daily.drawWith(<DailyQuestChip realm={daily.realm()} />);
+      expect(host.querySelector("[data-daily-quest-chip] [data-icon]")?.getAttribute("data-icon")).toBe(
+        resolveAspectEmissary(aspect).portrait,
+      );
+    },
+  );
+
+  it("falls back to orderAspect when HomeAspect is absent and to teacherAspectOf only when unaligned", () => {
+    const game = fixture();
+    for (const [key, row] of [...game.store.entries("HomeAspect")]) {
+      if (row.home === 7n) game.store.applyFacts([{ model: "HomeAspect", key, value: null }] as never);
+    }
+    const expectedOrderAspect = orderAspect(2)!;
+    const realmWithOrder = {
+      ...game.realm(),
+      metadata: { ...game.realm().metadata, order: 2 },
+    };
+    const reading = readDailyQuest(game.store, 1, 7, clock.now)!.reading.known!;
+    game.drawWith(<QuestDock realm={realmWithOrder} rules={readExpeditionRules(game.store, 1)!} layout="desktop" />);
+    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+      `${aspectName(expectedOrderAspect)}: ${DAY_BANNER_WORDS.questTitle(reading.quest.name)}`,
+    );
+    game.drawWith(<DailyQuestChip realm={realmWithOrder} />);
+    expect(host.querySelector("[data-daily-quest-chip] [data-icon]")?.getAttribute("data-icon")).toBe(
+      resolveAspectEmissary(expectedOrderAspect).portrait,
+    );
+    expect(questSpeaker(undefined, null)).toBe(1);
+    expect(questSpeaker(reading, null)).toBe(1);
   });
 });
