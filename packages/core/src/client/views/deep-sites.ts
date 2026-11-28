@@ -1,5 +1,5 @@
 import { inlineTroops } from "../../managers/troop-stamina";
-import { deepSites, TroopType } from "@bibliothecadao/types";
+import { deepSites, layerName, TroopType } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../native-fact-store";
@@ -36,8 +36,10 @@ export interface DeepGarrison {
   troops: NativeRows["Guard"]["troops"];
 }
 
+const noDeep = `no ${layerName(3)} in this game` as const;
+
 export type DeepMap =
-  | { status: "none"; reason: "no Deep in this game" | "outside the season" }
+  | { status: "none"; reason: typeof noDeep | "outside the season" }
   | { status: "syncing"; reason: string }
   | { status: "unopened"; day: number; latest: NativeRows["DeepDay"]; sites: DeepSiteView[] }
   | { status: "settling"; day: NativeRows["DeepDay"]; sites: DeepSiteView[] }
@@ -53,7 +55,7 @@ export function readDeepMap(
   if (!scope.known) return { status: "syncing", reason: scope.unknown };
   const today = readDeepDay(store, now, gameId);
   if (!today) {
-    const reason = store.get("DeepRules", { game_id: gameId }) ? "outside the season" : "no Deep in this game";
+    const reason = store.get("DeepRules", { game_id: gameId }) ? "outside the season" : noDeep;
     return { status: "none", reason };
   }
   const day = store.get("DeepDay", { game_id: gameId, day: BigInt(today.index) });

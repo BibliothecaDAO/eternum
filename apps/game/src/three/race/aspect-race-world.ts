@@ -1,5 +1,5 @@
 import { Biome, NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
-import { deepCenter, deepZoneAt, deepZoneBounds } from "@bibliothecadao/eternum/game-client";
+import { deepCenter, deepZoneAt, deepZoneBounds, type DeepGeometryRules } from "@bibliothecadao/eternum/game-client";
 import type { AspectId, HexPosition } from "@bibliothecadao/types";
 import { type PerspectiveCamera, Vector3 } from "three";
 
@@ -53,10 +53,7 @@ const PLATE_Z_OFFSET = 1.05;
 const RACE_CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 };
 const RACE_CENTER = { col: (TOWER_MIN_COL + TOWER_MAX_COL) / 2, row: TOWER_ROW };
 
-export interface RaceDeep {
-  spacing: number;
-  rings: readonly { radius: number }[];
-}
+export type RaceDeep = DeepGeometryRules & { spacing: number };
 
 const deepHexAt = (deep: RaceDeep, col: number, row: number) => {
   const center = deepCenter(deep.spacing);
@@ -65,7 +62,7 @@ const deepHexAt = (deep: RaceDeep, col: number, row: number) => {
 
 export const raceDeepFloor = (deep: RaceDeep) => ({
   center: latticeToWorld(RACE_CENTER.col, RACE_CENTER.row),
-  zones: deepZoneBounds(deep),
+  zones: deepZoneBounds(deep, 1),
 });
 
 export function createAspectRaceTerrainRequests(
@@ -79,7 +76,7 @@ export function createAspectRaceTerrainRequests(
     const row = Math.floor(index / COLUMNS);
     const key = `${col}:${row}`;
     const hex = deepHexAt(deep, col, row);
-    const deepZone = deepZoneAt(deep.spacing, deep, hex);
+    const deepZone = deepZoneAt(deep.spacing, deep, 1, hex);
     if (!deepZone) throw new Error(`The race's cell ${key} has no zone of the arena`);
     return {
       biomeKey: Biome.getBiome(hex.col, hex.row, RACE_CLIMATE),

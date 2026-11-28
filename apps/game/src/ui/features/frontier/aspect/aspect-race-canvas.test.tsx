@@ -19,7 +19,7 @@ const WON = {
   finishHeight: 10_000,
 };
 
-const DEEP = { spacing: 100, rings: [{ radius: 7 }, { radius: 11 }, { radius: 15 }, { radius: 19 }] };
+const DEEP = { spacing: 100, ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
 
 const mockHandle: AspectRaceRendererHandle = {
   setStandings: vi.fn(),

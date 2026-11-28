@@ -7,7 +7,6 @@ import { type Price } from "@/ui/design-system/kit/price-faces";
 import {
   AmountInput,
   HudButton,
-  HudMeter,
   HudPrice,
   HudNotice,
   HudSheet,
@@ -46,7 +45,7 @@ import type { DeepSiteFight } from "../sites/site-card-plan";
 import type { ArmyStaminaCosts } from "../deploy/troop-figures";
 import { UnitDetailsTrigger } from "../troops/unit-details-popover";
 
-import { DEEP_SITE_FACES, type DeepPay } from "./deep-site-faces";
+import { DEEP_SITE_FACES } from "./deep-site-faces";
 
 export interface DeepRates {
   tickSeconds: number;
@@ -56,12 +55,6 @@ export interface DeepRates {
   labor: number;
   bar: { perTick: number; charge: number; threshold: number } | null;
   drain: number;
-}
-
-export interface DeepOpening {
-  entered: number;
-  realms: number;
-  pays: readonly DeepPay[];
 }
 
 export type DeepSide = "own" | "ally" | "rival" | "held";
@@ -92,7 +85,16 @@ export type DeepGuard =
       gloryWon: number | undefined;
     };
 
-export type DeepBlock = "pickArmy" | "otherDay" | "noTroops" | "noAdjacent" | "slotsFull" | "ownerOnly";
+export type DeepBlock =
+  | "pickArmy"
+  | "otherDay"
+  | "noTroops"
+  | "noAdjacent"
+  | "slotsFull"
+  | "ownerOnly"
+  | "settling"
+  | "catchingUp"
+  | "syncing";
 
 export type DeepTransfer = { most: number; onSend: (amount: number, targetSlot?: number) => void };
 
@@ -107,14 +109,12 @@ export type DeepOrder =
       guard?: DeepTransfer;
       withdraw?: DeepTransfer;
     }
-  | { kind: "move"; prices: readonly Price[]; onMove: () => void }
-  | { kind: "closed" };
+  | { kind: "move"; prices: readonly Price[]; onMove: () => void };
 
 export interface DeepSiteProps {
   site: (typeof deepSites)[number]["key"];
   ring: number;
   rates: DeepRates | null;
-  opening: DeepOpening | null;
   guard: DeepGuard;
   fight?: DeepSiteFight;
   figures?: TroopFigures;
@@ -135,7 +135,6 @@ export const DeepSiteView = ({
   site,
   ring,
   rates,
-  opening,
   guard,
   fight,
   figures,
@@ -157,29 +156,25 @@ export const DeepSiteView = ({
   return (
     <HudSheet
       label={name}
-      title={<DeepTitle site={site} name={name} tag={siteTag(ring, opening, guard)} guard={guard} />}
+      title={<DeepTitle site={site} name={name} tag={siteTag(ring, guard)} guard={guard} />}
       onClose={onClose}
     >
       <div data-deep-site={site} data-deep-guard={guard.kind} className="deep-site">
         <div className="deep-yield">
-          {rates ? <RateStrip rates={rates} guard={guard} /> : opening && <LockedKinds pays={opening.pays} />}
+          {rates && <RateStrip rates={rates} guard={guard} />}
           <p className="deep-purpose">{DEEP_SITE_FACES[site].purpose}</p>
         </div>
         {fight && (
           <FightPreview site={site} fight={fight} guard={guard} figures={figures} attackerStamina={attackerStamina} />
         )}
-        {opening ? (
-          <OpeningBar opening={opening} />
-        ) : (
-          <GuardRow
-            site={site}
-            guard={guard}
-            rates={rates}
-            figures={figures}
-            orders={orders}
-            onPick={orders ? pick : undefined}
-          />
-        )}
+        <GuardRow
+          site={site}
+          guard={guard}
+          rates={rates}
+          figures={figures}
+          orders={orders}
+          onPick={orders ? pick : undefined}
+        />
         {orders && picking && activeTransfer && (
           <TransferPicker
             key={`${picking.kind}:${picking.targetSlot ?? "auto"}:${activeTransfer.most}`}
@@ -201,15 +196,14 @@ export const DeepSiteView = ({
   );
 };
 
-type SiteTag = { state: DeepSide | "open" | "locked"; line: string };
+type SiteTag = { state: DeepSide | "site"; line: string };
 
-const siteTag = (ring: number, opening: DeepSiteProps["opening"], guard: DeepGuard): SiteTag => {
-  const shownRing = ring + 1;
-  if (opening) return { state: "locked", line: DEEP_WORDS.tag.locked(shownRing) };
-  if (guard.kind !== "taken") return { state: "open", line: DEEP_WORDS.tag.open(shownRing) };
+const siteTag = (ring: number, guard: DeepGuard): SiteTag => {
+  const place = ring === 0 ? DEEP_WORDS.tag.heart : DEEP_WORDS.tag.ring(ring);
+  if (guard.kind !== "taken") return { state: "site", line: place };
   return {
     state: guard.side,
-    line: DEEP_WORDS.tag[guard.side](aspectName(guard.aspectId), guard.slots.length, SLOTS),
+    line: `${place} · ${DEEP_WORDS.tag[guard.side](aspectName(guard.aspectId), guard.slots.length, SLOTS)}`,
   };
 };
 
@@ -291,18 +285,6 @@ const RateStrip = ({ rates, guard }: { rates: DeepRates; guard: DeepGuard }) => 
     </div>
   );
 };
-
-const LockedKinds = ({ pays }: { pays: readonly DeepPay[] }) => (
-  <div data-deep-kinds className="deep-kinds">
-    {pays.map((kind) => (
-      <span key={kind} className="deep-kinds__kind">
-        <Icon name={RATE_ICONS[kind]} size={16} />
-        {DEEP_WORDS.kinds[kind]}
-      </span>
-    ))}
-    <span className="deep-kinds__note">{DEEP_WORDS.ratesWhenOpen}</span>
-  </div>
-);
 
 const viewerShare = (guard: Taken) =>
   guard.slots.filter((slot) => slot.side === "own").reduce((sum, slot) => sum + slot.share, 0);
@@ -548,20 +530,6 @@ const EmptyTile = ({ guard, onAdd }: { guard: DeepGuard; onAdd: (() => void) | u
   </Tile>
 );
 
-const OpeningBar = ({ opening }: { opening: DeepOpening }) => (
-  <div data-deep-opening className="deep-opening">
-    <span className="deep-opening__line">
-      <Icon name="lock" size={14} />
-      <span className="flex-1">{DEEP_WORDS.opensAt(opening.realms)}</span>
-      <b>{DEEP_WORDS.entered(opening.entered, opening.realms)}</b>
-    </span>
-    <HudMeter
-      share={opening.realms > 0 ? Math.min(1, opening.entered / opening.realms) : 1}
-      label={DEEP_WORDS.opensAt(opening.realms)}
-    />
-  </div>
-);
-
 const FightPreview = ({
   site,
   fight,
@@ -708,7 +676,6 @@ const OrderFoot = ({
   const phone = useHudLayout() !== "desktop";
   if (typeof order === "string")
     return <HudWindowFoot note={order === "slotsFull" ? DEEP_WORDS.slotsFull(SLOTS) : DEEP_WORDS[order]} />;
-  if (order.kind === "closed") return null;
   const footPrices = order.kind === "move" ? order.prices : undefined;
   const front = frontName(site, guard);
   const attackWord =

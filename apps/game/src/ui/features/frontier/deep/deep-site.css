@@ -59,9 +59,6 @@
   background: rgb(var(--hud-gold) / 0.1);
   color: var(--hud-selected);
 }
-.deep-tag[data-deep-tag="locked"] {
-  color: var(--hud-muted);
-}
 .deep-title__name {
   max-width: 100%;
   overflow: hidden;
@@ -84,43 +81,6 @@
 .deep-title__holder b {
   color: rgb(var(--hud-ink));
   font-weight: var(--hud-weight-strong);
-}
-.deep-kinds {
-  display: flex;
-  align-items: center;
-  gap: theme(spacing.3);
-  border-top: 1px solid var(--hud-divider);
-  border-bottom: 1px solid var(--hud-divider);
-  padding: theme(spacing.2) theme(spacing[2.5]);
-  font-size: var(--hud-text-label);
-  font-weight: var(--hud-weight-strong);
-}
-.deep-kinds__kind {
-  display: inline-flex;
-  align-items: center;
-  gap: theme(spacing.1);
-}
-.deep-kinds__note {
-  margin-left: auto;
-  font-size: var(--hud-text-badge);
-  font-weight: var(--hud-weight-body);
-  color: var(--hud-muted);
-}
-.deep-opening {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  border-top: 1px solid var(--hud-divider);
-  padding: theme(spacing.2) theme(spacing[2.5]) 0;
-}
-.deep-opening__line {
-  display: flex;
-  align-items: center;
-  gap: theme(spacing[1.5]);
-  font-size: var(--hud-text-label);
-}
-.deep-opening__line b {
-  font-variant-numeric: tabular-nums;
 }
 .deep-fight__aspect {
   position: absolute;

@@ -908,7 +908,6 @@ export const ATTACK_REFUSAL_WORDS = {
   "game-not-started": "The season has not started",
   "game-ended": "The season has ended",
   "expired-army": "An army from an earlier day",
-  "deep-ring-closed": "Ring not open yet",
   "target-must-be-unowned": "Only neutral structures can be attacked",
   "own-target": "You already control this",
   "no-attack": "Cannot attack here",
@@ -927,6 +926,11 @@ const slotFill = (filled: number, total: number) => `${formatExact(filled)}/${fo
 export const DEEP_WORDS = {
   title: DEEP,
   gate: "Gate",
+  todayGate: (aspect: string, col: number, row: number) =>
+    `Today’s ${aspect} gate is at (${formatExact(col)}, ${formatExact(row)}).`,
+  settling: `${DEEP} is settling, try again`,
+  catchingUp: `The ${DEEP} is catching up, try again in a moment`,
+  syncing: `Synchronizing the ${DEEP}…`,
   orderFailed: `Could not send ${DEEP} order.`,
   purpose: {
     foundation: "Raises Aspect height & pays Glory by guards.",
@@ -935,8 +939,8 @@ export const DEEP_WORDS = {
     altar: "Charges Aspect Bane bar & pays Glory by guards.",
   },
   tag: {
-    open: (ring: number) => `Open · Ring ${formatExact(ring)}`,
-    locked: (ring: number) => `Locked · Ring ${formatExact(ring)}`,
+    heart: "Heart",
+    ring: (ring: number) => `Ring ${formatExact(ring)}`,
     own: (aspect: string, filled: number, total: number) => `Own · ${aspect} · ${slotFill(filled, total)}`,
     ally: (aspect: string, filled: number, total: number) => `Ally · ${aspect} · ${slotFill(filled, total)}`,
     rival: (aspect: string, filled: number, total: number) => `Rival · ${aspect} · ${slotFill(filled, total)}`,
@@ -956,9 +960,7 @@ export const DEEP_WORDS = {
   poisonTotal: "Active total",
   poisonRate: (troops: number, cadence: string) => `${formatExact(troops)} / ${cadence}`,
   poisonTotalRate: (troops: number, cadence: string) => `${formatExact(troops)} troops / ${cadence}`,
-  ratesWhenOpen: "Rates set when open",
   kinds: { glory: "Glory", height: "Aspect height", essence: ESSENCE, labor: LABOR, bar: "Bane bar" },
-  entered: (entered: number, realms: number) => `${formatExact(entered)} / ${formatExact(realms)}`,
   /** A Deep site's plate on the map: nobody holds it, and what a tick held pays. */
   shared: "Every Aspect fights for it",
   foundationPlate: (height: number) => `+${formatExact(height)} height a tick when guarded`,
@@ -1015,7 +1017,6 @@ export const DEEP_WORDS = {
   ownerOnly: "Only the site's owner may guard here",
   pickArmy: `Select an army in the ${DEEP}`,
   otherDay: "Only today's armies can fight here",
-  opensAt: (realms: number) => `Opens at ${formatExact(realms)} Realms today`,
   noTroops: "Army has no troops left",
   readingStamina: "Loading stamina…",
   reading: "Loading site…",

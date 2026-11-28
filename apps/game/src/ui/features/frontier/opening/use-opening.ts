@@ -226,10 +226,14 @@ function useOpeningContext(
     carriesRelic(setup.store.get("ArmyRelics", { game_id: realm.game_id, explorer_id: army.explorerId })),
   );
   const inEthereal = armies.some((army) => army.ethereal !== undefined);
-  const inDeep = armies.some((army) => {
-    const tile = setup.store.entityOccupancy(realm.game_id, army.explorerId);
-    return tile !== undefined && isDeepTile(spacing, tile);
-  });
+  const deep = setup.store.get("DeepRules", { game_id: realm.game_id });
+  const inDeep = Boolean(
+    deep &&
+    armies.some((army) => {
+      const tile = setup.store.entityOccupancy(realm.game_id, army.explorerId);
+      return tile !== undefined && isDeepTile(spacing, deep, tile);
+    }),
+  );
   const questReading = readDailyQuest(setup.store, realm.game_id, home, now)?.reading.known;
   const bane = questReading?.bane;
   const hasBaneQuorum = bane !== undefined && bane !== null && bane.required > 0;
@@ -300,9 +304,10 @@ function countExploredBeyondHomeRing(
     `${homeTile.col},${homeTile.row}`,
     ...getNeighborHexes(homeTile.col, homeTile.row).map((hex) => `${hex.col},${hex.row}`),
   ]);
+  const deep = store.get("DeepRules", { game_id: realm.game_id });
   let count = 0;
   for (const tile of store.inGame("TileOpt", realm.game_id)) {
-    if (tile.alt || isDeepTile(spacing, tile)) continue;
+    if (tile.alt || (deep && isDeepTile(spacing, deep, tile))) continue;
     if (Math.floor(tile.col / spacing) !== homeRegionCol || Math.floor(tile.row / spacing) !== homeRegionRow) continue;
     if (!ring.has(`${tile.col},${tile.row}`)) count += 1;
   }

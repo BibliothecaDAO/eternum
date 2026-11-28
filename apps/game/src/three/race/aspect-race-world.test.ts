@@ -14,7 +14,7 @@ import {
   RACE_TOWER_HEXES,
 } from "./aspect-race-world";
 
-const DEEP = { spacing: 100, rings: [{ radius: 7 }, { radius: 11 }, { radius: 15 }, { radius: 19 }] };
+const DEEP = { spacing: 100, ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
 
 describe("the Aspect race 3D world layout", () => {
   it("gives every Aspect its own procedural hyperstructure seed, family, crown and masonry tint", () => {
@@ -25,7 +25,7 @@ describe("the Aspect race 3D world layout", () => {
     expect(new Set(designs.map((design) => design.masonryTint.join(","))).size).toBe(aspects.length);
   });
 
-  it("places the four towers on hexes one apart on the Deep's plaza, every cell the Deep's own floor", () => {
+  it("places the four towers on hexes one apart on the Deep's field, every cell the Deep's own floor", () => {
     const pages = createAspectRaceTerrainRequests(DEEP);
     const cells = pages.flatMap((page) => page.cells);
     expect(RACE_TOWER_HEXES).toHaveLength(aspects.length);
@@ -42,11 +42,9 @@ describe("the Aspect race 3D world layout", () => {
     }
     expect(cells.every((cell) => cell.surfacePresentation === "deep" && cell.explored)).toBe(true);
     for (const hex of RACE_TOWER_HEXES) {
-      expect(cells.find((each) => each.col === hex.col && each.row === hex.row)?.deepZone).toBe("plaza");
+      expect(cells.find((each) => each.col === hex.col && each.row === hex.row)?.deepZone).toBe("field");
     }
-    expect([...new Set(cells.map((cell) => cell.deepZone))]).toEqual(
-      expect.arrayContaining(["plaza", "ring", "field"]),
-    );
+    expect([...new Set(cells.map((cell) => cell.deepZone))]).toEqual(expect.arrayContaining(["rim", "ring", "field"]));
   });
 
   it("projects four ordered plate anchors centered below the four towers on desktop and phone", () => {

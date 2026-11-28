@@ -1,3 +1,4 @@
+import { deepSitesInLab } from "@/lab/game/deep-test-read";
 // @vitest-environment jsdom
 import { SeasonOver } from "@/shell/season-tab/season-over";
 import { mapRouteHex } from "@/play/navigation/play-route";
@@ -1902,13 +1903,12 @@ it.each([1920, 390])(
 it("shows confirmed Season Glory inside the desktop Season button and phone top bar pill, with a live dot only while guarding a Glory site", async () => {
   const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
   const { deepSites, formatShort, RESOURCE_PRECISION } = await import("@bibliothecadao/types");
-  const { readDeepSites } = await import("@bibliothecadao/eternum/game-client");
   const scenario = raceScenario();
   const previousTicks = useBlockTimestampStore.getState();
   const route = window.location.pathname + window.location.search;
   const altarId = BigInt(800 + deepSites.find((site) => site.key === "altar")!.id);
   const interval = Number(scenario.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
-  const pay = readDeepSites(scenario.store, scenario.startsAt, 1).find((site) => site.id === altarId)!.buildingPay;
+  const pay = deepSitesInLab(scenario.store, scenario.startsAt, 1).find((site) => site.id === altarId)!.buildingPay;
 
   viewport.set(1440);
   scenario.store.setSnapshot({ gameId: 1, actor: scenario.player, timestamp: scenario.startsAt, complete: true });

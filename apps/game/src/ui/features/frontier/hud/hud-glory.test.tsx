@@ -1,8 +1,9 @@
+import { deepSitesInLab } from "@/lab/game/deep-test-read";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
-import { ownRaceGlory, readDeepSites, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { ownRaceGlory, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepSites, formatShort, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { wire } from "@/lab/game/lab-chain";
 import { raceScenario } from "@/lab/game/race-scenario";
@@ -114,7 +115,7 @@ describe("HUD Glory reader", () => {
 
     const atStart = readHudGlory(race, store, GAME_ID, OWN_HOME, startsAt)!;
     const later = readHudGlory(race, store, GAME_ID, OWN_HOME, startsAt + interval * 5)!;
-    const expectedPay = readDeepSites(store, startsAt, GAME_ID).find((site) => site.id === altar)!.buildingPay;
+    const expectedPay = deepSitesInLab(store, startsAt, GAME_ID).find((site) => site.id === altar)!.buildingPay;
 
     expect(atStart.glory).toBe(ownRaceGlory(race));
     expect(atStart.glory).toBe(1250);
@@ -154,7 +155,7 @@ describe("HUD Glory reader", () => {
 
     setGuard(store, foundation, 0, OWN_HOME, 100n * UNIT + loss, "12");
     setGuard(store, foundation, 1, ALLY_HOME, 300n * UNIT + loss, "13");
-    const pay = readDeepSites(store, startsAt, GAME_ID).find((site) => site.id === foundation)!.buildingPay;
+    const pay = deepSitesInLab(store, startsAt, GAME_ID).find((site) => site.id === foundation)!.buildingPay;
     const rate = readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt);
     expect(rate).toBeCloseTo(pay * 0.25 * (60 / interval), 6);
   });

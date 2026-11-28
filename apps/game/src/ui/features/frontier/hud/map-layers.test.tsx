@@ -145,8 +145,9 @@ describe("the layer switch over the real layers", () => {
 
 const DEEP_RULES = {
   game_id: 1,
-  gate_distance: 4,
-  rings: [{ radius: 5, realms: 0 }],
+  ring_spacing: 6,
+  growth: [100, 200],
+  edge_rings: 1,
   beasts: [
     { count: 1000n, bow: false },
     { count: 1000n, bow: true },
@@ -156,7 +157,7 @@ const DEEP_RULES = {
   loss_per_tick: 1n,
   core_per_tick: 1n,
   mine_per_tick: 1n,
-  building_pay: { alone: 1, pair: 1, crowd: 1 },
+  building_pay: { center: 2, ring: 1 },
   altar_threshold: 10,
 };
 
@@ -196,6 +197,7 @@ describe("the shared Deep in the map layer menu", () => {
         value: { ...store.require("SettlementRules", { game_id: 1 }), spacing: 1024 },
       },
       { model: "DeepRules", key: "0xdeef", value: DEEP_RULES },
+      { model: "DeepDay", key: "0xdee1", value: { game_id: 1, day: "1", size: 1, points: [2, 0, 3, 1] } },
       { model: "HomeAspect", key: "0xa59", value: { game_id: 1, home: realm.entity_id, aspect: 2 } },
     ] as never);
     const rules = readExpeditionRules(store, 1)!;
@@ -203,7 +205,7 @@ describe("the shared Deep in the map layer menu", () => {
     useUIStore.setState({ cameraTargetHex: { col: 512, row: 512 } });
     act(() => root.render(<LayerSwitch rules={rules} realm={realm} />));
     pressTab("Deep");
-    expect(requestLayerView).toHaveBeenLastCalledWith({ col: 516, row: 3584 });
+    expect(requestLayerView).toHaveBeenLastCalledWith({ col: 499, row: 3575 });
   });
 
   it("recognizes a Deep camera tile even when the watched realm has not reached depth 3 and returns to the realm site on Surface", () => {

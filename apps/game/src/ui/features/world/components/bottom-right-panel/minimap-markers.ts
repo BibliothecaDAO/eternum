@@ -8,7 +8,8 @@ import {
 } from "@bibliothecadao/eternum";
 import {
   isAspectAlly,
-  readSyncedDeepSites,
+  deepGateTiles,
+  readDeepMap,
   viewerAspects,
   type DeepSiteView,
   type NativeFactStore,
@@ -33,7 +34,8 @@ export interface MinimapMarker {
   scale?: number;
 }
 const DEEP_SITE_SCALE = 1.75;
-const LOCKED_SITE_SCALE = 1.45;
+export const gateMarkerKey = (col: number, row: number) => `gate:${col}:${row}`;
+const lastDeepMarkers = new WeakMap<NativeFactStore, Map<string, MinimapMarker>>();
 export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
   models: [
     "Structure",
@@ -47,7 +49,7 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
     "DepthRules",
     "HomeAspect",
     "DeepSite",
-    "DeepEntries",
+    "DeepDay",
     "DeepRules",
     "DeepTick",
     "Guard",
@@ -87,9 +89,24 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
         value: category === StructureType.Realm ? String(row.base.level) : undefined,
       });
     }
-    for (const site of readSyncedDeepSites(store, readDefaultTick(), game)) {
-      markers.set(String(site.id), deepSiteMarker(site, aspects, ownership));
+    const map = readDeepMap(store, readDefaultTick(), game);
+    if (map.status !== "syncing") {
+      const visible = new Map<string, MinimapMarker>();
+      if ("sites" in map) {
+        for (const site of map.sites) visible.set(String(site.id), deepSiteMarker(site, aspects, ownership));
+      }
+      if (map.status === "settling" || map.status === "ready") {
+        const rules = store.require("DeepRules", { game_id: game });
+        const { spacing } = store.require("SettlementRules", { game_id: game });
+        for (const gate of deepGateTiles(rules, map.day, spacing))
+          visible.set(gateMarkerKey(gate.col, gate.row), {
+            name: "portal",
+            owner: aspects.has(gate.aspect) ? "own" : "nobody",
+          });
+      }
+      lastDeepMarkers.set(store, visible);
     }
+    for (const [id, marker] of lastDeepMarkers.get(store) ?? []) markers.set(id, marker);
     for (const row of store.inGame("ExplorerTroops", game)) {
       const count = Number(row.troops.count) / RESOURCE_PRECISION;
       const owner = getExplorerOwner(store, row);
@@ -109,7 +126,6 @@ const deepSiteMarker = (
   aspects: ReadonlySet<number>,
   ownership: (owner: bigint, isAlly: boolean) => MarkerOwner,
 ): MinimapMarker => {
-  if (!site.open) return { name: "lock", owner: "nobody", scale: LOCKED_SITE_SCALE };
   const held = site.aspect !== 0 && site.holder !== 0n;
   return {
     name: deepSiteMeaning(site.kind),

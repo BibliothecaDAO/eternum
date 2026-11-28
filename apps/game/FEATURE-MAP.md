@@ -1153,24 +1153,22 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   troops of the same type back into that army from a slot supplied by its realm.
 - **Today** shows the week's seven quests with today marked.
 
-The Deep has four gates, one an Aspect (north Prowess, east Luminary, south Havoc, west Insight), each drawn on its tile
-as a portal token wearing its Aspect's first Order crest with the Aspect's name on its plate, the player's own gate in
-their colour (`deepGateTiles`); an army entering arrives on the nearest free tile around its Aspect's gate. Choosing
-Deep in the map's layers, or looking through a spire into the Deep, opens the view on the player's own Aspect's gate
-(the centre for a spectator; `deepViewFor`, core `deep-geometry.ts`). Its sites stand in four rings of six corner sites
-around the centre, each ring one Hyperstructure archive, one Essence core, one Ethereal mine and one Bane altar and two
-more kinds drawn each day. Ring 1 opens with the day, each later ring when the Realms entered today reach its count; a
-closed site's card says so and refuses Attack and Guard; on the map it stands dormant, its building and no beast, pinned
-with a lock in place of its kind, its plate reading "Opens at N Realms today" (`/lab/game?scenario=deep-closed`, checked
-by `pnpm --dir apps/game playtest:landing lab-deep-closed`). The map draws the archive as a hyperstructure's bare
-foundation, the core as a rift, the mine as a fragment mine and the altar as a Shrine (`DEEP_SITE_LOOKS`,
-`src/three/managers/map-site-manager.ts`). While an open site's beast guards it, that beast stands alone on the tile at
-its row's size and idle, the building hidden as a camp's is (`DEEP_BEASTS`: the archive's Colossus, the core's Warlock,
-the mine's Balrog, the altar's Basilisk on its own model); the building returns once a player holds the site. Each
-site's plate stays over its model. Its card (select the site) shows who holds it, its yield and its four guard slots in
-fight order, each slot's detail on hover; a player of the holder's Aspect with an army beside it presses Guard (or an
-Add tile) and an amount to move troops into a slot, and Withdraw (or their own tile) to take them back: allies on a
-Hyperstructure archive or a Bane altar, only the owner on an Essence core or an Ethereal mine.
+The Deep is a shared hexagon with a Hyperstructure archive at the Heart. It starts with 13 sites and grows to 25 and 43
+as the season passes 100 and 200 founded Realms. Each size adds a band of six tiles. Inner rings hold all site kinds and
+the outer ring has corner sites without an Archive. The floor and minimap grow when the day is prepared. The camera
+stays at the selected hex. Each day's four gates wear their assigned Aspect's crest. An army enters on the first free
+tile in its gate's arrival order. On desktop, choose **Deep** from the top-centre place switch. On a phone, tap
+**Surface** in the bottom bar's second tab, then **Deep**. Spires and the Season page also open the view at today's
+gate. Spectators and players entering the view before the day is prepared see the Heart. An unopened day hides the
+gates. During a rollover, prior sites show settling and already rolled sites show today's beasts. The visible map is
+retained while the reader syncs after reconnect. An army at the edge has no move or Explore beyond the hexagon.
+
+Select a site to see its **Heart** or **Ring** tag, per-tick pay, defender, and up to four guard slots in attack order.
+The Heart pays 2 Glory and height a tick, while ring Archives and Altars pay one unit of their respective yields and
+Glory. The Altar bar fills to 1,000. With an army beside a held site, press **Guard** or **Withdraw** as appropriate.
+Allies can garrison Archives or Altars. The owner garrisons Essence cores and Ethereal mines. Entry, site attacks, and
+garrison transfers wait while the day settles. Use `/lab/game?scenario=deep` for size 1, `/lab/game?scenario=deep-grown`
+for size 3, `deep-settling` for rollover and `deep-crowded` for gate occupancy.
 
 Each Aspect’s tower height appears on **Season, Aspects**. The towers have no map entities.
 

@@ -1,5 +1,5 @@
 import { DAYS_PER_BAG, seasonSeconds } from "@bibliothecadao/eternum";
-import { deepCenter, nativeRuleConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { deepCenter, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { aspects, ordersOfAspect, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { deepScenario } from "./deep-scenario";
 import { LAB_LINKED_WALLET, wire, type LabScenario } from "./lab-chain";
@@ -13,7 +13,6 @@ export function raceScenario(finished = false): LabScenario {
   const game = store.require("GameRegistry", { game_id: 1 });
   const homes = [...store.inGame("HomeAspect", 1)].filter((row) => row.aspect === 1);
   const center = deepCenter(store.require("SettlementRules", { game_id: 1 }).spacing);
-  const half = nativeRuleConstants.DEEP_MAP_SIZE / 2;
   const rules = raceRules();
   const heights = [5200, finished ? 10_000 : 6400, 2800, 900];
   const facts: GameSyncFact[] = [
@@ -73,7 +72,7 @@ export function raceScenario(finished = false): LabScenario {
     opensOn: { col: center.col, row: center.row },
     scoped: true,
     wallet: LAB_LINKED_WALLET,
-    history: battleHistory(now, center, half),
+    history: battleHistory(now, center),
   };
 }
 
@@ -168,9 +167,9 @@ function rivalMembers(model: NativeRows["Structure"]): GameSyncFact[] {
  * Newest first: 120 fights on the surface, then the Deep's: a win that wipes its rival, a lost guard attack, a standoff,
  * a mutual wipe-out, and an attack on the day's beast.
  */
-function battleHistory(now: number, center: { col: number; row: number }, half: number) {
+function battleHistory(now: number, center: { col: number; row: number }) {
   const players: Record<string, string> = { "7": "0x111", "9": "0x222", "11": "0x333", "0": "0x0" };
-  const deep = { x: center.col - half + 40, y: center.row - half + 25, alt: false };
+  const deep = { x: center.col + 15, y: center.row, alt: false };
   const surface = { x: 12, y: 12, alt: false };
   const side = (home: string, before: number, after: number) => ({
     player: players[home],

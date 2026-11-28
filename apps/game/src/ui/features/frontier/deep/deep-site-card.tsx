@@ -26,7 +26,7 @@ import {
   deepTroopsLife,
   homeAspect,
   isBesideDeepSite,
-  readSyncedDeepSites,
+  readDeepMap,
   safeInteger,
   nativeRuleConstants,
   viewerAspects,
@@ -48,13 +48,13 @@ import { useApproachTile } from "../sites/approach";
 import { readDeepSiteFight } from "../sites/site-card-plan";
 import { STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useSelectedOwnArmy } from "../sites/selected-army";
+import { readDeepOrderBlock } from "./deep-order-block";
 import { readDeepSitePays } from "./deep-site-faces";
 import {
   DeepSiteView,
   type DeepBlock,
   type DeepGarrisonSlot,
   type DeepGuard,
-  type DeepOpening,
   type DeepOrder,
   type DeepRates,
   type DeepSide,
@@ -64,7 +64,7 @@ const MODELS = [
   ...STAMINA_MODELS,
   ...GUARD_MODELS,
   "DeepSite",
-  "DeepEntries",
+  "DeepDay",
   "DeepTick",
   "GarrisonSlot",
   "ArmyRelicEffect",
@@ -85,7 +85,8 @@ export function useSelectedDeepSite(): Site | null {
   if (!isMapView || !tile) return null;
   const game_id = configManager.getActiveGameId();
   if (!setup.store.get("DeepSite", { game_id, entity_id: tile.occupierId })) return null;
-  return readSyncedDeepSites(setup.store, now, game_id).find((site) => site.id === BigInt(tile.occupierId)) ?? null;
+  const map = readDeepMap(setup.store, now, game_id);
+  return "sites" in map ? (map.sites.find((site) => site.id === BigInt(tile.occupierId)) ?? null) : null;
 }
 
 export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => void }) {
@@ -109,7 +110,8 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       : oathAttackStamina(armyOaths(setup.store, selected.army), configManager.getCombatConfig().stamina_attack_req);
   const stamina = useArmyStamina(userId, need);
   const block = selectionBlock(setup.store, game_id, site, selected);
-  const approach = useOrderAt(useApproachTile(tile, site.open && !block && !adjacent));
+  const dayBlock = readDeepOrderBlock(setup.store, game_id, now);
+  const approach = useOrderAt(useApproachTile(tile, !dayBlock && !block && !adjacent));
   const send = async (order: "attack" | "move", call: () => Promise<SentCommand>) => {
     if (userId === null || !account.account) return;
     try {
@@ -192,17 +194,16 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
           : undefined,
     };
   };
-  const order: DeepOrder | DeepBlock = !site.open ? { kind: "closed" } : guards ? guardOrder() : attackOrder();
+  const order: DeepOrder | DeepBlock = dayBlock ?? (guards ? guardOrder() : attackOrder());
   const catalog = deepSites.find((kind) => kind.id === site.kind)!;
   return (
     <DeepSiteView
       site={catalog.key}
       ring={site.ring}
-      rates={site.open ? siteRates(setup.store, game_id, site, selected) : null}
-      opening={site.open ? null : siteOpening(setup.store, game_id, site)}
+      rates={siteRates(setup.store, game_id, site, selected)}
       guard={guard}
       fight={
-        !guards && selected && defended(site)
+        !dayBlock && !guards && selected && defended(site)
           ? readDeepSiteFight(setup.store, site, { army: selected.army, timestamp: now })
           : undefined
       }
@@ -276,10 +277,6 @@ function siteRates(store: NativeFactStore, game_id: number, site: Site, selected
     labor: pays.includes("labor") ? Number(deep.mine_per_tick) / RESOURCE_PRECISION : 0,
     bar,
   };
-}
-
-function siteOpening(store: NativeFactStore, game_id: number, site: Site): DeepOpening {
-  return { entered: site.entered, realms: site.opensAt, pays: readDeepSitePays(store, game_id, site.kind) ?? [] };
 }
 
 function selectionBlock(

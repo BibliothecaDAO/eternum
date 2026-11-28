@@ -1,7 +1,7 @@
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { HexMarker } from "@/ui/design-system/hex-marker";
 import { structureMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { minimapMarkersView, type MinimapMarker } from "./minimap-markers";
+import { gateMarkerKey, minimapMarkersView, type MinimapMarker } from "./minimap-markers";
 import { MAP_SITES } from "@/config/map-sites";
 import { mapSite } from "@/ui/features/frontier/sites/map-site-plan";
 import { latticeHexAt, latticeHexBoundsForWorldRect, latticeToWorld } from "@/three/utils/hex-lattice";
@@ -243,7 +243,7 @@ const resolveTileMarker = (
   mode: StructureNamingMode,
 ): MinimapMarker | null => {
   const type = tile.occupier_type ?? 0;
-  if (!hasTileOccupier(type)) return null;
+  if (!hasTileOccupier(type)) return markers.get(gateMarkerKey(tile.col, tile.row)) ?? null;
   const id = tile.occupier_id ?? "";
   const known = id && id !== "0" ? markers.get(id) : undefined;
   if (known) return known;

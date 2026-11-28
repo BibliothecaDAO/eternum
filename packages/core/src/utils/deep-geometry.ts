@@ -1,4 +1,4 @@
-import { aspects, type AspectId } from "@bibliothecadao/types";
+import { aspects, layerName, type AspectId } from "@bibliothecadao/types";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { dayOf } from "./days";
@@ -61,7 +61,7 @@ const gateEdges = [3, 5, 0, 2] as const;
 
 export function deepGate(spacing: number, rules: DeepGeometryRules, size: number, point: number): DeepTile {
   const edge = gateEdges[point];
-  if (edge === undefined) throw new Error(`Invalid Deep gate point ${point}`);
+  if (edge === undefined) throw new Error(`Invalid ${layerName(3)} gate point ${point}`);
   const radius = rules.ring_spacing * (size + 2);
   return onRing(spacing, radius, edge, Math.floor(radius / 2));
 }

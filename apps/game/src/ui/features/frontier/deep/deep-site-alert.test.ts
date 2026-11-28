@@ -1,14 +1,10 @@
+import { deepSitesInLab } from "@/lab/game/deep-test-read";
 import { siteGuardTroops } from "../../../../../../realms/server/fixtures/shard-world";
 import { expect, it } from "vitest";
 import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
-import { planDeepRingOpenings, planDeepSiteWatches } from "../../../../../../realms/server/deep-site-watch";
+import { planDeepSiteWatches } from "../../../../../../realms/server/deep-site-watch";
 import { deepSites, RESOURCE_PRECISION } from "@bibliothecadao/types";
-import {
-  nativeRuleConstants,
-  readDeepSites,
-  type NativeModelName,
-  type NativeRows,
-} from "@bibliothecadao/eternum/game-client";
+import { nativeRuleConstants, type NativeModelName, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
 const HELD = deepSites.find(({ key }) => key === HELD_SITE)!;
 
@@ -79,7 +75,6 @@ function fixture(guardCounts = [siteGuardTroops(1)]) {
     write,
     change,
     plan: (at = startsAt) => planDeepSiteWatches(store, owner, at * 1000),
-    rings: (at = startsAt) => planDeepRingOpenings(store, owner, at * 1000),
   };
 }
 
@@ -139,7 +134,7 @@ it("promises a site at the tick its last rival garrison drains out when the army
   const [watch] = tiny.plan();
   const tickSeconds = Number(tiny.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
   const guardsAt = (at: number) =>
-    readDeepSites(tiny.store, at, 1).find((site) => String(site.id) === watch!.siteId)!.garrisons.length;
+    deepSitesInLab(tiny.store, at, 1).find((site) => String(site.id) === watch!.siteId)!.garrisons.length;
   expect(watch!.dueAt).toBeGreaterThan(tiny.startsAt * 1000);
   expect(guardsAt(watch!.dueAt / 1000)).toBe(0);
   expect(guardsAt(watch!.dueAt / 1000 - tickSeconds)).toBe(1);
@@ -209,21 +204,6 @@ const ungarrison = (f: ReturnType<typeof fixture>) =>
     ]),
   );
 
-function secondRing(f: ReturnType<typeof fixture>, realms: number) {
-  const rules = f.store.require("DeepRules", { game_id: 1 });
-  f.change("DeepRules", { game_id: 1 }, { rings: [...rules.rings, { radius: 8, realms }] });
-  for (const site of [...f.store.inGame("DeepSite", 1)]) {
-    const entity_id = site.entity_id + 100n;
-    const at = f.store.entityOccupancy(1, site.entity_id)!;
-    const structure = f.store.require("Structure", { game_id: 1, entity_id: site.entity_id });
-    f.write("DeepSite", { ...site, entity_id, ring: 1 });
-    f.write("TileOccupancy", { ...at, entity_id, row: at.row + 3 });
-    f.write("Structure", { ...structure, entity_id });
-    const guard = f.store.get("Guard", { game_id: 1, structure_id: site.entity_id, slot: 0 });
-    if (guard) f.write("Guard", { ...guard, structure_id: entity_id });
-  }
-}
-
 it("offers an open site with no garrison at once, since taking it needs no fight", () => {
   const f = fixture();
   ungarrison(f);
@@ -236,17 +216,14 @@ it("offers an open site with no garrison at once, since taking it needs no fight
   ]);
 });
 
-it("ignores a closed ring, then plans each open site at its own time and announces the ring when entries open it", () => {
+it("waits for the last site to settle before planning an opportunity", () => {
   const f = fixture();
-  secondRing(f, 30);
-  const guarded = f.plan();
-  expect(guarded).toHaveLength(1);
-  expect(guarded[0]!.dueAt).toBeGreaterThan(f.startsAt * 1000);
-  expect(f.rings()).toEqual([]);
-  f.write("DeepEntries", { game_id: 1, day: 0n, count: 30 });
-  const open = f.plan();
-  expect(open.map(({ kind }) => kind)).toEqual([HELD.id, HELD.id]);
-  expect(open.find(({ siteId }) => siteId === guarded[0]!.siteId)?.dueAt).toBe(guarded[0]!.dueAt);
-  expect(open.find(({ siteId }) => siteId !== guarded[0]!.siteId)?.dueAt).toBe(f.startsAt * 1000);
-  expect(f.rings()).toEqual([expect.objectContaining({ ring: 1, day: 0, sites: nativeRuleConstants.DEEP_RING_SITES })]);
+  const last = [...f.store.inGame("DeepSite", 1)].at(-1)!;
+  f.store.applyFacts([{ model: "DeepSite", key: f.store.wireKeyOf("DeepSite", last)!, value: null }]);
+  const record = f.store.require("DeepDay", { game_id: 1, day: 0n });
+  f.change("DeepDay", record, { size: 2 });
+  f.write("DeepSite", last);
+  expect(f.plan()).toEqual([]);
+  f.change("DeepDay", record, { size: 1 });
+  expect(f.plan()).toHaveLength(1);
 });
