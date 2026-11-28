@@ -1,7 +1,9 @@
 pub use games_storage::deep::DeepDayRecord;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::commands::ExecutionContext;
-use crate::deep::{self, DeepBeast, DeepDay, DeepSettings, DeepSite, DeepSlot};
+#[cfg(not(feature: "blitz"))]
+use crate::deep::DeepDay;
+use crate::deep::{self, DeepBeast, DeepSettings, DeepSite, DeepSlot};
 use crate::guards::{Guard, GuardKey};
 use crate::resources::ResourceKey;
 
