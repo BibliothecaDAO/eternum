@@ -1,9 +1,9 @@
 import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 import {
   assertAllowedEvmPaymentChain,
-  EVM_PAYMENT_CHAIN_ID,
   evmPaymentRail,
   solanaPaymentRail,
+  type AllowedEvmPaymentChainId,
   type EvmPaymentRail,
   type SolanaPaymentRail,
 } from "@realms-world/chain";
@@ -66,6 +66,7 @@ export interface ExternalPaymentWorld {
   verifyEvm?: (options: {
     rpcUrl: string;
     chainId: number;
+    expectedChainId: AllowedEvmPaymentChainId;
     usdc: string;
     treasury: string;
     quoteId: string;
@@ -136,8 +137,13 @@ export const externalPaymentWorldOf = (
   };
 };
 
-const externalReceiptId = (rail: ExternalRail, networkChainId: number | null, txHash: string): string =>
-  rail === "evm" ? `evm:${networkChainId ?? EVM_PAYMENT_CHAIN_ID}:${txHash}` : `sol:${txHash}`;
+const externalReceiptId = (rail: ExternalRail, networkChainId: number | null, txHash: string): string => {
+  if (rail === "evm") {
+    if (networkChainId === null) throw new Error("evm_quote_missing_chain_id");
+    return `evm:${networkChainId}:${txHash}`;
+  }
+  return `sol:${txHash}`;
+};
 
 export async function handleExternalQuote(
   request: Request,
@@ -174,14 +180,14 @@ export async function handleExternalQuote(
     }
   }
   if (body.rail === "evm") {
+    if (!world.evm) return json({ error: "rail_disabled" }, 503);
     if (body.networkChainId !== undefined) {
       try {
-        assertAllowedEvmPaymentChain(body.networkChainId);
+        assertAllowedEvmPaymentChain(body.networkChainId, world.evm.chainId);
       } catch {
         return json({ error: "unsupported_chain" }, 400);
       }
     }
-    if (!world.evm) return json({ error: "rail_disabled" }, 503);
     return json(await recordExternalQuote(world, seat.owner, game!, parsed, "evm", world.evm));
   }
   if (!world.solana) return json({ error: "rail_disabled" }, 503);
@@ -341,12 +347,13 @@ async function verifyExternalTransfer(
 ): Promise<EvmTransferVerification | SolanaTransferVerification> {
   if (quote.rail === "evm") {
     if (!world.evm) throw new Error("evm_rail_disabled");
-    const chainId = quote.networkChainId ?? EVM_PAYMENT_CHAIN_ID;
-    assertAllowedEvmPaymentChain(chainId);
+    if (quote.networkChainId === null) throw new Error("evm_quote_missing_chain_id");
+    assertAllowedEvmPaymentChain(quote.networkChainId, world.evm.chainId);
     const verify = world.verifyEvm ?? readEvmUsdcTransfer;
     return verify({
       rpcUrl: world.evm.rpcUrl,
-      chainId,
+      chainId: quote.networkChainId,
+      expectedChainId: world.evm.chainId,
       usdc: quote.token,
       treasury: quote.treasury,
       quoteId: quote.id,

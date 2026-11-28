@@ -49,19 +49,34 @@ describe("Solana mainnet USDC verification", () => {
     expect(normalizeSolanaSignature("short")).toBeNull();
   });
 
-  it("confirms finalized SPL USDC transfer to treasury owner with exact quoteId memo", () => {
-    expect(
-      verifySolanaUsdcTransaction(buildSolanaTx(), {
-        usdc: RAIL.usdc,
-        treasury: RAIL.treasury,
-        quoteId: QUOTE_ID,
-      }),
-    ).toEqual({
-      status: "confirmed",
-      payer: PAYER,
-      paidUnits: 10_000_000n,
-      timestamp: 1_234,
-    });
+  it("confirms finalized SPL USDC transfer to treasury owner with exact quoteId memo on mainnet and staging devnet", () => {
+    for (const rail of [RAIL, solanaPaymentRail("staging")]) {
+      const tx = buildSolanaTx({
+        meta: {
+          err: null,
+          preTokenBalances: [
+            { accountIndex: 1, mint: rail.usdc, owner: PAYER, uiTokenAmount: { amount: "20000000" } },
+            { accountIndex: 2, mint: rail.usdc, owner: rail.treasury, uiTokenAmount: { amount: "1000000" } },
+          ],
+          postTokenBalances: [
+            { accountIndex: 1, mint: rail.usdc, owner: PAYER, uiTokenAmount: { amount: "10000000" } },
+            { accountIndex: 2, mint: rail.usdc, owner: rail.treasury, uiTokenAmount: { amount: "11000000" } },
+          ],
+        },
+      });
+      expect(
+        verifySolanaUsdcTransaction(tx, {
+          usdc: rail.usdc,
+          treasury: rail.treasury,
+          quoteId: QUOTE_ID,
+        }),
+      ).toEqual({
+        status: "confirmed",
+        payer: PAYER,
+        paidUnits: 10_000_000n,
+        timestamp: 1_234,
+      });
+    }
   });
 
   it("refuses transactions with missing memo, wrong memo, wrong mint, or execution error", () => {

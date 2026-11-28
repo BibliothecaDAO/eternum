@@ -1694,12 +1694,15 @@ export const FRAGMENTS_PAGE_WORDS = {
   stripeLoading: "Loading card checkout…",
   stripeUnavailable: "Card checkout could not load right now.",
   stripeProcessing: "Processing payment…",
-  evmHeading: "Ethereum mainnet USDC",
+  evmHeading: (testnet: boolean) => (testnet ? "Ethereum Sepolia USDC" : "Ethereum mainnet USDC"),
   evmNoWallet: "No Ethereum wallet detected. Install MetaMask or Rabby to pay with USDC.",
   evmChooseWallet: "Choose an Ethereum wallet",
-  evmWrongChain: "Switch your wallet to Ethereum mainnet to continue.",
+  evmWrongChain: (testnet: boolean) =>
+    testnet
+      ? "Switch your wallet to Ethereum Sepolia to continue."
+      : "Switch your wallet to Ethereum mainnet to continue.",
   evmSending: "Confirm USDC transfer in wallet…",
-  solanaHeading: "Solana USDC",
+  solanaHeading: (testnet: boolean) => (testnet ? "Solana Devnet USDC" : "Solana USDC"),
   solanaNoWallet: "No Solana wallet detected. Install Phantom, Solflare, or Backpack to pay with USDC.",
   solanaChooseWallet: "Choose a Solana wallet",
   solanaSending: "Confirm USDC transfer in wallet…",

@@ -1,4 +1,4 @@
-import { assertAllowedEvmPaymentChain, EVM_PAYMENT_CHAIN_ID } from "@realms-world/chain";
+import { assertAllowedEvmPaymentChain, type AllowedEvmPaymentChainId } from "@realms-world/chain";
 
 const ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 export const EVM_MIN_CONFIRMATIONS = 12;
@@ -71,16 +71,17 @@ export function decodeEvmUsdcTransfers(
 export async function readEvmUsdcTransfer(options: {
   rpcUrl: string;
   chainId: number;
+  expectedChainId: AllowedEvmPaymentChainId;
   usdc: string;
   treasury: string;
   quoteId: string;
   txHash: string;
   fetchImpl?: typeof fetch;
 }): Promise<EvmTransferVerification> {
-  assertAllowedEvmPaymentChain(options.chainId);
+  assertAllowedEvmPaymentChain(options.chainId, options.expectedChainId);
   const rpcChainHex = await evmRpcCall<string>(options.rpcUrl, "eth_chainId", [], options.fetchImpl);
-  if (parseHexNumber(rpcChainHex) !== EVM_PAYMENT_CHAIN_ID) {
-    throw new Error(`evm_rpc_chain_mismatch: expected ${EVM_PAYMENT_CHAIN_ID}`);
+  if (parseHexNumber(rpcChainHex) !== options.expectedChainId) {
+    throw new Error(`evm_rpc_chain_mismatch: expected ${options.expectedChainId}`);
   }
   const receipt = await evmRpcCall<EvmReceipt | null>(
     options.rpcUrl,

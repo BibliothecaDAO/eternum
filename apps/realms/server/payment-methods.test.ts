@@ -39,4 +39,20 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
     solana: { cluster: solanaPaymentRail("production").cluster },
     stripe: { publishableKey: "pk_live_public" },
   });
+
+  const staging = handlePaymentMethods(new Request("https://realms.test/api/shop/payment-methods"), {
+    ENVIRONMENT: "staging",
+    EVM_RPC_URL: "https://sepolia-secret-rpc.example/key",
+    SOLANA_RPC_URL: "https://devnet-secret-rpc.example/key",
+    STRIPE_SECRET_KEY: undefined,
+    STRIPE_WEBHOOK_SECRET: undefined,
+    STRIPE_PUBLISHABLE_KEY: undefined,
+  });
+  expect(staging.status).toBe(200);
+  expect(await staging.json()).toEqual({
+    starknet: true,
+    evm: { chainId: evmPaymentRail("staging").chainId },
+    solana: { cluster: solanaPaymentRail("staging").cluster },
+    stripe: null,
+  });
 });

@@ -373,6 +373,26 @@ describe("decoded identity boundary", () => {
     expect(await client.stripePayment("pi_123")).toEqual({ state: "delivered", fragments: 500 });
   });
 
+  it("decodes staging testnet payment methods and rejects unsupported EVM chains or Solana clusters", async () => {
+    const stagingMethods = {
+      starknet: true,
+      evm: { chainId: 11155111 as const },
+      solana: { cluster: "devnet" as const },
+      stripe: null,
+    };
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json(stagingMethods))
+      .mockResolvedValueOnce(Response.json({ starknet: true, evm: { chainId: 8453 }, solana: null, stripe: null }))
+      .mockResolvedValueOnce(
+        Response.json({ starknet: true, evm: null, solana: { cluster: "testnet" }, stripe: null }),
+      );
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+    expect(await client.shopPaymentMethods()).toEqual(stagingMethods);
+    await expect(client.shopPaymentMethods()).rejects.toBeInstanceOf(IdentityInvalidResponse);
+    await expect(client.shopPaymentMethods()).rejects.toBeInstanceOf(IdentityInvalidResponse);
+  });
+
   it("reads the signed-in buyer's gifted Seal codes with optional game filtering and no-store caching", async () => {
     const gifts = {
       gifts: [

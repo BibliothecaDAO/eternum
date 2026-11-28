@@ -12,8 +12,8 @@ vi.mock("@/runtime/distribution-channel", () => ({
 const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
-    evm: null as { chainId: 1 } | null,
-    solana: null as { cluster: "mainnet-beta" } | null,
+    evm: null as { chainId: 1 | 11155111 } | null,
+    solana: null as { cluster: "mainnet-beta" | "devnet" } | null,
     stripe: null as { publishableKey: string } | null,
   },
 }));
@@ -427,12 +427,25 @@ it.each([1440, 390])(
   },
 );
 
-it("defaults FragmentsPage open/closed state from SEASON_SPENDS_FRAGMENTS", async () => {
+it("defaults FragmentsPage open on dev even before Stripe keys are configured and exposes testnet rails", async () => {
   setViewportWidth(1440);
+  paymentMethods.read = {
+    starknet: true,
+    evm: { chainId: 11155111 },
+    solana: { cluster: "devnet" },
+    stripe: null,
+  };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
   const page = await mount(fragmentsHref(GAME, "/"), "default");
-  expect(page.querySelector("[data-shop-closed]") !== null).toBe(!SEASON_SPENDS_FRAGMENTS);
-  expect(page.querySelector("[data-fragment-packs]") !== null).toBe(SEASON_SPENDS_FRAGMENTS);
+  expect(SEASON_SPENDS_FRAGMENTS).toBe(true);
+  expect(page.querySelector("[data-shop-closed]")).toBeNull();
+  expect(page.querySelector("[data-fragment-packs]")).not.toBeNull();
+  await vi.waitFor(() => expect(page.querySelector("[data-payment-rails]")).not.toBeNull());
+  expect([...page.querySelectorAll("[data-rail]")].map((node) => node.getAttribute("data-rail"))).toEqual([
+    "starknet",
+    "evm",
+    "solana",
+  ]);
 });
 
 it("lets a player without a linked wallet browse packs, view all 4 Season 1 skins, and apply a Seal code, prompting wallet link only at Pay", async () => {

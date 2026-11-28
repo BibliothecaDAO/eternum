@@ -1,7 +1,15 @@
-import { SPL_ASSOCIATED_TOKEN_PROGRAM_ID, SPL_MEMO_PROGRAM_ID, SPL_TOKEN_PROGRAM_ID } from "@realms-world/chain";
+import {
+  SPL_ASSOCIATED_TOKEN_PROGRAM_ID,
+  SPL_MEMO_PROGRAM_ID,
+  SPL_TOKEN_PROGRAM_ID,
+  type AllowedSolanaPaymentCluster,
+} from "@realms-world/chain";
 
 export { SPL_MEMO_PROGRAM_ID, SPL_TOKEN_PROGRAM_ID };
-export const SOLANA_MAINNET_CHAIN = "solana:mainnet";
+export const SOLANA_WALLET_CHAINS: Record<AllowedSolanaPaymentCluster, string> = {
+  "mainnet-beta": "solana:mainnet",
+  devnet: "solana:devnet",
+};
 
 const SOLANA_USDC_DECIMALS = 6;
 const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -393,6 +401,7 @@ export const sendSolanaUsdcTransfer = async (
   wallet: SolanaStandardWallet,
   account: SolanaWalletAccount,
   params: {
+    readonly cluster: AllowedSolanaPaymentCluster;
     readonly sourceAta: string;
     readonly mint: string;
     readonly destinationAta: string;
@@ -407,7 +416,7 @@ export const sendSolanaUsdcTransfer = async (
   });
   const signAndSend = wallet.features["solana:signAndSendTransaction"]?.signAndSendTransaction;
   if (!signAndSend) throw new Error("Solana wallet cannot sign and send transactions");
-  const results = await signAndSend({ transaction, account, chain: SOLANA_MAINNET_CHAIN });
+  const results = await signAndSend({ transaction, account, chain: SOLANA_WALLET_CHAINS[params.cluster] });
   const signature = results[0]?.signature;
   if (!signature || signature.length === 0) throw new Error("Solana wallet did not return a signature");
   return encodeBase58(signature);

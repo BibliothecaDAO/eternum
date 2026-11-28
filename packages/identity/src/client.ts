@@ -1,7 +1,7 @@
 import * as Data from "effect/Data";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { resolveEndpoint } from "@realms-world/chain";
+import { ALLOWED_EVM_PAYMENT_CHAINS, ALLOWED_SOLANA_PAYMENT_CLUSTERS, resolveEndpoint } from "@realms-world/chain";
 import {
   parseNotificationPreferences,
   type NotificationPreferences,
@@ -295,12 +295,12 @@ const shopPaymentMethodsSchema = Schema.Struct({
   starknet: Schema.Boolean,
   evm: Schema.NullOr(
     Schema.Struct({
-      chainId: Schema.Literal(1),
+      chainId: Schema.Literals(ALLOWED_EVM_PAYMENT_CHAINS),
     }),
   ),
   solana: Schema.NullOr(
     Schema.Struct({
-      cluster: Schema.Literal("mainnet-beta"),
+      cluster: Schema.Literals(ALLOWED_SOLANA_PAYMENT_CLUSTERS),
     }),
   ),
   stripe: Schema.NullOr(
