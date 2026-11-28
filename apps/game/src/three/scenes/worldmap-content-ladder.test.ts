@@ -10,6 +10,7 @@ describe("resolveWorldmapContentLadder", () => {
       armyModels: true,
       // Legacy army models are the one representation while the procedural characters are iterated on.
       proceduralCharacters: false,
+      clipTroops: false,
       fx: true,
       labels: true,
       entityIcons: false,
@@ -17,6 +18,7 @@ describe("resolveWorldmapContentLadder", () => {
     expect(resolveWorldmapContentLadder(CameraView.Medium)).toMatchObject({
       structureModels: true,
       proceduralCharacters: false,
+      clipTroops: false,
       labels: true,
       entityIcons: false,
     });
@@ -24,6 +26,7 @@ describe("resolveWorldmapContentLadder", () => {
       structureModels: false,
       armyModels: false,
       proceduralCharacters: false,
+      clipTroops: false,
       fx: false,
       labels: false,
       entityIcons: true,

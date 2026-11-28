@@ -1,5 +1,6 @@
 import { type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { type HexPosition, type ID } from "@bibliothecadao/types";
+import type { Vector3 } from "three";
 
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { ArmyData } from "@/three/types/common";
@@ -8,6 +9,8 @@ import { getWorldPositionForHex } from "../utils";
 
 type CombatPresentationArmies = {
   getArmy(entityId: ID): Pick<ArmyData, "category" | "tier"> | undefined;
+  /** Left out by a stage whose armies are not rigged troops. */
+  playCombatClips?(attackerId: ID, defenderId: ID, target: Vector3): void;
 };
 
 export interface WorldmapCombatPresentationDeps {
@@ -29,6 +32,7 @@ export class WorldmapCombatPresentation {
     if (!attackerHex || !defenderHex) return;
     const origin = getWorldPositionForHex(attackerHex);
     const target = getWorldPositionForHex(defenderHex);
+    this.deps.armyManager.playCombatClips?.(attackerId, defenderId, target);
     const presentation = {
       attackerId,
       defenderId,
