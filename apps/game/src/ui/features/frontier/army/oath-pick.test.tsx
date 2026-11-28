@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   rerollOath: vi.fn(() => Promise.resolve({ transaction_hash: "0x9" })),
   fragments: 100 as number | null,
   rerollsHeld: 0,
+  canReroll: true,
   signer: { address: "0x111" },
   progress: {
     game_id: 1,
@@ -56,7 +57,10 @@ vi.mock("@/hooks/helpers/use-native-facts", () => ({
 }));
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
 vi.mock("../hud/dock-armies", () => ({ useDockArmies: () => [army] }));
-vi.mock("../value/fragments", () => ({ useFragmentsHeld: () => state.fragments }));
+vi.mock("../value/fragments", () => ({
+  useFragmentsHeld: () => state.fragments,
+  useFragmentCommandEnabled: (command: string) => command === "RerollOath" && state.canReroll,
+}));
 vi.mock("../value/shop-items", () => ({
   useAccountItemCount: (kind: string) => (kind === "OathReroll" ? state.rerollsHeld : 0),
 }));
@@ -85,6 +89,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.fragments = 100;
   state.rerollsHeld = 0;
+  state.canReroll = true;
   state.progress.oath_slots = 2;
   state.progress.oaths = 0;
   state.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
@@ -208,4 +213,13 @@ it("enables Swap using held Oath Reroll items even with zero Fragments", async (
   expect(swaps[0]?.getAttribute("aria-label")).toBe(OATH_PICK.swapWithItem("Power", 3));
   await act(async () => swaps[0]!.click());
   expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 0 }));
+});
+
+it("hides Swap when RerollOath is disabled in SliceRules.command_mask even with Fragments and held rerolls", () => {
+  state.fragments = 1_000;
+  state.rerollsHeld = 3;
+  state.canReroll = false;
+  draw();
+  expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
+  expect(host.querySelector(".oath-pick__head .ui-chip")).toBeNull();
 });

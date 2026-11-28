@@ -223,4 +223,9 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
   act(() => root?.unmount());
   const deep = draw(store as never, DEEP_DEPTH);
   expect(deep.host.querySelector("[data-use-fill-relics]")).toBeNull();
+
+  act(() => root?.unmount());
+  store.applyFacts(sellingFragments(store, ["BuySeal"]) as never);
+  const sealOnly = draw(store as never);
+  expect(sealOnly.host.querySelector("[data-use-fill-relics]")).toBeNull();
 });

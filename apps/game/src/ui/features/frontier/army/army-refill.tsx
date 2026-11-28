@@ -6,19 +6,19 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { REFILL_FAILED } from "@/ui/design-system/kit/words";
 
 import type { DockArmy } from "../hud/dock-armies";
-import { useFragmentsSold } from "../value/fragments";
+import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
 import { RefillButton, RefillPrice } from "./refill";
 
-export const canUseStaminaRefill = (army: Pick<DockArmy, "stamina" | "ethereal">, sold: boolean): boolean =>
-  sold && army.stamina !== undefined && army.ethereal !== DEEP_DEPTH && army.stamina.current < army.stamina.max;
+export const canUseStaminaRefill = (army: Pick<DockArmy, "stamina" | "ethereal">, canUseItem: boolean): boolean =>
+  canUseItem && army.stamina !== undefined && army.ethereal !== DEEP_DEPTH && army.stamina.current < army.stamina.max;
 
 export const ArmyRefill = ({ army, look }: { army: DockArmy; look: "price" | "button" }) => {
   const { setup, account } = useGame();
-  const sold = useFragmentsSold();
+  const canUseItem = useFragmentCommandEnabled("UseItem");
   const held = useAccountItemCount("StaminaRefill");
   const sending = useInFlight("refill", army.explorerId) !== undefined;
-  if (!army.stamina || !canUseStaminaRefill(army, sold)) return null;
+  if (!army.stamina || !canUseStaminaRefill(army, canUseItem)) return null;
   const stamina = army.stamina;
   const useRefill = () =>
     sendOnce("refill", army.explorerId, true, () =>

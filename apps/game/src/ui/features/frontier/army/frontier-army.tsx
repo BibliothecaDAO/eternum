@@ -11,7 +11,7 @@ import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { ArmyDetail } from "./army-panel";
 import { ArmyRefill, canUseStaminaRefill } from "./army-refill";
 import { ArmyDeleteButton, ArmyDeleteConfirm } from "./army-delete";
-import { useFragmentsSold } from "../value/fragments";
+import { useFragmentCommandEnabled } from "../value/fragments";
 
 export const FrontierArmy = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
   const { setup } = useGame();
@@ -44,9 +44,9 @@ const ArmyPanel = ({
 }) => {
   const spire = useArmySpireStatus(army.explorerId);
   const [deleting, setDeleting] = useState(false);
-  const sold = useFragmentsSold();
+  const canUseItem = useFragmentCommandEnabled("UseItem");
   if (!army.stamina) return null;
-  const refill = canUseStaminaRefill(army, sold) ? <ArmyRefill army={army} look="price" /> : undefined;
+  const refill = canUseStaminaRefill(army, canUseItem) ? <ArmyRefill army={army} look="price" /> : undefined;
   return (
     <HudSheet label={army.label} onClose={onClose}>
       <ArmyDetail

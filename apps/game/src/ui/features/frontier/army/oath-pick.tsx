@@ -29,7 +29,7 @@ import {
   orderAspect,
   type TroopType,
 } from "@bibliothecadao/types";
-import { useFragmentsHeld } from "../value/fragments";
+import { useFragmentCommandEnabled, useFragmentsHeld } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
 import type { PickEffectBase } from "../pick-effect-format";
 import { usePickEffectBase } from "../pick-effect-text";
@@ -50,11 +50,18 @@ export function FrontierOathPick({ realm }: { realm: NativeRows["Structure"] | n
   const allowed = useUIStore(canIssueOrders);
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const army = useDockArmies(realm).find(({ explorerId }) => explorerId === selectedId);
+  const canReroll = useFragmentCommandEnabled("RerollOath");
   const fragments = useFragmentsHeld();
   const rerollsHeld = useAccountItemCount("OathReroll");
   if (!allowed || !army) return null;
-  const inDeep = army.ethereal === DEEP_DEPTH;
-  return <WaitingOathPick army={army} fragments={inDeep ? null : fragments} rerollsHeld={inDeep ? 0 : rerollsHeld} />;
+  const rerollAllowed = army.ethereal !== DEEP_DEPTH && canReroll;
+  return (
+    <WaitingOathPick
+      army={army}
+      fragments={rerollAllowed ? fragments : null}
+      rerollsHeld={rerollAllowed ? rerollsHeld : 0}
+    />
+  );
 }
 
 const WaitingOathPick = ({
@@ -216,6 +223,7 @@ function ArmyOathPick({
   const cards = oathCards(progress.oath_pick);
   const chosen = cards[Math.min(chosenAt, cards.length - 1)];
   const redrawn = progress.oath_pick >= nativeOathConstants.REROLLED;
+  const canSwap = rerollsHeld > 0 || fragments !== null;
   const busy = !allowed || sending;
   const troopLabel = FRONTIER_TROOP_NAMES[army.troopsFact.category as TroopType].many;
   const spread = useHudLayout() === "desktop";
@@ -266,7 +274,7 @@ function ArmyOathPick({
             )}
           </span>
         </span>
-        {fragments !== null &&
+        {canSwap &&
           (redrawn ? (
             <HudChip tone="good">{OATH_PICK.rerollUsed}</HudChip>
           ) : (
@@ -309,11 +317,11 @@ function ArmyOathPick({
                   onChoose={() => setChosenAt(index)}
                   spread={spread}
                   swap={
-                    rerollIndex !== null && fragments !== null
+                    rerollIndex !== null && canSwap
                       ? {
                           index: rerollIndex,
                           rerollsHeld,
-                          disabled: busy || (rerollsHeld < 1 && fragments < REDRAW_COST),
+                          disabled: busy || (rerollsHeld < 1 && (fragments ?? 0) < REDRAW_COST),
                           onSwap: () => void reroll(rerollIndex),
                         }
                       : undefined

@@ -19,7 +19,7 @@ vi.mock("@/sync/action-outcome", async (original) => ({
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { configManager } from "@bibliothecadao/eternum";
+import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../value/fragments-fixture";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -253,6 +253,23 @@ describe("the shop", () => {
     expect(opened.searchParams.get("next")).toBe("/g/0x1/1/map#shop");
   });
 
+  it("offers only actions whose command bit is enabled in SliceRules.command_mask", () => {
+    renderShop([], ["BuySeal"]);
+    expect(getPass()).toBeDefined();
+    expect(host.querySelector("[data-buy-gift-seal]")).toBeNull();
+    expect(host.querySelector("[data-shop-items]")).toBeNull();
+    expect(host.querySelector("[data-shop-packs]")).toBeNull();
+    expect(host.querySelector('[data-shop-pack="Welcome"]')).toBeNull();
+
+    renderShop([], ["BuyItem"]);
+    expect(getPass()).toBeUndefined();
+    expect(host.querySelector("[data-buy-gift-seal]")).toBeNull();
+    expect(host.querySelector("[data-shop-items]")).not.toBeNull();
+    expect(host.querySelector("[data-shop-packs]")).toBeNull();
+    expect(host.querySelector('[data-shop-pack="Welcome"]')).toBeNull();
+    expect(host.querySelector("[data-shop=code]")).not.toBeNull();
+  });
+
   it("opens closed while the game sells no Fragments: it says so and still takes an Ancient Seal code", () => {
     renderShop([], false);
     const closed = host.querySelector("[data-shop=closed]");
@@ -367,9 +384,11 @@ const matchesHasSelector = (element: Element, selector: string): boolean => {
   return predicates.every((inner) => element.querySelector(`:scope ${inner}`) !== null);
 };
 
-const renderShop = (facts: object[], selling = true) => {
+const renderShop = (facts: object[], selling: boolean | readonly FragmentSpendCommand[] = true) => {
   const store = transferArmies();
-  store.applyFacts([...facts, ...(selling ? sellingFragments(store) : [])] as never);
+  const spendFacts =
+    selling === false ? [] : selling === true ? sellingFragments(store) : sellingFragments(store, selling);
+  store.applyFacts([...facts, ...spendFacts] as never);
   act(() =>
     root.render(
       <MemoryRouter initialEntries={["/g/0x1/1/map"]}>

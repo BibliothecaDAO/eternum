@@ -10,7 +10,7 @@ vi.mock("@/sync/action-outcome", async (original) => ({
   },
 }));
 
-import { configManager } from "@bibliothecadao/eternum";
+import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { GameProvider } from "@/hooks/context/game-context";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
@@ -45,11 +45,13 @@ const render = (
   shown: DockArmy,
   look: "price" | "button" = "price",
   release: number = nativeReleaseConstants.SEAL_RELEASE,
-  selling = true,
+  selling: boolean | readonly FragmentSpendCommand[] = true,
 ) => {
   const store = transferArmies();
+  const spendFacts =
+    selling === false ? [] : selling === true ? sellingFragments(store) : sellingFragments(store, selling);
   store.applyFacts([
-    ...(selling ? sellingFragments(store) : []),
+    ...spendFacts,
     {
       model: "AccountItem",
       key: "0x17e0",
@@ -109,8 +111,10 @@ it("blocks Stamina Refill in the Deep or when stamina is already full", () => {
   expect(host.querySelectorAll("button")).toHaveLength(0);
 });
 
-it("hides stamina refills when fragment spends are turned off or before Seal release", () => {
+it("hides stamina refills when UseItem is disabled or before Seal release", () => {
   render(3, army(), "price", nativeReleaseConstants.SEAL_RELEASE, false);
+  expect(host.querySelectorAll("button")).toHaveLength(0);
+  render(3, army(), "price", nativeReleaseConstants.SEAL_RELEASE, ["BuySeal"]);
   expect(host.querySelectorAll("button")).toHaveLength(0);
   render(3, army(), "price", nativeReleaseConstants.SEAL_RELEASE - 1);
   expect(host.querySelectorAll("button")).toHaveLength(0);

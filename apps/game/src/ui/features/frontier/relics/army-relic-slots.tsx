@@ -19,7 +19,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 
 import { usePartShown } from "../opening/opening-context";
 import { usePickEffectBase } from "../pick-effect-text";
-import { useFragmentsSold } from "../value/fragments";
+import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
 import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
 import { relicCompactStat, relicEffect, relicName, relicSeconds } from "./relic-catalog";
@@ -46,7 +46,7 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
   const now = useCurrentBlockTimestamp();
   useNativeRevision(ARMY_RELIC_MODELS);
   const shown = usePartShown("relic-slots");
-  const sold = useFragmentsSold();
+  const canUseItem = useFragmentCommandEnabled("UseItem");
   const fillRelicsHeld = useAccountItemCount("FillRelics");
   const pickBase = usePickEffectBase(explorerId)();
   const switching = useInFlight("army", explorerId) !== undefined;
@@ -67,7 +67,7 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
   if (!shown || !relics) return null;
 
   const emptySlotCount = relics.byKind.filter((slot) => slot.carriedRank === 0 && slot.active === null).length;
-  const canFillRelics = sold && ethereal !== DEEP_DEPTH && emptySlotCount > 0 && fillRelicsHeld > 0;
+  const canFillRelics = canUseItem && ethereal !== DEEP_DEPTH && emptySlotCount > 0 && fillRelicsHeld > 0;
 
   if (!hasArmyRelics(relics) && !canFillRelics) return null;
 

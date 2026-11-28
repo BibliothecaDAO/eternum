@@ -1,10 +1,10 @@
 import { SCOPE_INPUT_MODELS } from "../../sync/model-manifest";
-import { questCatalog, RESOURCE_PRECISION, StructureType } from "@bibliothecadao/types";
+import { type FRAGMENT_SPEND_COMMANDS, questCatalog, RESOURCE_PRECISION, StructureType } from "@bibliothecadao/types";
 import { nativeQuestConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
 import { dayOf } from "../../utils/days";
-import { spendsFragments } from "../../utils/mode-rules";
+import { isCommandEnabled, spendsFragments } from "../../utils/mode-rules";
 import { dailyQuest } from "../../utils/daily-quest";
 import { heldRealmForHome } from "../../utils/home-claim";
 import { BANE_MODELS, readBaneDay, type BaneDay } from "./banes";
@@ -173,9 +173,29 @@ function readQuestBoost(
   return absence.known ? { known: { present: false } } : { unknown: absence.unknown };
 }
 
+export type FragmentSpendCommand = (typeof FRAGMENT_SPEND_COMMANDS)[number];
+
 export function fragmentsSold(store: NativeFactStore, gameId: number): boolean {
   return sellsFragments(store.get("GameRelease", { game_id: gameId }), store.get("SliceRules", { game_id: gameId }));
 }
+
+export function fragmentCommandSold(store: NativeFactStore, gameId: number, command: FragmentSpendCommand): boolean {
+  return sellsFragmentCommand(
+    store.get("GameRelease", { game_id: gameId }),
+    store.get("SliceRules", { game_id: gameId }),
+    command,
+  );
+}
+
+const sellsFragmentCommand = (
+  release: { readonly release_id: number } | undefined,
+  rules: { readonly command_mask: bigint } | undefined,
+  command: FragmentSpendCommand,
+): boolean =>
+  release !== undefined &&
+  release.release_id >= nativeReleaseConstants.SEAL_RELEASE &&
+  rules !== undefined &&
+  isCommandEnabled(rules, command);
 
 export const sellsFragments = (
   release: { readonly release_id: number } | undefined,
