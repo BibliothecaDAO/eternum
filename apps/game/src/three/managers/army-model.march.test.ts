@@ -4,6 +4,7 @@ import { Euler, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { ArmyModel } from "./army-model";
+import { worldYawBetween } from "../utils/unit-facing";
 
 vi.mock("@/ui/config", async (importOriginal) => ({ ...(await importOriginal<object>()), FELT_CENTER: () => 0 }));
 
@@ -68,5 +69,33 @@ describe("a marching army", () => {
     expect(run).toBeLessThan(walk);
     expect(run / walk).toBeGreaterThan(0.6);
     expect(run / walk).toBeLessThan(0.8);
+  });
+
+  it("faces its movement direction on every frame from anticipation through settlement across hex directions", () => {
+    const destinations = [
+      new Vector3(Math.sqrt(3) * 2, GROUND, 0),
+      new Vector3(0, GROUND, 3),
+      new Vector3(-Math.sqrt(3) * 2, GROUND, 0),
+      new Vector3(0, GROUND, -3),
+      new Vector3(Math.sqrt(3), GROUND, 1.5),
+    ];
+
+    for (const destination of destinations) {
+      const model = new ArmyModel(new Scene(), () => BiomeType.Grassland);
+      const start = new Vector3(0, GROUND, 0);
+      model.updateInstance(99, 1, new Vector3(10, GROUND, 10), new Vector3(1, 1, 1), new Euler(0, 2.3, 0));
+      model.updateInstance(ARMY, 0, start, new Vector3(1, 1, 1), new Euler());
+      model.startMovement(ARMY, [start, destination], 0, TroopType.Knight, TroopTier.T1, "walk");
+
+      const expectedYaw = worldYawBetween(start, destination);
+      expect(model.getInstanceData(ARMY)!.rotation!.y).toBeCloseTo(expectedYaw);
+      for (let frame = 0; frame < 600 && model.isEntityMoving(ARMY); frame++) {
+        model.updateMovements(1 / 60);
+        const yaw = model.getInstanceData(ARMY)!.rotation!.y;
+        const delta = Math.atan2(Math.sin(yaw - expectedYaw), Math.cos(yaw - expectedYaw));
+        expect(Math.abs(delta)).toBeLessThan(1e-3);
+      }
+      expect(model.isEntityMoving(ARMY)).toBe(false);
+    }
   });
 });

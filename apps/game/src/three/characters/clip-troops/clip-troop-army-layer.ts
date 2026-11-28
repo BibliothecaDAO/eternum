@@ -1,6 +1,7 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import type { Euler, Scene, Vector3 } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
+import { worldYawBetween } from "../../utils/unit-facing";
 import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { T1_CLIP_TROOP_MODELS, type ClipTroopModel } from "./clip-troop-models";
 import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
@@ -38,8 +39,6 @@ interface FallenTroop {
 
 type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | undefined>;
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
-
-const FILE_TO_MAP_YAW = Math.PI;
 
 const STRIKE_CLIP = "attack";
 const BLOW_TAKEN_CLIP = "hit";
@@ -117,9 +116,9 @@ export class ClipTroopArmyLayer {
   strike(entityId: number, target: Vector3): void {
     const record = this.actors.get(entityId);
     if (!record) return;
-    const { position } = record.actor.object;
-    record.strikeYaw = Math.atan2(target.x - position.x, target.z - position.z);
-    record.actor.object.rotation.set(0, record.strikeYaw, 0);
+    const { position, rotation } = record.actor.object;
+    record.strikeYaw = worldYawBetween(position, target, rotation.y);
+    rotation.set(0, record.strikeYaw, 0);
     record.actor.play(STRIKE_CLIP);
   }
 
@@ -258,6 +257,5 @@ function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyP
   record.strikeYaw = undefined;
   if (presentation.rotation) actor.object.rotation.copy(presentation.rotation);
   else actor.object.rotation.set(0, 0, 0);
-  actor.object.rotation.y += FILE_TO_MAP_YAW;
   actor.play(presentation.motion);
 }

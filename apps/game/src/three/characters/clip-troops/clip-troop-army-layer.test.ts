@@ -9,6 +9,7 @@ import {
 } from "./clip-troop-army-layer";
 import { OWNER_CLOTH_COLOR } from "../../materials/tripo-model-material";
 import type { PipelineCompiler } from "../../pipeline-compiler";
+import { worldYawBetween } from "../../utils/unit-facing";
 import { fakeClipTroopTemplate } from "./clip-troop-fixtures";
 import { T1_CLIP_TROOP_MODELS } from "./clip-troop-models";
 import { troopShieldEmblemKey } from "./troop-heraldry";
@@ -79,11 +80,27 @@ describe("the clip troop army layer", () => {
     expect(loadTemplate).toHaveBeenCalledTimes(3);
   });
 
-  it("turns a troop to face the way its army faces, the troop files being authored facing the other way", async () => {
-    const turned = { ...army(1), rotation: new Euler(0, 0.5, 0) };
-    const { scene } = await readyLayer([turned, army(2)]);
-    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(0.5 + Math.PI);
-    expect(drawnClip(scene, 2)!.rotation.y).toBeCloseTo(Math.PI);
+  it("turns each troop along the map forward yaw across cardinal and diagonal moves", async () => {
+    const headings = [
+      { id: 1, to: new Vector3(0, 0, 1) },
+      { id: 2, to: new Vector3(1, 0, 0) },
+      { id: 3, to: new Vector3(0, 0, -1) },
+      { id: 4, to: new Vector3(-1, 0, 0) },
+      { id: 5, to: new Vector3(Math.sqrt(3) / 2, 0, 0.5) },
+    ];
+    const presentations = [
+      ...headings.map(({ id, to }) => ({
+        ...army(id, "walk"),
+        rotation: new Euler(0, worldYawBetween(new Vector3(0, 0, 0), to), 0),
+      })),
+      army(6),
+    ];
+    const { layer, scene } = await readyLayer(presentations);
+    layer.sync(presentations);
+    for (const { id, to } of headings) {
+      expect(drawnClip(scene, id)!.rotation.y).toBeCloseTo(worldYawBetween(new Vector3(0, 0, 0), to));
+    }
+    expect(drawnClip(scene, 6)!.rotation.y).toBeCloseTo(0);
   });
 
   it("decodes a troop's model once for all its armies", async () => {
@@ -153,28 +170,34 @@ describe("the clip troop army layer", () => {
     }
   });
 
-  it("has a fighting troop strike toward its target and its victim flinch, each back at rest once done", async () => {
+  it("keeps locomotion and strike facing aligned on the same direction, then returns to army heading", async () => {
     const scene = new Scene();
     const layer = new ClipTroopArmyLayer(scene, undefined, {
       loadTemplate: async () => fakeClipTroopTemplate(["idle", "attack", "hit"]),
     });
-    const armies = [{ ...army(1), rotation: new Euler(0, 0.5, 0) }, army(2, "idle", 4)];
+    const eastTarget = new Vector3(4, 0, 0);
+    const marchYaw = worldYawBetween(new Vector3(0, 0, 0), new Vector3(1, 0, 2));
+    const armies = [{ ...army(1), rotation: new Euler(0, marchYaw, 0) }, army(2, "idle", 4)];
     for (let pass = 0; pass < 2; pass += 1) {
       layer.sync(armies);
       await Promise.resolve();
       await Promise.resolve();
     }
     const bodyX = (entityId: number) => Math.round(drawnClip(scene, entityId)!.getObjectByName("body")!.position.x);
-    layer.strike(1, new Vector3(4, 0, 0));
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(marchYaw);
+    layer.strike(1, eastTarget);
     layer.takeBlow(2);
     layer.sync(armies);
     for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
     expect([bodyX(1), bodyX(2)]).toEqual([2, 3]);
-    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(Math.PI / 2);
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(worldYawBetween(new Vector3(0, 0, 0), eastTarget));
     for (let frame = 0; frame < 12; frame += 1) layer.update(0.1);
     layer.sync(armies);
     expect([bodyX(1), bodyX(2)]).toEqual([1, 1]);
-    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(0.5 + Math.PI);
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(marchYaw);
+
+    layer.strike(1, new Vector3(0, 0, 0));
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(marchYaw);
   });
 
   it("lets a destroyed army's troop die where it stood, then takes it away", async () => {

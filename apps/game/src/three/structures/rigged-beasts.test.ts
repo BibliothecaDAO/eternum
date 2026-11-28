@@ -19,6 +19,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FrostedStandardNodeMaterial } from "@/three/effects/game-map-material-library";
 import { gltfLoader } from "@/three/utils/gltf-loader";
+import { worldYawBetween } from "@/three/utils/unit-facing";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
 import {
   RIGGED_BEAST_LIST,
@@ -223,7 +224,18 @@ describe("rigged Frontier beasts runtime", () => {
 
     const attackerPos = new Vector3(10, 0, 4);
     expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false })).toBe(true);
-    expect(layer.group.children[0].rotation.y).toBeCloseTo(Math.PI / 2, 3);
+    expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), attackerPos), 3);
+
+    const directions = [
+      new Vector3(4, 0, 10),
+      new Vector3(-2, 0, 4),
+      new Vector3(4, 0, -2),
+      new Vector3(4 + Math.sqrt(3), 0, 5),
+    ];
+    for (const target of directions) {
+      expect(layer.triggerCombat(42, { targetPosition: target, defeated: false })).toBe(true);
+      expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), target), 3);
+    }
 
     layer.update(0.1, {
       cameraPosition: new Vector3(4, 10, 14),
