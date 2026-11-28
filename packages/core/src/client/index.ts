@@ -60,6 +60,7 @@ export {
 export { questBonusPercent, sellsFragments } from "./views/quests";
 export { activeDeepSitePayPerMinute, currentArmy, currentResourceWeight, deepAlliesGarrison } from "../utils/deep";
 export {
+  deepAxialToTile,
   deepCenter,
   deepDayAt,
   deepGateTiles,

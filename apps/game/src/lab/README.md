@@ -54,9 +54,11 @@ fetches (the client's own modules, every script, the bytes), when its last scrip
 beside the card. `pnpm --dir apps/game prove:app <base-url> <out-dir> phone` includes this path. The retired long-format
 tribe fixture is removed.
 
-`/lab/game?scenario=deep` opens beside the Bane altar an ally garrisons. Select Army 1 and open each site.
-`pnpm --dir apps/game playtest:landing lab-deep` drives this path on desktop and phone. The site's payment reads
-DeepRules/RaceRules and the holder's AltarBar.
+`/lab/game?scenario=deep` opens at the size-one Heart. Select Army 1 beside the allied Altar, then open the site's card.
+`deep-grown` opens at size three with a different gate assignment. `deep-settling` shows a prepared growth day whose
+sites are still rolling, and `deep-crowded` puts armies at the gate. Run
+`pnpm --dir apps/game playtest:landing lab-deep lab-deep-grown lab-deep-settling lab-deep-crowded` for desktop and
+phone. The site card reads its pay from the site's ring and the native rule rows.
 
 With Important notifications enabled, a rival-held Deep site can send one opportunity alert per site and game day.
 Opening it selects the site's map coordinate. `build.sh test-deep-alerts` drives the real notifier worker through a

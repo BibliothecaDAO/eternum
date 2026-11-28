@@ -88,7 +88,7 @@ it("plans a Deep site opportunity from Herald's actor snapshot with public rival
       ),
     );
   });
-  const { sites: watches } = await readDeepAlerts(
+  const watches = await readDeepAlerts(
     "https://herald.test",
     {
       gameId: GAME_ID,
@@ -104,7 +104,7 @@ it("plans a Deep site opportunity from Herald's actor snapshot with public rival
       actor: PLAYER_ACCOUNT,
       owner: "player",
       home: "5",
-      siteId: "802",
+      siteId: "803",
       siteName: "Ethereal mine",
       dueAt: (Math.floor(now / ARMIES_TICK_SECONDS) + 1) * ARMIES_TICK_SECONDS * 1000,
       attempts: 0,

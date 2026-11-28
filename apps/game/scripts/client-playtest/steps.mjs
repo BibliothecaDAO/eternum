@@ -1,6 +1,8 @@
+import { deepAxialToTile, deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import { ECONOMY_STEPS } from "./economy-steps.mjs";
 import { balanceChange, troopChange } from "./lab-answers.mjs";
 import {
+  aspects,
   DEEP_BEASTS,
   deepSites,
   FRONTIER_TROOP_NAMES,
@@ -4062,9 +4064,24 @@ const DEEP_SITE_NAMES = deepSites.map(({ key, name }) => ({
   beast: DEEP_BEASTS[key].name,
 }));
 const HELD_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:altar");
-const everyRingSiteDrawn = (drawn) =>
-  DEEP_SITE_NAMES.every((site) => drawn[site.key] > 0) &&
-  DEEP_SITE_NAMES.reduce((total, site) => total + (drawn[site.key] ?? 0), 0) === rules.DEEP_RING_SITES;
+const deepSiteKindsVisible = ({ drawn, rings }, size) => {
+  const count = deepSiteCount(size);
+  if (Object.values(drawn).reduce((total, value) => total + value, 0) !== count || rings.length !== count) return false;
+  for (let ring = 0; ring <= size + 1; ring++) {
+    const kinds = rings.filter((entry) => entry.ring === ring).map(({ kind }) => kind);
+    if (ring === 0 && (kinds.length !== 1 || kinds[0] !== rules.DEEP_FOUNDATION)) return false;
+    if (ring > 0 && ring <= size && (kinds.length !== 6 * ring || !deepSites.every(({ id }) => kinds.includes(id))))
+      return false;
+    if (
+      ring === size + 1 &&
+      (kinds.length !== 6 ||
+        kinds.includes(rules.DEEP_FOUNDATION) ||
+        !deepSites.slice(1).every(({ id }) => kinds.includes(id)))
+    )
+      return false;
+  }
+  return true;
+};
 
 /** One Deep site's plate, found by its name: where a press on its model lands (page px from the centre), whether its plate stands wholly in the frame, and the card open now. */
 const siteState = ({ key }) => `JSON.stringify((() => {
@@ -4306,11 +4323,11 @@ const ARMY_SIDES = `JSON.stringify(Object.fromEntries([...document.querySelector
 ])))`;
 
 /**
- * The site models the map draws, by kind (`deep:<position>` for the Deep's three): how many of each, and the plates of
- * the Deep's three sites (the icons their catalog gives them) with whether each stands wholly inside the page.
+ * The drawn Deep sites by kind, their rings, and whether the representative plate of each kind stands inside the page.
  */
 const DRAWN_SITES = `JSON.stringify({
   drawn: window.__eternumMapSelection?.drawnSites ?? {},
+  rings: window.__eternumMapSelection?.drawnDeepRings ?? [],
   plates: ${JSON.stringify(DEEP_SITE_NAMES.map((site) => site.key))}.flatMap((key) => {
     const slot = ${sitePlateSlot("key")};
     if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return [];
@@ -4438,7 +4455,11 @@ const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION) =
         await panToHex(browser, browser.read(`window.__eternumMapSelection?.siteHexes?.["${key}"] ?? null`));
         // The camera's hex stands at the frame's middle, which a phone's open card covers: a player drags the site up
         // above the card before pressing it, so its model is under the finger and not under the card.
-        await panInto(browser, 1, ABOVE_THE_CARD_PX, ["KeyW", "KeyS"], () => browser.read(siteState(site)).token);
+        const token = () => browser.read(siteState(site)).token;
+        if (!onADesktop()) {
+          await panInto(browser, 0, ACROSS_THE_PHONE_PX, ["KeyA", "KeyD"], token);
+          await panInto(browser, 1, ABOVE_THE_CARD_PX, ["KeyW", "KeyS"], token);
+        }
         await sleep(HOVER_SETTLE_MS);
         const before = browser.read(siteState(site));
         if (before.token && before.inView) browser.tap(before.token);
@@ -4475,57 +4496,76 @@ const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION) =
     play: async ({ browser, extraScreenshot }) => {
       browser.hover(POINTER_PARKED);
       await sleep(HOVER_SETTLE_MS);
-      // Zoomed all the way out, as a player does with the wheel, the camera frames the whole Deep strip: the three sites.
-      browser.run(["eval", `void window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES})`]);
+      await panToHex(browser, browser.read("window.__eternumMapSelection?.siteHexes?.['deep:foundation'] ?? null"));
+      // Zoom out around the Heart to check the board and the representative plates.
+      browser.eval(`window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES}).then(() => true)`);
       await sleep(ZOOM_SETTLE_MS);
       const framed = await readUntil(
         () => browser.read(DRAWN_SITES),
-        (state) => everyRingSiteDrawn(state.drawn) && (!onADesktop() || state.plates.length >= DEEP_SITE_NAMES.length),
+        (state) =>
+          deepSiteKindsVisible(state, 1) &&
+          (!onADesktop() || state.plates.length >= DEEP_SITE_NAMES.length) &&
+          state.plates.every((plate) => plate.inView),
         PLAYABLE_WAIT_MS,
       );
       extraScreenshot("deep-sites");
       return { framed };
     },
     verify: ({ played }) =>
-      everyRingSiteDrawn(played.framed.drawn) &&
+      deepSiteKindsVisible(played.framed, 1) &&
       // A desktop frames all three plates over their models; a phone's narrow frame is walked site by site in the next step.
       (!onADesktop() || played.framed.plates.length >= DEEP_SITE_NAMES.length) &&
       played.framed.plates.every((plate) => plate.inView)
         ? completed(played)
-        : failed("Every site of the Deep's open ring is drawn, and a desktop frames their plates", played),
+        : failed(
+            "The Heart and both rings must draw all thirteen sites, and the desktop must frame their plates",
+            played,
+          ),
   },
 ];
 
-const SITE_TOKENS = `JSON.stringify(${DEEP_SITE_SLOTS}.flatMap((slot) => {
-  if (getComputedStyle(slot).display === "none") return [];
-  const icon = slot.querySelector("[data-icon]")?.getAttribute("data-icon");
-  return icon ? [icon] : [];
-}))`;
+const READ_GATES = `JSON.stringify((() => {
+  const map = window.__eternumMapSelection;
+  return { day: map?.deepDay, gates: map?.deepGates ?? {}, occupants: map?.deepGateOccupants ?? {}, spacing: map?.deepSpacing };
+})())`;
 
-const deepClosedSteps = () => [
-  { name: "enter-on-map", settleMs: 3_000, verify: inScene("map", "Deep") },
+const deepBoardSteps = (label, assertBoard, frame) => [
   {
-    name: "closed-ring-locked",
-    settleMs: 0,
+    name: "enter-on-map",
+    play: ({ browser }) =>
+      browser.read(VIEW_SWITCH_WORD) === DEEP_LAYER ? null : chooseLayer(DEEP_LAYER)({ browser }),
+    settleMs: 3_000,
+    verify: inScene("map", DEEP_LAYER),
+  },
+  {
+    name: label,
     play: async ({ browser, extraScreenshot }) => {
-      browser.run(["eval", `void window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES})`]);
-      await sleep(ZOOM_SETTLE_MS);
-      const tokens = await readUntil(
-        () => browser.read(SITE_TOKENS),
-        (read) => read.includes("lock"),
-        PLAYABLE_WAIT_MS,
-      );
-      extraScreenshot("closed-ring");
-      return { tokens };
+      const read = () => ({ ...browser.read(DRAWN_SITES), ...browser.read(READ_GATES) });
+      const board = await readUntil(read, assertBoard, PLAYABLE_WAIT_MS);
+      if (frame && assertBoard(board)) await frame(browser, board);
+      extraScreenshot(label);
+      return board;
     },
-    verify: ({ played }) =>
-      played.tokens.length > 0 &&
-      played.tokens.every((icon) => icon === "lock") &&
-      (!onADesktop() || played.tokens.length === rules.DEEP_RING_SITES)
-        ? completed(played)
-        : failed("Every site of a closed ring is pinned with a lock in place of its kind", played),
+    verify: ({ played }) => (assertBoard(played) ? completed(played) : failed("Unexpected Deep board", played)),
   },
 ];
+
+const seasonDeep = release.definition.economy.deep.Some;
+const grownGatesMatch = ({ day, gates, spacing }) =>
+  day?.size === 3 &&
+  deepGateTiles(seasonDeep, { size: 3, points: [2, 0, 3, 1] }, spacing).every(
+    ({ aspect, col, row }) => gates[aspect]?.col === col && gates[aspect]?.row === row,
+  );
+const showDeepBoard = async (browser) => {
+  await panToHex(browser, browser.read("window.__eternumMapSelection?.siteHexes?.['deep:foundation'] ?? null"));
+  browser.eval(`window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES}).then(() => true)`);
+  await sleep(ZOOM_SETTLE_MS);
+};
+
+const showUnrolledSite = (browser, { day, spacing }) => {
+  const site = deepLayout(spacing, seasonDeep, day.size)[11];
+  return panToHex(browser, { col: site.col, row: site.row });
+};
 
 /**
  * Two of the realm's armies merged as a player merges them, then hovered (owner, 2026-10-25: "due to an army merge I dont
@@ -4982,7 +5022,7 @@ async function panInto(browser, axis, band, keys, readPoint) {
   let last = readPoint();
   for (let burst = 0; burst < PAN_BURSTS && last && (last[axis] < band[0] || last[axis] > band[1]); burst += 1) {
     const ahead = last[axis] < band[0];
-    browser.run(["eval", `void window.__playtest.pan(["${ahead ? forward : back}"], 30)`]);
+    browser.eval(`window.__playtest.pan(["${ahead ? forward : back}"], 30).then(() => true)`);
     await sleep(CAMERA_REPORT_MS);
     const now = readPoint();
     if (now && (ahead ? now[axis] < last[axis] : now[axis] > last[axis])) [forward, back] = [back, forward];
@@ -5003,7 +5043,7 @@ async function panToHex(browser, target) {
   const camera = () => browser.read(`window.__eternumMapSelection?.camera ?? null`);
   const burst = async (key, ticks) => {
     const from = camera();
-    browser.run(["eval", `void window.__playtest.pan(["${key}"], ${ticks})`]);
+    browser.eval(`window.__playtest.pan(["${key}"], ${ticks}).then(() => true)`);
     await sleep(CAMERA_REPORT_MS);
     const to = camera();
     return [to.col - from.col, to.row - from.row];
@@ -6126,13 +6166,14 @@ function s1RehearsalSteps() {
     }),
     rehearsalStep({ name: "fragment-spends-are-off", play: fragmentSpendsAreOff, sends: 0 }),
     rehearsalStep({ name: "fight-on-the-surface", play: fightOnTheSurface, sends: 0 }),
-    rehearsalStep({ name: "enter-the-deep", play: (context) => enterTheDeep(context, shared, "deepArmy") }),
+    rehearsalStep({ name: "enter-the-deep", sends: 0, play: (context) => enterTheDeep(context, shared, "deepArmy") }),
     rehearsalStep({
       name: "fight-a-beast",
       play: (context) => actAtADeepSite(context, shared, "deepArmy", BEAST_SITE),
     }),
     rehearsalStep({
       name: "ally-enters-the-deep",
+      sends: 0,
       as: "ally",
       play: (context) => enterTheDeep(context, shared, "allyDeepArmy"),
     }),
@@ -6303,9 +6344,31 @@ async function readOwnAspect({ browser }, shared) {
     : { title, failed: `the friend's home is not in ${shared.aspect}` };
 }
 
+function secondDeepArrival(size, gate, spacing) {
+  const fields = readFileSync(
+    new URL("../../../../contracts/l3/world-native/tests/fixtures/deep-map-arrivals.txt", import.meta.url),
+    "utf8",
+  )
+    .trim()
+    .split(/\s+/)
+    .map(Number);
+  const count = fields.shift();
+  const tile = (q, r) => deepAxialToTile(spacing, [q - 36, r - 36]);
+  for (let index = 0; index < count; index++) {
+    const [candidate, , , occupied] = fields.splice(0, 4);
+    fields.splice(0, occupied);
+    const [, tiles] = fields.splice(0, 2);
+    const prefix = fields.splice(0, tiles * 2);
+    const first = tile(prefix[0], prefix[1]);
+    if (candidate === size && first.col === gate.col && first.row === gate.row) return tile(prefix[2], prefix[3]);
+  }
+  throw new Error(`No arrival vector for the size ${size} gate at ${gate.col}, ${gate.row}`);
+}
+
 const DEEP_LAYER = layerName(3);
 
-async function enterTheDeep({ browser, extraScreenshot }, shared, slot) {
+async function enterTheDeep(context, shared, slot) {
+  const { browser, extraScreenshot } = context;
   await focusTheArmyFromItsDock(browser);
   const panel = await readTheArmyPanel({ browser });
   if (!panel.spireButton) return { blocked: "no army stands beside its realm's Spire", panel: panel.state };
@@ -6319,11 +6382,34 @@ async function enterTheDeep({ browser, extraScreenshot }, shared, slot) {
       depths: state.depths,
     };
   shared[slot] = state.army?.id ?? null;
+  const aspect = aspects.find(({ name }) => name === shared.aspect)?.id;
+  const board = browser.read(READ_GATES);
+  const gate = board.gates[aspect];
+  if (!gate || !board.day) return { failed: "The gate for today's Aspect is missing", board, aspect };
+  const occupant = board.occupants[aspect];
+  if (occupant && (slot === "deepArmy" || occupant !== shared.deepArmy))
+    return { failed: `The gate is occupied by entity ${occupant}`, board, aspect };
+  const before = browser.read(SENT_ACTIONS);
   browser.click(`${REHEARSAL_WORDS.enter} ${DEEP_LAYER}`);
   const arrived = await waitFor(browser, (seen) => isIn(seen, DEEP_LAYER, "map"), PLAYABLE_WAIT_MS);
   extraScreenshot("arrived-at-the-gate");
   if (!arrived) return { depths: state.depths, failed: `Enter did not bring the army's camera into the ${DEEP_LAYER}` };
-  return { depths: state.depths, army: state.army };
+  const receipt = await receiptOfTheNextAction(context, before);
+  if (!receipt?.applied) return { failed: "The chain did not apply entry to the Deep", receipt };
+  const expected = occupant ? secondDeepArrival(board.day.size, gate, board.spacing) : gate;
+  const selection = await readUntil(
+    () => browser.observe().selection?.army ?? null,
+    (army) => army?.id === Number(shared[slot]) && army.hex?.col === expected.col && army.hex?.row === expected.row,
+    ORDER_OUTCOME_WAIT_MS,
+  );
+  if (selection?.hex?.col !== expected.col || selection?.hex?.row !== expected.row)
+    return {
+      failed: "The army missed the first available tile in today's arrival order",
+      expected,
+      selection,
+      receipt,
+    };
+  return { depths: state.depths, army: state.army, expected, selection, receipt };
 }
 
 const BEAST_SITE = {
@@ -7072,7 +7158,18 @@ export const STEP_SETS = {
     ],
   },
   "lab-deep": { game: labSpireGame("deep"), steps: deepSitesSteps() },
-  "lab-deep-closed": { game: labSpireGame("deep-closed"), steps: deepClosedSteps() },
+  "lab-deep-grown": {
+    game: labSpireGame("deep-grown"),
+    steps: deepBoardSteps("size-3", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 3), showDeepBoard),
+  },
+  "lab-deep-settling": {
+    game: labSpireGame("deep-settling"),
+    steps: deepBoardSteps("settling", (board) => board.day?.size === 3 && board.rings.length === 13, showUnrolledSite),
+  },
+  "lab-deep-crowded": {
+    game: labSpireGame("deep-crowded"),
+    steps: deepBoardSteps("crowded-gate", (board) => board.occupants[1] === PICKED_ARMY && board.day?.size === 1),
+  },
   "lab-no-lords": {
     game: labSpireGame("upkeep"),
     steps: [
