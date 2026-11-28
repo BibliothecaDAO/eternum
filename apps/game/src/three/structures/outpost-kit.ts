@@ -1,19 +1,27 @@
 import {
   BoxGeometry,
   BufferGeometry,
-  Color,
   CylinderGeometry,
   DoubleSide,
-  Float32BufferAttribute,
   Group,
   Mesh,
   MeshStandardMaterial,
-  Quaternion,
   SphereGeometry,
-  Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import {
+  addBox,
+  addCylinder,
+  addTimber as addKitTimber,
+  buildQuadGrid,
+  buildTriangleGeometry,
+  combineBodyParts,
+  createProceduralKitRegistry,
+  groundGeometriesToZero,
+  mergeAndIndexGeometries,
+  wrapProceduralGltf,
+  type SolidKitPart,
+} from "./outpost-kit-geometry";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 
 const OUTPOST_KIT_PREFIX = "procedural:outpost:";
@@ -21,16 +29,17 @@ const OUTPOST_KIT_PREFIX = "procedural:outpost:";
 const OUTPOST_BUILDERS = {
   village: buildVillage,
   camp: buildCamp,
-  "cleared-standard": buildClearedStandard,
 } as const satisfies Record<string, (parts: OutpostParts) => void>;
 
 type OutpostKind = keyof typeof OUTPOST_BUILDERS;
 
-export const OUTPOST_PATHS = {
-  village: `${OUTPOST_KIT_PREFIX}village`,
-  camp: `${OUTPOST_KIT_PREFIX}camp`,
-  "cleared-standard": `${OUTPOST_KIT_PREFIX}cleared-standard`,
-} as const satisfies Record<OutpostKind, string>;
+const OUTPOST_KIT = createProceduralKitRegistry(
+  OUTPOST_KIT_PREFIX,
+  Object.keys(OUTPOST_BUILDERS) as OutpostKind[],
+  createOutpostKit,
+);
+
+export const OUTPOST_PATHS = OUTPOST_KIT.paths;
 
 const PALETTE = {
   limewash: "#dcd7c9",
@@ -54,11 +63,10 @@ const PALETTE = {
   defaultCloth: "#aa3028",
 } as const;
 
-interface OutpostPart {
-  readonly geometry: BufferGeometry;
-  readonly color: string;
-  readonly smooth?: boolean;
-}
+const OUTPOST_NO_TINT_COLORS = new Set<string>([PALETTE.interior, PALETTE.ember, PALETTE.emberBright]);
+const OUTPOST_NO_WEAR_COLORS = new Set<string>([PALETTE.interior]);
+
+type OutpostPart = SolidKitPart;
 
 interface OutpostParts {
   readonly body: OutpostPart[];
@@ -66,13 +74,11 @@ interface OutpostParts {
 }
 
 export function parseOutpostKitPath(path: string): OutpostKind | null {
-  if (!path.startsWith(OUTPOST_KIT_PREFIX)) return null;
-  const kind = path.slice(OUTPOST_KIT_PREFIX.length);
-  return Object.hasOwn(OUTPOST_BUILDERS, kind) ? (kind as OutpostKind) : null;
+  return OUTPOST_KIT.parse(path);
 }
 
 export function isProceduralOutpostKitPath(path: string): boolean {
-  return parseOutpostKitPath(path) !== null;
+  return OUTPOST_KIT.isPath(path);
 }
 
 function createOutpostKit(kind: OutpostKind): GLTF {
@@ -82,21 +88,19 @@ function createOutpostKit(kind: OutpostKind): GLTF {
 }
 
 export function resolveProceduralOutpostKit(path: string): GLTF | null {
-  const kind = parseOutpostKitPath(path);
-  return kind ? createOutpostKit(kind) : null;
+  return OUTPOST_KIT.resolve(path);
 }
 
 function assembleOutpostGltf(kind: OutpostKind, parts: OutpostParts): GLTF {
   const scene = new Group();
   scene.name = `outpost-${kind}`;
 
-  const bodyGeometry = combineBodyParts(parts.body);
+  const bodyGeometry = combineBodyParts(parts.body, {
+    noTintColors: OUTPOST_NO_TINT_COLORS,
+    noWearColors: OUTPOST_NO_WEAR_COLORS,
+  });
   const clothGeometry = combineClothParts(parts.cloth);
-  const minY = Math.min(minGeometryY(bodyGeometry), minGeometryY(clothGeometry));
-  if (minY !== 0) {
-    bodyGeometry.translate(0, -minY, 0);
-    clothGeometry.translate(0, -minY, 0);
-  }
+  groundGeometriesToZero([bodyGeometry, clothGeometry]);
 
   const bodyMesh = new Mesh(bodyGeometry, createProcgenMasonryMaterial());
   bodyMesh.name = `${scene.name}:body`;
@@ -114,56 +118,7 @@ function assembleOutpostGltf(kind: OutpostKind, parts: OutpostParts): GLTF {
   clothMesh.userData.relationshipCloth = "trim";
   scene.add(clothMesh);
 
-  return {
-    animations: [],
-    scene,
-    scenes: [scene],
-    cameras: [],
-    asset: {},
-    parser: {} as GLTF["parser"],
-    userData: {},
-  };
-}
-
-function minGeometryY(geometry: BufferGeometry): number {
-  geometry.computeBoundingBox();
-  return geometry.boundingBox ? geometry.boundingBox.min.y : 0;
-}
-
-function preparePartGeometry(geometry: BufferGeometry, smooth: boolean): BufferGeometry {
-  const prepared = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-  if (!smooth) prepared.computeVertexNormals();
-  else if (!prepared.getAttribute("normal")) prepared.computeVertexNormals();
-  prepared.deleteAttribute("uv");
-  return prepared;
-}
-
-function combineBodyParts(parts: readonly OutpostPart[]): BufferGeometry {
-  const geometries = parts.map(({ geometry, color, smooth = false }, index) => {
-    const prepared = preparePartGeometry(geometry, smooth);
-    const tint = new Color(color);
-    if (color !== PALETTE.interior && color !== PALETTE.ember && color !== PALETTE.emberBright) {
-      tint.offsetHSL(0, 0, Math.sin(index * 19.37) * 0.022);
-    }
-    const normal = prepared.getAttribute("normal");
-    const faceTint = new Color();
-    const colors = new Float32Array(normal.count * 3);
-    for (let vertex = 0; vertex < normal.count; vertex++) {
-      const wear = color === PALETTE.interior ? 0 : Math.max(0, normal.getY(vertex)) * 0.024;
-      faceTint
-        .copy(tint)
-        .offsetHSL(0, 0, wear)
-        .toArray(colors, vertex * 3);
-    }
-    prepared.setAttribute("color", new Float32BufferAttribute(colors, 3));
-    return prepared;
-  });
-  const merged = mergeGeometries(geometries)!;
-  for (const geometry of geometries) geometry.dispose();
-  for (const part of parts) part.geometry.dispose();
-  const indexed = mergeVertices(merged, 1e-6);
-  merged.dispose();
-  return indexed;
+  return wrapProceduralGltf(scene);
 }
 
 function combineClothParts(parts: readonly BufferGeometry[]): BufferGeometry {
@@ -173,48 +128,7 @@ function combineClothParts(parts: readonly BufferGeometry[]): BufferGeometry {
     next.deleteAttribute("uv");
     return next;
   });
-  const merged = mergeGeometries(prepared)!;
-  for (const geometry of prepared) geometry.dispose();
-  for (const geometry of parts) geometry.dispose();
-  const indexed = mergeVertices(merged, 1e-6);
-  merged.dispose();
-  return indexed;
-}
-
-function addBox(
-  target: OutpostPart[],
-  width: number,
-  height: number,
-  depth: number,
-  x: number,
-  y: number,
-  z: number,
-  color: string,
-  yaw = 0,
-): void {
-  const geometry = new BoxGeometry(width, height, depth);
-  if (yaw !== 0) geometry.rotateY(yaw);
-  geometry.translate(x, y, z);
-  target.push({ geometry, color });
-}
-
-function addCylinder(
-  target: OutpostPart[],
-  radiusTop: number,
-  radiusBottom: number,
-  height: number,
-  segments: number,
-  x: number,
-  y: number,
-  z: number,
-  color: string,
-  smooth = false,
-  yaw = 0,
-): void {
-  const geometry = new CylinderGeometry(radiusTop, radiusBottom, height, segments);
-  if (yaw !== 0) geometry.rotateY(yaw);
-  geometry.translate(x, y, z);
-  target.push({ geometry, color, smooth });
+  return mergeAndIndexGeometries(prepared, parts);
 }
 
 function addTimber(
@@ -225,63 +139,7 @@ function addTimber(
   color: string = PALETTE.oak,
   segments = 6,
 ): void {
-  const a = new Vector3(start[0], start[1], start[2]);
-  const b = new Vector3(end[0], end[1], end[2]);
-  const delta = b.clone().sub(a);
-  const length = delta.length();
-  if (length < 1e-4) return;
-  const geometry = new CylinderGeometry(radius, radius, length, segments);
-  const rotation = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), delta.normalize());
-  geometry.applyQuaternion(rotation);
-  geometry.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-  target.push({ geometry, color });
-}
-
-function buildQuadGrid(
-  rows: number,
-  cols: number,
-  sample: (row: number, col: number) => readonly [number, number, number],
-  flip = false,
-): BufferGeometry {
-  const positions: number[] = [];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const [x, y, z] = sample(row, col);
-      positions.push(x, y, z);
-    }
-  }
-  const indices: number[] = [];
-  for (let row = 0; row < rows - 1; row++) {
-    for (let col = 0; col < cols - 1; col++) {
-      const a = row * cols + col;
-      const b = a + 1;
-      const c = a + cols;
-      const d = c + 1;
-      if (flip) {
-        indices.push(a, c, b, b, c, d);
-      } else {
-        indices.push(a, b, c, b, d, c);
-      }
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function buildTriangleGeometry(points: readonly (readonly [number, number, number])[]): BufferGeometry {
-  const positions = new Float32Array(points.length * 3);
-  for (let i = 0; i < points.length; i++) {
-    positions[i * 3] = points[i][0];
-    positions[i * 3 + 1] = points[i][1];
-    positions[i * 3 + 2] = points[i][2];
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.computeVertexNormals();
-  return geometry;
+  addKitTimber(target, start, end, radius, color, segments);
 }
 
 function buildQuadStrip(
@@ -897,8 +755,4 @@ function addCampTent(
     cloth.translate(cx, 0, cz);
     parts.cloth.push(cloth);
   }
-}
-
-function buildClearedStandard(parts: OutpostParts): void {
-  addStandardBanner(parts, -0.18, -0.58, 0.89, 0.27, 0.24, 0.22, 0.022);
 }

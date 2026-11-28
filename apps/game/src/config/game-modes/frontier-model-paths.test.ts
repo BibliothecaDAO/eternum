@@ -16,7 +16,11 @@ import {
 } from "@/three/constants/scene-constants";
 import { resolveBuildingModelSelection } from "@/three/scenes/hexception-building-model";
 import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
-import { FALLEN_REALM_RUIN_PATH } from "@/three/structures/frontier-beast";
+import {
+  FALLEN_REALM_RUIN_PATH,
+  FRONTIER_CAMP_MODEL_PATH,
+  SUPPLY_POST_MODEL_PATH,
+} from "@/three/structures/frontier-beast";
 import { aspectWonderKitPath } from "@/three/structures/realm-kit";
 import { REALM_SUPPORT_PATHS } from "@/three/structures/realm-support-kit";
 
@@ -55,10 +59,10 @@ it("gives every Frontier building its own distinct model without changing other 
     }
   }
   expect(frontier.structureModelPaths[StructureType.Camp]).toEqual([
-    REALM_SUPPORT_PATHS.camp,
+    FRONTIER_CAMP_MODEL_PATH,
     ...getStructureModelPaths()[StructureType.Camp].slice(1),
   ]);
-  expect(frontier.structureModelPaths[StructureType.Camp].at(-2)).toBe(REALM_SUPPORT_PATHS["supply-yard"]);
+  expect(frontier.structureModelPaths[StructureType.Camp].at(-1)).toBe(SUPPLY_POST_MODEL_PATH);
   expect(frontier.structureModelPaths[StructureType.Rift]).toEqual(getStructureModelPaths()[StructureType.Rift]);
   expect(frontier.structureModelPaths[StructureType.Realm]).toEqual(getStructureModelPaths()[StructureType.Realm]);
   for (const group of [BUILDINGS_GROUPS.REALMS, BUILDINGS_GROUPS.VILLAGE]) {

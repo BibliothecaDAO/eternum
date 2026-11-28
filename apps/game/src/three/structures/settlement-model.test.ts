@@ -18,7 +18,6 @@ import {
   getStructureModelPaths,
   VILLAGE_MODEL_PATH,
   CAMP_MODEL_PATH,
-  SUPPLY_POST_STANDARD_MODEL_PATH,
   REALM_MODEL_PATHS,
 } from "../constants/scene-constants";
 import { resolveRealmBannerRow, resolveVillageAspectRow } from "./settlement-appearance";
@@ -69,7 +68,6 @@ describe("gameplay villages", () => {
       CAMP_MODEL_PATH,
       ...FRONTIER_BEAST_PATHS,
       SUPPLY_POST_MODEL_PATH,
-      SUPPLY_POST_STANDARD_MODEL_PATH,
     ]);
     expect(getStructureModelPaths()[StructureType.Beasts]).toEqual([
       FRONTIER_BEASTS.cyclops.path,

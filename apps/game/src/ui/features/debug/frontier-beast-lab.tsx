@@ -16,6 +16,7 @@ import { mountStaticLineup, type LineupAsset, type LineupSettings } from "@/thre
 import {
   FRONTIER_BEASTS,
   FRONTIER_CAMP_MODEL_PATH,
+  SUPPLY_POST_MODEL_PATH,
   frontierBeast,
   frontierSiteComposition,
   FALLEN_REALM_RUIN_PATH,
@@ -85,6 +86,30 @@ const FIXED_LINEUPS: Readonly<Record<string, readonly LineupAsset[]>> = {
       { path: FRONTIER_BEASTS[beastModel(beast)].path, scale: beast.scale },
     ],
   })),
+  camps: (() => {
+    const troll = frontierBeast(0, StructureType.Camp, "lowly");
+    const composition = frontierSiteComposition(StructureType.Camp);
+    return [
+      {
+        label: "Occupied Camp · Troll in camp",
+        position: { x: -1.45, z: 0 },
+        parts: [
+          { path: FRONTIER_CAMP_MODEL_PATH, scale: composition.baseScale, z: composition.baseZ },
+          {
+            path: FRONTIER_BEASTS[troll.beast].path,
+            scale: troll.scale,
+            z: composition.beastZ,
+            y: composition.beastY,
+          },
+        ],
+      },
+      {
+        label: "Freed Camp · Camp cleared",
+        position: { x: 1.45, z: 0 },
+        parts: [{ path: SUPPLY_POST_MODEL_PATH, scale: 1 }],
+      },
+    ];
+  })(),
 };
 const LAYERED_LINEUPS: Readonly<Record<string, (layer: number) => readonly LineupAsset[]>> = {
   sites: siteModels,
@@ -183,6 +208,7 @@ export function FrontierBeastLab() {
             <option value="models">Production species</option>
             <option value="families">Every beast by family and layer</option>
             <option value="ruins">Ruin layers</option>
+            <option value="camps">Camp pair (Occupied vs Freed)</option>
             <option value="sites">Standing sites</option>
             <option value="beasts">Roaming beasts</option>
           </select>

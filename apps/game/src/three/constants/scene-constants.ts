@@ -56,7 +56,6 @@ export const RiftModelPath = PROCEDURAL_RIFT_PATH;
 const RIFT_MODEL_PATH = RiftModelPath;
 
 export const VILLAGE_MODEL_PATH: string = OUTPOST_PATHS.village;
-export const SUPPLY_POST_STANDARD_MODEL_PATH: string = OUTPOST_PATHS["cleared-standard"];
 export const CAMP_MODEL_PATH: string = OUTPOST_PATHS.camp;
 export const REALM_MODEL_PATHS = {
   [RealmLevelNames.Settlement]: REALM_PATHS[0],
@@ -70,7 +69,7 @@ export function isRealmModelPath(path: string): boolean {
 }
 
 export function isSettlementModelPath(path: string): boolean {
-  return isProceduralOutpostKitPath(path) || isRealmModelPath(path);
+  return isProceduralOutpostKitPath(path) || path === SUPPLY_POST_MODEL_PATH || isRealmModelPath(path);
 }
 
 export const SHARED_BUILDING_MODEL_PATHS = buildUniqueAssetPaths([
@@ -178,12 +177,7 @@ export function getStructureModelPaths(): Record<StructureType, string[]> {
     [StructureType.Bank]: [BUILDINGS_MODELS_PATH + BuildingFilenames.Bank],
     [StructureType.Mine]: Object.values(MineKinds).map((kind) => kind.model),
     [StructureType.Village]: [VILLAGE_MODEL_PATH],
-    [StructureType.Camp]: [
-      CAMP_MODEL_PATH,
-      ...FRONTIER_BEAST_PATHS,
-      SUPPLY_POST_MODEL_PATH,
-      SUPPLY_POST_STANDARD_MODEL_PATH,
-    ],
+    [StructureType.Camp]: [CAMP_MODEL_PATH, ...FRONTIER_BEAST_PATHS, SUPPLY_POST_MODEL_PATH],
     [StructureType.Rift]: [RIFT_MODEL_PATH, ...FRONTIER_BEAST_PATHS],
     [StructureType.Ruin]: [...FALLEN_REALM_MODEL_PATHS],
     [StructureType.Beasts]: [FRONTIER_BEASTS.cyclops.path, ...FRONTIER_BEAST_PATHS],

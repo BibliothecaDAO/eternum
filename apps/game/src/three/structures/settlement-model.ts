@@ -100,7 +100,11 @@ export class SettlementModel extends InstancedModel {
       mesh.geometry.setAttribute("settlementHeraldry", this.heraldry);
       const previous = mesh.material as MeshStandardMaterial;
       mesh.material = this.createClothMaterial(previous, banner);
-      MaterialPool.getInstance().releaseMaterial(previous);
+      if (MaterialPool.getInstance().isManagedMaterial(previous)) {
+        MaterialPool.getInstance().releaseMaterial(previous);
+      } else {
+        previous.dispose();
+      }
     }
   }
 
@@ -109,6 +113,9 @@ export class SettlementModel extends InstancedModel {
     material.roughness = previous.roughness;
     material.metalness = previous.metalness;
     material.side = previous.side;
+    if (previous instanceof MeshStandardNodeMaterial && previous.positionNode) {
+      material.positionNode = previous.positionNode;
+    }
     // Atlas indices must not interpolate: tiny rounding differences can cross an ownership row boundary.
     const row = varying(attribute<"float">("settlementHeraldry", "float")).setInterpolation("flat");
     const tileWidth = this.kind === "village" ? 256 : REALM_BANNER_TILE.width;

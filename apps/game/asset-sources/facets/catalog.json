@@ -150,7 +150,8 @@
       "source": {
         "model": "procedural:outpost:camp",
         "inputs": {
-          "apps/game/src/three/structures/outpost-kit.ts": "a81b316c698f651f3333196f448bc76ac15a422c9c31877eb137534fea8dc7f0",
+          "apps/game/src/three/structures/outpost-kit.ts": "b8f8da587128cd39a05d59ccce356b3952aa87a9c13f78902ee9b30496a7ad7c",
+          "apps/game/src/three/structures/outpost-kit-geometry.ts": "a9b3c92fa12da1e3f4efabdfb38e0d587137b173cd39866e415906a76bb62319",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea"
         },

@@ -192,12 +192,13 @@ export default class InstancedModel {
           material = InstancedModel.materialPool.getStandardMaterial(standard);
         }
         const tmp = createAnimatedInstancedMesh(child.geometry, material, this.capacity);
-        tmp.renderOrder = 10;
+        const isTransparentOverlay = material.transparent && !material.depthWrite;
+        tmp.renderOrder = isTransparentOverlay ? 11 : 10;
         const isGround = child.name.includes(LAND_NAME) || child.parent?.name.includes(LAND_NAME);
         // Current assets use names such as castle and knightlvl2, not the legacy building convention.
         // Blended glow cards remain non-casters; solid and alpha-cutout model surfaces cast normally.
         tmp.castShadow = !isGround && (!material.transparent || material.alphaTest > 0);
-        tmp.receiveShadow = true;
+        tmp.receiveShadow = !isTransparentOverlay;
         const biomeMesh = child;
         if (gltf.animations.length > 0) {
           if (
