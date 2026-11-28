@@ -58,6 +58,7 @@ import { installArmyModelDebugHooks } from "./army-model-debug-hooks";
 import { resolveRenderableBaseModel } from "./army-model-render-policy";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
+import { worldYawBetween, worldYawFromDirection } from "../utils/unit-facing";
 
 const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 
@@ -128,7 +129,6 @@ export class ArmyModel {
   private readonly dummyMatrix: Matrix4 = new Matrix4();
   private readonly dummyEuler: Euler = new Euler();
   private readonly tempVector1: Vector3 = new Vector3();
-  private readonly tempVector3: Vector3 = new Vector3();
 
   private instanceCount = 0;
   private currentVisibleCount: number = 0;
@@ -1051,14 +1051,17 @@ export class ArmyModel {
     const liveSlot = this.instanceData.get(entityId)?.matrixIndex ?? matrixIndex;
     this.initializeMovement(entityId, currentPos, nextPos, path, liveSlot, category, tier);
     this.updateInstanceDirection(entityId, currentPos, nextPos);
+    const movement = this.movingInstances.get(entityId);
+    const instanceData = this.instanceData.get(entityId);
+    if (movement && instanceData) {
+      instanceData.rotation = new Euler(0, movement.currentRotation, 0);
+    }
 
     // Build spline for smooth whole-path movement
     if (this.USE_SPLINE_MOVEMENT && path.length >= 2) {
       const spline = buildMovementSpline(path);
       const totalLength = spline.getLength();
 
-      // Get current rotation from the movement data we just created
-      const movement = this.movingInstances.get(entityId);
       const currentRotation = movement?.currentRotation ?? 0;
 
       // Determine easing type based on tier
@@ -1236,7 +1239,7 @@ export class ArmyModel {
         instanceData.scale.copy(this.normalScale);
       }
 
-      // During anticipation, don't advance progress — just render squash
+      this.dummyObject.rotation.set(0, splineData.currentRotation, 0);
       this.updateInstance(
         entityId,
         matrixIndex,
@@ -1323,7 +1326,7 @@ export class ArmyModel {
         return;
       }
 
-      // Render during settlement
+      this.dummyObject.rotation.set(0, splineData.currentRotation, 0);
       this.updateInstance(
         entityId,
         matrixIndex,
@@ -1351,7 +1354,11 @@ export class ArmyModel {
       splineData.easingType,
       this.splineTangentTarget,
     );
-    const targetRotation = Math.atan2(this.splineTangentTarget.x, this.splineTangentTarget.z);
+    const targetRotation = worldYawFromDirection(
+      this.splineTangentTarget.x,
+      this.splineTangentTarget.z,
+      splineData.currentRotation,
+    );
 
     // Smooth rotation using existing system
     splineData.currentRotation = resolveRotationUpdate({
@@ -1448,9 +1455,7 @@ export class ArmyModel {
     const movement = this.movingInstances.get(entityId);
     if (!movement) return;
 
-    // Use pre-allocated vector to avoid GC pressure
-    this.tempVector3.subVectors(toPos, fromPos).normalize();
-    const baseAngle = Math.atan2(this.tempVector3.x, this.tempVector3.z);
+    const baseAngle = worldYawBetween(fromPos, toPos, movement.currentRotation);
 
     movement.targetRotation = baseAngle;
     if (movement.currentRotation === 0) {

@@ -14,6 +14,7 @@ import { REALM_ASSETS } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
+import { worldYawBetween } from "@/three/utils/unit-facing";
 import { gltfLoader } from "@/three/utils/utils";
 
 import { installLabGameRules } from "../lab-game-rules";
@@ -385,7 +386,7 @@ function facingTheMapCamera(modelPath: string): number {
 function facing(from: { col: number; row: number }, to: { col: number; row: number }): number {
   const a = terrainHexToWorld(from.col, from.row);
   const b = terrainHexToWorld(to.col, to.row);
-  return Math.atan2(b.x - a.x, b.z - a.z);
+  return worldYawBetween(a, b);
 }
 
 /** Puts the camera at a pose and points the controls at its target. */

@@ -19,6 +19,7 @@ import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { AnimationVisibilityContext } from "@/three/types/animation";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
+import { worldYawBetween } from "@/three/utils/unit-facing";
 import type { BeastMotionAction } from "./beast-motion";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
 import { createRiggedBeastLayerMaterial, type BeastLayer } from "./frontier-model";
@@ -292,11 +293,7 @@ export class RiggedBeastActor {
     if (busy) return;
     if (options.targetPosition) {
       this.combatTarget = (this.combatTarget ?? new Vector3()).copy(options.targetPosition);
-      const dx = options.targetPosition.x - this.position.x;
-      const dz = options.targetPosition.z - this.position.z;
-      if (dx * dx + dz * dz > 1e-6) {
-        this.root.rotation.set(0, Math.atan2(dx, dz), 0);
-      }
+      this.root.rotation.set(0, worldYawBetween(this.position, options.targetPosition, this.root.rotation.y), 0);
     } else if (action === "idle") {
       this.combatTarget = null;
       this.root.rotation.set(0, this.restRotationY, 0);
