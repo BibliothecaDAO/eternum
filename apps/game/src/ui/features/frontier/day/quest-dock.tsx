@@ -12,7 +12,7 @@ import {
   UNROLLED_WORLD_DAY,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type AspectId, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { type AspectId, aspectName, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import { create } from "zustand";
 
@@ -101,9 +101,20 @@ const baneStanding = (
   bane: NonNullable<QuestReading["bane"]>,
   rules: ExpeditionRules,
   now: number,
-): BaneStanding => ({
-  ...face,
-  standing: baneBroken(bane, now)
-    ? WORDS.baneBroken
-    : WORDS.baneProgress(bane.completed, bane.required, dayLeftCompact(dayClock(rules, now).secondsLeft)),
-});
+): BaneStanding => {
+  const aspect = catalogAspectId(bane.aspect);
+  const broken = baneBroken(bane, now);
+  return {
+    ...face,
+    aspect,
+    broken,
+    standing: broken
+      ? WORDS.baneLifted
+      : WORDS.baneAspectProgress(
+          aspectName(aspect),
+          bane.completed,
+          bane.required,
+          dayLeftCompact(dayClock(rules, now).secondsLeft),
+        ),
+  };
+};

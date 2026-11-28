@@ -3,14 +3,15 @@ import "./frontier-bar.css";
 import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { DAILY_QUEST_MODELS, readDailyQuest, realmAspect, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
-import { questLine, UNKNOWN } from "@bibliothecadao/types";
+import { catalogAspectId, questLine, UNKNOWN } from "@bibliothecadao/types";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
-import { baneFace, useBaneToday } from "../day/bane-face";
+import { baneBroken, baneFace, useBaneToday } from "../day/bane-face";
 import { dayQuestFace } from "../day/day-quest-face";
 import { questSpeaker, toggleQuestDock, useQuestDockOpen } from "../day/quest-dock";
 import { resolveAspectEmissary } from "../tutorial/aspect-emissaries";
@@ -33,7 +34,7 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
   const cleared = ready || reading?.state === "collected";
   const count = reading ? DAY_BANNER_WORDS.fraction(progress, target) : UNKNOWN;
   const bane = reading?.bane ? baneFace(reading.bane, setup.store, realm.game_id) : null;
-  const questCleared = cleared && !bane;
+  const baneLifted = reading?.bane ? baneBroken(reading.bane, now) : false;
   const undrawn = today.reading.unknown === UNROLLED_WORLD_DAY;
   const ownAspect = realmAspect(setup.store, realm);
   const icon = bane
@@ -41,8 +42,11 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
     : undrawn
       ? "hourglass"
       : resolveAspectEmissary(questSpeaker(reading, ownAspect)).portrait;
-  const share = reading?.bane ? breakShare(reading.bane) : target > 0 ? progress / target : 0;
-  const tag = bane ? DAY_BANNER_WORDS.bane : undrawn ? DAY_BANNER_WORDS.undrawnTag : reading && !cleared ? count : null;
+  const personalShare = target > 0 ? Math.min(1, progress / target) : 0;
+  const ringShare = reading?.bane ? breakShare(reading.bane) : personalShare;
+  const showCount = undrawn ? DAY_BANNER_WORDS.undrawnTag : reading && !cleared ? count : null;
+  const showQuorum = Boolean(reading?.bane && cleared && !baneLifted);
+  const barTone = bane && cleared && baneLifted ? "both" : cleared ? "good" : bane ? "bane" : "quest";
 
   return (
     <div className="frontier-quest-wrap pointer-events-auto">
@@ -53,10 +57,11 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
         data-daily-quest-chip=""
         data-hud-part=""
         data-ready={ready || undefined}
-        data-cleared={questCleared || undefined}
+        data-cleared={cleared || undefined}
+        data-lifted={baneLifted || undefined}
         data-tone={bane ? "bane" : undefined}
         data-undrawn={undrawn || undefined}
-        data-tip={baneToday?.line ?? (bane ? DAY_BANNER_WORDS.baneBroken : undefined)}
+        data-tip={baneToday?.line ?? (bane ? DAY_BANNER_WORDS.baneLifted : undefined)}
         aria-label={
           bane
             ? `${DAY_BANNER_WORDS.bane}: ${bane.name}`
@@ -69,18 +74,33 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
         className={desktop ? "ui-popover frontier-quest-orb" : "frontier-quest-orb"}
         onClick={toggleQuestDock}
       >
-        <ProgressRing size="lg" share={share} tone={bane ? "ember" : "calm"}>
+        <ProgressRing size="lg" share={ringShare} tone={bane ? (baneLifted ? "calm" : "ember") : "calm"}>
           <Icon name={icon} size={36} />
         </ProgressRing>
-        {tag && <span className="frontier-quest-orb__count">{tag}</span>}
-        {questCleared && (
-          <span className="frontier-quest-orb__count" data-cleared="">
-            <Icon name="check" size={12} />
-          </span>
-        )}
+        <span className="frontier-quest-orb__badges">
+          {showCount && <span className="frontier-quest-orb__count">{showCount}</span>}
+          {cleared && (
+            <span className="frontier-quest-orb__count" data-cleared="">
+              <Icon name="check" size={12} />
+            </span>
+          )}
+          {showQuorum && reading?.bane && (
+            <span className="frontier-quest-orb__quorum">
+              <AspectMark aspect={catalogAspectId(reading.bane.aspect)} size={12} decorative />
+              {DAY_BANNER_WORDS.fraction(reading.bane.completed, reading.bane.required)}
+            </span>
+          )}
+          {baneLifted && (
+            <span className="frontier-quest-orb__count" data-lifted="">
+              <Icon name="check" size={12} />
+            </span>
+          )}
+        </span>
         {bane ? (
           <span className="frontier-quest-orb__words" data-stacked="">
-            <span className="frontier-quest-orb__kicker">{DAY_BANNER_WORDS.bane}</span>
+            <span className="frontier-quest-orb__kicker">
+              {baneLifted ? DAY_BANNER_WORDS.baneLiftedKicker : DAY_BANNER_WORDS.bane}
+            </span>
             <span className="frontier-quest-orb__name">{bane.name}</span>
           </span>
         ) : undrawn ? (
@@ -97,9 +117,9 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
             </span>
           )
         )}
-        {ready && (
-          <span className="frontier-quest-orb__alert" aria-hidden="true">
-            !
+        {reading && (
+          <span className="frontier-quest-orb__share" data-share-tone={barTone} aria-hidden="true">
+            <i style={{ width: `${Math.round((cleared ? 1 : personalShare) * 100)}%` }} />
           </span>
         )}
       </button>
@@ -108,4 +128,4 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
 };
 
 const breakShare = ({ completed, required }: { completed: number; required: number }) =>
-  required > 0 ? completed / required : 1;
+  required > 0 ? Math.min(1, completed / required) : 1;

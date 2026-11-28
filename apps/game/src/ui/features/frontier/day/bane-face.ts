@@ -19,6 +19,8 @@ type BaneRules = NativeRows["BaneRules"];
 export type BaneFigure = keyof typeof WORDS.baneFigures;
 
 export interface BaneFace {
+  kind: "world" | "team";
+  kicker: string;
   name: string;
   title: string;
   chip: string;
@@ -68,6 +70,8 @@ export function baneFace(day: BaneDay, store: NativeFactStore, gameId: number): 
   if (day.type === "team") {
     const caster = catalogAspectId(day.source);
     return {
+      kind: "team",
+      kicker: WORDS.teamBaneKicker,
       name: aspectName(caster),
       title: WORDS.teamBaneTitle(aspectName(caster)),
       chip: WORDS.heightChip,
@@ -84,6 +88,8 @@ export function baneFace(day: BaneDay, store: NativeFactStore, gameId: number): 
   if (!world || !isWorldBaneKind(day.kind)) throw new Error(`Unknown world bane ${day.kind}`);
   const rules = store.require("BaneRules", { game_id: gameId });
   return {
+    kind: "world",
+    kicker: WORDS.worldBaneKicker,
     name: world.name,
     title: WORDS.worldBaneTitle(world.name),
     ...WORLD_BANE_EFFECTS[day.kind](rules),

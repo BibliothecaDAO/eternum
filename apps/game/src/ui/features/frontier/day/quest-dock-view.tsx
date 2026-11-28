@@ -1,5 +1,6 @@
 import "./quest-dock.css";
 
+import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
@@ -24,6 +25,8 @@ export interface DayQuestReading {
 
 export interface BaneStanding extends BaneFace {
   standing: string;
+  broken: boolean;
+  aspect: AspectId;
 }
 
 export interface QuestDockProps {
@@ -49,17 +52,29 @@ export const QuestDockView = ({
   onCollect,
   onClose,
 }: QuestDockProps) => {
-  const title = bane ? bane.title : quest ? questTitle(quest, layout) : undrawn ? WORDS.undrawnTitle : WORDS.quest;
+  const baneLabel = bane ? (bane.kind === "world" ? bane.name : bane.title) : null;
+  const label = baneLabel ?? (quest ? questTitle(quest, layout) : undrawn ? WORDS.undrawnTitle : WORDS.quest);
+  const title = bane && layout === "phone" ? bane.title : label;
+  const personalDone = reading !== null && reading.state !== "running";
+  const baneLifted = bane !== null && bane.broken;
+  const meterTone = personalDone ? "good" : bane ? "bad" : undefined;
   return (
     <EmissaryCard
-      aspectId={speaker}
+      aspectId={bane ? undefined : speaker}
+      kicker={bane?.kicker}
       layout={layout}
-      label={title}
+      label={label}
       title={title}
       tone={bane ? "bane" : undefined}
       picture={bane?.painting}
       className="quest-dock"
-      attributes={{ "data-daily-quest": "", "data-quest-layout": layout, "data-hud-part": "" }}
+      attributes={{
+        "data-daily-quest": "",
+        "data-quest-layout": layout,
+        "data-hud-part": "",
+        "data-quest-done": personalDone ? "" : undefined,
+        "data-bane-lifted": baneLifted ? "" : undefined,
+      }}
       controls={<EmissaryOk onClose={onClose} />}
     >
       {bane && <BaneLine bane={bane} />}
@@ -68,6 +83,7 @@ export const QuestDockView = ({
           <QuestLine quest={quest} reading={reading} named={bane !== null} />
           <HudMeter
             share={Math.min(1, reading.progress / reading.target)}
+            tone={meterTone}
             label={WORDS.count(reading.progress, reading.target, quest.unit)}
           />
           <span className="quest-dock__foot">
@@ -76,6 +92,8 @@ export const QuestDockView = ({
             <span className="flex-1" />
             <End
               state={reading.state}
+              bane={bane !== null}
+              lifted={baneLifted}
               size={layout === "phone" ? "sm" : "md"}
               collecting={collecting}
               onCollect={onCollect}
@@ -98,13 +116,26 @@ const questTitle = (quest: DayQuestFace, layout: QuestDockProps["layout"]) =>
 
 const BaneLine = ({ bane }: { bane: BaneStanding }) => (
   <span className="quest-dock__bane" data-bane-row>
-    <span className="quest-dock__effect" data-tip={bane.effect} aria-label={bane.effect} role="img">
+    <span
+      className="quest-dock__effect"
+      data-lifted={bane.broken || undefined}
+      data-tip={bane.effect}
+      aria-label={bane.effect}
+      role="img"
+    >
       <Icon name="flame" size={14} />
       <span aria-hidden="true">{bane.mark}</span>
       {bane.chip}
     </span>
-    {bane.doubles && <span className="quest-dock__twice">{WORDS.twiceIfBroken}</span>}
-    <span className="quest-dock__break">{bane.standing}</span>
+    {bane.doubles && (
+      <span className="quest-dock__twice" data-unlocked={bane.broken || undefined}>
+        {bane.broken ? WORDS.twiceUnlocked : WORDS.twiceIfBroken}
+      </span>
+    )}
+    <span className="quest-dock__break" data-lifted={bane.broken || undefined}>
+      {bane.broken ? <Icon name="check" size={12} /> : <AspectMark aspect={bane.aspect} size={14} decorative />}
+      {bane.standing}
+    </span>
   </span>
 );
 
@@ -138,33 +169,55 @@ const Amount = ({ resource, amount }: { resource: ResourcesIds; amount: number }
   </span>
 );
 
+const LiftedStamp = () => (
+  <span className="quest-dock__stamp" data-quest-check="lifted">
+    <span className="quest-dock__stamp-dot" aria-hidden="true">
+      <Icon name="check" size={10} />
+    </span>
+    {WORDS.baneLifted}
+  </span>
+);
+
 const End = ({
   state,
+  bane,
+  lifted,
   size,
   collecting,
   onCollect,
 }: {
   state: DayQuestReading["state"];
+  bane: boolean;
+  lifted: boolean;
   size: "sm" | "md";
   collecting: boolean;
   onCollect: () => void;
 }) => {
-  if (state === "running") return null;
+  if (state === "running") return lifted ? <LiftedStamp /> : null;
   if (state === "collected")
     return (
-      <span role="img" aria-label={WORDS.collected} className="shrink-0 text-hud-good">
-        <Icon name="check" size={24} />
+      <span className="quest-dock__stamps">
+        <span className="quest-dock__stamp" data-quest-check="part" role="img" aria-label={WORDS.collected}>
+          <span className="quest-dock__stamp-dot" aria-hidden="true">
+            <Icon name="check" size={10} />
+          </span>
+          {bane ? (lifted ? WORDS.yourPart : WORDS.yourPartDone) : WORDS.collected}
+        </span>
+        {bane && lifted && <LiftedStamp />}
       </span>
     );
   return (
-    <HudButton
-      kind="primary"
-      size={size}
-      icon="reward"
-      busy={collecting ? WORDS.collecting : undefined}
-      onClick={onCollect}
-    >
-      {state === "again" ? WORDS.collectAgain : WORDS.collect}
-    </HudButton>
+    <span className="quest-dock__stamps">
+      {bane && lifted && <LiftedStamp />}
+      <HudButton
+        kind="primary"
+        size={size}
+        icon="reward"
+        busy={collecting ? WORDS.collecting : undefined}
+        onClick={onCollect}
+      >
+        {state === "again" ? WORDS.collectAgain : WORDS.collect}
+      </HudButton>
+    </span>
   );
 };
