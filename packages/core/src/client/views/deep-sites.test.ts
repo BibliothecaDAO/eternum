@@ -7,7 +7,7 @@ import { TileOccupier } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../test-support/game-registry";
 import type { GameSyncFact } from "../../sync/game-sync-types";
 import { deepLayout } from "../../utils/deep-geometry";
-import { readDeepMap } from "./deep-sites";
+import { readDeepBeastTroops, readDeepMap, readDeepSite } from "./deep-sites";
 
 const gameId = 1;
 const start = 100;
@@ -121,6 +121,21 @@ describe("the Deep map reader", () => {
     expect(readDeepMap(store, now, gameId)).toEqual(connected);
     sites(43, 1);
     expect(readDeepMap(store, now, gameId).status).toBe("ready");
+  });
+
+  it("waits for the clock when the next Deep day and its first rolled site arrive early", () => {
+    const { store, snapshot, grow, sites } = board();
+    sites(13, 0);
+    snapshot(true, start);
+    grow();
+    sites(1, 1);
+
+    expect(readDeepMap(store, start, gameId)).toEqual({ status: "syncing", reason: "DEEP_DAY_AHEAD_OF_CLOCK" });
+    expect(readDeepSite(store, start, 100n, gameId)).toBeUndefined();
+    expect(readDeepBeastTroops(store, start, 100n, gameId)).toBeUndefined();
+    expect(readDeepMap(store, now, gameId)).toMatchObject({ status: "settling", day: { day: 1n, size: 3 } });
+    expect(readDeepSite(store, now, 100n, gameId)?.settled).toBe(true);
+    expect(readDeepBeastTroops(store, now, 100n, gameId)).toBe(5n);
   });
 
   it("distinguishes missing clock, disabled Deep, and contradictory complete data", () => {

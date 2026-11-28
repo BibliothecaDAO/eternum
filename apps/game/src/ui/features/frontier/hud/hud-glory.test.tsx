@@ -234,6 +234,18 @@ describe("HUD Glory Option A surfaces", () => {
     };
   };
 
+  it("renders confirmed Glory without a live rate while the Deep day is ahead of the clock", () => {
+    const { store, startsAt } = raceScenario();
+    const race = readRaceBoard(store, GAME_ID, OWN_HOME).known!.race!;
+    store.applyFacts([
+      { model: "DeepDay", key: "0xa560", value: wire({ game_id: GAME_ID, day: 1n, size: 1, points: [1, 2, 3, 0] }) },
+    ]);
+
+    const { season } = renderDesktop(readHudGlory(race, store, GAME_ID, OWN_HOME, startsAt));
+    expect(season.querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
+    expect(season.querySelector("[data-glory-live]")).toBeNull();
+  });
+
   it("renders plain Season on desktop at 0 Glory and not earning", () => {
     const { season } = renderDesktop({ glory: 0, earningPerMin: 0, active: false });
     expect(season.getAttribute("data-glory")).toBeNull();

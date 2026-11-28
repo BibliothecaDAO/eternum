@@ -43,6 +43,7 @@ import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel } from "./hud/one-panel";
 import { DEEP_WORDS, SPIRE_WORDS } from "@/ui/design-system/kit/words";
 import { deepSpireScenario } from "@/lab/game/deep-scenario";
+import { wire } from "@/lab/game/lab-chain";
 import { SPIRE_ARMY, SPIRE_DAY_NOW, discoveredSpireDay, spireDay as spireFixture } from "./spire-fixture";
 
 const ARMY = SPIRE_ARMY;
@@ -313,6 +314,24 @@ it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep whe
     await hud.press(`${SPIRE_WORDS.enter} ${depth}`);
     expect(hud.enter).toHaveBeenCalledOnce();
     expect(hud.enter).toHaveBeenCalledWith(expect.objectContaining({ explorerId: ARMY, depth: 3 }));
+  } finally {
+    hud.unmount();
+  }
+});
+
+it("renders the Deep row as syncing when the next day arrives before the clock turns", () => {
+  const { store, startsAt, opensOn } = deepSpireScenario("grown");
+  store.applyFacts([
+    { model: "DeepDay", key: "0xdee13", value: wire({ game_id: 1, day: 2n, size: 3, points: [1, 2, 3, 0] }) },
+  ]);
+  setBlockTimestampSource(() => startsAt);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: startsAt, currentDefaultTick: startsAt });
+  const hud = renderHud(store);
+  try {
+    tapSpireWithArmy(opensOn);
+    expect(hud.depths()).toEqual([
+      { depth: layerName(3), line: DEEP_WORDS.syncing, button: SPIRE_WORDS.enter, enabled: false },
+    ]);
   } finally {
     hud.unmount();
   }

@@ -62,7 +62,8 @@ export function readDeepMap(
   const rows = [...store.inGame("DeepSite", gameId)];
   if (rows.length < deepSiteCount(1)) throw new Error("Fewer than thirteen Deep sites on a complete snapshot");
   const latest = latestDeepDay(store, gameId);
-  if (!latest || latest.day > BigInt(today.index)) throw new Error("Missing or future Deep day");
+  if (!latest) throw new Error("Missing Deep day");
+  if (latest.day > BigInt(today.index)) return { status: "syncing", reason: "DEEP_DAY_AHEAD_OF_CLOCK" };
   const current = rows.filter((row) => row.day === BigInt(today.index)).length;
   if ((!day && current) || (day && current > deepSiteCount(day.size)))
     throw new Error("Deep sites disagree with the day");
@@ -79,9 +80,8 @@ export function readDeepSite(
   siteId: bigint,
   gameId = configManager.getActiveGameId(),
 ): DeepSiteView | undefined {
-  const today = store.absenceKnown("DeepRules", { game_id: gameId }).known && readDeepDay(store, timestamp, gameId);
-  const site = today && store.get("DeepSite", { game_id: gameId, entity_id: siteId });
-  return site && today ? deepSiteView(store, today, site, timestamp) : undefined;
+  const reading = readSiteAtClock(store, timestamp, siteId, gameId);
+  return reading && deepSiteView(store, reading.today, reading.site, timestamp);
 }
 
 export function readDeepBeastTroops(
@@ -90,9 +90,16 @@ export function readDeepBeastTroops(
   siteId: bigint,
   gameId = configManager.getActiveGameId(),
 ): bigint | undefined {
-  const today = store.absenceKnown("DeepRules", { game_id: gameId }).known && readDeepDay(store, timestamp, gameId);
-  const site = today && store.get("DeepSite", { game_id: gameId, entity_id: siteId });
-  return site && today ? todaysBeast(store, today, site).troops : undefined;
+  const reading = readSiteAtClock(store, timestamp, siteId, gameId);
+  return reading && todaysBeast(store, reading.today, reading.site).troops;
+}
+
+function readSiteAtClock(store: NativeFactStore, timestamp: number, siteId: bigint, gameId: number) {
+  if (!store.absenceKnown("DeepRules", { game_id: gameId }).known) return undefined;
+  const today = readDeepDay(store, timestamp, gameId);
+  if (!today) return undefined;
+  const site = store.get("DeepSite", { game_id: gameId, entity_id: siteId });
+  return site && site.day <= BigInt(today.index) ? { today, site } : undefined;
 }
 
 interface DeepDay {
