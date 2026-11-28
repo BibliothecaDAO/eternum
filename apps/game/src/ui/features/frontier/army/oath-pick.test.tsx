@@ -171,11 +171,13 @@ it("marks the swapped card New and its head Used once the pick's one reroll is s
   expect(swear().textContent).toBe("Swear Giants");
 });
 
-it("passes for the stamina it gives, capped at the bar's maximum", async () => {
+it("discards the pick with no stamina gain or preview", async () => {
   draw();
-  const pass = host.querySelector<HTMLButtonElement>("[data-oath-pass]")!;
-  expect(pass.dataset.oathPassResult).toBe(String(100 + oaths.PASS_STAMINA));
-  await act(async () => pass.click());
+  const discard = host.querySelector<HTMLButtonElement>("[data-oath-discard]")!;
+  expect(discard.textContent).toBe(OATH_PICK.discard);
+  expect(discard.disabled).toBe(false);
+  expect(discard.querySelector("img")).toBeNull();
+  await act(async () => discard.click());
   expect(state.chooseOath).toHaveBeenCalledWith(expect.objectContaining({ oath: null, replace: null }));
 });
 

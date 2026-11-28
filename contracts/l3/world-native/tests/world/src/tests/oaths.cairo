@@ -480,14 +480,13 @@ fn assert_army_commands_refused(d: super::Deployment, key: crate::troops::Explor
 }
 
 #[test]
-fn passing_matches_client_vectors_and_cannot_be_replayed_with_empty_or_full_slots() {
-    let fields = read_txt(@FileTrait::new("../fixtures/oath-pass-stamina.txt"));
-    assert_eq!(fields.len(), 8);
+fn discarding_grants_no_stamina_and_cannot_be_replayed_with_empty_or_full_slots() {
+    assert_eq!(crate::oaths::choice_stamina(None), 0);
+    assert_eq!(crate::oaths::choice_stamina(Some(crate::oaths::POWER)), 0);
+    assert_eq!(crate::oaths::choice_stamina(Some(crate::oaths::TITANS)), crate::oaths::TITANS_STAMINA.into());
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     for full in array![false, true] {
-        let mut values = fields.span();
-        while !values.is_empty() {
-            let (deficit, gain): (u64, u64) = Serde::deserialize(ref values).unwrap();
+        for deficit in array![0_u64, 20, 40, 80] {
             let (before, maximum, pick) = snforge_std::interact_with_state(
                 d.games,
                 || {
@@ -527,7 +526,7 @@ fn passing_matches_client_vectors_and_cannot_be_replayed_with_empty_or_full_slot
                         .inline()
                 },
             );
-            assert_eq!(after.amount, before + gain);
+            assert_eq!(after.amount, before);
             assert!(after.amount <= maximum);
             assert_eq!(read_progress(d, key).oath_pick, 0);
             assert_eq!(read_progress(d, key).oaths, if full {

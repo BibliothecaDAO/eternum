@@ -6,7 +6,7 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
 import { useDockArmies, type DockArmy } from "../hud/dock-armies";
 import type { Account } from "starknet";
-import { DEEP_DEPTH, heldOaths, oathCards, oathPassStamina, oathRerollIndex } from "@bibliothecadao/eternum";
+import { DEEP_DEPTH, heldOaths, oathCards, oathRerollIndex } from "@bibliothecadao/eternum";
 import { nativeFragmentConstants, nativeOathConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -331,7 +331,9 @@ function ArmyOathPick({
           </HudButton>
         ) : (
           <>
-            <PassRow stamina={army.stamina} disabled={busy} onPass={() => void choose(null)} />
+            <HudButton kind="secondary" disabled={busy} data-oath-discard="" onClick={() => choose(null)}>
+              {OATH_PICK.discard}
+            </HudButton>
             {chosen !== undefined && (
               <HudButton
                 kind="primary"
@@ -349,33 +351,3 @@ function ArmyOathPick({
     </section>
   );
 }
-
-const PassRow = ({
-  stamina,
-  disabled,
-  onPass,
-}: {
-  stamina: DockArmy["stamina"];
-  disabled: boolean;
-  onPass: () => void;
-}) => {
-  const result = stamina && oathPassStamina(stamina.current, stamina.max);
-  return (
-    <button
-      type="button"
-      className="oath-pick__pass"
-      disabled={disabled || !stamina}
-      onClick={onPass}
-      data-oath-pass=""
-      data-oath-pass-current={stamina?.current}
-      data-oath-pass-maximum={stamina?.max}
-      data-oath-pass-result={result}
-    >
-      {OATH_PICK.pass} · <Icon name="stamina" size={17} />
-      <b className="oath-pick__gain">+{nativeOathConstants.PASS_STAMINA}</b>
-      {stamina && (
-        <span className="oath-pick__bar">{` · ${formatAmount(stamina.current)} → ${formatAmount(result)}`}</span>
-      )}
-    </button>
-  );
-};

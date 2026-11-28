@@ -174,7 +174,6 @@ function generatedSeasonOne(): Design {
     },
     oaths: {
       count: definition.settlement.order_aspects.length,
-      passStamina: oaths.PASS_STAMINA,
       powerDamagePercent: oaths.POWER_DAMAGE_PERCENT,
       skillDamagePercent: oaths.SKILL_DAMAGE_PERCENT,
       skillBelowStamina: oaths.SKILL_BELOW_STAMINA,

@@ -18,7 +18,6 @@ pub const VITRIOL: u8 = 14;
 pub const ANGER: u8 = 15;
 pub const ENLIGHTENMENT: u8 = 16;
 pub const VITRIOL_REDUCTION_PERCENT: u16 = 50;
-pub const PASS_STAMINA: u16 = 40;
 pub const POWER_DAMAGE_PERCENT: u16 = 20;
 pub const GIANTS_REDUCTION_PERCENT: u16 = 15;
 pub const PROTECTION_REDUCTION_PERCENT: u16 = 25;
@@ -139,7 +138,7 @@ pub fn site_pay(oaths: u16, amount: u128, clean: bool) -> u128 {
 
 pub fn choice_stamina(oath: Option<u8>) -> u64 {
     match oath {
-        Option::None => PASS_STAMINA.into(),
+        Option::None => 0,
         Option::Some(oath) => if oath == TITANS {
             TITANS_STAMINA.into()
         } else {

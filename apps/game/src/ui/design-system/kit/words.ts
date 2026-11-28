@@ -343,7 +343,6 @@ import {
   formatDollars,
   formatExact,
   formatFigure,
-  formatGain,
   formatPercent,
   formatCount,
   formatShort,
@@ -684,7 +683,7 @@ export const OATH_PICK = {
   rerollUsed: "Reroll used",
   fresh: "New",
   selected: "Selected",
-  pass: "Pass",
+  discard: "Discard",
   notChosen: "Could not choose Oath.",
   notRedrawn: "Could not reroll Oath.",
 } as const;
@@ -1079,7 +1078,6 @@ export interface OpeningRules {
   troopsAtHome: number;
   deepTickSeconds: number;
   deepLossPerTick?: number;
-  oathPassStamina: number;
   spireDepthFactor: number;
   staminaPerSecond: number;
   staminaRefillFragments: number;
@@ -1117,8 +1115,7 @@ export const OPENING_WORDS = {
   lines: {
     "season0-welcome": (rules: OpeningRules) =>
       `Welcome back. Four Aspects race in the ${DEEP}, and ${ownAspectLabel(rules.ownAspect)} leads you.`,
-    oath: (rules: OpeningRules) =>
-      `Your Orders grant power today. Swear one Oath, or pass for ${formatGain(rules.oathPassStamina)} ${STAMINA}.`,
+    oath: () => `Your Orders grant power today. Swear one Oath, or ${OATH_PICK.discard.toLowerCase()} the pick.`,
     bane: (rules: OpeningRules) =>
       `${rules.bane ? rules.bane.name : "A bane"} is active. Finish today's quest with your Aspect to break it.`,
     "day-end": () => "Today's map and armies go at day end.",
@@ -1146,7 +1143,7 @@ export const OPENING_WORDS = {
   },
   actions: {
     "season0-welcome": "Open Season to check the race.",
-    oath: "Pick one Oath or pass.",
+    oath: `Pick one Oath or ${OATH_PICK.discard.toLowerCase()}.`,
     bane: `Open the ${DAY_BANNER_WORDS.bane} pill at the top.`,
     "day-end": "Your realm, research and Glory stay",
     deep: `Hold a ${DEEP} site or withdraw in time.`,

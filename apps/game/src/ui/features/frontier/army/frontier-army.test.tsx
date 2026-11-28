@@ -213,9 +213,7 @@ it("opens the earned pick once its army is picked and keeps it through Escape an
     host.querySelector<HTMLElement>(".ui-modal")!.click();
   });
   expect(host.querySelector("[data-oath-pick]")).not.toBeNull();
-  expect(host.querySelector<HTMLElement>("[data-oath-pass-result]")!.dataset.oathPassResult).toBe(
-    String(army.stamina.current + oaths.PASS_STAMINA),
-  );
+  expect(host.querySelector<HTMLElement>("[data-oath-discard]")?.textContent).toBe(OATH_PICK.discard);
   act(() => {
     game.progress.oath_pick = 0;
     root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />);
@@ -223,7 +221,7 @@ it("opens the earned pick once its army is picked and keeps it through Escape an
   expect(host.querySelector("[data-oath-pick]")).toBeNull();
 });
 
-it("opens an earned pick before the army's stamina is known, its cards answerable and Pass held until its result is", async () => {
+it("opens an earned pick before the army's stamina is known, with cards and Discard immediately answerable", async () => {
   const { FrontierOathPick } = await import("./oath-pick");
   const { nativeOathConstants: oaths } = await import("@bibliothecadao/eternum/game-client");
   game.staminaKnown = false;
@@ -232,18 +230,18 @@ it("opens an earned pick before the army's stamina is known, its cards answerabl
   game.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
   act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
   expect(host.querySelectorAll("[data-oath-id]")).toHaveLength(3);
-  const pass = () => host.querySelector<HTMLButtonElement>("[data-oath-pass]")!;
-  expect(pass().textContent).toBe(`Pass · +${oaths.PASS_STAMINA}`);
-  expect(pass().disabled).toBe(true);
-  expect(host.querySelector("[data-oath-pass-result]")).toBeNull();
-  game.staminaKnown = true;
-  act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
-  expect(pass().disabled).toBe(false);
-  expect(pass().textContent).toBe(
-    `Pass · +${oaths.PASS_STAMINA} · ${army.stamina.current} → ${army.stamina.current + oaths.PASS_STAMINA}`,
-  );
-  game.staminaKnown = false;
-  act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
+  const discard = host.querySelector<HTMLButtonElement>("[data-oath-discard]")!;
+  expect(discard.textContent).toBe(OATH_PICK.discard);
+  expect(discard.disabled).toBe(false);
+  expect(discard.querySelector("img")).toBeNull();
+  await act(async () => discard.click());
+  expect(game.chooseOath).toHaveBeenCalledWith({
+    signer: game.signer,
+    explorerId: army.explorerId,
+    expectedPick: game.progress.oath_pick,
+    oath: null,
+    replace: null,
+  });
   await act(async () => host.querySelector<HTMLButtonElement>(`[data-oath-id="${oaths.FOX}"]`)!.click());
   await act(async () => host.querySelector<HTMLButtonElement>("[data-oath-swear]")!.click());
   expect(game.chooseOath).toHaveBeenCalledWith({

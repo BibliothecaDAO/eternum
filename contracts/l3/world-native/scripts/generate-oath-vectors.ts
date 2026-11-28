@@ -11,12 +11,6 @@ write("relic-collect.txt", relicCollectVectors());
 write("oath-prizes.txt", oathPrizeVectors());
 write("oath-stamina.txt", oathStaminaVectors());
 write("oath-fight.txt", oathFightVectors());
-write(
-  "oath-pass-stamina.txt",
-  [0, oaths.PASS_STAMINA / 2, oaths.PASS_STAMINA, oaths.PASS_STAMINA * 2].flatMap((deficit) =>
-    [deficit, Math.min(deficit, oaths.PASS_STAMINA)].map(String),
-  ),
-);
 
 function oathPrizeVectors(): string[] {
   const bit = (oath: number) => 1 << (oath - 1);

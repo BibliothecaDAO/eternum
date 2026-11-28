@@ -34,10 +34,9 @@ There are two ways an army triggers an Oath pick on the {FRONTIER.layers.persona
 - **Offered from what you do not hold:** each pick offers {FRONTIER.oaths.drawCount} distinct Oaths at random from the
   {FRONTIER.oaths.count} Oaths that the army does not already hold. An army never holds two copies of the same Oath.
 - **One pick at a time:** while an Oath pick is open on an army, that army must choose an Oath, replace an existing one,
-  or pass before it can move, reveal, attack, or enter a Spire.
+  or discard it before it can move, reveal, attack, or enter a Spire.
 - **Full slots:** when an army's Oath slots are full, picking a new Oath replaces an Oath you choose.
-- **Pass for stamina:** passing skips the offered Oaths and gives that army +{FRONTIER.oaths.passStamina} stamina
-  immediately (up to its bar maximum).
+- **Discard:** discarding skips the offered Oaths with no reward.
 - **Reroll:** {FRONTIER.oaths.rerollNote} The replacement Oath is always an Oath the army does not hold and that is not
   already offered. See [Shop and referrals](/frontier/shop-and-referrals) for current Shop status.
 - **In the Deep and at day's end:** an army keeps its Oaths when it enters [the Deep](/frontier/deep); its Order icons
@@ -45,7 +44,7 @@ There are two ways an army triggers an Oath pick on the {FRONTIER.layers.persona
 
 <Shot
   name="frontier/oath-pick"
-  caption="When an Oath pick opens, choose one of the three Oaths and press Swear, press Swap to replace one offer, or press Pass for stamina."
+  caption="When an Oath pick opens, choose one of the three Oaths and press Swear, press Swap to replace one offer, or press Discard."
 />
 
 ## Oath slots

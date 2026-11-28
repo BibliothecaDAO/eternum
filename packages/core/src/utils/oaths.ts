@@ -61,10 +61,6 @@ export function chooseOath(
   return { ...progress, oaths, oath_pick: 0 };
 }
 
-export function oathPassStamina(current: number, maximum: number): number {
-  return Math.min(current + oathRules.PASS_STAMINA, maximum);
-}
-
 export function oathDeepLossPerTick(oaths: number, base: bigint): bigint {
   return holdsOath(oaths, oathRules.VITRIOL) ? (base * BigInt(100 - oathRules.VITRIOL_REDUCTION_PERCENT)) / 100n : base;
 }

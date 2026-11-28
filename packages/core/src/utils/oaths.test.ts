@@ -91,25 +91,6 @@ it("matches the native Deep loss vectors for each held set and tick boundary", a
   }
 });
 
-it("matches the native pass vectors below, at and near the maximum", async () => {
-  const { readFileSync } = await import("node:fs");
-  const { oathPassStamina } = await import("./oaths");
-  const fields = readFileSync(
-    new URL("../../../../contracts/l3/world-native/tests/fixtures/oath-pass-stamina.txt", import.meta.url),
-    "utf8",
-  )
-    .trim()
-    .split(/\s+/)
-    .map(Number);
-  expect(fields).toHaveLength(8);
-  for (const maximum of [150, 240, 420]) {
-    for (let i = 0; i < fields.length; i += 2) {
-      const current = maximum - fields[i]!;
-      expect(oathPassStamina(current, maximum)).toBe(current + fields[i + 1]!);
-    }
-  }
-});
-
 it("matches the native prize vectors for Brilliance and Rage", async () => {
   const { readFileSync } = await import("node:fs");
   const { oathRevealPay, oathSitePay } = await import("./oaths");

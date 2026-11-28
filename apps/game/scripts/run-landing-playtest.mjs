@@ -18,7 +18,6 @@ export const LANDING_SCENARIOS = [
   "lab-actions-oath-pick",
   "lab-actions-oath-replace",
   "lab-oath-decline",
-  "lab-oath-pass-capped",
   "lab-oath-battle-target",
   "lab-battle-target",
   "lab-deep-battle-target",

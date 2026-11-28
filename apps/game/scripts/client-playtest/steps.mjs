@@ -1164,7 +1164,7 @@ function deleteOathArmyStep() {
   };
 }
 
-function oathPassSteps(capped) {
+function oathDiscardSteps() {
   return [
     ...oathPickSteps(true).slice(0, 2),
     {
@@ -1172,12 +1172,8 @@ function oathPassSteps(capped) {
       play: async ({ browser }) => {
         const before = browser.read("window.__labChain.sent.length");
         const held = browser.read("Number(document.querySelector('[data-oath-pick]')?.dataset.oathHeld)");
-        const preview = browser.read(`(() => {
-          const button = document.querySelector('[data-oath-pass-result]');
-          return { current: Number(button.dataset.oathPassCurrent), maximum: Number(button.dataset.oathPassMaximum), result: Number(button.dataset.oathPassResult) };
-        })()`);
-        const pass = browser.read(elementAt("[data-oath-pass-result]"));
-        browser.tap(pass.offset);
+        const discard = browser.read(elementAt("[data-oath-discard]"));
+        browser.tap(discard.offset);
         const declined = await readUntil(
           () =>
             browser.read(`(() => {
@@ -1191,23 +1187,12 @@ function oathPassSteps(capped) {
         );
         const answer = browser.read("JSON.stringify(window.__labChain.sent.at(-1))");
         const slot = answer.answered.find(({ model }) => model === "ArmySlot")?.value;
-        await openTheArmyPanel(browser);
-        const shown = browser.read(
-          `Number(document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]')?.getAttribute('aria-valuenow'))`,
-        );
-        return { declined, answer, slot, preview, shown };
+        return { declined, answer, slot };
       },
-      verify: ({ played }) => {
-        const amount = Number(played.slot?.stamina.amount);
-        const expected = capped ? oathRules.PASS_STAMINA / 2 : oathRules.PASS_STAMINA;
-        return played.declined &&
-          played.shown === amount &&
-          amount === played.preview.result &&
-          amount === Math.min(played.preview.current + oathRules.PASS_STAMINA, played.preview.maximum) &&
-          amount - played.preview.current === expected
-          ? completed({ ...played, expectedGain: expected })
-          : failed("Pass must retain the held Oath, clear the offer and write stamina", played);
-      },
+      verify: ({ played }) =>
+        played.declined && played.slot === undefined
+          ? completed(played)
+          : failed("Discard must retain the held Oath, clear the offer and grant no stamina", played),
     },
   ];
 }
@@ -1268,7 +1253,7 @@ function oathPickSteps(full, layer = "Map") {
           locked,
           cards: browser.read("document.querySelectorAll('[data-oath-id]').length"),
           visible: browser.read(`(() => {
-            const nodes = [...document.querySelectorAll('[data-oath-id], [data-oath-pick] [data-oath-pass]')];
+            const nodes = [...document.querySelectorAll('[data-oath-id], [data-oath-pick] [data-oath-discard]')];
             return nodes.length === 4 && nodes.every(node => {
               const box = node.getBoundingClientRect();
               return box.width > 0 && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight &&
@@ -7078,8 +7063,7 @@ export const STEP_SETS = {
   "lab-race-finished": { game: labSpireGame("race-finished"), steps: raceBoardSteps("won") },
 
   "lab-discovered-spire": { game: labSpireGame("discovered-spire"), steps: DISCOVERED_SPIRE_STEPS },
-  "lab-oath-decline": { game: labSpireGame("oath-replace"), steps: oathPassSteps(false) },
-  "lab-oath-pass-capped": { game: labSpireGame("oath-pass-capped"), steps: oathPassSteps(true) },
+  "lab-oath-decline": { game: labSpireGame("oath-replace"), steps: oathDiscardSteps() },
   "lab-oath-vitriol": {
     game: labSpireGame("oath-vitriol"),
     steps: [

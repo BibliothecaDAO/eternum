@@ -916,7 +916,6 @@ export const FRONTIER = {
     baseSlots: n(research.OATH_SLOTS_BASE),
     extraSlots: n(research.OATH_SLOTS_STEPS),
     maxSlots: n(research.OATH_SLOTS_BASE + research.OATH_SLOTS_STEPS),
-    passStamina: n(oaths.PASS_STAMINA),
     rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
     rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
     vitriolLoss: n(holdVitriolLoss),

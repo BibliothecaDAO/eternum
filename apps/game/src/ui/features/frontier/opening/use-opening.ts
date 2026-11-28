@@ -18,7 +18,6 @@ import {
 import {
   isDeepTile,
   nativeFragmentConstants,
-  nativeOathConstants,
   nativeResearchConstants as research,
   nativeRuleConstants,
   previewRuinGuardBounds,
@@ -179,7 +178,6 @@ function useOpeningRules(rules: ExpeditionRules, realm: NativeRows["Structure"] 
     troopsAtHome: stores?.troops.amount ?? 0,
     deepTickSeconds: tickSeconds,
     deepLossPerTick: pickBase.deepLossPerTick,
-    oathPassStamina: nativeOathConstants.PASS_STAMINA,
     spireDepthFactor: previewRuinGuardBounds(2, 1)[0] / previewRuinGuardBounds(1, 0)[0],
     staminaPerSecond: pickBase.staminaPerSecond,
     staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,

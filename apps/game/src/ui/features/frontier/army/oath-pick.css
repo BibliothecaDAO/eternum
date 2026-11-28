@@ -283,27 +283,6 @@
   display: flex;
   justify-content: center;
 }
-.oath-pick__pass {
-  display: flex;
-  height: 40px;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 1px solid var(--hud-line-strong);
-  border-radius: 10px;
-  background: var(--hud-well);
-  color: rgb(var(--hud-ink));
-  font-size: var(--hud-text-strong);
-  font-weight: var(--hud-weight-strong);
-  cursor: pointer;
-}
-.oath-pick__gain {
-  color: var(--hud-good);
-}
-.oath-pick__bar {
-  color: var(--hud-muted);
-  font-variant-numeric: tabular-nums;
-}
 .oath-pick__foot {
   display: flex;
   flex: none;
@@ -443,11 +422,10 @@
   gap: 12px;
   padding: 14px 20px 18px;
 }
-.oath-pick[data-spread] .oath-pick__pass {
-  height: 48px;
-  flex: 0 0 auto;
-  padding: 0 18px;
-}
 .oath-pick[data-spread] .oath-pick__foot > .ui-button {
   height: 48px;
+}
+.oath-pick[data-spread] .oath-pick__foot > [data-oath-discard] {
+  flex: 0 0 auto;
+  padding: 0 18px;
 }

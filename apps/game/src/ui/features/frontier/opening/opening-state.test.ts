@@ -571,16 +571,16 @@ it("teaches today's quest after the first reveal, and the Aspect race after it, 
   expect(progressed.confirmedMoment).toBe("quest");
 });
 
-it("completes oath on pass while never flashing false completion on day-end or unbroken bane rollovers", () => {
-  const passedOath = stepTutorialMachine({
+it("completes oath on discard while never flashing false completion on day-end or unbroken bane rollovers", () => {
+  const discardedOath = stepTutorialMachine({
     showing: "oath",
     confirmed: null,
     ctx: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasOpenOathPick: false, hasSwornOath: false },
     rules: OPENING_RULES,
     seen: new Set(),
   });
-  expect(passedOath.confirmedMoment).toBe("oath");
-  expect(passedOath.newlyCompleted).toContain("oath");
+  expect(discardedOath.confirmedMoment).toBe("oath");
+  expect(discardedOath.newlyCompleted).toContain("oath");
 
   const dayEndRollover = stepTutorialMachine({
     showing: "day-end",
