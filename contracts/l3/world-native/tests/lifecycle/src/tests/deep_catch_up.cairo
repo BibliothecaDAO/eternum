@@ -1534,6 +1534,31 @@ fn a_direct_jump_from_one_to_three_widens_at_preparation_and_lands_on_the_size_t
 }
 
 #[test]
+fn a_refused_arrival_advances_rollover_without_costing_the_army() {
+    let (d, game_id, _, owner, homes) = comparison_board(false, true);
+    let home = *homes.at(0);
+    set_entries(d, game_id, 0, JUMP_ENTRIES);
+    let end = to_the_day_turn(d, game_id, 0);
+    let arrival = prepare_descent_with_root(owner, game_id, home, 1, end, JUMP_ROOT);
+    let rolled = rolled_sites(d, game_id, 1);
+    assert_partial_roll(d, game_id, 1);
+    let before = interact_with_state(
+        d.games, || crate::logic::army_slots::resolve(arrival, crate::logic::troops::explorer(arrival).unwrap(), None),
+    );
+
+    let cost = measured_root(owner, game_id, enter_deep(arrival), end, 54321);
+
+    assert_eq!(cost.refusal, "Deep is settling, try again");
+    assert!(rolled_sites(d, game_id, 1) > rolled);
+    let after = interact_with_state(
+        d.games, || crate::logic::army_slots::resolve(arrival, crate::logic::troops::explorer(arrival).unwrap(), None),
+    );
+    assert_eq!(after.troops.stamina, before.troops.stamina);
+    assert_eq!(after.coord, before.coord);
+    assert_eq!(after.troops.count, before.troops.count);
+}
+
+#[test]
 fn the_unbudgeted_direct_jump_lands_on_the_same_derived_board() {
     assert_jump(true);
 }
