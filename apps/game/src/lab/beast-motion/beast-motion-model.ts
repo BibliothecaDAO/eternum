@@ -13,7 +13,11 @@ import {
   VectorKeyframeTrack,
 } from "three";
 import { BEAST_MOTION_PROFILES } from "@/three/structures/beast-motion";
-import { FRONTIER_BEASTS, type FrontierSpecies } from "@/three/structures/frontier-beast";
+import {
+  FRONTIER_BEASTS,
+  STATIC_FRONTIER_BEAST_SPECIES,
+  type StaticBeastSpecies,
+} from "@/three/structures/frontier-beast";
 import { type BeastLayer } from "@/three/structures/frontier-model";
 import { HEX_SIZE } from "@/three/constants/scene-constants";
 import type { BeastFamilyShowcaseId } from "./beast-family-stage";
@@ -36,7 +40,7 @@ export interface BeastMotionState {
   paused: boolean;
   camera: BeastMotionCamera;
   family: BeastFamilyShowcaseId;
-  species: FrontierSpecies;
+  species: StaticBeastSpecies;
 }
 
 interface BeastMotionSample {
@@ -61,19 +65,18 @@ export const BEAST_MOTION_ACTIONS: readonly BeastMotionAction[] = ["idle", "walk
 export const BEAST_MOTION_WAYS: readonly BeastMotionWay[] = ["maths", "rig", "hybrid"];
 export const BEAST_MOTION_COUNTS: readonly BeastMotionCount[] = [1, 20, 100];
 export const BEAST_MOTION_LAYERS: readonly BeastMotionLayer[] = [0, 1, 2, 3];
-export const BEAST_MOTION_SPECIES_LIST = Object.keys(FRONTIER_BEASTS) as readonly FrontierSpecies[];
-const BEAST_MOTION_SPECIES: FrontierSpecies = "wyvern";
+export const BEAST_MOTION_SPECIES_LIST = STATIC_FRONTIER_BEAST_SPECIES;
+const BEAST_MOTION_SPECIES: StaticBeastSpecies = "ammit";
 export const BEAST_MOTION_CYCLE_SECONDS = 2.4;
 const BEAST_MOTION_HEX_STRIDE = HEX_SIZE * 1.5;
 
-/** The stages that line beasts up side by side, each under its name, instead of one species under test. */
 export const isBeastShowcaseMode = (mode: BeastMotionMode): mode is "families" | "rigged" =>
   mode === "families" || mode === "rigged";
 
 export const BEAST_MOTION_MODE_LABELS = {
   compare: "Side-by-side (a/b/c)",
   bench: "Benchmark (1/20/100)",
-  families: `Families (${BEAST_MOTION_SPECIES_LIST.length} beasts)`,
+  families: `Families (${Object.keys(FRONTIER_BEASTS).length} beasts)`,
   rigged: `Rigged in Blender (${RIGGED_BEAST_COUNT})`,
 } satisfies Record<BeastMotionMode, string>;
 
@@ -131,7 +134,7 @@ export const WYVERN_FULL_RIG_SPECS: readonly BoneSpec[] = [
   { name: "crest", parent: "head", position: [0, 0.12, -0.02] },
 ];
 
-type HybridArchetype = (typeof BEAST_MOTION_PROFILES)[FrontierSpecies]["archetype"];
+type HybridArchetype = (typeof BEAST_MOTION_PROFILES)[StaticBeastSpecies]["archetype"];
 
 const HYBRID_NORM_SPECS: Record<HybridArchetype, readonly BoneSpec[]> = {
   winged: [
@@ -218,7 +221,7 @@ export function readBoundsExtents(bounds: Box3): BoundsExtents {
   };
 }
 
-function buildHybridSpecsForSpecies(species: FrontierSpecies, bounds: Box3): BoneSpec[] {
+function buildHybridSpecsForSpecies(species: StaticBeastSpecies, bounds: Box3): BoneSpec[] {
   const archetype = BEAST_MOTION_PROFILES[species].archetype;
   const ext = readBoundsExtents(bounds);
   return HYBRID_NORM_SPECS[archetype].map((spec) => {
@@ -332,7 +335,7 @@ export function createFullBeastSkeleton(): BuiltBeastRig {
   return buildRigFromSpecs(WYVERN_FULL_RIG_SPECS);
 }
 
-export function createBeastHybridSkeleton(species: FrontierSpecies, bounds: Box3): BuiltBeastRig {
+export function createBeastHybridSkeleton(species: StaticBeastSpecies, bounds: Box3): BuiltBeastRig {
   return buildRigFromSpecs(buildHybridSpecsForSpecies(species, bounds));
 }
 
@@ -420,7 +423,7 @@ function assignHybridWeights(
 
 export function applyBeastSpatialSkinning(
   geometry: BufferGeometry,
-  species: FrontierSpecies,
+  species: StaticBeastSpecies,
   bounds: Box3,
   kind: "full" | "hybrid",
 ): BufferGeometry {
@@ -650,7 +653,7 @@ export function buildFullBeastRigClips(
 
 export function poseBeastHybridRig(
   rig: BuiltBeastRig,
-  species: FrontierSpecies,
+  species: StaticBeastSpecies,
   action: BeastMotionAction,
   seconds: number,
   phaseOffset = 0,

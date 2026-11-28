@@ -49,7 +49,7 @@ import {
   encodeBeastIdle,
   type BeastMotionController,
 } from "@/three/structures/beast-motion";
-import { FRONTIER_BEASTS, type FrontierSpecies } from "@/three/structures/frontier-beast";
+import { FRONTIER_BEASTS, type FrontierSpecies, type StaticBeastSpecies } from "@/three/structures/frontier-beast";
 import { createBeastEmberGeometry } from "@/three/structures/frontier-model";
 import {
   BEAST_MOTION_ACTIONS,
@@ -119,7 +119,7 @@ export interface BeastMotionMeta {
 const MAX_BEAST_MOTION_COUNT = Math.max(...BEAST_MOTION_COUNTS);
 
 export interface BeastMotionStats {
-  species: FrontierSpecies;
+  species: StaticBeastSpecies;
   modelPath: string;
   trianglesPerBeast: number;
   rendererMode: string;
@@ -140,7 +140,7 @@ export interface BeastMotionStats {
 }
 
 export interface BeastMotionMeasurement {
-  species: FrontierSpecies;
+  species: StaticBeastSpecies;
   way: BeastMotionWay | "compare" | "families" | "rigged";
   count: number;
   action: BeastMotionAction;
@@ -210,7 +210,7 @@ interface BeastMeshPart {
 }
 
 interface LoadedBeastAsset {
-  readonly species: FrontierSpecies;
+  readonly species: StaticBeastSpecies;
   readonly path: string;
   readonly bounds: Box3;
   readonly trianglesPerBeast: number;
@@ -332,7 +332,7 @@ class BeastMotionEnvironment {
   }
 }
 
-async function loadBeastAsset(species: FrontierSpecies, uniforms: BeastShaderUniforms): Promise<LoadedBeastAsset> {
+async function loadBeastAsset(species: StaticBeastSpecies, uniforms: BeastShaderUniforms): Promise<LoadedBeastAsset> {
   const path = FRONTIER_BEASTS[species].path;
   const gltf = await gltfLoader.loadAsync(path);
   const bounds = new Box3().setFromObject(gltf.scene);
@@ -446,9 +446,9 @@ class BeastMotionStage implements BeastMotionRendererHandle {
   private readonly uniforms: BeastShaderUniforms;
   private readonly rigClips: Record<BeastMotionAction, AnimationClip>;
   private readonly emberPool: InstancedMesh;
-  private readonly familyStage = new BeastFamilyStage();
+  private readonly familyStage = new BeastFamilyStage(this.scene, this.camera);
   private readonly riggedStage = new BeastRiggedStage(this.scene, this.camera);
-  private readonly assetCache = new Map<FrontierSpecies, LoadedBeastAsset>();
+  private readonly assetCache = new Map<StaticBeastSpecies, LoadedBeastAsset>();
 
   private activeAsset: LoadedBeastAsset;
   private speciesGeneration = 0;
@@ -703,7 +703,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     this.renderer.domElement.remove();
   }
 
-  private ensureSpeciesLoaded(species: FrontierSpecies): void {
+  private ensureSpeciesLoaded(species: StaticBeastSpecies): void {
     const token = ++this.speciesGeneration;
     const cached = this.assetCache.get(species);
     if (cached) {

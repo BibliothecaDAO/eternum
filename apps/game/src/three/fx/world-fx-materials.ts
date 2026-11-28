@@ -6,7 +6,6 @@ import { attribute, color, mix, smoothstep, uv } from "three/tsl";
 
 export const WORLD_FX_PARTICLE_ATTRIBUTE = "worldFxParticle";
 
-/** The two colours an additive particle runs between as its tone goes from 0 to 1. */
 export interface WorldFxPalette {
   readonly dim: string;
   readonly bright: string;

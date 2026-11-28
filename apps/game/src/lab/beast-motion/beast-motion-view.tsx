@@ -1,7 +1,7 @@
 import { LAYER_NAMES, beastOfModel } from "@bibliothecadao/types";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { FrontierSpecies } from "@/three/structures/frontier-beast";
+import type { StaticBeastSpecies } from "@/three/structures/frontier-beast";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import {
   BEAST_MOTION_ACTIONS,
@@ -60,8 +60,8 @@ function readInitialState(params: URLSearchParams): BeastMotionState {
     ? (rawFamily as BeastFamilyShowcaseId)
     : BEAST_MOTION_DEFAULTS.family;
   const rawSpecies = params.get("species");
-  const species = BEAST_MOTION_SPECIES_LIST.includes(rawSpecies as FrontierSpecies)
-    ? (rawSpecies as FrontierSpecies)
+  const species = BEAST_MOTION_SPECIES_LIST.includes(rawSpecies as StaticBeastSpecies)
+    ? (rawSpecies as StaticBeastSpecies)
     : BEAST_MOTION_DEFAULTS.species;
   const rawWay = params.get("way");
   const way = BEAST_MOTION_WAYS.includes(rawWay as BeastMotionWay)
@@ -233,7 +233,7 @@ export const BeastMotionView = () => {
               <select
                 aria-label="Beast species"
                 value={state.species}
-                onChange={(event) => patchState({ species: event.target.value as FrontierSpecies })}
+                onChange={(event) => patchState({ species: event.target.value as StaticBeastSpecies })}
                 className="border border-white/15 bg-stone-950 px-2.5 py-1.5 text-xs font-semibold text-amber-100"
               >
                 {BEAST_MOTION_SPECIES_LIST.map((species) => (

@@ -1,5 +1,6 @@
 import "./static-model-lineup.css";
-import { Color, Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
+import { Color, Matrix4, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { initializeProceduralCharacterRendererRuntime } from "../../characters/procedural-character-renderer-runtime";
 import { CAMERA_CONFIG, LOCAL_CAMERA_ZOOM } from "../../constants/rendering";
@@ -10,6 +11,12 @@ import { gltfLoader } from "../../utils/utils";
 import { ModelLabEnvironment } from "./model-lab-environment";
 import { readModelLabSettings } from "./model-lab-settings";
 import { FrontierModel, frontierModelKind } from "../../structures/frontier-model";
+import {
+  RIGGED_BEAST_LIST,
+  RiggedBeastActor,
+  disposeRiggedTemplate,
+  riggedBeastHeight,
+} from "../../structures/rigged-beasts";
 import { RewardTileModel } from "../../rewards/reward-tile-model";
 import { SettlementModel } from "../../structures/settlement-model";
 import { HEX_SIZE, RiftModelPath, isRealmModelPath, isSettlementModelPath } from "../../constants/scene-constants";
@@ -60,6 +67,16 @@ export async function mountStaticLineup(
   controls.maxDistance = settings.camera === "worldmap" ? WORLDMAP_CAMERA_ZOOM.maxDistance : 35;
   const models: Array<InstancedModel | RewardTileModel> = [];
   const batches = new Map<string, { model: InstancedModel | RewardTileModel; count: number; parts: number[] }>();
+  const riggedTemplates = new Map<string, GLTF>();
+  const riggedParts: Array<{
+    path: string;
+    scale: number;
+    z: number;
+    y: number;
+    slot: number;
+    partIndex: number;
+    actor: RiggedBeastActor;
+  }> = [];
   const positions: Vector3[] = [];
   const heights: number[] = [];
   const parts: {
@@ -70,7 +87,9 @@ export async function mountStaticLineup(
     slot: number;
     model: InstancedModel | RewardTileModel;
     index: number;
+    partIndex: number;
   }[] = [];
+  let totalParts = 0;
   container.classList.add("model-lineup");
   const labels = lineup.map((asset) => {
     if (!asset.label) return null;
@@ -122,6 +141,8 @@ export async function mountStaticLineup(
     labels.forEach((label) => label?.remove());
     controls.dispose();
     models.forEach((model) => model.dispose());
+    riggedParts.forEach((part) => part.actor.dispose());
+    riggedTemplates.forEach((template) => disposeRiggedTemplate(template.scene));
     environment.dispose();
     initialized.unitRuntime.dispose();
     initialized.rendererRuntime.backend.dispose();
@@ -136,6 +157,17 @@ export async function mountStaticLineup(
       matrix.multiply(new Matrix4().makeTranslation(0, part.y, part.z));
       matrix.scale(new Vector3(part.scale, part.scale, part.scale));
       part.model.setMatrixAt(part.index, matrix);
+    });
+    const yawRad = (next.yaw * Math.PI) / 180;
+    riggedParts.forEach((part) => {
+      const sinYaw = Math.sin(yawRad);
+      const cosYaw = Math.cos(yawRad);
+      const worldPos = new Vector3(
+        positions[part.slot].x + part.z * sinYaw,
+        positions[part.slot].y + part.y,
+        positions[part.slot].z + part.z * cosYaw,
+      );
+      part.actor.setPlacement(worldPos, yawRad, part.scale);
     });
     const x = next.focus === "lineup" ? 0 : positions[next.focus].x;
     const z = next.focus === "lineup" ? 0 : positions[next.focus].z;
@@ -162,6 +194,40 @@ export async function mountStaticLineup(
       positions.push(new Vector3(x, environment.terrain.sampleHeight(x, z), z));
       heights.push(0);
       for (const part of asset.parts) {
+        const partIndex = totalParts++;
+        const riggedSpec = RIGGED_BEAST_LIST.find((spec) => spec.path === part.path);
+        if (riggedSpec) {
+          let template = riggedTemplates.get(part.path);
+          if (!template) {
+            template = await gltfLoader.loadAsync(part.path);
+            signal.throwIfAborted();
+            riggedTemplates.set(part.path, template);
+          }
+          const actor = new RiggedBeastActor(template, riggedSpec.species, { castShadow: true });
+          const scale = part.scale ?? 1;
+          actor.setPlacement(positions[slot], 0, scale);
+          scene.add(actor.root);
+          actor.root.traverse((node) => {
+            if (!(node instanceof Mesh)) return;
+            const afterRender = node.onAfterRender;
+            node.onAfterRender = (...args) => {
+              afterRender.apply(node, args);
+              drawnAssets.add(part.path);
+              drawnParts.add(partIndex);
+            };
+          });
+          heights[slot] = Math.max(heights[slot], riggedBeastHeight(riggedSpec.species, scale) + (part.y ?? 0));
+          riggedParts.push({
+            path: part.path,
+            scale,
+            z: part.z ?? 0,
+            y: part.y ?? 0,
+            slot,
+            partIndex,
+            actor,
+          });
+          continue;
+        }
         let batch = batches.get(part.path);
         if (!batch) {
           const gltf = await gltfLoader.loadAsync(part.path);
@@ -198,7 +264,7 @@ export async function mountStaticLineup(
           });
         }
         heights[slot] = Math.max(heights[slot], batch.model.height * (part.scale ?? 1) + (part.y ?? 0));
-        batch.parts.push(parts.length);
+        batch.parts.push(partIndex);
         const index = batch.count++;
         parts.push({
           path: part.path,
@@ -208,6 +274,7 @@ export async function mountStaticLineup(
           slot,
           model: batch.model,
           index,
+          partIndex,
         });
         batch.model.setCount(batch.count);
       }
@@ -220,6 +287,7 @@ export async function mountStaticLineup(
       const delta = Math.min((now - last) / 1000, 0.1);
       last = now;
       models.forEach((model) => model.updateAnimations(delta));
+      riggedParts.forEach((part) => part.actor.update(delta, null, false));
       environment.frame(delta, controls.target, current.lighting);
       controls.update();
       drawnAssets.clear();
@@ -228,17 +296,30 @@ export async function mountStaticLineup(
       placeLabels();
       const selectionDrawn =
         current.focus === "lineup"
-          ? drawnParts.size === parts.length
+          ? drawnParts.size === totalParts
           : lineup[current.focus].parts.every((part) => drawnAssets.has(part.path));
       if (capturePending && selectionDrawn) {
         const { focus } = current;
         container.dataset.lineupRendered = JSON.stringify({
           ...current,
-          models: parts.length,
+          models: totalParts,
           drawnAssets: [...drawnAssets],
           drawnParts: [...drawnParts],
           focusParts:
-            focus === "lineup" ? null : parts.filter((part) => isDrawnAtSlot(part, focus)).map((part) => part.path),
+            focus === "lineup"
+              ? null
+              : [
+                  ...parts.filter((part) => isDrawnAtSlot(part, focus)).map((part) => part.path),
+                  ...riggedParts
+                    .filter(
+                      (part) =>
+                        isWithinPointyHex(
+                          part.actor.position.x - positions[focus].x,
+                          part.actor.position.z - positions[focus].z,
+                        ) && drawnParts.has(part.partIndex),
+                    )
+                    .map((part) => part.path),
+                ],
           cameraDistance: camera.position.distanceTo(controls.target),
           cameraPosition: camera.position.toArray(),
           cameraTarget: controls.target.toArray(),

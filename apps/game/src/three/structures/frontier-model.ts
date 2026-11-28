@@ -26,6 +26,7 @@ import {
   select,
   smoothstep,
   texture,
+  uniform,
   uv,
   varying,
   vec3,
@@ -39,7 +40,7 @@ import { mapAnimationTime as time } from "../effects/endgame/state";
 import { DEEP_PALETTE } from "../terrain/deep-floor-material";
 import { createInstancedMeshWithSharedMatrices } from "../utils/create-instanced-mesh";
 import { MaterialPool } from "../utils/material-pool";
-import { FRONTIER_BEASTS, type FrontierSpecies } from "./frontier-beast";
+import { FRONTIER_BEASTS, STATIC_FRONTIER_BEAST_SPECIES, type FrontierSpecies } from "./frontier-beast";
 import { isRuinKitPath } from "./ruin-kit";
 
 export type BeastLayer = 0 | 1 | 2 | 3;
@@ -65,7 +66,7 @@ const EMBER_QUADS = 10;
 
 export function frontierModelKind(path: string) {
   if (isRuinKitPath(path)) return "ruin";
-  return (Object.keys(FRONTIER_BEASTS) as FrontierSpecies[]).find((species) => FRONTIER_BEASTS[species].path === path);
+  return STATIC_FRONTIER_BEAST_SPECIES.find((species) => FRONTIER_BEASTS[species].path === path);
 }
 
 export class FrontierModel extends InstancedModel {
@@ -200,15 +201,17 @@ export function createBeastPhoenixGlow(
   layer: Node<"float"> = beastLayerNode(),
   phaseOffset: Node<"float"> = phase,
   clock: Node<"float"> = time,
+  coordScale = 1,
 ) {
   const rim = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus().pow(2.4);
+  const scaledPos = coordScale === 1 ? positionGeometry : positionGeometry.mul(coordScale);
   const flameSample = vec3(
-    positionGeometry.x.mul(5.2),
-    positionGeometry.y.mul(4.2).sub(clock.mul(1.75)).add(phaseOffset),
-    positionGeometry.z.mul(5.2),
+    scaledPos.x.mul(5.2),
+    scaledPos.y.mul(4.2).sub(clock.mul(1.75)).add(phaseOffset),
+    scaledPos.z.mul(5.2),
   );
   const scrollNoise = mx_noise_float(flameSample).mul(0.5).add(0.5);
-  const upper = smoothstep(0.05, 0.55, positionGeometry.y);
+  const upper = smoothstep(0.05, 0.55, scaledPos.y);
   const heat = rim.mul(scrollNoise.mul(0.55).add(0.55)).add(scrollNoise.mul(upper).mul(0.22)).clamp(0, 1);
   const lowToMid = mix(layerColour(layer, "low"), layerColour(layer, "mid"), smoothstep(0.08, 0.65, heat));
   const ramped = mix(lowToMid, layerColour(layer, "hot"), smoothstep(0.65, 0.98, heat));
@@ -219,6 +222,21 @@ export function createBeastPhoenixGlow(
     3: BEAST_LAYER_RAMPS[3].rim,
   });
   return ramped.mul(heat).mul(strength);
+}
+
+export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, layer: BeastLayer) {
+  const material = new FrostedStandardNodeMaterial();
+  material.color.copy(source.color);
+  material.map = source.map;
+  material.normalMap = source.normalMap;
+  material.normalScale.copy(source.normalScale);
+  material.roughness = source.roughness;
+  material.metalness = source.metalness;
+  material.side = source.side;
+  material.transparent = false;
+  material.depthWrite = true;
+  material.emissiveNode = createBeastPhoenixGlow(uniform(layer), float(0), time, 0.01);
+  return material;
 }
 
 export function createBeastEmberMaterial(

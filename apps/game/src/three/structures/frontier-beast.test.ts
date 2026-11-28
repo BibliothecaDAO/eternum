@@ -24,6 +24,8 @@ import { resolveProceduralModel } from "./procedural-model-resolver";
 import { resolveStructureRotationY } from "./structure-orientation";
 import {
   FRONTIER_BEASTS,
+  RIGGED_FRONTIER_BEAST_SPECIES,
+  STATIC_FRONTIER_BEAST_SPECIES,
   beastBand,
   frontierBeast,
   frontierBeastModelIndex,
@@ -98,22 +100,36 @@ describe("Frontier guard identity", () => {
       recursive: true,
       encoding: "utf8",
     })
+      .map((file) => file.replace(/\\/g, "/"))
       .filter((file) => file.endsWith(".glb") && basename(file).startsWith("beast-"))
       .sort();
-    expect(deliveries).toEqual(species.map((beast) => basename(FRONTIER_BEASTS[beast].path)).sort());
+    expect(deliveries).toEqual(
+      species.map((beast) => FRONTIER_BEASTS[beast].path.replace(/^\/models\/frontier\//, "")).sort(),
+    );
   });
 
-  it("ships every beast through the Tripo pipeline with no retired .blend sculpts remaining", async () => {
+  it("ships static beasts through the Tripo pipeline and rigged beasts with skeletons and clips", async () => {
     const { createDecoderModule } = createRequire(import.meta.url)("draco3dgltf");
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
       "draco3d.decoder": await createDecoderModule(),
     });
-    for (const [species, entry] of Object.entries(FRONTIER_BEASTS)) {
+    for (const species of STATIC_FRONTIER_BEAST_SPECIES) {
+      const entry = FRONTIER_BEASTS[species];
       const root = (
         await io.readBinary(readFileSync(new URL(`../../../public${entry.path}`, import.meta.url)))
       ).getRoot();
       const meshNode = root.listNodes().find((node) => node.getMesh());
       expect(meshNode?.getExtras()?.assetKind, `${species} missing assetKind="beast"`).toBe("beast");
+    }
+    for (const species of RIGGED_FRONTIER_BEAST_SPECIES) {
+      const entry = FRONTIER_BEASTS[species];
+      const root = (
+        await io.readBinary(readFileSync(new URL(`../../../public${entry.path}`, import.meta.url)))
+      ).getRoot();
+      expect(root.listSkins().length, `${species} missing skin`).toBeGreaterThan(0);
+      expect(root.listAnimations().map((animation) => animation.getName())).toEqual(
+        expect.arrayContaining(["idle", "attack", "death"]),
+      );
     }
     const sources = readdirSync(new URL("../../../asset-sources/frontier-beasts", import.meta.url), {
       recursive: true,

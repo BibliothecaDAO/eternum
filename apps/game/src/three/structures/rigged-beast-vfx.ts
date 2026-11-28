@@ -32,15 +32,8 @@ import {
 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 
-/**
- * Shader effects of the rigged beasts' attacks. The staging follows achrefelouafi's LinearAbilityCastingThreeJS (MIT):
- * a flame is a temperature, not a palette, and a column of light is read as a volume when its outside is weighted to
- * its rim and its inside to its axis. Its GLSL does not run on this renderer, so each effect is written here as nodes.
- */
-
 const AIM_TMP = new Vector3();
 
-/** A tube from z = 0 to z = 1, open at both ends, `near` wide at its start and `far` at its end. */
 function createTubeGeometry(near: number, far: number): BufferGeometry {
   const geometry = new CylinderGeometry(far, near, 1, 40, 40, true);
   geometry.rotateX(Math.PI / 2);
@@ -58,14 +51,10 @@ function createEffectMaterial(name: string, blending: Blending): MeshBasicNodeMa
   return material;
 }
 
-/** How far along the tube a fragment is, 0 at its start and 1 at its end. */
 const along = positionGeometry.z;
-/** The direction a fragment lies in round the tube's axis: noise read on it has no seam. */
 const around = positionGeometry.xy.normalize();
-/** 1 where the tube's wall faces the camera, 0 at its silhouette. */
 const facing = normalView.z.abs();
 
-/** Three octaves of noise, each warped by the one before so the field curls instead of clouding; 0 to 1. */
 function turbulence(domain: Node<"vec3">): Node<"float"> {
   const coarse = mx_noise_float(domain);
   const middle = mx_noise_float(domain.mul(2.1).add(coarse.mul(0.7)));
@@ -73,14 +62,12 @@ function turbulence(domain: Node<"vec3">): Node<"float"> {
   return coarse.mul(0.55).add(middle.mul(0.3)).add(fine.mul(0.15)).mul(0.5).add(0.5);
 }
 
-/** The colour a flame radiates at a temperature from 0, spent, to 1, the core: red, orange, yellow, white. */
 function blackBody(temperature: Node<"float">): Node<"vec3"> {
   const ember = mix(color("#7a0d05"), color("#ff4a0c"), smoothstep(0.1, 0.42, temperature));
   const body = mix(ember, color("#ffb21e"), smoothstep(0.4, 0.7, temperature));
   return mix(body, color("#fff3c4"), smoothstep(0.72, 1, temperature));
 }
 
-/** A value that rises while it is fed and falls back when it is not: what keeps an effect alive only while cast. */
 class FedPower {
   public readonly node = uniform(0);
   private fed = false;
@@ -94,7 +81,6 @@ class FedPower {
     this.fed = true;
   }
 
-  /** Advances the value and says whether anything is left to draw. */
   public advance(deltaSeconds: number): boolean {
     const rate = this.fed ? deltaSeconds / this.riseSeconds : -deltaSeconds / this.fallSeconds;
     this.node.value = Math.min(1, Math.max(0, this.node.value + rate));
@@ -112,10 +98,6 @@ class FedPower {
   }
 }
 
-/**
- * A jet of fire: a burning body that erodes into tongues toward its end, round a white-hot core. Feed it every frame
- * it burns; left unfed it dies down by itself.
- */
 export class FireJet {
   public readonly group = new Group();
   private readonly time = uniform(0);
@@ -160,7 +142,6 @@ export class FireJet {
     this.group.visible = false;
   }
 
-  /** Burns this frame from `mouth` along `direction`, `length` long. */
   public burn(mouth: Readonly<Vector3>, direction: Readonly<Vector3>, length: number): void {
     this.power.feed();
     this.group.position.copy(mouth);
@@ -173,7 +154,6 @@ export class FireJet {
     this.group.visible = this.power.advance(deltaSeconds);
   }
 
-  /** Puts the fire out at once. */
   public stop(): void {
     this.power.reset();
     this.group.visible = false;
@@ -188,14 +168,12 @@ export class FireJet {
   }
 }
 
-/** The colours of a school of magic: its glow, the body of its light, and its hottest point. */
 export interface SpellColours {
   readonly halo: string;
   readonly body: string;
   readonly core: string;
 }
 
-/** A ball of light: a hot centre in a soft glow, for a spell held in a hand or burning where it lands. */
 export class GlowOrb {
   public readonly group = new Group();
   private readonly power = new FedPower(0.12, 0.22);
@@ -220,7 +198,6 @@ export class GlowOrb {
     this.group.visible = false;
   }
 
-  /** Shines this frame at `position`, `radius` wide. */
   public shine(position: Readonly<Vector3>, radius: number): void {
     this.power.feed();
     this.group.position.copy(position);
@@ -243,10 +220,6 @@ export class GlowOrb {
   }
 }
 
-/**
- * A beam of light read as a volume: a wide glow, a hollow sheath brightest at its edges with light streaming down
- * it, and a rod at its heart brightest where the eye looks through its length.
- */
 export class NovaBeam {
   public readonly group = new Group();
   private readonly time = uniform(0);
@@ -259,7 +232,6 @@ export class NovaBeam {
       .add(0.5);
     const ends = smoothstep(0, 0.04, along).mul(smoothstep(0.96, 1, along).oneMinus());
     const angle = atan(around.y, around.x);
-    // Two strands wound round the sheath, in the glow's colour so they do not dissolve into it.
     const coils = smoothstep(
       0.8,
       1,
@@ -267,7 +239,6 @@ export class NovaBeam {
         .mul(0.5)
         .add(0.5),
     );
-    // A train of rings running down the beam: a function of the clock alone, so nothing is queued.
     const rings = smoothstep(
       0.84,
       1,
@@ -313,7 +284,6 @@ export class NovaBeam {
     this.group.visible = false;
   }
 
-  /** Holds the beam this frame between two points, `width` across. */
   public hold(from: Readonly<Vector3>, to: Readonly<Vector3>, width: number): void {
     this.power.feed();
     this.group.position.copy(from);
@@ -340,12 +310,10 @@ export class NovaBeam {
   }
 }
 
-/** The filaments that run the whole way; the ones after them are branches that die out on the way. */
 const ARC_TRUNKS = 4;
 const ARC_FILAMENTS = 7;
 const ARC_POINTS = 20;
 const ARC_RESTRIKES_PER_SECOND = 16;
-/** A filament is drawn twice: a wide soft glow, then the thin hot line on top, so the glow follows every kink. */
 const ARC_LAYERS = [
   { width: 0.13, core: 0 },
   { width: 0.034, core: 1 },
@@ -357,15 +325,14 @@ const SIDE_TMP = new Vector3();
 const UP_TMP = new Vector3();
 const VIEW_TMP = new Vector3();
 const POINT_A = new Vector3();
-const POINT_B = new Vector3();
 const EDGE_A = new Vector3();
 const EDGE_B = new Vector3();
+const CORNER_0 = new Vector3();
+const CORNER_1 = new Vector3();
+const CORNER_2 = new Vector3();
+const CORNER_3 = new Vector3();
 const WORLD_UP = new Vector3(0, 1, 0);
 
-/**
- * Lightning between two points: a few filaments fanned round the line, kinked sharply and struck anew many times a
- * second. The kinks are straight between their corners; rounded, it would read as a wobbling rope.
- */
 export class LightningArc {
   public readonly mesh: Mesh;
   private readonly power = new FedPower(0.03, 0.14);
@@ -388,7 +355,6 @@ export class LightningArc {
     this.mesh.visible = false;
   }
 
-  /** Arcs this frame between two points, seen from `camera`, its kinks `spread` wide. */
   public strike(
     from: Readonly<Vector3>,
     to: Readonly<Vector3>,
@@ -427,7 +393,6 @@ export class LightningArc {
     let vertex = 0;
     for (const layer of ARC_LAYERS) {
       for (let filament = 0; filament < ARC_FILAMENTS; filament++) {
-        // Both layers of a filament must follow one path, so the path is drawn from the filament's own seed.
         this.kinkPath(from, to, spread, filament);
         for (let point = 0; point < ARC_POINTS - 1; point++) {
           vertex = this.writeSegment(vertex, this.path[point], this.path[point + 1], layer.width * spread * 4);
@@ -446,7 +411,6 @@ export class LightningArc {
     let driftUp = 0;
     for (let point = 0; point < ARC_POINTS; point++) {
       const progress = point / (ARC_POINTS - 1);
-      // A trunk is pinned at the hand and at the target; a branch only at the hand, and strays as it goes.
       const slack = branch ? progress * 1.5 : Math.sin(progress * Math.PI);
       driftSide += (random() - 0.5) * spread * 0.9;
       driftUp += (random() - 0.5) * spread * 0.9;
@@ -458,7 +422,6 @@ export class LightningArc {
     }
   }
 
-  /** Writes one stretch of ribbon, turned to face the camera so it keeps its width from any side. */
   private writeSegment(vertex: number, start: Vector3, end: Vector3, width: number): number {
     POINT_A.copy(end).sub(start);
     EDGE_A.copy(VIEW_TMP)
@@ -471,12 +434,11 @@ export class LightningArc {
       .cross(POINT_A)
       .normalize()
       .multiplyScalar(width * 0.5);
-    const corners = [
-      POINT_A.copy(start).sub(EDGE_A).clone(),
-      POINT_B.copy(start).add(EDGE_A).clone(),
-      POINT_A.copy(end).sub(EDGE_B).clone(),
-      POINT_B.copy(end).add(EDGE_B).clone(),
-    ];
+    CORNER_0.copy(start).sub(EDGE_A);
+    CORNER_1.copy(start).add(EDGE_A);
+    CORNER_2.copy(end).sub(EDGE_B);
+    CORNER_3.copy(end).add(EDGE_B);
+    const corners = [CORNER_0, CORNER_1, CORNER_2, CORNER_3];
     for (const corner of [0, 1, 2, 2, 1, 3]) {
       this.positions.setXYZ(vertex++, corners[corner].x, corners[corner].y, corners[corner].z);
     }
@@ -484,7 +446,6 @@ export class LightningArc {
   }
 }
 
-/** Each ribbon vertex's place across its filament, 0 to 1, and whether it belongs to the hot line. */
 function createArcCoordinates(): Float32Array {
   const coordinates = new Float32Array(ARC_VERTICES * 2);
   let index = 0;
@@ -499,7 +460,6 @@ function createArcCoordinates(): Float32Array {
   return coordinates;
 }
 
-/** A repeatable stream of numbers from 0 to 1 for a seed. */
 function seededRandom(seed: number): () => number {
   let state = (seed >>> 0) + 0x9e3779b9;
   return () => {
@@ -510,7 +470,6 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-/** Light burning on the ground where an effect lands: a hot centre breaking into wandering fingers at its edge. */
 export class GroundGlow {
   public readonly mesh: Mesh;
   private readonly time = uniform(0);
@@ -522,7 +481,6 @@ export class GroundGlow {
     const material = createEffectMaterial("rigged-ground-glow", AdditiveBlending);
     const centred = uv().sub(0.5).mul(2);
     const radius = centred.length();
-    // Read in the plane and warped, so the fingers meander; read on the bearing, they would be straight spokes.
     const fingers = turbulence(vec3(centred.x.mul(2.6), centred.y.mul(2.6), this.time.mul(0.9)));
     const reach = smoothstep(fingers.mul(0.75).add(0.25), float(0.05), radius);
     material.colorNode = mix(color(colours.halo), color(colours.core), radius.oneMinus().pow(2.5));
@@ -533,7 +491,6 @@ export class GroundGlow {
     this.mesh.visible = false;
   }
 
-  /** Burns this frame on the ground at `position`, `radius` wide. */
   public burn(position: Readonly<Vector3>, radius: number): void {
     this.power.feed();
     this.mesh.position.copy(position);
@@ -558,7 +515,6 @@ export class GroundGlow {
   }
 }
 
-/** The light an effect throws on the ground and the beasts round it, flickering as fire and lightning do. */
 export class EffectLight {
   public readonly light: PointLight;
   private readonly power = new FedPower(0.06, 0.25);
@@ -569,22 +525,24 @@ export class EffectLight {
     private readonly flicker: number,
   ) {
     this.light = new PointLight(colour, 0, 6, 1.6);
+    this.light.visible = false;
   }
 
-  /** Shines this frame from `position`. */
   public shine(position: Readonly<Vector3>): void {
     this.power.feed();
     this.light.position.copy(position);
   }
 
   public update(deltaSeconds: number): void {
-    this.power.advance(deltaSeconds);
-    this.light.intensity = this.intensity * this.power.value * (1 - this.flicker * Math.random());
+    const active = this.power.advance(deltaSeconds);
+    this.light.intensity = active ? this.intensity * this.power.value * (1 - this.flicker * Math.random()) : 0;
+    this.light.visible = active;
   }
 
   public stop(): void {
     this.power.reset();
     this.light.intensity = 0;
+    this.light.visible = false;
   }
 
   public dispose(): void {

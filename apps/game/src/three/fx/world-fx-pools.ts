@@ -85,7 +85,6 @@ export class WorldFxParticlePool {
   private activeCount = 0;
   private droppedCount = 0;
 
-  /** `palette` recolours an additive pool, fire by default; smoke has one colour. */
   constructor(
     readonly family: "additive" | "smoke",
     readonly capacity: number,

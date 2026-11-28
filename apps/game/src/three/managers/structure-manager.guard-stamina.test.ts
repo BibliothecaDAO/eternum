@@ -279,7 +279,7 @@ describe("Frontier camp and supply post models", () => {
     const manager = bindManager(new Map());
     const coords = { col: 14, row: -9 };
     const expectedIndex = ruinVariantModelIndex(ruinVariantForHex(coords.col, coords.row));
-    const guarded = {
+    const guardedRigged = {
       entityId: SITE,
       structureName: "Fallen Hold",
       hexCoords: coords,
@@ -290,11 +290,86 @@ describe("Frontier camp and supply post models", () => {
       owner: { address: 0n, ownerName: "", guildName: "" },
       structureType: StructureType.Ruin,
       hasWonder: false,
-      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.15, idle: { motion: "breath" as const } },
+      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35, idle: { motion: "breath" as const } },
     };
-    const cleared = { ...guarded, frontierBeast: undefined };
-    expect(manager.getStructureModelIndices(guarded)).toEqual([expectedIndex, frontierBeastModelIndex("wyvern")]);
+    const guardedStatic = {
+      ...guardedRigged,
+      frontierBeast: { beast: "ammit" as const, name: "Ammit", scale: 1.2, idle: { motion: "breath" as const } },
+    };
+    const cleared = { ...guardedRigged, frontierBeast: undefined };
+    expect(manager.getStructureModelIndices(guardedRigged)).toEqual([expectedIndex]);
+    expect(manager.getStructureModelIndices(guardedStatic)).toEqual([expectedIndex, frontierBeastModelIndex("ammit")]);
     expect(manager.getStructureModelIndices(cleared)).toEqual([expectedIndex]);
+  });
+
+  it("prewarms both static Beasts FrontierModel and rigged beasts through prewarmExploreModels", async () => {
+    const ensured: Array<[StructureType, number]> = [];
+    const prewarmAll = vi.fn(async () => {});
+    const manager = Object.assign(Object.create(StructureManager.prototype), {
+      isDestroyed: false,
+      structureModelPaths: mode.assets.structureModelPaths,
+      structureModels: new Map(),
+      ensureStructureModel: vi.fn(async (type: StructureType, index: number) => {
+        ensured.push([type, index]);
+      }),
+      riggedBeasts: { prewarmAll },
+    }) as { prewarmExploreModels(): Promise<void> };
+
+    await manager.prewarmExploreModels();
+
+    expect(ensured).toContainEqual([StructureType.Beasts, frontierBeastModelIndex("troll")]);
+    expect(prewarmAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a rigged beast mounted across a guard-row refresh so an active attack is not cut off", () => {
+    const ruinModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
+    const expectedIndex = ruinVariantModelIndex(ruinVariantForHex(0, 0));
+    const mount = vi.fn();
+    const unmount = vi.fn();
+    const triggerCombat = vi.fn();
+    const manager = Object.assign(bindManager(new Map([[StructureType.Ruin, new Map([[expectedIndex, ruinModel]])]])), {
+      activeStructureAttachmentEntities: new Set<number>(),
+      shouldDiscardVisibleStructurePass: () => false,
+      hasCosmeticSkin: () => false,
+      beastLayerOf: () => 0,
+      applyPendingModelBounds: vi.fn(),
+      finalizeVisibleStructurePass: vi.fn(),
+      riggedBeasts: { mount, unmount, triggerCombat },
+    }) as unknown as {
+      commitVisibleStructureDiff(
+        snapshot: Record<string, never>,
+        diff: { visibleIds: number[]; leaving: number[]; entering: unknown[] },
+      ): boolean;
+      triggerBeastCombat(entityId: number, options: { targetPosition: Vector3; defeated: boolean }): void;
+    };
+
+    const guardedWyvern = {
+      entityId: SITE,
+      structureName: "Sunken Keep",
+      hexCoords: { col: 0, row: 0 },
+      stage: 0,
+      level: 0,
+      isMine: false,
+      isAlly: false,
+      owner: { address: 0n, ownerName: "", guildName: "" },
+      structureType: StructureType.Ruin,
+      hasWonder: false,
+      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35, idle: { motion: "breath" as const } },
+    };
+
+    manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [], entering: [guardedWyvern] });
+    manager.triggerBeastCombat(SITE, { targetPosition: new Vector3(2, 0, 1), defeated: false });
+    manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [SITE], entering: [guardedWyvern] });
+
+    expect(unmount).not.toHaveBeenCalled();
+    expect(mount).toHaveBeenCalledTimes(2);
+    expect(triggerCombat).toHaveBeenCalledWith(SITE, { targetPosition: new Vector3(2, 0, 1), defeated: false });
+
+    const clearedRuin = { ...guardedWyvern, frontierBeast: undefined };
+    manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [SITE], entering: [clearedRuin] });
+
+    expect(unmount).toHaveBeenCalledTimes(1);
+    expect(unmount).toHaveBeenCalledWith(SITE);
   });
 
   it("draws a supply post from its tile's occupier with the clearing Aspect's standard beside it", () => {

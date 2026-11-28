@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Matrix4, InstancedMesh, Texture } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { FRONTIER_BEASTS } from "./frontier-beast";
+import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, STATIC_FRONTIER_BEAST_SPECIES } from "./frontier-beast";
 import type { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { FrontierModel, frontierModelKind } from "./frontier-model";
 
@@ -35,7 +35,7 @@ describe("Frontier effects on real instance placements", () => {
     model.dispose();
     expect(dispose).toHaveBeenCalledTimes(1);
   });
-  it.each(Object.entries(FRONTIER_BEASTS))(
+  it.each(STATIC_FRONTIER_BEAST_SPECIES.map((species) => [species, FRONTIER_BEASTS[species]] as const))(
     "renders %s in its rest pose with phoenix glow and embers, retaining paint, placements and cached geometry",
     (species, { path }) => {
       const { gltf, geometry } = source();
@@ -78,4 +78,7 @@ describe("Frontier effects on real instance placements", () => {
       expect(dispose).not.toHaveBeenCalled();
     },
   );
+  it.each(RIGGED_FRONTIER_BEAST_SPECIES)("does not classify rigged species %s as a static FrontierModel", (species) => {
+    expect(frontierModelKind(FRONTIER_BEASTS[species].path)).toBeUndefined();
+  });
 });
