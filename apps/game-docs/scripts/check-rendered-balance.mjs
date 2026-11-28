@@ -346,7 +346,10 @@ export const frontierPhrases = (
         "Your army arrives at your Aspect's gate for the day.",
         ...Array.from({ length: preset.deep.growth.length + 1 }, (_, index) => {
           const size = index + 1;
-          const radius = deepMapRadius({ ring_spacing: preset.deep.ringSpacing, growth: preset.deep.growth, edge_rings: preset.deep.edgeRings }, size);
+          const radius = deepMapRadius(
+            { ring_spacing: preset.deep.ringSpacing, growth: preset.deep.growth, edge_rings: preset.deep.edgeRings },
+            size,
+          );
           const gate = radius - preset.deep.ringSpacing * preset.deep.edgeRings;
           return `${size} ${n(preset.deep.growth[index - 1] ?? 0)} ${n(deepSiteCount(size))} ${n(gate)} ${n(radius)} ${n(1 + 3 * radius * (radius + 1))}`;
         }),
