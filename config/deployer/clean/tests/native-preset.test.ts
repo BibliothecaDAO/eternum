@@ -951,7 +951,7 @@ test("the race codec refuses missing Deep rules, malformed amounts and effects",
   const malformed = [
     { ...raceFixture(), seasonDays: 0 },
     { ...raceFixture(), seasonDays: 49 },
-    { ...raceFixture(), stageHeight: 5 },
+    { ...raceFixture(), stageHeight: deepFixture().buildingPay.center - 1 },
     { ...raceFixture(), stageHeight: 0xffff_ffff },
     { ...raceFixture(), clearMistPercent: 99 },
     { ...raceFixture(), secondWindPercent: 201 },

@@ -1,8 +1,7 @@
+pub use games_storage::deep::DeepDayRecord;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-#[cfg(not(feature: "blitz"))]
-use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
 use crate::commands::ExecutionContext;
-use crate::deep::{DeepBeast, DeepRing, DeepSettings, DeepSite};
+use crate::deep::{self, DeepBeast, DeepDay, DeepSettings, DeepSite, DeepSlot};
 use crate::guards::{Guard, GuardKey};
 use crate::resources::ResourceKey;
 
@@ -17,16 +16,6 @@ pub fn rules() -> DeepSettings {
 }
 
 #[cfg(feature: "blitz")]
-pub fn ring(_ring: u8) -> DeepRing {
-    panic!("this family has no Deep")
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn ring(ring: u8) -> DeepRing {
-    *crate::balance::deep::DEEP_RINGS.span().at(ring.into())
-}
-
-#[cfg(feature: "blitz")]
 pub fn beast(_kind: u8) -> DeepBeast {
     panic!("this family has no Deep")
 }
@@ -36,8 +25,8 @@ pub fn beast(kind: u8) -> DeepBeast {
     *crate::balance::deep::DEEP_BEASTS.span().at(kind.into())
 }
 
-pub fn site_count() -> u8 {
-    rules().ring_count * crate::rules::DEEP_RING_SITES
+pub fn site_count(size: u8) -> u8 {
+    deep::site_count(size)
 }
 
 pub fn site_id(game_id: u32, index: u8) -> u64 {
@@ -48,38 +37,31 @@ pub fn site(key: ResourceKey) -> Option<DeepSite> {
     crate::state::read().deep.sites.read((key.game_id, key.entity_id))
 }
 
-pub fn is_open(game_id: u32, site: DeepSite) -> bool {
-    crate::state::read().deep.realms_entered.read((game_id, site.day)) >= ring(site.ring).realms
+pub fn day_record(game_id: u32, day: u64) -> Option<DeepDayRecord> {
+    crate::state::read().deep.days.read((game_id, day))
 }
 
-pub fn open_by_kind(game_id: u32) -> Span<u8> {
-    let mut open = array![];
-    for index in 0..site_count() {
-        let row = site(ResourceKey { game_id, entity_id: site_id(game_id, index) }).expect('missing Deep site');
-        if is_open(game_id, row) {
-            open.append(row.kind);
-        }
-    }
-    let mut counts = array![];
-    for kind in 0..crate::rules::DEEP_KIND_COUNT {
-        let mut count = 0_u8;
-        for held in open.span() {
-            if *held == kind {
-                count += 1;
-            }
-        }
-        counts.append(count);
-    }
-    counts.span()
+pub fn size_today(game_id: u32) -> u8 {
+    let day = crate::state::read().deep.latest_day.read(game_id).expect('missing Deep day');
+    day_record(game_id, day).expect('missing Deep day record').size
 }
 
-pub fn assert_open(game_id: u32, site: DeepSite) {
-    assert!(is_open(game_id, site), "Deep ring closed");
+pub fn is_ready(game_id: u32, day: u64) -> bool {
+    let Some(record) = day_record(game_id, day) else {
+        return false;
+    };
+    let entity_id = site_id(game_id, site_count(record.size) - 1);
+    site(ResourceKey { game_id, entity_id }).map(|row| row.day == day).unwrap_or(false)
+}
+
+pub fn require_ready(game_id: u32, day: u64) {
+    assert!(is_ready(game_id, day), "Deep is settling, try again");
 }
 
 pub fn assert_settled(game_id: u32, site: DeepSite, context: ExecutionContext) {
     let game = context.game.unbox();
     let day = crate::days::day_of(game, crate::clock::day_unit_seconds(game), context.timestamp);
+    require_ready(game_id, day.index);
     assert!(site.day == day.index, "Deep is settling, try again");
     crate::logic::deep_ticks::assert_caught_up(game_id, context);
 }
@@ -127,27 +109,37 @@ fn initialize(_game_id: u32) {}
 #[cfg(not(feature: "blitz"))]
 fn initialize(game_id: u32) {
     let state = crate::state::write();
-    crate::logic::deep_ticks::initialize(game_id);
-    let start = state.games.games.entry(game_id).start_main_at.read();
-    let spacing = crate::logic::settlement::spacing();
-    let seed: u256 = state.games.games.entry(game_id).seed.read().into();
-    for index in 0..site_count() {
-        if state.deep.site_ids.read((game_id, index)) != 0 {
-            continue;
-        }
-        let band = index / crate::rules::DEEP_RING_SITES;
-        let place = index % crate::rules::DEEP_RING_SITES;
-        let entity_id: u64 = crate::logic::game::allocate_setup_entity(game_id).into();
-        state.deep.site_ids.write((game_id, index), entity_id);
-        let coord = crate::deep::place(ring(band).radius, place, spacing);
-        crate::logic::structures::StructureState::create(ResourceKey { game_id, entity_id }, site_structure(start));
-        crate::logic::map::MapState::occupy(
-            crate::geometry::tile_key(game_id, coord), entity_id, crate::taxonomy::DEEP_SITE_OCCUPIER, true,
-        );
-        let kind = crate::deep::kind_at(crate::deep::ring_draw(seed, game_id, band, 0), place);
-        let opening = DeepSite { kind, ring: band, day: 0, aspect: 0 };
-        reset_beast(ResourceKey { game_id, entity_id }, opening, start);
+    if day_record(game_id, 0).is_some() {
+        return;
     }
+    crate::logic::deep_ticks::initialize(game_id);
+    let game = crate::logic::game::game(game_id);
+    for index in 0..site_count(deep::largest_size(rules())) {
+        let entity_id = crate::logic::game::allocate_setup_entity(game_id).into();
+        state.deep.site_ids.write((game_id, index), entity_id);
+    }
+    let seed = game.seed.into();
+    let record = prepare_day(game_id, 0, seed);
+    let mut kinds = DayKindsTrait::new(seed, game_id, 0, record.size);
+    for index in 0..site_count(record.size) {
+        let entity_id = site_id(game_id, index);
+        let slot = deep::site_slot(index);
+        let key = ResourceKey { game_id, entity_id };
+        let coord = site_coord(slot);
+        create_site(key, coord, game.start_main_at);
+        reset_beast(key, DeepSite { kind: kinds.at(slot), ring: slot.ring, day: 0, aspect: 0 }, game.start_main_at);
+    }
+}
+
+fn site_coord(slot: DeepSlot) -> crate::troops::Coord {
+    deep::site_place(slot, crate::logic::settlement::spacing(), rules())
+}
+
+fn create_site(key: ResourceKey, coord: crate::troops::Coord, start: u64) {
+    crate::logic::structures::StructureState::create(key, site_structure(start));
+    crate::logic::map::MapState::occupy(
+        crate::geometry::tile_key(key.game_id, coord), key.entity_id, crate::taxonomy::DEEP_SITE_OCCUPIER, true,
+    );
 }
 
 fn site_structure(start: u64) -> crate::structures::StructureRecord {
@@ -173,35 +165,83 @@ pub fn rollover(_game_id: u32, _context: ExecutionContext) -> bool {
 
 #[cfg(not(feature: "blitz"))]
 pub fn rollover(game_id: u32, context: ExecutionContext) -> bool {
+    roll_sites(game_id, context, crate::rules::DEEP_CATCH_UP_GUARD_TICKS)
+}
+
+#[cfg(not(feature: "blitz"))]
+#[cfg(feature: "test_support")]
+pub fn rollover_unbudgeted_for_test(game_id: u32, context: ExecutionContext) -> bool {
+    roll_sites(game_id, context, 0xffffffffffffffff)
+}
+
+#[cfg(not(feature: "blitz"))]
+fn roll_sites(game_id: u32, context: ExecutionContext, budget: u64) -> bool {
     let game = context.game.unbox();
-    if context.timestamp < game.start_main_at || (game.end_at != 0 && context.timestamp >= game.end_at) {
+    if context.timestamp < game.start_main_at || context.timestamp >= game.end_at {
         return true;
     }
-    let day = crate::days::day_of(game, crate::clock::day_unit_seconds(game), context.timestamp);
-    let draw = day_draw(game_id, day.index, context.raw_root);
+    let unit = crate::clock::day_unit_seconds(game);
+    let day = crate::days::day_of(game, unit, context.timestamp);
+    if is_ready(game_id, day.index) {
+        return true;
+    }
+    let record = prepare_day(game_id, day.index, context.raw_root);
+    let state = crate::state::read();
+    let root = state.deep.day_draws.read((game_id, day.index)).expect('missing Deep day draw');
+    let mut kinds = DayKindsTrait::new(root, game_id, day.index, record.size);
+    let cursor = state.deep.paid_tick.read(game_id).expect('missing Deep cursor');
+    let interval = context.rules.unbox().tick_config.armies_tick_in_seconds;
     let mut spent = 0;
-    for band in 0..rules().ring_count {
-        let first = band * crate::rules::DEEP_RING_SITES;
-        if site(ResourceKey { game_id, entity_id: site_id(game_id, first) }).unwrap().day == day.index {
+    for index in 0..site_count(record.size) {
+        let key = ResourceKey { game_id, entity_id: site_id(game_id, index) };
+        let old = site(key);
+        if old.map(|row| row.day == day.index).unwrap_or(false) {
             continue;
         }
-        let cost = ring_guards(game_id, band) * crate::rules::DEEP_CATCH_UP_DEATH_TICKS + 1;
-        if spent != 0 && spent + cost > crate::rules::DEEP_CATCH_UP_GUARD_TICKS {
+        let guards = if old.is_some() {
+            crate::logic::deep_garrisons::count(key)
+        } else {
+            0
+        };
+        let cost = site_roll_cost(guards, old.is_none());
+        if spent != 0 && spent + cost > budget {
             return false;
         }
         spent += cost;
-        let ring_draw = crate::deep::ring_draw(draw, game_id, band, day.index);
-        for place in 0..crate::rules::DEEP_RING_SITES {
-            let key = ResourceKey { game_id, entity_id: site_id(game_id, first + place) };
+
+        let slot = deep::site_slot(index);
+        if let Some(previous) = old {
+            if guards != 0 {
+                let last_payable = crate::days::day_at_index(game, unit, previous.day).end / interval;
+                assert!(cursor >= last_payable, "Deep garrison is still owed ticks");
+            }
             crate::logic::deep_garrisons::clear(key, 0.try_into().unwrap());
-            let kind = crate::deep::kind_at(ring_draw, place);
-            reset_beast(key, DeepSite { kind, ring: band, day: day.index, aspect: 0 }, day.start);
+        } else {
+            let coord = site_coord(slot);
+            crate::logic::deep::clear_expired_occupant(game_id, coord, context);
+            assert!(
+                crate::logic::map::occupancy(crate::geometry::tile_key(game_id, coord)).is_none(),
+                "new Deep site is occupied",
+            );
+            create_site(key, coord, day.start);
         }
+        reset_beast(key, DeepSite { kind: kinds.at(slot), ring: slot.ring, day: day.index, aspect: 0 }, day.start);
     }
     true
 }
 
-fn day_draw(game_id: u32, day: u64, raw_root: u256) -> u256 {
+#[cfg(not(feature: "blitz"))]
+pub fn site_roll_cost(guards: u64, new_site: bool) -> u64 {
+    let creation = if new_site {
+        crate::rules::DEEP_CATCH_UP_SITE_TICKS
+    } else {
+        0
+    };
+    guards * crate::rules::DEEP_CATCH_UP_DEATH_TICKS + 1 + creation
+}
+
+#[cfg(not(feature: "blitz"))]
+pub fn record_day_draw(game_id: u32, day: u64, raw_root: u256) -> u256 {
     let state = crate::state::write();
     if let Some(draw) = state.deep.day_draws.read((game_id, day)) {
         return draw;
@@ -210,13 +250,85 @@ fn day_draw(game_id: u32, day: u64, raw_root: u256) -> u256 {
     raw_root
 }
 
-fn ring_guards(game_id: u32, band: u8) -> u64 {
-    let mut guards = 0;
-    for place in 0..crate::rules::DEEP_RING_SITES {
-        let entity_id = site_id(game_id, band * crate::rules::DEEP_RING_SITES + place);
-        guards += crate::logic::deep_garrisons::count(ResourceKey { game_id, entity_id });
+#[cfg(not(feature: "blitz"))]
+pub fn prepare_day(game_id: u32, day: u64, incoming_root: u256) -> DeepDayRecord {
+    let root = record_day_draw(game_id, day, incoming_root);
+    if let Some(record) = day_record(game_id, day) {
+        return record;
     }
-    guards
+    let state = crate::state::write();
+    let size = next_size(game_id);
+    let bag = day / deep::SEAT_BAG_DAYS;
+    let used = state.deep.seat_bags.read((game_id, bag));
+    let (arrangement, mirror) = deep::seat(deep::seat_draw(root, game_id, day), used);
+    let record = DeepDayRecord { size, arrangement, mirror };
+    state.deep.days.write((game_id, day), Some(record));
+    state.deep.seat_bags.write((game_id, bag), used | deep::seat_bit(arrangement));
+    state.deep.latest_day.write(game_id, Some(day));
+    emit_day(game_id, day, record);
+    record
+}
+
+#[cfg(not(feature: "blitz"))]
+fn next_size(game_id: u32) -> u8 {
+    let state = crate::state::read();
+    let Some(previous) = state.deep.latest_day.read(game_id) else {
+        return 1;
+    };
+    let old_size = day_record(game_id, previous).expect('missing Deep day record').size;
+    let entries = state.deep.realms_entered.read((game_id, previous));
+    let mut size = 1_u8;
+    for threshold in crate::balance::deep::DEEP_GROWTH.span() {
+        if entries < *threshold {
+            break;
+        }
+        size += 1;
+    }
+    core::cmp::max(old_size, size)
+}
+
+#[cfg(not(feature: "blitz"))]
+fn emit_day(game_id: u32, day: u64, record: DeepDayRecord) {
+    let mut points = array![];
+    for aspect in 1_u8..5 {
+        points.append(deep::point_of(record.arrangement, record.mirror, aspect));
+    }
+    let mut values = array![];
+    DeepDay { size: record.size, points: points.span() }.serialize(ref values);
+    crate::logic::troops::TroopState::emit(
+        crate::logic::troops::TroopState::Event::RowSet(
+            crate::events::RowSet {
+                version: 1, model: 'DeepDay', keys: array![game_id.into(), day.into()].span(), values: values.span(),
+            },
+        ),
+    );
+}
+
+#[derive(Drop)]
+struct DayKinds {
+    root: u256,
+    game_id: u32,
+    day: u64,
+    size: u8,
+    ring: Option<u8>,
+    kinds: Span<u8>,
+}
+
+#[generate_trait]
+impl DayKindsImpl of DayKindsTrait {
+    fn new(root: u256, game_id: u32, day: u64, size: u8) -> DayKinds {
+        DayKinds { root, game_id, day, size, ring: None, kinds: array![].span() }
+    }
+
+    fn at(ref self: DayKinds, slot: DeepSlot) -> u8 {
+        if self.ring != Some(slot.ring) {
+            self.ring = Some(slot.ring);
+            let draw = deep::ring_draw(self.root, self.game_id, slot.ring, self.day);
+            self.kinds = deep::ring_kinds(draw, self.size, slot.ring);
+        }
+        let position = deep::ring_position(self.size, slot);
+        *self.kinds.at(position.into())
+    }
 }
 
 pub fn hold(key: ResourceKey, aspect: u8) {

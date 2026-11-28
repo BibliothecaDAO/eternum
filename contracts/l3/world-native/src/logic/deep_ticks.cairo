@@ -63,15 +63,24 @@ pub fn settle(game_id: u32, context: ExecutionContext) {
     if context.timestamp < game.start_main_at {
         return;
     }
+    if context.timestamp < game.end_at {
+        let day = crate::days::day_of(game, crate::clock::day_unit_seconds(game), context.timestamp).index;
+        crate::logic::deep_sites::record_day_draw(game_id, day, context.raw_root);
+    }
     let interval = context.rules.unbox().tick_config.armies_tick_in_seconds;
     let end = crate::logic::race::result(game_id).map(|value| value.ended_at).unwrap_or(game.end_at);
     let last = core::cmp::min(context.timestamp, end) / interval;
     let cursor = crate::state::read().deep.paid_tick.read(game_id).expect('missing Deep cursor');
-    if cursor < last && walk(game_id, cursor, last, context) < last {
+    let (reached, paid) = if cursor < last {
+        walk(game_id, cursor, last, context)
+    } else {
+        (cursor, false)
+    };
+    if reached < last {
         return;
     }
     crate::logic::race::finish_expired(game_id, context.timestamp);
-    if crate::logic::race::result(game_id).is_none() && context.timestamp < game.end_at {
+    if !paid && crate::logic::race::result(game_id).is_none() && context.timestamp < game.end_at {
         roll_over(game_id, context);
     }
 }
@@ -86,12 +95,12 @@ pub fn assert_paid_to(game_id: u32, tick: u64) {
     assert!(cursor >= tick, "The Deep is catching up, try again in a moment");
 }
 
-fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> u64 {
+fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> (u64, bool) {
     let interval = context.rules.unbox().tick_config.armies_tick_in_seconds;
     let mut held = held(game_id, cursor, context);
     if held.guards.is_empty() {
         save_cursor(game_id, last);
-        return last;
+        return (last, false);
     }
     let mut payouts = payouts(game_id, (cursor + 1) * interval);
     let mut reached = cursor;
@@ -102,13 +111,13 @@ fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> u64 
             if reached > cursor {
                 save_cursor(game_id, reached);
                 write_payouts(game_id, ref payouts, held, reached * interval, context);
-                return reached;
+                return (reached, true);
             }
             if !roll_over(game_id, context) {
-                return reached;
+                return (reached, false);
             }
             save_cursor(game_id, last);
-            return last;
+            return (last, false);
         }
         let (drained, deaths) = drain(held, boundary, interval);
         let cost = alive_count(held.counts) + deaths * crate::rules::DEEP_CATCH_UP_DEATH_TICKS;
@@ -121,16 +130,16 @@ fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> u64 
         if !alive(held.counts) {
             save_cursor(game_id, last);
             write_payouts(game_id, ref payouts, held, boundary, context);
-            return last;
+            return (last, true);
         }
         held = pay_sites(game_id, held, boundary, ref payouts);
-        if payouts.race.finished() {
+        if payouts.race.finish_tick(boundary) {
             break;
         }
     }
     save_cursor(game_id, reached);
     write_payouts(game_id, ref payouts, held, reached * interval, context);
-    reached
+    (reached, reached > cursor)
 }
 
 fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
@@ -141,19 +150,27 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
     let mut counts = array![];
     let mut ticks = array![];
     let mut zeros = array![];
+    let mut held_day = None;
     let mut day_end = 0;
-    let open = crate::logic::deep_sites::open_by_kind(game_id);
-    for index in 0..crate::logic::deep_sites::site_count() {
+    let size = crate::logic::deep_sites::size_today(game_id);
+    for index in 0..crate::logic::deep_sites::site_count(size) {
         let site_id = crate::logic::deep_sites::site_id(game_id, index);
-        let site = crate::logic::deep_sites::site(ResourceKey { game_id, entity_id: site_id })
-            .expect('missing Deep site');
-        day_end = crate::days::day_at_index(context.game.unbox(), unit, site.day).end;
+        let Some(site) = crate::logic::deep_sites::site(ResourceKey { game_id, entity_id: site_id }) else {
+            continue;
+        };
         let first = guards.len();
         for slot in 0..crate::rules::DEEP_GUARD_SLOTS {
             let key = GuardKey { game_id, structure_id: site_id, slot };
             let home = crate::logic::deep_garrisons::home(key);
             if home == 0 {
                 continue;
+            }
+            match held_day {
+                Some(day) => assert!(day == site.day, "Deep garrisons span multiple days"),
+                None => {
+                    held_day = Some(site.day);
+                    day_end = crate::days::day_at_index(context.game.unbox(), unit, site.day).end;
+                },
             }
             let troops = crate::logic::guards::guard(key).troops.count;
             assert!(troops != 0, "empty garrison holds a Deep slot");
@@ -171,7 +188,7 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
         } else if site.kind == crate::rules::DEEP_MINE {
             (0, rules.mine_per_tick)
         } else {
-            (crate::deep::building_pay(rules.building_pay, *open.at(site.kind.into())), 0)
+            (crate::deep::site_pay(rules.building_pay, site.ring), 0)
         };
         sites.append(Site { kind: site.kind, aspect, pay, amount, first, last: guards.len() });
     }

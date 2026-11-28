@@ -183,7 +183,6 @@ pub mod MovementLogic {
                 command.depth,
             );
             let destination = if command.depth == 3 {
-                crate::logic::deep_ticks::assert_caught_up(game_id, context);
                 crate::logic::deep::arrival(game_id, crate::logic::aspects::home_aspect(home_key), context)
             } else {
                 crate::logic::spires::nearest_free_arrival(game_id, Coord { y: origin.y + spacing, ..origin }, spacing)

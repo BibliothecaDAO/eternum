@@ -104,7 +104,7 @@ fn deep_site_slots_and_map_boundaries_match_the_vectors() {
     for row in sites {
         assert_eq!(deep::site_slot(*row.index), *row.slot);
         assert_eq!(deep::slot_index(*row.slot), *row.index);
-        for size in 1..4 {
+        for size in 1_u8..4 {
             assert_eq!(deep::is_present(size, *row.slot), size >= *row.size);
         }
         let (q, r) = *row.axial;
@@ -162,6 +162,11 @@ pub struct DeepDayVector {
     pub ring_draws: Span<u256>,
 }
 
+fn poseidon_answer(hashes: Span<(Span<felt252>, felt252)>, index: u32) -> u256 {
+    let (_, answer) = *hashes.at(index);
+    answer.into()
+}
+
 #[test]
 fn deep_seats_and_kinds_match_the_daily_draw_vectors() {
     // Hash and day sequences from deep-update-vectors.json.
@@ -171,15 +176,23 @@ fn deep_seats_and_kinds_match_the_daily_draw_vectors() {
     for (input, expected) in hashes {
         assert_eq!(core::poseidon::poseidon_hash_span(*input), *expected);
     }
-    assert_eq!(deep::seat_draw(u256 { low: 4660, high: 22136 }, 7, 3), (*hashes.at(4)).1.into());
-    assert_eq!(deep::seat_draw(u256 { low: 22136, high: 4660 }, 7, 3), (*hashes.at(5)).1.into());
-    assert_eq!(deep::ring_draw(u256 { low: 4660, high: 22136 }, 7, 2, 3), (*hashes.at(6)).1.into());
+    assert_eq!(deep::seat_draw(u256 { low: 4660, high: 22136 }, 7, 3), poseidon_answer(hashes, 4));
+    assert_eq!(deep::seat_draw(u256 { low: 22136, high: 4660 }, 7, 3), poseidon_answer(hashes, 5));
+    assert_eq!(deep::ring_draw(u256 { low: 4660, high: 22136 }, 7, 2, 3), poseidon_answer(hashes, 6));
     let days: Span<DeepDayVector> = Serde::deserialize(ref fields).unwrap();
     for row in days {
         let draw = deep::seat_draw(*row.root, *row.game_id, *row.day);
         assert_eq!(draw, *row.draw);
-        assert_eq!(deep::seat(draw, *row.prior_mask), (*row.arrangement, *row.mirror));
-        assert_eq!(*row.mask, *row.prior_mask | deep::seat_bit(*row.arrangement));
+        let bit = deep::seat_bit(*row.arrangement);
+        let before = if *row.retry {
+            assert_eq!(*row.prior_mask, *row.mask);
+            assert!(*row.mask & bit != 0);
+            *row.mask ^ bit
+        } else {
+            assert_eq!(*row.mask, *row.prior_mask | bit);
+            *row.prior_mask
+        };
+        assert_eq!(deep::seat(draw, before), (*row.arrangement, *row.mirror));
         for aspect in 1_u8..5 {
             let index: u32 = (aspect - 1).into();
             let point = deep::point_of(*row.arrangement, *row.mirror, aspect);

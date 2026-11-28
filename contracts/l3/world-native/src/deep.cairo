@@ -14,6 +14,58 @@ pub fn to_coord(q: i32, r: i32, spacing: u32) -> Coord {
     Coord { alt: false, x: x.try_into().unwrap(), y: y.try_into().unwrap() }
 }
 
+pub fn to_axial(tile: Coord, spacing: u32) -> (i32, i32) {
+    let heart = center(spacing);
+    let y: i64 = tile.y.into();
+    let cy: i64 = heart.y.into();
+    let x: i64 = tile.x.into();
+    let cx: i64 = heart.x.into();
+    let q = x - (y + y % 2) / 2 - cx + (cy + cy % 2) / 2;
+    (q.try_into().unwrap(), (y - cy).try_into().unwrap())
+}
+
+pub fn axial_distance(q: i32, r: i32) -> i32 {
+    let sum = q + r;
+    let q = if q < 0 {
+        -q
+    } else {
+        q
+    };
+    let r = if r < 0 {
+        -r
+    } else {
+        r
+    };
+    let sum = if sum < 0 {
+        -sum
+    } else {
+        sum
+    };
+    core::cmp::max(core::cmp::max(q, r), sum)
+}
+
+#[derive(Copy, Drop, PartialEq)]
+pub struct ArrivalPriority {
+    pub heart: i32,
+    pub q: i32,
+    pub r: i32,
+}
+
+pub fn arrival_priority(point: u8, q: i32, r: i32) -> ArrivalPriority {
+    let (mq, mr) = match point {
+        0 => (q, r),
+        1 => (-q - r, r),
+        2 => (-q, -r),
+        3 => (q + r, -r),
+        _ => panic!("invalid Deep gate"),
+    };
+    ArrivalPriority { heart: axial_distance(q, r), q: mq, r: mr }
+}
+
+pub fn arrives_before(a: ArrivalPriority, b: ArrivalPriority) -> bool {
+    a.heart < b.heart || (a.heart == b.heart && (a.q < b.q || (a.q == b.q && a.r < b.r)))
+}
+
 pub fn from_heart(coord: Coord, spacing: u32) -> u128 {
     distance(coord, center(spacing))
 }
@@ -299,7 +351,7 @@ pub fn assert_sizes_fit() {
     assert!(fits(spacing, settings), "Deep does not fit its expedition region");
     for size in 1..largest_size(settings) + 1 {
         let mut gates = array![];
-        for point in 0..4 {
+        for point in 0_u8..4 {
             let entrance = gate(size, point, spacing, settings);
             assert!(on_map(entrance, spacing, settings, size), "Deep gate outside map");
             gates.append(entrance);
