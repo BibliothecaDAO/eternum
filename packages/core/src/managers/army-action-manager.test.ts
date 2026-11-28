@@ -112,6 +112,7 @@ function createTestSetup(
       require: read,
       *inGame(model: string) {
         if (model === "AspectHyperstructure") yield* components.AspectHyperstructure;
+        if (model === "DeepDay" && rows.DeepDay) yield rows.DeepDay;
         if (model !== "TileOccupancy") return;
         for (const [key, tile] of components.TileOpt as Map<string, { occupancy: Record<string, unknown> }>) {
           const [alt, col, row] = key.split(":").map(Number);
@@ -461,7 +462,14 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       } as any);
       const spacing = 200;
       const slice = { SliceRules: { day_unit_seconds: 0, command_mask: 0n } };
-      const rows = deep ? { ...slice, DeepRules: {}, SettlementRules: { spacing } } : slice;
+      const rows = deep
+        ? {
+            ...slice,
+            DeepRules: { ring_spacing: 6, growth: [100, 200], edge_rings: 1 },
+            DeepDay: { day: 0n, size: 1 },
+            SettlementRules: { spacing },
+          }
+        : slice;
       const { manager, components, structureHexes, armyHexes, exploredHexes } = createTestSetup({}, {}, rows);
       const start = deep ? deepCenter(spacing) : { col: TEST_FELT_CENTER, row: TEST_FELT_CENTER };
       components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: start.col, y: start.row });
@@ -483,6 +491,43 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       expect(route).toHaveLength(hexes);
       expect(route.includes(ActionPaths.posKey(army))).toBe(deep);
       expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(army)) ?? [])).not.toBe(ActionType.Move);
+    },
+  );
+
+  it.each([23, 24])(
+    "offers no path or refusal outside size one from distance %i, then reaches it after growth",
+    (distance) => {
+      const spacing = 200;
+      const center = deepCenter(spacing);
+      const day = { day: 0n, size: 1 };
+      const { manager, components, structureHexes, armyHexes, exploredHexes } = createTestSetup(
+        {},
+        {},
+        {
+          SliceRules: { day_unit_seconds: 0, command_mask: 0n },
+          SettlementRules: { spacing },
+          DeepRules: { ring_spacing: 6, growth: [100, 200], edge_rings: 1 },
+          DeepDay: day,
+        },
+      );
+      const start = { col: center.col + distance, row: center.row };
+      const outside = { col: center.col + 25, row: center.row };
+      components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: start.col, y: start.row });
+      for (const hex of getHexesWithinRadius(start.col, start.row, 2)) {
+        setNestedMapValue(exploredHexes, hex.col - TEST_FELT_CENTER, hex.row - TEST_FELT_CENTER, 1 as BiomeType);
+      }
+      vi.mocked(StaminaManager.prototype.getStamina).mockReturnValue({
+        amount: 100n,
+        settled_at: 0,
+        remainder: 0,
+      } as any);
+      const target = ActionPaths.posKey(outside);
+      const paths = () => manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
+      const before = paths();
+      expect(before.get(target)).toBeUndefined();
+      expect(before.getRefusals().has(target)).toBe(false);
+      day.size = 2;
+      expect(ActionPaths.getActionType(paths().get(target)!)).toBe(ActionType.Move);
     },
   );
 

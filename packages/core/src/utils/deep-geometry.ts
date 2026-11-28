@@ -1,83 +1,146 @@
-import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { aspects, type AspectId } from "@bibliothecadao/types";
+import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
+import { dayOf } from "./days";
+import { readExpeditionRules } from "./expeditions";
+import { readDefaultTick } from "./timestamp";
 import { journeyDistance, surfaceNeighborAtDistance } from "./travel";
 
-export function deepCenter(spacing: number): { col: number; row: number } {
-  if (spacing < nativeRuleConstants.DEEP_MAP_SIZE * 2) throw new Error("Deep needs a full expedition region");
+export type DeepGeometryRules = Pick<NativeRows["DeepRules"], "ring_spacing" | "growth" | "edge_rings">;
+type DeepTile = { col: number; row: number };
+type LayerTile = DeepTile & { alt: boolean };
+
+export function deepCenter(spacing: number): DeepTile {
   return { col: Math.floor(spacing / 2), row: spacing * 3 + Math.floor(spacing / 2) };
 }
 
-export function isDeepTile(spacing: number, tile: { col: number; row: number; alt: boolean }): boolean {
-  if (tile.alt || spacing < nativeRuleConstants.DEEP_MAP_SIZE * 2) return false;
+export function deepMapRadius(rules: DeepGeometryRules, size: number): number {
+  return rules.ring_spacing * (size + 2 + rules.edge_rings);
+}
+
+export function deepAxialToTile(spacing: number, [q, r]: readonly [number, number]): DeepTile {
   const center = deepCenter(spacing);
-  const half = nativeRuleConstants.DEEP_MAP_SIZE / 2;
+  const row = center.row + r;
+  return { col: center.col + q + Math.ceil(row / 2) - Math.ceil(center.row / 2), row };
+}
+
+function distanceFromHeart(spacing: number, tile: DeepTile): number {
+  const center = deepCenter(spacing);
+  return journeyDistance({ x: center.col, y: center.row }, { x: tile.col, y: tile.row });
+}
+
+export function isOnDeepMap(spacing: number, rules: DeepGeometryRules, size: number, tile: LayerTile): boolean {
+  const largestRadius = deepMapRadius(rules, 1 + rules.growth.length);
   return (
-    tile.col >= center.col - half &&
-    tile.col < center.col + half &&
-    tile.row >= center.row - half &&
-    tile.row < center.row + half
+    !tile.alt && spacing >= 2 * largestRadius + 2 && distanceFromHeart(spacing, tile) <= deepMapRadius(rules, size)
   );
 }
 
-function deepGate(spacing: number, gateDistance: number, aspect: number): { col: number; row: number } {
-  if (aspect < 1 || aspect > 4) throw new Error(`No gate for Aspect ${aspect}`);
+export function isDeepTile(spacing: number, rules: DeepGeometryRules, tile: LayerTile): boolean {
+  return isOnDeepMap(spacing, rules, 1 + rules.growth.length, tile);
+}
+
+export const deepSiteCount = (size: number): number => 7 + 3 * size * (size + 1);
+
+export function latestDeepDay(
+  store: Pick<NativeFactStore, "inGame">,
+  gameId: number,
+): NativeRows["DeepDay"] | undefined {
+  let latest: NativeRows["DeepDay"] | undefined;
+  for (const day of store.inGame("DeepDay", gameId)) {
+    if (!latest || day.day > latest.day) latest = day;
+  }
+  return latest;
+}
+
+export function deepMapSize(store: Pick<NativeFactStore, "inGame">, gameId: number): number | undefined {
+  return latestDeepDay(store, gameId)?.size;
+}
+
+const gateEdges = [3, 5, 0, 2] as const;
+
+export function deepGate(spacing: number, rules: DeepGeometryRules, size: number, point: number): DeepTile {
+  const edge = gateEdges[point];
+  if (edge === undefined) throw new Error(`Invalid Deep gate point ${point}`);
+  const radius = rules.ring_spacing * (size + 2);
+  return onRing(spacing, radius, edge, Math.floor(radius / 2));
+}
+
+function onRing(spacing: number, radius: number, corner: number, step: number): DeepTile {
   const center = deepCenter(spacing);
-  const { x, y } = compassPoint({ x: center.col, y: center.row }, aspect - 1, gateDistance);
+  const from = surfaceNeighborAtDistance({ x: center.col, y: center.row }, corner, radius);
+  const { x, y } = surfaceNeighborAtDistance(from, (corner + 2) % 6, step);
   return { col: x, row: y };
 }
 
-const compassPoint = (origin: { x: number; y: number }, point: number, distance: number) => {
-  if (point === 0) return zigzag(origin, 1, 2, distance);
-  if (point === 1) return surfaceNeighborAtDistance(origin, 0, distance);
-  if (point === 2) return zigzag(origin, 4, 5, distance);
-  return surfaceNeighborAtDistance(origin, 3, distance);
-};
+export function deepLayout(
+  spacing: number,
+  rules: DeepGeometryRules,
+  size: number,
+): Array<DeepTile & { ring: number }> {
+  const sites = [{ ...deepCenter(spacing), ring: 0 }];
+  const append = (ring: number, corner: number, step: number) =>
+    sites.push({ ...onRing(spacing, ring * rules.ring_spacing, corner, step * rules.ring_spacing), ring });
+  for (let corner = 0; corner < 6; corner++) append(1, corner, 0);
+  for (let tier = 1; tier <= size; tier++) {
+    for (let corner = 0; corner < 6; corner++) {
+      for (let step = 1; step < tier; step++) append(tier, corner, step);
+    }
+    for (let corner = 0; corner < 6; corner++) append(tier + 1, corner, 0);
+  }
+  return sites;
+}
 
-const zigzag = (origin: { x: number; y: number }, first: number, second: number, distance: number) =>
-  surfaceNeighborAtDistance(
-    surfaceNeighborAtDistance(origin, first, Math.ceil(distance / 2)),
-    second,
-    Math.floor(distance / 2),
-  );
+export function deepDayAt(
+  store: Pick<NativeFactStore, "get">,
+  gameId: number,
+  now: number,
+): NativeRows["DeepDay"] | undefined {
+  const calendar = readExpeditionRules(store, gameId);
+  const day = calendar && dayOf(calendar, now);
+  return day ? store.get("DeepDay", { game_id: gameId, day: BigInt(day.index) }) : undefined;
+}
 
 export function deepViewFor(
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   home: bigint | null,
   spacing: number,
-): { col: number; row: number } {
+  now = readDefaultTick(),
+): DeepTile {
   const rules = store.get("DeepRules", { game_id: gameId });
   if (!rules) throw new Error("A gate view needs the game's DeepRules row");
+  const day = now === undefined ? undefined : deepDayAt(store, gameId, now);
   const aspect = home === null ? undefined : store.get("HomeAspect", { game_id: gameId, home })?.aspect;
-  return aspect ? deepGate(spacing, rules.gate_distance, aspect) : deepCenter(spacing);
+  return day && aspect ? deepGate(spacing, rules, day.size, day.points[aspect - 1]!) : deepCenter(spacing);
 }
 
-export function deepGateTiles(gateDistance: number, spacing: number): { aspect: AspectId; col: number; row: number }[] {
-  return aspects.map(({ id }) => ({ aspect: id, ...deepGate(spacing, gateDistance, id) }));
+export function deepGateTiles(
+  rules: DeepGeometryRules,
+  day: Pick<NativeRows["DeepDay"], "size" | "points">,
+  spacing: number,
+): (DeepTile & { aspect: AspectId; point: number })[] {
+  if (day.points.length !== aspects.length || new Set(day.points).size !== aspects.length)
+    throw new Error("Invalid Deep gate assignment");
+  return aspects.map(({ id }) => {
+    const point = day.points[id - 1]!;
+    return { aspect: id, point, ...deepGate(spacing, rules, day.size, point) };
+  });
 }
 
-export type DeepZone = "plaza" | "ring" | "field" | "rim";
+export type DeepZone = "ring" | "field" | "rim";
 
-const DEEP_RIM_MARGIN = 1;
-
-type DeepZoneRules = { rings: readonly { radius: number }[] };
-
-export function deepZoneBounds(rules: DeepZoneRules): { plazaBelow: number; ringRadii: number[]; rimBeyond: number } {
-  const ringRadii = [...new Set(rules.rings.map(({ radius }) => radius))].sort((a, b) => a - b);
+export function deepZoneBounds(rules: DeepGeometryRules, size: number): { ringRadii: number[]; rimBeyond: number } {
   return {
-    plazaBelow: nativeRuleConstants.DEEP_PLAZA_RADIUS + 1,
-    ringRadii,
-    rimBeyond: Math.max(...ringRadii) + DEEP_RIM_MARGIN,
+    ringRadii: Array.from({ length: size + 1 }, (_, i) => (i + 1) * rules.ring_spacing),
+    rimBeyond: (size + 1) * rules.ring_spacing + 1,
   };
 }
 
-export function deepZoneAt(spacing: number, rules: DeepZoneRules, hex: { col: number; row: number }): DeepZone | null {
-  if (!isDeepTile(spacing, { ...hex, alt: false })) return null;
-  const center = deepCenter(spacing);
-  const distance = journeyDistance({ x: center.col, y: center.row }, { x: hex.col, y: hex.row });
-  const bounds = deepZoneBounds(rules);
-  if (distance < bounds.plazaBelow) return "plaza";
+export function deepZoneAt(spacing: number, rules: DeepGeometryRules, size: number, hex: DeepTile): DeepZone | null {
+  if (!isDeepTile(spacing, rules, { ...hex, alt: false })) return null;
+  const distance = distanceFromHeart(spacing, hex);
+  const bounds = deepZoneBounds(rules, size);
   if (bounds.ringRadii.includes(distance)) return "ring";
   return distance > bounds.rimBeyond ? "rim" : "field";
 }

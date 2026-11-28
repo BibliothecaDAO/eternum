@@ -240,8 +240,9 @@ const createHarness = () => {
         [13],
         {
           game_id: 13,
-          gate_distance: 4,
-          rings: [{ radius: 5, realms: 0 }],
+          ring_spacing: 6,
+          growth: [12, 24],
+          edge_rings: 1,
           beasts: [
             { count: 100n, bow: false },
             { count: 100n, bow: true },
@@ -251,11 +252,12 @@ const createHarness = () => {
           loss_per_tick: 1n,
           core_per_tick: 100n,
           mine_per_tick: 100n,
-          building_pay: { alone: 1, pair: 1, crowd: 1 },
+          building_pay: { center: 1, ring: 1 },
           altar_threshold: 10,
         },
         false,
       );
+      write("DeepDay", "deep-day", [13, 0], { game_id: 13, day: 0n, size: 1, points: [0, 1, 2, 3] }, false);
     },
     writeDeepArmy: (explorer: number) =>
       atomic(() => {
@@ -1077,7 +1079,7 @@ describe("WorldSpatialProjection", () => {
 });
 
 describe("shared Deep spatial projection", () => {
-  it("removes an exhausted army and stale occupancy on a clock-only head, retaining fixed terrain", () => {
+  it("removes an exhausted army and stale occupancy on a clock-only head, retaining the current Deep terrain", () => {
     let now = 360;
     setBlockTimestampSource(() => now);
     const harness = createHarness();
@@ -1086,7 +1088,7 @@ describe("shared Deep spatial projection", () => {
       harness.writeArmy("field", { explorerId: 11, col: 512, row: 3584, count: 2n });
       harness.writeDeepArmy(11);
       harness.projection.start();
-      expect(harness.projection.getTiles(false)).toHaveLength(2500);
+      expect(harness.projection.getTiles(false)).toHaveLength(1801);
       expect(harness.projection.getArmies(false).map((army) => army.entityId)).toEqual([11]);
       now = 420;
       harness.projection.refreshTime();
@@ -1094,7 +1096,7 @@ describe("shared Deep spatial projection", () => {
       now = 480;
       harness.projection.refreshTime();
       expect(harness.projection.getArmy(11)).toBeUndefined();
-      expect(harness.projection.getTiles(false)).toHaveLength(2500);
+      expect(harness.projection.getTiles(false)).toHaveLength(1801);
       const tile = harness.projection
         .getTiles(false)
         .find((tile) => tile.hexCoords.col === 512 && tile.hexCoords.row === 3584)!;

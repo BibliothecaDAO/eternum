@@ -480,7 +480,7 @@ it("distinguishes a Band without resources from a Herd with wheat", () => {
 
 it("resolves the camera layer from expedition bands and shared Deep rules", () => {
   const withoutDeep = storeWith(expeditionRules);
-  const deepRules = { game_id: 7, gate_distance: 4, rings: [{ radius: 5, realms: 0 }] };
+  const deepRules = { game_id: 7, ring_spacing: 1, growth: [], edge_rings: 1 };
   const withDeep = storeWith({ ...expeditionRules, DeepRules: deepRules });
   expect(hasSharedDeep(null, 7)).toBe(false);
   expect(hasSharedDeep(withoutDeep, 7)).toBe(false);

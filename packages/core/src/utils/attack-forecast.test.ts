@@ -93,11 +93,9 @@ function frontier() {
   );
   write("DeepRules", {
     game_id: GAME_ID,
-    gate_distance: 4,
-    rings: [
-      { radius: 5, realms: 0 },
-      { radius: 8, realms: 30 },
-    ],
+    ring_spacing: 6,
+    growth: [12, 24],
+    edge_rings: 1,
     beasts: [
       { count: troops(10_000), bow: false },
       { count: troops(10_000), bow: true },
@@ -107,7 +105,7 @@ function frontier() {
     loss_per_tick: troops(100),
     core_per_tick: troops(500),
     mine_per_tick: troops(500),
-    building_pay: { alone: 6, pair: 3, crowd: 2 },
+    building_pay: { center: 6, ring: 2 },
     altar_threshold: 1500,
   });
 
@@ -219,8 +217,6 @@ function frontier() {
     write("Guard", guardRow(site_id, slot, count));
   };
 
-  const enterDeep = (count: number) => write("DeepEntries", { game_id: GAME_ID, day: 0n, count });
-
   const camp = (entity_id: number, tile: Tile, guards: [number, Category][]) => {
     write("Structure", structureRow(entity_id, 0n, StructureType.Camp));
     occupy(entity_id, tile, TileOccupier.Camp, true);
@@ -280,7 +276,7 @@ function frontier() {
       data: BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE),
     });
 
-  return { home, army, deepSite, holdDeepSite, enterDeep, camp, guardedPost, terrain, write, forecast };
+  return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast };
 }
 
 const structureRow = (entity_id: number, owner: bigint, category: number) => ({
@@ -317,18 +313,6 @@ describe("one attack forecast for every combat surface", () => {
     game.army(10, 1, beside(DEEP, 2), { category: "Crossbowman" });
     expect(refusalOf(game.forecast(10, 50))).toBe("out-of-range");
     game.army(10, 1, beside(DEEP), { category: "Crossbowman" });
-    expect(refusalOf(game.forecast(10, 50))).toBe("fights");
-  });
-
-  it("refuses a site of a ring not yet opened by today's Realms entered, then fights it once it opens", () => {
-    const game = frontier();
-    game.home(1, PLAYER, 1);
-    game.deepSite(50, DEEP, 300, 1);
-    game.army(10, 1, beside(DEEP));
-    expect(refusalOf(game.forecast(10, 50))).toBe("deep-ring-closed");
-    game.enterDeep(29);
-    expect(refusalOf(game.forecast(10, 50))).toBe("deep-ring-closed");
-    game.enterDeep(30);
     expect(refusalOf(game.forecast(10, 50))).toBe("fights");
   });
 

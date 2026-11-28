@@ -37,7 +37,6 @@ export const ATTACK_FORECAST_MODELS = [
   "GarrisonSlot",
   "DeepTick",
   "DeepSite",
-  "DeepEntries",
   "DeepRules",
   "HomeAspect",
   "ExpeditionSite",
@@ -49,7 +48,6 @@ export type AttackRefusal =
   | "game-not-started"
   | "game-ended"
   | "expired-army"
-  | "deep-ring-closed"
   | "target-must-be-unowned"
   | "own-target"
   | "no-attack"
@@ -319,7 +317,6 @@ function deepSiteDefence(scene: Scene, attacker: Combatant, siteId: bigint): Def
   if (!site) return undefined;
   const tile = { col: site.position.x, row: site.position.y, alt: site.position.alt };
   const alone = { attacker, queued: [] };
-  if (!site.open) return refused("deep-ring-closed", alone);
   if (!isAdjacent(attacker.tile, tile)) return refused("out-of-range", alone);
   const aggressor = aggressorRefusal(scene, attacker);
   if (aggressor) return refused(aggressor, alone);

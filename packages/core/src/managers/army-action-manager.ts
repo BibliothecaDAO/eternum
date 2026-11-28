@@ -1,3 +1,4 @@
+import { deepMapSize, isOnDeepMap } from "../utils/deep-geometry";
 import { armyCombatRefusal } from "../utils/army-opponents";
 import { armyOaths, oathAttackStamina } from "../utils/oaths";
 import { armiesBlockTile, currentArmy } from "../utils/deep";
@@ -329,7 +330,13 @@ export class ArmyActionManager {
 
     const actionPaths = new ActionPaths();
     const lowestStaminaUse = new Map<string, number>();
-    const armiesBlock = armiesBlockTile(this.store, configManager.getActiveGameId(), startPos);
+    const gameId = configManager.getActiveGameId();
+    const armiesBlock = armiesBlockTile(this.store, gameId, startPos);
+    const deep = armiesBlock ? undefined : this.store.require("DeepRules", { game_id: gameId });
+    const spacing = deep ? this.store.require("SettlementRules", { game_id: gameId }).spacing : 0;
+    const size = deep ? deepMapSize(this.store, gameId) : undefined;
+    const destinationExists = (col: number, row: number) =>
+      !deep || (size !== undefined && isOnDeepMap(spacing, deep, size, { col, row, alt: startPos.alt }));
     const priorityQueue: Array<{
       position: HexPosition;
       staminaUsed: number;
@@ -346,6 +353,7 @@ export class ArmyActionManager {
       ...spires,
     ];
     for (const { col, row } of neighbors) {
+      if (!destinationExists(col, row)) continue;
       const isSpire = this.isWorldSpireHex({ col, row });
       const isExplored = exploredHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
       const hasArmy = armyHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
@@ -494,6 +502,7 @@ export class ArmyActionManager {
 
         const neighbors = getLayerNeighborHexes(current.col, current.row, startPos.alt);
         for (const { col, row } of neighbors) {
+          if (!destinationExists(col, row)) continue;
           const neighborKey = ActionPaths.posKey({ col, row });
           const nextDistance = distance + 1;
 
