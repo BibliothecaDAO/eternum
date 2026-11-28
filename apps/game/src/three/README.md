@@ -71,14 +71,16 @@ Quality and Battery use the same visible area. Battery only narrows work prepare
 
 The cosmetic catalog and FX caches own their source geometry and textures. Consumers own the materials they clone or
 tint and their own instance buffers. `ProceduralTerrain` owns page geometry, TSL materials, frontier surfaces, and
-global prop instance pools; `terrain/flora-kit.ts` builds all 22 terrain flora archetypes procedurally in runtime memory
-with zero GLB fetches. Renderer teardown clears scene-owned terrain first, then cosmetic, environment, and material
-caches.
+global prop instance pools; `terrain/terrain-prop-asset-cache.ts` loads the 5 shipped leaf-card flora GLBs
+(`public/models/terrain-flora/{birch,broadleaf,conifer,rainforest-canopy,shrub}.glb`) and builds the remaining 17
+terrain flora and layer prop archetypes procedurally at runtime via `terrain/flora-kit.ts`. Renderer teardown clears
+scene-owned terrain first, then cosmetic, environment, and material caches.
 
 Important shared owners include:
 
 - `terrain/procedural-terrain.ts` for page presentation, surface sampling, and resource disposal;
-- `terrain/terrain-prop-asset-cache.ts` for the cached runtime procedural flora catalog (`terrain/flora-kit.ts`);
+- `terrain/terrain-prop-asset-cache.ts` for the cached hybrid flora catalog (5 leaf-card GLBs + 17 runtime procedural
+  archetypes in `terrain/flora-kit.ts`);
 - `cosmetics/asset-cache.ts` for cosmetic GLTFs and textures;
 - `managers/fx-manager.ts` for ref-counted built-in FX textures;
 - `utils/material-pool.ts` and the instanced attribute/matrix pools.

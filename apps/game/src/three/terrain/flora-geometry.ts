@@ -37,21 +37,6 @@ interface FrustumOptions {
   readonly glow?: number;
 }
 
-interface SkirtOptions {
-  readonly centre: Vec3;
-  readonly innerRadius: number;
-  readonly outerRadius: number;
-  readonly top: number;
-  readonly bottom: number;
-  readonly sides: number;
-  readonly notch: number;
-  readonly rng: () => number;
-  readonly light: Vec3;
-  readonly dark: Vec3;
-  readonly under: Vec3;
-  readonly bend: (corner: Vec3) => number;
-}
-
 interface FrondOptions {
   readonly base: Vec3;
   readonly angle: number;
@@ -183,39 +168,6 @@ export function addFrustum(
       [top[side], top[next], to],
     ];
     for (const face of faces) addTriangle(mesh, face, shade, weights(face), { foliage, glow });
-  }
-}
-
-export function addSkirt(
-  mesh: FloraMeshData,
-  { centre, innerRadius, outerRadius, top, bottom, sides, notch, rng, light, dark, under, bend }: SkirtOptions,
-): void {
-  const turn = rng() * Math.PI * 2;
-  const inner: Vec3[] = [];
-  const outer: Vec3[] = [];
-  for (let side = 0; side < sides; side++) {
-    const angle = turn + ((side + (rng() - 0.5) * 0.35) / sides) * Math.PI * 2;
-    const tooth = side % 2 === 1;
-    const reach = outerRadius * (tooth ? 1 - notch : 1) * (0.88 + rng() * 0.24);
-    const droop = (tooth ? 0.5 : 0) * (top - bottom) + (rng() - 0.5) * 0.2 * (top - bottom);
-    inner.push([centre[0] + Math.cos(angle) * innerRadius, top, centre[2] + Math.sin(angle) * innerRadius]);
-    outer.push([centre[0] + Math.cos(angle) * reach, bottom + droop, centre[2] + Math.sin(angle) * reach]);
-  }
-  const belly: Vec3 = [centre[0], bottom + (top - bottom) * 0.55, centre[2]];
-  for (let side = 0; side < sides; side++) {
-    const next = (side + 1) % sides;
-    const rim: readonly [Vec3, Vec3, Vec3] = [inner[side], outer[next], outer[side]];
-    const heart: readonly [Vec3, Vec3, Vec3] = [inner[side], inner[next], outer[next]];
-    const shadow: readonly [Vec3, Vec3, Vec3] = [outer[side], outer[next], belly];
-    addTriangle(mesh, rim, shadeColour(light, rng, 0.07), [bend(rim[0]), bend(rim[1]), bend(rim[2])], {
-      foliage: true,
-    });
-    addTriangle(mesh, heart, shadeColour(dark, rng, 0.07), [bend(heart[0]), bend(heart[1]), bend(heart[2])], {
-      foliage: true,
-    });
-    addTriangle(mesh, shadow, shadeColour(under, rng, 0.05), [bend(shadow[0]), bend(shadow[1]), bend(shadow[2])], {
-      foliage: true,
-    });
   }
 }
 
