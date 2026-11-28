@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "96936784d1fad2408695616c74bb66adb4b10abb6a68f0c2580615e6b4d3181a",
+  "schemaIdentity": "479b6484cbe6d23396b3c38be84df04065180c71ca263067c9e543da2849807c",
   "commandAbi": [
     {
       "type": "interface",
@@ -1335,6 +1335,10 @@
     },
     {
       "name": "DeepSite",
+      "scope": "game"
+    },
+    {
+      "name": "DeepDay",
       "scope": "game"
     },
     {

@@ -27,15 +27,12 @@ export const nativeRuleConstants = {
   "BEAST_BAND_SHARE": 2,
   "FRONTIER_REPORT_GRACE_SECONDS": 3600,
   "SPIRE_REVEAL_LIMIT": 10,
-  "DEEP_MAP_SIZE": 50,
   "DEEP_FOUNDATION": 0,
   "DEEP_CORE": 1,
   "DEEP_MINE": 2,
   "DEEP_ALTAR": 3,
   "DEEP_KIND_COUNT": 4,
-  "DEEP_RING_LIMIT": 4,
-  "DEEP_RING_SITES": 6,
-  "DEEP_PLAZA_RADIUS": 4,
+  "DEEP_GROWTH_LIMIT": 2,
   "DEEP_GUARD_SLOTS": 4
 } as const;
 export const nativeQuestConstants = {
@@ -181,4 +178,4 @@ export const nativeRealmSkinConstants = {
   "DEVCON_REALM_SKIN": 4,
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
-export const nativeBalanceIdentity = "8c4f0510514f7211018a197bce946344a4c6c46fb15b6eee7f4085b5a97bcbc1";
+export const nativeBalanceIdentity = "573484bd1d7c022b48bfbd3d0df9003e866bef017981e597d1c183da0e8332fb";

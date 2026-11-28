@@ -14,14 +14,11 @@
       "DEV_VILLAGE_ENTRY": 8192,
       "PRODUCTION_START": 131072,
       "FRONTIER_REPORT_GRACE_SECONDS": 3600,
-      "DEEP_MAP_SIZE": 50,
       "DEEP_FOUNDATION": 0,
       "DEEP_CORE": 1,
       "DEEP_MINE": 2,
       "DEEP_ALTAR": 3,
       "DEEP_KIND_COUNT": 4,
-      "DEEP_RING_SITES": 6,
-      "DEEP_PLAZA_RADIUS": 4,
       "DEEP_GUARD_SLOTS": 4
     },
     "quest": {
@@ -3240,16 +3237,22 @@
       ],
       "members": [
         {
-          "name": "gate_distance",
+          "name": "ring_spacing",
           "type": "core::integer::u32",
-          "id": "0x676174655f64697374616e6365",
+          "id": "0x72696e675f73706163696e67",
           "feltLength": 1
         },
         {
-          "name": "rings",
-          "type": "core::array::Span::<world_native::deep::DeepRing>",
-          "id": "0x72696e6773",
+          "name": "growth",
+          "type": "core::array::Span::<core::integer::u32>",
+          "id": "0x67726f777468",
           "feltLength": null
+        },
+        {
+          "name": "edge_rings",
+          "type": "core::integer::u8",
+          "id": "0x656467655f72696e6773",
+          "feltLength": 1
         },
         {
           "name": "beasts",
@@ -3279,7 +3282,7 @@
           "name": "building_pay",
           "type": "world_native::deep::DeepPay",
           "id": "0x6275696c64696e675f706179",
-          "feltLength": 3
+          "feltLength": 2
         },
         {
           "name": "altar_threshold",
@@ -4645,6 +4648,39 @@
       ],
       "keyLength": 2,
       "valueLength": 4
+    },
+    {
+      "name": "DeepDay",
+      "identity": "0x44656570446179",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "size",
+          "type": "core::integer::u8",
+          "id": "0x73697a65",
+          "feltLength": 1
+        },
+        {
+          "name": "points",
+          "type": "core::array::Span::<core::integer::u8>",
+          "id": "0x706f696e7473",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": null
     },
     {
       "name": "DeepEntries",
@@ -7560,34 +7596,30 @@
         }
       ]
     },
+    "world_native::deep::DeepDay": {
+      "type": "struct",
+      "name": "world_native::deep::DeepDay",
+      "members": [
+        {
+          "name": "size",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "points",
+          "type": "core::array::Span::<core::integer::u8>"
+        }
+      ]
+    },
     "world_native::deep::DeepPay": {
       "type": "struct",
       "name": "world_native::deep::DeepPay",
       "members": [
         {
-          "name": "alone",
+          "name": "center",
           "type": "core::integer::u32"
         },
         {
-          "name": "pair",
-          "type": "core::integer::u32"
-        },
-        {
-          "name": "crowd",
-          "type": "core::integer::u32"
-        }
-      ]
-    },
-    "world_native::deep::DeepRing": {
-      "type": "struct",
-      "name": "world_native::deep::DeepRing",
-      "members": [
-        {
-          "name": "radius",
-          "type": "core::integer::u32"
-        },
-        {
-          "name": "realms",
+          "name": "ring",
           "type": "core::integer::u32"
         }
       ]
@@ -7597,12 +7629,16 @@
       "name": "world_native::deep::DeepRules",
       "members": [
         {
-          "name": "gate_distance",
+          "name": "ring_spacing",
           "type": "core::integer::u32"
         },
         {
-          "name": "rings",
-          "type": "core::array::Span::<world_native::deep::DeepRing>"
+          "name": "growth",
+          "type": "core::array::Span::<core::integer::u32>"
+        },
+        {
+          "name": "edge_rings",
+          "type": "core::integer::u8"
         },
         {
           "name": "beasts",
@@ -10794,5 +10830,5 @@
       ]
     }
   },
-  "identity": "96936784d1fad2408695616c74bb66adb4b10abb6a68f0c2580615e6b4d3181a"
+  "identity": "479b6484cbe6d23396b3c38be84df04065180c71ca263067c9e543da2849807c"
 }
