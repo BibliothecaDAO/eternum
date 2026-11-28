@@ -41,6 +41,7 @@ export function validateIcons({ icons, meanings, resources, verdicts }) {
     move: "move",
     production: "production",
     settings: "settings",
+    shop: "shop",
   })) {
     if (meanings[meaning]?.art !== art)
       throw new Error(`${meaning} must use ${art}; use the semantic meaning instead of choosing another action's art.`);

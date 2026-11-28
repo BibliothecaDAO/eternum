@@ -44,7 +44,7 @@ export const MenuPage = ({
           />
         )}
         <MenuTile icon="calendar" label={TODAY} onClick={onToday} />
-        {onShop && <MenuTile icon="fragment" label={SHOP_WORDS.title} onClick={onShop} />}
+        {onShop && <MenuTile icon="shop" label={SHOP_WORDS.title} onClick={onShop} />}
         <MenuTile icon="settings" label={SETTINGS} onClick={onSettings} />
         <HowToPlayTile guide={guide} className="menu-tile" />
         <MenuTile icon="exit" label={EXIT} onClick={onExit} />

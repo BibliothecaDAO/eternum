@@ -52,7 +52,7 @@ const SEASON_TAB: Place = {
 const SHOP_TAB: Place = {
   to: FRAGMENTS_PATH,
   word: DESKTOP_APP_PLACE_WORDS.shop,
-  icon: "fragment",
+  icon: "shop",
   matches: [FRAGMENTS_PATH],
 };
 const COSMETICS_TAB: Place = {

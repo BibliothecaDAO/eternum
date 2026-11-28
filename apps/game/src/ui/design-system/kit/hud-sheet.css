@@ -1172,7 +1172,7 @@ span.ui-row__choose {
 }
 .ui-frame__head > .ui-panel__head {
   flex-wrap: nowrap;
-  align-items: flex-start;
+  align-items: center;
 }
 .ui-frame__head > .ui-panel__head > :not(.ui-panel__cue) {
   flex: 1 1 0;

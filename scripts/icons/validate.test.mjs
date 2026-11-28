@@ -31,6 +31,8 @@ test("every semantic meaning and all 58 resources have reviewed artwork", () =>
 for (const [meaning, wrongArt, expected] of [
   ["transfer", "move", "transfer"],
   ["production", "settings", "production"],
+  ["shop", "trade", "shop"],
+  ["shop", "fragment", "shop"],
 ]) {
   test(`${meaning} rejects the previously reused ${wrongArt} painting`, () => {
     const input = valid();

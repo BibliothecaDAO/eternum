@@ -118,6 +118,7 @@ const ResearchTreeCanvas = ({
   pickedKey: string | null;
   onPick: (key: string) => void;
 }) => {
+  const desktop = useHudLayout() === "desktop";
   const scrollRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<MeasuredLinks | null>(null);
@@ -143,7 +144,7 @@ const ResearchTreeCanvas = ({
     observer?.observe(canvas);
     for (const nodeEl of canvas.querySelectorAll("[data-node]")) observer?.observe(nodeEl);
     return () => observer?.disconnect();
-  }, [nodes, links, pickedKey]);
+  }, [nodes, links, pickedKey, desktop]);
 
   return (
     <div className="research-tree-viewport" data-scroll-more={scrollMore || undefined}>
@@ -160,35 +161,117 @@ const ResearchTreeCanvas = ({
             ))}
           </div>
           {measured && measured.paths.length > 0 && <ResearchLinksSvg measured={measured} />}
-          <div className="research-tree__eras" data-research-eras>
-            <div className="research-era-rail-label">{RESEARCH_TREE.branchColumn}</div>
-            {RESEARCH_ERAS.map((era) => (
-              <div
-                key={era}
-                className="research-era-head"
-                data-era={era}
-                data-current-era={currentEra === era ? "" : undefined}
-              >
-                <HudTier tier={(era + 1) as Rank} />
-                <span className="research-era-head__name">{rankName(era)}</span>
-                {currentEra === era && <span className="research-era-head__current">{RESEARCH_TREE.currentEra}</span>}
+          {desktop ? (
+            <>
+              <div className="research-tree__eras" data-research-eras>
+                <div className="research-era-rail-label">{RESEARCH_TREE.branchColumn}</div>
+                {RESEARCH_ERAS.map((era) => (
+                  <EraHeading key={era} era={era} currentEra={currentEra} />
+                ))}
               </div>
-            ))}
-          </div>
-          <div className="research-tree__tracks">
-            {BRANCHES.map((branch) => {
-              const branchNodes = nodes.filter((item) => item.branch === branch);
-              if (branchNodes.length === 0) return null;
-              return (
-                <ResearchTrack key={branch} branch={branch} nodes={branchNodes} pickedKey={pickedKey} onPick={onPick} />
-              );
-            })}
-          </div>
+              <div className="research-tree__tracks">
+                {BRANCHES.map((branch) => {
+                  const branchNodes = nodes.filter((item) => item.branch === branch);
+                  if (branchNodes.length === 0) return null;
+                  return (
+                    <ResearchTrack
+                      key={branch}
+                      branch={branch}
+                      nodes={branchNodes}
+                      pickedKey={pickedKey}
+                      onPick={onPick}
+                    />
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <ResearchMobileTree nodes={nodes} currentEra={currentEra} pickedKey={pickedKey} onPick={onPick} />
+          )}
         </div>
       </div>
     </div>
   );
 };
+
+const EraHeading = ({ era, currentEra, compact = false }: { era: number; currentEra: number; compact?: boolean }) => {
+  const locked = era > currentEra;
+  return (
+    <div
+      className="research-era-head"
+      data-era={era}
+      data-current-era={currentEra === era ? "" : undefined}
+      data-era-locked={locked ? "" : undefined}
+    >
+      <HudTier tier={(era + 1) as Rank} size={compact ? "line" : undefined} />
+      <span className="research-era-head__name">{rankName(era)}</span>
+      {currentEra === era && <span className="research-era-head__current">{RESEARCH_TREE.currentEra}</span>}
+      {locked && (
+        <span className="research-era-head__lock" aria-hidden="true">
+          <Icon name="lock" size={12} />
+        </span>
+      )}
+    </div>
+  );
+};
+
+const ResearchMobileTree = ({
+  nodes,
+  currentEra,
+  pickedKey,
+  onPick,
+}: {
+  nodes: readonly TreeNode[];
+  currentEra: number;
+  pickedKey: string | null;
+  onPick: (key: string) => void;
+}) => (
+  <>
+    <div className="research-mobile-branches">
+      {BRANCHES.map((branch) => (
+        <div key={branch} className="research-track__head" data-branch-head={branch}>
+          <span className="research-track__labels">
+            <span className="research-track__title">{RESEARCH_TREE.branches[branch]}</span>
+          </span>
+        </div>
+      ))}
+    </div>
+    <div className="research-mobile-eras" data-research-eras>
+      {RESEARCH_ERAS.map((era) => {
+        const eraNodes = nodes.filter((item) => item.era === era);
+        if (eraNodes.length === 0) return null;
+        const locked = era > currentEra;
+        return (
+          <section
+            key={era}
+            className="research-era-band"
+            data-era-band={era}
+            data-current-era={currentEra === era ? "" : undefined}
+            data-era-locked={locked ? "" : undefined}
+          >
+            <EraHeading era={era} currentEra={currentEra} compact />
+            <div className="research-era-band__cols">
+              {BRANCHES.map((branch) => (
+                <div key={branch} className="research-era-cell" data-branch={branch} data-era-cell={era}>
+                  {eraNodes
+                    .filter((item) => item.branch === branch)
+                    .map((item) => (
+                      <TreeNodeCard
+                        key={item.key}
+                        node={item}
+                        picked={item.key === pickedKey}
+                        onPick={() => onPick(item.key)}
+                      />
+                    ))}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  </>
+);
 
 const ResearchTrack = ({
   branch,

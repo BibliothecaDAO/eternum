@@ -3899,6 +3899,15 @@
       "source": {
         "sha256": "ab86d718869bab2ea0d03a4261404fe3736193631c84788ae4732d375d13c4a9"
       }
+    },
+    {
+      "id": "shop",
+      "label": "Shop",
+      "family": "Shell",
+      "source": {
+        "kind": "ivory-relief",
+        "sha256": "2ebd80c5708e78456ed23626743c54dbe325e93d32c44d9fb4964c9b4ed0dc5e"
+      }
     }
   ]
 }
