@@ -11,7 +11,13 @@ import { deepBattleTargetScenario } from "@/lab/game/battle-target-scenario";
 import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
 import { baneScenario } from "@/lab/game/bane-scenario";
-import { configManager, type ResourceManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import {
+  configManager,
+  expeditionDayEndsAt,
+  readExpeditionRules,
+  type ResourceManager,
+  setBlockTimestampSource,
+} from "@bibliothecadao/eternum";
 import {
   aspectName,
   catalogAspectId,
@@ -23,9 +29,19 @@ import {
 } from "@bibliothecadao/types";
 import { readArmyMovementReadiness } from "@/ui/features/world/components/armies/army-movement-readiness";
 import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { DEEP_WORDS } from "@/ui/design-system/kit/words";
-import { DeepSiteCard } from "./deep-site-card";
+import { DEEP_WORDS, MOVE } from "@/ui/design-system/kit/words";
+import { DeepSiteCard, useSelectedDeepSite } from "./deep-site-card";
 import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
+
+const { spatial } = vi.hoisted(() => ({
+  spatial: { tile: null as { col: number; row: number; occupierId: number } | null },
+}));
+vi.mock("@/hooks/use-world-spatial-tiles", () => ({
+  useWorldSpatialTiles: (hexes: { col: number; row: number }[]) => {
+    const tile = spatial.tile;
+    return tile && hexes.some(({ col, row }) => col === tile.col && row === tile.row) ? [tile] : [];
+  },
+}));
 
 vi.mock("@/sync/active-game-client", async (original) => ({
   ...(await original<typeof import("@/sync/active-game-client")>()),
@@ -35,6 +51,7 @@ vi.mock("@/sync/active-game-client", async (original) => ({
 }));
 
 afterEach(() => {
+  spatial.tile = null;
   useUIStore.getState().selectOnMap(null);
   useAccountStore.setState({ account: null });
   setBlockTimestampSource(null);
@@ -84,13 +101,17 @@ const draw = (now?: number, scenario = deepScenario()) => {
   render();
   const button = (name: string) =>
     [...host.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.startsWith(name));
-  const transfer = async (open: string, amount: number) => {
+  const typeTransfer = (open: string, amount: number) => {
     act(() => button(open)!.click());
     const input = host.querySelector<HTMLInputElement>("[data-deep-transfer] input")!;
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, String(amount));
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
+    return input;
+  };
+  const transfer = async (open: string, amount: number) => {
+    typeTransfer(open, amount);
     const confirm = [...host.querySelectorAll<HTMLButtonElement>("[data-deep-transfer] button")].at(-1)!;
     await act(async () => confirm.click());
   };
@@ -102,6 +123,7 @@ const draw = (now?: number, scenario = deepScenario()) => {
     guard,
     withdraw,
     button,
+    typeTransfer,
     transfer,
     render,
     unmount: () => act(() => root.unmount()),
@@ -115,6 +137,62 @@ const drawWithUnpaidTick = () => {
 };
 
 describe("the Deep site's live native binding", () => {
+  it("keeps the selected card mounted while the next Deep day arrives before the clock", () => {
+    const hud = draw();
+    const originalUrl = window.location.href;
+    const SelectedCard = () => {
+      const site = useSelectedDeepSite();
+      return site ? <DeepSiteCard site={site} onClose={() => {}} /> : null;
+    };
+    try {
+      const { startsAt } = hud.scenario;
+      const calendar = readExpeditionRules(hud.store, 1)!;
+      const dayTurn = expeditionDayEndsAt(calendar, startsAt);
+      const site = deepSitesInLab(hud.store, startsAt, 1).find(({ kind }) => kind === HELD)!;
+      const tile = { col: site.position.x, row: site.position.y };
+      spatial.tile = { ...tile, occupierId: Number(site.id) };
+      window.history.replaceState(null, "", "/map");
+      act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile }));
+      hud.render(<SelectedCard />);
+      const sheet = hud.host.querySelector("[data-kit-sheet]");
+      expect(sheet).not.toBeNull();
+      const amount = hud.typeTransfer(DEEP_WORDS.guardShort, 25);
+      expect(amount.value).toBe("25");
+      expect(hud.button(DEEP_WORDS.guardAmount(25))).toBeDefined();
+
+      act(() =>
+        hud.store.applyFacts([
+          {
+            model: "DeepDay",
+            key: "0xdee11",
+            value: wire({ game_id: 1, day: BigInt(site.day + 1), size: 1, points: [1, 2, 3, 0] }),
+          },
+        ]),
+      );
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBe(sheet);
+      expect(sheet?.textContent).toContain(DEEP_WORDS.syncing);
+      for (const order of [DEEP_WORDS.attack, DEEP_WORDS.take, DEEP_WORDS.guardShort, DEEP_WORDS.withdraw, MOVE])
+        expect(hud.button(order)).toBeUndefined();
+      expect(hud.host.querySelector("[data-deep-transfer] input")).toBeNull();
+
+      act(() => {
+        setBlockTimestampSource(() => dayTurn);
+        useBlockTimestampStore.setState({ currentBlockTimestamp: dayTurn, currentDefaultTick: dayTurn });
+      });
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBe(sheet);
+      expect(sheet?.textContent).toContain(DEEP_WORDS.settling);
+
+      act(() => {
+        setBlockTimestampSource(() => calendar.endAt);
+        useBlockTimestampStore.setState({ currentBlockTimestamp: calendar.endAt, currentDefaultTick: calendar.endAt });
+      });
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBeNull();
+    } finally {
+      hud.unmount();
+      window.history.replaceState(null, "", originalUrl);
+    }
+  });
+
   it("reads every site's tick payment and Altar charge from its current rules and facts", () => {
     const scenario = raceScenario();
     scenario.store.applyFacts([

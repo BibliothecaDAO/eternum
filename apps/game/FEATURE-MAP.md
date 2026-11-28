@@ -1148,7 +1148,8 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   "Members of one Aspect never fight each other." and the Order the sharer kept; before the season **Starts in …** and,
   signed out, **Create your Realm**. Lab: `/lab/app/preseason-invited/s/MRGHT234`; proof: `build.sh prove-season-one`.
 - Select a Deep site to see its garrison slots, troop loss per tick and remaining ticks. An army of the player's Aspect
-  is drawn as an ally on the map.
+  is drawn as an ally on the map. At the day turn, an open site card stays in place. Its footer shows the loading and
+  settling states while orders are withheld.
 - With an army selected beside a claimed Deep site, enter a troop count and press **Guard**. Use **Withdraw** to bring
   troops of the same type back into that army from a slot supplied by its realm.
 - **Today** shows the week's seven quests with today marked.

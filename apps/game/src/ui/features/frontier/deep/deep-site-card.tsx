@@ -74,6 +74,8 @@ const MODELS = [
   "RaceMember",
 ] as const;
 
+const lastDeepSites = new WeakMap<NativeFactStore, Site[]>();
+
 export function useSelectedDeepSite(): Site | null {
   const { setup } = useGame();
   const { isMapView } = useQuery();
@@ -86,7 +88,10 @@ export function useSelectedDeepSite(): Site | null {
   const game_id = configManager.getActiveGameId();
   if (!setup.store.get("DeepSite", { game_id, entity_id: tile.occupierId })) return null;
   const map = readDeepMap(setup.store, now, game_id);
-  return "sites" in map ? (map.sites.find((site) => site.id === BigInt(tile.occupierId)) ?? null) : null;
+  if ("sites" in map) lastDeepSites.set(setup.store, map.sites);
+  if (map.status === "none") lastDeepSites.delete(setup.store);
+  const sites = "sites" in map ? map.sites : map.status === "syncing" ? lastDeepSites.get(setup.store) : undefined;
+  return sites?.find((site) => site.gameId === game_id && site.id === BigInt(tile.occupierId)) ?? null;
 }
 
 export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => void }) {
