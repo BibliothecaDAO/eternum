@@ -191,7 +191,7 @@ export const BEAST_MOTION_PROFILES = {
     attackDuration: 0.82,
     hitDuration: 0.54,
     deathDuration: 1.04,
-    height: 1.093,
+    height: 0.769,
   },
   ammit: {
     archetype: "serpentine",

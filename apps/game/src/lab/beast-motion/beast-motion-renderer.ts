@@ -65,6 +65,7 @@ import {
   computeHexFormationOffsets,
   createBeastHybridSkeleton,
   createFullBeastSkeleton,
+  isBeastShowcaseMode,
   poseBeastHybridRig,
   sampleBeastMotionCycle,
   type BeastMotionAction,
@@ -89,6 +90,7 @@ import {
   resolveFamilyMembers,
   type BeastFamilyShowcaseId,
 } from "./beast-family-stage";
+import { BeastRiggedStage } from "./beast-rigged-stage";
 
 interface BeastRosterEntry {
   readonly species: FrontierSpecies;
@@ -139,7 +141,7 @@ export interface BeastMotionStats {
 
 export interface BeastMotionMeasurement {
   species: FrontierSpecies;
-  way: BeastMotionWay | "compare" | "families";
+  way: BeastMotionWay | "compare" | "families" | "rigged";
   count: number;
   action: BeastMotionAction;
   layer: BeastMotionLayer;
@@ -445,6 +447,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
   private readonly rigClips: Record<BeastMotionAction, AnimationClip>;
   private readonly emberPool: InstancedMesh;
   private readonly familyStage = new BeastFamilyStage();
+  private readonly riggedStage = new BeastRiggedStage(this.scene, this.camera);
   private readonly assetCache = new Map<FrontierSpecies, LoadedBeastAsset>();
 
   private activeAsset: LoadedBeastAsset;
@@ -490,7 +493,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     this.continuousEvaluator.setGpuTimerSupported(this.gpuTimer.supported);
 
     this.scene.background = new Color(LAYER_BG[this.state.layer]);
-    this.scene.add(this.stageGroup, this.hexOutlineGroup, this.familyStage.group);
+    this.scene.add(this.stageGroup, this.hexOutlineGroup, this.familyStage.group, this.riggedStage.group);
     this.environment = new BeastMotionEnvironment(this.scene);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -535,7 +538,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     const cameraChanged = topologyChanged || previous.camera !== next.camera;
     const actionChanged = previous.action !== next.action;
 
-    if (speciesChanged && next.mode !== "families") {
+    if (speciesChanged && !isBeastShowcaseMode(next.mode)) {
       this.ensureSpeciesLoaded(next.species);
     } else if (topologyChanged) {
       this.rebuildStage();
@@ -549,7 +552,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
       this.mathsActionCycle = -1;
       this.resetMathsTransformsAndSlots();
       this.switchRigClips(next.action);
-      if (this.state.mode === "families") {
+      if (isBeastShowcaseMode(this.state.mode)) {
         this.triggerFamilyAction(next.action);
       }
     }
@@ -563,7 +566,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
   }
 
   isFamilyReady(): boolean {
-    return this.state.mode !== "families" || this.familyLoaded;
+    return !isBeastShowcaseMode(this.state.mode) || this.familyLoaded;
   }
 
   isSpeciesReady(): boolean {
@@ -600,8 +603,8 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     const groundY = this.environment.terrain.sampleHeight(0, 0);
     const bounds = this.activeAsset.bounds;
     const centerY = groundY + Math.max(0.46, (bounds.min.y + bounds.max.y) * 0.5);
-    if (this.state.mode === "families") {
-      const isDeep = this.state.family === "deep";
+    if (isBeastShowcaseMode(this.state.mode)) {
+      const isDeep = this.state.mode === "rigged" || this.state.family === "deep";
       if (this.state.camera === "phoneMap") {
         this.controls.target.set(0, groundY + 0.55, 0);
         this.camera.position.set(0, groundY + (isDeep ? 17.5 : 15.2), isDeep ? 15.4 : 13.4);
@@ -685,6 +688,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     this.clearStageActors();
     this.clearHexOutlines();
     this.familyStage.dispose();
+    this.riggedStage.dispose();
     this.emberPool.geometry.dispose();
     (this.emberPool.material as { dispose(): void }).dispose();
     this.emberPool.dispose();
@@ -761,28 +765,34 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     const signature =
       this.state.mode === "families"
         ? `families:${family}`
-        : this.state.mode === "compare"
-          ? `compare:${this.activeAsset.species}`
-          : `bench:${this.activeAsset.species}:${this.state.way}:${this.state.count}`;
+        : this.state.mode === "rigged"
+          ? "rigged"
+          : this.state.mode === "compare"
+            ? `compare:${this.activeAsset.species}`
+            : `bench:${this.activeAsset.species}:${this.state.way}:${this.state.count}`;
     if (signature === this.stageSignature) return;
     this.stageSignature = signature;
     this.clearStageActors();
     this.clearHexOutlines();
     this.familyStage.clear();
+    this.riggedStage.clear();
     this.familyLoaded = false;
     this.familyActionTimer = 0;
 
-    if (this.state.mode === "families") {
+    if (isBeastShowcaseMode(this.state.mode)) {
       this.emberPool.count = 0;
       const expected = signature;
-      void this.familyStage
-        .loadFamily(family, (x, z) => this.environment.terrain.sampleHeight(x, z))
-        .then(() => {
-          if (this.disposed || this.stageSignature !== expected) return;
-          this.familyLoaded = true;
-          this.triggerFamilyAction(this.activeAction);
-          this.resetCamera();
-        });
+      const sampleGroundY = (x: number, z: number) => this.environment.terrain.sampleHeight(x, z);
+      const loading =
+        this.state.mode === "rigged"
+          ? this.riggedStage.load(sampleGroundY)
+          : this.familyStage.loadFamily(family, sampleGroundY);
+      void loading.then(() => {
+        if (this.disposed || this.stageSignature !== expected) return;
+        this.familyLoaded = true;
+        this.triggerFamilyAction(this.activeAction);
+        this.resetCamera();
+      });
       return;
     }
 
@@ -990,31 +1000,35 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     this.uniforms.phoenixEnabled.value = this.state.phoenix ? 1 : 0;
   }
 
+  private get showcase(): BeastFamilyStage | BeastRiggedStage {
+    return this.state.mode === "rigged" ? this.riggedStage : this.familyStage;
+  }
+
   private triggerFamilyAction(action: BeastMotionAction): void {
     if (action === "attack" || action === "hit" || action === "death") {
-      this.familyStage.triggerAction(action);
+      this.showcase.triggerAction(action);
     } else {
-      this.familyStage.triggerAction("idle");
+      this.showcase.triggerAction("idle");
     }
   }
 
   private stepActors(delta: number): void {
-    if (this.state.mode === "families") {
+    if (isBeastShowcaseMode(this.state.mode)) {
       if (this.familyLoaded) {
         if (delta > 0) {
           this.familyActionTimer += delta;
           if (this.activeAction === "attack" && this.familyActionTimer >= 1.35) {
             this.familyActionTimer = 0;
-            this.familyStage.triggerAction("attack");
+            this.showcase.triggerAction("attack");
           } else if (this.activeAction === "hit" && this.familyActionTimer >= 1.1) {
             this.familyActionTimer = 0;
-            this.familyStage.triggerAction("hit");
+            this.showcase.triggerAction("hit");
           } else if (this.activeAction === "death" && this.familyActionTimer >= 2.2) {
             this.familyActionTimer = 0;
-            this.familyStage.triggerAction("death");
+            this.showcase.triggerAction("death");
           }
         }
-        this.familyStage.update(delta);
+        this.showcase.update(delta);
       }
       return;
     }
@@ -1178,9 +1192,9 @@ class BeastMotionStage implements BeastMotionRendererHandle {
   private emitLabels(): void {
     const width = this.input.container.clientWidth;
     const height = this.input.container.clientHeight;
-    if (this.state.mode === "families") {
+    if (isBeastShowcaseMode(this.state.mode)) {
       const pad = Math.min(54, width * 0.14);
-      const projected = this.familyStage.getLabelAnchors().map((anchor) => {
+      const projected = this.showcase.getLabelAnchors().map((anchor) => {
         COMPARE_ANCHOR_POS.copy(anchor.position).project(this.camera);
         const rawX = ((COMPARE_ANCHOR_POS.x + 1) / 2) * width;
         return {
