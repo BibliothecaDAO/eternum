@@ -5,8 +5,8 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { TroopType } from "@bibliothecadao/types";
-import { COMBAT_MARK_WORDS, TROOP_TRAIT_WORDS, UNIT_DETAILS_WORDS } from "@/ui/design-system/kit/words";
+import { formatDuration, TroopType } from "@bibliothecadao/types";
+import { COMBAT_MARK_WORDS, FULL_IN, TROOP_TRAIT_WORDS, UNIT_DETAILS_WORDS } from "@/ui/design-system/kit/words";
 import { troopTraits } from "../deploy/troop-figures";
 import { EARLY_ARMY, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { ArmyDetail } from "./army-panel";
@@ -59,5 +59,34 @@ it("shows the troop class mark and trait strip instead of a duplicated count, be
   expect(rangedStrip.textContent).toContain(COMBAT_MARK_WORDS.bow);
   expect(rangedStrip.textContent).not.toContain(UNIT_DETAILS_WORDS.beastHeadline.bow);
   expect(rangedStrip.textContent).not.toContain(UNIT_DETAILS_WORDS.strikeRule.bow);
-  expect(host.textContent).not.toContain("Full in");
+  expect(host.textContent).not.toContain(FULL_IN);
+
+  const partialSeconds = 4 * 3_600 + 28 * 60;
+  act(() =>
+    root.render(
+      <ArmyDetail
+        army={{
+          ...EARLY_ARMY,
+          category: TroopType.Crossbowman,
+          stamina: { current: 169, max: 348, perExplore: 20 },
+          secondsToFull: partialSeconds,
+        }}
+      />,
+    ),
+  );
+  expect(host.querySelector(".army-detail__full")?.textContent).toBe(`${FULL_IN} ${formatDuration(partialSeconds)}`);
+
+  act(() =>
+    root.render(
+      <ArmyDetail
+        army={{
+          ...EARLY_ARMY,
+          category: TroopType.Crossbowman,
+          stamina: { current: 348, max: 348, perExplore: 20 },
+          secondsToFull: 0,
+        }}
+      />,
+    ),
+  );
+  expect(host.querySelector(".army-detail__full")).toBeNull();
 });

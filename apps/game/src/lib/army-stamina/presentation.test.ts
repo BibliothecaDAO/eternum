@@ -62,4 +62,50 @@ describe("time until an army is full", () => {
     vi.spyOn(configManager, "getTick").mockReturnValue(TICK_SECONDS);
     expect(displayAt(knights(150, 10), 10 * TICK_SECONDS + 5).secondsUntilFull).toBe(0);
   });
+
+  it("projects secondsUntilFull across day.end with Titans, Enlightenment, and Mist Tide, and hides at max", () => {
+    vi.spyOn(configManager, "getTroopStaminaRules").mockReturnValue(rules as never);
+    vi.spyOn(configManager, "getTick").mockReturnValue(TICK_SECONDS);
+    const now = 20_000;
+    const dayEnd = now + 3_600;
+    const titansEnlightenment: Troops = {
+      ...knights(169, now),
+      staminaMax: 348,
+      staminaEffects: { until: dayEnd, windows: [], bonusPerHour: 10 },
+    };
+    const model = buildStaminaDisplayModel({
+      committedCurrent: 169,
+      committedMax: 348,
+      timestamp: now,
+      troops: titansEnlightenment,
+    });
+    expect(model.isRecharging).toBe(true);
+    expect(model.secondsUntilFull).toBe(Math.ceil((179 * 3_600) / 40));
+
+    const mistTide: Troops = {
+      ...titansEnlightenment,
+      staminaEffects: {
+        until: dayEnd,
+        windows: [{ start: now, end: dayEnd, rateBps: 5_000 }],
+        bonusPerHour: 10,
+      },
+    };
+    const mistModel = buildStaminaDisplayModel({
+      committedCurrent: 169,
+      committedMax: 348,
+      timestamp: now,
+      troops: mistTide,
+    });
+    expect(mistModel.isRecharging).toBe(true);
+    expect(mistModel.secondsUntilFull).toBe(3_600 + Math.ceil((159 * 3_600) / 40));
+
+    const fullModel = buildStaminaDisplayModel({
+      committedCurrent: 348,
+      committedMax: 348,
+      timestamp: now,
+      troops: { ...titansEnlightenment, stamina: { amount: 348n, settled_at: now, remainder: 0 } },
+    });
+    expect(fullModel.isRecharging).toBe(false);
+    expect(fullModel.secondsUntilFull).toBe(0);
+  });
 });

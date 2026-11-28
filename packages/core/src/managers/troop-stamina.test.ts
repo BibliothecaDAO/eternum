@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TROOP_TIERS, TroopTier, TroopType, type Troops } from "@bibliothecadao/types";
-import { affordableAt, musterStamina, staminaAt, type TroopStaminaRules } from "./troop-stamina";
+import { affordableAt, musterStamina, projectedFullAt, staminaAt, type TroopStaminaRules } from "./troop-stamina";
 
 /** One game's rules, as its SliceRules carries them: knights hold 120 at T1 and regain 20 a tick. */
 const rules = {
@@ -216,5 +216,39 @@ describe("stamina under one game's rules", () => {
       amount: 10,
       max: 120,
     });
+  });
+
+  it("projects time to full stamina across day.end with Titans, Enlightenment, and Mist Tide while keeping affordableAt bounded", () => {
+    const seasonRules = { ...rules, stamina_gain_per_tick: 1, stamina_knight_max: 150 };
+    const now = 10_000;
+    const dayEnd = now + 3_600;
+    const troops: Troops = {
+      ...knight(169, now),
+      staminaMax: 348,
+      staminaEffects: { until: dayEnd, windows: [], bonusPerHour: 10 },
+    };
+    expect(affordableAt(troops, now, seasonRules, 120, 348)).toBeNull();
+    const expectedSeconds = Math.ceil((179 * 3_600) / 40);
+    expect(projectedFullAt(troops, now, seasonRules, 120)).toBe(now + expectedSeconds);
+
+    const mistTroops: Troops = {
+      ...troops,
+      staminaEffects: {
+        until: dayEnd,
+        windows: [{ start: now, end: dayEnd, rateBps: 5_000 }],
+        bonusPerHour: 10,
+      },
+    };
+    expect(affordableAt(mistTroops, now, seasonRules, 120, 348)).toBeNull();
+    expect(projectedFullAt(mistTroops, now, seasonRules, 120)).toBe(dayEnd + Math.ceil(((179 - 20) * 3_600) / 40));
+
+    const alreadyFull: Troops = { ...troops, stamina: { amount: 348n, settled_at: now, remainder: 0 } };
+    expect(projectedFullAt(alreadyFull, now, seasonRules, 120)).toBe(now);
+
+    const afterDayEnd = dayEnd + 500;
+    expect(affordableAt(troops, afterDayEnd, seasonRules, 120, 348)).toBeNull();
+    expect(projectedFullAt(troops, afterDayEnd, seasonRules, 120)).toBe(
+      afterDayEnd + Math.ceil(((348 - 209) * 3_600) / 40),
+    );
   });
 });

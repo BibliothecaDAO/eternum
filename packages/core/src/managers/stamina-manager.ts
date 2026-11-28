@@ -1,7 +1,7 @@
 import { ID, TickIds, Troops, TroopTier, TroopType } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { configManager } from "./config-manager";
-import { affordableAt, staminaAt, troopStaminaLimits, resolveExplorerTroops } from "./troop-stamina";
+import { affordableAt, projectedFullAt, staminaAt, troopStaminaLimits, resolveExplorerTroops } from "./troop-stamina";
 
 export class StaminaManager {
   constructor(
@@ -38,6 +38,16 @@ export class StaminaManager {
       configManager.getTroopStaminaRules(),
       Number(configManager.getTick(TickIds.Armies)),
       cost,
+    );
+  }
+
+  public static getProjectedFullAt(troops: Troops, maximum: number, timestamp: number): number | null {
+    return projectedFullAt(
+      troops,
+      timestamp,
+      configManager.getTroopStaminaRules(),
+      Number(configManager.getTick(TickIds.Armies)),
+      maximum,
     );
   }
 

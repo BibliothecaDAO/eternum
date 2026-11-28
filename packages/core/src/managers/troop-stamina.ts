@@ -130,10 +130,11 @@ export function affordableAt(
   let low = now;
   const uncappedSpan =
     gain > 0 ? Math.ceil((cost * tickSeconds) / gain) + 1 : Math.ceil((cost * 3600) / bonusPerHour) + 1;
+  const lastWindowEnd = (troops.staminaEffects?.windows ?? []).reduce((end, window) => Math.max(end, window.end), 0);
   let high =
     troops.staminaEffects && Number.isFinite(troops.staminaEffects.until)
       ? troops.staminaEffects.until - 1
-      : Math.max(now, troops.stamina.settled_at) + uncappedSpan;
+      : Math.max(now, troops.stamina.settled_at, lastWindowEnd) + uncappedSpan;
   if (!canAfford(high)) return null;
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2);
@@ -141,6 +142,43 @@ export function affordableAt(
     else low = middle;
   }
   return high;
+}
+
+export function projectedFullAt(
+  troops: Troops,
+  timestamp: number,
+  rules: TroopStaminaRules,
+  tickSeconds: number,
+  maximum?: number,
+): number | null {
+  const target = maximum ?? troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax;
+  const now = Math.floor(timestamp);
+  const effects = troops.staminaEffects;
+  if (!effects || !Number.isFinite(effects.until)) {
+    return affordableAt(troops, now, rules, tickSeconds, target);
+  }
+  if (now < effects.until) {
+    return affordableAt(
+      { ...troops, staminaEffects: { ...effects, until: Infinity } },
+      now,
+      rules,
+      tickSeconds,
+      target,
+    );
+  }
+  const frozen = staminaAt(troops, now, rules, tickSeconds);
+  if (frozen.amount >= BigInt(target)) return now;
+  const projected: Troops = {
+    ...troops,
+    stamina: { amount: frozen.amount, settled_at: Math.max(now, frozen.settled_at), remainder: frozen.remainder },
+    boosts: { ...troops.boosts, incr_stamina_regen_seconds_left: frozen.boostSecondsLeft },
+    staminaEffects: {
+      until: Infinity,
+      windows: [],
+      ...(effects.bonusPerHour ? { bonusPerHour: effects.bonusPerHour } : {}),
+    },
+  };
+  return affordableAt(projected, now, rules, tickSeconds, target);
 }
 
 /** Guard and non-expedition arithmetic accepts only the inline variant. */
