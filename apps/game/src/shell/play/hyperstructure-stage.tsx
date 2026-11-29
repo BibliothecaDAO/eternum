@@ -7,6 +7,7 @@ import { useState, type CSSProperties } from "react";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { ASPECT_PAGE_WORDS, OF, SEASON_WORDS } from "@/ui/design-system/kit/words";
 import { AspectRaceCanvas } from "@/ui/features/frontier/aspect/aspect-race-canvas";
 
@@ -163,7 +164,7 @@ export const HyperstructureRaceStage = ({
         deep={SEASON_DEEP}
         surface={compact ? "shell-compact" : "shell"}
       />
-      <div className={compact ? "hyper-stage__grid hyper-stage__grid--compact" : "hyper-stage__grid"}>
+      <CardGrid as="div" className={compact ? "hyper-stage__grid hyper-stage__grid--compact" : "hyper-stage__grid"}>
         {aspects.map(({ id }) => (
           <AspectStatTile
             key={id}
@@ -174,7 +175,7 @@ export const HyperstructureRaceStage = ({
             compact={compact}
           />
         ))}
-      </div>
+      </CardGrid>
     </div>
   );
 };

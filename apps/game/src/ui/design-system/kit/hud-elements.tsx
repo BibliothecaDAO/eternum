@@ -1,3 +1,5 @@
+import "./card-grid.css";
+
 import { aspectVariables, MEDAL_COLORS } from "@/tokens";
 import {
   type AspectId,
@@ -2505,3 +2507,9 @@ export const HudMinimapFrame = ({
     </div>
   </section>
 );
+
+export const CardGrid = ({
+  as: Tag = "ul",
+  className,
+  ...props
+}: { as?: "ul" | "div" } & HTMLAttributes<HTMLElement>) => <Tag {...props} className={cn("card-grid", className)} />;

@@ -170,6 +170,7 @@ export const fightScenario = (): LabScenario => {
       { ...army.troops, count: 999n * PRECISION },
       StructureType.Ruin,
     ),
+    { model: "RuinRelic", key: "0x1abf0", value: { game_id: 1, entity_id: SITE, kind: "Blade", rank: 2 } },
   ] as never);
   return {
     ...spire,

@@ -26,6 +26,7 @@ import {
   welcomePackSummary,
 } from "@/ui/features/frontier/value/shop-items";
 import { AppButton, AppChip, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN, WORDS } from "@/ui/design-system/kit/words";
@@ -601,7 +602,7 @@ const ShopGallery = ({
         cue={<AppChip>{SHOP_WORDS.cashOnly}</AppChip>}
       >
         <div className="shop-catalog-body" data-app-shop-catalog>
-          <ul className="shop-packs-grid" data-app-shop-packs>
+          <CardGrid className="shop-packs-grid" data-app-shop-packs>
             {REPEATABLE_SHOP_PACKS.map((packId) => {
               const cents = SHOP_PACK_PRICE_CENTS[packId];
               const savings = packSavingsPercent(packId);
@@ -635,7 +636,7 @@ const ShopGallery = ({
                 </li>
               );
             })}
-          </ul>
+          </CardGrid>
         </div>
       </AppPanel>
 
@@ -645,7 +646,7 @@ const ShopGallery = ({
           icon="fragment"
           cue={<AppChip>{FRAGMENTS_PAGE_WORDS.unitPrice(FRAGMENT_CENTS)}</AppChip>}
         >
-          <div className="shop-fragments-grid" data-fragment-packs>
+          <CardGrid as="div" className="shop-fragments-grid" data-fragment-packs>
             {PACKS.map((pack) => (
               <div key={pack.fragments} className="shop-fragment-card" data-fragment-bundle={pack.fragments}>
                 <span className="shop-fragment-card__art" aria-hidden="true">
@@ -665,7 +666,7 @@ const ShopGallery = ({
                 </AppButton>
               </div>
             ))}
-          </div>
+          </CardGrid>
         </AppPanel>
       )}
 
@@ -675,14 +676,14 @@ const ShopGallery = ({
           icon="fragment"
           cue={<AppChip>{SHOP_WORDS.fragmentsOnly}</AppChip>}
         >
-          <ul className="shop-singles-grid" data-app-shop-singles>
+          <CardGrid className="shop-singles-grid" data-app-shop-singles>
             {SHOP_ITEM_KINDS.map((kind) => (
               <li key={kind} className="shop-single-card" data-app-shop-item={kind}>
                 <Icon name={shopItemMeaning(kind)} size={28} />
                 <span>{FRAGMENTS_PAGE_WORDS.inGameItem(kind, SHOP_ITEM_PRICE[kind])}</span>
               </li>
             ))}
-          </ul>
+          </CardGrid>
         </AppPanel>
         <div className="shop-code-column">
           <SealCodeCard owner={owner} embedded />

@@ -1,0 +1,25 @@
+import { SHARE_PATH } from "@realms-world/identity";
+
+import { COSMETICS_PATH } from "./cosmetics/cosmetics-route";
+import { WHATS_NEW_PATH } from "./frame/tabs";
+import { ACCOUNT_DELETION_PAGE, PROFILE_PATH } from "./profile/settings-route";
+import { FRAGMENTS_PATH } from "./shop/fragments-route";
+
+export const SHELL_ROUTE_PATHS = {
+  play: "/",
+  "shared-link": `${SHARE_PATH}/:code`,
+  season: "/season",
+  results: "/results/:id",
+  profile: PROFILE_PATH,
+  cosmetics: COSMETICS_PATH,
+  shop: FRAGMENTS_PATH,
+  player: "/p/:address",
+  news: WHATS_NEW_PATH,
+  chat: "/chat",
+  terms: "/terms",
+  privacy: "/privacy",
+  "account-delete": ACCOUNT_DELETION_PAGE,
+  credits: "/credits",
+} as const;
+
+export type ShellRouteKey = keyof typeof SHELL_ROUTE_PATHS;

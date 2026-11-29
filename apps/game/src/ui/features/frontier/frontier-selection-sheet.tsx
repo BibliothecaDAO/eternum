@@ -14,6 +14,19 @@ import { ReinforceSheet, useSelectedReinforcement } from "./army/reinforce";
 import { BuildingCard } from "./building/building-card";
 import { useTappedBuilding } from "./research/selected-building";
 
+export type SelectionCardKind =
+  | "transfer"
+  | "reinforce"
+  | "plot"
+  | "deep-site"
+  | "target"
+  | "cleared"
+  | "site"
+  | "realm-spire"
+  | "spire"
+  | "keep"
+  | "building";
+
 export const useSelectionCard = ({
   realm,
   onResearch,
@@ -46,7 +59,7 @@ export const useSelectionCard = ({
     setSelectedBuildingHex(null);
   };
   const at = `${selectedHex?.col},${selectedHex?.row}:${selectedBuildingHex?.innerCol},${selectedBuildingHex?.innerRow}`;
-  const card = (kind: string, sheet: ReactNode) => ({ key: `${kind}@${at}`, sheet });
+  const card = (kind: SelectionCardKind, sheet: ReactNode) => ({ key: `${kind}@${at}`, sheet });
   if (realm && transfer) return card("transfer", <TransferTroopsSheet realm={realm} pair={transfer} onClose={close} />);
   if (realm && reinforcing)
     return card(

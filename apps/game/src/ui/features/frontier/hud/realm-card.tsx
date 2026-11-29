@@ -2,7 +2,7 @@ import "./realm-card.css";
 
 import { homeIcon, type HomeKind, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
+import { CardGrid, HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { OrderLine } from "@/ui/design-system/kit/order-emblem";
 import { PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
 import {
@@ -98,7 +98,7 @@ export const RealmCard = ({
       {onClose && <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />}
     </header>
     <div role="group" aria-label={REALM_CARD_WORDS.stores} className="frontier-realm-card__stores">
-      <ul className="frontier-realm-card__cells">
+      <CardGrid className="frontier-realm-card__cells">
         {stores
           .filter((store) => !isTroopStore(store.kind))
           .map((store) => (
@@ -125,8 +125,8 @@ export const RealmCard = ({
             label={lordsLine(lords)}
           />
         </li>
-      </ul>
-      <ul className="frontier-realm-card__cells">
+      </CardGrid>
+      <CardGrid className="frontier-realm-card__cells">
         {stores
           .filter((store) => isTroopStore(store.kind))
           .map((store) => (
@@ -134,7 +134,7 @@ export const RealmCard = ({
               <StoreCell store={store} troop onOpen={onStore} />
             </li>
           ))}
-      </ul>
+      </CardGrid>
     </div>
     {storeCard}
     {rankUp && <NextRank rankUp={rankUp} />}

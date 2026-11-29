@@ -145,7 +145,6 @@
 }
 
 .cosmetics__aspects {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: theme(spacing.2);
 }
@@ -200,7 +199,6 @@
 }
 
 .cosmetics__ranks {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: theme(spacing.2);
 }
@@ -257,26 +255,27 @@
 }
 
 .cosmetics__cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: theme(spacing.3);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5625rem;
 }
 
-.cosmetics__card {
+.app-choice.cosmetics__card {
   position: relative;
   display: flex;
   width: 100%;
-  min-height: 7.5rem;
+  min-height: 9.75rem;
+  flex-direction: column;
   align-items: center;
-  gap: theme(spacing.3);
-  padding: theme(spacing.3);
-  text-align: left;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  padding: 1.75rem theme(spacing.2) theme(spacing[2.5]);
+  text-align: center;
 }
 
 .cosmetics__card[data-equipped="true"] {
   border-color: color-mix(in srgb, var(--app-good) 65%, transparent);
   background:
-    radial-gradient(circle at 22% 50%, color-mix(in srgb, var(--app-good) 14%, transparent), transparent 68%),
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--app-good) 14%, transparent), transparent 68%),
     var(--app-surface-2);
 }
 
@@ -295,36 +294,43 @@
 
 .cosmetics__art {
   display: grid;
-  width: 5.5rem;
-  height: 5.5rem;
+  width: 3.5rem;
+  height: 3.5rem;
   flex-shrink: 0;
   place-items: center;
 }
 
 .cosmetics__card-info {
   display: flex;
+  width: 100%;
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 0.3rem;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.125rem;
 }
 
 .cosmetics__name {
   font-family: var(--app-face-strong);
+  font-size: var(--app-text-label);
+  line-height: 1.25;
   font-weight: var(--app-weight-strong);
   color: var(--app-ink);
 }
 
 .cosmetics__card-sub {
   font-size: var(--app-text-label);
+  line-height: 1.25;
   color: var(--app-muted);
 }
 
 .cosmetics__card-aspects {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.1rem;
+  gap: 0.25rem;
+  margin-top: auto;
+  padding-top: 0.25rem;
 }
 
 .cosmetics__card-aspect {
@@ -338,27 +344,28 @@
 
 .cosmetics__equipped-badge {
   position: absolute;
-  top: theme(spacing.2);
-  right: theme(spacing.2);
+  top: 0.35rem;
+  right: 0.35rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.2rem;
   border-radius: var(--app-radius-round);
   background: var(--app-good);
-  padding: 0.12rem 0.55rem;
+  padding: 0.06rem 0.45rem;
   font-family: var(--app-face-label);
   font-size: var(--app-text-label);
+  line-height: 1.2;
   font-weight: var(--app-weight-strong);
   color: var(--app-dark);
 }
 
 .cosmetics__lock-badge {
   position: absolute;
-  top: theme(spacing.2);
-  right: theme(spacing.2);
+  top: 0.4rem;
+  right: 0.4rem;
   display: inline-grid;
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 1.35rem;
+  height: 1.35rem;
   place-items: center;
   border: 1px solid var(--app-line);
   border-radius: var(--app-radius-round);
@@ -389,6 +396,12 @@
   color: var(--app-muted);
 }
 
+@media (max-width: 1279px) {
+  .cosmetics__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1023px) {
   .cosmetics__wearing {
     width: 100%;
@@ -405,22 +418,5 @@
 
   .cosmetics__stage {
     height: 13rem;
-  }
-
-  .cosmetics__card {
-    min-height: 9rem;
-    flex-direction: column;
-    align-items: center;
-    padding: theme(spacing.3) theme(spacing.2);
-    text-align: center;
-  }
-
-  .cosmetics__art {
-    width: 4.5rem;
-    height: 4.5rem;
-  }
-
-  .cosmetics__card-info {
-    align-items: center;
   }
 }
