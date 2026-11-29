@@ -25,7 +25,7 @@ export function StoryEventAudioCues() {
         ? payload.attacker_owner
         : payload.defender_owner;
       const won = feltEquals(payload.winner_id, ownerId) && !feltEquals(payload.winner_id, 0);
-      AudioManager.getInstance().play(won ? "combat.victory" : "combat.defeat");
+      void AudioManager.getInstance().playStinger(won ? "combat.victory" : "combat.defeat");
     }
   }, [events]);
   return null;
