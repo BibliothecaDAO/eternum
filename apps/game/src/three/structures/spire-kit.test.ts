@@ -79,6 +79,30 @@ describe("procedural dimensional spire kit", () => {
     }
   });
 
+  it("finishes its basalt, shares one shader per part across the layers and lights each layer's ground in its own colour", () => {
+    const kits = SPIRE_LAYER_VARIANTS.map((layer) => collectMeshes(createSpireKit(layer).scene));
+    for (const meshes of kits) {
+      const basalt = meshes.find((mesh) => mesh.userData.spirePart === "spire")!
+        .material as FrostedStandardNodeMaterial;
+      expect(basalt.colorNode).not.toBeNull();
+      expect(basalt.roughnessNode).not.toBeNull();
+      expect(basalt.normalNode).not.toBeNull();
+    }
+    const sharedKey = (meshes: Mesh[], find: (mesh: Mesh) => boolean) =>
+      (meshes.find(find)!.material as Material).customProgramCacheKey();
+    for (const find of [
+      (mesh: Mesh) => mesh.userData.spirePart === "spire",
+      (mesh: Mesh) => mesh.userData.trueSphereRadius > 0,
+    ]) {
+      expect(new Set(kits.map((meshes) => sharedKey(meshes, find))).size).toBe(1);
+    }
+    const groundShaders = kits.map(
+      (meshes) =>
+        compileWebGLShaders(meshes.find((mesh) => mesh.userData.spirePart === "ground-light")!).fragmentShader,
+    );
+    expect(new Set(groundShaders).size).toBe(SPIRE_LAYER_VARIANTS.length);
+  });
+
   it("hovers its shard spire above the portal and lights its veins", () => {
     const kit = createSpireKit("surface");
     kit.scene.updateMatrixWorld(true);

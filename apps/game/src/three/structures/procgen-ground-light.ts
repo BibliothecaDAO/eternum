@@ -1,6 +1,7 @@
 import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh } from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import { mx_noise_float, mx_worley_noise_vec2, positionLocal, sin, smoothstep, vec3 } from "three/tsl";
+import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
 
 const RINGS = 12;
@@ -66,6 +67,6 @@ function createGroundLightMaterial(color: string, reach: number): MeshStandardNo
   const spill = smoothstep(reach * 0.55, 0.12, distance).mul(0.22);
   const tint = vec3(...new Color(color).toArray());
   material.colorNode = vec3(0);
-  material.emissiveNode = tint.mul(cracks.mul(fade).mul(wave).mul(2.4).add(spill.mul(wave)));
+  material.emissiveNode = applyEndgameFrost(tint.mul(cracks.mul(fade).mul(wave).mul(2.4).add(spill.mul(wave))));
   return material;
 }
