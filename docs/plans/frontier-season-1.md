@@ -1331,7 +1331,7 @@ Sources:
 - **Switching Aspect, sending troops or resources to an ally.** Value would move between accounts, which pays botting
   activity. Mates share a guard, not their stores.
 - **Anything bought that adds Glory:** troops, an army slot, extra quests, stamina in the Deep.
-- **Army tiers (T2, T3), the Forge, a market, Huts, Crossbowmen, biome modifiers, dice in fights, wandering beasts.**
+- **Army tiers (T2, T3), the Forge, a market, Huts, biome modifiers, dice in fights, wandering beasts.**
 - **The sixteen Orders as teams.** Four Aspects; the Orders come back as teams at about 2,000 players.
 
 ## First values, to check in the playtest
