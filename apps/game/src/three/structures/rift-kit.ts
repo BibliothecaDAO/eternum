@@ -18,6 +18,7 @@ import {
   mix,
   mx_noise_float,
   normalLocal,
+  positionLocal,
   positionWorld,
   smoothstep,
   uniform,
@@ -167,7 +168,7 @@ function createSparkMaterial(): MeshStandardNodeMaterial {
   const sway = cycle.mul(6).add(phase.mul(20)).sin().mul(0.025).mul(cycle);
   const rise = cycle.mul(SPARK_RISE).sub(RIFT_DEPTH * 0.9);
   const grow = smoothstep(0, 0.2, cycle).mul(smoothstep(1, 0.55, cycle));
-  material.positionNode = attribute<"vec3">("position", "vec3").add(
+  material.positionNode = positionLocal.add(
     vec3(corner.x.mul(size).add(sway), rise.add(corner.y.mul(size).mul(0.8)), corner.y.mul(size).mul(0.6)),
   );
   const radial = smoothstep(1, 0, corner.length()).pow(2);
