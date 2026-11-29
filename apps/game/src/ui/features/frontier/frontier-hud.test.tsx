@@ -592,7 +592,7 @@ it("lays a phone's 5 tabs (Realm, Surface, Research, Season, Chat) at the bottom
         button.getAttribute("aria-label"),
         button.getAttribute("aria-current"),
       ]);
-    const menuButton = () => host.querySelector<HTMLButtonElement>(".frontier-phone-top__row > button[data-hud-menu]")!;
+    const menuButton = () => host.querySelector<HTMLButtonElement>(".frontier-bar > button[data-hud-menu]")!;
     expect(tabs()).toEqual([
       ["Realm", null],
       ["Map view, Surface", "page"],

@@ -6794,7 +6794,7 @@ export const STEP_SETS = {
           const menuOpened = openThePlaceMenu(browser);
           const worldHud = browser.read(`(() => ({
             places: [...document.querySelectorAll('nav[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
-            menuButton: Boolean(document.querySelector('.frontier-phone-top__row > button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
+            menuButton: Boolean(document.querySelector('.frontier-bar > button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
             questChip: Boolean(document.querySelector('[data-daily-quest-chip]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
             realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("MAP_VIEW")}"] :is([role="tab"], [aria-pressed], .frontier-place-switch__realm)')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),

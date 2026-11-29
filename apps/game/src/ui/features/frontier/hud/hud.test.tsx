@@ -167,12 +167,17 @@ describe("the status strip", () => {
     const timer = host.querySelector('[role="timer"]')!;
     expect(timer.getAttribute("data-tone")).toBe("ember");
     expect(timer.getAttribute("data-compact")).toBe("true");
+    expect(timer.classList.contains("ui-popover")).toBe(false);
     expect(timer.querySelector(".frontier-day-pill__day")?.textContent).toBe(`Day ${day.day}`);
     expect(timer.querySelector(".frontier-day-pill__left")?.textContent).toBe("15m");
     expect(timer.querySelector(".frontier-progress-ring")).not.toBeNull();
-    expect(timer.querySelector<HTMLElement>(".frontier-day-pill__share")?.style.width).toBe("100%");
+    expect(timer.querySelector(".frontier-day-pill__share")).toBeNull();
     expect(timer.getAttribute("aria-label")).toContain(`Day ${day.day} · 15m left`);
     expect(timer.getAttribute("data-tip")).toContain("15m left");
+    act(() => root.render(<DayPill clock={{ ...day, secondsLeft: 900, shareLeft: -0.2, tone: "ember" }} />));
+    const desktopTimer = host.querySelector('[role="timer"]')!;
+    expect(desktopTimer.classList.contains("ui-popover")).toBe(true);
+    expect(desktopTimer.querySelector<HTMLElement>(".frontier-day-pill__share")?.style.width).toBe("100%");
   });
 
   it("lays a phone's and a tablet's one bar: the place switch, Essence, Labor and Wheat opening the realm, the day; the lesson and the quest under it", () => {
@@ -209,9 +214,15 @@ describe("the status strip", () => {
       ),
     );
     const bar = host.querySelector(".frontier-bar")!;
-    expect([...bar.children].map((part) => part.textContent)).toEqual(["125K9K3K", "Day 111h"]);
-    const menu = host.querySelector<HTMLButtonElement>('.frontier-phone-top__row > button[aria-label="Menu"]')!;
+    expect([...bar.children].map((part) => part.getAttribute("aria-label") || part.textContent)).toEqual([
+      "Duskbite",
+      "Day 111h",
+      "Menu",
+    ]);
+    const menu = bar.querySelector<HTMLButtonElement>(':scope > button[aria-label="Menu"]')!;
     expect(menu.hasAttribute("data-hud-menu")).toBe(true);
+    expect(menu.classList.contains("ui-popover")).toBe(false);
+    expect(menu.querySelector('[data-icon="menu"]')).not.toBeNull();
     expect(menu.querySelector("[data-dot]")).not.toBeNull();
     act(() => menu.click());
     expect(onOpenMenu).toHaveBeenCalledTimes(1);
@@ -466,6 +477,8 @@ describe("the phone tab bar", () => {
     act(() => root.render(<TopBarView clock={<span>Day</span>} stocks={{ stores: [] }} menu={menuState} />));
     const menuButton = host.querySelector<HTMLButtonElement>('[data-hud-menu][aria-label="Menu"]')!;
     expect(menuButton.getAttribute("aria-current")).toBe("page");
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    expect(menuButton.querySelector('[data-icon="close"]')).not.toBeNull();
     expect(menuButton.querySelector("[data-dot]")?.getAttribute("aria-label")).toBe(unreadFeedEvents(2));
     act(() => menuButton.click());
     expect(onSurface).toHaveBeenLastCalledWith("menu");
