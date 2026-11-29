@@ -337,8 +337,8 @@ fn antidote_stacks_additively_with_vitriol_until_expiry_then_resumes_oath_drain(
     let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
     let vitriol_loss = crate::oaths::deep_loss_per_tick(vitriol, base);
     let antidote_loss = crate::army_relics::deep_loss_for_army(vitriol, base, 3);
-    assert_eq!(antidote_loss, 70 * RESOURCE_PRECISION);
-    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, base, 5), 50 * RESOURCE_PRECISION);
+    assert_eq!(antidote_loss, 120 * RESOURCE_PRECISION);
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, base, 5), 100 * RESOURCE_PRECISION);
     let initial = 1500 * RESOURCE_PRECISION;
     let key = deployed(d, game_id, 1, 1500);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;

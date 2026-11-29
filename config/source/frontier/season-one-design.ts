@@ -96,7 +96,7 @@ export const seasonOneDesign = {
     twinsDamagePercent: 30,
     giantsReductionPercent: 15,
     protectionReductionPercent: 25,
-    vitriolReductionPercent: 50,
+    vitriolReductionTroops: 50,
     angerAttackStamina: 20,
     furyRefundPercent: 50,
     titansStamina: 60,
@@ -114,7 +114,7 @@ export const seasonOneDesign = {
     wardPercentPerTier: 5,
     plunderPercentPerTier: 20,
     staminaRegenPercentPerTier: 20,
-    antidotePercentPerTier: 5,
+    antidoteTroopsPerTier: 10,
     secondsPerTier: 1800,
     tiers: 5,
     oddsPercentByLayer: [

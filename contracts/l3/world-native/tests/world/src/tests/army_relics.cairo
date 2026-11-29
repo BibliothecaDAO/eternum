@@ -41,7 +41,7 @@ fn per_kind_slots_collect_merge_replace_and_discard_deterministically() {
 }
 
 #[test]
-fn antidote_scales_five_percent_per_rank_and_stacks_additively_with_vitriol() {
+fn antidote_and_vitriol_loss_match_the_client_vectors() {
     let data = read_txt(@FileTrait::new("../fixtures/antidote-deep-loss.txt"));
     let mut fields = data.span();
     let mut rows: u32 = 0;
@@ -80,7 +80,13 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
     assert_eq!(boosts.decr_damage_gotten_percent_num, 1500);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Plunder, 5499), 6000);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::StaminaRegen, 5499), 6000);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Antidote, 5499), 1500);
+    let antidote = crate::army_relics::ArmyRelicEffectKey {
+        game_id: key.game_id, explorer_id: key.explorer_id, kind: RelicKind::Antidote,
+    };
+    assert_eq!(
+        crate::logic::army_relics::effect(antidote),
+        Some(crate::army_relics::ArmyRelicEffect { rank: 3, expires_at: 5500 }),
+    );
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5500), 0);
     crate::logic::army_relics::store_ruin(site, decode(1));
     crate::logic::army_relics::award(key, site, 101);
@@ -89,7 +95,7 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
     crate::logic::army_relics::destroy(key);
     assert_eq!(crate::logic::army_relics::read(key), Default::default());
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 102), 0);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Antidote, 102), 0);
+    assert!(crate::logic::army_relics::effect(antidote).is_none());
 }
 
 #[test]
@@ -112,4 +118,22 @@ fn plunder_doubles_only_labor_and_essence_at_legendary() {
         assert_eq!(crate::logic::army_relics::site_reward(key, reward, 9100), reward);
     }
     assert_eq!(rank_of(crate::logic::army_relics::read(key), RelicKind::Plunder), 0);
+}
+
+#[test]
+fn deep_protection_subtracts_whole_troops_at_every_rank_and_clamps_at_zero() {
+    let precision = crate::rules::RESOURCE_PRECISION;
+    let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
+    let ordinary = array![200_u128, 190, 180, 170, 160, 150];
+    let oath = array![150_u128, 140, 130, 120, 110, 100];
+    for rank in 0_u8..6 {
+        assert_eq!(
+            crate::army_relics::deep_loss_for_army(0, 200 * precision, rank), *ordinary.at(rank.into()) * precision,
+        );
+        assert_eq!(
+            crate::army_relics::deep_loss_for_army(vitriol, 200 * precision, rank), *oath.at(rank.into()) * precision,
+        );
+    }
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 400 * precision, 5), 300 * precision);
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 80 * precision, 5), 0);
 }

@@ -146,20 +146,18 @@ pub fn bonus_bps(kind: RelicKind, rank: u8) -> u32 {
         RelicKind::Ward => crate::rules::RELIC_WARD_BPS,
         RelicKind::Plunder => crate::rules::RELIC_PLUNDER_BPS,
         RelicKind::StaminaRegen => crate::rules::STAMINA_REGEN_RELIC_STEP_PERCENT * 100,
-        RelicKind::Antidote => crate::rules::RELIC_ANTIDOTE_BPS,
+        RelicKind::Antidote => panic!("Antidote uses a flat troop reduction"),
     };
     per_rank * rank.into()
 }
 
 pub fn deep_loss_for_army(oaths: u16, base_loss: u128, antidote_rank: u8) -> u128 {
-    let vitriol_bps: u32 = if crate::oaths::held(oaths, crate::oaths::VITRIOL) {
-        Into::<u16, u32>::into(crate::oaths::VITRIOL_REDUCTION_PERCENT) * 100
-    } else {
-        0
-    };
-    let antidote_bps = bonus_bps(RelicKind::Antidote, antidote_rank);
-    let reduction_bps = core::cmp::min(vitriol_bps + antidote_bps, 10_000);
-    base_loss * (10_000 - reduction_bps).into() / 10_000
+    assert!(antidote_rank <= crate::rules::ATTRIBUTE_CAP, "invalid relic rank");
+    let after_vitriol = crate::oaths::deep_loss_per_tick(oaths, base_loss);
+    let antidote = Into::<u32, u128>::into(crate::rules::RELIC_ANTIDOTE_TROOPS_PER_RANK)
+        * antidote_rank.into()
+        * crate::rules::RESOURCE_PRECISION;
+    after_vitriol - core::cmp::min(after_vitriol, antidote)
 }
 
 pub fn deep_troops_after_ticks(

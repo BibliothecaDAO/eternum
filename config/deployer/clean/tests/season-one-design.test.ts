@@ -178,7 +178,7 @@ function generatedSeasonOne(): Design {
       twinsDamagePercent: oaths.TWINS_DAMAGE_PERCENT,
       giantsReductionPercent: oaths.GIANTS_REDUCTION_PERCENT,
       protectionReductionPercent: oaths.PROTECTION_REDUCTION_PERCENT,
-      vitriolReductionPercent: oaths.VITRIOL_REDUCTION_PERCENT,
+      vitriolReductionTroops: oaths.VITRIOL_REDUCTION_TROOPS,
       angerAttackStamina: oaths.ANGER_ATTACK_STAMINA,
       furyRefundPercent: oaths.FURY_REFUND_PERCENT,
       titansStamina: oaths.TITANS_STAMINA,
@@ -197,7 +197,7 @@ function generatedSeasonOne(): Design {
       wardPercentPerTier: percent(rules.RELIC_WARD_BPS),
       plunderPercentPerTier: percent(rules.RELIC_PLUNDER_BPS),
       staminaRegenPercentPerTier: rules.STAMINA_REGEN_RELIC_STEP_PERCENT,
-      antidotePercentPerTier: percent(rules.RELIC_ANTIDOTE_BPS),
+      antidoteTroopsPerTier: rules.RELIC_ANTIDOTE_TROOPS_PER_RANK,
       secondsPerTier: definition.rules.relic_seconds_per_rank,
       tiers: rules.ATTRIBUTE_CAP,
       oddsPercentByLayer: layers.map(({ chest }) =>
