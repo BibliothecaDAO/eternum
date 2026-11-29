@@ -26,6 +26,18 @@
 }
 .troop-trait-strip {
   display: flex;
+  flex-direction: column;
+  gap: theme(spacing[1.5]);
+}
+.troop-trait-strip__head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: theme(spacing.2);
+}
+.troop-trait-strip__traits {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: theme(spacing[1.5]);

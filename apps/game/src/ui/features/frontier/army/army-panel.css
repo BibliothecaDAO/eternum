@@ -22,17 +22,18 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: theme(spacing[2.5]);
+  gap: theme(spacing.2);
 }
 .army-detail__row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
-  gap: theme(spacing[1.5]) theme(spacing.2);
+  justify-content: flex-end;
+  gap: theme(spacing.2);
 }
 .army-detail__full {
   margin-left: auto;
+  flex-shrink: 0;
   font-size: var(--hud-text-label);
   color: var(--hud-muted);
   white-space: nowrap;
