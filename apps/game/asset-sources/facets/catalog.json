@@ -2577,7 +2577,7 @@
           "apps/game/src/three/structures/rift-kit.ts": "47797470df3fc73b8ac49c41f1fc025c218f49e38ce87c842ef029a50f466a48",
           "apps/game/src/three/terrain/terrain-rift.ts": "071f486dbbfeadd7110fe6e2d7e9aad60602d2ed827d418ade754efda27a0db1",
           "apps/game/src/three/terrain/terrain-rift-node.ts": "fa63f76368cfa57899df04d2f0e7f015cb1c16bfcf59089aadbfff44ae2526ae",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
         "sha256": "96545b8c6c18ac6a867e1575372153e16dd84effb9f0e7e22bfd407e0f3dbba9"
       }
