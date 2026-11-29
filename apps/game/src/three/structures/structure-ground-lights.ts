@@ -15,7 +15,7 @@ export const STRUCTURE_GROUND_LIGHTS: Record<StructureType, GroundLight | null> 
   [StructureType.Village]: glow(0xffa055, 2.5, 2.5),
   [StructureType.Camp]: HEARTH,
   [StructureType.Hyperstructure]: glow(0x9b5cff, 4, 4.5),
-  [StructureType.Rift]: glow(0xb070ff, 3, 3),
+  [StructureType.Rift]: null,
   [StructureType.Bank]: null,
   [StructureType.Mine]: null,
   [StructureType.Ruin]: null,

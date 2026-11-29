@@ -1,0 +1,177 @@
+import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
+import {
+  attribute,
+  color,
+  float,
+  fract,
+  mix,
+  mx_noise_float,
+  normalLocal,
+  positionWorld,
+  smoothstep,
+  uniform,
+  vec3,
+} from "three/tsl";
+import { mapAnimationTime } from "../effects/endgame/state";
+import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
+import { RIFT_DEPTH, riftPoint, riftStation, sampleRiftGround } from "../terrain/terrain-rift";
+
+const SPARK_COUNT = 44;
+const ROCK_COUNT = 22;
+const SPARK_RISE = RIFT_DEPTH + 0.5;
+const ROCK_SEED = 0x5f3a91;
+
+const VIOLET = color("#9a3cff");
+const MAGENTA = color("#f06cff");
+const WHITE_HOT = vec3(2.4, 1.8, 3);
+const BASALT = color("#2b2230");
+const BASALT_LIGHT = color("#4a3d52");
+
+export function createEssenceRiftKit(): GLTF {
+  const scene = new Group();
+  scene.name = "procedural-essence-rift";
+  scene.add(createRiftRocks(), createRiftSparks());
+  return {
+    animations: [],
+    scene,
+    scenes: [scene],
+    cameras: [],
+    asset: { version: "2.0" },
+    parser: {} as GLTF["parser"],
+    userData: {},
+  };
+}
+
+function createRiftRocks(): Mesh {
+  const random = seededRandom(ROCK_SEED);
+  const rocks: BufferGeometry[] = [];
+  for (let index = 0; index < ROCK_COUNT; index += 1) {
+    const side = index % 2 === 0 ? 1 : -1;
+    const t = -0.78 + (1.56 * (index + random() * 0.6)) / ROCK_COUNT;
+    rocks.push(createLipRock(t, side, random));
+  }
+  const geometry = mergeGeometries(rocks)!;
+  rocks.forEach((rock) => rock.dispose());
+  const mesh = new Mesh(geometry, createRockMaterial());
+  mesh.name = "essence-rift:rocks";
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function createLipRock(t: number, side: number, random: () => number): BufferGeometry {
+  const station = riftStation(t);
+  const size = 0.02 + random() * random() * 0.06;
+  const { x, z } = riftPoint(station, side * (station.halfWidth + size * (0.3 + random() * 0.6)));
+  const rock = new IcosahedronGeometry(1, 1).toNonIndexed();
+  const position = rock.getAttribute("position");
+  const jitter = new Map<string, number>();
+  for (let vertex = 0; vertex < position.count; vertex += 1) {
+    const key = `${position.getX(vertex).toFixed(3)}:${position.getY(vertex).toFixed(3)}:${position.getZ(vertex).toFixed(3)}`;
+    if (!jitter.has(key)) jitter.set(key, 0.72 + random() * 0.5);
+    const push = jitter.get(key)!;
+    position.setXYZ(vertex, position.getX(vertex) * push, position.getY(vertex) * push, position.getZ(vertex) * push);
+  }
+  rock.scale(size * (1 + random() * 0.6), size * (0.5 + random() * 0.45), size * (0.8 + random() * 0.5));
+  rock.rotateZ(side * (0.2 + random() * 0.35));
+  rock.rotateY(random() * Math.PI);
+  rock.translate(x, sampleRiftGround(x, z).offset - size * 0.4, z);
+  rock.computeVertexNormals();
+  const glow = new Float32Array(position.count);
+  for (let vertex = 0; vertex < position.count; vertex += 1) {
+    glow[vertex] = sampleRiftGround(position.getX(vertex), position.getZ(vertex)).glow;
+  }
+  rock.setAttribute("aRiftGlow", new Float32BufferAttribute(glow, 1));
+  return rock;
+}
+
+function createRockMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.88, metalness: 0.02 });
+  material.name = "Essence rift lip rock";
+  material.flatShading = true;
+  const grain = mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5);
+  const dust = smoothstep(0.55, 0.9, normalLocal.y);
+  const ground = sampleActiveBiomeGroundColor(positionWorld.xz, BASALT_LIGHT);
+  material.colorNode = mix(mix(BASALT, BASALT_LIGHT, grain), ground.mul(0.45), dust.mul(0.3));
+  const facingCrack = smoothstep(0.6, -0.2, normalLocal.y);
+  const breath = mapAnimationTime.mul(0.9).sin().mul(0.25).add(0.75);
+  material.emissiveNode = VIOLET.mul(attribute<"float">("aRiftGlow", "float").pow(2))
+    .mul(facingCrack)
+    .mul(breath)
+    .mul(0.9);
+  return material;
+}
+
+function createRiftSparks(): Mesh {
+  const random = seededRandom(ROCK_SEED + 1);
+  const centers: number[] = [];
+  const corners: number[] = [];
+  const sparks: number[] = [];
+  const indices: number[] = [];
+  for (let index = 0; index < SPARK_COUNT; index += 1) {
+    const station = riftStation(-0.85 + random() * 1.7);
+    const { x, z } = riftPoint(station, (random() - 0.5) * station.halfWidth);
+    const spark = [random(), 0.012 + random() * 0.022, random()];
+    const base = centers.length / 3;
+    for (const [cornerX, cornerY] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      centers.push(x, 0, z);
+      corners.push(cornerX, cornerY);
+      sparks.push(...spark);
+    }
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(centers, 3));
+  geometry.setAttribute("aCorner", new Float32BufferAttribute(corners, 2));
+  geometry.setAttribute("aSpark", new Float32BufferAttribute(sparks, 3));
+  geometry.setIndex(indices);
+  const mesh = new Mesh(geometry, createSparkMaterial());
+  mesh.name = "essence-rift:sparks";
+  mesh.renderOrder = 3;
+  return mesh;
+}
+
+function createSparkMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+  material.name = "Essence rift sparks";
+  material.transparent = true;
+  material.depthWrite = false;
+  material.blending = AdditiveBlending;
+  const night = uniform(0, "float");
+  material.userData.nightAmount = night;
+  const corner = attribute<"vec2">("aCorner", "vec2");
+  const spark = attribute<"vec3">("aSpark", "vec3");
+  const phase = spark.x;
+  const size = spark.y;
+  const cycle = fract(mapAnimationTime.mul(float(0.3).add(spark.z.mul(0.25))).add(phase));
+  const sway = cycle.mul(6).add(phase.mul(20)).sin().mul(0.025).mul(cycle);
+  const rise = cycle.mul(SPARK_RISE).sub(RIFT_DEPTH * 0.9);
+  const grow = smoothstep(0, 0.2, cycle).mul(smoothstep(1, 0.55, cycle));
+  material.positionNode = attribute<"vec3">("position", "vec3").add(
+    vec3(corner.x.mul(size).add(sway), rise.add(corner.y.mul(size).mul(0.8)), corner.y.mul(size).mul(0.6)),
+  );
+  const radial = smoothstep(1, 0, corner.length()).pow(2);
+  const heat = mix(MAGENTA.mul(1.4), WHITE_HOT, radial);
+  material.colorNode = vec3(0);
+  material.emissiveNode = heat.mul(radial).mul(grow).mul(night.mul(0.6).add(1)).mul(2.2);
+  material.opacityNode = radial.mul(grow);
+  return material;
+}
+
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = Math.imul(state ^ (state >>> 15), 1 | state);
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
