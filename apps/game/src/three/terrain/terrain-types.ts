@@ -4,7 +4,7 @@ import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
 import type { BiomeType, HexPosition, StructureType } from "@bibliothecadao/types";
 import type { TerrainPropArchetypeId } from "./terrain-prop-catalog";
 
-export const PROCEDURAL_TERRAIN_STYLE_VERSION = 30;
+export const PROCEDURAL_TERRAIN_STYLE_VERSION = 31;
 
 export interface TerrainCellInput {
   surfacePresentation?: EtherealSurface;
@@ -33,6 +33,7 @@ export interface TerrainRoadSegment {
 export interface TerrainSettlementAnchor {
   col: number;
   level: number;
+  mineKind?: number;
   row: number;
   structureId: string;
   structureType: StructureType;
@@ -62,6 +63,7 @@ export interface TerrainSurfaceSample {
 
 export interface TerrainGeometryBuffers {
   basaltWeights?: Float32Array;
+  rift?: Float32Array;
   bounds: TerrainGeometryBounds;
   climate: Float32Array;
   colors: Float32Array;
@@ -97,6 +99,7 @@ export function getTerrainGeometryBufferViews(
 ): Array<Float32Array | Uint8Array | Uint32Array> {
   return [
     ...(buffers.basaltWeights ? [buffers.basaltWeights] : []),
+    ...(buffers.rift ? [buffers.rift] : []),
     buffers.climate,
     buffers.colors,
     buffers.tints,

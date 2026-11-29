@@ -2,6 +2,7 @@ import { access, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { normalizeMaster, assertIconFill, deliverIcon } from "./normalize.mjs";
+import { proceduralModelSourceFiles } from "../../apps/game/scripts/building-thumbnail-hash.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export async function validateIconFiles(icons, source, output) {
@@ -19,6 +20,10 @@ async function validateIcon({ id, source: origin }, source, output) {
   await access(master);
   if (origin) {
     if (hash(await readFile(master)) !== origin.sha256) throw new Error(`Source master changed: ${id}`);
+    for (const file of proceduralModelSourceFiles(origin.model ?? "") ?? []) {
+      if (!Object.hasOwn(origin.inputs ?? {}, `apps/game/${file}`))
+        throw new Error(`Icon ${id} does not pin apps/game/${file}, a source of ${origin.model}`);
+    }
     for (const [input, expected] of Object.entries(origin.inputs ?? {})) {
       if (hash(await readFile(resolve(source, "../../../..", input))) !== expected)
         throw new Error(`Model changed; rerender ${id}: ${input}`);

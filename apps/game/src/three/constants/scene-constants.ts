@@ -14,7 +14,7 @@ import {
 import { Color } from "three";
 import { HyperstructureTypesNames } from "../types";
 import { HYPERSTRUCTURE_MODEL_PATH } from "../structures/hyperstructure-design";
-import { PROCEDURAL_RIFT_PATH } from "../structures/reward-tile-kit";
+import { PROCEDURAL_RIFT_PATH, PROCEDURAL_RIFT_TILE_PATH } from "../structures/reward-tile-kit";
 import {
   FALLEN_REALM_MODEL_PATHS,
   FRONTIER_BEAST_PATHS,
@@ -140,7 +140,7 @@ export const buildingModelPaths = () => {
       [BuildingType.ResourceWheat]: BUILDINGS_MODELS_PATH + BuildingFilenames.Farm,
       [BuildingType.ResourceFish]: BUILDINGS_MODELS_PATH + BuildingFilenames.FishingVillage,
       [BuildingType.ResourceAncientFragment]: BUILDINGS_MODELS_PATH + BuildingFilenames.FragmentMine,
-      [BuildingType.ResourceEssence]: RiftModelPath,
+      [BuildingType.ResourceEssence]: PROCEDURAL_RIFT_TILE_PATH,
       [BuildingType.ResourceDonkey]: BUILDINGS_MODELS_PATH + BuildingFilenames.Market,
       [BuildingType.Storehouse]: BUILDINGS_MODELS_PATH + BuildingFilenames.Storehouse,
       [BuildingType.WorkersHut]: BUILDINGS_MODELS_PATH + BuildingFilenames.WorkersHut,

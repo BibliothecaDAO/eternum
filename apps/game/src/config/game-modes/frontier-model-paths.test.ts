@@ -8,12 +8,7 @@ import {
 } from "@bibliothecadao/types";
 import { getGameModeConfig } from "./index";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
-import {
-  buildingModelPaths,
-  BUILDINGS_GROUPS,
-  getStructureModelPaths,
-  RiftModelPath,
-} from "@/three/constants/scene-constants";
+import { buildingModelPaths, BUILDINGS_GROUPS, getStructureModelPaths } from "@/three/constants/scene-constants";
 import { resolveBuildingModelSelection } from "@/three/scenes/hexception-building-model";
 import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
 import {
@@ -22,6 +17,7 @@ import {
   SUPPLY_POST_MODEL_PATH,
 } from "@/three/structures/frontier-beast";
 import { aspectWonderKitPath } from "@/three/structures/realm-kit";
+import { PROCEDURAL_RIFT_TILE_PATH } from "@/three/structures/reward-tile-kit";
 import { REALM_SUPPORT_PATHS } from "@/three/structures/realm-support-kit";
 
 it("gives every Frontier building its own distinct model without changing other modes", () => {
@@ -69,7 +65,9 @@ it("gives every Frontier building its own distinct model without changing other 
     expect(frontier.buildingModelPaths[group]).toEqual(buildingModelPaths()[group]);
   }
   expect(frontier.structureModelPaths[StructureType.Ruin]).toEqual(getStructureModelPaths()[StructureType.Ruin]);
-  expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][BuildingType.ResourceEssence]).toBe(RiftModelPath);
+  expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][BuildingType.ResourceEssence]).toBe(
+    PROCEDURAL_RIFT_TILE_PATH,
+  );
   expect(frontier.structureModelPaths[StructureType.Ruin][0]).toBe(FALLEN_REALM_RUIN_PATH);
 });
 

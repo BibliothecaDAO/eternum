@@ -832,6 +832,10 @@ function createTerrainMesh(
       "terrainBasaltWeight",
       new BufferAttribute(buffers.basaltWeights ?? new Float32Array(buffers.positions.length / 3), 1),
     );
+    geometry.setAttribute(
+      "terrainRift",
+      new BufferAttribute(buffers.rift ?? new Float32Array((buffers.positions.length / 3) * 3), 3),
+    );
     geometry.setAttribute("terrainColor", new BufferAttribute(buffers.colors, 3));
     geometry.setAttribute("terrainRoughness", new BufferAttribute(buffers.roughness, 1));
     geometry.setAttribute("terrainShore", new BufferAttribute(buffers.shore, 1));

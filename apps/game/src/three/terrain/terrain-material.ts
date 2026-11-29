@@ -33,6 +33,7 @@ import { spireStone } from "./layer-floor-material";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import { terrainWaveTile } from "./terrain-detail-tile";
 import { groundSurface } from "./terrain-ground-node";
+import { riftGroundLook } from "./terrain-rift-node";
 import {
   TERRAIN_DEEP_WATER_DEPTH,
   TERRAIN_MIN_RENDERED_WATER_DEPTH,
@@ -240,9 +241,15 @@ function createTerrainGroundMaterial(
     time: time.mul(groundMotion),
   });
   const notBasalt = attribute<"float">("terrainBasaltWeight", "float").oneMinus();
-  const albedo = surface.get("albedo") as Node<"vec3">;
+  const rift = riftGroundLook({
+    rift: attribute<"vec3">("terrainRift", "vec3"),
+    albedo: surface.get("albedo") as Node<"vec3">,
+    at: positionLocal.xz,
+    time: time.mul(groundMotion),
+  });
+  const albedo = rift.get("albedo") as Node<"vec3">;
   const gloss = surface.get("gloss") as Node<"float">;
-  const glow = surface.get("glow") as Node<"vec3">;
+  const glow = (surface.get("glow") as Node<"vec3">).add(rift.get("glow") as Node<"vec3">);
   const slope = (surface.get("slope") as Node<"vec2">).mul(notBasalt);
   material.colorNode = withSpireStone(drawHexGrid(albedo, grid), (stone) => applyEndgameFrost(stone.colour));
   material.roughnessNode = mix(attribute<"float">("terrainRoughness", "float").clamp(0.7, 1), 0.35, gloss);

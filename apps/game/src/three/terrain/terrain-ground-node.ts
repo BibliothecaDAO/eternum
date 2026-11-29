@@ -258,7 +258,7 @@ const dunes = (point: Node<"vec2">): Node<"float"> => {
   return smoothstep(0, 1, wave).mul(0.86).add(ripple.mul(0.14));
 };
 
-const plates = (point: Node<"vec2">): Node<"float"> => {
+export const plates = (point: Node<"vec2">): Node<"float"> => {
   const cell = mx_worley_noise_vec2(point.mul(2.2).add(mx_noise_float(point.mul(1.3)).mul(0.25)), 1);
   const rough = mx_noise_float(point.mul(11)).mul(0.1);
   return smoothstep(0, 0.14, cell.y.sub(cell.x)).mul(0.75).add(cell.x.oneMinus().mul(0.25)).add(rough).clamp(0, 1);

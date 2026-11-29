@@ -13,6 +13,7 @@ interface StructureTerrainEcologyFacts {
     readonly level: number;
   };
   readonly entity_id?: bigint;
+  readonly mineKind?: number;
   readonly owner: bigint;
 }
 
@@ -84,6 +85,7 @@ export function collectWorldmapTerrainEcologyAnchors(input: CollectWorldmapTerra
     settlementAnchors.push({
       ...normalized,
       level: facts.base.level,
+      mineKind: facts.mineKind,
       structureId,
       structureType: facts.base.category,
     });
