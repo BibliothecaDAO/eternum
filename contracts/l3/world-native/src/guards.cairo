@@ -37,11 +37,13 @@ pub trait IGuards<T> {
 
 #[starknet::interface]
 pub trait IGuardInitialization<T> {
-    #[cfg(feature: "blitz")]
     fn initialize_structure_guards(
         ref self: T, key: crate::resources::ResourceKey, seed: u256, timestamp: u64, rules: crate::rules::SliceRules,
     );
-    #[cfg(not(feature: "blitz"))]
+}
+
+#[starknet::interface]
+pub trait IFrontierGuardInitialization<T> {
     fn initialize_structure_guards(
         ref self: T,
         key: crate::resources::ResourceKey,

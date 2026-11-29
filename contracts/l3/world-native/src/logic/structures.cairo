@@ -750,8 +750,8 @@ pub mod StructuresLogic {
             }
             crate::logic::structures::StructureState::create(key, record);
             crate::logic::map::MapState::occupy(tile_key(game_id, coord), id, occupier, true);
-            crate::guards::IGuardInitializationDispatcherTrait::initialize_structure_guards(
-                crate::guards::IGuardInitializationLibraryDispatcher {
+            crate::guards::IFrontierGuardInitializationDispatcherTrait::initialize_structure_guards(
+                crate::guards::IFrontierGuardInitializationLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(game_id, crate::slots::MAP),
                 },
                 key,

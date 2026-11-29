@@ -354,7 +354,6 @@ pub fn spend_stamina(
         );
 }
 
-#[cfg(not(feature: "blitz"))]
 pub fn frontier_guard(
     category: u8,
     depth: crate::expeditions::DepthRules,

@@ -220,7 +220,7 @@ fn relic_root(
         let reward = crate::army_relics::draw(odds, seed);
         if reward == expected
             && crate::fragments::holds_cache(seed, 0) == cache
-            && crate::discovery::frontier(
+            && crate::logic::discovery::frontier(
                 rules, 100, 0, Some(reward), seed,
             ) == crate::discovery::Discovery::Ruin(reward) {
             return candidate.into();

@@ -1,4 +1,5 @@
 use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
+use crate::discovery::Discovery;
 use crate::map::TileKey;
 use crate::troops::Coord;
 
@@ -48,6 +49,58 @@ pub fn lore_rules(depth: u8, learned: u64) -> crate::expeditions::FrontierDiscov
     rules
 }
 
+// One categorical draw per reveal. After `empty_reveal_limit` empty reveals in a row the draw covers only the kinds
+// still allowed. Each ruin carries its relic from discovery until the winning army clears it.
+pub fn frontier(
+    rules: crate::expeditions::FrontierDiscoveryRules,
+    find_percent: u16,
+    empty_reveals: u8,
+    ruin: Option<crate::army_relics::ArmyRelic>,
+    seed: u256,
+) -> Discovery {
+    let kinds = frontier_weights(rules, ruin);
+    let mut total: u128 = 0;
+    for (_, weight) in kinds.span() {
+        total += *weight * find_percent.into() / 100;
+    }
+    let floor = empty_reveals >= rules.empty_reveal_limit;
+    let draw = crate::random::range(seed, 29, if floor {
+        total
+    } else {
+        10000
+    });
+    frontier_at_roll(kinds.span(), find_percent, draw)
+}
+
+pub fn frontier_weights(
+    rules: crate::expeditions::FrontierDiscoveryRules, ruin: Option<crate::army_relics::ArmyRelic>,
+) -> Array<(Discovery, u128)> {
+    let camp: u128 = rules.camp_bps.into();
+    let rift: u128 = rules.rift_bps.into();
+    let shrine: u128 = rules.shrine_bps.into();
+    let well: u128 = rules.well_bps.into();
+    let (ruin_kind, ruin_weight): (Discovery, u128) = match ruin {
+        Some(reward) => (Discovery::Ruin(reward), rules.ruin_bps.into()),
+        None => (Discovery::None, 0),
+    };
+    array![
+        (Discovery::Beasts, rules.herd_bps.into()), (Discovery::BeastBand, rules.band_bps.into()),
+        (Discovery::Camp, camp), (Discovery::Rift, rift), (ruin_kind, ruin_weight), (Discovery::Shrine, shrine),
+        (Discovery::Well, well),
+    ]
+}
+
+pub fn frontier_at_roll(kinds: Span<(Discovery, u128)>, find_percent: u16, mut draw: u128) -> Discovery {
+    for (kind, base) in kinds {
+        let weight = *base * find_percent.into() / 100;
+        if draw < weight {
+            return *kind;
+        }
+        draw -= weight;
+    }
+    Discovery::None
+}
+
 fn roll(
     key: TileKey, explorer_id: u64, seed: u256, context: crate::commands::ActionContext,
 ) -> crate::discovery::Discovery {
@@ -79,7 +132,7 @@ fn roll(
     ) {
         crate::discovery::Discovery::Spire
     } else {
-        crate::discovery::frontier(rules, find_percent, empty_reveals, ruin, seed)
+        frontier(rules, find_percent, empty_reveals, ruin, seed)
     };
     let next_count = if result == crate::discovery::Discovery::None {
         empty_reveals + 1

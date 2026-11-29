@@ -1,6 +1,7 @@
 pub use core::dict::{Felt252Dict, Felt252DictTrait};
-pub use crate::discovery::{Discovery, frontier};
+pub use crate::discovery::Discovery;
 pub use crate::expeditions::FrontierDiscoveryRules;
+pub use crate::logic::discovery::frontier;
 pub const RELIC: crate::army_relics::ArmyRelic = crate::army_relics::ArmyRelic {
     kind: crate::army_relics::RelicKind::Blade, rank: 1,
 };

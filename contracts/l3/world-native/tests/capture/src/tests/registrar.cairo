@@ -231,7 +231,7 @@ fn beast_clear_payout(full: bool, band: bool, depth: u8) {
     }
     let rules = crate::logic::discovery::lore_rules(depth, 0);
     let mut seed = 0_u256;
-    while crate::discovery::frontier(rules, 100, 0, Some(any_relic()), seed) != discovery {
+    while crate::logic::discovery::frontier(rules, 100, 0, Some(any_relic()), seed) != discovery {
         seed += 1;
         assert!(seed < 10_000, "missing beast draw for this layer");
     }
@@ -623,7 +623,7 @@ fn frontier_discovery_reads_home_knowledge_and_leaves_each_found_shrine_or_well_
         let mut chosen = None;
         for sample in 0_u64..10000 {
             let seed: u256 = sample.into();
-            if crate::discovery::frontier(enabled, 100, 0, Some(any_relic()), seed) == expected {
+            if crate::logic::discovery::frontier(enabled, 100, 0, Some(any_relic()), seed) == expected {
                 chosen = Some(seed);
                 break;
             }

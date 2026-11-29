@@ -356,8 +356,8 @@ fn clear_mist_root(game_id: u32, rules: crate::expeditions::FrontierDiscoveryRul
         let mut root = raw;
         let seed = crate::random::game_root(ref root, game_id);
         let relic = Some(world_test_support::tests::registrar::any_relic());
-        let misted = crate::discovery::frontier(rules, 200, 0, relic, seed);
-        let plain = crate::discovery::frontier(rules, 100, 0, relic, seed);
+        let misted = crate::logic::discovery::frontier(rules, 200, 0, relic, seed);
+        let plain = crate::logic::discovery::frontier(rules, 100, 0, relic, seed);
         let spire = crate::random::range(seed, 0x5350495245, 10000);
         let empty_without_mist = plain == crate::discovery::Discovery::None;
         if !spires && empty_without_mist && misted == crate::discovery::Discovery::Camp {

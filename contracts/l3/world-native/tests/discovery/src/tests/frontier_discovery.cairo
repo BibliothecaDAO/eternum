@@ -155,7 +155,7 @@ fn each_layers_roll_boundaries_follow_its_odds_at_every_lore_tier() {
     for depth in 0_u8..3 {
         for lore in 0_u8..4 {
             let rules = crate::logic::discovery::lore_rules(depth, world_test_support::tests::registrar::lore(lore));
-            let kinds = crate::discovery::frontier_weights(rules, Some(RELIC));
+            let kinds = crate::logic::discovery::frontier_weights(rules, Some(RELIC));
             let expected = array![
                 (Discovery::Beasts, 300_u128), (Discovery::BeastBand, *bands.at(depth.into())), (Discovery::Camp, 300),
                 (Discovery::Rift, 300), (Discovery::Ruin(RELIC), *ruins.at(depth.into())),
@@ -175,20 +175,21 @@ fn each_layers_roll_boundaries_follow_its_odds_at_every_lore_tier() {
                 for (kind, bps) in expected.span() {
                     let weight = *bps * percent.into() / 100;
                     if weight != 0 {
-                        assert_eq!(crate::discovery::frontier_at_roll(kinds.span(), percent, offset), *kind);
+                        assert_eq!(crate::logic::discovery::frontier_at_roll(kinds.span(), percent, offset), *kind);
                         assert_eq!(
-                            crate::discovery::frontier_at_roll(kinds.span(), percent, offset + weight - 1), *kind,
+                            crate::logic::discovery::frontier_at_roll(kinds.span(), percent, offset + weight - 1),
+                            *kind,
                         );
                         offset += weight;
                     }
                 }
-                assert_eq!(crate::discovery::frontier_at_roll(kinds.span(), percent, offset), Discovery::None);
+                assert_eq!(crate::logic::discovery::frontier_at_roll(kinds.span(), percent, offset), Discovery::None);
                 for sample in 0_u64..100 {
                     let seed = sample.into();
                     let draw = crate::random::range(seed, 29, offset);
                     assert_eq!(
                         frontier(rules, percent, 7, Some(RELIC), seed),
-                        crate::discovery::frontier_at_roll(kinds.span(), percent, draw),
+                        crate::logic::discovery::frontier_at_roll(kinds.span(), percent, draw),
                     );
                 }
             }

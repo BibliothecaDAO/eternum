@@ -1008,8 +1008,8 @@ fn only_detection_finds(game_id: u32, rules: crate::expeditions::FrontierDiscove
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
         let relic = Some(world_test_support::tests::registrar::any_relic());
-        if crate::discovery::frontier(detected, 100, empty, relic, seed) == crate::discovery::Discovery::Camp
-            && crate::discovery::frontier(rules, 100, empty, relic, seed) == crate::discovery::Discovery::None {
+        if crate::logic::discovery::frontier(detected, 100, empty, relic, seed) == crate::discovery::Discovery::Camp
+            && crate::logic::discovery::frontier(rules, 100, empty, relic, seed) == crate::discovery::Discovery::None {
             return raw_root;
         }
     }

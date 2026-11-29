@@ -196,7 +196,7 @@ pub fn discovery_root(
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        if crate::discovery::frontier(rules, find_percent, empty_reveals, relic, seed) == expected {
+        if crate::logic::discovery::frontier(rules, find_percent, empty_reveals, relic, seed) == expected {
             return raw_root;
         }
     }

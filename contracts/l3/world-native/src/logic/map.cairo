@@ -261,9 +261,9 @@ pub mod MapState {
 pub mod MapLogic {
     use crate::logic::deep_sites::DeepSites;
     component!(path: DeepSites, storage: deep_sites, event: DeepSiteEvent);
+    #[cfg(feature: "blitz")]
     #[abi(embed_v0)]
     impl DiscoveryGuards of crate::guards::IGuardInitialization<ContractState> {
-        #[cfg(feature: "blitz")]
         fn initialize_structure_guards(
             ref self: ContractState,
             key: crate::resources::ResourceKey,
@@ -291,7 +291,10 @@ pub mod MapLogic {
                 );
             }
         }
-        #[cfg(not(feature: "blitz"))]
+    }
+    #[cfg(not(feature: "blitz"))]
+    #[abi(embed_v0)]
+    impl DiscoveryGuards of crate::guards::IFrontierGuardInitialization<ContractState> {
         fn initialize_structure_guards(
             ref self: ContractState,
             key: crate::resources::ResourceKey,
