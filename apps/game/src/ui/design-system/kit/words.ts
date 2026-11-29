@@ -995,8 +995,8 @@ export const DEEP_WORDS = {
       .join(" · "),
   beastTip: (beast: string, mark: string) => `${beast} · ${mark}`,
   slotDrain: (drain: number, cadence: string) => `−${formatExact(drain)}/${cadence}`,
-  openSlotTip: (aspect: string) => `Open slot · Owner & ${aspect} allies may guard (one slot per player & troop type)`,
-  openOwnerSlotTip: "Open slot · Owner may guard (one slot per troop type)",
+  openSlotTip: (aspect: string) => `Open slot · Owner & ${aspect} allies may guard (one slot per player)`,
+  openOwnerSlotTip: "Open slot · Owner may guard (one slot per player)",
   guardAmount: (count: number) => `Guard ${formatExact(count)}`,
   withdrawAmount: (count: number) => `Withdraw ${formatExact(count)}`,
   guardAll: "Sending every troop removes this army and its Oaths.",
@@ -1009,6 +1009,7 @@ export const DEEP_WORDS = {
   withdraw: "Withdraw",
   attackOf: (defender: string) => `Attack ${defender}`,
   noAdjacent: "Move an army beside to guard.",
+  alreadyGuarding: "You already hold a guard slot here.",
   slotsFull: (total: number) => `All ${formatExact(total)} guard slots are full.`,
   /** What the army panel's chip of those ticks counts. */
   inTheDeep: `In the ${DEEP}`,

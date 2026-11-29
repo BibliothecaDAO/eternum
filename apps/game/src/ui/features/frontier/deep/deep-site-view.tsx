@@ -90,6 +90,7 @@ export type DeepBlock =
   | "otherDay"
   | "noTroops"
   | "noAdjacent"
+  | "alreadyGuarding"
   | "slotsFull"
   | "ownerOnly"
   | "settling"
@@ -337,8 +338,8 @@ const GuardRow = ({
     guard.kind === "taken"
       ? FIGHT_SLOTS.filter((slot) => !occupied.has(slot))
       : Array.from({ length: SLOTS - filled }, (_, index) => index);
-  const hasOwnMatchingSlot = orders !== undefined && held.some((slot) => matchesOwnArmy(slot, orders.troops));
-  const canAdd = Boolean(orders?.guard && onPick && !hasOwnMatchingSlot);
+  const hasOwnSlot = held.some((slot) => slot.side === "own");
+  const canAdd = Boolean(orders?.guard && onPick && !hasOwnSlot);
   const showUndefended =
     guard.kind === "taken" && held.length === 0 && (guard.side === "own" || (guard.side === "ally" && guard.mayAdd));
   return (

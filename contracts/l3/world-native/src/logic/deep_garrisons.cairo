@@ -23,26 +23,29 @@ pub fn assert_garrison(key: GuardKey, army_home: u64, troops: Troops, context: E
         crate::logic::aspects::shares_aspect(ResourceKey { game_id: key.game_id, entity_id: army_home }, site.aspect),
         "only the owner and his Aspect garrison this site",
     );
+    let army_owner = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: army_home });
     if !crate::rules::deep_allies_garrison(site.kind) {
-        assert!(
-            crate::logic::structures::owner(
-                ResourceKey { game_id: key.game_id, entity_id: army_home },
-            ) == crate::logic::structures::owner(site_key(key)),
-            "only the owner garrisons this site",
-        );
+        assert!(army_owner == crate::logic::structures::owner(site_key(key)), "only the owner garrisons this site");
     }
     let holder = home(key);
     assert!(holder == 0 || holder == army_home, "slot belongs to another player");
     let held = crate::logic::guards::guard(key).troops;
     assert!(held.count == 0 || same_type(held, troops), "slot holds another troop type");
     for slot in 0..crate::rules::DEEP_GUARD_SLOTS {
-        let other = GuardKey { slot, ..key };
-        if slot != key.slot && home(other) == army_home {
-            assert!(
-                !same_type(crate::logic::guards::guard(other).troops, troops),
-                "you already garrison this troop type here",
-            );
+        if slot == key.slot {
+            continue;
         }
+        let other_home = home(GuardKey { slot, ..key });
+        if other_home == 0 {
+            continue;
+        }
+        assert!(
+            other_home != army_home
+                && crate::logic::structures::owner(
+                    ResourceKey { game_id: key.game_id, entity_id: other_home },
+                ) != army_owner,
+            "you already garrison a slot here",
+        );
     }
 }
 
