@@ -6276,12 +6276,24 @@ const awayFor = (ms) => async (context) => {
   return { awayMs };
 };
 
-const awaySteps = ({ name, asleep, ms, elsewhere = null }) => [
-  { name: `leave-${name}`, play: (context) => leaveTheTab(context, asleep), settleMs: 0, verify: () => completed() },
+async function openTheGameInAnotherTab({ browser }) {
+  const url = browser.run(["get", "url"]);
+  browser.run(["tab", "new"]);
+  browser.run(["open", url]);
+  return { url, playable: await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS) };
+}
+
+const awaySteps = ({ name, asleep, ms, elsewhere = null, inAnotherTab = false }) => [
+  {
+    name: `leave-${name}`,
+    play: (context) => (inAnotherTab ? openTheGameInAnotherTab(context) : leaveTheTab(context, asleep)),
+    settleMs: 0,
+    verify: () => completed(),
+  },
   elsewhere
     ? {
         name: `elsewhere-${name}`,
-        as: "ally",
+        ...(!inAnotherTab && { as: "ally" }),
         play: playSession(elsewhere, ms),
         settleMs: 0,
         verify: () => completed(),
@@ -7657,6 +7669,12 @@ export const STEP_SETS = {
     ]),
   },
   "resume-long": { game: FRONTIER, steps: resumeSteps([{ name: "asleep-2h", asleep: true, ms: 120 * 60_000 }]) },
+  "other-tab": {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "other-tab-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES, inAnotherTab: true },
+    ]),
+  },
   "other-device": {
     game: FRONTIER,
     steps: resumeSteps([
