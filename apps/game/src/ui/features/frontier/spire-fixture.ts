@@ -62,6 +62,7 @@ export const spireDay = ({
   }[standing];
   store.applyFacts([
     { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: String(3n << 48n) } },
+    depthRules(0),
     depthRules(1),
     depthRules(2),
     depthRules(3),
