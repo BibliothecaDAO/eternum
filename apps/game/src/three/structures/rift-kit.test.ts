@@ -38,7 +38,8 @@ describe("the rift kit standing on its carved tile", () => {
     model.setMatrixAt(0, new Matrix4());
     model.setCount(1);
     const sparks = model.instancedMeshes.find((mesh) => mesh.name === "essence-rift:sparks")!;
-    const night = (sparks.material as { userData: { nightAmount: { value: number } } }).userData.nightAmount;
+    const material = Array.isArray(sparks.material) ? sparks.material[0] : sparks.material;
+    const night = material.userData.nightAmount as { value: number };
     model.updatePresentation(1);
     expect(night.value).toBe(1);
     model.updatePresentation(0);
