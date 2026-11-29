@@ -142,12 +142,42 @@ it("tells the owner whether a found relic extended or ended an active effect", (
   if ("excluded" in rule) throw new Error(rule.excluded);
   expect(includesStoryNotification("all", "RelicCollected", "blitz")).toBe(false);
   expect(storyRecipients("RelicCollected", "0x0003", {})).toEqual(["0x3"]);
-  expect(rule.copy({ payload: { outcome: { ExtendedActive: {} }, previous_rank: 3, result_rank: 3 } })).toEqual({
+  const copy = (outcome: string, found: number, previous: number, result: number) =>
+    rule.copy({
+      payload: {
+        kind: { StaminaRegen: {} },
+        outcome: { [outcome]: {} },
+        found_rank: found,
+        previous_rank: previous,
+        result_rank: result,
+      },
+    });
+  expect(copy("ExtendedActive", 3, 3, 3)).toEqual({
     title: "Relic extended",
-    body: "your active Tier 3 relic gained time.",
+    body: "your active Stamina III gained time.",
   });
-  expect(rule.copy({ payload: { outcome: { ReplacedActive: {} }, previous_rank: 3, result_rank: 4 } })).toEqual({
+  expect(copy("ReplacedActive", 4, 3, 4)).toEqual({
     title: "Active relic ended",
-    body: "your Tier 3 relic ended and the Tier 4 find is carried unused.",
+    body: "your active Stamina III ended; the Stamina IV found is carried unused.",
+  });
+  expect(copy("DiscardedActive", 3, 5, 5)).toEqual({
+    title: "Relic lost",
+    body: "the Stamina III found was lost; your active Stamina V continues.",
+  });
+  expect(copy("Merged", 3, 3, 4)).toEqual({
+    title: "Relics merged",
+    body: "your army now carries Stamina IV.",
+  });
+  expect(copy("Replaced", 4, 3, 4)).toEqual({
+    title: "Relic replaced",
+    body: "your army now carries Stamina IV, replacing Stamina III.",
+  });
+  expect(copy("Discarded", 3, 5, 5)).toEqual({
+    title: "Relic lost",
+    body: "the Stamina III found was lost; your army keeps Stamina V.",
+  });
+  expect(copy("Collected", 4, 0, 4)).toEqual({
+    title: "Relic collected",
+    body: "your army now carries Stamina IV.",
   });
 });
