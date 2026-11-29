@@ -93,7 +93,7 @@
   },
   "faceted/knight-t1": {
     "verdict": "beats shipped",
-    "reason": "Open face, mail and red neckcloth read at 24 px; the shipped full figure is much smaller. Plain helmet separates T1 from the closed T2 and crested T3."
+    "reason": "Direct model-matched adjustment of the faceted bust: ridged open-face steel helmet, scarred bearded face, steel pauldrons, and tan-brown leather gambeson with diagonal strap (no shield) read crisply at 24–64 px and match the rigged Frontier Knight."
   },
   "faceted/knight-t2": {
     "verdict": "beats shipped",
@@ -105,7 +105,7 @@
   },
   "faceted/archer-t1": {
     "verdict": "beats shipped",
-    "reason": "A visible face under a green hood and a held wooden archer replace the weapon-only study. The broad brown weapon and hood remain visible at 24 px."
+    "reason": "Direct model-matched adjustment of the faceted bust: olive-green hood, steel pauldrons and bracers, back quiver, and drawn curved wood-and-steel bow with fletched arrow replace the legacy ranged weapon and match the rigged Frontier Archer."
   },
   "faceted/archer-t2": {
     "verdict": "beats shipped",
@@ -116,8 +116,8 @@
     "reason": "The large green crest, bright archer limbs and broad plate distinguish the veteran at 24 px. Shipped tiers have the same thin full-body silhouette."
   },
   "faceted/paladin-t1": {
-    "verdict": "equal",
-    "reason": "Ivory hood, visible face, upright sword and blue-white tabard read as a holy warrior. The shipped mounted figure remains a strong silhouette; this is a different close portrait."
+    "verdict": "beats shipped",
+    "reason": "Direct model-matched adjustment of the faceted bust: ridged open-face steel helmet, steel pauldrons, cream tunic with crossed brown straps, and upright faceted spear/lance replace the legacy white sun-tabard paladin and match the rigged Frontier Scout."
   },
   "faceted/paladin-t2": {
     "verdict": "equal",
