@@ -19,6 +19,7 @@ import {
   raceFinishHeight,
   sellsFragments,
   triumphPercentsOf,
+  visibleFragmentsBalance,
 } from "@bibliothecadao/eternum/game-client";
 import {
   aspects,
@@ -204,15 +205,15 @@ function directoryPlayerState(
 }
 
 function fragmentsOf(game: Row, facts: DirectoryRows, player: string): number | null {
+  const own = gameRows(facts.fragments, game.game_id).find((row) => address(row.account) === player);
+  const balance = own ? number(own.balance) : 0;
   const release = gameRows(facts.releases, game.game_id)[0];
   const rules = gameRows(facts.rules, game.game_id)[0];
   const sold =
     release !== undefined &&
     rules !== undefined &&
     sellsFragments({ release_id: number(release.release_id) }, { command_mask: integer(rules.command_mask) });
-  if (!sold) return null;
-  const own = gameRows(facts.fragments, game.game_id).find((row) => address(row.account) === player);
-  return own ? number(own.balance) : 0;
+  return visibleFragmentsBalance(balance, sold);
 }
 
 function todayQuestOf(

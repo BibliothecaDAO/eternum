@@ -10,7 +10,7 @@ import { nativeCommandBits } from "../../../../../contracts/l3/world-native/sche
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { dayAtIndex } from "../../utils/days";
 import { NativeFactStore } from "../native-fact-store";
-import { fragmentCommandSold, fragmentsSold, readDailyQuest } from "./quests";
+import { fragmentCommandSold, fragmentsSold, readDailyQuest, visibleFragmentsBalance } from "./quests";
 
 const BONUS_SOURCES = {
   seals: { model: "Seal", key: "1:0x111", value: { game_id: 1, account: "0x111", granted_at: 100 } },
@@ -622,4 +622,13 @@ it("checks each fragment spend command bit individually against SliceRules.comma
   for (const command of FRAGMENT_SPEND_COMMANDS) {
     expect(fragmentCommandSold(store, 1, command), `${command} pre-seal`).toBe(false);
   }
+});
+
+it("always exposes positive held Fragments while hiding zero or unknown balances when the shop is closed", () => {
+  expect(visibleFragmentsBalance(15, false)).toBe(15);
+  expect(visibleFragmentsBalance(0, false)).toBeNull();
+  expect(visibleFragmentsBalance(null, false)).toBeNull();
+  expect(visibleFragmentsBalance(15, true)).toBe(15);
+  expect(visibleFragmentsBalance(0, true)).toBe(0);
+  expect(visibleFragmentsBalance(null, true)).toBeNull();
 });

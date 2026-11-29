@@ -14,6 +14,7 @@ import {
   nativeGameModeOfFamily,
   readExpeditionRules,
   realmSkinEnabled,
+  visibleFragmentsBalance,
 } from "@bibliothecadao/eternum";
 import {
   compareAspectMembers,
@@ -305,9 +306,10 @@ const playerState = (chain: NativeFactStore, player: string) => {
     has_home_source: own !== undefined,
     taken_realm_ids: entitlements.filter((row) => row.pass_kind === 2).map((row) => row.realm_id),
     structures,
-    fragments: fragmentsSold(chain, LAB_GAME.gameId)
-      ? Number(chain.get("Fragments", { game_id: LAB_GAME.gameId, account: BigInt(player) })?.balance ?? 0)
-      : null,
+    fragments: visibleFragmentsBalance(
+      Number(chain.get("Fragments", { game_id: LAB_GAME.gameId, account: BigInt(player) })?.balance ?? 0),
+      fragmentsSold(chain, LAB_GAME.gameId),
+    ),
     ancient_seal: chain.get("Seal", { game_id: LAB_GAME.gameId, account: BigInt(player) }) !== undefined,
   };
 };
