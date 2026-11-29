@@ -36,6 +36,7 @@ const PLANS = {
       scenario("terrain-lab-dressed", "terrain-lab-dressed-perf"),
     ],
   },
+  "lab-map": { iterations: 3, scenarios: [scenario("lab-game", "lab-perf-session")] },
   dev: {
     iterations: 3,
     scenarios: [
