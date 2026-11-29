@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
+import { Cancelled } from "./run-owner.mjs";
 import { distribution, flattenScalars, round, spread } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { layerName } from "@bibliothecadao/types";
@@ -13,7 +14,7 @@ const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
 const MB = 1024 * 1024;
 
-async function openDeviceTab(cdpUrl) {
+async function openDeviceTab(cdpUrl, owner) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
   const address = new URL(webSocketDebuggerUrl);
   address.host = new URL(cdpUrl).host;
@@ -51,6 +52,7 @@ async function openDeviceTab(cdpUrl) {
   return {
     tab,
     evaluate,
+    sleep: (ms) => owner.sleep(ms),
     targetId,
     browserUrl: address.href,
     close: async () => {
@@ -60,14 +62,12 @@ async function openDeviceTab(cdpUrl) {
   };
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function waitFor(device, expression, timeoutMs) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
     const value = await device.evaluate(expression).catch(() => null);
     if (value) return value;
-    await sleep(POLL_MS);
+    await device.sleep(POLL_MS);
   }
   return null;
 }
@@ -95,7 +95,7 @@ async function enterTheGame(device, url, cold) {
 
 async function holdStill(device) {
   const from = await device.evaluate("performance.now()");
-  await sleep(STILL_MS);
+  await device.sleep(STILL_MS);
   const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${from})`));
   const intervals = probe.frames.slice(1).map((t, index) => t - probe.frames[index]);
   const frameMs = distribution(intervals) ?? {};
@@ -148,7 +148,7 @@ const PLACE_NOW = `document.querySelector("[data-place-switch]")?.dataset.place 
 
 async function switchLayer(device, word) {
   await device.evaluate(`document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`);
-  await sleep(500);
+  await device.sleep(500);
   const pressedAt = await device.evaluate(`(() => {
     const tab = [...document.querySelectorAll('[role="tab"], button')].find((element) => element.textContent.trim().startsWith(${JSON.stringify(word)}));
     if (!tab) return null;
@@ -169,7 +169,7 @@ async function heapOverTime(device, minutes) {
   const samples = [];
   for (let minute = 0; minute <= minutes; minute += 1) {
     samples.push({ minute, ...(await memory(device)) });
-    if (minute < minutes) await sleep(60_000);
+    if (minute < minutes) await device.sleep(60_000);
   }
   return samples;
 }
@@ -187,8 +187,8 @@ const foundingStep = (playItem) => `(() => {
   return null;
 })()`;
 
-async function foundARealmIfNone(cdpUrl, baseUrl, game) {
-  const device = await openDeviceTab(cdpUrl);
+async function foundARealmIfNone(owner, cdpUrl, baseUrl, game) {
+  const device = await openDeviceTab(cdpUrl, owner);
   const pressed = [];
   try {
     await device.tab("Page.navigate", { url: new URL("/", baseUrl).href });
@@ -197,7 +197,7 @@ async function foundARealmIfNone(cdpUrl, baseUrl, game) {
       const step = await device.evaluate(foundingStep(game.playItem)).catch(() => null);
       if (step === "playing") return { pressed, playing: true };
       if (step && pressed.at(-1) !== step) pressed.push(step);
-      await sleep(2_000);
+      await device.sleep(2_000);
     }
     return { pressed, playing: false };
   } finally {
@@ -205,10 +205,15 @@ async function foundARealmIfNone(cdpUrl, baseUrl, game) {
   }
 }
 
-const attempt = (measure) => measure().catch((error) => ({ error: error.message }));
+const unlessCancelled = (error) => {
+  if (error instanceof Cancelled) throw error;
+  return { error: error.message };
+};
 
-async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes, distDir }) {
-  const device = await openDeviceTab(cdpUrl);
+const attempt = (measure) => measure().catch(unlessCancelled);
+
+async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir }) {
+  const device = await openDeviceTab(cdpUrl, owner);
   const build = distDir
     ? await serveClientAtOrigin({
         cdpUrl: device.browserUrl,
@@ -252,18 +257,18 @@ const liveFrontierGames = async (baseUrl) => {
 const heapTrend = (heap) =>
   heap.length > 1 ? round((heap.at(-1).heapMb - heap[0].heapMb) / (heap.at(-1).minute - heap[0].minute)) : null;
 
-export async function runDevicePasses({ cdpUrl, baseUrl, iterations, heapMinutes, distDir }) {
+export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heapMinutes, distDir }) {
   const passes = [];
   const deepLab = { name: "deep-lab", playItem: null, url: new URL("/lab/game?scenario=deep", baseUrl).href };
   for (const game of [...(await liveFrontierGames(baseUrl)), deepLab]) {
     const founding = game.playItem
-      ? await foundARealmIfNone(cdpUrl, baseUrl, game).catch((error) => ({ error: error.message }))
+      ? await foundARealmIfNone(owner, cdpUrl, baseUrl, game).catch(unlessCancelled)
       : null;
     const runs = [];
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
-      const measured = await measureOnDevice({ cdpUrl, gameUrl: game.url, heapMinutes, distDir }).catch((error) => ({
-        error: error.message,
-      }));
+      const measured = await measureOnDevice({ owner, cdpUrl, gameUrl: game.url, heapMinutes, distDir }).catch(
+        unlessCancelled,
+      );
       runs.push({
         iteration,
         ...measured,
