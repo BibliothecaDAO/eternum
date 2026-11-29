@@ -122,13 +122,19 @@ describe("Solana mainnet USDC verification", () => {
     ).toEqual({ status: "reverted" });
   });
 
-  it("queries finalized commitment with redirect manual and refuses redirects and non-2xx responses", async () => {
+  it("queries finalized commitment with redirect manual, checks signature status before pending, and refuses redirects and non-2xx responses", async () => {
+    const methods: string[] = [];
     const finalizedFetch: typeof fetch = async (_input, init) => {
       expect(init?.redirect).toBe("manual");
       const body = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
-      expect(body.method).toBe("getTransaction");
-      expect(body.params[1]).toMatchObject({ encoding: "jsonParsed", commitment: "finalized" });
-      return Response.json({ jsonrpc: "2.0", id: 1, result: null });
+      methods.push(body.method);
+      if (body.method === "getTransaction") {
+        expect(body.params[1]).toMatchObject({ encoding: "jsonParsed", commitment: "finalized" });
+        return Response.json({ jsonrpc: "2.0", id: 1, result: null });
+      }
+      expect(body.method).toBe("getSignatureStatuses");
+      expect(body.params).toEqual([[SIGNATURE], { searchTransactionHistory: true }]);
+      return Response.json({ jsonrpc: "2.0", id: 1, result: { value: [null] } });
     };
     expect(
       await readSolanaUsdcTransfer({
@@ -140,6 +146,50 @@ describe("Solana mainnet USDC verification", () => {
         fetchImpl: finalizedFetch,
       }),
     ).toEqual({ status: "pending" });
+    expect(methods).toEqual(["getTransaction", "getSignatureStatuses"]);
+
+    for (const confirmationStatus of ["processed", "confirmed"] as const) {
+      const confirmingFetch: typeof fetch = async (_input, init) => {
+        expect(init?.redirect).toBe("manual");
+        const body = JSON.parse(String(init?.body)) as { method: string };
+        if (body.method === "getTransaction") return Response.json({ jsonrpc: "2.0", id: 1, result: null });
+        return Response.json({
+          jsonrpc: "2.0",
+          id: 1,
+          result: { value: [{ err: null, confirmationStatus }] },
+        });
+      };
+      expect(
+        await readSolanaUsdcTransfer({
+          rpcUrl: "https://sol.example",
+          usdc: RAIL.usdc,
+          treasury: RAIL.treasury,
+          quoteId: QUOTE_ID,
+          signature: SIGNATURE,
+          fetchImpl: confirmingFetch,
+        }),
+      ).toEqual({ status: "confirming" });
+    }
+
+    const failedStatusFetch: typeof fetch = async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { method: string };
+      if (body.method === "getTransaction") return Response.json({ jsonrpc: "2.0", id: 1, result: null });
+      return Response.json({
+        jsonrpc: "2.0",
+        id: 1,
+        result: { value: [{ err: { InstructionError: [0, "Custom"] }, confirmationStatus: "confirmed" }] },
+      });
+    };
+    expect(
+      await readSolanaUsdcTransfer({
+        rpcUrl: "https://sol.example",
+        usdc: RAIL.usdc,
+        treasury: RAIL.treasury,
+        quoteId: QUOTE_ID,
+        signature: SIGNATURE,
+        fetchImpl: failedStatusFetch,
+      }),
+    ).toEqual({ status: "reverted" });
 
     const redirectFetch: typeof fetch = async () =>
       new Response(null, { status: 307, headers: { location: "https://evil.example" } });

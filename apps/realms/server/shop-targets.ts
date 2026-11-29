@@ -225,9 +225,27 @@ export const queueDirectFulfillmentStatement = (
   db
     .prepare(
       `INSERT INTO "direct_shop_fulfillments" ("receipt", "owner", "chain_id", "game_id", "target_kind", "pack_id", "created_at")
-       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT ("receipt") DO NOTHING`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+       WHERE EXISTS (SELECT 1 FROM "store_receipts" WHERE "receipt" = ?1 AND "outcome" = ?5)
+       ON CONFLICT ("receipt") DO NOTHING`,
     )
     .bind(input.receipt, input.owner, input.chainId, input.gameId, input.targetKind, input.packId, input.now);
+
+const permanentPackRefusal = (
+  errorCode: string | null,
+): "unfulfilled_game_ended" | "unfulfilled_already_claimed" | null => {
+  if (errorCode === "game_ended") return "unfulfilled_game_ended";
+  if (errorCode === "pack_already_claimed") return "unfulfilled_already_claimed";
+  return null;
+};
+
+const permanentSealRefusal = (
+  errorCode: string | null,
+): "unfulfilled_game_ended" | "unfulfilled_already_held" | null => {
+  if (errorCode === "game_ended") return "unfulfilled_game_ended";
+  if (errorCode === "seal_already_held") return "unfulfilled_already_held";
+  return null;
+};
 
 export async function deliverDirectShopFulfillments(world: DirectFulfillmentWorld, only?: string) {
   const pending = await world.db
@@ -264,14 +282,17 @@ export async function deliverDirectShopFulfillments(world: DirectFulfillmentWorl
           .bind(item.receipt)
           .run();
       } else if (sent?.status === 409) {
-        const outcome =
-          (await readRelayErrorCode(sent)) === "game_ended" ? "unfulfilled_game_ended" : "unfulfilled_already_claimed";
-        await world.db.batch([
-          world.db
-            .prepare(`UPDATE "direct_shop_fulfillments" SET "status" = 'refused' WHERE "receipt" = ?`)
-            .bind(item.receipt),
-          world.db.prepare(`UPDATE "store_receipts" SET "outcome" = ? WHERE "receipt" = ?`).bind(outcome, item.receipt),
-        ]);
+        const outcome = permanentPackRefusal(await readRelayErrorCode(sent));
+        if (outcome) {
+          await world.db.batch([
+            world.db
+              .prepare(`UPDATE "direct_shop_fulfillments" SET "status" = 'refused' WHERE "receipt" = ?`)
+              .bind(item.receipt),
+            world.db
+              .prepare(`UPDATE "store_receipts" SET "outcome" = ? WHERE "receipt" = ?`)
+              .bind(outcome, item.receipt),
+          ]);
+        }
       }
       continue;
     }
@@ -291,14 +312,15 @@ export async function deliverDirectShopFulfillments(world: DirectFulfillmentWorl
         .bind(item.receipt)
         .run();
     } else if (sent?.status === 409) {
-      const outcome =
-        (await readRelayErrorCode(sent)) === "game_ended" ? "unfulfilled_game_ended" : "unfulfilled_already_held";
-      await world.db.batch([
-        world.db
-          .prepare(`UPDATE "direct_shop_fulfillments" SET "status" = 'refused' WHERE "receipt" = ?`)
-          .bind(item.receipt),
-        world.db.prepare(`UPDATE "store_receipts" SET "outcome" = ? WHERE "receipt" = ?`).bind(outcome, item.receipt),
-      ]);
+      const outcome = permanentSealRefusal(await readRelayErrorCode(sent));
+      if (outcome) {
+        await world.db.batch([
+          world.db
+            .prepare(`UPDATE "direct_shop_fulfillments" SET "status" = 'refused' WHERE "receipt" = ?`)
+            .bind(item.receipt),
+          world.db.prepare(`UPDATE "store_receipts" SET "outcome" = ? WHERE "receipt" = ?`).bind(outcome, item.receipt),
+        ]);
+      }
     }
   }
 }

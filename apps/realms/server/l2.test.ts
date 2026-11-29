@@ -3,6 +3,7 @@ import { RpcProvider } from "starknet";
 import {
   identityL2Configuration,
   identityProvider,
+  isPaymentPendingOnL2,
   verifyIdentityChain,
   fetchIdentityRpc,
   readPaymentReceipt,
@@ -262,4 +263,22 @@ it("reads a payment once its block is closed, with the block's time, and an unkn
   expect(await readPaymentReceipt(env, "0x1")).toEqual({ receipt: { ...receipt, block_number: 7 }, timestamp: 1_234 });
   expect(await readPaymentReceipt(env, "0x2")).toBeNull();
   expect(await readPaymentReceipt(env, "0x3")).toBeNull();
+});
+
+it("detects received and pre-confirmed L2 transactions via starknet_getTransactionStatus while rejecting unseen or rejected ones", async () => {
+  const answers: Record<string, unknown> = {
+    "0x1": { result: { finality_status: "RECEIVED" } },
+    "0x2": { result: { finality_status: "PRE_CONFIRMED", execution_status: "SUCCEEDED" } },
+    "0x3": { result: { finality_status: "REJECTED" } },
+    "0x4": { error: { code: 29, message: "Transaction hash not found" } },
+  };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    const { method, params } = JSON.parse(String(init?.body)) as { method: string; params: Record<string, unknown> };
+    expect(method).toBe("starknet_getTransactionStatus");
+    return Response.json(answers[params.transaction_hash as string]);
+  });
+  expect(await isPaymentPendingOnL2(env, "0x1")).toBe(true);
+  expect(await isPaymentPendingOnL2(env, "0x2")).toBe(true);
+  expect(await isPaymentPendingOnL2(env, "0x3")).toBe(false);
+  expect(await isPaymentPendingOnL2(env, "0x4")).toBe(false);
 });

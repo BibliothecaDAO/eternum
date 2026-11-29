@@ -620,3 +620,105 @@ it("enforces the daily Fragment cap atomically when two Stripe intents race past
   expect([r1.status, r2.status].sort()).toEqual([200, 429]);
   expect(cancelled).toHaveLength(1);
 });
+
+it("refuses to settle or deliver credits when charge.refunded, charge.dispute.created, or payment_intent.canceled arrives before payment_intent.succeeded", async () => {
+  const { world, credits } = await setup(true);
+  const packCredits: unknown[] = [];
+  world.creditPack = async (credit) => {
+    packCredits.push(credit);
+    return Response.json({ id: "0x2" });
+  };
+  const sendWebhook = async (event: unknown, offset = 0) => {
+    const body = JSON.stringify(event);
+    return handleStripeWebhook(
+      new Request("https://realms.test/api/shop/stripe/webhook", {
+        method: "POST",
+        headers: { "stripe-signature": await signWebhook(body, CREDS.webhookSecret, NOW + offset) },
+        body,
+      }),
+      world,
+    );
+  };
+  const poll = (id: string) =>
+    handleStripePayment(new Request(`https://realms.test/api/shop/stripe/intent/${id}`), signedIn(OWNER), world);
+
+  await world.db
+    .prepare(
+      `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id", "cents", "status", "created_at")
+       VALUES ('pi_ooo_refund', ?1, '0x1', 7, 500, 'fragments', NULL, 500, 'created', ?2),
+              ('pi_ooo_dispute', ?1, '0x1', 7, 500, 'fragments', NULL, 500, 'created', ?2),
+              ('pi_ooo_cancel', ?1, '0x1', 7, 500, 'fragments', NULL, 500, 'created', ?2),
+              ('pi_ooo_pack_refund', ?1, '0x1', 7, 499, 'pack', 'Welcome', 499, 'created', ?2)`,
+    )
+    .bind(OWNER, NOW)
+    .run();
+
+  await sendWebhook(
+    {
+      type: "charge.refunded",
+      data: {
+        object: {
+          id: "ch_ooo_1",
+          payment_intent: "pi_ooo_refund",
+          refunded: true,
+          amount_refunded: 500,
+          refunds: { data: [{ id: "re_ooo_1" }] },
+        },
+      },
+    },
+    1,
+  );
+  await sendWebhook(
+    {
+      type: "charge.dispute.created",
+      data: { object: { id: "dp_ooo_1", payment_intent: "pi_ooo_dispute" } },
+    },
+    2,
+  );
+  await sendWebhook(
+    {
+      type: "payment_intent.canceled",
+      data: { object: { id: "pi_ooo_cancel" } },
+    },
+    3,
+  );
+  await sendWebhook(
+    {
+      type: "charge.refunded",
+      data: {
+        object: {
+          id: "ch_ooo_pack",
+          payment_intent: "pi_ooo_pack_refund",
+          refunded: true,
+          amount_refunded: 499,
+          refunds: { data: [{ id: "re_ooo_pack" }] },
+        },
+      },
+    },
+    4,
+  );
+
+  for (const [id, cents] of [
+    ["pi_ooo_refund", 500],
+    ["pi_ooo_dispute", 500],
+    ["pi_ooo_cancel", 500],
+    ["pi_ooo_pack_refund", 499],
+  ] as const) {
+    const resp = await sendWebhook(
+      {
+        type: "payment_intent.succeeded",
+        data: { object: { id, amount_received: cents, currency: "usd" } },
+      },
+      10,
+    );
+    expect(resp.status).toBe(200);
+    const statusResp = await poll(id);
+    expect([statusResp.status, await statusResp.json()]).toEqual([409, { error: "payment_refused" }]);
+  }
+
+  expect(credits).toEqual([]);
+  expect(packCredits).toEqual([]);
+  expect((await world.db.prepare(`SELECT "receipt" FROM "store_receipts"`).all()).results).toEqual([]);
+  expect((await world.db.prepare(`SELECT "receipt" FROM "fragment_credits"`).all()).results).toEqual([]);
+  expect((await world.db.prepare(`SELECT "receipt" FROM "direct_shop_fulfillments"`).all()).results).toEqual([]);
+});

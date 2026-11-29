@@ -424,3 +424,51 @@ it("lets the real quote owner reclaim their tx hash if another account front-ran
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
   expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
 });
+
+it("accepts a confirmed-not-finalized Solana transfer past quote expiry and delivers or queues unfulfilled_expired once finalized", async () => {
+  const { world, quote, pay, status, solAnswers, credits } = await harness();
+  const [, inTimeBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
+  const inTimeOffer = inTimeBody.quote as { id: string; expiresAt: number };
+  const [, lateBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
+  const lateOffer = lateBody.quote as { id: string; expiresAt: number };
+  const lateSig = "3VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
+
+  world.now = () => inTimeOffer.expiresAt + 10;
+  solAnswers.set(SOL_SIG, { status: "confirming" });
+  solAnswers.set(lateSig, { status: "confirming" });
+
+  expect(await pay(inTimeOffer.id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
+  expect(await pay(lateOffer.id, lateSig)).toEqual([202, { state: "delivering" }]);
+
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: 5_000_000n,
+    timestamp: inTimeOffer.expiresAt - 2,
+  });
+  solAnswers.set(lateSig, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: 5_000_000n,
+    timestamp: lateOffer.expiresAt + 5,
+  });
+  await settleExternalPayments(world);
+
+  expect(await status(SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
+  expect(await status(lateSig)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: SOL_RAIL.usdc, wei: "5000000" } },
+  ]);
+  const refunds = (await (await handleShopRefunds(world.db)).json()) as {
+    refunds: { rail: string; transactionHash: string; reason: string; wei: string }[];
+  };
+  expect(refunds.refunds).toEqual([
+    expect.objectContaining({
+      rail: "solana",
+      transactionHash: lateSig,
+      reason: "unfulfilled_expired",
+      wei: "5000000",
+    }),
+  ]);
+});

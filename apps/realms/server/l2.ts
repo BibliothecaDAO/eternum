@@ -93,6 +93,16 @@ export const readPaymentReceipt = async (env: L2Environment, transactionHash: st
   return { receipt, timestamp: block.timestamp };
 };
 
+export const isPaymentPendingOnL2 = async (env: L2Environment, transactionHash: string): Promise<boolean> => {
+  const status = await l2Call<{ finality_status?: string; execution_status?: string }>(
+    env,
+    "starknet_getTransactionStatus",
+    { transaction_hash: transactionHash },
+  );
+  if (!status) return false;
+  return status.finality_status !== "REJECTED" && status.execution_status !== "REJECTED";
+};
+
 const l2Call = async <T>(env: L2Environment, method: string, params: Record<string, unknown>): Promise<T | null> => {
   const response = await fetchIdentityRpc(identityL2Configuration(env).rpcUrl, {
     method: "POST",
