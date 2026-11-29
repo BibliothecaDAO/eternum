@@ -7,11 +7,14 @@ const ENTRY_WAIT_MS = 120_000;
 const SCENE_WAIT_MS = 30_000;
 const STILL_MS = 20_000;
 const POLL_MS = 250;
+const CALL_WAIT_MS = 15_000;
 const MB = 1024 * 1024;
 
 export async function openDeviceTab(cdpUrl) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
-  const socket = new WebSocket(webSocketDebuggerUrl.replace("ws://127.0.0.1", `ws://${new URL(cdpUrl).host}`));
+  const address = new URL(webSocketDebuggerUrl);
+  address.host = new URL(cdpUrl).host;
+  const socket = new WebSocket(address);
   await new Promise((resolve, reject) => {
     socket.onopen = resolve;
     socket.onerror = () => reject(new Error(`Could not reach the device's DevTools at ${cdpUrl}`));
@@ -25,15 +28,20 @@ export async function openDeviceTab(cdpUrl) {
   const send = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
       nextId += 1;
-      replies.set(nextId, (reply) =>
-        reply.error ? reject(new Error(`${method}: ${reply.error.message}`)) : resolve(reply.result),
-      );
+      const unanswered = setTimeout(() => reject(new Error(`${method}: the device did not answer`)), CALL_WAIT_MS);
+      replies.set(nextId, (reply) => {
+        clearTimeout(unanswered);
+        if (reply.error) reject(new Error(`${method}: ${reply.error.message}`));
+        else resolve(reply.result);
+      });
       socket.send(JSON.stringify({ id: nextId, method, params, sessionId }));
     });
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   const tab = (method, params) => send(method, params, sessionId);
   for (const domain of ["Page", "Runtime", "Network", "Performance"]) await tab(`${domain}.enable`);
+  await send("Target.activateTarget", { targetId });
+  await tab("Page.bringToFront");
   await tab("Page.addScriptToEvaluateOnNewDocument", { source: PROBE_SOURCE });
   const evaluate = async (expression) =>
     (await tab("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
@@ -66,6 +74,8 @@ const ENTERED = `(() => {
   return {
     interactiveMs: Math.round(entry.timestamp),
     syncMs: window.__eternumGameEntryDurations?.["initial-sync"] ?? null,
+    renderer: window.__rendererDiagnostics?.activeMode ?? window.__rendererDiagnostics?.mode ?? null,
+    steps: Object.fromEntries(window.__eternumGameEntryTimeline.map((milestone) => [milestone.name, Math.round(milestone.timestamp)])),
     requests: loads.length,
     wireMb: loads.reduce((total, load) => total + (load.transferSize || 0), 0) / ${MB},
   };
@@ -83,9 +93,15 @@ async function holdStill(device) {
   await sleep(STILL_MS);
   const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${from})`));
   const intervals = probe.frames.slice(1).map((t, index) => t - probe.frames[index]);
-  const frameMs = distribution(intervals);
+  const frameMs = distribution(intervals) ?? {};
   const longFrames = probe.loafs.filter((loaf) => loaf.start >= from);
+  const gpuWork = (kind) => round(probe.gpu.reduce((total, frame) => total + (frame?.[kind] ?? 0), 0));
   return {
+    visible: await device.evaluate("document.visibilityState"),
+    shadersCompiled: gpuWork("shaders"),
+    programsLinked: gpuWork("pipelines"),
+    gpuCallMs: gpuWork("callMs"),
+    uploadedMb: round(gpuWork("upload") / MB),
     frameMs: { p50: round(frameMs.p50), p95: round(frameMs.p95), p99: round(frameMs.p99) },
     fps: round(intervals.length / (STILL_MS / 1000)),
     longFrames: longFrames.length,
@@ -131,17 +147,20 @@ async function heapOverTime(device, minutes) {
   return samples;
 }
 
+const attempt = (measure) => measure().catch((error) => ({ error: error.message }));
+
 export async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes }) {
   const device = await openDeviceTab(cdpUrl);
   try {
-    const cold = await enterTheGame(device, gameUrl, true);
-    const mapStill = await holdStill(device);
-    const realm = await switchScene(device, ["Realm"], "hex");
-    const realmStill = realm.switchMs === null ? null : await holdStill(device);
-    const map = await switchScene(device, ["World", "Surface", "Map"], "map");
-    const warm = await enterTheGame(device, gameUrl, false);
-    const heap = await heapOverTime(device, heapMinutes);
-    return { cold, mapStill, realm, realmStill, map, warm, heap };
+    const cold = await attempt(() => enterTheGame(device, gameUrl, true));
+    const mapStill = await attempt(() => holdStill(device));
+    const mapStillAgain = await attempt(() => holdStill(device));
+    const realm = await attempt(() => switchScene(device, ["Realm"], "hex"));
+    const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
+    const map = await attempt(() => switchScene(device, ["World", "Surface", "Map"], "map"));
+    const warm = await attempt(() => enterTheGame(device, gameUrl, false));
+    const heap = await attempt(() => heapOverTime(device, heapMinutes));
+    return { cold, mapStill, mapStillAgain, realm, realmStill, map, warm, heap };
   } finally {
     await device.close();
   }
@@ -165,7 +184,7 @@ export async function runDevicePasses({ cdpUrl, baseUrl, iterations, heapMinutes
       const measured = await measureOnDevice({ cdpUrl, gameUrl: game.url, heapMinutes }).catch((error) => ({
         error: error.message,
       }));
-      runs.push({ iteration, ...measured, heapMbPerMinute: measured.heap ? heapTrend(measured.heap) : null });
+      runs.push({ iteration, ...measured, heapMbPerMinute: Array.isArray(measured.heap) ? heapTrend(measured.heap) : null });
     }
     const scalars = runs.map(({ heap, ...run }) => flattenScalars(run));
     const keys = [...new Set(scalars.flatMap((one) => Object.keys(one)))].sort();
