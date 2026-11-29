@@ -1339,6 +1339,7 @@ fn expired_armies_on_the_gate_and_in_the_first_shell_leave_the_first_two_arrival
     );
 }
 
+// Seed the pre-existing crowd so the measured play starts with its occupancy and army facts.
 fn place_deep_armies(
     d: Deployment, source: ExplorerKey, now: u64, tiles: Span<crate::troops::Coord>,
 ) -> Span<ExplorerKey> {
@@ -1364,9 +1365,13 @@ fn place_deep_armies(
                 state.structures.structures.write((source.game_id, home), template_home);
                 state.resources.resource_exists.write(key, true);
                 state.resources.weights.write(key, weight);
-                crate::logic::troops::TroopState::create(
-                    explorer, crate::troops::ExplorerRecordTrait::into_record(army),
-                );
+                state.troops.explorers.write(key, crate::troops::ExplorerRecordTrait::into_record(army));
+                state.troops.home_armies.write((source.game_id, home, 0), id);
+                state.troops.home_counts.write((source.game_id, home), 1);
+                if let crate::troops::StaminaSource::Slot(_) = army.troops.stamina {
+                    state.troops.combat.write(key, Some(crate::combat::ArmyCombat { last_target: 0 }));
+                }
+                state.troops.army_empty_reveals.write(key, Some(0));
                 state.troops.army_days.write(key, Some(1));
                 state
                     .troops
