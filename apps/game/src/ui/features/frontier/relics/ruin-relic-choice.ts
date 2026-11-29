@@ -16,7 +16,14 @@ type RuinRelicState =
   | { kind: "none" }
   | { kind: "cache"; fragments: number }
   | { kind: "unknown"; relic: ArmyRelic | null }
-  | { kind: "outcome"; relic: ArmyRelic; outcome: RelicCollectOutcome; previousRank: number; resultRank: number };
+  | {
+      kind: "outcome";
+      relic: ArmyRelic;
+      outcome: RelicCollectOutcome;
+      previousRank: number;
+      resultRank: number;
+      secondsLeft: number;
+    };
 
 const RUIN_RELIC_MODELS = ["RuinRelic", "RuinCache", "SliceRules", ...ARMY_RELIC_MODELS] as const;
 
@@ -53,11 +60,12 @@ export const ruinRelicState = (
   const effect = store.requireOrAbsent("ArmyRelicEffect", { ...key, kind: relic.kind }).known;
   const rules = store.get("SliceRules", { game_id: site.game_id });
   if (!carried || !effect || !rules) return { kind: "unknown", relic };
+  const at = Math.floor(now);
   const resolved = collectArmyRelic(
     armyRelicRank(carried, relic.kind),
     relic.rank,
     effect.rank === 0 ? null : effect,
-    BigInt(Math.floor(now)),
+    BigInt(at),
     rules.relic_seconds_per_rank,
   );
   return {
@@ -66,6 +74,7 @@ export const ruinRelicState = (
     outcome: resolved.outcome,
     previousRank: resolved.previousRank,
     resultRank: resolved.resultRank,
+    secondsLeft: effect.rank === 0 ? 0 : Math.max(0, Number(effect.expires_at) - at),
   };
 };
 

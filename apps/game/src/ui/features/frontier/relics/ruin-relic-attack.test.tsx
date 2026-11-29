@@ -21,6 +21,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { formatDuration } from "@bibliothecadao/types";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 
 import { campBeside, placeSite, SITE, SITE_TILE } from "../sites/site-fixture";
@@ -161,8 +162,11 @@ it("previews a matching, higher or lower find against the selected army's active
   );
   active(3);
   expect(host.querySelector('[data-relic-outcome="ReplacedActive"]')?.textContent).toContain(
-    RELIC_WORDS.previewReplacedActive("III", "IV"),
+    RELIC_WORDS.previewReplacedActive("III", "IV", formatDuration(1, { days: false })),
   );
+  const unusedDuration = RELIC_WORDS.lastsOnceUsed(relicDuration({ kind: "Blade", rank: 4 }, rules));
+  expect(host.querySelector("[data-relic-outcome-duration]")?.textContent).toBe(unusedDuration);
+  expect(host.querySelector("[data-relic-duration]")?.textContent).toBe(unusedDuration);
   active(5);
   expect(host.querySelector('[data-relic-outcome="DiscardedActive"]')?.textContent).toContain(
     RELIC_WORDS.previewDiscardedActive("V"),

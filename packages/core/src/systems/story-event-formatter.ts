@@ -290,13 +290,13 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     }
     if (outcome === "ReplacedActive" && previous) {
       return rankedStory(
-        [`${kindLabel} `, result, " stored unused"],
-        [`${army} · active `, previous, " ended"],
-        "prize",
+        ["Active ", `${kindLabel} `, previous, " ended"],
+        [`${army} · `, result, " carried unused"],
+        "scroll",
       );
     }
     if (outcome === "DiscardedActive") {
-      return rankedStory([`${kindLabel} `, found, " discarded"], [`${army} · active `, result, " continues"], "scroll");
+      return rankedStory([`${kindLabel} `, found, " lost"], [`${army} · active `, result, " continues"], "scroll");
     }
     if (outcome === "Merged" && previous) {
       return rankedStory(
@@ -309,7 +309,7 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
       return rankedStory([`${kindLabel} `, result, " replaced"], [`${army} · `, previous, " → ", result], "prize");
     }
     if (outcome === "Discarded") {
-      return rankedStory([`${kindLabel} `, found, " discarded"], [`${army} · kept `, result], "scroll");
+      return rankedStory([`${kindLabel} `, found, " lost"], [`${army} · kept `, result], "scroll");
     }
     return rankedStory([`${kindLabel} `, result, " collected"], [army], "prize");
   },

@@ -151,7 +151,16 @@ export const TileCard = ({
       pay={sitePay(plan)}
       holdsOath={plan.holdsOath}
       opensPost={plan.opensPost}
-      relic={relic && <RelicPay relic={relic} pickBase={pickBase} secondsPerRank={relicSecondsPerRank} />}
+      relic={
+        relic && (
+          <RelicPay
+            relic={relic}
+            pickBase={pickBase}
+            secondsPerRank={relicSecondsPerRank}
+            carriedUnused={relics?.state.kind === "outcome" && relics.state.outcome === "ReplacedActive"}
+          />
+        )
+      }
       cache={relics?.state.kind === "cache" ? relics.state.fragments : undefined}
       replacement={
         relics?.state.kind === "outcome" && (
@@ -160,6 +169,7 @@ export const TileCard = ({
             outcome={relics.state.outcome}
             previousRank={relics.state.previousRank}
             resultRank={relics.state.resultRank}
+            secondsLeft={relics.state.secondsLeft}
             secondsPerRank={relicSecondsPerRank}
           />
         )

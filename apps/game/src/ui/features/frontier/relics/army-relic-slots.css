@@ -329,8 +329,11 @@
   color: rgb(var(--hud-gold));
 }
 
-.relic-outcome-note[data-relic-outcome="Discarded"] {
-  color: var(--hud-muted);
+.relic-outcome-note[data-relic-outcome="Discarded"],
+.relic-outcome-note[data-relic-outcome="DiscardedActive"],
+.relic-outcome-note[data-relic-outcome="ReplacedActive"] {
+  border-color: color-mix(in srgb, var(--hud-warn) 45%, transparent);
+  color: var(--hud-warn);
 }
 
 @keyframes relic-merge-lock {

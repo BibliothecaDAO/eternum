@@ -1,7 +1,7 @@
 import "./army-relic-slots.css";
 
 import type { RelicCollectOutcome } from "@bibliothecadao/eternum";
-import { tierNumeral } from "@bibliothecadao/types";
+import { formatDuration, tierNumeral } from "@bibliothecadao/types";
 
 import { relicMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
@@ -15,9 +15,11 @@ export const RelicPay = ({
   relic,
   pickBase,
   secondsPerRank,
+  carriedUnused,
 }: {
   relic: ArmyRelic;
   pickBase: PickEffectBase;
+  carriedUnused: boolean;
   secondsPerRank: number | undefined;
 }) => {
   const duration =
@@ -35,7 +37,7 @@ export const RelicPay = ({
             <>
               <span aria-hidden="true">·</span>
               <span data-relic-duration className="tabular-nums">
-                {RELIC_WORDS.lasts(duration)}
+                {carriedUnused ? RELIC_WORDS.lastsOnceUsed(duration) : RELIC_WORDS.lasts(duration)}
               </span>
             </>
           )}
@@ -50,12 +52,14 @@ export const RelicOutcomeNote = ({
   outcome,
   previousRank,
   resultRank,
+  secondsLeft,
   secondsPerRank,
 }: {
   relic: ArmyRelic;
   outcome: RelicCollectOutcome;
   previousRank: number;
   resultRank: number;
+  secondsLeft: number;
   secondsPerRank: number | undefined;
 }) => {
   const previous = () => tierNumeral(previousRank as Rank);
@@ -66,13 +70,20 @@ export const RelicOutcomeNote = ({
     Replaced: () => RELIC_WORDS.previewReplaced(previous(), result()),
     Discarded: () => RELIC_WORDS.previewDiscarded(previous()),
     ExtendedActive: () => RELIC_WORDS.previewExtended(previous()),
-    ReplacedActive: () => RELIC_WORDS.previewReplacedActive(previous(), result()),
+    ReplacedActive: () =>
+      RELIC_WORDS.previewReplacedActive(previous(), result(), formatDuration(secondsLeft, { days: false })),
     DiscardedActive: () => RELIC_WORDS.previewDiscardedActive(previous()),
   } satisfies Record<RelicCollectOutcome, () => string>;
   const duration =
     outcome !== "Discarded" && outcome !== "DiscardedActive" && secondsPerRank !== undefined
       ? relicDuration({ kind: relic.kind, rank: resultRank }, { relic_seconds_per_rank: secondsPerRank })
       : undefined;
+  const durationWord =
+    outcome === "ExtendedActive"
+      ? RELIC_WORDS.timeAdded
+      : outcome === "ReplacedActive"
+        ? RELIC_WORDS.lastsOnceUsed
+        : RELIC_WORDS.lasts;
   return (
     <div className="relic-outcome-note" data-relic-outcome={outcome}>
       <Icon name={relicMeaning(relic.kind)} size={16} />
@@ -81,7 +92,7 @@ export const RelicOutcomeNote = ({
         <>
           <span aria-hidden="true">·</span>
           <span data-relic-outcome-duration className="tabular-nums">
-            {outcome === "ExtendedActive" ? RELIC_WORDS.timeAdded(duration) : RELIC_WORDS.lasts(duration)}
+            {durationWord(duration)}
           </span>
         </>
       )}

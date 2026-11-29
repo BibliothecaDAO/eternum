@@ -904,14 +904,14 @@ it.each([
   ).toMatchObject({ title, description: "Lord 0123's army" });
 });
 
-it("reports active relic extension and replacement from the receipt", () => {
-  const show = (outcome: string, result_rank: number) =>
+it("reports extension, replacement and loss from the relic receipt", () => {
+  const show = (outcome: string, result_rank: number, found_rank = result_rank) =>
     buildStoryEventPresentation(
       story("RelicCollected", {
         explorer_id: 7,
         site_id: 9,
         kind: "Blade",
-        found_rank: result_rank,
+        found_rank,
         previous_rank: 2,
         result_rank,
         outcome,
@@ -919,6 +919,9 @@ it("reports active relic extension and replacement from the receipt", () => {
     );
   expect(show("ExtendedActive", 2).ranked?.title).toEqual(["Blade ", { rank: 2 }, " extended"]);
   const replaced = show("ReplacedActive", 3);
-  expect(replaced.ranked?.title).toEqual(["Blade ", { rank: 3 }, " stored unused"]);
-  expect(replaced.ranked?.description?.slice(-2)).toEqual([{ rank: 2 }, " ended"]);
+  expect(replaced.ranked?.title).toEqual(["Active ", "Blade ", { rank: 2 }, " ended"]);
+  expect(replaced.ranked?.description?.slice(-2)).toEqual([{ rank: 3 }, " carried unused"]);
+  expect(replaced.icon).toBe("scroll");
+  expect(show("DiscardedActive", 2, 1).ranked?.title).toEqual(["Blade ", { rank: 1 }, " lost"]);
+  expect(show("Discarded", 2, 1).ranked?.title).toEqual(["Blade ", { rank: 1 }, " lost"]);
 });
