@@ -105,11 +105,11 @@ describe("troop supply", () => {
 });
 
 describe("initial troop", () => {
-  const options = (knights: number, crossbows: number) => [
+  const options = (knights: number, archers: number) => [
     {
-      type: TroopType.Crossbowman,
-      label: "Crossbow",
-      tiers: [{ tier: TroopTier.T1, available: crossbows, resourceId: ResourcesIds.Crossbowman }],
+      type: TroopType.Archer,
+      label: "Archer",
+      tiers: [{ tier: TroopTier.T1, available: archers, resourceId: ResourcesIds.Archer }],
     },
     {
       type: TroopType.Knight,
@@ -121,7 +121,7 @@ describe("initial troop", () => {
 
   it("opens on a troop the realm holds", () => {
     expect(resolveInitialTroop(options(0, 40), knightsOnly)).toEqual({
-      type: TroopType.Crossbowman,
+      type: TroopType.Archer,
       tier: TroopTier.T1,
     });
   });

@@ -7,7 +7,7 @@ import { BeastMarkBadge } from "./combat-mark";
 
 it("marks every beast's class as Melee or Ranged, its tip telling strike order alone", () => {
   expect(COMBAT_MARK_WORDS).toEqual({ blade: "Melee", bow: "Ranged" });
-  const expected = { Knight: "blade", Paladin: "blade", Crossbowman: "bow" } satisfies Record<
+  const expected = { Knight: "blade", Paladin: "blade", Archer: "bow" } satisfies Record<
     TroopType,
     keyof typeof COMBAT_MARK_WORDS
   >;
@@ -24,12 +24,12 @@ it("marks every beast's class as Melee or Ranged, its tip telling strike order a
 
 it("draws Melee and Ranged with their own paintings, never another meaning's", () => {
   expect(renderToStaticMarkup(<BeastMarkBadge category={TroopType.Knight} />)).toContain('data-icon="combat-blade"');
-  expect(renderToStaticMarkup(<BeastMarkBadge category={TroopType.Crossbowman} />)).toContain('data-icon="combat-bow"');
+  expect(renderToStaticMarkup(<BeastMarkBadge category={TroopType.Archer} />)).toContain('data-icon="combat-bow"');
 });
 
 it("marks Ranged as hitting first only against Melee through the core rule", () => {
-  expect(resolveFirstStrike("Crossbowman", "Knight")).toBe("attacker");
-  expect(resolveFirstStrike("Knight", "Crossbowman")).toBe("defender");
+  expect(resolveFirstStrike("Archer", "Knight")).toBe("attacker");
+  expect(resolveFirstStrike("Knight", "Archer")).toBe("defender");
   expect(resolveFirstStrike("Knight", "Knight")).toBeNull();
-  expect(resolveFirstStrike("Crossbowman", "Crossbowman")).toBeNull();
+  expect(resolveFirstStrike("Archer", "Archer")).toBeNull();
 });

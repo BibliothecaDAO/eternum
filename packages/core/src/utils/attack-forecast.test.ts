@@ -44,7 +44,7 @@ const NO_BOOSTS = {
 };
 
 type Tile = { col: number; row: number; alt?: boolean };
-type Category = "Knight" | "Crossbowman" | "Paladin";
+type Category = "Knight" | "Archer" | "Paladin";
 
 function frontier() {
   ClientConfigManager.instance().setActiveGame(GAME_ID);
@@ -310,9 +310,9 @@ describe("one attack forecast for every combat surface", () => {
     const game = frontier();
     game.home(1, PLAYER, 1);
     game.deepSite(50, DEEP, 300);
-    game.army(10, 1, beside(DEEP, 2), { category: "Crossbowman" });
+    game.army(10, 1, beside(DEEP, 2), { category: "Archer" });
     expect(refusalOf(game.forecast(10, 50))).toBe("out-of-range");
-    game.army(10, 1, beside(DEEP), { category: "Crossbowman" });
+    game.army(10, 1, beside(DEEP), { category: "Archer" });
     expect(refusalOf(game.forecast(10, 50))).toBe("fights");
   });
 
@@ -350,12 +350,12 @@ describe("one attack forecast for every combat surface", () => {
     const site = { col: 100, row: 100 };
     game.camp(60, site, [
       [1_000, "Knight"],
-      [100, "Crossbowman"],
+      [100, "Archer"],
     ]);
     game.army(10, 1, beside(site));
     const forecast = game.forecast(10, 60);
     expect(forecast?.outcome).toBe("fights");
-    expect(forecast?.sides?.defender?.troops).toMatchObject({ category: "Crossbowman", count: troops(100) });
+    expect(forecast?.sides?.defender?.troops).toMatchObject({ category: "Archer", count: troops(100) });
     expect(forecast?.sides?.queued.map((guard) => guard.troops.count)).toEqual([troops(1_000)]);
   });
 
@@ -382,7 +382,7 @@ describe("one attack forecast for every combat surface", () => {
     const field = { col: 100, row: 100 };
     const besideField = beside(field);
     game.terrain(besideField);
-    game.army(10, 1, field, { category: "Crossbowman" });
+    game.army(10, 1, field, { category: "Archer" });
     game.army(20, 2, besideField, { category: "Knight" });
     game.army(30, 3, beside(field, 2));
     game.army(11, 1, beside(field, 3));
@@ -395,7 +395,7 @@ describe("one attack forecast for every combat surface", () => {
     const deepAttacker = beside(DEEP, 3);
     const deepDefender = { col: deepAttacker.col + 1, row: deepAttacker.row };
     const deepAlly = { col: deepAttacker.col - 1, row: deepAttacker.row };
-    game.army(10, 1, deepAttacker, { category: "Crossbowman" });
+    game.army(10, 1, deepAttacker, { category: "Archer" });
     game.army(20, 2, deepDefender, { category: "Knight" });
     game.army(30, 3, deepAlly);
     const deepFight = game.forecast(10, 20);
@@ -441,7 +441,7 @@ describe("one attack forecast for every combat surface", () => {
     game.home(1, PLAYER, 1);
     const site = { col: 100, row: 100 };
     game.camp(60, site, []);
-    game.army(10, 1, beside(site), { category: "Crossbowman" });
+    game.army(10, 1, beside(site), { category: "Archer" });
     expect(refusalOf(game.forecast(10, 60))).toBe("unguarded-site");
   });
 
@@ -460,7 +460,7 @@ describe("one attack forecast for every combat surface", () => {
     game.home(2, RIVAL, 2);
     game.guardedPost(70, DEEP, PLAYER, 1, [
       [500, "Knight"],
-      [400, "Crossbowman"],
+      [400, "Archer"],
     ]);
     game.army(20, 2, beside(DEEP, 2));
     expect(refusalOf(game.forecast(70, 20))).toBe("out-of-range");

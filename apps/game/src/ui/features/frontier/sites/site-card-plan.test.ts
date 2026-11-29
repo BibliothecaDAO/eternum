@@ -216,7 +216,7 @@ describe("the recorded Blightglow Rift under Frontier's current combat rules", (
 
   it("forecasts the rested guard with the same formula as a field army", () => {
     const plan = card(794n, 120n);
-    expect(plan.guard).toEqual({ type: TroopType.Crossbowman, tier: TroopTier.T1, count: 1_400 });
+    expect(plan.guard).toEqual({ type: TroopType.Archer, tier: TroopTier.T1, count: 1_400 });
     expect(plan.attackStamina).toBe(30);
     expect(plan.fight).toEqual({ troopsLost: 601, guardLeft: 1_317 });
   });

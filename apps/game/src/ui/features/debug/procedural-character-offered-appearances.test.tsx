@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const KNIGHT_LABEL = "T1 Knight Default";
 
-async function renderViews(gymKind: "archer" | "crossbowman" | "knight" | "paladin" = "knight") {
+async function renderViews(gymKind: "archer" | "arbalest" | "knight" | "paladin" = "knight") {
   vi.resetModules();
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
@@ -41,7 +41,7 @@ describe("offered character appearances", { timeout: 60_000 }, () => {
   });
 
   it("offers the base procedural appearance for every unit kind without listing the retired Knight skin", async () => {
-    for (const kind of ["archer", "crossbowman", "paladin"] as const) {
+    for (const kind of ["archer", "arbalest", "paladin"] as const) {
       const { gym } = await renderViews(kind);
       expect(gym).toContain("Universal base body");
       expect(gym).not.toContain(KNIGHT_LABEL);

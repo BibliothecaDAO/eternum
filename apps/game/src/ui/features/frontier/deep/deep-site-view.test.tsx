@@ -176,7 +176,7 @@ describe("a Deep site's card", () => {
       ...fixture,
       order: {
         ...fixture.order,
-        troops: { category: "Crossbowman", tier: "T1" },
+        troops: { category: "Archer", tier: "T1" },
         guard: { most: 1_200, onSend: onNewSlot },
         withdraw: undefined,
       },

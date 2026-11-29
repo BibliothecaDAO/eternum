@@ -32,7 +32,7 @@ const TROOPS_HELD = `(() => {
     .filter(Boolean);
   if (names.length === 0) return null;
   return names
-    .map((name) => name.match(/^(?:Knight|Crossbowman|Paladin) T[123] · ([\\d,]+) held/)?.[1])
+    .map((name) => name.match(/^(?:Knight|Archer|Paladin) T[123] · ([\\d,]+) held/)?.[1])
     .filter(Boolean)
     .reduce((sum, held) => sum + Number(held.replaceAll(",", "")), 0);
 })()`;

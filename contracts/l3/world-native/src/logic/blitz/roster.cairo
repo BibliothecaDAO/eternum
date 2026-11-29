@@ -42,12 +42,12 @@ pub fn draw_player(game_id: u32, seat: u32, seed: u256) -> ContractAddress {
 
 pub fn deal(seed: u256) -> Span<TroopType> {
     *array![
-        array![TroopType::Knight, TroopType::Crossbowman, TroopType::Paladin].span(),
-        array![TroopType::Knight, TroopType::Paladin, TroopType::Crossbowman].span(),
-        array![TroopType::Crossbowman, TroopType::Knight, TroopType::Paladin].span(),
-        array![TroopType::Crossbowman, TroopType::Paladin, TroopType::Knight].span(),
-        array![TroopType::Paladin, TroopType::Knight, TroopType::Crossbowman].span(),
-        array![TroopType::Paladin, TroopType::Crossbowman, TroopType::Knight].span(),
+        array![TroopType::Knight, TroopType::Archer, TroopType::Paladin].span(),
+        array![TroopType::Knight, TroopType::Paladin, TroopType::Archer].span(),
+        array![TroopType::Archer, TroopType::Knight, TroopType::Paladin].span(),
+        array![TroopType::Archer, TroopType::Paladin, TroopType::Knight].span(),
+        array![TroopType::Paladin, TroopType::Knight, TroopType::Archer].span(),
+        array![TroopType::Paladin, TroopType::Archer, TroopType::Knight].span(),
     ]
         .at(crate::random::range(seed, 51071, 6).try_into().unwrap())
 }
@@ -68,6 +68,6 @@ pub fn dealt(key: ResourceKey) -> TroopType {
         0 => panic!("no troop type was dealt to this realm"),
         1 => TroopType::Knight,
         2 => TroopType::Paladin,
-        _ => TroopType::Crossbowman,
+        _ => TroopType::Archer,
     }
 }

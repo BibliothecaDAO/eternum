@@ -126,7 +126,7 @@ const DEFAULT_ATTACHMENT_ENTRIES: CosmeticRegistryEntry[] = [
   {
     id: "attachment:weapon:bow-common",
     category: "attachment",
-    appliesTo: [formatArmyCosmeticFamily(TroopType.Crossbowman)],
+    appliesTo: [formatArmyCosmeticFamily(TroopType.Archer)],
     assetPaths: [lowResPath("0x205010901")], // Hunter's Bow
     attachments: [
       {
@@ -150,7 +150,7 @@ const DEFAULT_ATTACHMENT_ENTRIES: CosmeticRegistryEntry[] = [
   {
     id: "attachment:back:common-quiver",
     category: "attachment",
-    appliesTo: [formatArmyCosmeticFamily(TroopType.Crossbowman)],
+    appliesTo: [formatArmyCosmeticFamily(TroopType.Archer)],
     assetPaths: [lowResPath("0x206010a01")], // Hunter's Quiver
     attachments: [
       {

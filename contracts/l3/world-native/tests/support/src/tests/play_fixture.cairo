@@ -151,7 +151,7 @@ pub fn deploy_starting_troops(
 ) {
     let mut held = None;
     for category in array![
-        crate::troops::TroopType::Knight, crate::troops::TroopType::Paladin, crate::troops::TroopType::Crossbowman,
+        crate::troops::TroopType::Knight, crate::troops::TroopType::Paladin, crate::troops::TroopType::Archer,
     ] {
         let troops = balance(d, home, crate::troops::troop_resource(category, 0));
         if troops > 0 {

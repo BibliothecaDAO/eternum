@@ -1,3 +1,4 @@
+import { TroopType } from "@bibliothecadao/types";
 import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
 import releaseFile from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import releaseArchive from "./release-definitions.json";
@@ -36,6 +37,65 @@ export function readReleaseDefinitions(...files: unknown[]): ReleaseDefinitions 
 export const RELEASE_DEFINITIONS = readReleaseDefinitions(...releaseArchive, releaseFile);
 
 type ReleaseFile = { release: number; definition: unknown };
+
+function findArchivedRangedStaminaKey(archive: readonly ReleaseFile[]): string | null {
+  for (const file of archive) {
+    const rules = (file.definition as { rules?: { troop_stamina_config?: Record<string, unknown> } }).rules;
+    const stamina = rules?.troop_stamina_config;
+    if (!stamina) continue;
+    const key = Object.keys(stamina).find(
+      (candidate) =>
+        candidate.startsWith("stamina_") &&
+        candidate.endsWith("_max") &&
+        candidate !== "stamina_knight_max" &&
+        candidate !== "stamina_paladin_max" &&
+        candidate !== "stamina_archer_max",
+    );
+    if (key) return key;
+  }
+  return null;
+}
+
+const ARCHIVED_RANGED_STAMINA_KEY = findArchivedRangedStaminaKey(releaseArchive);
+
+const ARCHIVED_RANGED_TROOP_CATEGORY = ARCHIVED_RANGED_STAMINA_KEY
+  ? `${ARCHIVED_RANGED_STAMINA_KEY.slice("stamina_".length, "stamina_".length + 1).toUpperCase()}${ARCHIVED_RANGED_STAMINA_KEY.slice("stamina_".length + 1, -"_max".length)}`
+  : null;
+
+export function normalizeArchivedTroopValues<T>(value: T): T {
+  if (!ARCHIVED_RANGED_STAMINA_KEY || !ARCHIVED_RANGED_TROOP_CATEGORY) return value;
+  if (Array.isArray(value)) {
+    let changed = false;
+    const mapped = value.map((item) => {
+      const next = normalizeArchivedTroopValues(item);
+      if (next !== item) changed = true;
+      return next;
+    });
+    return (changed ? mapped : value) as T;
+  }
+  if (value === null || typeof value !== "object") return value;
+  if (value instanceof CairoOption || value instanceof CairoCustomEnum) return value;
+  const record = value as Record<string, unknown>;
+  const entries = Object.entries(record);
+  if (entries.length === 1 && entries[0]![0] === ARCHIVED_RANGED_TROOP_CATEGORY) {
+    return { [TroopType.Archer]: normalizeArchivedTroopValues(entries[0]![1]) } as T;
+  }
+  let changed = false;
+  const result: Record<string, unknown> = {};
+  for (const [key, member] of entries) {
+    const next =
+      key === "category" && member === ARCHIVED_RANGED_TROOP_CATEGORY
+        ? TroopType.Archer
+        : normalizeArchivedTroopValues(member);
+    if (next !== member) changed = true;
+    result[key] = next;
+  }
+  if (ARCHIVED_RANGED_STAMINA_KEY in result && !("stamina_archer_max" in result)) {
+    result.stamina_archer_max = result[ARCHIVED_RANGED_STAMINA_KEY];
+    changed = true;
+  }
+  return (changed ? result : value) as T;
+}
 
 export function archiveOutgoingRelease(archive: readonly ReleaseFile[], outgoing: ReleaseFile, incoming: number) {
   if (outgoing.release > incoming) throw new Error(`Release ${incoming} cannot follow release ${outgoing.release}`);

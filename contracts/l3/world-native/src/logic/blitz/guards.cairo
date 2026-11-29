@@ -7,7 +7,7 @@ pub fn light_guard(seed: u256, rules: crate::rules::SliceRules, timestamp: u64) 
     let category = match crate::random::range(seed, 2, 3) {
         0 => TroopType::Knight,
         1 => TroopType::Paladin,
-        _ => TroopType::Crossbowman,
+        _ => TroopType::Archer,
     };
     crate::troops::discovered_guard(
         category, TroopTier::T1, lower + crate::random::range(seed, 1, upper - lower + 1), rules, timestamp,
@@ -18,7 +18,7 @@ pub fn hyperstructure_guards(seed: u256, rules: crate::rules::SliceRules, timest
     let limits = rules.troop_limit_config;
     let lower: u128 = limits.heavy_guard_lower_bound.into();
     let upper: u128 = limits.heavy_guard_upper_bound.into();
-    let categories = array![TroopType::Paladin, TroopType::Knight, TroopType::Crossbowman];
+    let categories = array![TroopType::Paladin, TroopType::Knight, TroopType::Archer];
     let mut guards = array![];
     for slot in 0..categories.len() {
         let count = lower + crate::random::range(seed + slot.into(), 1, upper - lower + 1);

@@ -29,7 +29,7 @@ export function prepareProceduralUnitAssembly(requested: ProceduralUnitConfig): 
 }
 
 export function rendersProceduralHumanoid(kind: ProceduralUnitKind): boolean {
-  return kind === "archer" || kind === "crossbowman" || kind === "knight" || kind === "paladin";
+  return kind === "archer" || kind === "arbalest" || kind === "knight" || kind === "paladin";
 }
 
 export function rendersProceduralMelee(kind: ProceduralUnitKind): kind is "knight" | "paladin" {

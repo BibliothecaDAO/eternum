@@ -73,7 +73,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "oath-vitriol": () => oathPickScenario(false, deepScenario(), oaths.VITRIOL),
   "oath-pick": () => oathPickScenario(),
   "oath-pick-knights": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Knight),
-  "oath-pick-crossbows": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Crossbowman),
+  "oath-pick-archers": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Archer),
   "oath-pick-scouts": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Paladin),
   "oath-replace": () => oathPickScenario(true),
   "battle-target": battleTargetScenario,

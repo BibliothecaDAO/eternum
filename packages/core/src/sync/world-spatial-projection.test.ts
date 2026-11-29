@@ -731,7 +731,7 @@ describe("WorldSpatialProjection", () => {
 
     writeArmy("army", { explorerId: 7, col: 10, row: 11 });
     projection.flush();
-    writeArmy("army", { explorerId: 7, col: 20, row: 21, category: "Crossbowman", tier: "T3" });
+    writeArmy("army", { explorerId: 7, col: 20, row: 21, category: "Archer", tier: "T3" });
     projection.flush();
     removeArmy("army");
     projection.flush();
@@ -754,7 +754,7 @@ describe("WorldSpatialProjection", () => {
         previous: expect.objectContaining({ hexCoords: { alt: false, col: 10, row: 11 } }),
         current: expect.objectContaining({
           hexCoords: { alt: false, col: 20, row: 21 },
-          troopCategory: "Crossbowman",
+          troopCategory: "Archer",
           troopTier: "T3",
         }),
       },

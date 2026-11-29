@@ -41,7 +41,7 @@ vi.mock("@bibliothecadao/types", () => {
   return new Proxy(
     {
       TroopTier: { T1: "T1", T2: "T2", T3: "T3" },
-      TroopType: { Knight: "Knight", Crossbowman: "Crossbowman", Paladin: "Paladin" },
+      TroopType: { Knight: "Knight", Archer: "Archer", Paladin: "Paladin" },
       StructureType: { Realm: "Realm", Hyperstructure: "Hyperstructure", Bank: "Bank", FragmentMine: "FragmentMine" },
       ResourcesIds: { StaminaRelic1: 1, Copper: 2, ColdIron: 3 },
       BiomeType: enumProxy,

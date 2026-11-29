@@ -150,7 +150,7 @@ const resolveBuildingTypeKey = (buildingType: BuildingType) => BuildingType[buil
 
 const getMilitaryTier = (buildingType: BuildingType): number => {
   if (
-    buildingType === BuildingType.ResourceCrossbowmanT1 ||
+    buildingType === BuildingType.ResourceArcherT1 ||
     buildingType === BuildingType.ResourcePaladinT1 ||
     buildingType === BuildingType.ResourceKnightT1
   ) {
@@ -158,7 +158,7 @@ const getMilitaryTier = (buildingType: BuildingType): number => {
   }
 
   if (
-    buildingType === BuildingType.ResourceCrossbowmanT2 ||
+    buildingType === BuildingType.ResourceArcherT2 ||
     buildingType === BuildingType.ResourcePaladinT2 ||
     buildingType === BuildingType.ResourceKnightT2
   ) {
@@ -166,7 +166,7 @@ const getMilitaryTier = (buildingType: BuildingType): number => {
   }
 
   if (
-    buildingType === BuildingType.ResourceCrossbowmanT3 ||
+    buildingType === BuildingType.ResourceArcherT3 ||
     buildingType === BuildingType.ResourcePaladinT3 ||
     buildingType === BuildingType.ResourceKnightT3
   ) {

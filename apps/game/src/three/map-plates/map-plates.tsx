@@ -46,10 +46,6 @@ const Segment = ({ segment }: { segment: PlateSegment }) => {
   }
 };
 
-/**
- * A troop stack, its type shown by its painting: "[crossbow] T3 1,500"; a guard slot's stamina, where the plate carries
- * it, as a tight bar under it.
- */
 const Troops = ({ troops }: { troops: PlateTroops }) => (
   <span className="mp-troops">
     <span className="mp-troops__icon">

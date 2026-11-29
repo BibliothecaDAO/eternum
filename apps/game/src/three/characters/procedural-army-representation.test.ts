@@ -10,8 +10,8 @@ describe("procedural army representation", () => {
   it("stays behind the development procedural-characters ladder once T1 troops ship as rigged clips", () => {
     expect(shouldPresentArmyProcedurally(ModelType.Knight1)).toBe(false);
     expect(shouldPresentArmyProcedurally(ModelType.Knight1, true)).toBe(true);
-    expect(shouldPresentArmyProcedurally(ModelType.Crossbowman2)).toBe(false);
-    expect(shouldPresentArmyProcedurally(ModelType.Crossbowman2, true)).toBe(true);
+    expect(shouldPresentArmyProcedurally(ModelType.Archer2)).toBe(false);
+    expect(shouldPresentArmyProcedurally(ModelType.Archer2, true)).toBe(true);
     expect(shouldPresentArmyProcedurally(ModelType.Paladin3)).toBe(false);
     expect(shouldPresentArmyProcedurally(ModelType.Paladin3, true)).toBe(true);
     expect(shouldPresentArmyProcedurally(ModelType.ShipKnight1)).toBe(false);

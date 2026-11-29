@@ -124,7 +124,7 @@ export const gameNouns = () =>
     ...Object.values(types.RealmLevelNames),
     ...Object.values(types.GUARD_SLOT_NAMES),
     ...types.aspects.map((aspect) => aspect.name),
-    "Crossbowman",
+    "Archer",
     "Blitz",
     "Frontier",
     "Eternum",

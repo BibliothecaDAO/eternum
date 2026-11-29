@@ -26,22 +26,22 @@
       "prompt": "prompts/knight-t3.txt"
     },
     {
-      "id": "crossbowman-t1",
-      "label": "Crossbowman · T1",
+      "id": "archer-t1",
+      "label": "Archer · T1",
       "family": "Troops",
-      "prompt": "prompts/crossbowman-t1.txt"
+      "prompt": "prompts/archer-t1.txt"
     },
     {
-      "id": "crossbowman-t2",
-      "label": "Crossbowman · T2",
+      "id": "archer-t2",
+      "label": "Archer · T2",
       "family": "Troops",
-      "prompt": "prompts/crossbowman-t2.txt"
+      "prompt": "prompts/archer-t2.txt"
     },
     {
-      "id": "crossbowman-t3",
-      "label": "Crossbowman · T3",
+      "id": "archer-t3",
+      "label": "Archer · T3",
       "family": "Troops",
-      "prompt": "prompts/crossbowman-t3.txt"
+      "prompt": "prompts/archer-t3.txt"
     },
     {
       "id": "paladin-t1",

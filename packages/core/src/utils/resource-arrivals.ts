@@ -39,12 +39,12 @@ export const resolveTroopDescriptorFromResourceId = (
       return { troopType: TroopType.Paladin, troopTier: TroopTier.T2 };
     case ResourcesIds.PaladinT3:
       return { troopType: TroopType.Paladin, troopTier: TroopTier.T3 };
-    case ResourcesIds.Crossbowman:
-      return { troopType: TroopType.Crossbowman, troopTier: TroopTier.T1 };
-    case ResourcesIds.CrossbowmanT2:
-      return { troopType: TroopType.Crossbowman, troopTier: TroopTier.T2 };
-    case ResourcesIds.CrossbowmanT3:
-      return { troopType: TroopType.Crossbowman, troopTier: TroopTier.T3 };
+    case ResourcesIds.Archer:
+      return { troopType: TroopType.Archer, troopTier: TroopTier.T1 };
+    case ResourcesIds.ArcherT2:
+      return { troopType: TroopType.Archer, troopTier: TroopTier.T2 };
+    case ResourcesIds.ArcherT3:
+      return { troopType: TroopType.Archer, troopTier: TroopTier.T3 };
     default:
       return null;
   }

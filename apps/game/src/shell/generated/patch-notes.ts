@@ -806,20 +806,20 @@ export const patchNotes = [
   {
     "date": "2026-06-05",
     "title": "Combat v3",
-    "summary": "Crossbowmen fire from range, Knights take walls, and timed relics last three days.",
+    "summary": "Archers fire from range, Knights take walls, and timed relics last three days.",
     "modes": {
       "all": [],
       "frontier": [],
       "blitz": [
         {
           "kind": "balance",
-          "icon": "crossbowman-t1",
-          "title": "Crossbow range",
-          "line": "Crossbowmen attack from 2 hexes away; Knights and Paladins stay adjacent."
+          "icon": "archer-t1",
+          "title": "Archer range",
+          "line": "Archers attack from 2 hexes away; Knights and Paladins stay adjacent."
         },
         {
           "kind": "balance",
-          "icon": "crossbowman-t1",
+          "icon": "archer-t1",
           "title": "Ranged pokes",
           "line": "A range-2 attack deals 70% damage to field armies and 30% to structure guards, with no biome modifier, no counter-damage and no refunds. Structures still need adjacency to claim."
         },
@@ -863,9 +863,9 @@ export const patchNotes = [
       "eternum": [
         {
           "kind": "balance",
-          "icon": "crossbowman-t1",
-          "title": "Crossbow range",
-          "line": "Crossbowmen attack from 2 hexes away; Knights and Paladins stay adjacent."
+          "icon": "archer-t1",
+          "title": "Archer range",
+          "line": "Archers attack from 2 hexes away; Knights and Paladins stay adjacent."
         },
         {
           "kind": "balance",
@@ -1126,19 +1126,19 @@ export const patchNotes = [
           "kind": "balance",
           "icon": "flame",
           "title": "Scorched ground",
-          "line": "Crossbowmen fight better there and Paladins worse; Knights are unaffected."
+          "line": "Archers fight better there and Paladins worse; Knights are unaffected."
         },
         {
           "kind": "balance",
-          "icon": "crossbowman-t1",
+          "icon": "archer-t1",
           "title": "Scorched realms",
-          "line": "Realms on scorched ground start with Crossbowmen."
+          "line": "Realms on scorched ground start with Archers."
         },
         {
           "kind": "balance",
           "icon": "stamina",
           "title": "Snow",
-          "line": "Knights and Crossbowmen no longer pay extra stamina on snow."
+          "line": "Knights and Archers no longer pay extra stamina on snow."
         },
         {
           "kind": "balance",

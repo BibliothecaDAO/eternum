@@ -31,18 +31,18 @@ export function townScenario(): LabScenario {
     },
     {
       model: "ProductionRecipe",
-      key: store.wireKeyOf("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Crossbowman }) ?? "0x7101",
-      value: wire({ ...recipe, resource_type: ResourcesIds.Crossbowman }),
+      key: store.wireKeyOf("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Archer }) ?? "0x7101",
+      value: wire({ ...recipe, resource_type: ResourcesIds.Archer }),
     },
     {
       model: "ResourceBalance",
       key:
-        store.wireKeyOf("ResourceBalance", { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Crossbowman }) ??
+        store.wireKeyOf("ResourceBalance", { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Archer }) ??
         "0x7102",
       value: wire({
         game_id: 1,
         entity_id: 7,
-        resource_type: ResourcesIds.Crossbowman,
+        resource_type: ResourcesIds.Archer,
         balance: 600n * BigInt(RESOURCE_PRECISION),
       }),
     },

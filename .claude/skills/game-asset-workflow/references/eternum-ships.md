@@ -9,7 +9,7 @@ User-approved brief, September 2026:
   uninterrupted sails on T3 (one per mast; the user replaced the initial stacked-sail concept), and bold heraldry that
   reads from an RTS camera.
 - Match the real biome assets' visual quality. Review on real water and biomes in the Model Lab.
-- Preserve player-specific sail colors and custom prints, with army-type markings for Knight, Crossbowman, and Paladin.
+- Preserve player-specific sail colors and custom prints, with army-type markings for Knight, Archer, and Paladin.
 - Animate sailing and wind-filled sails. Boarding and unloading animations were explicitly dropped.
 - Cloth must remain attached to its rigging and clear the masts through the supported wind range; inspect the entire
   cycle.
@@ -23,5 +23,5 @@ User-approved brief, September 2026:
   asset to validate before replacing other variants.
 
 - The user approved the detailed T2 Knight rebuild and authorized extending it to all nine ships. Class-specific
-  equipment is explicitly approved: Knight cannons, Crossbowman ballistae, Paladin sacred ornament. Maintain equal
+  equipment is explicitly approved: Knight cannons, Archer ballistae, Paladin sacred ornament. Maintain equal
   craftsmanship rather than identical equipment.

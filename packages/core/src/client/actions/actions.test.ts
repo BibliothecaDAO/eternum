@@ -28,7 +28,7 @@ describe("game actions", () => {
   it.each([
     [TroopType.Knight, 0],
     [TroopType.Paladin, 1],
-    [TroopType.Crossbowman, 2],
+    [TroopType.Archer, 2],
   ] as const)("deploys %s with native category %i", async (troopType, category) => {
     const { client, systemCalls } = createHarness(SIGNER);
     await client.actions.createExplorerArmy({

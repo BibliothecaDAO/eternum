@@ -23,7 +23,7 @@ import {
 } from "./ship-kit";
 import { SHIP_CLOTH_PARAMS, createOwnershipPennantMaterial, createOwnershipSailMaterial } from "./ship-sail-material";
 
-const classes: ShipArmyClass[] = ["knight", "crossbowman", "paladin"];
+const classes: ShipArmyClass[] = ["knight", "archer", "paladin"];
 const tiers: ShipTier[] = [1, 2, 3];
 
 interface VertexInput {

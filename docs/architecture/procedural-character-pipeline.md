@@ -31,7 +31,7 @@ created lazily for ragdolls and never decides movement, damage, or death.
 
 Three identifiers have different jobs:
 
-- `kind` selects behavior: archer, knight, crossbowman, horse, mounted Paladin, Sky Dragon, or naval ship;
+- `kind` selects behavior: archer, knight, arbalest, horse, mounted Paladin, Sky Dragon, or naval ship;
 - `tier` selects the T1/T2/T3 upgrade appearance;
 - `appearanceId` selects a coexisting body/art family;
 - `rigAdapterId` selects the skeleton convention that translates canonical joints into model bones.
@@ -219,9 +219,8 @@ starts from the rendered pose, and the scored review says `promote`.
 ## Promote to the game
 
 Production mapping lives only in `resolveUnitConfig()` inside `procedural-army-character-layer.ts`. Today it maps game
-tier `T1/T2/T3` to visual tier `1/2/3`, Paladins to the mounted actor, Crossbowman T2 to the crossbow actor, other
-Crossbowman tiers to the archer actor, and remaining land troops to the knight actor. Boats stay on their dedicated
-legacy model.
+tier `T1/T2/T3` to visual tier `1/2/3`, Paladins to the mounted actor, Arbalest T2 to the arbalest actor, other Arbalest
+tiers to the archer actor, and remaining land troops to the knight actor. Boats stay on their dedicated legacy model.
 
 To promote a new family:
 

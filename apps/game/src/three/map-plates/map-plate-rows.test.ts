@@ -45,7 +45,7 @@ const army: ArmyPlate = {
 };
 
 const slots: PlateTroops[] = [
-  { type: "crossbowman", tier: 1, count: 516 },
+  { type: "archer", tier: 1, count: 516 },
   { type: "knight", tier: 2, count: 301 },
   { type: "paladin", tier: 3, count: 638 },
 ];
@@ -79,7 +79,7 @@ const camp: StructurePlate = {
   name: "Camp",
   place: "Orbroar",
   reward: "640 Labor",
-  guards: [{ type: "crossbowman", tier: 1, count: 250 }],
+  guards: [{ type: "archer", tier: 1, count: 250 }],
   icon: "camp",
 };
 
@@ -144,7 +144,7 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
       beast: undefined,
       place: site,
       name: site,
-      guards: [{ type: "crossbowman", tier: null, count: 5_000 }] as PlateTroops[],
+      guards: [{ type: "archer", tier: null, count: 5_000 }] as PlateTroops[],
       reward: DEEP_WORDS.altarPlate,
     };
     expect(plateRows(deep)).toEqual([
@@ -197,7 +197,7 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
       name: "Wraith",
       place: "Misthold",
       beast: "Kitsune",
-      guards: [{ type: "crossbowman", tier: null, count: 5_930, beast: "kitsune" }],
+      guards: [{ type: "archer", tier: null, count: 5_930, beast: "kitsune" }],
       reward: SITE_OATH.label,
     };
     expect(read(ruinRelic)).toEqual(["Wyrmreach Ruin", "Minotaur", `Tnull 9,050 | ${relicName(relic)} II`]);

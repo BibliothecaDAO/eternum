@@ -36,7 +36,7 @@ Here the damage factor is {FRONTIER.combat.damageFactor} and the combined-troops
 Then four modifiers apply:
 
 1. **Troop kind:** {FRONTIER.troops.scout} deal {FRONTIER.attributes.scoutDamageReduction} less damage than
-   {FRONTIER.troops.knight} and {FRONTIER.troops.crossbowman}.
+   {FRONTIER.troops.knight} and {FRONTIER.troops.archer}.
 2. **Deep guard protection:** {FRONTIER.troops.knight} holding a Deep site slot take
    {FRONTIER.attributes.knightGuardReduction} less damage. Wild beasts never get this reduction.
 3. **Active relics:** a Blade relic adds to damage dealt and a Ward relic lowers damage taken
@@ -49,11 +49,11 @@ Then four modifiers apply:
 
 Every troop and every guard carries a **mark** on its map token and portrait: either **melee** or **ranged**.
 
-| Troop                             | Mark   | Damage dealt                                                                      | Special                                                                                           |
-| --------------------------------- | ------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **{FRONTIER.troops.knight}**      | Melee  | **Full damage**                                                                   | Takes **{FRONTIER.attributes.knightGuardReduction} less damage** while guarding a Deep site       |
-| **{FRONTIER.troops.crossbowman}** | Ranged | **Full damage**                                                                   | **Strikes first** against Melee enemies                                                           |
-| **{FRONTIER.troops.scout}**       | Melee  | **{FRONTIER.attributes.scoutDamageReduction} less** than {FRONTIER.troops.knight} | Reveals tiles for **{FRONTIER.stamina.scoutReveal}** stamina instead of {FRONTIER.stamina.reveal} |
+| Troop                        | Mark   | Damage dealt                                                                      | Special                                                                                           |
+| ---------------------------- | ------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **{FRONTIER.troops.knight}** | Melee  | **Full damage**                                                                   | Takes **{FRONTIER.attributes.knightGuardReduction} less damage** while guarding a Deep site       |
+| **{FRONTIER.troops.archer}** | Ranged | **Full damage**                                                                   | **Strikes first** against Melee enemies                                                           |
+| **{FRONTIER.troops.scout}**  | Melee  | **{FRONTIER.attributes.scoutDamageReduction} less** than {FRONTIER.troops.knight} | Reveals tiles for **{FRONTIER.stamina.scoutReveal}** stamina instead of {FRONTIER.stamina.reveal} |
 
 | Attacker | Defender | Who strikes first                                              |
 | -------- | -------- | -------------------------------------------------------------- |
@@ -62,12 +62,12 @@ Every troop and every guard carries a **mark** on its map token and portrait: ei
 | Ranged   | Ranged   | **Simultaneous** — both sides hit at the same time             |
 | Melee    | Melee    | **Simultaneous** — both sides hit at the same time             |
 
-**{FRONTIER.troops.crossbowman}** (ranged) are the best general-purpose attackers against almost everything: they deal
-full damage, strike first against melee enemies (herds, camps, ruins, {FRONTIER.combat.bladeDeepBeasts}) to clear with
-far fewer losses, and hit at the same time against ranged enemies (bands, rifts, {FRONTIER.combat.bowDeepBeasts}) so
-they never take a free first strike. **{FRONTIER.troops.knight}** (melee) also deal full damage and are built for
-holding Deep sites (taking {FRONTIER.attributes.knightGuardReduction} less damage from every attack while guarding);
-sending {FRONTIER.troops.knight} against ranged enemies means eating the defender's first strike first.
+**{FRONTIER.troops.archer}** (ranged) are the best general-purpose attackers against almost everything: they deal full
+damage, strike first against melee enemies (herds, camps, ruins, {FRONTIER.combat.bladeDeepBeasts}) to clear with far
+fewer losses, and hit at the same time against ranged enemies (bands, rifts, {FRONTIER.combat.bowDeepBeasts}) so they
+never take a free first strike. **{FRONTIER.troops.knight}** (melee) also deal full damage and are built for holding
+Deep sites (taking {FRONTIER.attributes.knightGuardReduction} less damage from every attack while guarding); sending
+{FRONTIER.troops.knight} against ranged enemies means eating the defender's first strike first.
 **{FRONTIER.troops.scout}** (melee) deal {FRONTIER.attributes.scoutDamageReduction} less damage with no first strike —
 use them to reveal mist cheaply ({FRONTIER.stamina.scoutReveal} stamina), not for heavy fights. As a rule of thumb,
 bringing about {FRONTIER.combat.exampleRatio} the guard's troops clears a site cleanly with no Oaths or relics.
@@ -77,9 +77,9 @@ bringing about {FRONTIER.combat.exampleRatio} the guard's troops clears a site c
 Suppose you attack a {FRONTIER.combat.exampleLabel} ({FRONTIER.combat.exampleGuard} melee troops) with a
 {FRONTIER.combat.exampleRatio} army ({FRONTIER.combat.exampleSent} troops) and no Oaths or relics:
 
-- **{FRONTIER.combat.exampleSent} {FRONTIER.troops.crossbowman} (ranged vs melee):** they shoot first on each attack,
-  clear the camp in {FRONTIER.combat.exampleCrossbowsExchanges} attacks, lose {FRONTIER.combat.exampleCrossbowsLost}
-  troops, and keep **{FRONTIER.combat.exampleCrossbowsKept}**.
+- **{FRONTIER.combat.exampleSent} {FRONTIER.troops.archer} (ranged vs melee):** they shoot first on each attack, clear
+  the camp in {FRONTIER.combat.exampleArchersExchanges} attacks, lose {FRONTIER.combat.exampleArchersLost} troops, and
+  keep **{FRONTIER.combat.exampleArchersKept}**.
 - **{FRONTIER.combat.exampleSent} {FRONTIER.troops.knight} (melee vs melee):** both sides hit together on each attack,
   clearing the camp in {FRONTIER.combat.exampleKnightsExchanges} attacks, losing {FRONTIER.combat.exampleKnightsLost}
   troops, and keeping **{FRONTIER.combat.exampleKnightsKept}**.
@@ -88,11 +88,11 @@ Suppose you attack a {FRONTIER.combat.exampleLabel} ({FRONTIER.combat.exampleGua
 
 Surviving troops when sending a {FRONTIER.combat.exampleRatio} army with no Oaths or relics:
 
-| Guard (troops, mark)                 | Army sent                          | {FRONTIER.troops.knight} kept         | {FRONTIER.troops.crossbowman} kept          | {FRONTIER.troops.scout} kept         |
-| ------------------------------------ | ---------------------------------- | ------------------------------------- | ------------------------------------------- | ------------------------------------ |
-| {FRONTIER.combat.markRows[0].target} | {FRONTIER.combat.markRows[0].sent} | {FRONTIER.combat.markRows[0].knights} | **{FRONTIER.combat.markRows[0].crossbows}** | {FRONTIER.combat.markRows[0].scouts} |
-| {FRONTIER.combat.markRows[1].target} | {FRONTIER.combat.markRows[1].sent} | {FRONTIER.combat.markRows[1].knights} | **{FRONTIER.combat.markRows[1].crossbows}** | {FRONTIER.combat.markRows[1].scouts} |
-| {FRONTIER.combat.markRows[2].target} | {FRONTIER.combat.markRows[2].sent} | {FRONTIER.combat.markRows[2].knights} | **{FRONTIER.combat.markRows[2].crossbows}** | {FRONTIER.combat.markRows[2].scouts} |
-| {FRONTIER.combat.markRows[3].target} | {FRONTIER.combat.markRows[3].sent} | {FRONTIER.combat.markRows[3].knights} | **{FRONTIER.combat.markRows[3].crossbows}** | {FRONTIER.combat.markRows[3].scouts} |
+| Guard (troops, mark)                 | Army sent                          | {FRONTIER.troops.knight} kept         | {FRONTIER.troops.archer} kept             | {FRONTIER.troops.scout} kept         |
+| ------------------------------------ | ---------------------------------- | ------------------------------------- | ----------------------------------------- | ------------------------------------ |
+| {FRONTIER.combat.markRows[0].target} | {FRONTIER.combat.markRows[0].sent} | {FRONTIER.combat.markRows[0].knights} | **{FRONTIER.combat.markRows[0].archers}** | {FRONTIER.combat.markRows[0].scouts} |
+| {FRONTIER.combat.markRows[1].target} | {FRONTIER.combat.markRows[1].sent} | {FRONTIER.combat.markRows[1].knights} | **{FRONTIER.combat.markRows[1].archers}** | {FRONTIER.combat.markRows[1].scouts} |
+| {FRONTIER.combat.markRows[2].target} | {FRONTIER.combat.markRows[2].sent} | {FRONTIER.combat.markRows[2].knights} | **{FRONTIER.combat.markRows[2].archers}** | {FRONTIER.combat.markRows[2].scouts} |
+| {FRONTIER.combat.markRows[3].target} | {FRONTIER.combat.markRows[3].sent} | {FRONTIER.combat.markRows[3].knights} | **{FRONTIER.combat.markRows[3].archers}** | {FRONTIER.combat.markRows[3].scouts} |
 
 Improve your armies further with [Oaths](/frontier/oaths) and [Relics](/frontier/relics).

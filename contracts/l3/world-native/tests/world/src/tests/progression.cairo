@@ -117,7 +117,7 @@ fn deployed_armies_keep_their_troops_oath_count_after_home_research_changes() {
     for (category, row, building) in array![
         (0_u8, crate::research::ROW_KNIGHT_OATHS, crate::research::BARRACKS),
         (1, crate::research::ROW_SCOUT_OATHS, crate::research::SCOUTS_LODGE),
-        (2, crate::research::ROW_CROSSBOW_OATHS, crate::research::RANGE),
+        (2, crate::research::ROW_ARCHER_OATHS, crate::research::RANGE),
     ] {
         let d = super::registrar::setup();
         let (game_id, home, _) = super::registrar::expedition_home(d);

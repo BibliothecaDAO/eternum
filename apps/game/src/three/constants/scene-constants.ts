@@ -127,9 +127,9 @@ export const buildingModelPaths = () => {
   return {
     [BUILDINGS_GROUPS.BUILDINGS]: {
       [BuildingType.None]: BUILDINGS_MODELS_PATH + BuildingFilenames.Farm,
-      [BuildingType.ResourceCrossbowmanT1]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
-      [BuildingType.ResourceCrossbowmanT2]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
-      [BuildingType.ResourceCrossbowmanT3]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
+      [BuildingType.ResourceArcherT1]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
+      [BuildingType.ResourceArcherT2]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
+      [BuildingType.ResourceArcherT3]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
       [BuildingType.ResourceKnightT1]: BUILDINGS_MODELS_PATH + BuildingFilenames.Barracks,
       [BuildingType.ResourceKnightT2]: BUILDINGS_MODELS_PATH + BuildingFilenames.Barracks,
       [BuildingType.ResourceKnightT3]: BUILDINGS_MODELS_PATH + BuildingFilenames.Barracks,

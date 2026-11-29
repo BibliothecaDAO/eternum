@@ -38,11 +38,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/**
- * The owner's hyperstructure beside his realm's army of 19,145 T1 knights. Each guard slot holds what `guards` gives
- * it: an empty slot is a stored row with no troops (its stale type left as Crossbowman T2), as the chain leaves it.
- * With `armyBeside`, the transfer goes instead into another of his armies holding those troops.
- */
 const reinforce = (
   guards: Record<number, ReturnType<typeof troops>> = {},
   armyBeside?: ReturnType<typeof troops>,
@@ -62,7 +57,7 @@ const reinforce = (
         game_id: 1,
         structure_id: HYPERSTRUCTURE,
         slot,
-        troops: guards[slot] ?? troops(0n, "Crossbowman", "T2"),
+        troops: guards[slot] ?? troops(0n, "Archer", "T2"),
         destroyed_tick: 0,
         oaths: 0,
       }),

@@ -52,7 +52,7 @@ export const seasonOneDesign = {
     farmWheat: 240,
     workshopLabor: 120,
     barracksKnights: 120,
-    rangeCrossbows: 120,
+    rangeArchers: 120,
     lodgeScouts: 120,
     researchStepPercent: 50,
     rationStepWheat: 0.2,
@@ -67,7 +67,7 @@ export const seasonOneDesign = {
     logistics: kingdomRow,
     knightOaths: oathSlots,
     scoutOaths: oathSlots,
-    crossbowOaths: oathSlots,
+    archerOaths: oathSlots,
     lore: [price(2500, 0), price(5000, 0), price(10000, 0)],
   },
   armies: {

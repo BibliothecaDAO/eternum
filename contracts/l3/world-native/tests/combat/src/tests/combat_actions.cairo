@@ -109,7 +109,7 @@ fn season_one_refuses_an_owned_target_without_spending() {
 fn surface_rival_army_battle_applies_first_strike_by_mark() {
     let (d, home, target, attacker, defender) = setup_with_counts((1000, 1000));
     set_aspect(d, target, rival_aspect_of(d, home));
-    set_troop_category(d, attacker, crate::troops::TroopType::Crossbowman);
+    set_troop_category(d, attacker, crate::troops::TroopType::Archer);
     set_troop_category(d, defender, crate::troops::TroopType::Knight);
     let expected = expected_exchange(d, attacker, defender, false);
     assert!(execute(d, battle_command(attacker, defender), NOW));
@@ -124,7 +124,7 @@ fn surface_rival_army_battle_applies_first_strike_by_mark() {
 fn deep_rival_army_battle_skips_guard_protection_and_applies_first_strike() {
     let (d, home, target, attacker, defender) = setup_with_counts((1000, 1000));
     into_deep(d, home, target, attacker, defender);
-    set_troop_category(d, attacker, crate::troops::TroopType::Crossbowman);
+    set_troop_category(d, attacker, crate::troops::TroopType::Archer);
     set_troop_category(d, defender, crate::troops::TroopType::Knight);
     let expected_field = expected_exchange(d, attacker, defender, false);
     let (_, guarded_defender) = expected_exchange(d, attacker, defender, true);

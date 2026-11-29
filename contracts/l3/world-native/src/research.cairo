@@ -12,7 +12,7 @@ pub const ROW_RATIONS: u8 = 4;
 pub const ROW_SUPPLY_YARD: u8 = 5;
 pub const ROW_KNIGHT_OATHS: u8 = 6;
 pub const ROW_SCOUT_OATHS: u8 = 7;
-pub const ROW_CROSSBOW_OATHS: u8 = 11;
+pub const ROW_ARCHER_OATHS: u8 = 11;
 pub const OATH_SLOTS_BASE: u8 = 2;
 pub const OATH_SLOTS_STEPS: u8 = 3;
 pub const ROW_LORE: u8 = 10;
@@ -68,7 +68,7 @@ pub fn row_category(row: u8) -> u8 {
         BARRACKS
     } else if row == ROW_SCOUT_OATHS {
         SCOUTS_LODGE
-    } else if row == ROW_CROSSBOW_OATHS {
+    } else if row == ROW_ARCHER_OATHS {
         RANGE
     } else if row == ROW_LORE {
         0
@@ -115,17 +115,17 @@ pub fn opens_at_level(category: u8) -> u8 {
 
 pub const ROWS: [u8; 9] = [
     ROW_FARM, ROW_WORKSHOP, ROW_CONSCRIPTION, ROW_RATIONS, ROW_SUPPLY_YARD, ROW_KNIGHT_OATHS, ROW_SCOUT_OATHS,
-    ROW_CROSSBOW_OATHS, ROW_LORE,
+    ROW_ARCHER_OATHS, ROW_LORE,
 ];
 
 pub fn is_oath_row(row: u8) -> bool {
-    row == ROW_KNIGHT_OATHS || row == ROW_SCOUT_OATHS || row == ROW_CROSSBOW_OATHS
+    row == ROW_KNIGHT_OATHS || row == ROW_SCOUT_OATHS || row == ROW_ARCHER_OATHS
 }
 
 pub fn oath_slots(learned: u64, category: crate::troops::TroopType) -> u8 {
     let row = match category {
         crate::troops::TroopType::Knight => ROW_KNIGHT_OATHS,
-        crate::troops::TroopType::Crossbowman => ROW_CROSSBOW_OATHS,
+        crate::troops::TroopType::Archer => ROW_ARCHER_OATHS,
         crate::troops::TroopType::Paladin => ROW_SCOUT_OATHS,
     };
     OATH_SLOTS_BASE + tier(learned, row)

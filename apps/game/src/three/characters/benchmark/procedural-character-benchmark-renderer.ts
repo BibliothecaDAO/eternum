@@ -1092,12 +1092,12 @@ function resolveBenchmarkUnitKind(
   actorId: number,
 ): ProceduralUnitKind {
   if (mix === "archers") return "archer";
-  if (mix === "foot") return (["knight", "archer", "crossbowman"] as const)[actorId % 3];
+  if (mix === "foot") return (["knight", "archer", "arbalest"] as const)[actorId % 3];
   if (mix === "melee") return actorId % 3 === 0 ? "paladin" : "knight";
   if (mix === "horses") return "horse";
   if (mix === "mounted") return "paladin";
   if (mix === "dragons") return "dragon";
-  return (["knight", "archer", "crossbowman", "paladin", "dragon"] as const)[actorId % 5];
+  return (["knight", "archer", "arbalest", "paladin", "dragon"] as const)[actorId % 5];
 }
 
 function resolveBenchmarkHorseGait(

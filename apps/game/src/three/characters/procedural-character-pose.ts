@@ -2,7 +2,7 @@ import { resolveWalkingFootRoll, type CharacterFootRoll } from "./procedural-cha
 import { Euler, Quaternion, Vector3 } from "three";
 
 import type { ProceduralArcherUpperBodyPose } from "./archer/procedural-archer-pose";
-import type { ProceduralCrossbowUpperBodyPose } from "./crossbow/procedural-crossbow-pose";
+import type { ProceduralArbalestUpperBodyPose } from "./arbalest/procedural-arbalest-pose";
 import type { ProceduralMeleeUpperBodyPose } from "./melee/procedural-melee-pose";
 import type { ProceduralMeleeHeldBody } from "./melee/procedural-melee-state-blend";
 import type { ProceduralMeleeArmPose } from "./melee/procedural-melee-weapon-catalog";
@@ -223,7 +223,7 @@ function resolveActionTorso(
   liveCadence?: KnightLiveCadence,
 ): CharacterTorsoJoints {
   if (action?.kind === "archer") return resolveArcherTorso(rig, torso, action);
-  if (action?.kind === "crossbow") return resolveCrossbowTorso(rig, torso, action);
+  if (action?.kind === "arbalest") return resolveArbalestTorso(rig, torso, action);
   if (isDeclaredBodyAction(action)) return resolveDeclaredMeleeTorso(rig, torso, action, liveCadence);
   if (action?.kind === "melee") return resolveMeleeTorso(rig, torso, action);
   return torso;
@@ -243,7 +243,7 @@ function resolveActionArms(
   liveCadence?: KnightLiveCadence,
 ): { leftArm: CharacterArmJoints; rightArm: CharacterArmJoints } {
   if (action?.kind === "archer") return resolveArcherArms(rig, torso, baseLeftArm, baseRightArm, action);
-  if (action?.kind === "crossbow") return resolveCrossbowArms(rig, torso, baseLeftArm, baseRightArm, action);
+  if (action?.kind === "arbalest") return resolveArbalestArms(rig, torso, baseLeftArm, baseRightArm, action);
   if (action?.kind === "melee") {
     return resolveMeleeArms(rig, torso, baseLeftArm, baseRightArm, action, visibleChestRotation, liveCadence);
   }
@@ -332,10 +332,10 @@ function degreesToRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
-function resolveCrossbowTorso(
+function resolveArbalestTorso(
   rig: ResolvedCharacterRig,
   torso: CharacterTorsoJoints,
-  action: ProceduralCrossbowUpperBodyPose,
+  action: ProceduralArbalestUpperBodyPose,
 ): CharacterTorsoJoints {
   const chestRotation = torso.chestRotation
     .clone()
@@ -353,12 +353,12 @@ function resolveCrossbowTorso(
   return { ...torso, chest, chestRotation, head, leftShoulder, neckAnchor, rightShoulder };
 }
 
-function resolveCrossbowArms(
+function resolveArbalestArms(
   rig: ResolvedCharacterRig,
   torso: CharacterTorsoJoints,
   baseLeftArm: CharacterArmJoints,
   baseRightArm: CharacterArmJoints,
-  action: ProceduralCrossbowUpperBodyPose,
+  action: ProceduralArbalestUpperBodyPose,
 ): { leftArm: CharacterArmJoints; rightArm: CharacterArmJoints } {
   const scale = rig.morphology.scale;
   const leftTarget = torso.chest.clone().add(new Vector3(0.27, -0.1, 0.34).multiplyScalar(scale));

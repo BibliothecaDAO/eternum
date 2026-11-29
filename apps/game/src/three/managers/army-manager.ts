@@ -650,7 +650,7 @@ export class ArmyManager {
     const spawnParams = {
       count: 20,
       spread: 10,
-      troopType: "Paladin" as "Knight" | "Crossbowman" | "Paladin",
+      troopType: "Paladin" as "Knight" | "Archer" | "Paladin",
       troopTier: "T1" as "T1" | "T2" | "T3",
       mixTypes: true,
       mixTiers: false,
@@ -659,7 +659,7 @@ export class ArmyManager {
 
     debugFolder.add(spawnParams, "count", 1, 100, 1).name("Army Count");
     debugFolder.add(spawnParams, "spread", 1, 30, 1).name("Spread (hexes)");
-    debugFolder.add(spawnParams, "troopType", ["Knight", "Crossbowman", "Paladin"]).name("Troop Type");
+    debugFolder.add(spawnParams, "troopType", ["Knight", "Archer", "Paladin"]).name("Troop Type");
     debugFolder.add(spawnParams, "troopTier", ["T1", "T2", "T3"]).name("Troop Tier");
     debugFolder.add(spawnParams, "mixTypes").name("Mix Types");
     debugFolder.add(spawnParams, "mixTiers").name("Mix Tiers");
@@ -718,7 +718,7 @@ export class ArmyManager {
   private spawnDebugArmies(params: {
     count: number;
     spread: number;
-    troopType: "Knight" | "Crossbowman" | "Paladin";
+    troopType: "Knight" | "Archer" | "Paladin";
     troopTier: "T1" | "T2" | "T3";
     mixTypes: boolean;
     mixTiers: boolean;

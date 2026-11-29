@@ -409,7 +409,7 @@ describe("the Deep's sites on the map", () => {
           slot: 0,
           troops:
             10 + index === altarSite
-              ? { category: "Crossbowman", count: 5_000n * precision }
+              ? { category: "Archer", count: 5_000n * precision }
               : { count: [1_000n * precision, 500n * precision][index] ?? 0n },
         })),
         { game_id: gameId, structure_id: 10n, slot: 1, troops: { count: 500n * precision } },
@@ -506,7 +506,7 @@ describe("the Deep's sites on the map", () => {
       ringKinds.find(({ key }) => key === "altar")!.name,
       beastMeaning(basilisk),
       DEEP_WORDS.altarPlate,
-      [{ type: "crossbowman", tier: null, count: 5_000, beast: basilisk }],
+      [{ type: "archer", tier: null, count: 5_000, beast: basilisk }],
     ]);
     expect(
       deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),

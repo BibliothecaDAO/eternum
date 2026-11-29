@@ -61,8 +61,8 @@ describe("acceptsTroops", () => {
 
   it.each([
     ["a slot with no troops", undefined],
-    ["a slot holding zero, counted as a number", { tier: "T2", category: "Crossbowman", count: 0 }],
-    ["an army holding zero, counted on chain", { tier: "T2", category: "Crossbowman", count: 0n }],
+    ["a slot holding zero, counted as a number", { tier: "T2", category: "Archer", count: 0 }],
+    ["an army holding zero, counted on chain", { tier: "T2", category: "Archer", count: 0n }],
     ["a holder of the same tier and type", { tier: "T1", category: "Knight", count: 500n }],
   ])("lets troops join %s", (_holder, holder) => {
     expect(acceptsTroops(holder, knights)).toBe(true);

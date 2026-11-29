@@ -18,7 +18,7 @@ import {
 const FIXTURE = new URL("../../../../contracts/l3/world-native/tests/fixtures/frontier-combat-v2.txt", import.meta.url);
 const HEADER_FELTS = 24;
 const RECORD_FELTS = 23;
-const CATEGORIES = ["Knight", "Paladin", "Crossbowman"] as const;
+const CATEGORIES = ["Knight", "Paladin", "Archer"] as const;
 const TIERS = ["T1", "T2", "T3"] as const;
 const BIOMES = new Map(Object.entries(BiomeTypeToId).map(([biome, id]) => [id, biome as BiomeType]));
 
@@ -58,7 +58,7 @@ const readRules = (felts: bigint[]): CombatRules => {
       stamina_bonus_value: flags[2]!,
       stamina_knight_max: flags[3]!,
       stamina_paladin_max: flags[4]!,
-      stamina_crossbowman_max: flags[5]!,
+      stamina_archer_max: flags[5]!,
       stamina_attack_req: flags[6]!,
       stamina_defense_req: flags[7]!,
       stamina_explore_stamina_cost: flags[8]!,
@@ -258,7 +258,7 @@ it("stops a forecast at the cooldown after this attack", () => {
   });
 });
 
-it("applies the 75% damage reduction only to Scouts while Knights and Crossbowmen deal full damage", () => {
+it("applies the 75% damage reduction only to Scouts while Knights and Archers deal full damage", () => {
   const { rules, cases } = readFixture();
   const base = cases[0]!;
   const troops = (category: ExchangeTroops["category"]): ExchangeTroops => ({
@@ -297,7 +297,7 @@ it("applies the 75% damage reduction only to Scouts while Knights and Crossbowme
       });
     }
   }
-  expect(resolveExchange(troops("Crossbowman"), troops("Crossbowman"), context, flatRules)).toMatchObject({
+  expect(resolveExchange(troops("Archer"), troops("Archer"), context, flatRules)).toMatchObject({
     ok: true,
     defenderLoss: 437n * 1_000_000_000n,
     attackerLoss: 437n * 1_000_000_000n,
@@ -378,11 +378,11 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
   });
   const context = { ...base.context, attackerIsStructureGuard: false, defenderIsStructureGuard: false };
   const cases: [ExchangeTroops["category"], ExchangeTroops["category"], bigint, bigint][] = [
-    ["Crossbowman", "Knight", 437n, 246n],
-    ["Knight", "Crossbowman", 246n, 437n],
-    ["Crossbowman", "Paladin", 437n, 185n],
-    ["Paladin", "Crossbowman", 185n, 437n],
-    ["Crossbowman", "Crossbowman", 437n, 437n],
+    ["Archer", "Knight", 437n, 246n],
+    ["Knight", "Archer", 246n, 437n],
+    ["Archer", "Paladin", 437n, 185n],
+    ["Paladin", "Archer", 185n, 437n],
+    ["Archer", "Archer", 437n, 437n],
   ];
   for (const [a, b, dealt, taken] of cases) {
     const result = resolveExchange(army(a), army(b), context, rules);
@@ -399,7 +399,7 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
     expect(next.ok && next.defenderLoss).not.toBe(0n);
   }
   for (const bowAttacks of [false, true]) {
-    const bow = army("Crossbowman");
+    const bow = army("Archer");
     const blade = army("Knight", 1n);
     const result = resolveExchange(bowAttacks ? bow : blade, bowAttacks ? blade : bow, context, rules);
     expect(result).toMatchObject({

@@ -6,7 +6,7 @@ import type { ProceduralHorsePoseDiagnostics } from "./horse/procedural-horse-di
 import type { ProceduralMeleePoseDiagnostics } from "./melee/procedural-melee-equipment";
 import { resolveProceduralMeleeOffhand } from "./melee/procedural-melee-weapon-catalog";
 import type { ProceduralUnitKind } from "./procedural-unit-config";
-import type { ProceduralCrossbowPoseDiagnostics } from "./procedural-unit-equipment";
+import type { ProceduralArbalestPoseDiagnostics } from "./procedural-unit-equipment";
 import type { ProceduralBoatBroadsidePhase } from "./boat/procedural-boat-broadside-cycle";
 import type { ProceduralDragonPoseDiagnostics } from "./dragon/procedural-dragon-runtime";
 
@@ -31,7 +31,7 @@ export interface ProceduralBowAlignmentDiagnostics extends ProceduralBowPoseDiag
   nockJawDistance: number | null;
 }
 
-export interface ProceduralCrossbowAlignmentDiagnostics extends ProceduralCrossbowPoseDiagnostics {
+export interface ProceduralArbalestAlignmentDiagnostics extends ProceduralArbalestPoseDiagnostics {
   leftGripHandDistance: number | null;
   rightGripHandDistance: number | null;
 }
@@ -47,7 +47,7 @@ export interface ProceduralMeleeAlignmentDiagnostics extends ProceduralMeleePose
 export interface ProceduralUnitPoseDiagnostics {
   boat: ProceduralBoatPoseDiagnostics | null;
   bow: ProceduralBowAlignmentDiagnostics | null;
-  crossbow: ProceduralCrossbowAlignmentDiagnostics | null;
+  arbalest: ProceduralArbalestAlignmentDiagnostics | null;
   dragon?: ProceduralDragonPoseDiagnostics | null;
   horse: ProceduralHorsePoseDiagnostics | null;
   humanoid: ProceduralCharacterPoseDiagnostics | null;
@@ -59,7 +59,7 @@ export interface ProceduralUnitPoseDiagnostics {
 export function resolveProceduralUnitPoseDiagnostics(input: {
   boat?: ProceduralBoatPoseDiagnostics;
   bow?: ProceduralBowPoseDiagnostics;
-  crossbow?: ProceduralCrossbowPoseDiagnostics | null;
+  arbalest?: ProceduralArbalestPoseDiagnostics | null;
   dragon?: ProceduralDragonPoseDiagnostics;
   horse?: ProceduralHorsePoseDiagnostics;
   humanoid?: ProceduralCharacterPoseDiagnostics;
@@ -67,7 +67,7 @@ export function resolveProceduralUnitPoseDiagnostics(input: {
   melee?: ProceduralMeleePoseDiagnostics | null;
 }): ProceduralUnitPoseDiagnostics {
   const bow = input.bow && input.humanoid ? resolveBowAlignment(input.bow, input.humanoid) : null;
-  const crossbow = input.crossbow ? resolveCrossbowAlignment(input.crossbow, input.humanoid) : null;
+  const arbalest = input.arbalest ? resolveArbalestAlignment(input.arbalest, input.humanoid) : null;
   const melee = input.melee ? resolveMeleeAlignment(input.melee, input.humanoid) : null;
   const issues = [...(input.humanoid?.issues ?? []), ...(input.horse?.issues ?? []), ...(input.dragon?.issues ?? [])];
   if (input.boat) issues.push(...resolveBoatIssues(input.boat));
@@ -84,11 +84,11 @@ export function resolveProceduralUnitPoseDiagnostics(input: {
   if (bow && bow.drawGripHandDistance !== null && bow.drawGripHandDistance > gripTolerance) {
     issues.push("draw-grip-detached");
   }
-  if (crossbow && crossbow.leftGripHandDistance !== null && crossbow.leftGripHandDistance > gripTolerance) {
-    issues.push("left-crossbow-grip-detached");
+  if (arbalest && arbalest.leftGripHandDistance !== null && arbalest.leftGripHandDistance > gripTolerance) {
+    issues.push("left-arbalest-grip-detached");
   }
-  if (crossbow && crossbow.rightGripHandDistance !== null && crossbow.rightGripHandDistance > gripTolerance) {
-    issues.push("right-crossbow-grip-detached");
+  if (arbalest && arbalest.rightGripHandDistance !== null && arbalest.rightGripHandDistance > gripTolerance) {
+    issues.push("right-arbalest-grip-detached");
   }
   if (melee && melee.weaponGripHandDistance !== null && melee.weaponGripHandDistance > gripTolerance) {
     issues.push("weapon-grip-detached");
@@ -99,7 +99,7 @@ export function resolveProceduralUnitPoseDiagnostics(input: {
   return {
     boat: input.boat ?? null,
     bow,
-    crossbow,
+    arbalest,
     dragon: input.dragon ?? null,
     horse: input.horse ?? null,
     humanoid: input.humanoid ?? null,
@@ -174,14 +174,14 @@ function resolveBowAlignment(
   };
 }
 
-function resolveCrossbowAlignment(
-  crossbow: ProceduralCrossbowPoseDiagnostics,
+function resolveArbalestAlignment(
+  arbalest: ProceduralArbalestPoseDiagnostics,
   humanoid?: ProceduralCharacterPoseDiagnostics,
-): ProceduralCrossbowAlignmentDiagnostics {
+): ProceduralArbalestAlignmentDiagnostics {
   return {
-    ...crossbow,
-    leftGripHandDistance: distanceBetween(crossbow.leftGripWorld, humanoid?.socketGrips?.left),
-    rightGripHandDistance: distanceBetween(crossbow.rightGripWorld, humanoid?.socketGrips?.right),
+    ...arbalest,
+    leftGripHandDistance: distanceBetween(arbalest.leftGripWorld, humanoid?.socketGrips?.left),
+    rightGripHandDistance: distanceBetween(arbalest.rightGripWorld, humanoid?.socketGrips?.right),
   };
 }
 

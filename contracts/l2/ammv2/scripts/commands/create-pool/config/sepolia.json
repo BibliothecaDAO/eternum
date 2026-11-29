@@ -166,21 +166,21 @@
       "tokenA": "0x22b68d4ede70ad64d3b1c43b544b34515c0d7d9a6adc085c44fdd29ad53507c",
       "tokenB": "0xaef5d836a0d0b63b0ac2e6c422594834d66604c76cb82136f4de2132badd7f"
     },
-    "crossbowman": {
+    "archer": {
       "resourceId": 29,
-      "resourceKey": "CROSSBOWMAN",
+      "resourceKey": "ARCHER",
       "tokenA": "0x22b68d4ede70ad64d3b1c43b544b34515c0d7d9a6adc085c44fdd29ad53507c",
       "tokenB": "0x1b79851c36e6246dc4a8a8ecbc23c5cac899d3c1ef95edea8b9f4344ace4fec"
     },
-    "crossbowman-ii": {
+    "archer-ii": {
       "resourceId": 30,
-      "resourceKey": "CROSSBOWMAN2",
+      "resourceKey": "ARCHER2",
       "tokenA": "0x22b68d4ede70ad64d3b1c43b544b34515c0d7d9a6adc085c44fdd29ad53507c",
       "tokenB": "0x27661f2a7a9733f710c920d926ab9770e7674e7ed5eaf772c9efefb9bcdcd1d"
     },
-    "crossbowman-iii": {
+    "archer-iii": {
       "resourceId": 31,
-      "resourceKey": "CROSSBOWMAN3",
+      "resourceKey": "ARCHER3",
       "tokenA": "0x22b68d4ede70ad64d3b1c43b544b34515c0d7d9a6adc085c44fdd29ad53507c",
       "tokenB": "0xd55e3884e04c68c5423a1088b926034f2c105a5570590526a4a4eaba6ea6aa"
     },

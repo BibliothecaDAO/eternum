@@ -43,7 +43,7 @@ export const plateSideStyle = (plate: { relation: Side; watched?: PlateWatched }
 
 /** A troop stack: a guard slot, or an army's troops. Its painting is its type and tier (`knight-t2`). */
 export interface PlateTroops {
-  type: "crossbowman" | "knight" | "paladin";
+  type: "archer" | "knight" | "paladin";
   tier: 1 | 2 | 3 | null;
   count: number;
   beast?: FrontierSpecies;
@@ -148,8 +148,8 @@ export const plateWatched = (side: SeatSide | null | undefined, owner: string): 
 
 export const plateTroopType = (category: string | null | undefined): PlateTroops["type"] => {
   switch (category) {
-    case "Crossbowman":
-      return "crossbowman";
+    case "Archer":
+      return "archer";
     case "Paladin":
       return "paladin";
     default:

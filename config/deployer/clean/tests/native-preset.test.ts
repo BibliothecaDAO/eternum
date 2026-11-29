@@ -265,7 +265,7 @@ describe("native presets", () => {
     ]) {
       expect([1, 2, 3, 4, 5].map((tier) => prices[`${row}:${tier}`])).toEqual(rowPrices(row));
     }
-    for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_CROSSBOW_OATHS]) {
+    for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_ARCHER_OATHS]) {
       expect([1, 2, 3].map((tier) => prices[`${row}:${tier}`])).toEqual(rowPrices(row));
       expect(prices[`${row}:4`]).toBeUndefined();
     }
@@ -408,7 +408,7 @@ describe("native presets", () => {
       capture_stamina_refund: 0,
       stamina_initial: 120,
       stamina_knight_max: 120,
-      stamina_crossbowman_max: 120,
+      stamina_archer_max: 120,
       stamina_paladin_max: 120,
     });
     expect(design.settlement.realms.resources).toEqual([
@@ -1024,7 +1024,7 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
     expect(built.rules.troop_stamina_config).toMatchObject({
       stamina_initial: 180,
       stamina_knight_max: 180,
-      stamina_crossbowman_max: 180,
+      stamina_archer_max: 180,
       stamina_paladin_max: 180,
       stamina_defense_req: 0,
     });

@@ -412,7 +412,7 @@ function resolveProjectileTargetRadius(kind: ProceduralUnitActor["kind"]): numbe
 }
 
 function isArmoredKind(kind: ProceduralUnitActor["kind"]): boolean {
-  return kind === "crossbowman" || kind === "knight" || kind === "paladin";
+  return kind === "arbalest" || kind === "knight" || kind === "paladin";
 }
 
 function configureHitTarget(target: Mesh, category: TroopType, isNaval: boolean): void {
@@ -540,10 +540,10 @@ function resolveCharacterSeed(entityId: number): number {
 
 function resolveUnitKind(
   presentation: Pick<ProceduralArmyCharacterPresentation, "category" | "isNaval" | "tier">,
-): "archer" | "boat" | "crossbowman" | "knight" | "paladin" {
+): "archer" | "boat" | "arbalest" | "knight" | "paladin" {
   if (presentation.isNaval) return "boat";
-  if (presentation.category === TroopType.Crossbowman) {
-    return presentation.tier === TroopTier.T2 ? "crossbowman" : "archer";
+  if (presentation.category === TroopType.Archer) {
+    return presentation.tier === TroopTier.T2 ? "arbalest" : "archer";
   }
   if (presentation.category === TroopType.Paladin) return "paladin";
   return "knight";

@@ -35,7 +35,7 @@ pub struct TroopStaminaConfig {
     // Max stamina per troop type
     pub stamina_knight_max: u16, // Maximum stamina for knights
     pub stamina_paladin_max: u16, // Maximum stamina for paladins
-    pub stamina_crossbowman_max: u16, // Maximum stamina for crossbowmen
+    pub stamina_archer_max: u16,
     // Combat stamina requirements
     pub stamina_attack_req: u16, // Minimum stamina required to attack
     pub stamina_defense_req: u16, // Minimum stamina required for effecttive defense
@@ -354,7 +354,7 @@ pub impl TroopStaminaConfigPacking of starknet::storage_access::StorePacking<Tro
                 + value.stamina_bonus_value.into() * 0x100000000
                 + value.stamina_knight_max.into() * 0x1000000000000
                 + value.stamina_paladin_max.into() * 0x10000000000000000
-                + value.stamina_crossbowman_max.into() * 0x100000000000000000000
+                + value.stamina_archer_max.into() * 0x100000000000000000000
                 + value.stamina_attack_req.into() * 0x1000000000000000000000000
                 + value.stamina_defense_req.into() * 0x10000000000000000000000000000,
             second: value.stamina_explore_stamina_cost.into()
@@ -378,7 +378,7 @@ pub impl TroopStaminaConfigPacking of starknet::storage_access::StorePacking<Tro
             stamina_bonus_value: (value.first / 0x100000000 % 0x10000).try_into().unwrap(),
             stamina_knight_max: (value.first / 0x1000000000000 % 0x10000).try_into().unwrap(),
             stamina_paladin_max: (value.first / 0x10000000000000000 % 0x10000).try_into().unwrap(),
-            stamina_crossbowman_max: (value.first / 0x100000000000000000000 % 0x10000).try_into().unwrap(),
+            stamina_archer_max: (value.first / 0x100000000000000000000 % 0x10000).try_into().unwrap(),
             stamina_attack_req: (value.first / 0x1000000000000000000000000 % 0x10000).try_into().unwrap(),
             stamina_defense_req: (value.first / 0x10000000000000000000000000000).try_into().unwrap(),
             stamina_explore_stamina_cost: (value.second % 0x10000).try_into().unwrap(),

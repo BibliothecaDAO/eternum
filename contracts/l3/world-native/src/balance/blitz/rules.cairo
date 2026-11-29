@@ -36,7 +36,7 @@ pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules:
     stamina_bonus_value: 10,
     stamina_knight_max: 120,
     stamina_paladin_max: 120,
-    stamina_crossbowman_max: 120,
+    stamina_archer_max: 120,
     stamina_attack_req: 50,
     stamina_defense_req: 40,
     stamina_explore_stamina_cost: 30,

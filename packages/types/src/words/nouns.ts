@@ -70,13 +70,9 @@ export const REALM_LEVELS = [
 export const rankName = (level: number | undefined): string =>
   (level === undefined ? undefined : REALM_LEVELS[level]) ?? UNKNOWN;
 
-/**
- * Each troop type as a player reads it, one and many: "Knight", "Crossbowmen". Keyed by every type the schema allows,
- * so a type it adds does not compile until it has its words.
- */
 export const TROOP_WORDS = {
   [TroopType.Knight]: { one: "Knight", many: "Knights" },
-  [TroopType.Crossbowman]: { one: "Crossbowman", many: "Crossbowmen" },
+  [TroopType.Archer]: { one: "Archer", many: "Archers" },
   [TroopType.Paladin]: { one: "Paladin", many: "Paladins" },
 } as const satisfies Record<TroopType, { one: string; many: string }>;
 
@@ -84,7 +80,7 @@ export const TROOP_WORDS = {
 export const FRONTIER_TROOP_NAMES = {
   [TroopType.Knight]: TROOP_WORDS[TroopType.Knight],
   [TroopType.Paladin]: { one: "Scout", many: "Scouts" },
-  [TroopType.Crossbowman]: { one: "Crossbow", many: "Crossbows" },
+  [TroopType.Archer]: TROOP_WORDS[TroopType.Archer],
 } as const satisfies Record<TroopType, { one: string; many: string }>;
 
 export const COMBAT_CLASS_WORDS = {
@@ -97,7 +93,6 @@ export const frontierTroopName = (troop: TroopType | string, count?: number): st
   return words && (count === undefined ? words.many : nounFor(count, words.one, words.many));
 };
 
-/** Many of a troop type, by its type or its name in the game's tables: "Crossbowmen". Unknown is undefined. */
 export const troopPlural = (troop: TroopType | string): string | undefined =>
   (TROOP_WORDS as Record<string, { many: string }>)[troop]?.many;
 
@@ -141,7 +136,7 @@ const FRONTIER_BUILDINGS = new Map<BuildingType, string>([
   [BuildingType.SupplyYard, "Supply yard"],
   [BuildingType.ResourceKnightT1, "Barracks"],
   [BuildingType.ScoutsLodge, "Scouts' lodge"],
-  [BuildingType.ResourceCrossbowmanT1, "Range"],
+  [BuildingType.ResourceArcherT1, "Range"],
   [BuildingType.Storehouse, "Storeroom"],
 ]);
 

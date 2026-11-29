@@ -266,9 +266,9 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
       realm.castleLevel >= research.SCOUTS_LODGE_LEVEL
         ? oathNode(research.ROW_SCOUT_OATHS, BuildingType.ScoutsLodge)
         : [],
-    ROW_CROSSBOW_OATHS:
+    ROW_ARCHER_OATHS:
       realm.castleLevel >= research.RANGE_LEVEL
-        ? oathNode(research.ROW_CROSSBOW_OATHS, BuildingType.ResourceCrossbowmanT1)
+        ? oathNode(research.ROW_ARCHER_OATHS, BuildingType.ResourceArcherT1)
         : [],
     ROW_SUPPLY_YARD: [
       buildingNode(

@@ -751,10 +751,10 @@ const SCOUT_DEPLOY_STEPS = [
 const TOWN_DEPLOY_STEPS = [
   { name: "enter-on-map", settleMs: 3000, verify: inScene("map") },
   clickToResultStep(
-    "deploy-crossbows",
+    "deploy-archers",
     "CreateExplorer",
-    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many),
-    crossbowsDeployed,
+    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Archer].many),
+    archersDeployed,
   ),
 ];
 
@@ -801,8 +801,8 @@ function scoutsDeployed(context) {
   return troopDeployment(context, "Paladin", ResourcesIds.Paladin, 800n * BigInt(RESOURCE_PRECISION));
 }
 
-function crossbowsDeployed(context) {
-  return troopDeployment(context, "Crossbowman", ResourcesIds.Crossbowman, 720n * BigInt(RESOURCE_PRECISION));
+function archersDeployed(context) {
+  return troopDeployment(context, "Archer", ResourcesIds.Archer, 720n * BigInt(RESOURCE_PRECISION));
 }
 
 function troopDeployment(context, category, resource, wheat) {

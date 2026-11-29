@@ -47,12 +47,12 @@ create 735 near-duplicate images for one 147-frame archer cycle.
 
 Captured actions are selected from the active unit:
 
-| Unit                | Sequence                   |
-| ------------------- | -------------------------- |
-| Archer              | complete shot cycle        |
-| Knight              | melee attack cycle         |
-| Mounted Paladin     | mounted melee attack cycle |
-| Horse / Crossbowman | one locomotion cycle       |
+| Unit             | Sequence                   |
+| ---------------- | -------------------------- |
+| Archer           | complete shot cycle        |
+| Knight           | melee attack cycle         |
+| Mounted Paladin  | mounted melee attack cycle |
+| Horse / Arbalest | one locomotion cycle       |
 
 ## Automated capture
 
@@ -69,8 +69,8 @@ pnpm capture:character-animation \
   --output-dir ../../../output/animation-capture/knight-run
 ```
 
-Supported kinds are `archer`, `crossbowman`, `horse`, `knight`, and `paladin`. Sampling is `phase-atlas`, `key-phases`,
-or `all-frames`; overlay mode is `diagnostic` or `clean`. `--motion-mode walk|run` selects the grounded gait,
+Supported kinds are `archer`, `arbalest`, `horse`, `knight`, and `paladin`. Sampling is `phase-atlas`, `key-phases`, or
+`all-frames`; overlay mode is `diagnostic` or `clean`. `--motion-mode walk|run` selects the grounded gait,
 `--sequence locomotion-cycle` overrides a combat unit's default action capture,
 `--sequence idle-hold --kind knight --motion-mode idle` captures two seconds of stationary rest, and
 `--root-motion-speed` can override the natural distance-per-cycle speed. The command writes one labelled WebP per

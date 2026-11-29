@@ -208,7 +208,7 @@ fn reset_beast(key: ResourceKey, value: DeepSite, timestamp: u64) {
         Guard {
             troops: crate::troops::Troops {
                 category: if guard.bow {
-                    crate::troops::TroopType::Crossbowman
+                    crate::troops::TroopType::Archer
                 } else {
                     crate::troops::TroopType::Knight
                 },

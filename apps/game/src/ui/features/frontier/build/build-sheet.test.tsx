@@ -441,13 +441,13 @@ describe("the build sheet", () => {
       const rule = store.require("BuildingRule", { game_id: 1, category });
       return fact(`0x6${category}`, "BuildingRule", { ...rule, simple_cost: [] });
     };
-    store.applyFacts([freeRule(BuildingType.ResourceWheat), freeRule(BuildingType.ResourceCrossbowmanT1)] as never);
+    store.applyFacts([freeRule(BuildingType.ResourceWheat), freeRule(BuildingType.ResourceArcherT1)] as never);
     const sheet = open(store, realm);
     expect(sheet.card("Farm").querySelector("[data-build-price]")?.textContent).toBe(FREE);
     act(() => sheet.card("Farm").click());
     expect(footPrice(sheet.host)).toBe(FREE);
 
-    const rangeButton = sheet.card(buildingName(BuildingType.ResourceCrossbowmanT1, true));
+    const rangeButton = sheet.card(buildingName(BuildingType.ResourceArcherT1, true));
     expect(rangeButton.querySelector("[data-build-price]")?.textContent).toBe(FREE);
     act(() => rangeButton.click());
     expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')?.textContent).toBe("Unlocks at City");

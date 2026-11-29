@@ -38,7 +38,7 @@ interface StructureSpawn {
 }
 
 const EXPLORER_TROOP_COUNT = 10;
-const T1_TROOP_TYPES: readonly TroopType[] = [TroopType.Knight, TroopType.Paladin, TroopType.Crossbowman];
+const T1_TROOP_TYPES: readonly TroopType[] = [TroopType.Knight, TroopType.Paladin, TroopType.Archer];
 const MODEL_UPDATE_TIMEOUT_MS = 30_000;
 
 /**
@@ -123,9 +123,7 @@ const structureCoord = (client: GameClient, structureId: ID): Coord | undefined 
 const startingTroopType = (client: GameClient, structureId: ID): TroopType | undefined => {
   const resource = new ResourceManager(client.setup.store, structureId);
   const required = BigInt(multiplyByPrecision(EXPLORER_TROOP_COUNT));
-  const balances = [ResourcesIds.Knight, ResourcesIds.Paladin, ResourcesIds.Crossbowman].map((id) =>
-    resource.balance(id),
-  );
+  const balances = [ResourcesIds.Knight, ResourcesIds.Paladin, ResourcesIds.Archer].map((id) => resource.balance(id));
   const funded = balances.findIndex((balance) => balance !== undefined && balance >= required);
   return funded < 0 ? undefined : T1_TROOP_TYPES[funded];
 };

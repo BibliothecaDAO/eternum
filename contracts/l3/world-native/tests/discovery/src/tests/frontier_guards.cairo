@@ -27,7 +27,7 @@ fn seeded_site_guards_keep_their_family_mark_on_the_inclusive_preset_grid() {
                 assert_eq!(guard.tier, TroopTier::T1);
                 assert_eq!(
                     guard.category, if category == RIFT_CATEGORY {
-                        TroopType::Crossbowman
+                        TroopType::Archer
                     } else {
                         TroopType::Knight
                     },
@@ -63,7 +63,7 @@ fn beasts_draw_two_depth_scaled_ranges_below_every_other_site_guard() {
                 if guard.count / RESOURCE_PRECISION <= weak_upper {
                     TroopType::Knight
                 } else {
-                    TroopType::Crossbowman
+                    TroopType::Archer
                 },
             );
             assert_eq!(guard.tier, TroopTier::T1);

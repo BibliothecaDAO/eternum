@@ -42,7 +42,7 @@ import {
   type ProceduralDragonConfig,
 } from "./dragon/procedural-dragon-config";
 
-export type ProceduralUnitKind = "archer" | "boat" | "crossbowman" | "dragon" | "horse" | "knight" | "paladin";
+export type ProceduralUnitKind = "archer" | "boat" | "arbalest" | "dragon" | "horse" | "knight" | "paladin";
 
 export interface ProceduralUnitConfig {
   archer: ProceduralArcherConfig;
@@ -67,7 +67,7 @@ export interface ProceduralUnitConfigPatch {
 export const PROCEDURAL_UNIT_KINDS: ReadonlyArray<{ id: ProceduralUnitKind; label: string }> = [
   { id: "archer", label: "Archer" },
   { id: "knight", label: "Knight" },
-  { id: "crossbowman", label: "Crossbowman" },
+  { id: "arbalest", label: "Arbalest" },
   { id: "horse", label: "Horse" },
   { id: "paladin", label: "Mounted Paladin" },
   { id: "dragon", label: "Sky Dragon" },

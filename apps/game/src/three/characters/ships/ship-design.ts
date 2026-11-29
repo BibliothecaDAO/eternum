@@ -9,12 +9,12 @@ import {
 } from "./ship-sail-material";
 
 export { SHIP_WORLD_SCALE };
-export type ShipArmyClass = "knight" | "crossbowman" | "paladin";
+export type ShipArmyClass = "knight" | "archer" | "paladin";
 export type ShipTier = 1 | 2 | 3;
 const HULL_LENGTH = 4.2;
 const NAMES: Record<ShipArmyClass, readonly string[]> = {
   knight: ["Warden transport", "Ironwind escort", "Sovereign flagship"],
-  crossbowman: ["Ranger transport", "Arbalest clipper", "Tempest flagship"],
+  archer: ["Ranger transport", "Arbalest clipper", "Tempest flagship"],
   paladin: ["Dawn pilgrim", "Celestial caravel", "Dragon sovereign"],
 };
 

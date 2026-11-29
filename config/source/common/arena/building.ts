@@ -36,9 +36,9 @@ const BUILDING_CAPACITY: Record<number, number> = {
   [BuildingType.ResourceKnightT1]: 0,
   [BuildingType.ResourceKnightT2]: 0,
   [BuildingType.ResourceKnightT3]: 0,
-  [BuildingType.ResourceCrossbowmanT1]: 0,
-  [BuildingType.ResourceCrossbowmanT2]: 0,
-  [BuildingType.ResourceCrossbowmanT3]: 0,
+  [BuildingType.ResourceArcherT1]: 0,
+  [BuildingType.ResourceArcherT2]: 0,
+  [BuildingType.ResourceArcherT3]: 0,
   [BuildingType.ResourcePaladinT1]: 0,
   [BuildingType.ResourcePaladinT2]: 0,
   [BuildingType.ResourcePaladinT3]: 0,
@@ -79,9 +79,9 @@ const BUILDING_POPULATION: Record<number, number> = {
   [BuildingType.ResourceKnightT1]: 3,
   [BuildingType.ResourceKnightT2]: 3,
   [BuildingType.ResourceKnightT3]: 3,
-  [BuildingType.ResourceCrossbowmanT1]: 3,
-  [BuildingType.ResourceCrossbowmanT2]: 3,
-  [BuildingType.ResourceCrossbowmanT3]: 3,
+  [BuildingType.ResourceArcherT1]: 3,
+  [BuildingType.ResourceArcherT2]: 3,
+  [BuildingType.ResourceArcherT3]: 3,
   [BuildingType.ResourcePaladinT1]: 3,
   [BuildingType.ResourcePaladinT2]: 3,
   [BuildingType.ResourcePaladinT3]: 3,
@@ -122,9 +122,9 @@ const BUILDING_RESOURCE_PRODUCED: Record<number, number> = {
   [BuildingType.ResourceKnightT1]: getProducedResource(BuildingType.ResourceKnightT1) ?? 0,
   [BuildingType.ResourceKnightT2]: getProducedResource(BuildingType.ResourceKnightT2) ?? 0,
   [BuildingType.ResourceKnightT3]: getProducedResource(BuildingType.ResourceKnightT3) ?? 0,
-  [BuildingType.ResourceCrossbowmanT1]: getProducedResource(BuildingType.ResourceCrossbowmanT1) ?? 0,
-  [BuildingType.ResourceCrossbowmanT2]: getProducedResource(BuildingType.ResourceCrossbowmanT2) ?? 0,
-  [BuildingType.ResourceCrossbowmanT3]: getProducedResource(BuildingType.ResourceCrossbowmanT3) ?? 0,
+  [BuildingType.ResourceArcherT1]: getProducedResource(BuildingType.ResourceArcherT1) ?? 0,
+  [BuildingType.ResourceArcherT2]: getProducedResource(BuildingType.ResourceArcherT2) ?? 0,
+  [BuildingType.ResourceArcherT3]: getProducedResource(BuildingType.ResourceArcherT3) ?? 0,
   [BuildingType.ResourcePaladinT1]: getProducedResource(BuildingType.ResourcePaladinT1) ?? 0,
   [BuildingType.ResourcePaladinT2]: getProducedResource(BuildingType.ResourcePaladinT2) ?? 0,
   [BuildingType.ResourcePaladinT3]: getProducedResource(BuildingType.ResourcePaladinT3) ?? 0,
@@ -208,7 +208,7 @@ export const COMPLEX_BUILDING_COSTS: ResourceInputsById = {
     { resource: ResourcesIds.Wood, amount: 180 },
     { resource: ResourcesIds.Copper, amount: 120 },
   ], // T1 Barracks
-  [BuildingType.ResourceCrossbowmanT1]: [
+  [BuildingType.ResourceArcherT1]: [
     { resource: ResourcesIds.Labor, amount: 180 },
     { resource: ResourcesIds.Wood, amount: 180 },
     { resource: ResourcesIds.Copper, amount: 120 },
@@ -226,7 +226,7 @@ export const COMPLEX_BUILDING_COSTS: ResourceInputsById = {
     { resource: ResourcesIds.ColdIron, amount: 60 },
     { resource: ResourcesIds.Essence, amount: 600 },
   ], // T2 Barracks
-  [BuildingType.ResourceCrossbowmanT2]: [
+  [BuildingType.ResourceArcherT2]: [
     { resource: ResourcesIds.Labor, amount: 360 },
     { resource: ResourcesIds.Wood, amount: 240 },
     { resource: ResourcesIds.Copper, amount: 180 },
@@ -248,7 +248,7 @@ export const COMPLEX_BUILDING_COSTS: ResourceInputsById = {
     { resource: ResourcesIds.Mithral, amount: 120 },
     { resource: ResourcesIds.Essence, amount: 1200 },
   ], // T3 Barracks
-  [BuildingType.ResourceCrossbowmanT3]: [
+  [BuildingType.ResourceArcherT3]: [
     { resource: ResourcesIds.Labor, amount: 540 },
     { resource: ResourcesIds.Wood, amount: 360 },
     { resource: ResourcesIds.Ironwood, amount: 240 },
@@ -309,17 +309,17 @@ export const SIMPLE_BUILDING_COSTS: ResourceInputsById = {
   [BuildingType.ResourceDragonhide]: [],
   // T1 Military Buildings - only available in simple mode
   [BuildingType.ResourceKnightT1]: [{ resource: ResourcesIds.Labor, amount: 1200 }], // T1 Barracks
-  [BuildingType.ResourceCrossbowmanT1]: [{ resource: ResourcesIds.Labor, amount: 1200 }], // T1 Archery Range
+  [BuildingType.ResourceArcherT1]: [{ resource: ResourcesIds.Labor, amount: 1200 }],
   [BuildingType.ResourcePaladinT1]: [{ resource: ResourcesIds.Labor, amount: 1200 }], // T1 Stables
 
   // T2 Military Buildings - not available in simple mode
   [BuildingType.ResourceKnightT2]: [],
-  [BuildingType.ResourceCrossbowmanT2]: [],
+  [BuildingType.ResourceArcherT2]: [],
   [BuildingType.ResourcePaladinT2]: [],
 
   // T3 Military Buildings - not available in simple mode
   [BuildingType.ResourceKnightT3]: [],
-  [BuildingType.ResourceCrossbowmanT3]: [],
+  [BuildingType.ResourceArcherT3]: [],
   [BuildingType.ResourcePaladinT3]: [],
 
   // Economic Buildings

@@ -620,6 +620,44 @@ describe("a game's rule rows follow its release", () => {
     });
   });
 
+  it("maps archived release 20..29 ranged stamina into stamina_archer_max for Archer armies", () => {
+    const released = structuredClone(manifest);
+    released.native.releases = releaseLine(schema.identity, [24, 29]);
+    for (const release of [24, 29] as const) {
+      const decoder = new NativeDecoder(released);
+      const fold = new WorldFold(decoder.registry);
+      const native = new NativeIngestion(decoder, RELEASE_DEFINITIONS);
+      native.applyReceipt(fold, receipt(launch({ ...registration(), release })), 11, 0);
+      const store = new NativeFactStore();
+      store.applyFacts(fold.gameRows("SliceRules", "1").map(({ key, value }) => ({ model: "SliceRules", key, value })));
+      const rules = store.require("SliceRules", { game_id: 1 });
+      expect(rules.troop_stamina_config.stamina_archer_max).toBe(180);
+      const archer: Troops = {
+        category: TroopType.Archer,
+        tier: TroopTier.T1,
+        count: 100n * BigInt(RESOURCE_PRECISION),
+        stamina: { amount: 0n, settled_at: 100, remainder: 0 },
+        boosts: {
+          incr_damage_dealt_percent_num: 0,
+          incr_damage_dealt_end_at: 0,
+          decr_damage_gotten_percent_num: 0,
+          decr_damage_gotten_end_at: 0,
+          incr_stamina_regen_percent_num: 0,
+          incr_stamina_regen_seconds_left: 0,
+          incr_explore_reward_percent_num: 0,
+          incr_explore_reward_end_at: 0,
+        },
+        battle_cooldown_end: 0,
+      };
+      const tick = Number(rules.tick_config.armies_tick_in_seconds);
+      expect(staminaAt(archer, 100_000, rules.troop_stamina_config, tick).amount).toBe(180n);
+      expect(musterStamina({ slot: 0, inherited: null }, archer, 100, rules.troop_stamina_config, 0, tick)).toEqual({
+        amount: 180,
+        max: 180,
+      });
+    }
+  });
+
   it("takes a restored checkpoint's rule rows from each game's current release", async () => {
     const { launched, upgraded, world, launchedOn } = twoReleases();
     const saved = world();

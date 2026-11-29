@@ -12,9 +12,9 @@ const SMART_T2_RESOURCES: ResourcesIds[] = [ResourcesIds.Gold, ResourcesIds.Cold
 const SMART_T3_RESOURCES: ResourcesIds[] = [ResourcesIds.Adamantine, ResourcesIds.Mithral, ResourcesIds.Dragonhide];
 const SMART_MARKET_DONKEY_RESOURCE_PERCENT = 5;
 
-const SMART_ARMY_T1: ResourcesIds[] = [ResourcesIds.Knight, ResourcesIds.Crossbowman, ResourcesIds.Paladin];
-const SMART_ARMY_T2: ResourcesIds[] = [ResourcesIds.KnightT2, ResourcesIds.CrossbowmanT2, ResourcesIds.PaladinT2];
-const SMART_ARMY_T3: ResourcesIds[] = [ResourcesIds.KnightT3, ResourcesIds.CrossbowmanT3, ResourcesIds.PaladinT3];
+const SMART_ARMY_T1: ResourcesIds[] = [ResourcesIds.Knight, ResourcesIds.Archer, ResourcesIds.Paladin];
+const SMART_ARMY_T2: ResourcesIds[] = [ResourcesIds.KnightT2, ResourcesIds.ArcherT2, ResourcesIds.PaladinT2];
+const SMART_ARMY_T3: ResourcesIds[] = [ResourcesIds.KnightT3, ResourcesIds.ArcherT3, ResourcesIds.PaladinT3];
 
 export type RealmPresetId = "smart" | "idle" | "custom";
 

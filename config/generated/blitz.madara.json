@@ -663,7 +663,7 @@
       "staminaBonusValue": 10,
       "staminaKnightMax": 120,
       "staminaPaladinMax": 120,
-      "staminaCrossbowmanMax": 120,
+      "staminaArcherMax": 120,
       "staminaAttackReq": 50,
       "staminaDefenseReq": 40,
       "staminaExploreWheatCost": 0.05,
@@ -1532,15 +1532,15 @@
           28,
           "0x24956584cf49a2ec53bf1368a97601a8f3f8dcc5d4393fe481187870927de21"
         ],
-        "CROSSBOWMAN": [
+        "ARCHER": [
           29,
           "0x6560f836093b965e83be7a6147ea982c4d07dfd89f1e098e9e32ba6d84555b9"
         ],
-        "CROSSBOWMAN2": [
+        "ARCHER2": [
           30,
           "0x2aa6a72ac427445c3a83544615773e748196f1f8f9750ec9ab906a48a1b8190"
         ],
-        "CROSSBOWMAN3": [
+        "ARCHER3": [
           31,
           "0x7ff69efd46bef6841728f31022a5d9287a1177fe1838f48e606c9acc9fd073e"
         ],

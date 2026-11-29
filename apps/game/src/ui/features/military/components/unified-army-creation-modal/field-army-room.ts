@@ -7,8 +7,7 @@ import { resolveArmyTroopAvailability } from "./army-creation-policy";
 
 type Store = NativeFactStore;
 
-/** A troop as the Military window names it: "Crossbow", "Knight", "Paladin". */
-export const formatTroopTypeLabel = (type: TroopType) => (type === TroopType.Crossbowman ? "Crossbow" : type);
+export const formatTroopTypeLabel = (type: TroopType) => type;
 
 /**
  * Whole troops of one kind a structure holds, as far as this client sees: an army takes whole troops, and troops it

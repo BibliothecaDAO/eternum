@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { toJsonValue } from "../model-registry";
 import { manifest, raw, schema, setup, storyTag } from "./fixtures";
 
-const categories = ["Knight", "Paladin", "Crossbowman"];
+const categories = ["Knight", "Paladin", "Archer"];
 const tiers = ["T1", "T2", "T3"];
 const directions = ["East", "NorthEast", "NorthWest", "West", "SouthWest", "SouthEast"];
 const slots = ["Delta", "Gamma", "Beta", "Alpha"];

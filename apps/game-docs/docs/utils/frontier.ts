@@ -267,7 +267,7 @@ const copyCostsTable = [...copyCostGroups.entries()]
 const buildingMeta: Partial<Record<BuildingType, { makes: string; level: number; order: number }>> = {
   [research.FARM]: { makes: "Wheat", level: 0, order: 0 },
   [research.BARRACKS]: { makes: FRONTIER_TROOP_NAMES[TroopType.Knight].many, level: 0, order: 1 },
-  [research.RANGE]: { makes: FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many, level: research.RANGE_LEVEL, order: 2 },
+  [research.RANGE]: { makes: FRONTIER_TROOP_NAMES[TroopType.Archer].many, level: research.RANGE_LEVEL, order: 2 },
   [research.SCOUTS_LODGE]: {
     makes: FRONTIER_TROOP_NAMES[TroopType.Paladin].many,
     level: research.SCOUTS_LODGE_LEVEL,
@@ -313,7 +313,7 @@ const combatRules: CombatRules = {
     stamina_bonus_value: 0,
     stamina_knight_max: stamina.staminaKnightMax,
     stamina_paladin_max: stamina.staminaPaladinMax,
-    stamina_crossbowman_max: stamina.staminaCrossbowmanMax,
+    stamina_archer_max: stamina.staminaArcherMax,
     stamina_attack_req: stamina.staminaAttackReq,
     stamina_defense_req: stamina.staminaDefenseReq,
     stamina_explore_wheat_cost: 0,
@@ -430,39 +430,39 @@ const minKnightsToClear = (
 const exampleMultiplier = 1.5;
 const campMid = Math.round((frontierPreset.depths[0].siteGuardLower + frontierPreset.depths[0].siteGuardUpper) / 2);
 const campAttacker = Math.round(campMid * exampleMultiplier);
-const exampleCrossbows = runWinningFight("Crossbowman", campAttacker, "Knight", campMid);
+const exampleArchers = runWinningFight("Archer", campAttacker, "Knight", campMid);
 const exampleKnights = runWinningFight("Knight", campAttacker, "Knight", campMid);
 
 const markRow = (guardCount: number, bow: boolean) => {
   const send = Math.round(guardCount * exampleMultiplier);
-  const defender: ExchangeTroops["category"] = bow ? "Crossbowman" : "Knight";
+  const defender: ExchangeTroops["category"] = bow ? "Archer" : "Knight";
   return {
     target: `${n(guardCount)}, ${bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade}`,
     sent: n(send),
     knights: formatKept(runFight("Knight", send, defender, guardCount)),
-    crossbows: formatKept(runFight("Crossbowman", send, defender, guardCount)),
+    archers: formatKept(runFight("Archer", send, defender, guardCount)),
     scouts: formatKept(runFight("Paladin", send, defender, guardCount)),
   };
 };
 
 const matchupGuardSizes = [campMid, 10_000] as const;
 const advantageMultipliers = [exampleMultiplier, 2, 3] as const;
-const crossbowsBeatBladeAtExample = matchupGuardSizes.every((guardCount) => {
+const archersBeatBladeAtExample = matchupGuardSizes.every((guardCount) => {
   const send = Math.round(guardCount * exampleMultiplier);
-  const crossbows = runFight("Crossbowman", send, "Knight", guardCount);
+  const archers = runFight("Archer", send, "Knight", guardCount);
   const knights = runFight("Knight", send, "Knight", guardCount);
-  return crossbows.wins && crossbows.kept > knights.kept;
+  return archers.wins && archers.kept > knights.kept;
 });
-const crossbowsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
+const archersBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
   advantageMultipliers.every((multiplier) => {
     const send = Math.round(guardCount * multiplier);
-    const knights = runFight("Knight", send, "Crossbowman", guardCount);
-    const crossbows = runFight("Crossbowman", send, "Crossbowman", guardCount);
-    return crossbows.wins && crossbows.kept > knights.kept;
+    const knights = runFight("Knight", send, "Archer", guardCount);
+    const archers = runFight("Archer", send, "Archer", guardCount);
+    return archers.wins && archers.kept > knights.kept;
   }),
 );
-const knightsLoseEvenSmallBow = !runFight("Knight", campMid, "Crossbowman", campMid).wins;
-if (!crossbowsBeatBladeAtExample || !crossbowsBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
+const knightsLoseEvenSmallBow = !runFight("Knight", campMid, "Archer", campMid).wins;
+if (!archersBeatBladeAtExample || !archersBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
@@ -544,7 +544,7 @@ const bowDeepBeasts = deepSites
 
 const guardMark = (bow: boolean) => ({
   weapon: bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade,
-  bring: FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many,
+  bring: FRONTIER_TROOP_NAMES[TroopType.Archer].many,
 });
 
 const uniformRiftEssenceBps = (depths: readonly { riftEssenceBps: number }[]) => {
@@ -686,9 +686,9 @@ export const FRONTIER = {
     exampleRatio: `${exampleMultiplier}x`,
     exampleGuard: n(campMid),
     exampleSent: n(campAttacker),
-    exampleCrossbowsKept: n(exampleCrossbows.kept),
-    exampleCrossbowsLost: n(exampleCrossbows.lost),
-    exampleCrossbowsExchanges: n(exampleCrossbows.exchanges),
+    exampleArchersKept: n(exampleArchers.kept),
+    exampleArchersLost: n(exampleArchers.lost),
+    exampleArchersExchanges: n(exampleArchers.exchanges),
     exampleKnightsKept: n(exampleKnights.kept),
     exampleKnightsLost: n(exampleKnights.lost),
     exampleKnightsExchanges: n(exampleKnights.exchanges),
@@ -756,7 +756,7 @@ export const FRONTIER = {
   },
   troops: {
     knight: FRONTIER_TROOP_NAMES[TroopType.Knight].many,
-    crossbowman: FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many,
+    archer: FRONTIER_TROOP_NAMES[TroopType.Archer].many,
     scout: FRONTIER_TROOP_NAMES[TroopType.Paladin].many,
   },
   buildingsCount: n(FRONTIER_BUILDING_TYPES.length),

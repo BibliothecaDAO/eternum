@@ -44,9 +44,9 @@ const militaryTierConfig: Array<{
     label: "Tier I",
     units: [
       {
-        label: resourceName(ResourcesIds.Crossbowman, false),
-        building: BuildingType.ResourceCrossbowmanT1,
-        resource: ResourcesIds.Crossbowman,
+        label: resourceName(ResourcesIds.Archer, false),
+        building: BuildingType.ResourceArcherT1,
+        resource: ResourcesIds.Archer,
       },
       {
         label: resourceName(ResourcesIds.Paladin, false),
@@ -65,9 +65,9 @@ const militaryTierConfig: Array<{
     label: "Tier II",
     units: [
       {
-        label: resourceName(ResourcesIds.CrossbowmanT2, false),
-        building: BuildingType.ResourceCrossbowmanT2,
-        resource: ResourcesIds.CrossbowmanT2,
+        label: resourceName(ResourcesIds.ArcherT2, false),
+        building: BuildingType.ResourceArcherT2,
+        resource: ResourcesIds.ArcherT2,
       },
       {
         label: resourceName(ResourcesIds.PaladinT2, false),
@@ -86,9 +86,9 @@ const militaryTierConfig: Array<{
     label: "Tier III",
     units: [
       {
-        label: resourceName(ResourcesIds.CrossbowmanT3, false),
-        building: BuildingType.ResourceCrossbowmanT3,
-        resource: ResourcesIds.CrossbowmanT3,
+        label: resourceName(ResourcesIds.ArcherT3, false),
+        building: BuildingType.ResourceArcherT3,
+        resource: ResourcesIds.ArcherT3,
       },
       {
         label: resourceName(ResourcesIds.PaladinT3, false),

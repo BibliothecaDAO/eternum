@@ -46,12 +46,12 @@ export const FRONTIER_STORES = {
     made: { category: research.BARRACKS, spentAt: "deploy" },
     troop: TroopType.Knight,
   },
-  crossbows: {
-    resource: ResourcesIds.Crossbowman,
-    icon: resourceMeaning(ResourcesIds.Crossbowman),
-    word: FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many,
+  archers: {
+    resource: ResourcesIds.Archer,
+    icon: resourceMeaning(ResourcesIds.Archer),
+    word: FRONTIER_TROOP_NAMES[TroopType.Archer].many,
     made: { category: research.RANGE, spentAt: "deploy" },
-    troop: TroopType.Crossbowman,
+    troop: TroopType.Archer,
   },
   scouts: {
     resource: ResourcesIds.Paladin,

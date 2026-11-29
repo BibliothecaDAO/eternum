@@ -353,7 +353,7 @@
     "frame": "desktop",
     "setup": [
       {
-        "open": "/lab/game?scenario=oath-pick-crossbows"
+        "open": "/lab/game?scenario=oath-pick-archers"
       },
       {
         "waitFor": "[data-slot-state=\"army\"]",

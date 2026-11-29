@@ -37,10 +37,10 @@ const blitzComplexBuildingCosts = {
     { resource: ResourcesIds.Essence, amount: 300 },
   ],
   [BuildingType.ResourceKnightT2]: buildComplexBuildingCost(ResourcesIds.ColdIron, 300),
-  [BuildingType.ResourceCrossbowmanT2]: buildComplexBuildingCost(ResourcesIds.Ironwood, 300),
+  [BuildingType.ResourceArcherT2]: buildComplexBuildingCost(ResourcesIds.Ironwood, 300),
   [BuildingType.ResourcePaladinT2]: buildComplexBuildingCost(ResourcesIds.Gold, 300),
   [BuildingType.ResourceKnightT3]: buildEliteBuildingCost(ResourcesIds.ColdIron, ResourcesIds.Mithral, 600),
-  [BuildingType.ResourceCrossbowmanT3]: buildEliteBuildingCost(ResourcesIds.Ironwood, ResourcesIds.Adamantine, 600),
+  [BuildingType.ResourceArcherT3]: buildEliteBuildingCost(ResourcesIds.Ironwood, ResourcesIds.Adamantine, 600),
   [BuildingType.ResourcePaladinT3]: buildEliteBuildingCost(ResourcesIds.Gold, ResourcesIds.Dragonhide, 600),
 };
 

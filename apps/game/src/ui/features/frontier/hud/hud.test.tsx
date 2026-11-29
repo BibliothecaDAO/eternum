@@ -484,7 +484,7 @@ describe("the phone tab bar", () => {
 
   it("names an army by its troops, and the picked army by that name alone, with no chip for the count", () => {
     expect(armyName(TroopType.Paladin, 6_938)).toBe(`6,938 ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many}`);
-    expect(armyName(TroopType.Crossbowman, 1)).toBe(`1 ${FRONTIER_TROOP_NAMES[TroopType.Crossbowman].one}`);
+    expect(armyName(TroopType.Archer, 1)).toBe(`1 ${FRONTIER_TROOP_NAMES[TroopType.Archer].one}`);
     act(() =>
       root.render(
         <PickedArmy

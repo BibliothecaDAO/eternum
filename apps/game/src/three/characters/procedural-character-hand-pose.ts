@@ -26,7 +26,7 @@ const HAND_POSES: Readonly<Record<ProceduralHandGripProfile, ProceduralHandPose>
 const HAND_POSE_PAIRS = {
   archerDraw: { left: HAND_POSES.bow, right: HAND_POSES.draw },
   archerRest: { left: HAND_POSES.bow, right: HAND_POSES.open },
-  crossbow: { left: HAND_POSES.support, right: HAND_POSES.support },
+  arbalest: { left: HAND_POSES.support, right: HAND_POSES.support },
   meleeEmpty: { left: HAND_POSES.open, right: HAND_POSES.power },
   meleeShield: { left: HAND_POSES.shield, right: HAND_POSES.power },
   open: { left: HAND_POSES.open, right: HAND_POSES.open },
@@ -41,7 +41,7 @@ export function resolveProceduralCharacterHandPose(
       ? HAND_POSE_PAIRS.archerDraw
       : HAND_POSE_PAIRS.archerRest;
   }
-  if (action.kind === "crossbow") return HAND_POSE_PAIRS.crossbow;
+  if (action.kind === "arbalest") return HAND_POSE_PAIRS.arbalest;
   return action.offhandCarry === "none" ? HAND_POSE_PAIRS.meleeEmpty : HAND_POSE_PAIRS.meleeShield;
 }
 

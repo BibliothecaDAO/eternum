@@ -129,7 +129,7 @@ fn biome_damage_and_travel_modifiers_retain_every_category_and_biome() {
     ];
     let damage_config = crate::balance::rules::TROOP_DAMAGE_CONFIG;
     let stamina_config = crate::balance::rules::TROOP_STAMINA_CONFIG;
-    let categories = array![TroopType::Knight, TroopType::Paladin, TroopType::Crossbowman];
+    let categories = array![TroopType::Knight, TroopType::Paladin, TroopType::Archer];
     for category in 0_u32..3 {
         for biome in 0_u8..18 {
             let mut troops = crate::troops::Troops { category: *categories.at(category), ..Default::default() };

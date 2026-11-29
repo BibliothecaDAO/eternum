@@ -203,7 +203,7 @@ it("says under every research figure, on every building's card, what the figure 
   }
 });
 
-for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_CROSSBOW_OATHS]) {
+for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_ARCHER_OATHS]) {
   it(`shows the two free Oath slots and lets its building research a third on row ${row}`, () => {
     const { onResearch } = draw(row, { realm: { ...RICH, standing: { ...RICH.standing, [row]: 1 } } });
     expect(card().textContent).toContain("2 Oath slots");
@@ -215,7 +215,7 @@ for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research
 }
 
 it("renders clean plain troop traits on troop building cards with zero dot-minus separators or em-dashes", () => {
-  for (const category of [TroopType.Knight, TroopType.Crossbowman, TroopType.Paladin]) {
+  for (const category of [TroopType.Knight, TroopType.Archer, TroopType.Paladin]) {
     act(() =>
       root.render(
         <BuildingCardView

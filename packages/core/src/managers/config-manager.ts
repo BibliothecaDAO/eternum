@@ -243,87 +243,86 @@ export class ClientConfigManager {
     const biomeBonus = biomeBonusNum / 10_000;
 
     const biomeModifiers: Record<BiomeType, Record<TroopType, number>> = {
-      [BiomeType.Underground]: { [TroopType.Knight]: 0, [TroopType.Crossbowman]: 0, [TroopType.Paladin]: 0 },
-      [BiomeType.None]: { [TroopType.Knight]: 0, [TroopType.Crossbowman]: 0, [TroopType.Paladin]: 0 },
+      [BiomeType.Underground]: { [TroopType.Knight]: 0, [TroopType.Archer]: 0, [TroopType.Paladin]: 0 },
+      [BiomeType.None]: { [TroopType.Knight]: 0, [TroopType.Archer]: 0, [TroopType.Paladin]: 0 },
       [BiomeType.Ocean]: {
         [TroopType.Knight]: 0,
-        [TroopType.Crossbowman]: biomeBonus,
+        [TroopType.Archer]: biomeBonus,
         [TroopType.Paladin]: -biomeBonus,
       },
       [BiomeType.DeepOcean]: {
         [TroopType.Knight]: 0,
-        [TroopType.Crossbowman]: biomeBonus,
+        [TroopType.Archer]: biomeBonus,
         [TroopType.Paladin]: -biomeBonus,
       },
       [BiomeType.Beach]: {
         [TroopType.Knight]: -biomeBonus,
-        [TroopType.Crossbowman]: biomeBonus,
+        [TroopType.Archer]: biomeBonus,
         [TroopType.Paladin]: 0,
       },
       [BiomeType.Grassland]: {
         [TroopType.Knight]: 0,
-        [TroopType.Crossbowman]: -biomeBonus,
+        [TroopType.Archer]: -biomeBonus,
         [TroopType.Paladin]: biomeBonus,
       },
       [BiomeType.Shrubland]: {
         [TroopType.Knight]: 0,
-        [TroopType.Crossbowman]: -biomeBonus,
+        [TroopType.Archer]: -biomeBonus,
         [TroopType.Paladin]: biomeBonus,
       },
       [BiomeType.SubtropicalDesert]: {
         [TroopType.Knight]: -biomeBonus,
-        [TroopType.Crossbowman]: 0,
+        [TroopType.Archer]: 0,
         [TroopType.Paladin]: biomeBonus,
       },
       [BiomeType.TemperateDesert]: {
         [TroopType.Knight]: -biomeBonus,
-        [TroopType.Crossbowman]: 0,
+        [TroopType.Archer]: 0,
         [TroopType.Paladin]: biomeBonus,
       },
       [BiomeType.TropicalRainForest]: {
         [TroopType.Knight]: biomeBonus,
-        [TroopType.Crossbowman]: 0,
+        [TroopType.Archer]: 0,
         [TroopType.Paladin]: -biomeBonus,
       },
       [BiomeType.TropicalSeasonalForest]: {
         [TroopType.Knight]: biomeBonus,
-        [TroopType.Crossbowman]: 0,
+        [TroopType.Archer]: 0,
         [TroopType.Paladin]: -biomeBonus,
       },
       [BiomeType.TemperateRainForest]: {
         [TroopType.Knight]: biomeBonus,
-        [TroopType.Crossbowman]: 0,
+        [TroopType.Archer]: 0,
         [TroopType.Paladin]: -biomeBonus,
       },
       [BiomeType.TemperateDeciduousForest]: {
         [TroopType.Knight]: biomeBonus,
-        [TroopType.Crossbowman]: 0,
+        [TroopType.Archer]: 0,
         [TroopType.Paladin]: -biomeBonus,
       },
       [BiomeType.Tundra]: {
         [TroopType.Knight]: -biomeBonus,
-        [TroopType.Crossbowman]: 0,
+        [TroopType.Archer]: 0,
         [TroopType.Paladin]: biomeBonus,
       },
       [BiomeType.Taiga]: {
         [TroopType.Knight]: biomeBonus,
-        [TroopType.Crossbowman]: 0,
+        [TroopType.Archer]: 0,
         [TroopType.Paladin]: -biomeBonus,
       },
       [BiomeType.Snow]: {
         [TroopType.Knight]: -biomeBonus,
-        [TroopType.Crossbowman]: biomeBonus,
+        [TroopType.Archer]: biomeBonus,
         [TroopType.Paladin]: 0,
       },
       [BiomeType.Bare]: {
         [TroopType.Knight]: 0,
-        [TroopType.Crossbowman]: -biomeBonus,
+        [TroopType.Archer]: -biomeBonus,
         [TroopType.Paladin]: biomeBonus,
       },
-      // Scorched biome: +30% crossbowman, 0% knight, -30% paladin
       [BiomeType.Scorched]: {
         [TroopType.Knight]: 0,
-        [TroopType.Crossbowman]: biomeBonus,
+        [TroopType.Archer]: biomeBonus,
         [TroopType.Paladin]: -biomeBonus,
       },
     };

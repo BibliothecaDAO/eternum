@@ -45,7 +45,7 @@ const DEFAULT_ATTACKER: WorkingArmy = {
 const DEFAULT_DEFENDER: WorkingArmy = {
   stamina: 100,
   troopCount: 100,
-  troopType: TroopType.Crossbowman,
+  troopType: TroopType.Archer,
   tier: TroopTier.T1,
   battle_cooldown_end: 0,
   oaths: 0,

@@ -161,7 +161,7 @@ describe("UnitDetailsTrigger", () => {
   });
 
   it("renders class, plain traits, and building source for every player unit without dot-minus or em-dashes", () => {
-    for (const category of [TroopType.Knight, TroopType.Crossbowman, TroopType.Paladin]) {
+    for (const category of [TroopType.Knight, TroopType.Archer, TroopType.Paladin]) {
       const subject: UnitDetailsSubject = {
         role: "player",
         name: FRONTIER_TROOP_NAMES[category].many,
@@ -209,7 +209,7 @@ describe("UnitDetailsTrigger", () => {
           role: "beast",
           name: "Fairy",
           art: "beast-dark-fey",
-          category: TroopType.Crossbowman,
+          category: TroopType.Archer,
           strength: 1_100,
           figures: PRESET_TROOP_FIGURES,
           vsCategory: TroopType.Knight,
@@ -225,7 +225,7 @@ describe("UnitDetailsTrigger", () => {
           category: TroopType.Knight,
           strength: 15_000,
           figures: PRESET_TROOP_FIGURES,
-          vsCategory: TroopType.Crossbowman,
+          vsCategory: TroopType.Archer,
         },
         expectedMark: COMBAT_MARK_WORDS.blade,
         expectedMatchup: UNIT_DETAILS_WORDS.matchup.attacker,

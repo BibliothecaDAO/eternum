@@ -27,7 +27,7 @@ const realm: StructurePlate = {
   name: "Xeswet",
   named: true,
   guards: [
-    { type: "crossbowman", tier: 1, count: 516 },
+    { type: "archer", tier: 1, count: 516 },
     { type: "paladin", tier: 3, count: 638 },
   ],
   arrivals: [],
@@ -71,14 +71,14 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
   it("marks on its disk how it fights: an army's troops, a structure's guard that an attacker meets first", () => {
     const mark = (plate: ArmyPlate | StructurePlate) => tokenReading(plate).combat?.label;
     expect(mark(army)).toBe(COMBAT_MARK_WORDS.blade);
-    expect(mark({ ...army, troops: { ...army.troops, type: "crossbowman" } })).toBe(COMBAT_MARK_WORDS.bow);
+    expect(mark({ ...army, troops: { ...army.troops, type: "archer" } })).toBe(COMBAT_MARK_WORDS.bow);
     expect(mark({ ...army, troops: { ...army.troops, type: "knight" } })).toBe(COMBAT_MARK_WORDS.blade);
     expect(mark(realm)).toBe(COMBAT_MARK_WORDS.blade);
     expect(mark({ ...realm, guards: [...realm.guards!].reverse() })).toBe(COMBAT_MARK_WORDS.bow);
     expect(mark({ ...realm, guards: [] })).toBeUndefined();
     expect(mark({ ...realm, guards: null })).toBeUndefined();
     expect(
-      renderToStaticMarkup(<Token plate={{ ...rift, guards: [{ type: "crossbowman", tier: 1, count: 9 }] }} />),
+      renderToStaticMarkup(<Token plate={{ ...rift, guards: [{ type: "archer", tier: 1, count: 9 }] }} />),
     ).toContain(`data-combat-mark="${COMBAT_MARK_WORDS.bow}"`);
   });
 

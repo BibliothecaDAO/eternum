@@ -37,7 +37,7 @@ describe("character animation capture script", () => {
     expect(resolveCaptureAssetId("modular-fantasy", 2)).toBe("peasant");
     expect(resolveCaptureAssetId("universal-base", 3)).toBe("base");
     expect(resolveCaptureMotionMode("paladin", "")).toBe("mounted");
-    expect(resolveCaptureMotionMode("crossbowman", "")).toBe("walk");
+    expect(resolveCaptureMotionMode("arbalest", "")).toBe("walk");
     expect(normalizeRootMotionSpeed("0.72")).toBe(0.72);
     expect(() => normalizeCaptureKind("dragon")).toThrow("Unsupported capture kind");
     expect(() => normalizeCaptureAppearanceId("unknown-model")).toThrow("Unsupported capture appearance");

@@ -96,7 +96,7 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
       staminaInitial: 120,
       staminaBonusValue: 0,
       staminaKnightMax: 120,
-      staminaCrossbowmanMax: 120,
+      staminaArcherMax: 120,
       staminaPaladinMax: 120,
       staminaAttackReq: 30,
       staminaDefenseReq: 40,
