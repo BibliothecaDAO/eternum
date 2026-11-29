@@ -272,6 +272,89 @@ describe("judgePanelGeometry", () => {
     expect(equal).toEqual({ ok: true, failures: [] });
   });
 
+  it("fails on B4 Oath slot column collapse and bottom tab bar spill, and passes when slots sit on one row above the tab bar", () => {
+    const phone360 = { width: 360, height: 740, scrollWidth: 360 };
+    const tabBar = { label: "Places", rect: box(8, 672, 344, 60) };
+    const broken = judgePanelGeometry({
+      found: true,
+      viewport: phone360,
+      panel: { tag: "section", label: "Army Tray", rect: box(8, 504, 344, 162) },
+      tabBar,
+      controls: [
+        {
+          id: 0,
+          tag: "button",
+          label: "Refill",
+          rect: box(132, 654, 200, 36),
+          visibleRect: box(132, 654, 200, 36),
+          ancestorIds: [],
+        },
+      ],
+      strips: [
+        {
+          label: "5 Oath slots",
+          items: [
+            { label: "Enlightenment", rect: box(20, 580, 36, 36) },
+            { label: "Open slot", rect: box(20, 620, 36, 36) },
+            { label: "Locked", rect: box(20, 660, 36, 36) },
+            { label: "Locked", rect: box(20, 700, 36, 36) },
+          ],
+        },
+      ],
+      overflows: [],
+    });
+    expect(broken.ok).toBe(false);
+    expect(broken.failures.some((f) => f.kind === "strip-wrapped")).toBe(true);
+    expect(broken.failures.some((f) => f.kind === "tab-bar-overlap")).toBe(true);
+
+    const fixed = judgePanelGeometry({
+      found: true,
+      viewport: phone360,
+      panel: { tag: "section", label: "Army Tray", rect: box(8, 540, 344, 126) },
+      tabBar,
+      controls: [
+        {
+          id: 0,
+          tag: "button",
+          label: "Refill ×2",
+          rect: box(246, 618, 94, 32),
+          visibleRect: box(246, 618, 94, 32),
+          ancestorIds: [],
+        },
+      ],
+      strips: [
+        {
+          label: "5 Oath slots",
+          items: [
+            { label: "Enlightenment", rect: box(20, 616, 36, 36) },
+            { label: "Open slot", rect: box(60, 616, 36, 36) },
+            { label: "Locked", rect: box(100, 616, 36, 36) },
+            { label: "Locked", rect: box(140, 616, 36, 36) },
+            { label: "Locked", rect: box(180, 616, 36, 36) },
+          ],
+        },
+      ],
+      overflows: [],
+    });
+    expect(fixed).toEqual({ ok: true, failures: [] });
+  });
+
+  it("fails on clipped interactive controls inside non-scrollable ancestors and off-screen floating overlays", () => {
+    const result = judgePanelGeometry({
+      found: true,
+      viewport: { width: 360, height: 740, scrollWidth: 360 },
+      panel: { tag: "section", label: "Castle", rect: box(8, 120, 344, 420) },
+      controls: [],
+      overflows: [],
+      clippedControls: [
+        { label: "Lore", tag: "button", detail: "hidden by non-scrollable clip", rect: box(20, 560, 120, 36) },
+      ],
+      floating: [{ label: "Hint", rect: box(280, 100, 120, 32) }],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.failures.map((f) => f.kind)).toEqual(["clipped-interactive", "floating-overflow"]);
+  });
+
   it("fails when the panel never opens or renders the NotFound fallback", () => {
     const missing = judgePanelGeometry({ found: false, viewport: DESKTOP_VIEWPORT });
     expect(missing.ok).toBe(false);
@@ -293,8 +376,15 @@ describe("judgePanelGeometry", () => {
 
 describe("panel sweep CLI, expression, and gallery", () => {
   it("parses local and dev options and rejects invalid flags", () => {
-    const local = readPanelSweepOptions(["--only", "army,shop", "--viewports", "desktop"], "/work");
-    expect(local).toMatchObject({ target: "local", panelIds: ["army", "shop"], viewports: ["desktop"] });
+    const local = readPanelSweepOptions(
+      ["--only", "army-tray,army,shop", "--viewports", "p360,p375,p390,phone,p412,p430,tablet"],
+      "/work",
+    );
+    expect(local).toMatchObject({
+      target: "local",
+      panelIds: ["army-tray", "army", "shop"],
+      viewports: ["p360", "p375", "phone", "p412", "p430", "tablet"],
+    });
 
     const dev = readPanelSweepOptions(
       ["--target", "dev", "--url", "https://play.dev-realms.party/", "--label", "Dev R31", "--out", "out"],

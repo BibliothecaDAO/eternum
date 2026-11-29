@@ -77,13 +77,17 @@
   gap: theme(spacing[2.5]);
 }
 .army-tray__foot .oath-sockets {
-  flex: 1;
+  flex: none;
 }
 .army-tray__verbs {
   display: flex;
   margin-left: auto;
+  align-items: center;
   justify-content: flex-end;
   gap: theme(spacing[1.5]);
+}
+.army-tray__verbs:empty {
+  display: none;
 }
 .army-tray__verbs p {
   color: rgb(var(--hud-ink));
