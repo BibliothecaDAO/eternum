@@ -8,7 +8,7 @@ import { create } from "zustand";
 export type OrderInFlight = "explore" | "move" | "attack" | "use";
 
 /** An army's order in flight and, for one that takes it to a tile, that tile (a scene hex). */
-type ArmyOrderInFlight = { order: OrderInFlight; to?: { col: number; row: number } };
+type ArmyOrderInFlight = { order: OrderInFlight; to?: { col: number; row: number }; keepCardOnFailure?: boolean };
 
 /**
  * What an action is sent for, and what the place that shows it needs to draw it while it is in flight. One action at
@@ -37,7 +37,10 @@ type Key = string | number;
  * known yet. Until that action's own outcome arrives (applied, refused with its reason, or unanswered) its control
  * cannot be pressed again, wherever the player looks for it. It is never a game fact.
  */
-const useActionsInFlight = create<{ flights: ReadonlyMap<string, unknown> }>(() => ({ flights: new Map() }));
+const useActionsInFlight = create<{
+  flights: ReadonlyMap<string, unknown>;
+  lastOutcome: { id: string; applied: boolean } | null;
+}>(() => ({ flights: new Map(), lastOutcome: null }));
 
 const idOf = (subject: Subject, key: Key): string => `${subject}:${key}`;
 
@@ -71,10 +74,12 @@ export const onSent = <S extends Subject>(subject: S, heard: (key: string, what:
  * Hears each outcome for one kind of subject, by its key: the action is no longer in flight (applied, refused or
  * unanswered), and a surface that held its subject can offer it again.
  */
-export const onOutcome = (subject: Subject, heard: (key: string) => void): (() => void) =>
-  useActionsInFlight.subscribe(({ flights }, { flights: before }) => {
+export const onOutcome = (subject: Subject, heard: (key: string, applied: boolean) => void): (() => void) =>
+  useActionsInFlight.subscribe(({ flights, lastOutcome }, { flights: before }) => {
     const prefix = `${subject}:`;
-    for (const id of before.keys()) if (id.startsWith(prefix) && !flights.has(id)) heard(id.slice(prefix.length));
+    for (const id of before.keys())
+      if (id.startsWith(prefix) && !flights.has(id))
+        heard(id.slice(prefix.length), lastOutcome?.id === id ? lastOutcome.applied : false);
   });
 
 /**
@@ -92,10 +97,13 @@ export const sendOnce = async <S extends Subject>(
 ): Promise<string | null> => {
   const id = idOf(subject, key);
   if (!take(id, what)) return null;
+  let applied = false;
   try {
-    return await untilApplied(send());
+    const hash = await untilApplied(send());
+    applied = true;
+    return hash;
   } finally {
-    free(id);
+    free(id, applied);
   }
 };
 
@@ -106,7 +114,7 @@ const take = (id: string, what: unknown): boolean => {
   return true;
 };
 
-const free = (id: string): void => {
+const free = (id: string, applied: boolean): void => {
   const flights = new Map(useActionsInFlight.getState().flights);
-  if (flights.delete(id)) useActionsInFlight.setState({ flights });
+  if (flights.delete(id)) useActionsInFlight.setState({ flights, lastOutcome: { id, applied } });
 };

@@ -48,8 +48,10 @@ describe("an action in flight", () => {
   });
 
   it("carries the tile a move takes the army to, and tells its surface each army's outcome once it is free", async () => {
-    const heard: Array<{ key: string; stillInFlight: boolean }> = [];
-    const stop = onOutcome("army", (key) => heard.push({ key, stillInFlight: inFlight("army", key) !== undefined }));
+    const heard: Array<{ key: string; applied: boolean; stillInFlight: boolean }> = [];
+    const stop = onOutcome("army", (key, applied) =>
+      heard.push({ key, applied, stillInFlight: inFlight("army", key) !== undefined }),
+    );
     let apply: (outcome: unknown) => void = () => {};
     waitForAction.mockReturnValueOnce(new Promise((resolve) => (apply = resolve)));
     const moved = sendOnce("army", 7, { order: "move", to: { col: 3, row: 4 } }, send());
@@ -69,16 +71,16 @@ describe("an action in flight", () => {
     waitForAction.mockResolvedValueOnce(APPLIED);
     await sendOnce("deploy", 7, 2, send());
     expect(heard).toEqual([
-      { key: "7", stillInFlight: false },
-      { key: "8", stillInFlight: false },
+      { key: "7", applied: true, stillInFlight: false },
+      { key: "8", applied: false, stillInFlight: false },
     ]);
 
     stop();
     waitForAction.mockResolvedValueOnce(APPLIED);
     await sendOnce("army", 7, { order: "move" }, send());
     expect(heard).toEqual([
-      { key: "7", stillInFlight: false },
-      { key: "8", stillInFlight: false },
+      { key: "7", applied: true, stillInFlight: false },
+      { key: "8", applied: false, stillInFlight: false },
     ]);
   });
 

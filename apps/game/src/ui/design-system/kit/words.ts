@@ -870,6 +870,7 @@ export const FIGHT_WORDS = {
   /** Under the loss, in the panel's place, before it closes: what to do next. */
   armyLostNext: "Your troops died in battle. Deploy a new army from your Realm.",
   holds: "The guard survives",
+  armyHolds: "Their army survives",
   defeated: "Defeated",
 } as const;
 export const FIGHT_RESULT = {
@@ -902,6 +903,7 @@ export const SPIRE_WORDS = {
   away: (army: string) => `${army} must be beside the Spire`,
   inDepth: (army: string, depth: string) => `${army} is in ${depth} today`,
   landingTaken: "Entry tile is blocked",
+  enterFailed: "The army could not enter the Spire.",
   commits: (army: string, left: string) => `${army} stays until the day ends (${left})`,
 } as const;
 

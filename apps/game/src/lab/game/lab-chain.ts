@@ -686,7 +686,8 @@ const labAccount = (
             : { name: "Error", message: String(error) };
         record.rejected.push({ hash, command, at, error: detail });
         console.error("[lab chain] rejected", command, "at", at, error);
-        throw error;
+        setTimeout(() => herald.reject(hash, detail.message), LAB_BLOCK_MS);
+        return { transaction_hash: hash };
       }
       record.sent.push({ hash, command, answered, before: heldBefore(chain, answered, events) });
       // The answer lands a moment later, as a block would; a lab answer that fails says so in the console.
@@ -875,6 +876,17 @@ class LabHerald {
       del: facts.filter((fact) => fact.value === null).map(({ model, key }) => ({ model, key })),
     });
     this.sequenced({ type: "tx", hash, status: "PRE_CONFIRMED", block });
+  }
+
+  reject(hash: string, reason: string) {
+    this.sequenced({
+      type: "tx",
+      hash,
+      status: "REJECTED",
+      status_class: "GAMEPLAY_REJECTED",
+      revert_reason: reason,
+      block: ++this.block,
+    });
   }
 
   private sequenced(message: Record<string, unknown>) {

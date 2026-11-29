@@ -40,12 +40,16 @@ it("sends a ruin fight through the lab account with its payout events separate f
     scenario.answer = () => {
       throw failure;
     };
+    const messages: Record<string, unknown>[] = [];
+    const socket = new WebSocket(LAB_GAME.url.replace(/^http/, "ws"));
+    socket.onmessage = (event) => messages.push(JSON.parse(String(event.data)));
     vi.setSystemTime(startedAt + 1000);
-    await executeGameplayAccountTransaction({
+    const rejectedSend = await executeGameplayAccountTransaction({
       account: useAccountStore.getState().account!,
       calls: { contractAddress: "0x1ab", entrypoint: "play", calldata: ["1", "3", String(span.length), ...span] },
       shard: { chainId: LAB_GAME.chainId, l2GasBound: BigInt("0x47868c00") },
     });
+    await vi.advanceTimersByTimeAsync(300);
     expect(window.__labChain!.sent).toHaveLength(1);
     expect(window.__labChain!.rejected).toEqual([
       expect.objectContaining({
@@ -54,6 +58,15 @@ it("sends a ruin fight through the lab account with its payout events separate f
         error: { name: "Error", message: failure.message, stack: failure.stack },
       }),
     ]);
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        type: "tx",
+        hash: rejectedSend.transaction_hash,
+        status: "REJECTED",
+        status_class: "GAMEPLAY_REJECTED",
+        revert_reason: failure.message,
+      }),
+    );
     expect(errors).toHaveBeenLastCalledWith("[lab chain] rejected", sent.command, "at", scenario.startsAt + 1, failure);
   } finally {
     vi.useRealTimers();

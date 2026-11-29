@@ -191,6 +191,27 @@ describe("a guarded site's card", () => {
     expect(onAttack).toHaveBeenCalledOnce();
   });
 
+  it("says their army survives instead of the guard survives in army-vs-army combat", () => {
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="Army"
+          beast={undefined}
+          army={{ ...army, troops: 1_500 }}
+          guard={1_400}
+          defenderCategory={TroopType.Knight}
+          fight={{ troopsLost: 600, guardLeft: 800 }}
+          pay={null}
+          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    const outcome = document.querySelector("[data-fight-outcome]")?.textContent;
+    expect(outcome).toBe(FIGHT_WORDS.armyHolds);
+    expect(outcome).not.toContain(FIGHT_WORDS.holds);
+  });
+
   it("forecasts a clear that pays nothing with no site count, for a site and an army alike", () => {
     act(() =>
       root.render(
