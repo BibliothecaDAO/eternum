@@ -1,4 +1,4 @@
-import { DynamicDrawUsage, InstancedMesh, Mesh, type BufferGeometry, type Material } from "three";
+import { InstancedMesh, Mesh, type BufferGeometry, type Material } from "three";
 import { StorageInstancedBufferAttribute } from "three/webgpu";
 
 /**
@@ -27,10 +27,6 @@ export function createInstancedMesh<G extends BufferGeometry, M extends Material
       const matrices = new StorageInstancedBufferAttribute(mesh.instanceMatrix.array, 16);
       matrices.name = mesh.instanceMatrix.name;
       mesh.instanceMatrix = matrices;
-    } else {
-      // The WebGL matrix wrapper synchronizes its version after attribute
-      // uploads. Dynamic usage makes a changed transform visible this frame.
-      mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     }
     mesh.onBeforeRender = beforeRender;
     beforeRender.call(this, renderer, ...args);

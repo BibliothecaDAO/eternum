@@ -387,6 +387,21 @@ const findMaterialsOutsideTheOutput = () =>
         ),
     );
 
+const findBuffersSentEveryFrame = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\bDynamicDrawUsage\b/.test(text)
+            ? [
+                `${file}:${index + 1} three's renderer re-sends a DynamicDrawUsage buffer whole on every frame, changed or not; keep the default usage and mark the ranges you change.`,
+              ]
+            : [],
+        ),
+    );
+
 const hits = [
   ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error)).map(line),
   ...catalogHits,
@@ -396,6 +411,7 @@ const hits = [
   ...findShortInAmber(),
   ...findPageLeavesOutsidePageNavigation(),
   ...findMaterialsOutsideTheOutput(),
+  ...findBuffersSentEveryFrame(),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);
