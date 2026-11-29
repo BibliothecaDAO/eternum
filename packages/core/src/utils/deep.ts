@@ -1,5 +1,5 @@
 import { holdsOath, oathDeepLossPerTick } from "./oaths";
-import { deepLossForArmy } from "./army-relics";
+import { antidoteTroopsPerTick, deepLossForArmy } from "./army-relics";
 import { deepCenter, deepMapRadius, deepMapSize, isDeepTile, isOnDeepMap } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { readExpeditionRules } from "./expeditions";
@@ -141,7 +141,7 @@ export interface DeepPoisonBreakdown {
   vitriolActive: boolean;
   afterVitriolPerTick: bigint;
   antidoteRank: number;
-  antidoteReductionPercent: number;
+  antidoteReductionTroops: number;
   antidoteExpiresAt: number;
   lossPerTick: bigint;
 }
@@ -164,14 +164,14 @@ export function armyDeepPoisonBreakdown(
     kind: "Antidote",
   });
   const activeRank = effect && effect.rank > 0 && BigInt(now) < effect.expires_at ? effect.rank : 0;
-  const antidoteReductionPercent = (activeRank * nativeRuleConstants.RELIC_ANTIDOTE_BPS) / 100;
+  const antidoteReductionTroops = antidoteTroopsPerTick(activeRank);
   const lossPerTick = deepLossForArmy(progress.oaths, baseLossPerTick, activeRank);
   return {
     baseLossPerTick,
     vitriolActive,
     afterVitriolPerTick,
     antidoteRank: activeRank,
-    antidoteReductionPercent,
+    antidoteReductionTroops,
     antidoteExpiresAt: activeRank > 0 ? Number(effect!.expires_at) : 0,
     lossPerTick,
   };

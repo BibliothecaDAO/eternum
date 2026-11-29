@@ -963,8 +963,8 @@ export const DEEP_WORDS = {
   poisonToken: (troops: number) => `−${formatExact(troops)}`,
   poisonBreakdownLabel: `${DEEP} poison breakdown`,
   poisonBase: `${DEEP} base drain`,
-  poisonVitriol: (percent: number) => `Vitriol Oath (−${formatExact(percent)}%)`,
-  poisonAntidote: (tier: string, percent: number) => `Antidote ${tier} (−${formatExact(percent)}%)`,
+  poisonVitriol: (troops: number) => `Vitriol Oath (−${formatExact(troops)} troops)`,
+  poisonAntidote: (tier: string, troops: number) => `Antidote ${tier} (−${formatExact(troops)} troops)`,
   poisonTotal: "Active total",
   poisonRate: (troops: number, cadence: string) => `${formatExact(troops)} / ${cadence}`,
   poisonTotalRate: (troops: number, cadence: string) => `${formatExact(troops)} troops / ${cadence}`,
@@ -2825,6 +2825,8 @@ export const PICK_EFFECT_WORDS = {
   titansMaxGain: `max ${STAMINA} & now`,
   deepPoison: `${DEEP} poison drain`,
   deepPoisonTitle: `${DEEP} poison`,
+  deepPoisonTroops: (troops: number) => `−${formatExact(troops)} troops lost per tick`,
+  troopsLostPerTick: "troops lost per tick",
   attackStaminaCost: `attack ${STAMINA}`,
 } as const;
 

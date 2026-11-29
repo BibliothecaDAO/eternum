@@ -1,6 +1,13 @@
-import { deepLossForArmy } from "@bibliothecadao/eternum";
+import { antidoteTroopsPerTick, deepLossForArmy } from "@bibliothecadao/eternum";
 import { nativeRuleConstants as rule, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatDuration, formatExact, formatPercent, TIER_WORDS, type RankedWords } from "@bibliothecadao/types";
+import {
+  formatDuration,
+  formatExact,
+  formatPercent,
+  RESOURCE_PRECISION,
+  TIER_WORDS,
+  type RankedWords,
+} from "@bibliothecadao/types";
 
 import { type RelicKind } from "../../../design-system/domain-icon-meaning";
 import { PICK_EFFECT_WORDS, RELIC_WORDS } from "../../../design-system/kit/words";
@@ -25,12 +32,13 @@ const RELICS = {
   StaminaRegen: (rank, base) =>
     staminaRecoveryEffect(base.staminaPerSecond, 10_000 + rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank * 100),
   Antidote: (rank, base) => {
-    const reduction = percentStep(rule.RELIC_ANTIDOTE_BPS, rank);
     if (base.deepLossPerTick === undefined) {
-      return percentFromTo(PICK_EFFECT_WORDS.deepPoisonTitle, 100, 100 - reduction, PICK_EFFECT_WORDS.less);
+      return PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank));
     }
     const rawBase = base.deepBaseLossPerTick ?? base.deepLossPerTick;
-    const next = Number(deepLossForArmy(base.oaths ?? 0, BigInt(Math.round(rawBase)), rank));
+    const precision = BigInt(RESOURCE_PRECISION);
+    const next =
+      Number(deepLossForArmy(base.oaths ?? 0, BigInt(Math.round(rawBase)) * precision, rank)) / RESOURCE_PRECISION;
     return `${PICK_EFFECT_WORDS.deepPoisonTitle}: ${formatExact(base.deepLossPerTick)} → ${formatExact(next)} (${PICK_EFFECT_WORDS.less})`;
   },
 } satisfies Record<RelicKind, (rank: number, base: PickEffectBase) => string>;
@@ -49,8 +57,7 @@ const COMPACT_STATS = {
     `${formatPercent(percentStep(rule.RELIC_PLUNDER_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.siteRewards}`,
   StaminaRegen: (rank) =>
     `${formatPercent((rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.oathStaminaRecovery}`,
-  Antidote: (rank) =>
-    `${formatPercent(-percentStep(rule.RELIC_ANTIDOTE_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.deepPoison}`,
+  Antidote: (rank) => PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank)),
 } satisfies Record<RelicKind, (rank: number) => string>;
 
 const COMPACT_GUARD_BOOSTS = {

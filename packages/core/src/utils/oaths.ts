@@ -62,7 +62,9 @@ export function chooseOath(
 }
 
 export function oathDeepLossPerTick(oaths: number, base: bigint): bigint {
-  return holdsOath(oaths, oathRules.VITRIOL) ? (base * BigInt(100 - oathRules.VITRIOL_REDUCTION_PERCENT)) / 100n : base;
+  if (!holdsOath(oaths, oathRules.VITRIOL)) return base;
+  const reduction = BigInt(oathRules.VITRIOL_REDUCTION_TROOPS) * BigInt(RESOURCE_PRECISION);
+  return base > reduction ? base - reduction : 0n;
 }
 
 export function oathSkillMultiplier(oaths: number, barAfterCost: bigint): Fixed {

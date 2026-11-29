@@ -659,10 +659,14 @@ def section_discovery(w):
     print("## Discovery (snapshot)\n")
     rows = []
     for player in w.players:
+        for row in w.rows(player, "ArmyDiscovery"):
+            rows.append([w.who(player), num(row["explorer_id"]), num(row["empty_reveals"])])
+    table(["player", "army", "empty streak"], rows)
+    ruins = []
+    for player in w.players:
         for row in w.rows(player, "ExpeditionDiscovery"):
-            rows.append([w.who(player), num(row["structure_id"]), num(row["epoch"]),
-                         num(row["empty_reveals"]), row["ruin_cleared"]])
-    table(["player", "home", "day", "empty streak", "ruin cleared"], rows)
+            ruins.append([w.who(player), num(row["structure_id"]), num(row["epoch"]), row["ruin_cleared"]])
+    table(["player", "home", "day", "ruin cleared"], ruins)
     sites = collections.Counter()
     for player in w.players:
         for row in w.rows(player, "ExpeditionSite"):

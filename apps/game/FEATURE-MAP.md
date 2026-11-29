@@ -990,11 +990,13 @@ a rift Fairy hovering above it and a ruin Wyvern in its masonry. Each layer belo
 and mark; a beast without its own model stands as its fallback's model at its own size. A game without a Deep (the base,
 Devcon and playground presets) has a fourth personal layer, whose beasts are the ones Season 0 showed there
 (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the Deep. Their inclusive count bands and immutable
-initial-count classification are unchanged. Every beast has its own subtle GPU idle, one line of its row (`idle`):
-planted breathing, a lifting shroud (the Wraith and its band) or the fey's hover and wings; a beast standing on
-another's model keeps its own motion (the rift's deeper beasts breathe on the fey's). Instance phases differ; clearing a
-site removes its guard and standing effects. All standing beasts and their landmarks share the settlements' south-facing
-orientation, toward the fixed map camera at every hex and zoom. The idle motion remains in model-local coordinates.
+initial-count classification are unchanged. Explore on each army tracks its own empty-reveal streak across the personal
+layers. Detection changes the limit for the army that holds it. Spire rolls still belong to the Realm and layer. Every
+beast has its own subtle GPU idle, one line of its row (`idle`): planted breathing, a lifting shroud (the Wraith and its
+band) or the fey's hover and wings; a beast standing on another's model keeps its own motion (the rift's deeper beasts
+breathe on the fey's). Instance phases differ; clearing a site removes its guard and standing effects. All standing
+beasts and their landmarks share the settlements' south-facing orientation, toward the fixed map camera at every hex and
+zoom. The idle motion remains in model-local coordinates.
 
 `/lab/models?family=beasts` shows the production models, every beast of the table by family and layer, the ruin beasts
 in their masonry, standing site compositions and both roaming beasts. Site, Layer and Beast strength control the real
@@ -1152,6 +1154,8 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - Select a Deep site to see its garrison slots, troop loss per tick and remaining ticks. An army of the player's Aspect
   is drawn as an ally on the map. At the day turn, an open site card stays in place. Its footer shows the loading and
   settling states while orders are withheld.
+- Select a field army in the Deep to inspect its poison breakdown. It shows the flat troop reductions for Vitriol and an
+  active Antidote and the resulting troop loss each tick. Lab: `/lab/game?scenario=oath-vitriol`.
 - With an army selected beside a claimed Deep site, enter a troop count and press **Guard**. Use **Withdraw** to bring
   troops of the same type back into that army from a slot supplied by its realm.
 - **Today** shows the week's seven quests with today marked.

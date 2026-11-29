@@ -49,7 +49,7 @@ const ruinScenario = (
     {
       model: "ExpeditionDiscovery",
       key: store.wireKeyOf("ExpeditionDiscovery", discoveryKey) ?? "0x1ab9f",
-      value: wire(discovery ?? { ...discoveryKey, empty_reveals: 0, ruin_cleared: false }),
+      value: wire(discovery ?? { ...discoveryKey, ruin_cleared: false }),
     },
     ...siteAt(store, ruinTile, { ...army.troops, count: guardTroops * PRECISION }, StructureType.Ruin),
     {

@@ -1,8 +1,8 @@
-import { ARMY_RELIC_KIND_NAMES, ResourcesIds } from "@bibliothecadao/types";
+import { ARMY_RELIC_KIND_NAMES, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { holdsOath } from "./oaths";
+import { oathDeepLossPerTick } from "./oaths";
 
 export function armyRelicsEnabled(store: Pick<NativeFactStore, "get">, gameId: number): boolean | undefined {
   const rules = store.get("SliceRules", { game_id: gameId });
@@ -11,6 +11,7 @@ export function armyRelicsEnabled(store: Pick<NativeFactStore, "get">, gameId: n
 
 type ArmyKey = Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">;
 type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
+type PercentRelicKind = Exclude<RelicKind, "Antidote">;
 
 const RELIC_KIND_NAMES: Record<RelicKind, string> = ARMY_RELIC_KIND_NAMES;
 
@@ -23,8 +24,7 @@ const BONUS_PER_RANK = {
   Ward: nativeRuleConstants.RELIC_WARD_BPS,
   Plunder: nativeRuleConstants.RELIC_PLUNDER_BPS,
   StaminaRegen: nativeRuleConstants.STAMINA_REGEN_RELIC_STEP_PERCENT * 100,
-  Antidote: nativeRuleConstants.RELIC_ANTIDOTE_BPS,
-} satisfies Record<RelicKind, number>;
+} satisfies Record<PercentRelicKind, number>;
 
 const SLOT_FIELDS = {
   Blade: "blade",
@@ -92,19 +92,20 @@ export function collectArmyRelic(
 }
 
 export function deepLossForArmy(oaths: number, baseLoss: bigint, antidoteRank: number): bigint {
-  const vitriolBps = holdsOath(oaths, nativeOathConstants.VITRIOL)
-    ? nativeOathConstants.VITRIOL_REDUCTION_PERCENT * 100
-    : 0;
-  const antidoteBps = antidoteRank > 0 ? BONUS_PER_RANK.Antidote * antidoteRank : 0;
-  const reductionBps = Math.min(vitriolBps + antidoteBps, 10_000);
-  return (baseLoss * BigInt(10_000 - reductionBps)) / 10_000n;
+  const afterVitriol = oathDeepLossPerTick(oaths, baseLoss);
+  const reduction = BigInt(antidoteTroopsPerTick(antidoteRank)) * BigInt(RESOURCE_PRECISION);
+  return afterVitriol > reduction ? afterVitriol - reduction : 0n;
+}
+
+export function antidoteTroopsPerTick(rank: number): number {
+  return rank * nativeRuleConstants.RELIC_ANTIDOTE_TROOPS_PER_RANK;
 }
 
 /** A missing effect is zero only once the army's snapshot proves its absence. */
 export function armyRelicBonus(
   store: Pick<NativeFactStore, "requireOrAbsent">,
   army: ArmyKey,
-  kind: RelicKind,
+  kind: PercentRelicKind,
   timestamp: number,
 ): number | undefined {
   const result = store.requireOrAbsent("ArmyRelicEffect", {
