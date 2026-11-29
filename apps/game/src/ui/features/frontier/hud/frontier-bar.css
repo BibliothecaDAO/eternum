@@ -275,35 +275,39 @@
 }
 .frontier-day-pill[data-compact] {
   height: 36px;
-  gap: theme(spacing[1.5]);
-  padding: 0 theme(spacing.2) 0 theme(spacing.1);
+  gap: 5px;
+  padding: 0 theme(spacing.2) 0 9px;
+  transition: background var(--hud-fast) var(--hud-ease);
+}
+.frontier-day-trigger:hover .frontier-day-pill[data-compact] {
+  background: var(--hud-hover);
+}
+.frontier-day-trigger:is(:active, [aria-expanded="true"]) .frontier-day-pill[data-compact] {
+  background: var(--hud-chosen);
 }
 .frontier-day-pill[data-compact] .frontier-day-pill__ring.frontier-progress-ring {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
 }
 .frontier-day-pill[data-compact] .frontier-day-pill__day {
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 .frontier-day-pill[data-compact] .frontier-day-pill__left {
-  padding-left: theme(spacing[1.5]);
+  padding-left: 5px;
   font-size: var(--hud-text-label);
-}
-.frontier-day-pill[data-compact] .frontier-day-pill__share {
-  height: 2px;
 }
 @media (max-width: 440px) {
   .frontier-day-pill[data-compact] {
-    gap: 3px;
-    padding: 0 5px 0 3px;
+    gap: 4px;
+    padding: 0 7px 0 8px;
   }
   .frontier-day-pill[data-compact] .frontier-day-pill__ring.frontier-progress-ring {
     width: 17px;
     height: 17px;
   }
   .frontier-day-pill[data-compact] .frontier-day-pill__ring img {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
   }
   .frontier-day-pill[data-compact] .frontier-day-pill__day {
     letter-spacing: 0.04em;
@@ -314,7 +318,7 @@
     font-size: var(--hud-text-badge);
   }
   .frontier-day-pill[data-compact] .frontier-day-pill__left {
-    padding-left: 3px;
+    padding-left: 4px;
   }
 }
 
