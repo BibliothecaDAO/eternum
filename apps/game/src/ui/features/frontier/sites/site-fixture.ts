@@ -59,8 +59,9 @@ export const campBeside = (
     set("0x901", "DepthRules", {
       game_id: 1,
       depth: 1,
-      reveal_percent: 10,
-      reveal_cap: 1500,
+      reveal_percent: 5,
+      reveal_cap: 750,
+      camp_labor_bps: 6250,
       rift_essence_bps: 15000,
       site_guard_lower: 3000,
       site_guard_upper: 5000,

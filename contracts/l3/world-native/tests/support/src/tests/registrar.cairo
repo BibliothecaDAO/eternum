@@ -175,12 +175,10 @@ pub fn stamina_after_attack(bar: u64, settled_at: u64, attack_at: u64) -> u64 {
     ready - stamina.stamina_attack_req.into() + stamina.capture_stamina_refund.into()
 }
 pub fn assert_expedition_capture(depth: u8) {
-    assert_capture_with_reveal(
-        depth,
-        1000 * RESOURCE_PRECISION,
-        crate::troops::TroopTier::T1,
-        (100 + Into::<u8, u128>::into(depth) * 50) * RESOURCE_PRECISION,
+    let reveal_amount = crate::expeditions::depth_reward(
+        1000 * RESOURCE_PRECISION * crate::logic::expeditions::depth_rules(depth).reveal_percent.into() / 100, depth,
     );
+    assert_capture_with_reveal(depth, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, reveal_amount);
 }
 pub fn assert_capture_with_reveal(depth: u8, count: u128, tier: crate::troops::TroopTier, reveal_amount: u128) {
     assert_capture_at(depth, count, tier, reveal_amount, false, None);
@@ -353,7 +351,14 @@ pub fn assert_capture_at(
     let store_room = labor_limit - resources.resource_balance(labor_supply);
     let camp_credit = labor_room
         .unwrap_or(
-            core::cmp::min(site_before.initial_guard_count / 2 * (2 + Into::<u8, u128>::into(depth)) / 2, store_room),
+            core::cmp::min(
+                site_before.initial_guard_count
+                    * crate::logic::expeditions::depth_rules(depth).camp_labor_bps.into()
+                    / 10000
+                    * (2 + Into::<u8, u128>::into(depth))
+                    / 2,
+                store_room,
+            ),
         );
     let camp_reward = Some(
         crate::resources::ResourceAmount { resource_type: crate::resources::LABOR, amount: camp_credit },

@@ -79,14 +79,14 @@ fn frontier_knights_take_less_damage_in_guard_slots_even_without_stamina() {
                     );
                 assert_eq!(
                     attacker.count, (1500 - if attacker_is_structure_guard {
-                        314
+                        376
                     } else {
                         418
                     }) * RESOURCE_PRECISION,
                 );
                 assert_eq!(
                     defender.count, (1000 - if defender_is_structure_guard {
-                        471
+                        565
                     } else {
                         627
                     }) * RESOURCE_PRECISION,
@@ -103,14 +103,14 @@ fn frontier_knights_take_less_damage_in_guard_slots_even_without_stamina() {
 }
 
 #[test]
-fn scouts_deal_three_quarters_damage_on_either_side_while_knights_and_archers_deal_full_damage() {
+fn troop_damage_percents_apply_to_archers_and_scouts_while_knights_deal_full_damage() {
     let damage = TroopDamageConfig {
         damage_biome_bonus_num: 0, damage_scaling_factor: 36893488147419103232, ..damage_config(),
     };
     for (attacker, defender, outgoing, incoming) in array![
-        (TroopType::Knight, TroopType::Knight, 437_u128, 437_u128), (TroopType::Knight, TroopType::Paladin, 437, 328),
-        (TroopType::Paladin, TroopType::Knight, 328, 437), (TroopType::Paladin, TroopType::Paladin, 328, 328),
-        (TroopType::Archer, TroopType::Archer, 437, 437),
+        (TroopType::Knight, TroopType::Knight, 437_u128, 437_u128), (TroopType::Knight, TroopType::Paladin, 437, 306),
+        (TroopType::Paladin, TroopType::Knight, 306, 437), (TroopType::Paladin, TroopType::Paladin, 306, 306),
+        (TroopType::Archer, TroopType::Archer, 372, 372),
     ] {
         let mut alpha = test_troops(attacker, TroopTier::T1, 1000, 100);
         let mut bravo = test_troops(defender, TroopTier::T1, 1000, 100);
@@ -175,9 +175,9 @@ fn frontier_bows_hit_before_blades_on_every_attack_and_both_bows_fire_together()
     };
     let stamina = TroopStaminaConfig { damage_stamina_refund: false, stamina_attack_req: 30, ..stamina_config() };
     for (a, b, dealt, taken) in array![
-        (TroopType::Archer, TroopType::Knight, 437_u128, 246_u128), (TroopType::Knight, TroopType::Archer, 246, 437),
-        (TroopType::Archer, TroopType::Paladin, 437, 185), (TroopType::Paladin, TroopType::Archer, 185, 437),
-        (TroopType::Archer, TroopType::Archer, 437, 437),
+        (TroopType::Archer, TroopType::Knight, 372_u128, 275_u128), (TroopType::Knight, TroopType::Archer, 275, 372),
+        (TroopType::Archer, TroopType::Paladin, 372, 192), (TroopType::Paladin, TroopType::Archer, 192, 372),
+        (TroopType::Archer, TroopType::Archer, 372, 372),
     ] {
         let mut attacker = test_troops(a, TroopTier::T1, 1000, 100);
         let mut defender = test_troops(b, TroopTier::T1, 1000, 100);

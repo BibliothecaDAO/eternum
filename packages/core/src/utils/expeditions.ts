@@ -80,7 +80,9 @@ export const siteReward = (
   if (site.clear) return null;
   const depth = siteDepth(store, site);
   const rules =
-    site.category === StructureType.Beasts || site.category === StructureType.Rift
+    site.category === StructureType.Beasts ||
+    site.category === StructureType.Camp ||
+    site.category === StructureType.Rift
       ? store.require("DepthRules", { game_id: site.game_id, depth })
       : undefined;
   return previewSiteReward(

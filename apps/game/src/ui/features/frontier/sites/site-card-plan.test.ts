@@ -33,7 +33,7 @@ describe("Frontier's tile card", () => {
     expect(plan.name).toBe("Golem");
     expect(plan.beast?.beast).toBe("golem");
     expect(plan.guard).toEqual({ type: TroopType.Knight, tier: TroopTier.T1, count: 1_100 });
-    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 825, fits: 825 });
+    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 1_031.25, fits: 1_031.25 });
     expect(plan.attackStamina).toBe(release.definition.rules.troop_stamina_config.stamina_attack_req);
     // The one attack Attack sends now, as the contract resolves it and its result will show it: this attack's losses
     // and the guard it leaves standing (a second attack would clear the camp; the card speaks of none but this one).
@@ -108,7 +108,7 @@ it("shows only the camp reward that fits in the home labor store", () => {
     },
   ] as never);
   const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 12, alt: false }));
-  expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 825, fits: 10 });
+  expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 1_031.25, fits: 10 });
 });
 
 it("forecasts an attack on a rival army in the open and refuses a same-Aspect ally, near or far", () => {
@@ -161,7 +161,7 @@ it("forecasts the deep-army-battle lab scenario through both Battle exchanges wi
   const rival = () => store.require("ExplorerTroops", { game_id: 1, explorer_id: RIVAL_DEEP_ARMY });
 
   const first = readArmyCard(store, rival(), { army: own(), timestamp: startsAt });
-  expect(first).toMatchObject({ inReach: true, blocked: undefined, fight: { troopsLost: 246, guardLeft: 563 } });
+  expect(first).toMatchObject({ inReach: true, blocked: undefined, fight: { troopsLost: 275, guardLeft: 628 } });
 
   store.applyFacts(
     scenario.answer(
@@ -171,7 +171,7 @@ it("forecasts the deep-army-battle lab scenario through both Battle exchanges wi
     ) as never,
   );
   const second = readArmyCard(store, rival(), { army: own(), timestamp: startsAt });
-  expect(second).toMatchObject({ inReach: true, blocked: undefined, fight: { troopsLost: 97, guardLeft: 205 } });
+  expect(second).toMatchObject({ inReach: true, blocked: undefined, fight: { troopsLost: 159, guardLeft: 337 } });
 });
 
 it("says a stronger band holds an Oath, as the contract offers a pick on its clear, and a lowly herd none", () => {
@@ -218,17 +218,17 @@ describe("the recorded Blightglow Rift under Frontier's current combat rules", (
     const plan = card(794n, 120n);
     expect(plan.guard).toEqual({ type: TroopType.Archer, tier: TroopTier.T1, count: 1_400 });
     expect(plan.attackStamina).toBe(30);
-    expect(plan.fight).toEqual({ troopsLost: 601, guardLeft: 1_317 });
+    expect(plan.fight).toEqual({ troopsLost: 511, guardLeft: 1_278 });
   });
 
   it("keeps the guard's damage at full strength below its defense stamina cost", () => {
-    expect(card(793n, 39n).fight).toEqual({ troopsLost: 601, guardLeft: 1_318 });
+    expect(card(793n, 39n).fight).toEqual({ troopsLost: 511, guardLeft: 1_279 });
   });
 
   it("refuses the attack of an army below the attack's stamina, as the contract does", () => {
     const refused = card(794n, 120n, 29n);
     expect(refused.fight).toEqual({ refused: true });
-    expect(card(794n, 120n, 30n).fight).toEqual({ troopsLost: 601, guardLeft: 1_317 });
+    expect(card(794n, 120n, 30n).fight).toEqual({ troopsLost: 511, guardLeft: 1_278 });
   });
 });
 
@@ -236,13 +236,13 @@ it("forecasts Blade, Ward and Plunder at the attack second and drops them exactl
   const { store, site, structure, attack } = campBeside();
   const action = attack({ col: 41, row: 12, alt: false });
   const read = (timestamp: number) => readSiteCard(store, site, structure, { ...action, timestamp });
-  expect(read(350)).toMatchObject({ fight: { troopsLost: 457, guardLeft: 478 }, payout: { amount: 825 } });
+  expect(read(350)).toMatchObject({ fight: { troopsLost: 457, guardLeft: 478 }, payout: { amount: 1_031.25 } });
   store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward"), relicEffectFact("Plunder")]);
   expect(read(379)).toMatchObject({
     fight: { troopsLost: 434, guardLeft: 416 },
-    payout: { amount: 990, fits: 990 },
+    payout: { amount: 1_237.5, fits: 1_237.5 },
   });
-  expect(read(380)).toMatchObject({ fight: { troopsLost: 457, guardLeft: 478 }, payout: { amount: 825 } });
+  expect(read(380)).toMatchObject({ fight: { troopsLost: 457, guardLeft: 478 }, payout: { amount: 1_031.25 } });
   expect(action.army.troops.boosts.incr_damage_dealt_percent_num).toBe(0);
   expect(action.army.troops.boosts.decr_damage_gotten_percent_num).toBe(0);
 });
@@ -258,7 +258,7 @@ it("clips the Plunder reward after applying its bonus and leaves wheat unchanged
   ]);
   expect(readSiteCard(store, site, structure, action).payout).toEqual({
     resourceId: ResourcesIds.Labor,
-    amount: 990,
+    amount: 1_237.5,
     fits: 900,
   });
   expect(armyRelicReward(store, action.army, { resourceType: ResourcesIds.Wheat, amount: 100n }, 350)).toEqual({
@@ -293,10 +293,10 @@ it("pays Rage's share more on a camp the attacker clears, before Plunder, and no
   holdRage(store);
   expect(readSiteCard(store, site, structure, action).payout).toMatchObject({
     resourceId: ResourcesIds.Labor,
-    amount: 1_031.25,
+    amount: 1_289.0625,
   });
   store.applyFacts([relicEffectFact("Plunder")]);
-  expect(readSiteCard(store, site, structure, action).payout).toMatchObject({ amount: 1_237.5 });
+  expect(readSiteCard(store, site, structure, action).payout).toMatchObject({ amount: 1_546.875 });
   const ruin = campBeside("Ruin");
   holdRage(ruin.store);
   expect(
@@ -317,7 +317,7 @@ it("pays Perfection's share more only when the attack clears the camp with under
   ]);
   expect(readSiteCard(store, site, structure, action)).toMatchObject({
     fight: { troopsLost: 457, guardLeft: 478 },
-    payout: { amount: 825 },
+    payout: { amount: 1_031.25 },
   });
   const guardKey = { game_id: 1, structure_id: structure.entity_id, slot: 0 };
   const guard = store.require("Guard", guardKey);
@@ -330,7 +330,7 @@ it("pays Perfection's share more only when the attack clears the camp with under
   ]);
   expect(readSiteCard(store, site, structure, action)).toMatchObject({
     fight: { guardLeft: 0 },
-    payout: { amount: 1_237.5 },
+    payout: { amount: 1_546.875 },
   });
 });
 
@@ -345,7 +345,7 @@ it("keeps the forecast and eligible rewards unknown until missing effects are kn
   store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
   expect(readSiteCard(store, site, structure, action)).toMatchObject({
     fight: { troopsLost: 457, guardLeft: 478 },
-    payout: { amount: 825 },
+    payout: { amount: 1_031.25 },
   });
 });
 
@@ -408,7 +408,7 @@ it("keeps a Knight garrison protected and removes that protection from the beast
   const attack = { army, timestamp: startsAt };
   const heldKind = deepSites.find(({ key }) => key === HELD_SITE)!.id;
   const held = () => deepSitesInLab(store, startsAt, 1).find(({ kind }) => kind === heldKind)!;
-  expect(readDeepSiteFight(store, held(), attack)?.result).toEqual({ troopsLost: 294, guardLeft: 672 });
+  expect(readDeepSiteFight(store, held(), attack)?.result).toEqual({ troopsLost: 291, guardLeft: 665 });
   const site = held();
   const garrison = store.require("GarrisonSlot", { game_id: 1, structure_id: site.id, slot: site.garrisons[0]!.slot });
   const deepSite = store.require("DeepSite", { game_id: 1, entity_id: site.id });
@@ -431,10 +431,10 @@ it("keeps a Knight garrison protected and removes that protection from the beast
       },
     },
   ]);
-  expect(readDeepSiteFight(store, held(), attack)?.result).toEqual({ troopsLost: 246, guardLeft: 563 });
+  expect(readDeepSiteFight(store, held(), attack)?.result).toEqual({ troopsLost: 275, guardLeft: 628 });
   const combat = store.require("ArmyCombat", key);
   store.applyFacts([
     { model: "ArmyCombat", key: store.wireKeyOf("ArmyCombat", key)!, value: { ...combat, last_target: site.id } },
   ]);
-  expect(readDeepSiteFight(store, held(), attack)?.result).toEqual({ troopsLost: 246, guardLeft: 563 });
+  expect(readDeepSiteFight(store, held(), attack)?.result).toEqual({ troopsLost: 275, guardLeft: 628 });
 });

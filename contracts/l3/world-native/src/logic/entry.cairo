@@ -143,6 +143,27 @@ pub fn grant_seal(game_id: u32, account: starknet::ContractAddress) {
             },
         ),
     );
+    let home = crate::state::read().games.open_homes.read((game_id, account));
+    crate::logic::structures::auto_equip_season_one_skin(game_id, home, account);
+    catch_up_seal_drip(game_id, account, home, game, timestamp);
+}
+
+fn catch_up_seal_drip(
+    game_id: u32, account: starknet::ContractAddress, home: u64, game: crate::game::GameRegistry, timestamp: u64,
+) {
+    if !crate::rules::DAYS_IN_PLAY || home == 0 || game.end_at == 0 || timestamp < game.start_main_at {
+        return;
+    }
+    let owns_home = crate::logic::structures::structure(crate::resources::ResourceKey { game_id, entity_id: home })
+        .map(|record| record.owner == account)
+        .unwrap_or(false);
+    if !owns_home {
+        return;
+    }
+    let day = crate::days::day_of(game, crate::clock::day_unit_seconds(game), timestamp).index;
+    if crate::state::read().entry.home_labor_grants.read((game_id, home, day)).is_some() {
+        crate::logic::quests::grant_daily_fragment_drip(game_id, account, day, timestamp);
+    }
 }
 
 pub fn record_labor_grant(day: u64, grant: crate::entry::LaborGrant) {

@@ -135,8 +135,9 @@ export const frontierPreset = {
   },
   depths: [
     {
-      revealPercent: 10,
-      revealCap: 1000,
+      revealPercent: 5,
+      revealCap: 500,
+      campLaborBps: 6250,
       riftEssenceBps: 15000,
       siteGuardLower: 1200,
       siteGuardUpper: 1400,
@@ -151,8 +152,9 @@ export const frontierPreset = {
       chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
     },
     {
-      revealPercent: 10,
-      revealCap: 1500,
+      revealPercent: 5,
+      revealCap: 750,
+      campLaborBps: 6250,
       riftEssenceBps: 15000,
       siteGuardLower: 2400,
       siteGuardUpper: 2800,
@@ -167,8 +169,9 @@ export const frontierPreset = {
       chest: { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
     },
     {
-      revealPercent: 10,
-      revealCap: 2000,
+      revealPercent: 5,
+      revealCap: 1000,
+      campLaborBps: 6250,
       riftEssenceBps: 15000,
       siteGuardLower: 4700,
       siteGuardUpper: 5700,
@@ -183,8 +186,9 @@ export const frontierPreset = {
       chest: { common: 0, uncommon: 0, rare: 5500, epic: 3000, legendary: 1500 },
     },
     {
-      revealPercent: 10,
-      revealCap: 2500,
+      revealPercent: 5,
+      revealCap: 1250,
+      campLaborBps: 6250,
       riftEssenceBps: 15000,
       siteGuardLower: 9300,
       siteGuardUpper: 11500,

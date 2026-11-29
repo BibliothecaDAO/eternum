@@ -5815,6 +5815,12 @@
           "feltLength": 1
         },
         {
+          "name": "camp_labor_bps",
+          "type": "core::integer::u16",
+          "id": "0x63616d705f6c61626f725f627073",
+          "feltLength": 1
+        },
+        {
           "name": "rift_essence_bps",
           "type": "core::integer::u16",
           "id": "0x726966745f657373656e63655f627073",
@@ -5888,12 +5894,13 @@
         }
       ],
       "keyLength": 2,
-      "valueLength": 18,
+      "valueLength": 19,
       "observation": {
         "domain": "expedition",
         "fields": {
           "revealPercent": "reveal_percent",
           "revealCap": "reveal_cap",
+          "campLaborBps": "camp_labor_bps",
           "riftEssenceBps": "rift_essence_bps",
           "siteGuardLower": "site_guard_lower",
           "siteGuardUpper": "site_guard_upper",
@@ -7904,6 +7911,10 @@
         {
           "name": "reveal_cap",
           "type": "core::integer::u32"
+        },
+        {
+          "name": "camp_labor_bps",
+          "type": "core::integer::u16"
         },
         {
           "name": "rift_essence_bps",
@@ -10883,5 +10894,5 @@
       ]
     }
   },
-  "identity": "b94a9493583e911c72d3add41e8eb8fff4e5ebf3675339a2dc3acbe0f4778bcc"
+  "identity": "a06937496762a08e6e896b5242f7c7878c9cf227f9bd0cb75180ee21ebc7459d"
 }

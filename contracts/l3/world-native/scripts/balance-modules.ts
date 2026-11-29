@@ -479,6 +479,7 @@ function assertDepthPlayable(depth: CairoRow, layer: number): void {
     refuse("a layer's ruins hold only its three relics");
   if (n("reveal_percent") === 0 || n("reveal_percent") > 100) refuse("invalid reveal percentage");
   if (n("reveal_cap") === 0) refuse("invalid reveal cap");
+  if (n("camp_labor_bps") === 0) refuse("invalid camp labor ratio");
   if (n("rift_essence_bps") === 0) refuse("invalid rift essence ratio");
   if (n("site_guard_lower") === 0 || n("site_guard_lower") > n("site_guard_upper")) refuse("invalid site guards");
   if (n("rift_guard_lower") === 0 || n("rift_guard_lower") > n("rift_guard_upper")) refuse("invalid rift guards");

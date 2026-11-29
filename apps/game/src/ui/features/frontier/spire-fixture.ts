@@ -17,7 +17,8 @@ const depthRules = (depth: number) => ({
     game_id: 1,
     depth,
     reveal_percent: 100,
-    reveal_cap: 1000,
+    reveal_cap: 500,
+    camp_labor_bps: 6250,
     rift_essence_bps: 15000,
     site_guard_lower: 1,
     site_guard_upper: 2,
@@ -62,6 +63,7 @@ export const spireDay = ({
   }[standing];
   store.applyFacts([
     { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: String(3n << 48n) } },
+    depthRules(0),
     depthRules(1),
     depthRules(2),
     depthRules(3),

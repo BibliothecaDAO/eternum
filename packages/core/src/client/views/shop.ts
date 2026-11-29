@@ -32,6 +32,7 @@ export const directShopTargetCents = (
 
 interface ShopPackContents {
   readonly onceOnly: boolean;
+  readonly fragments: number;
   readonly boostDays: number;
   readonly dailyDripFragments: number;
   readonly items: readonly { readonly kind: ShopItemKind; readonly count: number }[];
@@ -40,6 +41,7 @@ interface ShopPackContents {
 export const SHOP_PACK_CONTENTS = {
   Welcome: {
     onceOnly: true,
+    fragments: nativeFragmentConstants.WELCOME_PACK_FRAGMENTS,
     boostDays: Math.round(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS / DAY_SECONDS),
     dailyDripFragments: nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
     items: [
@@ -49,6 +51,7 @@ export const SHOP_PACK_CONTENTS = {
   },
   Expedition: {
     onceOnly: false,
+    fragments: 0,
     boostDays: 0,
     dailyDripFragments: 0,
     items: [
@@ -59,18 +62,21 @@ export const SHOP_PACK_CONTENTS = {
   },
   Refills10: {
     onceOnly: false,
+    fragments: 0,
     boostDays: 0,
     dailyDripFragments: 0,
     items: [{ kind: "StaminaRefill", count: nativeFragmentConstants.REFILL_PACK_QTY }],
   },
   Rerolls10: {
     onceOnly: false,
+    fragments: 0,
     boostDays: 0,
     dailyDripFragments: 0,
     items: [{ kind: "OathReroll", count: nativeFragmentConstants.REROLL_PACK_QTY }],
   },
   FillRelics10: {
     onceOnly: false,
+    fragments: 0,
     boostDays: 0,
     dailyDripFragments: 0,
     items: [{ kind: "FillRelics", count: nativeFragmentConstants.FILL_RELICS_PACK_QTY }],

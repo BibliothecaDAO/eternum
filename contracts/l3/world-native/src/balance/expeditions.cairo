@@ -4,8 +4,9 @@ use crate::relics::ChestTiers;
 
 pub const DEPTH_RULES: [DepthRules; 3] = [
     DepthRules {
-        reveal_percent: 10,
-        reveal_cap: 1000,
+        reveal_percent: 5,
+        reveal_cap: 500,
+        camp_labor_bps: 6250,
         rift_essence_bps: 15000,
         site_guard_lower: 1170,
         site_guard_upper: 1430,
@@ -20,8 +21,9 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
         beast_strong_upper: 495,
     },
     DepthRules {
-        reveal_percent: 10,
-        reveal_cap: 1500,
+        reveal_percent: 5,
+        reveal_cap: 750,
+        camp_labor_bps: 6250,
         rift_essence_bps: 15000,
         site_guard_lower: 2340,
         site_guard_upper: 2860,
@@ -36,8 +38,9 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
         beast_strong_upper: 990,
     },
     DepthRules {
-        reveal_percent: 10,
-        reveal_cap: 2000,
+        reveal_percent: 5,
+        reveal_cap: 1000,
+        camp_labor_bps: 6250,
         rift_essence_bps: 15000,
         site_guard_lower: 4680,
         site_guard_upper: 5720,

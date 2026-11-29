@@ -94,7 +94,9 @@ function deriveSettlement(emit: EmitRule, settlement: PresetRecord) {
   if (Array.isArray(settlement.order_aspects) && settlement.order_aspects.length > 0)
     emit("AspectRules", { orders: settlement.order_aspects });
   emit("VillageRules", record(settlement.villages));
-  records(settlement.depths).forEach((rules, depth) => emit("DepthRules", rules, { depth }));
+  records(settlement.depths).forEach((rules, depth) =>
+    emit("DepthRules", "camp_labor_bps" in rules ? rules : { ...rules, camp_labor_bps: 5000 }, { depth }),
+  );
 }
 
 function deriveEconomy(emit: EmitRule, economy: PresetRecord) {

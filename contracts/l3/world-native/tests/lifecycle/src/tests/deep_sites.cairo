@@ -726,7 +726,7 @@ fn deep_beast_marks_control_public_attacks_without_knight_slot_protection() {
             ),
         );
         let (left, enemy) = if kind == crate::rules::DEEP_ALTAR || kind == crate::rules::DEEP_CORE {
-            (1082_u128, 548_u128)
+            (1144_u128, 521_u128)
         } else {
             (1082, 373)
         };

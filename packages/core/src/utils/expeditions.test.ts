@@ -43,8 +43,9 @@ const rules = {
 };
 const expeditionRules = {
   DepthRules: {
-    reveal_percent: 10,
-    reveal_cap: 1000,
+    reveal_percent: 5,
+    reveal_cap: 500,
+    camp_labor_bps: 6250,
     rift_essence_bps: 15000,
     beast_weak_lower: 300,
     beast_weak_upper: 395,
@@ -326,7 +327,7 @@ describe("siteReward", () => {
       }),
     ).toEqual({ resourceType: ResourcesIds.Wheat, amount: wheat * 1_000_000_000n });
   });
-  it("pays as the contract does: a camp half its first guard in labor, a rift three times it in Essence", () => {
+  it("pays as the contract does: camp labor and rift Essence follow DepthRules basis points", () => {
     const guard = 1_100n * 1_000_000_000n;
     expect(
       siteReward(storeWith(expeditionRules) as never, {
@@ -338,7 +339,7 @@ describe("siteReward", () => {
       }),
     ).toEqual({
       resourceType: ResourcesIds.Labor,
-      amount: 550n * 1_000_000_000n,
+      amount: (guard * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n,
     });
     expect(
       siteReward(storeWith(expeditionRules) as never, {
@@ -352,7 +353,6 @@ describe("siteReward", () => {
       resourceType: ResourcesIds.Essence,
       amount: (guard * BigInt(expeditionRules.DepthRules.rift_essence_bps)) / 10_000n,
     });
-    // An odd scaled count halves as the contract's integer division does.
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
@@ -361,7 +361,7 @@ describe("siteReward", () => {
         initial_guard_count: 3n,
         clear: null,
       })?.amount,
-    ).toBe(1n);
+    ).toBe((3n * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n);
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
