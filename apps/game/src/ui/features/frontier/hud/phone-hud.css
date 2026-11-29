@@ -476,6 +476,7 @@ button.frontier-stock-chips[aria-expanded="true"] {
 }
 [data-hud-form] .frontier-army-tray-panel {
   max-height: theme(spacing.hud-phone-tray);
+  overflow-y: auto;
 }
 .frontier-phone-top > .frontier-realm-card {
   position: relative;

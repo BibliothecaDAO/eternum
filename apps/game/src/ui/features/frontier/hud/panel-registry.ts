@@ -76,6 +76,10 @@ export const OVERLAY_SHEET_SWEEP = {
   "day-done": "day-done",
 } as const satisfies Record<FrontierOverlaySheetKind, PanelSweepId>;
 
+export const PHONE_TRAY_SWEEP = {
+  "army-tray": "army-tray",
+} as const satisfies Record<"army-tray", PanelSweepId>;
+
 export const DESKTOP_APP_PLACE_SWEEP = {
   play: "shell-play",
   season: "shell-season",

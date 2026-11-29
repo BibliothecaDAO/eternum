@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { PROFILE_PATH, PROFILE_TAB_HASH } from "@/shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
-import { SWEEP_VIEWPORTS } from "../../../../../scripts/client-playtest/panel-sweep-audit.mjs";
 import {
   DESKTOP_APP_PLACE_SWEEP,
   HUD_SURFACE_SWEEP,
   OVERLAY_SHEET_SWEEP,
   PANEL_SWEEP_REGISTRY,
+  PHONE_TRAY_SWEEP,
   PROFILE_HUB_TAB_SWEEP,
   SELECTION_CARD_SWEEP,
   SHELL_MODAL_SWEEP,
@@ -30,6 +30,7 @@ describe("panel sweep registry", () => {
       ...Object.values(HUD_SURFACE_SWEEP),
       ...Object.values(SELECTION_CARD_SWEEP).flat(),
       ...Object.values(OVERLAY_SHEET_SWEEP),
+      ...Object.values(PHONE_TRAY_SWEEP),
       ...Object.values(DESKTOP_APP_PLACE_SWEEP),
       ...Object.values(PROFILE_HUB_TAB_SWEEP),
       ...Object.values(SHELL_ROUTE_SWEEP),
@@ -45,6 +46,7 @@ describe("panel sweep registry", () => {
   it("registers every required Frontier HUD panel and realms.party shell page", () => {
     const required = [
       "army",
+      "army-tray",
       "realm",
       "research",
       "shop",
@@ -89,7 +91,7 @@ describe("panel sweep registry", () => {
       expect(entry.selector.length, id).toBeGreaterThan(0);
       expect(entry.viewports.length, id).toBeGreaterThan(0);
       for (const viewport of entry.viewports) {
-        expect(Object.keys(SWEEP_VIEWPORTS)).toContain(viewport);
+        expect(["desktop", "phone"]).toContain(viewport);
       }
     }
   });

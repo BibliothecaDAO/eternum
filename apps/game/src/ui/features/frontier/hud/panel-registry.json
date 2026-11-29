@@ -7,6 +7,14 @@
     "local": { "kind": "lab-game", "scenario": "shop", "action": "open-army" },
     "dev": { "action": "open-army" }
   },
+  "army-tray": {
+    "label": "Army Tray",
+    "category": "hud-surface",
+    "viewports": ["phone"],
+    "selector": ".frontier-army-tray-panel",
+    "local": { "kind": "lab-game", "scenario": "shop", "action": "pick-army" },
+    "dev": { "action": "pick-army" }
+  },
   "realm": {
     "label": "Realm",
     "category": "hud-surface",
@@ -18,7 +26,7 @@
   "research": {
     "label": "Research",
     "category": "hud-surface",
-    "viewports": ["desktop", "tablet", "phone"],
+    "viewports": ["desktop", "phone"],
     "selector": "section[aria-label='Research']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Research" },
     "dev": { "action": "open-place", "target": "Research" }
@@ -34,7 +42,7 @@
   "season": {
     "label": "Season",
     "category": "hud-surface",
-    "viewports": ["desktop", "tablet", "phone"],
+    "viewports": ["desktop", "phone"],
     "selector": "section[aria-label^='Season']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Season" },
     "dev": { "action": "open-place", "target": "Season" }
@@ -138,7 +146,7 @@
   "menu": {
     "label": "Menu",
     "category": "hud-surface",
-    "viewports": ["tablet", "phone"],
+    "viewports": ["phone"],
     "selector": "section[aria-label='Menu']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Menu" },
     "dev": { "action": "open-place", "target": "Menu" }
@@ -154,7 +162,7 @@
   "today": {
     "label": "Today",
     "category": "hud-surface",
-    "viewports": ["desktop", "tablet", "phone"],
+    "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet][aria-label^='Day'], [data-kit-sheet][aria-label='Today']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-today" },
     "dev": { "action": "open-today" }

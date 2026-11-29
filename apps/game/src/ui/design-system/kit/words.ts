@@ -1658,11 +1658,7 @@ export const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
-  refillItem: (max: number, held: number) =>
-    `Use ${SHOP_ITEM_WORDS.StaminaRefill.short} → ${formatExact(max)}/${formatExact(max)} (×${formatExact(held)})`,
-  refillItemShort: (held: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} (×${formatExact(held)})`,
-  noRefillsHeld: (price: number) =>
-    `Hold a ${SHOP_ITEM_WORDS.StaminaRefill.name} from the Shop (${formatCount(price, FRAGMENT, FRAGMENTS)})`,
+  refillItemShort: (held: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(held)}`,
   pass: ANCIENT_SEAL,
   founderBadge: "S1 Founder",
   passFor: "For the whole season",

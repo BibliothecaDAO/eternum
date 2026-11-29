@@ -1,6 +1,8 @@
 const OVERLAP_TOLERANCE_PX = 2;
 const OVERFLOW_TOLERANCE_PX = 2;
+const BUTTON_CLIP_TOLERANCE_PX = 1;
 const VIEWPORT_TOLERANCE_PX = 2;
+const STRIP_ROW_TOLERANCE_PX = 4;
 const CARD_ROW_TOP_TOLERANCE_PX = 4;
 const CARD_HEIGHT_TOLERANCE_PX = 2;
 const CARD_COL_WIDTH_TOLERANCE_PX = 4;
@@ -9,10 +11,24 @@ const TABLET_DEAD_VOID_MAX_PX = 180;
 const TABLET_TOP_DROP_MIN_WIDTH_SHARE = 0.75;
 
 export const SWEEP_VIEWPORTS = {
-  desktop: { key: "desktop", label: "Desktop", width: 1440, height: 900 },
-  tablet: { key: "tablet", label: "Tablet", width: 820, height: 1180 },
-  phone: { key: "phone", label: "Phone", width: 390, height: 844 },
+  desktop: { key: "desktop", label: "Desktop", width: 1440, height: 900, form: "desktop" },
+  phone: { key: "phone", label: "Phone", width: 390, height: 844, form: "phone" },
+  p360: { key: "p360", label: "Phone 360", width: 360, height: 740, form: "phone" },
+  p375: { key: "p375", label: "Phone 375", width: 375, height: 812, form: "phone" },
+  p412: { key: "p412", label: "Phone 412", width: 412, height: 915, form: "phone" },
+  p430: { key: "p430", label: "Phone 430", width: 430, height: 932, form: "phone" },
+  tablet: { key: "tablet", label: "Tablet", width: 820, height: 1180, form: "phone" },
 };
+
+const VIEWPORT_ALIASES = { p390: "phone" };
+
+export function normalizeViewportKey(viewportKey) {
+  return VIEWPORT_ALIASES[viewportKey] ?? viewportKey;
+}
+
+export function viewportForm(viewportKey) {
+  return SWEEP_VIEWPORTS[normalizeViewportKey(viewportKey)]?.form ?? viewportKey;
+}
 
 const CONTROL_SELECTOR = [
   "button",
@@ -31,8 +47,10 @@ const CONTROL_SELECTOR = [
   ".ui-foot > *",
 ].join(", ");
 
-const IGNORED_OVERFLOW_SELECTOR =
-  '[aria-hidden="true"], .sr-only, [role="tooltip"], [data-popover], .oath-sockets__hint';
+const FLOATING_OVERLAY_SELECTOR =
+  '[role="tooltip"], [data-popover-panel], [data-unit-details-popover], .oath-sockets__hint';
+
+const IGNORED_OVERFLOW_SELECTOR = `[aria-hidden="true"], .sr-only, ${FLOATING_OVERLAY_SELECTOR}`;
 
 export function buildPanelAuditExpression(selector) {
   return `JSON.stringify((() => {
@@ -62,8 +80,9 @@ export function buildPanelAuditExpression(selector) {
     };
 
     const isClipOverflow = (value) => value === "hidden" || value === "clip" || value === "auto" || value === "scroll";
+    const isHardClipOverflow = (value) => value === "hidden" || value === "clip";
 
-    const visibleRectWithin = (element, root) => {
+    const visibleRectWithin = (element, root, clips = isClipOverflow) => {
       let box = element.getBoundingClientRect();
       if (box.width < 1 || box.height < 1) return null;
       let current = element.parentElement;
@@ -72,7 +91,7 @@ export function buildPanelAuditExpression(selector) {
         const parentBox = current.getBoundingClientRect();
         const overflowX = style.overflowX || style.overflow;
         const overflowY = style.overflowY || style.overflow;
-        if (isClipOverflow(overflowX)) {
+        if (clips(overflowX)) {
           box = {
             left: Math.max(box.left, parentBox.left),
             right: Math.min(box.right, parentBox.right),
@@ -82,7 +101,7 @@ export function buildPanelAuditExpression(selector) {
             height: 0,
           };
         }
-        if (isClipOverflow(overflowY)) {
+        if (clips(overflowY)) {
           box = {
             left: box.left,
             right: box.right,
@@ -231,8 +250,30 @@ export function buildPanelAuditExpression(selector) {
       const clipsY = overflowY === "hidden" || overflowY === "clip";
       const hasText = (element.textContent || "").trim().length > 0;
       const isControl = element.matches("button, a[href], [role='button'], [role='tab'], .ui-chip, .app-chip");
+      const isButtonControl = element.matches("button, [role='button']");
 
-      if (clipsX && !intentionalEllipsis && (hasText || isControl) && element.clientWidth > 0 && element.scrollWidth > element.clientWidth + ${OVERFLOW_TOLERANCE_PX}) {
+      if (
+        isButtonControl &&
+        hasText &&
+        element.clientWidth > 0 &&
+        element.scrollWidth > element.clientWidth + ${BUTTON_CLIP_TOLERANCE_PX}
+      ) {
+        recordOverflow({
+          kind: "clipped-x",
+          tag: element.tagName.toLowerCase(),
+          label: describeElement(element),
+          detail: "scrollWidth " + element.scrollWidth + " > clientWidth " + element.clientWidth,
+          rect: rawRect,
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+        });
+      } else if (
+        clipsX &&
+        !intentionalEllipsis &&
+        (hasText || isControl) &&
+        element.clientWidth > 0 &&
+        element.scrollWidth > element.clientWidth + ${OVERFLOW_TOLERANCE_PX}
+      ) {
         recordOverflow({
           kind: "clipped-x",
           tag: element.tagName.toLowerCase(),
@@ -255,6 +296,54 @@ export function buildPanelAuditExpression(selector) {
           scrollHeight: element.scrollHeight,
         });
       }
+    }
+
+    const clippedControls = [];
+    for (const element of panel.querySelectorAll('button, a[href], input, select, textarea, [role="button"], [role="tab"]')) {
+      if (!isShown(element)) continue;
+      if (element.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
+      const raw = toBox(element.getBoundingClientRect());
+      const clipped = visibleRectWithin(element, panel, isHardClipOverflow);
+      if (!clipped) {
+        clippedControls.push({ label: describeElement(element), tag: element.tagName.toLowerCase(), detail: "hidden by non-scrollable clip", rect: raw });
+        continue;
+      }
+      const lostX = Math.round((raw.width - clipped.width) * 10) / 10;
+      const lostY = Math.round((raw.height - clipped.height) * 10) / 10;
+      if (lostX > ${OVERFLOW_TOLERANCE_PX} || lostY > ${OVERFLOW_TOLERANCE_PX}) {
+        clippedControls.push({
+          label: describeElement(element),
+          tag: element.tagName.toLowerCase(),
+          detail: "clipped by " + lostX + "x" + lostY + "px inside non-scrollable container",
+          rect: raw,
+        });
+      }
+    }
+
+    const strips = [];
+    for (const strip of panel.querySelectorAll("[data-oath-slots]")) {
+      if (!isShown(strip)) continue;
+      if (strip.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
+      const items = [...strip.children]
+        .filter((child) => isShown(child) && !child.matches('[role="status"], [role="tooltip"], .oath-sockets__hint'))
+        .map((child) => ({ label: describeElement(child), rect: toBox(child.getBoundingClientRect()) }));
+      if (items.length >= 2) {
+        strips.push({ label: describeElement(strip), items });
+      }
+    }
+
+    const tabBarEl = [...document.querySelectorAll('nav[aria-label="Places"], .frontier-tab-bar')].find(
+      (el) => isShown(el) && el !== panel && !panel.contains(el) && !el.contains(panel),
+    );
+    const tabBar = tabBarEl ? { label: describeElement(tabBarEl), rect: toBox(tabBarEl.getBoundingClientRect()) } : null;
+
+    const floating = [];
+    const seenFloating = new Set();
+    for (const overlay of document.querySelectorAll(${JSON.stringify(FLOATING_OVERLAY_SELECTOR)})) {
+      if (!isShown(overlay)) continue;
+      if (seenFloating.has(overlay)) continue;
+      seenFloating.add(overlay);
+      floating.push({ label: describeElement(overlay), rect: toBox(overlay.getBoundingClientRect()) });
     }
 
     const describeGrid = (element) => {
@@ -405,6 +494,10 @@ export function buildPanelAuditExpression(selector) {
       overflows,
       cardGrids,
       tabletLayout,
+      strips,
+      tabBar,
+      clippedControls,
+      floating,
     };
   })())`;
 }
@@ -606,6 +699,116 @@ function findTabletLayoutFailures(snapshot, category) {
   return failures;
 }
 
+function findStripWrapFailures(strips) {
+  const failures = [];
+  for (const strip of strips ?? []) {
+    const items = (strip.items ?? []).filter((item) => item?.rect && item.rect.width >= 1 && item.rect.height >= 1);
+    if (items.length < 2) continue;
+    let minTop = Infinity;
+    let maxTop = -Infinity;
+    for (const item of items) {
+      if (item.rect.top < minTop) minTop = item.rect.top;
+      if (item.rect.top > maxTop) maxTop = item.rect.top;
+    }
+    const spreadPx = Math.round((maxTop - minTop) * 10) / 10;
+    if (spreadPx > STRIP_ROW_TOLERANCE_PX) {
+      failures.push({
+        kind: "strip-wrapped",
+        strip: strip.label,
+        spreadPx,
+        itemCount: items.length,
+        message: `Single-row strip "${strip.label}" wrapped across vertical rows (${items.length} items, top spread ${spreadPx}px > ${STRIP_ROW_TOLERANCE_PX}px)`,
+      });
+    }
+  }
+  return failures;
+}
+
+function findTabBarOverlapFailures(snapshot, category) {
+  if (isShellCategory(category) || !snapshot?.tabBar?.rect) return [];
+  const bar = snapshot.tabBar;
+  const failures = [];
+  if (snapshot.panel?.rect) {
+    const overlap = overlapAmount(snapshot.panel.rect, bar.rect);
+    if (overlap.x > OVERLAP_TOLERANCE_PX && overlap.y > OVERLAP_TOLERANCE_PX) {
+      failures.push({
+        kind: "tab-bar-overlap",
+        label: snapshot.panel.label,
+        overlap,
+        message: `Panel "${snapshot.panel.label}" overlaps bottom tab bar "${bar.label}" by ${overlap.x}x${overlap.y}px`,
+      });
+    }
+  }
+  const seen = new Set();
+  for (const control of snapshot.controls ?? []) {
+    if (!control?.rect) continue;
+    const overlap = overlapAmount(control.rect, bar.rect);
+    if (overlap.x > OVERLAP_TOLERANCE_PX && overlap.y > OVERLAP_TOLERANCE_PX) {
+      const key = `${control.label}:${control.rect.top}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      failures.push({
+        kind: "tab-bar-overlap",
+        label: control.label,
+        overlap,
+        message: `Control "${control.label}" spills onto bottom tab bar "${bar.label}" by ${overlap.x}x${overlap.y}px`,
+      });
+    }
+  }
+  for (const strip of snapshot.strips ?? []) {
+    for (const item of strip.items ?? []) {
+      if (!item?.rect) continue;
+      const overlap = overlapAmount(item.rect, bar.rect);
+      if (overlap.x > OVERLAP_TOLERANCE_PX && overlap.y > OVERLAP_TOLERANCE_PX) {
+        const key = `${strip.label}:${item.label}:${item.rect.top}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        failures.push({
+          kind: "tab-bar-overlap",
+          label: item.label,
+          overlap,
+          message: `Strip item "${item.label}" in "${strip.label}" spills onto bottom tab bar "${bar.label}" by ${overlap.x}x${overlap.y}px`,
+        });
+      }
+    }
+  }
+  return failures;
+}
+
+function findClippedControlFailures(clippedControls) {
+  return (clippedControls ?? []).map((entry) => ({
+    kind: "clipped-interactive",
+    label: entry.label,
+    detail: entry.detail,
+    message: `Interactive control "${entry.label}" is ${entry.detail}`,
+  }));
+}
+
+function findFloatingOverflowFailures(floating, viewport) {
+  if (!viewport) return [];
+  const failures = [];
+  for (const overlay of floating ?? []) {
+    const rect = overlay?.rect;
+    if (!rect) continue;
+    const edges = [];
+    if (rect.left < -VIEWPORT_TOLERANCE_PX) edges.push(`left ${Math.round(-rect.left)}px`);
+    if (rect.right > viewport.width + VIEWPORT_TOLERANCE_PX)
+      edges.push(`right ${Math.round(rect.right - viewport.width)}px`);
+    if (rect.top < -VIEWPORT_TOLERANCE_PX) edges.push(`top ${Math.round(-rect.top)}px`);
+    if (rect.bottom > viewport.height + VIEWPORT_TOLERANCE_PX)
+      edges.push(`bottom ${Math.round(rect.bottom - viewport.height)}px`);
+    if (edges.length > 0) {
+      failures.push({
+        kind: "floating-overflow",
+        label: overlay.label,
+        detail: edges.join(", "),
+        message: `Floating overlay "${overlay.label}" overflows viewport (${edges.join(", ")})`,
+      });
+    }
+  }
+  return failures;
+}
+
 export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) {
   if (!snapshot || !snapshot.found) {
     return {
@@ -625,6 +828,10 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     ...findViewportFailures(snapshot, category),
     ...findCardGridHeightFailures(snapshot.cardGrids ?? []),
     ...findTabletLayoutFailures(snapshot, category),
+    ...findStripWrapFailures(snapshot.strips ?? []),
+    ...findTabBarOverlapFailures(snapshot, category),
+    ...findClippedControlFailures(snapshot.clippedControls ?? []),
+    ...findFloatingOverflowFailures(snapshot.floating ?? [], snapshot.viewport),
   ];
   return { ok: failures.length === 0, failures };
 }

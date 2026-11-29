@@ -81,7 +81,7 @@ import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { AspectEmissaryDock } from "@/ui/features/frontier/tutorial/aspect-emissary-dock";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
-import { RefillButton, RefillPrice } from "@/ui/features/frontier/army/refill";
+import { RefillButton } from "@/ui/features/frontier/army/refill";
 import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
@@ -1115,7 +1115,7 @@ const LabPicked = ({ lab }: { lab: LabState }) => {
     <PickedArmy
       army={army}
       oaths={<OathSockets oaths={[]} slots={2} />}
-      refill={<RefillPrice max={army.stamina!.max} held={fragments > 0 ? 2 : 0} onRefill={noop} />}
+      refill={fragments > 0 ? <RefillButton held={2} onRefill={noop} /> : undefined}
       onDetails={noop}
       onClose={noop}
     />
@@ -1160,9 +1160,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
     <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
       <ArmyDetail army={view} />
       <HudWindowFoot>
-        {army.fragments !== undefined && (
-          <RefillPrice max={stamina.max} held={army.fragments > 0 ? 2 : 0} onRefill={noop} />
-        )}
+        {army.fragments !== undefined && <RefillButton held={army.fragments > 0 ? 2 : 0} onRefill={noop} />}
         <HudIconButton icon="trash" label={ARMY_MANAGEMENT.remove} kind="danger" size="sm" onClick={noop} />
       </HudWindowFoot>
     </HudSheet>

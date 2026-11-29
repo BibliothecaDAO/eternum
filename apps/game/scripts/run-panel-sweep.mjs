@@ -14,15 +14,17 @@ import { startClient } from "./client-playtest/client-server.mjs";
 import {
   buildPanelAuditExpression,
   judgePanelGeometry,
+  normalizeViewportKey,
   renderSweepGalleryHtml,
   SWEEP_VIEWPORTS,
+  viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
 const DEFAULT_PORT = 4192;
-const DEFAULT_VIEWPORTS = ["desktop", "tablet", "phone"];
+const DEFAULT_VIEWPORTS = ["desktop", "phone"];
 const RENDERER_MODE = "webgpu-force-webgl";
 const ROUTE_WAIT_MS = 20_000;
 const PLAYABLE_WAIT_MS = 35_000;
@@ -76,7 +78,8 @@ export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
   if (target !== "local" && target !== "dev") throw new Error(`--target must be local or dev, got ${target}`);
   if (target === "dev" && !baseUrl) throw new Error("--target dev requires --url <dev-url>");
   if (!Number.isInteger(port) || port < 1) throw new Error("--port must be a positive integer");
-  for (const vp of viewports) {
+  const normalizedViewports = [...new Set(viewports.map(normalizeViewportKey))];
+  for (const vp of normalizedViewports) {
     if (!SWEEP_VIEWPORTS[vp]) throw new Error(`Unknown viewport: ${vp}`);
   }
   const allIds = Object.keys(panelRegistry);
@@ -92,7 +95,7 @@ export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
     port,
     outDir,
     panelIds: only ?? allIds,
-    viewports,
+    viewports: normalizedViewports,
     allowFailures,
     label,
   };
@@ -185,7 +188,7 @@ async function openArmySheet(browser, viewportKey) {
   );
   if (!picked) return false;
   await sleep(450);
-  if (viewportKey !== "desktop") {
+  if (viewportForm(viewportKey) === "phone") {
     const alreadyOpen = await waitForSelector(browser, "[data-kit-sheet]", 600);
     if (!alreadyOpen) {
       clickElementByExpression(
@@ -200,7 +203,7 @@ async function openArmySheet(browser, viewportKey) {
 async function openRealmSurface(browser, viewportKey) {
   closeOpenSurfaces(browser);
   await sleep(200);
-  if (viewportKey === "desktop") {
+  if (viewportForm(viewportKey) === "desktop") {
     return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
   }
   clickElementByExpression(browser, `() => document.querySelector('.frontier-bar__stocks, .frontier-bar button')`);
@@ -210,7 +213,7 @@ async function openRealmSurface(browser, viewportKey) {
 async function openPlaceSurface(browser, target, viewportKey, selector) {
   closeOpenSurfaces(browser);
   await sleep(200);
-  if (viewportKey === "desktop") {
+  if (viewportForm(viewportKey) === "desktop") {
     if (target === "Chat") {
       clickElementByExpression(browser, `() => document.querySelector('button[aria-label="Chat strip"]')`);
       return waitForSelector(browser, selector, SHEET_WAIT_MS);
@@ -254,7 +257,7 @@ async function openUrl(browser, url) {
 async function openShopSheet(browser, viewportKey, selector) {
   closeOpenSurfaces(browser);
   await sleep(200);
-  if (viewportKey === "desktop") {
+  if (viewportForm(viewportKey) === "desktop") {
     const opened = clickElementByExpression(
       browser,
       `() => document.querySelector('[data-store="fragments"] button') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
@@ -442,7 +445,7 @@ async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   if (!realmOffset || !armyOffset) return false;
   browser.tap(realmOffset);
   await sleep(400);
-  if (viewportKey !== "desktop") {
+  if (viewportForm(viewportKey) === "phone") {
     await touchAt(devTools, armyOffset, 700);
   } else {
     browser.rightClick(armyOffset);
@@ -506,7 +509,7 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
 }
 
 function buildRouteUrl(baseUrl, targetSpec, viewportKey) {
-  const path = viewportKey !== "desktop" && targetSpec.phonePath ? targetSpec.phonePath : targetSpec.path;
+  const path = viewportForm(viewportKey) === "phone" && targetSpec.phonePath ? targetSpec.phonePath : targetSpec.path;
   return `${baseUrl}${path}`;
 }
 
@@ -781,7 +784,8 @@ export async function runPanelSweep(options) {
     devTools = await openPageDevTools(browser);
 
     for (const viewportKey of options.viewports) {
-      const vpEntries = selectedEntries.filter((entry) => entry.viewports.includes(viewportKey));
+      const form = viewportForm(viewportKey);
+      const vpEntries = selectedEntries.filter((entry) => entry.viewports.includes(form));
       if (options.target === "local") {
         const vpResults = await sweepLocalViewport({
           browser,
@@ -821,10 +825,11 @@ export async function runPanelSweep(options) {
   }
 
   const orderIndex = new Map(options.panelIds.map((id, idx) => [id, idx]));
+  const vpOrder = new Map(options.viewports.map((vp, idx) => [vp, idx]));
   allResults.sort((a, b) => {
     const diff = (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0);
     if (diff !== 0) return diff;
-    return a.viewport === "desktop" ? -1 : 1;
+    return (vpOrder.get(a.viewport) ?? 0) - (vpOrder.get(b.viewport) ?? 0);
   });
 
   const failures = allResults.filter((r) => r.status === "fail");
