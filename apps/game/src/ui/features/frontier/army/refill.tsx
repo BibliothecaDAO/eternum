@@ -22,7 +22,6 @@ export const RefillButton = ({
     <HudButton
       kind="secondary"
       icon={shopItemMeaning("StaminaRefill")}
-      tone={short ? "bad" : undefined}
       disabled={short}
       busy={refilling ? REFILLING : undefined}
       title={short ? hint : undefined}
@@ -53,7 +52,6 @@ export const RefillPrice = ({
     <HudButton
       kind="secondary"
       icon={shopItemMeaning("StaminaRefill")}
-      tone={short ? "bad" : undefined}
       disabled={short}
       busy={refilling ? REFILLING : undefined}
       title={short ? hint : undefined}

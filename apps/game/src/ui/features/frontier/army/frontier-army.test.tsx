@@ -111,6 +111,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
   vi.clearAllMocks();
+  game.fragments = null;
   game.learned = 0n;
   game.staminaKnown = true;
   game.progress.oath_slots = 1;
@@ -180,6 +181,20 @@ it("shows the army's captured Oath capacity rather than later home research", ()
   act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
   expect(sockets().getAttribute("aria-label")).toBe("5 Oath slots");
   expect(sockets().querySelectorAll("[data-locked]")).toHaveLength(0);
+});
+
+it("keeps Oath sockets on their own body row above the footer actions, and keeps an empty Refill button calm", () => {
+  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: 12 } }));
+  game.fragments = 0;
+  game.progress.oath_slots = 5;
+  act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
+  expect(host.querySelector(".ui-frame__body > [data-oath-slots]")).not.toBeNull();
+  expect(host.querySelector(".ui-window__foot [data-oath-slots]")).toBeNull();
+  expect(host.querySelector(".ui-window__foot .ui-actions__note")?.childNodes).toHaveLength(0);
+  const refill = host.querySelector<HTMLButtonElement>(".ui-window__foot [data-use-stamina-refill]");
+  expect(refill).not.toBeNull();
+  expect(refill?.disabled).toBe(true);
+  expect(refill?.getAttribute("data-tone")).toBeNull();
 });
 
 it("draws each offered Oath with its Order crest, effect line and the army's slot in the head, without job colours", async () => {
