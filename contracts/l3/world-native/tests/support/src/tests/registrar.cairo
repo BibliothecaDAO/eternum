@@ -296,7 +296,7 @@ pub fn assert_capture_at(
     }
     let before_supplies = resources.resource_balance(labor_supply) + resources.resource_balance(essence_supply);
     let root = discovery_root(
-        game_id, home_discovery(d, home), 100, 0, Some(any_relic()), crate::discovery::Discovery::Camp,
+        game_id, home_discovery(d, home, depth), 100, 0, Some(any_relic()), crate::discovery::Discovery::Camp,
     );
     assert!(reveal_at < capture_at, "camp draw must precede the fixture capture");
     assert!(explore_with_root(d, game_id, explorer_id, root, reveal_at));
@@ -573,9 +573,9 @@ pub fn strong_frontier_army(d: super::Deployment, game_id: u32, key: ExplorerKey
     stop_cheat_caller_address(d.games);
     army
 }
-pub fn home_discovery(d: super::Deployment, home: ResourceKey) -> crate::expeditions::FrontierDiscoveryRules {
+fn home_discovery(d: super::Deployment, home: ResourceKey, depth: u8) -> crate::expeditions::FrontierDiscoveryRules {
     snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
+        d.games, || crate::logic::discovery::lore_rules(depth, crate::logic::research::require(home).learned),
     )
 }
 pub fn assert_on_site_guard_grid(depth: u8, guard: u128) {

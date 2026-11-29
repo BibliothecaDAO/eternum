@@ -275,7 +275,7 @@ fn beast_clear_payout(full: bool, band: bool, depth: u8) {
     let amount = if full || band {
         0
     } else {
-        crate::expeditions::depth_reward(site.initial_guard_count * 4, depth)
+        core::cmp::min(crate::expeditions::depth_reward(site.initial_guard_count * 4, depth), cap)
     };
     assert_eq!(
         site.clear,
