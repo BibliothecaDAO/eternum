@@ -169,7 +169,7 @@ const OwnArmyFoot = ({ army, onDelete }: { army: DockArmy; onDelete: () => void 
   );
 };
 
-export const ArmyPanel = ({
+const ArmyPanel = ({
   relation = "own",
   ownerAccount = null,
   ownerAspect = null,

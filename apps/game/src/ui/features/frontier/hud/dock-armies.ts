@@ -78,7 +78,7 @@ export interface InspectedOtherArmy {
   tile: TileSpatialRenderable;
 }
 
-export const readArmySummary = (
+const readArmySummary = (
   store: NativeFactStore,
   army: NativeRows["ExplorerTroops"],
   timestamp: number,

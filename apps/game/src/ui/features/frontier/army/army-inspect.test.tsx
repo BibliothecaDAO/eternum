@@ -242,9 +242,9 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
       ] as never),
     );
     expect(host.textContent).toContain(ATTACK_REFUSAL_WORDS["answer-oath-first"]);
-    expect(
-      [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(ATTACK))?.disabled ?? true,
-    ).toBe(true);
+    expect([...host.querySelectorAll("button")].find((b) => b.textContent?.includes(ATTACK))?.disabled ?? true).toBe(
+      true,
+    );
 
     const rivalHome = store.require("ExplorerTroops", { game_id: 1, explorer_id: RIVAL_DEEP_ARMY }).owner;
     const rivalAspect = store.require("HomeAspect", { game_id: 1, home: rivalHome });
