@@ -13,7 +13,7 @@ import {
 import { evmQuoteCalldataSuffix, type EvmTransferVerification } from "./evm-usdc";
 import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
 import type { SolanaTransferVerification } from "./solana-usdc";
-import { createTestD1 } from "./test-d1";
+import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
 const OWNER = "0xa1";
@@ -277,9 +277,18 @@ it("lists unfulfilled external USDC payments in operator refunds and clears them
   expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
 });
 
+it("rejects custom Fragment amounts outside the catalog bundles", async () => {
+  const { quote } = await harness();
+  expect(await quote({ chain: "0x1", game: 7, fragments: 250, rail: "evm" })).toEqual([
+    400,
+    { error: "invalid_fragments" },
+  ]);
+});
+
 it("excludes unfulfilled external receipts and abandoned Stripe intents from daily-cap settlement", async () => {
   const { world, quote, pay, evmAnswers, credits } = await harness();
-  const [, underpaidQuote] = await quote({ chain: "0x1", game: 7, fragments: 5_000, rail: "evm" });
+  await seedSettledFragments(world.db, OWNER, 9_000, NOW);
+  const [, underpaidQuote] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
   const underpaidHash = `0x${"11".repeat(32)}`;
   evmAnswers.set(underpaidHash, {
     status: "confirmed",
@@ -289,26 +298,26 @@ it("excludes unfulfilled external receipts and abandoned Stripe intents from dai
   });
   expect((await pay((underpaidQuote.quote as { id: string }).id, underpaidHash))[0]).toBe(409);
 
-  const [, validQuote] = await quote({ chain: "0x1", game: 7, fragments: 6_000, rail: "evm" });
+  const [, validQuote] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
   await world.db
     .prepare(
       `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "cents", "status", "created_at")
-       VALUES ('pi_abandoned', ?1, '0x1', 7, 6_000, 6_000, 'created', ?2)`,
+       VALUES ('pi_abandoned', ?1, '0x1', 7, 1_000, 1_000, 'created', ?2)`,
     )
     .bind(OWNER, NOW + 30)
     .run();
-  expect((await quote({ chain: "0x1", game: 7, fragments: 5_000, rail: "evm" }))[0]).toBe(429);
+  expect((await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" }))[0]).toBe(429);
   evmAnswers.set(EVM_HASH, {
     status: "confirmed",
     payer: "0x1111111111111111111111111111111111111111",
-    paidUnits: 60_000_000n,
+    paidUnits: 10_000_000n,
     timestamp: NOW + 60,
   });
   expect(await pay((validQuote.quote as { id: string }).id, EVM_HASH)).toEqual([
     200,
-    { state: "delivered", fragments: 6_000 },
+    { state: "delivered", fragments: 1_000 },
   ]);
-  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 6_000 }]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
 });
 
 it("accepts a mined EVM transfer with fewer than 12 confirmations after quote expiry instead of returning 410", async () => {
@@ -367,21 +376,22 @@ it("preserves Safe/AA unquoted USDC transfers for operator refund without wiping
 });
 
 it("enforces the daily Fragment cap atomically when two external settlements race", async () => {
-  const { quote, pay, evmAnswers, credits } = await harness();
-  const [, q1] = await quote({ chain: "0x1", game: 7, fragments: 6_000, rail: "evm" });
-  const [, q2] = await quote({ chain: "0x1", game: 7, fragments: 6_000, rail: "evm" });
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  await seedSettledFragments(world.db, OWNER, 9_000, NOW);
+  const [, q1] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
+  const [, q2] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
   const hash1 = `0x${"aa".repeat(32)}`;
   const hash2 = `0x${"bb".repeat(32)}`;
   evmAnswers.set(hash1, {
     status: "confirmed",
     payer: "0x1111111111111111111111111111111111111111",
-    paidUnits: 60_000_000n,
+    paidUnits: 10_000_000n,
     timestamp: NOW + 5,
   });
   evmAnswers.set(hash2, {
     status: "confirmed",
     payer: "0x1111111111111111111111111111111111111111",
-    paidUnits: 60_000_000n,
+    paidUnits: 10_000_000n,
     timestamp: NOW + 6,
   });
   const results = await Promise.all([

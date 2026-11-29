@@ -6,7 +6,13 @@
  * drifted) fails the build. The text export (llm.txt) must state the same numbers, with no expression left as code.
  * Run after `vocs build`: node scripts/check-rendered-balance.mjs <dist>
  */
-import { deepGateRadius, deepMapRadius, deepMapTileCount, deepSiteCount } from "@bibliothecadao/eternum/game-client";
+import {
+  deepGateRadius,
+  deepMapRadius,
+  deepMapTileCount,
+  deepSiteCount,
+  SEAL_EARN_BACK_DAYS,
+} from "@bibliothecadao/eternum/game-client";
 import fg from "fast-glob";
 import { remark } from "remark";
 import remarkGfm from "remark-gfm";
@@ -26,7 +32,7 @@ import {
   FRONTIER_BUILDING_TYPES,
   FRONTIER_TROOP_NAMES,
   LAYER_NAMES,
-  MIN_FRAGMENTS,
+  SEAL_PRICE_CENTS,
   TIER_WORDS,
   TroopType,
   aspects,
@@ -435,7 +441,7 @@ export const frontierPhrases = (
         `${n(preset.dailyQuest.labor)} labor and ${n(preset.dailyQuest.essence)} Essence`,
         `by +${n(preset.dailyQuest.bonusPercent - 100)}% (to ${n(preset.dailyQuest.bonusPercent)}%)`,
         `+${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments`,
-        shopWords.sealPaysNext,
+        shopWords.sealPaysNext(SEAL_EARN_BACK_DAYS),
         `+${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest for ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days`,
       ],
     },
@@ -478,11 +484,11 @@ export const frontierPhrases = (
         anySpendEnabled
           ? `Spending Fragments is on.`
           : `Spending Fragments is turned off during the final testnet (${calendar.testnetDates} UTC).`,
-        `Custom amounts cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, from ${n(MIN_FRAGMENTS)} up to ${n(FRAGMENTS_A_DAY)} Fragments per day.`,
+        `Fragment bundles cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, up to ${n(FRAGMENTS_A_DAY)} Fragments per day`,
         `or ${allPayTokens} from your linked`,
-        `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${((nativeFragments.SEAL_FRAGMENTS * FRAGMENT_CENTS) / 100).toFixed(2)}`,
+        `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${(SEAL_PRICE_CENTS / 100).toFixed(2)}`,
         `Lasts the whole season. Gives +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor`,
-        shopWords.sealPaysNext,
+        shopWords.sealPaysNext(SEAL_EARN_BACK_DAYS),
         `Gift Pass Code`,
         staminaRule,
         rerollRule,

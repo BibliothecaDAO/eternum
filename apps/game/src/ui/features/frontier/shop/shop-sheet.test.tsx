@@ -22,6 +22,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
+  SEAL_EARN_BACK_DAYS,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
@@ -99,11 +100,11 @@ describe("the shop", () => {
     expect(text()).toContain(SHOP_WORDS.passFor);
     expect(text()).toContain(SHOP_WORDS.questBonus(50));
     expect(text()).toContain(SHOP_WORDS.sealDailyDrip(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS));
-    expect(text()).toContain(SHOP_WORDS.sealPaysNext);
+    expect(text()).toContain(SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS));
     expect(text()).toContain(SHOP_WORDS.directCheckoutNote);
     expect(text()).toContain(welcomePackSummary(50));
     expect(getPass()?.disabled).toBe(true);
-    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(340, 660, 660));
+    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(340, 1_000, 1_000));
     expect(host.querySelector("[data-code]")).not.toBeNull();
     expect(text()).toContain("Fragments 340");
     expect(text()).toContain(SHOP_WORDS.fragmentsLine(1));

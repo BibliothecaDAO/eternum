@@ -304,6 +304,8 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
     "priceFragments",
     "payFragments",
     "fragmentPayment",
+    "shopPaymentMethods",
+    "giftedSealCodes",
   ];
   const descriptors = identityMethods.map(
     (name) => [name, Object.getOwnPropertyDescriptor(identityClient, name)] as const,
@@ -438,6 +440,13 @@ const answerIdentity = (screen: LabScreen) => {
   };
   identityClient.payFragments = async () => ({ state: "delivering" });
   identityClient.fragmentPayment = async () => ({ state: "delivered", fragments: 1_000 });
+  identityClient.shopPaymentMethods = async () => ({
+    starknet: true,
+    stripe: { publishableKey: "pk_test_lab" },
+    evm: { chainId: 11155111 },
+    solana: { cluster: "devnet" },
+  });
+  identityClient.giftedSealCodes = async () => ({ gifts: [] });
   identityClient.readDefaultWallet = async () => null;
   identityClient.addOpeningProgress = async () => ({ reached: [], seen: STANDING_PROMPTS });
   Object.assign(identityClient, {

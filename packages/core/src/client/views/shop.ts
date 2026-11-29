@@ -1,4 +1,4 @@
-import { FRAGMENT_CENTS } from "@bibliothecadao/types";
+import { SEAL_PRICE_CENTS } from "@bibliothecadao/types";
 import { nativeFragmentConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -10,7 +10,11 @@ export type ShopPackId = NativeRows["PackClaimed"]["pack_id"];
 export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
 export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
 
-export const SEAL_PRICE_CENTS = nativeFragmentConstants.SEAL_FRAGMENTS * FRAGMENT_CENTS;
+export { SEAL_PRICE_CENTS };
+
+export const SEAL_EARN_BACK_DAYS = Math.ceil(
+  nativeFragmentConstants.SEAL_FRAGMENTS / nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS,
+);
 
 export const SHOP_ITEM_PRICE = {
   StaminaRefill: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,

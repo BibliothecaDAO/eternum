@@ -1,4 +1,4 @@
-import { FRAGMENT_CENTS, MIN_FRAGMENTS } from "@bibliothecadao/types";
+import { FRAGMENT_CENTS, isStoreFragmentBundle } from "@bibliothecadao/types";
 import {
   directShopTargetCents,
   isOnceOnlyShopPack,
@@ -31,10 +31,8 @@ export const STRIPE_RESERVATION_SECONDS = 600;
 const isShopPackId = (value: unknown): value is ShopPackId =>
   typeof value === "string" && (SHOP_PACK_IDS as readonly string[]).includes(value);
 
-const isFragmentCount = (fragments: number) => Number.isSafeInteger(fragments) && fragments >= MIN_FRAGMENTS;
-
 const fragmentsPurchase = (fragments: number): ResolvedDirectPurchase | { error: string } => {
-  if (!isFragmentCount(fragments)) return { error: "invalid_fragments" };
+  if (!isStoreFragmentBundle(fragments)) return { error: "invalid_fragments" };
   const cents = fragments * FRAGMENT_CENTS;
   return {
     target: { kind: "fragments", usdCents: cents },
