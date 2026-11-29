@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { distribution, flattenScalars, round, spread } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { layerName } from "@bibliothecadao/types";
@@ -50,6 +51,8 @@ async function openDeviceTab(cdpUrl) {
   return {
     tab,
     evaluate,
+    targetId,
+    browserUrl: address.href,
     close: async () => {
       await send("Target.closeTarget", { targetId }).catch(() => undefined);
       socket.close();
@@ -204,8 +207,17 @@ async function foundARealmIfNone(cdpUrl, baseUrl, game) {
 
 const attempt = (measure) => measure().catch((error) => ({ error: error.message }));
 
-async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes }) {
+async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes, distDir }) {
   const device = await openDeviceTab(cdpUrl);
+  const build = distDir
+    ? await serveClientAtOrigin({
+        cdpUrl: device.browserUrl,
+        targetId: device.targetId,
+        distDir,
+        origin: gameUrl,
+        codeOnly: true,
+      })
+    : null;
   try {
     const cold = await attempt(() => enterTheGame(device, gameUrl, true));
     const mapStill = await attempt(() => holdStill(device));
@@ -221,6 +233,7 @@ async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes }) {
     const heap = await attempt(() => heapOverTime(device, heapMinutes));
     return { cold, mapStill, mapStillAgain, deep, deepStill, deepStillAgain, realm, realmStill, map, warm, heap };
   } finally {
+    await build?.stop();
     await device.close();
   }
 }
@@ -239,7 +252,7 @@ const liveFrontierGames = async (baseUrl) => {
 const heapTrend = (heap) =>
   heap.length > 1 ? round((heap.at(-1).heapMb - heap[0].heapMb) / (heap.at(-1).minute - heap[0].minute)) : null;
 
-export async function runDevicePasses({ cdpUrl, baseUrl, iterations, heapMinutes }) {
+export async function runDevicePasses({ cdpUrl, baseUrl, iterations, heapMinutes, distDir }) {
   const passes = [];
   const deepLab = { name: "deep-lab", playItem: null, url: new URL("/lab/game?scenario=deep", baseUrl).href };
   for (const game of [...(await liveFrontierGames(baseUrl)), deepLab]) {
@@ -248,7 +261,7 @@ export async function runDevicePasses({ cdpUrl, baseUrl, iterations, heapMinutes
       : null;
     const runs = [];
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
-      const measured = await measureOnDevice({ cdpUrl, gameUrl: game.url, heapMinutes }).catch((error) => ({
+      const measured = await measureOnDevice({ cdpUrl, gameUrl: game.url, heapMinutes, distDir }).catch((error) => ({
         error: error.message,
       }));
       runs.push({

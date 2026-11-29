@@ -3,7 +3,7 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { startClient } from "./client-playtest/client-server.mjs";
+import { buildClient, startClient } from "./client-playtest/client-server.mjs";
 import {
   formatPassTable,
   measureIteration,
@@ -114,7 +114,7 @@ async function main(argv) {
   const startedAt = new Date().toISOString();
   const passes = [];
   try {
-    if (options.plan === "device") passes.push(...(await runOnTheDevice(options)));
+    if (options.plan === "device") passes.push(...(await runOnTheDevice({ owner, benchDir, options })));
     else passes.push(...(await runPlaytestPasses({ owner, benchDir, options })));
   } finally {
     await owner.releaseAll();
@@ -123,12 +123,13 @@ async function main(argv) {
   process.exitCode = passes.every((pass) => pass.exitCode === 0) ? 0 : 1;
 }
 
-const runOnTheDevice = (options) =>
+const runOnTheDevice = async ({ owner, benchDir, options }) =>
   runDevicePasses({
     cdpUrl: options.cdpUrl,
     baseUrl: options.baseUrl ?? "https://play.dev-realms.party",
     iterations: Number(options.iterations),
     heapMinutes: options.heapMinutes,
+    distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
 
 async function runPlaytestPasses({ owner, benchDir, options }) {
