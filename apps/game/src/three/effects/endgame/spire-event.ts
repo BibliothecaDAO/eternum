@@ -1,4 +1,13 @@
-import { DoubleSide, Material, Matrix4, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry } from "three";
+import {
+  DoubleSide,
+  Material,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Vector3,
+  type BufferGeometry,
+  type Group,
+} from "three";
 import {
   color,
   float,
@@ -17,8 +26,15 @@ import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNode
 import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMaterial.js";
 import type NodeMaterial from "three/src/materials/nodes/NodeMaterial.js";
 import type Node from "three/src/nodes/core/Node.js";
-import type { SpireModel } from "@/three/structures/spire-model";
 import { ENDGAME_SEQUENCE, type endgameFrame } from "./sequence";
+
+export interface EndgameSpireSource {
+  readonly group: Group;
+  readonly orbGeometry: BufferGeometry;
+  setCount(count: number): void;
+  setOrbScale(index: number, scale: number): void;
+  getOrbTransform(index: number, target: Matrix4): boolean;
+}
 
 /** The existing orb is the source of the burst; all temporary materials are owned by the end event. */
 export class SpireEndEvent {
@@ -34,7 +50,7 @@ export class SpireEndEvent {
   private origins: { x: number; y: number; z: number }[] = [];
 
   constructor(
-    private readonly model: SpireModel,
+    private readonly model: EndgameSpireSource,
     geometry: BufferGeometry,
     private materialise: boolean,
     private count: number,

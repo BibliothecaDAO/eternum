@@ -3,7 +3,6 @@ import { color, float, mix, mx_noise_float, positionWorld, smoothstep, vec3 } fr
 import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMaterial.js";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
-import type { SpireModel } from "@/three/structures/spire-model";
 import { ENDGAME_SEQUENCE, endgameFrame } from "./sequence";
 import type { EndgamePlan } from "./plan";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
@@ -18,7 +17,7 @@ import {
   endgameReach,
   endgameSettle,
 } from "./field";
-import { SpireEndEvent } from "./spire-event";
+import { type EndgameSpireSource, SpireEndEvent } from "./spire-event";
 
 /** The live map and the smoke lab render this same event; terrain and native facts are never rewritten. */
 export class MapEndPresentation {
@@ -27,7 +26,7 @@ export class MapEndPresentation {
   readonly object3d = new Group();
   private plan: EndgamePlan | null = null;
   constructor(
-    private readonly model: SpireModel,
+    private readonly model: EndgameSpireSource,
     private readonly surface: TerrainSurface,
   ) {
     const choice = ENDGAME_SEQUENCE;

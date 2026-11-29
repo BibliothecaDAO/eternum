@@ -12,7 +12,8 @@ import { CAMP_KIT_PATHS } from "../../structures/camp-kit";
 import { OUTPOST_PATHS } from "../../structures/outpost-kit";
 import { realmSupportLabEntries } from "../../structures/realm-support-kit";
 import { RUIN_VARIANTS, ruinKitPath } from "../../structures/ruin-kit";
-import { SPIRE_MODEL_PATH } from "../../structures/spire-kit";
+import { spireModelPath } from "../../structures/spire-kit";
+import { SPIRE_LAYER_VARIANTS, spireLayerLabel } from "../../structures/spire-layer";
 import { WELL_SHRINE_PATHS } from "../../structures/well-shrine-kit";
 import { mountStaticLineup, type LineupAsset, type LineupSettings } from "./static-model-lineup";
 
@@ -115,15 +116,17 @@ const PROCEDURAL_LANDMARK_BUILDERS: Record<ProceduralLandmarkGroup, () => readon
       shippedPath: CAMP_KIT_PATHS.freed,
     },
   ],
-  spire: () => [
-    {
-      id: "spire",
-      label: SPIRE,
-      group: "spire",
-      path: SPIRE_MODEL_PATH,
-      shippedPath: SPIRE_MODEL_PATH,
-    },
-  ],
+  spire: () =>
+    SPIRE_LAYER_VARIANTS.map((layer) => {
+      const path = spireModelPath(layer);
+      return {
+        id: layer === "surface" ? "spire" : `spire-${layer}`,
+        label: `${SPIRE} · ${spireLayerLabel(layer)}`,
+        group: "spire",
+        path,
+        shippedPath: path,
+      };
+    }),
 };
 
 export function frontierLabEntries(group: FrontierLabGroup): readonly LabBuildingEntry[] {

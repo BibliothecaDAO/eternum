@@ -7,7 +7,7 @@ import { isProceduralRealmKitPath, resolveProceduralRealmKit } from "./realm-kit
 import { isRealmSupportKitPath, resolveProceduralRealmSupportKit } from "./realm-support-kit";
 import { isProceduralRewardTilePath, resolveProceduralRewardTileKit } from "./reward-tile-kit";
 import { isRuinKitPath, resolveProceduralRuinKit } from "./ruin-kit";
-import { createSpireKit, SPIRE_MODEL_PATH } from "./spire-kit";
+import { createSpireKit, isSpireModelPath, parseSpireModelPath } from "./spire-kit";
 import { isWellShrineKitPath, resolveProceduralWellShrineKit } from "./well-shrine-kit";
 
 export function isProceduralModelPath(path: string): boolean {
@@ -19,13 +19,14 @@ export function isProceduralModelPath(path: string): boolean {
     isWellShrineKitPath(path) ||
     isProceduralOutpostKitPath(path) ||
     isCampKitPath(path) ||
-    path === SPIRE_MODEL_PATH ||
+    isSpireModelPath(path) ||
     isProceduralRewardTilePath(path) ||
     isProceduralShipPath(path)
   );
 }
 
 export function resolveProceduralModel(path: string): GLTF | null {
+  const spireLayer = parseSpireModelPath(path);
   return (
     resolveProceduralRuinKit(path) ??
     resolveProceduralRealmKit(path) ??
@@ -34,7 +35,7 @@ export function resolveProceduralModel(path: string): GLTF | null {
     resolveProceduralWellShrineKit(path) ??
     resolveProceduralOutpostKit(path) ??
     resolveProceduralCampKit(path) ??
-    (path === SPIRE_MODEL_PATH ? createSpireKit() : null) ??
+    (spireLayer ? createSpireKit(spireLayer) : null) ??
     resolveProceduralRewardTileKit(path) ??
     resolveProceduralShipKit(path)
   );

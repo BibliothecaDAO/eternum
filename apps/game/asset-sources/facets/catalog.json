@@ -2587,11 +2587,11 @@
       "source": {
         "model": "procedural:spire",
         "inputs": {
-          "apps/game/src/three/structures/spire-kit.ts": "aa4dd205838e266ba95bfc433baf350ebabb6fceaa93f2c5ac8acdb775207f66",
+          "apps/game/src/three/structures/spire-kit.ts": "52d3db153c961cf4fea9ee0047ce7734452e4639e31448f916a8769f2cfee7c0",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea"
         },
-        "sha256": "2ce9b22c027cec3649924979864c555b80a0ba3f93734b9830e24c7ef4bb5144"
+        "sha256": "a1f605523591754a3da2d5f814b5654dfef0414803d30465349c38bcf2d89979"
       }
     },
     {

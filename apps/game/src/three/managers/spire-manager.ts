@@ -9,33 +9,122 @@ import { TileOccupier } from "@bibliothecadao/types";
 import { Camera, Group, Matrix4, Object3D, Scene, type Vector3 } from "three";
 import { planGameEnd, type EndgameHex, type EndgamePlan } from "../effects/endgame/plan";
 import { MapEndPresentation } from "../effects/endgame/presentation";
+import type { EndgameSpireSource } from "../effects/endgame/spire-event";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import type { endgameFrame } from "../effects/endgame/sequence";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { spireLayerForDepth, type SpireLayerVariant } from "../structures/spire-layer";
 import type { SpireModel } from "../structures/spire-model";
 import { FLAT_TERRAIN_SURFACE, placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
 
 /** A spire's hex; a dormant one, found by a Blitz reveal, stands without its portal or a name over it, as scenery. */
-type SpireHex = { col: number; row: number; dormant: boolean };
+type SpireHex = { col: number; row: number; dormant: boolean; layer: SpireLayerVariant };
+
+type SpireRuntime = readonly [typeof import("../structures/spire-kit"), typeof import("../structures/spire-model")];
+let spireRuntimePromise: Promise<SpireRuntime> | null = null;
+
+function loadSpireRuntime(): Promise<SpireRuntime> {
+  return (spireRuntimePromise ??= Promise.all([
+    import("../structures/spire-kit"),
+    import("../structures/spire-model"),
+  ]).catch((error) => {
+    spireRuntimePromise = null;
+    throw error;
+  }));
+}
 
 const isSpireTile = (occupierType: number | undefined) =>
   occupierType === TileOccupier.Spire || occupierType === TileOccupier.DormantSpire;
+
+class EndgameSpireRig implements EndgameSpireSource {
+  readonly group = new Group();
+  readonly orbGeometry: SpireModel["orbGeometry"];
+  private readonly models: SpireModel[];
+  private readonly slots: Array<{ layer: SpireLayerVariant; model: SpireModel; slot: number }>;
+
+  constructor(
+    layers: readonly SpireLayerVariant[],
+    createModel: (layer: SpireLayerVariant, capacity: number) => SpireModel,
+  ) {
+    this.group.name = "Endgame sources";
+    const byLayer = new Map<SpireLayerVariant, SpireModel>();
+    const counts = new Map<SpireLayerVariant, number>();
+    for (const layer of layers) counts.set(layer, (counts.get(layer) ?? 0) + 1);
+    for (const [layer, capacity] of counts) {
+      const model = createModel(layer, capacity);
+      model.group.name = `Endgame sources (${layer})`;
+      byLayer.set(layer, model);
+      this.group.add(model.group);
+    }
+    const nextSlot = new Map<SpireLayerVariant, number>();
+    this.slots = layers.map((layer) => {
+      const slot = nextSlot.get(layer) ?? 0;
+      nextSlot.set(layer, slot + 1);
+      return { layer, model: byLayer.get(layer)!, slot };
+    });
+    this.models = [...byLayer.values()];
+    this.orbGeometry = this.models[0].orbGeometry;
+  }
+
+  supportsLayers(layers: readonly SpireLayerVariant[]): boolean {
+    return layers.length <= this.slots.length && layers.every((layer, index) => this.slots[index].layer === layer);
+  }
+
+  placeSpire(index: number, matrix: Matrix4, dormant: boolean): void {
+    const entry = this.slots[index];
+    if (entry) entry.model.placeSpire(entry.slot, matrix, dormant);
+  }
+
+  setCount(count: number): void {
+    const active = new Map<SpireModel, number>();
+    for (let i = 0; i < Math.min(count, this.slots.length); i++) {
+      const model = this.slots[i].model;
+      active.set(model, (active.get(model) ?? 0) + 1);
+    }
+    for (const model of this.models) model.setCount(active.get(model) ?? 0);
+  }
+
+  setOrbScale(index: number, scale: number): void {
+    const entry = this.slots[index];
+    if (entry) entry.model.setOrbScale(entry.slot, scale);
+  }
+
+  getOrbTransform(index: number, target: Matrix4): boolean {
+    const entry = this.slots[index];
+    return entry ? entry.model.getOrbTransform(entry.slot, target) : false;
+  }
+
+  needsUpdate(): void {
+    for (const model of this.models) model.needsUpdate();
+  }
+
+  updateAnimations(delta: number, context?: { camera?: Camera }): void {
+    for (const model of this.models) model.updateAnimations(delta, context);
+  }
+
+  dispose(): void {
+    for (const model of this.models) model.dispose();
+    this.group.removeFromParent();
+  }
+}
 
 export class SpireManager {
   private readonly dummy = new Object3D();
   private readonly subscriptions: Array<() => void>;
   /** Each placed spire, the height it stands at on the terrain, and its name label (none for a dormant spire). */
   private placements: Array<{ hex: SpireHex; label: CSS2DObject | null }> = [];
-  private model: SpireModel | null = null;
-  private loading: Promise<void> | null = null;
-  private capacity = 0;
+  private readonly models = new Map<SpireLayerVariant, SpireModel>();
+  private readonly capacities = new Map<SpireLayerVariant, number>();
+  private readonly loadingLayers = new Map<SpireLayerVariant, Promise<void>>();
   private modelVisible = true;
   private destroyed = false;
   private endgamePlan: EndgamePlan | null = null;
   private endgameEffect: MapEndPresentation | null = null;
-  private endgameModel: SpireModel | null = null;
+  private endgameModel: EndgameSpireRig | null = null;
+  private endgameLoading: Promise<void> | null = null;
+  private endgameFailed = false;
   private endgameOrigin = "";
   private gameEndRequested = false;
 
@@ -47,6 +136,7 @@ export class SpireManager {
     private readonly markLabelsDirty: () => void = () => {},
     private readonly compilePipelines: PipelineCompiler = async () => {},
     private readonly groundLights: GroundLights | null = null,
+    private readonly depthForHex: (hex: { col: number; row: number }) => number = () => 0,
   ) {
     this.subscriptions = [
       projection.subscribeTiles((changes) => {
@@ -111,7 +201,12 @@ export class SpireManager {
       this.refresh();
     }
     this.endgamePlan.sparedHex = sparedHex;
-    if (!this.endgameEffect || !this.endgameModel) return;
+    const targetLayers = this.resolveEndgameLayers(this.endgamePlan);
+    if (!this.endgameModel || !this.endgameModel.supportsLayers(targetLayers)) {
+      if (!this.endgameLoading && !this.endgameFailed) this.startEndgameLoad(targetLayers);
+      return;
+    }
+    if (!this.endgameEffect) return;
     this.endgameEffect.setPlan(this.endgamePlan);
     this.endgamePlan.sources.forEach((hex, index) => {
       const position = getWorldPositionForHex(hex);
@@ -131,11 +226,15 @@ export class SpireManager {
   public prepareGameEnd(): void {
     if (this.gameEndRequested || this.destroyed) return;
     this.gameEndRequested = true;
-    if (!this.model && !this.loading) this.startModelLoad(2);
+    if (!this.models.size && !this.loadingLayers.size && !this.endgameModel && !this.endgameLoading) {
+      this.startModelLoad("surface", 2);
+    }
   }
 
   public async prepare(): Promise<void> {
-    while (this.loading) await this.loading;
+    while (this.loadingLayers.size > 0 || this.endgameLoading) {
+      await Promise.all([...this.loadingLayers.values(), ...(this.endgameLoading ? [this.endgameLoading] : [])]);
+    }
   }
 
   public getEndgameSnapshot() {
@@ -145,16 +244,17 @@ export class SpireManager {
   private clearEndgame(): void {
     this.endgameEffect?.setPlan(null);
     this.endgamePlan = null;
-    if (this.model) this.model.group.visible = this.modelVisible;
+    this.endgameFailed = false;
+    for (const model of this.models.values()) model.group.visible = this.modelVisible;
   }
 
   public setModelVisible(visible: boolean): void {
     this.modelVisible = visible;
-    if (this.model) this.model.group.visible = visible;
+    for (const model of this.models.values()) model.group.visible = visible;
   }
 
   public update(delta: number, camera?: Camera): void {
-    this.model?.updateAnimations(delta, { camera });
+    for (const model of this.models.values()) model.updateAnimations(delta, { camera });
   }
 
   public destroy(): void {
@@ -164,46 +264,64 @@ export class SpireManager {
     this.clearEndgame();
     this.endgameEffect?.dispose();
     this.endgameModel?.dispose();
-    this.model?.dispose();
-    this.model = null;
+    this.endgameEffect = null;
+    this.endgameModel = null;
+    for (const model of this.models.values()) model.dispose();
+    this.models.clear();
+    this.capacities.clear();
   }
 
   private refresh(): void {
     if (this.destroyed) return;
     const tiles = this.getSpireHexes();
     this.clearLabels();
-    this.model?.setCount(0);
+    for (const model of this.models.values()) model.setCount(0);
     if (!tiles.length) return;
-    if (!this.model || tiles.length > this.capacity) {
-      // The Spire's model loads once the first view is up, then stands: it is rarely on the first screen.
-      if (!this.loading)
-        afterWorldInteractive(() => {
-          if (!this.loading && !this.destroyed) this.startModelLoad(tiles.length);
-        });
-      return;
+
+    const byLayer = new Map<SpireLayerVariant, SpireHex[]>();
+    for (const tile of tiles) {
+      const group = byLayer.get(tile.layer);
+      if (group) group.push(tile);
+      else byLayer.set(tile.layer, [tile]);
     }
-    tiles.forEach((tile, index) => this.placeSpire(tile, index));
-    this.model.setCount(tiles.length);
-    this.model.needsUpdate();
+
+    let lightIndex = 0;
+    for (const [layer, layerTiles] of byLayer) {
+      const model = this.models.get(layer);
+      const capacity = this.capacities.get(layer) ?? 0;
+      if (!model || layerTiles.length > capacity) {
+        if (!this.loadingLayers.has(layer)) {
+          afterWorldInteractive(() => {
+            if (!this.loadingLayers.has(layer) && !this.destroyed) this.startModelLoad(layer, layerTiles.length);
+          });
+        }
+        continue;
+      }
+      layerTiles.forEach((tile, slot) => {
+        this.placeSpire(model, tile, slot, lightIndex++);
+      });
+      model.setCount(layerTiles.length);
+      model.needsUpdate();
+    }
   }
 
-  private placeSpire(hex: SpireHex, index: number): void {
+  private placeSpire(model: SpireModel, hex: SpireHex, slot: number, lightIndex: number): void {
     const position = this.getSpirePosition(hex);
     this.dummy.position.copy(position);
     this.dummy.updateMatrix();
-    this.model!.placeSpire(index, this.dummy.matrix, hex.dormant);
-    this.placements.push({ hex, label: hex.dormant ? null : this.addLabel(position) });
-    if (!hex.dormant) this.groundLights?.set(spireLightKey(index), position.x, position.z, SPIRE_GROUND_LIGHT);
+    model.placeSpire(slot, this.dummy.matrix, hex.dormant);
+    this.placements.push({ hex, label: hex.dormant ? null : this.addLabel(model, position) });
+    if (!hex.dormant) this.groundLights?.set(spireLightKey(lightIndex), position.x, position.z, SPIRE_GROUND_LIGHT);
   }
 
-  private addLabel(position: Vector3): CSS2DObject {
+  private addLabel(model: SpireModel, position: Vector3): CSS2DObject {
     const element = document.createElement("div");
     element.textContent = "Spire";
     element.className = "rounded-md px-2 py-1 text-xs text-gold bg-dark-brown/90 border border-gold/30";
     element.style.pointerEvents = "none";
     const label = new CSS2DObject(element);
     label.position.copy(position);
-    label.position.y += this.model!.labelHeight;
+    label.position.y += model.labelHeight;
     this.labels.add(label);
     return label;
   }
@@ -214,27 +332,27 @@ export class SpireManager {
   }
 
   public async prewarmExploreModel(): Promise<void> {
-    if (this.destroyed || this.model) return;
-    if (!this.loading) this.startModelLoad(Math.max(this.capacity, 1));
-    await this.loading;
+    if (this.destroyed || this.models.has("surface")) return;
+    if (!this.loadingLayers.has("surface"))
+      this.startModelLoad("surface", Math.max(this.capacities.get("surface") ?? 0, 1));
+    await this.loadingLayers.get("surface");
   }
 
-  private startModelLoad(capacity: number): void {
-    this.loading = this.loadModel(capacity).then((loaded) => {
-      this.loading = null;
+  private startModelLoad(layer: SpireLayerVariant, capacity: number): void {
+    const task = this.loadModel(layer, capacity).then((loaded) => {
+      this.loadingLayers.delete(layer);
       if (loaded) this.refresh();
     });
+    this.loadingLayers.set(layer, task);
   }
 
-  private async loadModel(capacity: number): Promise<boolean> {
+  private async loadModel(layer: SpireLayerVariant, capacity: number): Promise<boolean> {
     try {
-      const [{ createSpireKit }, { SpireModel }] = await Promise.all([
-        import("../structures/spire-kit"),
-        import("../structures/spire-model"),
-      ]);
+      const [{ createSpireKit }, { SpireModel }] = await loadSpireRuntime();
       if (this.destroyed) return false;
-      const nextCapacity = Math.max(capacity, this.getSpireHexes().length);
-      const nextModel = new SpireModel(createSpireKit(), nextCapacity);
+      const layerCount = this.getSpireHexes().filter((tile) => tile.layer === layer).length;
+      const nextCapacity = Math.max(capacity, layerCount);
+      const nextModel = new SpireModel(createSpireKit(layer), nextCapacity);
       try {
         await this.compilePipelines(nextModel.group, this.scene);
       } catch (error) {
@@ -245,13 +363,16 @@ export class SpireManager {
         nextModel.dispose();
         return false;
       }
-      this.model?.dispose();
-      this.capacity = nextCapacity;
-      this.model = nextModel;
-      this.model.group.visible = this.modelVisible;
-      this.scene.add(this.model.group);
+      this.models.get(layer)?.dispose();
+      this.capacities.set(layer, nextCapacity);
+      this.models.set(layer, nextModel);
+      nextModel.group.visible = this.modelVisible;
+      this.scene.add(nextModel.group);
       this.refresh();
-      if (!this.endgameModel) await this.prepareEndgame(new SpireModel(createSpireKit(), 2));
+      if (!this.endgameModel && !this.endgameLoading) {
+        const targetLayers = this.endgamePlan ? this.resolveEndgameLayers(this.endgamePlan) : [layer, layer];
+        await this.startEndgameLoad(targetLayers);
+      }
       return !this.destroyed;
     } catch (error) {
       console.error("[SpireManager] Failed to load spire model", error);
@@ -259,10 +380,31 @@ export class SpireManager {
     }
   }
 
-  private async prepareEndgame(model: SpireModel): Promise<void> {
-    model.group.name = "Endgame sources";
-    for (let i = 0; i < 2; i++) model.placeSpire(i, new Matrix4(), false);
-    model.setCount(2);
+  private startEndgameLoad(layers: readonly SpireLayerVariant[]): Promise<void> {
+    const task = this.loadEndgameModel(layers).finally(() => {
+      if (this.endgameLoading === task) this.endgameLoading = null;
+    });
+    this.endgameLoading = task;
+    return task;
+  }
+
+  private async loadEndgameModel(layers: readonly SpireLayerVariant[]): Promise<void> {
+    try {
+      const [{ createSpireKit }, { SpireModel }] = await loadSpireRuntime();
+      if (this.destroyed) return;
+      const rig = new EndgameSpireRig(layers, (layer, capacity) => new SpireModel(createSpireKit(layer), capacity));
+      await this.prepareEndgame(rig, layers);
+      this.endgameFailed = false;
+      if (!this.destroyed && this.endgamePlan) this.refresh();
+    } catch (error) {
+      this.endgameFailed = true;
+      console.error("[SpireManager] Failed to load endgame spire model", error);
+    }
+  }
+
+  private async prepareEndgame(model: EndgameSpireRig, layers: readonly SpireLayerVariant[]): Promise<void> {
+    for (let i = 0; i < layers.length; i++) model.placeSpire(i, new Matrix4(), false);
+    model.setCount(layers.length);
     model.needsUpdate();
     const effect = new MapEndPresentation(model, this.terrain);
     try {
@@ -277,14 +419,30 @@ export class SpireManager {
       model.dispose();
       return;
     }
+    this.endgameEffect?.dispose();
+    this.endgameModel?.dispose();
     this.endgameModel = model;
     this.endgameEffect = effect;
     this.scene.add(effect.object3d);
   }
 
+  private resolveEndgameLayers(plan: EndgamePlan): SpireLayerVariant[] {
+    if (!plan.sources.length) return ["surface", "surface"];
+    const offset = FELT_CENTER();
+    return plan.sources.map(
+      (source) =>
+        spireLayerForDepth(this.depthForHex({ col: source.col + offset, row: source.row + offset })) ?? "surface",
+    );
+  }
+
   private getSpireHexes(): SpireHex[] {
     const native = this.nativeSpireHexes();
-    if (!this.endgamePlan) return native;
+    if (
+      !this.endgamePlan ||
+      !this.endgameModel ||
+      !this.endgameModel.supportsLayers(this.resolveEndgameLayers(this.endgamePlan))
+    )
+      return native;
     const offset = FELT_CENTER();
     return native.filter(
       (hex) => !this.endgamePlan!.sources.some((p) => p.col === hex.col - offset && p.row === hex.row - offset),
@@ -292,14 +450,19 @@ export class SpireManager {
   }
 
   private nativeSpireHexes(): SpireHex[] {
-    return this.projection
-      .getTiles(activeMapLayer())
-      .filter((tile) => isSpireTile(tile.occupierType))
-      .map((tile) => ({
+    const hexes: SpireHex[] = [];
+    for (const tile of this.projection.getTiles(activeMapLayer())) {
+      if (!isSpireTile(tile.occupierType)) continue;
+      const layer = spireLayerForDepth(this.depthForHex(tile.hexCoords));
+      if (!layer) continue;
+      hexes.push({
         col: tile.hexCoords.col,
         row: tile.hexCoords.row,
         dormant: tile.occupierType === TileOccupier.DormantSpire,
-      }));
+        layer,
+      });
+    }
+    return hexes;
   }
 
   private clearLabels(): void {
