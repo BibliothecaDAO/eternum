@@ -77,10 +77,11 @@ site, split among its surviving guards by troop count.
   type and tier, or withdraw all troops to free the slot). Only the player who supplied a slot can withdraw its troops,
   into their own adjacent army.
 - **Tick order (drain before pay):** every tick ({FRONTIER.stamina.tickMinutes} minutes), every army in the Deep gains
-  +{FRONTIER.stamina.perTick} stamina and loses {FRONTIER.deep.lossPerTick} troops (reduced to
-  {FRONTIER.oaths.vitriolLoss} per tick with the Vitriol Oath). Garrison slots lose {FRONTIER.deep.lossPerTick} troops
-  per tick, and an empty slot is free to fill again. Held sites then pay the guards that survived the tick, split by
-  their troop count.
+  +{FRONTIER.stamina.perTick} stamina and loses {FRONTIER.deep.lossPerTick} troops. Vitriol reduces the loss by
+  {FRONTIER.oaths.vitriolReduction} troops per tick. An active Antidote reduces it by another
+  {FRONTIER.oaths.antidoteReductionPerTier} troops per tier each tick it covers, down to zero. Garrison slots lose
+  {FRONTIER.deep.lossPerTick} troops per tick, and an empty slot is free to fill again. Held sites then pay the guards
+  that survived the tick, split by their troop count.
 - **Strike or wait:** because rival guards lose {FRONTIER.deep.lossPerTick} troops every tick, waiting lets you attack a
   weaker guard later while the holder earns ticks in the meantime.
 - **Attack order:** rival attackers fight one guard at a time, starting with the highest occupied slot. Guards keep
