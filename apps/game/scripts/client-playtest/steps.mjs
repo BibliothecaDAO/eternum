@@ -31,6 +31,8 @@ import {
   contextLossErrors,
   compareCensus,
   judgeAfterDoorway,
+  LAB_PAGE_READY_SEEN,
+  LAB_PAGE_READY_WATCH,
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
 import { wordAt } from "../words-table.mjs";
@@ -3772,6 +3774,106 @@ const equipOnTheCosmeticsPage =
     return { left, pressed: word, wornCards, worn };
   };
 
+const EQUIP_WAIT_MS = 120_000;
+const EQUIP_MARKS = `JSON.stringify(Object.fromEntries(performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).map((mark) => [mark.name.slice(6), Math.round(mark.startTime)])))`;
+const CLEAR_EQUIP_MARKS = `performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).forEach((mark) => performance.clearMarks(mark.name))`;
+const UNWORN_OWNED_SKINS = `JSON.stringify(document.querySelector('.cosmetics__card[data-equipped]') === null ? [] : [...document.querySelectorAll('.cosmetics__card[data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
+const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-equipped="true"]') !== null`;
+
+function cosmeticsEquipSteps() {
+  return [
+    firstEntrySteps()[0],
+    { name: "app-seal-code", play: applySealCode, settleMs: 0, opensPage: true, verify: sealHeld },
+    {
+      name: "app-equip-cold",
+      play: equipTimed("app-equip-cold", true),
+      settleMs: 0,
+      opensPage: true,
+      verify: equipShown,
+    },
+    { name: "app-equip-warm", play: equipTimed("app-equip-warm", false), settleMs: 0, verify: equipShown },
+  ];
+}
+
+const SEAL_CODE_STATE = `JSON.stringify(document.querySelector("[data-seal-code]")?.dataset.sealCode ?? null)`;
+const SEAL_CODE_FIELD = '[data-seal-code="open"] input';
+
+async function applySealCode({ browser }) {
+  browser.run(["eval", "location.assign('/shop')"]);
+  const state = await readUntil(() => browser.read(SEAL_CODE_STATE), Boolean, SKIN_WAIT_MS);
+  if (state === "held") return { held: true, already: true };
+  if (state !== "open") return { missing: "the Shop shows no Ancient Seal code box" };
+  const codeFile = process.env.PERF_SEAL_CODE_FILE;
+  if (!codeFile) return { missing: "PERF_SEAL_CODE_FILE names no code to apply" };
+  const [code] = JSON.parse(readFileSync(codeFile, "utf8")).codes;
+  browser.run(["fill", SEAL_CODE_FIELD, code]);
+  browser.run([
+    "eval",
+    `window.__playtest?.watch("seal-held", ${JSON.stringify(`document.querySelector('[data-seal-code="held"]') !== null`)})`,
+  ]);
+  const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
+  browser.click(wordAt("SEAL_CODE_WORDS.redeem"));
+  const held =
+    (await readUntil(
+      () => browser.read(SEAL_CODE_STATE),
+      (shown) => shown === "held",
+      EQUIP_WAIT_MS,
+    )) === "held";
+  if (!held) browser.run(["fill", SEAL_CODE_FIELD, ""]);
+  const heldAt = browser.read(`JSON.stringify(window.__playtest?.seenAt("seal-held") ?? null)`);
+  return { held, pressToHeldMs: heldAt === null ? null : heldAt - pressedAt };
+}
+
+function sealHeld({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  if (!played.held) return failed("the applied Ancient Seal code never showed held", played);
+  return completed(played.already ? { already: true } : { pressToHeldMs: played.pressToHeldMs });
+}
+
+const equipTimed =
+  (watch, freshPage) =>
+  async ({ browser }) => {
+    if (freshPage) browser.run(["eval", "location.assign('/cosmetics')"]);
+    const skins = await readUntil(
+      () => browser.read(UNWORN_OWNED_SKINS),
+      (found) => found.length > 0,
+      SKIN_WAIT_MS,
+    );
+    const equip = wordAt("COSMETICS_WORDS.equip");
+    for (const skin of skins) {
+      browser.run(["click", `[data-skin="${skin}"]`]);
+      if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SKIN_WAIT_MS))) continue;
+      browser.run(["eval", CLEAR_EQUIP_MARKS]);
+      browser.run(["eval", `window.__playtest?.watch(${JSON.stringify(watch)}, ${JSON.stringify(wornCard(skin))})`]);
+      const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
+      browser.click(equip);
+      const worn = await readUntil(() => browser.read(`JSON.stringify(${wornCard(skin)})`), Boolean, EQUIP_WAIT_MS);
+      const wornAt = browser.read(`JSON.stringify(window.__playtest?.seenAt(${JSON.stringify(watch)}) ?? null)`);
+      return { skin, worn, pressedAt, wornAt, marks: browser.read(EQUIP_MARKS) };
+    }
+    return { missing: `no owned skin offers ${equip} (${skins.join(", ") || "none unworn"})` };
+  };
+
+export function equipSegments({ pressedAt, wornAt, marks }) {
+  const between = (from, to) => (marks[from] !== undefined && marks[to] !== undefined ? marks[to] - marks[from] : null);
+  return {
+    accountMs: between("pressed", "account"),
+    gameClientMs: between("account", "attached"),
+    sendMs: between("attached", "sent"),
+    confirmMs: between("sent", "applied"),
+    shownMs: between("applied", "shown"),
+    pressToWornMs: wornAt === null ? null : wornAt - pressedAt,
+    failed: marks.failed !== undefined,
+  };
+}
+
+function equipShown({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  const segments = equipSegments(played);
+  if (!played.worn) return failed(`the ${played.skin} card never showed equipped`, { ...played, segments });
+  return completed({ skin: played.skin, ...segments });
+}
+
 function wornOnTheCosmeticsPage({ played }) {
   if (played.missing) return failed(played.missing, played);
   if (!played.worn) return failed(`no ${played.wornCards} card shows equipped after ${played.pressed}`, played);
@@ -5952,7 +6054,13 @@ function reloadOn(place, scene, labScenario = null) {
  */
 const entrySteps = (labScenario = null) => [
   { name: "after-entry", play: readWhatKeepsRunning, settleMs: 0, verify: inScene("map") },
-  { name: "reload-on-map", play: reloadOn("Map", "map", labScenario), settleMs: 0, verify: inScene("map") },
+  {
+    name: "reload-on-map",
+    play: reloadOn("Map", "map", labScenario),
+    settleMs: 0,
+    opensPage: true,
+    verify: inScene("map"),
+  },
   { name: "after-reload", play: readWhatKeepsRunning, settleMs: 0, verify: inScene("map") },
 ];
 
@@ -5982,6 +6090,291 @@ async function readWhatKeepsRunning({ browser }) {
 const DISMISSED_AT_EXPRESSION = `JSON.stringify(
   (window.__eternumGameEntryTimeline ?? []).find((milestone) => milestone.name === "overlay-dismissed")?.timestamp ?? null
 )`;
+
+const GAME_SESSION_MS = 10 * 60_000;
+const LAB_PAGE_SESSION_MS = 3 * 60_000;
+const WATCH_IDLE_MS = 15 * 60_000;
+const WATCH_PLAY_MS = 15 * 60_000;
+const HIDDEN_TAB_MS = 60_000;
+const SESSION_FAILED_MOVES_IN_A_ROW = 3;
+const SESSION_PAN_KEYS = ["KeyD", "KeyS", "KeyA", "KeyD", "KeyS", "KeyD", "KeyS", "KeyD"];
+const SESSION_PAN_KEY_MS = 2_000;
+const LAB_DRAG_MOVES = 12;
+const LAB_WHEEL_NOTCHES = 8;
+const LAB_WHEEL_GAP_MS = 120;
+
+const panTheMapForTheSession = {
+  name: "pan",
+  play: async ({ browser }) => {
+    browser.run(["eval", `void window.__playtest.pan(${JSON.stringify(SESSION_PAN_KEYS)}, ${SESSION_PAN_KEY_MS})`]);
+    await sleep(SESSION_PAN_KEYS.length * SESSION_PAN_KEY_MS + POLL_MS);
+  },
+};
+const zoomTheMapForTheSession = { name: "zoom", play: zoomOutAndIn };
+const travelToOtherRealms = { name: "travel", play: visitOtherRealms };
+const openTheRealmAndComeBack = {
+  name: "realm",
+  play: async (context) => {
+    await goTo("Realm", "hex")(context);
+    await goTo("Map", "map")(context);
+  },
+};
+
+const labCanvasBox = (browser) =>
+  browser.read(`JSON.stringify((() => {
+    const canvas = document.querySelector("[data-debug-route] canvas");
+    canvas.scrollIntoView({ block: "center" });
+    const box = canvas.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width, height: box.height };
+  })())`);
+
+function dragOnTheLabCanvas(browser, button, [across, down]) {
+  const box = labCanvasBox(browser);
+  const at = (share) => [box.x + across * box.width * share, box.y + down * box.height * share].map(Math.round);
+  browser.run(["batch", `mouse move ${at(0).join(" ")}`, `mouse down ${button}`]);
+  for (let move = 1; move <= LAB_DRAG_MOVES; move += 1) {
+    browser.run(["mouse", "move", ...at(move / LAB_DRAG_MOVES).map(String)]);
+  }
+  browser.run(["mouse", "up", button]);
+}
+
+async function turnTheLabWheel(browser, deltaY) {
+  const box = labCanvasBox(browser);
+  browser.run(["mouse", "move", String(Math.round(box.x)), String(Math.round(box.y))]);
+  for (let notch = 0; notch < LAB_WHEEL_NOTCHES; notch += 1) {
+    browser.run(["mouse", "wheel", String(deltaY)]);
+    await sleep(LAB_WHEEL_GAP_MS);
+  }
+}
+
+const panTheLab = {
+  name: "pan",
+  play: ({ browser }) => {
+    dragOnTheLabCanvas(browser, "left", [0.3, 0.15]);
+    dragOnTheLabCanvas(browser, "left", [-0.3, -0.15]);
+  },
+};
+const zoomTheLab = {
+  name: "zoom",
+  play: async ({ browser }) => {
+    await turnTheLabWheel(browser, 100);
+    await sleep(ZOOM_SETTLE_MS);
+    await turnTheLabWheel(browser, -100);
+    await sleep(ZOOM_SETTLE_MS);
+  },
+};
+const orbitTheLab = {
+  name: "orbit",
+  play: ({ browser }) => {
+    dragOnTheLabCanvas(browser, "right", [0.25, 0]);
+    dragOnTheLabCanvas(browser, "right", [-0.25, 0]);
+  },
+};
+const holdTheLabStill = { name: "still", play: holdStill };
+
+const GAME_SESSION_MOVES = [panTheMapForTheSession, zoomTheMapForTheSession, openTheRealmAndComeBack];
+const LIVE_SESSION_MOVES = [
+  panTheMapForTheSession,
+  zoomTheMapForTheSession,
+  travelToOtherRealms,
+  openTheRealmAndComeBack,
+];
+const LAB_PAGE_SESSION_MOVES = [panTheLab, zoomTheLab, orbitTheLab, holdTheLabStill];
+
+function playSession(moves, defaultMs) {
+  return async (context) => {
+    const sessionMs = context.sessionMs ?? defaultMs;
+    const startedAt = Date.now();
+    const played = [];
+    for (let index = 0; Date.now() - startedAt < sessionMs && !isSessionStuck(played); index += 1) {
+      const move = moves[index % moves.length];
+      context.browser.run(["eval", `performance.mark(${JSON.stringify(`session:${move.name}`)})`]);
+      played.push(await playSessionMove(move, context, startedAt));
+    }
+    return { sessionMs, moves: played };
+  };
+}
+
+async function playSessionMove(move, context, startedAt) {
+  const atMs = Date.now() - startedAt;
+  try {
+    await move.play(context);
+    return { name: move.name, atMs, ms: Date.now() - startedAt - atMs };
+  } catch (error) {
+    return { name: move.name, atMs, ms: Date.now() - startedAt - atMs, error: error.message };
+  }
+}
+
+const isSessionStuck = (played) =>
+  played.length >= SESSION_FAILED_MOVES_IN_A_ROW &&
+  played.slice(-SESSION_FAILED_MOVES_IN_A_ROW).every((move) => move.error);
+
+function sessionPlayed(shown) {
+  return (context) => {
+    const { moves } = context.played;
+    const failedMoves = moves.filter((move) => move.error);
+    if (moves.length === 0) return failed("the session played no move");
+    if (isSessionStuck(moves)) return failed(`the session stopped: ${failedMoves.at(-1).error}`, context.played);
+    const scene = shown(context);
+    if (scene.status !== "completed") return scene;
+    return failedMoves.length * 4 > moves.length
+      ? failed(`${failedMoves.length} of ${moves.length} moves threw, first: ${failedMoves[0].error}`, context.played)
+      : completed({ moves: moves.length, failedMoves: failedMoves.length });
+  };
+}
+
+const labPageDrawn = ({ played }) =>
+  played.labPageReady ? completed() : failed("the lab page does not show its terrain drawn");
+
+const isLabPageReady = (browser) => browser.read(LAB_PAGE_READY_SEEN).readyMs !== null;
+
+const withLabPageReady = (play) => async (context) => ({
+  ...(await play(context)),
+  labPageReady: isLabPageReady(context.browser),
+});
+
+async function reloadTheLabPage({ browser }) {
+  const before = browser.observe().timeOrigin;
+  browser.run(["eval", "setTimeout(() => location.reload(), 0)"]);
+  const seen = () => {
+    try {
+      return browser.read(LAB_PAGE_READY_SEEN);
+    } catch {
+      return null;
+    }
+  };
+  const reopened = await readUntil(seen, (shown) => shown !== null && shown.timeOrigin !== before, PLAYABLE_WAIT_MS);
+  if (reopened !== null && reopened.timeOrigin !== before) browser.run(["eval", LAB_PAGE_READY_WATCH]);
+  const ready = (await readUntil(
+    seen,
+    (shown) => shown !== null && shown.timeOrigin !== before && shown.readyMs !== null,
+    PLAYABLE_WAIT_MS,
+  )) ?? { timeOrigin: before, readyMs: null };
+  return { reloaded: ready.timeOrigin !== before, readyMs: ready.readyMs, labPageReady: ready.readyMs !== null };
+}
+
+async function idleThenHideTheTab({ browser, sessionMs }) {
+  const idleMs = sessionMs ?? WATCH_IDLE_MS;
+  await sleep(Math.max(0, idleMs - HIDDEN_TAB_MS));
+  browser.run(["tab", "new"]);
+  await sleep(HIDDEN_TAB_MS);
+  browser.run(["tab", "close"]);
+  browser.run(["tab", "0"]);
+  return { idleMs, hiddenMs: HIDDEN_TAB_MS };
+}
+
+const firstEntrySteps = () => {
+  const shared = { game: null, aspect: null };
+  return [
+    rehearsalStep({ name: "found-a-realm", play: (context) => foundHostRealm(context, shared) }),
+    { ...FRONTIER_MAP.opening[0], name: "on-map", play: goTo("Map", "map") },
+    rehearsalStep({
+      name: "deploy-and-explore",
+      play: (context) => sendOneOrder(context, REHEARSAL_WORDS.explore),
+      sends: 0,
+    }),
+  ];
+};
+
+const exploreBesideTheArmy = { name: "explore", play: exploreBesideArmy };
+const PLAYER_SESSION_MOVES = [...LIVE_SESSION_MOVES, exploreBesideTheArmy];
+
+const perfSessionSteps = (moves, labScenario = null) => [
+  ...entrySteps(labScenario),
+  { name: "session", play: playSession(moves, GAME_SESSION_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
+];
+
+const LAB_PAGE_PERF_STEPS = [
+  { name: "page-still", play: withLabPageReady(holdStill), settleMs: 0, verify: labPageDrawn },
+  { name: "reload-page", play: reloadTheLabPage, settleMs: 0, opensPage: true, verify: labPageDrawn },
+  {
+    name: "session",
+    play: withLabPageReady(playSession(LAB_PAGE_SESSION_MOVES, LAB_PAGE_SESSION_MS)),
+    settleMs: 0,
+    verify: sessionPlayed(labPageDrawn),
+  },
+];
+
+const BACK_WATCH_MS = 60_000;
+const OTHER_DEVICE_MOVES = [exploreBesideTheArmy, panTheMapForTheSession];
+
+async function leaveTheTab({ browser, devTools }, asleep) {
+  browser.run(["tab", "new"]);
+  if (!asleep) return;
+  await devTools.send("Network.enable");
+  await devTools.send("Network.emulateNetworkConditions", OFFLINE);
+  await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
+}
+
+async function comeBackToTheTab({ browser, devTools }, asleep) {
+  if (asleep) {
+    await devTools.send("Page.setWebLifecycleState", { state: "active" });
+    await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
+  }
+  browser.run(["tab", "close"]);
+  browser.run(["tab", "0"]);
+  const backAt = browser.read("performance.now()");
+  await sleep(BACK_WATCH_MS);
+  return { backAt };
+}
+
+const OFFLINE = { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+
+const awayFor = (ms) => async (context) => {
+  const awayMs = context.sessionMs ?? ms;
+  await sleep(awayMs);
+  return { awayMs };
+};
+
+async function openTheGameInAnotherTab({ browser }) {
+  const url = browser.run(["get", "url"]);
+  browser.run(["tab", "new"]);
+  browser.run(["open", url]);
+  return { url, playable: await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS) };
+}
+
+const awaySteps = ({ name, asleep, ms, elsewhere = null, inAnotherTab = false }) => {
+  const left = { timeOrigin: null };
+  const pageOrigin = (browser) => browser.read("JSON.stringify(performance.timeOrigin)");
+  return [
+    {
+      name: `leave-${name}`,
+      play: (context) => {
+        left.timeOrigin = pageOrigin(context.browser);
+        return inAnotherTab ? openTheGameInAnotherTab(context) : leaveTheTab(context, asleep);
+      },
+      settleMs: 0,
+      opensPage: true,
+      verify: () => completed(),
+    },
+    elsewhere
+      ? {
+          name: `elsewhere-${name}`,
+          ...(!inAnotherTab && { as: "ally" }),
+          play: playSession(elsewhere, ms),
+          settleMs: 0,
+          verify: () => completed(),
+        }
+      : { name: `away-${name}`, play: awayFor(ms), settleMs: 0, verify: () => completed() },
+    {
+      name: `back-${name}`,
+      play: async (context) => ({
+        ...(await comeBackToTheTab(context, asleep)),
+        reopened: pageOrigin(context.browser) !== left.timeOrigin,
+      }),
+      settleMs: 0,
+      opensPage: true,
+      verify: inScene("map"),
+    },
+  ];
+};
+
+const resumeSteps = (aways) => [...entrySteps(), ...aways.flatMap(awaySteps)];
+
+const reloadWatchSteps = (moves) => [
+  { name: "idle", play: idleThenHideTheTab, settleMs: 0, verify: inScene("map") },
+  { name: "play", play: playSession(moves, WATCH_PLAY_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
+];
 
 /**
  * The player commands Frontier's preset enables that no lab action step sends, each with why none does. Every other one
@@ -7318,6 +7711,47 @@ export const STEP_SETS = {
   "still-map-frozen-sun": { game: FRONTIER, steps: frozenSunStillMapSteps(FRONTIER_MAP), devOverlays: true },
   "blitz-still-map": { game: BLITZ, steps: stillMapSteps(BLITZ_MAP) },
   "blitz-still-map-frozen-sun": { game: BLITZ, steps: frozenSunStillMapSteps(BLITZ_MAP), devOverlays: true },
+  "perf-session": { game: FRONTIER, steps: perfSessionSteps(LIVE_SESSION_MOVES) },
+  "player-perf-session": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...perfSessionSteps(PLAYER_SESSION_MOVES)],
+  },
+  "cosmetics-equip": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: cosmeticsEquipSteps(),
+  },
+  "lab-perf-session": {
+    game: { ...LAB_SPIRE, lab: "painted-buildings" },
+    steps: perfSessionSteps(GAME_SESSION_MOVES, "painted-buildings"),
+  },
+  "terrain-lab-perf": { game: { page: "/lab/terrain?mode=frontier" }, steps: LAB_PAGE_PERF_STEPS },
+  "terrain-lab-dressed-perf": { game: { page: "/lab/terrain?mode=frontier&real=1" }, steps: LAB_PAGE_PERF_STEPS },
+  "reload-watch": { game: FRONTIER, steps: reloadWatchSteps(LIVE_SESSION_MOVES) },
+  resume: {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "hidden-5min", asleep: false, ms: 5 * 60_000 },
+      { name: "asleep-5min", asleep: true, ms: 5 * 60_000 },
+      { name: "asleep-30min", asleep: true, ms: 30 * 60_000 },
+    ]),
+  },
+  "resume-long": { game: FRONTIER, steps: resumeSteps([{ name: "asleep-2h", asleep: true, ms: 120 * 60_000 }]) },
+  "other-tab": {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "other-tab-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES, inAnotherTab: true },
+    ]),
+  },
+  "other-device": {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "hidden-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES },
+      { name: "asleep-30min", asleep: true, ms: 30 * 60_000, elsewhere: OTHER_DEVICE_MOVES },
+    ]),
+  },
+  "lab-reload-watch": { game: { ...LAB_SPIRE, lab: "painted-buildings" }, steps: reloadWatchSteps(GAME_SESSION_MOVES) },
 };
 
 /**

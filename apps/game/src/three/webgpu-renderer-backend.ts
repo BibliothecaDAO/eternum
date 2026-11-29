@@ -127,6 +127,13 @@ function instrumentWebGpuBackendHotPaths(renderer: WebGPURendererSurface): void 
   }
 }
 
+function sendInstanceMatricesAsAttributes(renderer: WebGPURendererSurface): void {
+  const capabilities = (
+    renderer as unknown as { backend?: { capabilities?: { getUniformBufferLimit?: () => number } } }
+  ).backend?.capabilities;
+  if (capabilities?.getUniformBufferLimit) capabilities.getUniformBufferLimit = () => 0;
+}
+
 const defaultDependencies: WebGPURendererBackendDependencies = {
   createRenderer: createDefaultWebGPURenderer,
   createFinish: (renderer) => new MapFinish(renderer as unknown as WebGPURenderer),
@@ -458,6 +465,7 @@ export function createWebGPURendererBackend(
         }
         throwIfAborted(abortController.signal);
         recordRendererStartupTiming("webgpu-renderer-init", resolvedDependencies.now() - rendererInitStartedAt);
+        sendInstanceMatricesAsAttributes(createdRenderer.renderer);
 
         const activeMode = resolveWebGpuRendererActiveMode(createdRenderer.renderer);
         const device = activeMode === "webgpu" ? resolveWebGpuRendererDevice(createdRenderer.renderer) : undefined;

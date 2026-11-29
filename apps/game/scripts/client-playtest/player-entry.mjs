@@ -56,12 +56,23 @@ async function signInState(browser, owner, email, awaited) {
  */
 export const CONNECT_PLACE = '[data-action="connect"]';
 
-const SIGN_IN_STATE = `JSON.stringify(
+const SESSION_READ = "/api/auth/get-session";
+const SESSION_APPLIED_MS = 1_000;
+
+export const SIGN_IN_STATE = `JSON.stringify(
   [...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Save name")
     ? "claim-name"
     : document.querySelector('[data-role="tab"][data-player]')
       ? "signed-in"
-      : document.querySelector(${JSON.stringify(CONNECT_PLACE)})
+      : document.querySelector(${JSON.stringify(CONNECT_PLACE)}) &&
+          performance
+            .getEntriesByType("resource")
+            .some(
+              (read) =>
+                new URL(read.name).pathname === ${JSON.stringify(SESSION_READ)} &&
+                read.responseEnd > 0 &&
+                read.responseEnd < performance.now() - ${SESSION_APPLIED_MS},
+            )
         ? "signed-out"
         : null,
 )`;

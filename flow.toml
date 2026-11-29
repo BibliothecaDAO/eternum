@@ -103,6 +103,12 @@ cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing lab-cosm
 [kind.playtest-perf]
 cmd = 'pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && perf() { pnpm --dir apps/game playtest --port 4196 --steps lab-realm-load --renderer-modes webgpu-auto --out "$FLOW_TMP/playtest/$1" "${@:2}"; } && perf desktop --iterations 5 && perf phone --iterations 3 --viewport 390x844 --network 20,60 --cpu-throttle 4 && perf laptop --iterations 1 --viewport 1440x900 && perf profiled --iterations 1 --profile-steps boot,first-realm && perf owner-laptop --iterations 1 --viewport 1829x1016 --device-scale 1.4 && perf zoomed-out --iterations 1 --viewport 9146x5081 --device-scale 0.3125'
 
+[kind.playtest-perf-bench]
+cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [ ! -f "$scratch/s1-perf-run.env" ] || . "$scratch/s1-perf-run.env"; } && pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && pnpm --dir apps/game playtest:perf --plan ${PERF_LOCAL_PLAN:-local} --port 4196 ${PERF_LOCAL_ARGS:-} --out "$FLOW_TMP/bench"'
+
+[kind.playtest-perf-bench-dev]
+cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [ ! -f "$scratch/s1-perf-run.env" ] || . "$scratch/s1-perf-run.env"; } && pnpm run build:packages && mkdir -p .context && { [ -L .context/playtest-profiles ] || { rm -rf .context/playtest-profiles && ln -s "$scratch/playtest-profiles" .context/playtest-profiles; }; } && failed=0 && for plan in ${PERF_PLANS:-dev}; do pnpm --dir apps/game playtest:perf --plan "$plan" --base-url https://play.dev-realms.party ${PERF_PLAYER:+--player "$PERF_PLAYER" --signed-in-only} ${PERF_ARGS:-} --out "$FLOW_TMP/bench" || failed=1; done && exit $failed'
+
 [kind.playtest-perf-quality]
 cmd = 'pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && run() { pnpm --dir apps/game playtest --port 4196 --steps lab-realm-load --renderer-modes webgpu-auto --device-scale 2 --storage-state "$FLOW_TMP/$1.json" --out "$FLOW_TMP/playtest/$1-$2" "${@:3}"; } && q() { echo "{\"cookies\":[],\"origins\":[{\"origin\":\"https://127.0.0.1:4196\",\"localStorage\":[{\"name\":\"eternum-graphics\",\"value\":\"{\\\"quality\\\":\\\"$1\\\",\\\"shadows\\\":true}\"}]}]}" > "$FLOW_TMP/$1.json" && run $1 desktop --iterations 3 && run $1 phone --iterations 3 --viewport 390x844 --gpu low-power && run $1 laptop --iterations 1 --viewport 1440x900; } && q low && q balanced && q high'
 
@@ -152,6 +158,9 @@ cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/fron
 
 [kind.test-native-wire]
 cmd = "pnpm run build:packages && pnpm --dir packages/provider test && pnpm --dir packages/core test && pnpm --dir apps/herald exec vitest run src/native && bun test config/deployer/clean/tests/native-preset.test.ts"
+
+[kind.test-perf-bench]
+cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/perf-report.test.mjs scripts/client-playtest/evidence.test.mjs scripts/client-playtest/steps.test.mjs scripts/client-playtest/player-entry.test.mjs scripts/run-perf-benchmark.test.mjs && pnpm --dir apps/game test src/shell/cosmetics src/three/characters/ships src/three/combat/melee-impact-system.test.ts src/three/fx src/shell/herald-directory-catch-up.test.tsx src/shell/herald-directory.test.tsx src/utils/page-navigation.test.ts src/ui/features/frontier/hud/reopened-notice.test.tsx src/pwa"
 
 [kind.test-deep-stamina]
 cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/frontier/deep/deep-site-card.test.tsx && pnpm --dir apps/game verify:assets scripts/client-playtest/steps.test.mjs"

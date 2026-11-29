@@ -133,9 +133,11 @@ export class WorldFxParticlePool {
       this.writeParticle(slot, renderIndex);
       renderIndex += 1;
     }
+    const wasEmpty = this.activeCount === 0;
     this.activeCount = renderIndex;
     this.mesh.count = renderIndex;
     this.mesh.visible = renderIndex > 0;
+    if (wasEmpty && renderIndex === 0) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.particleAttribute.needsUpdate = true;
   }
@@ -267,9 +269,11 @@ export class WorldFxRingPool {
       this.writeRing(slot, renderIndex);
       renderIndex += 1;
     }
+    const wasEmpty = this.activeCount === 0;
     this.activeCount = renderIndex;
     this.mesh.count = renderIndex;
     this.mesh.visible = renderIndex > 0;
+    if (wasEmpty && renderIndex === 0) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.particleAttribute.needsUpdate = true;
   }

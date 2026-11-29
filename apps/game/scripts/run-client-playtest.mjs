@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import https from "node:https";
 import { availableParallelism, loadavg, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -27,6 +27,7 @@ import { buildClient, startClient } from "./client-playtest/client-server.mjs";
 import {
   assertInTargetGame,
   buildLabGameUrl,
+  buildLabPageUrl,
   buildPlayerHomeUrl,
   buildPlaytestUrl,
   collectBrowserErrors,
@@ -37,6 +38,8 @@ import {
   LOAD_REFUSAL_NOTE,
   failed,
   hasEntryFinished,
+  hasLabPageFinished,
+  LAB_PAGE_READY_WATCH,
   RENDERER_MODES,
   selectPlaytestGame,
   summarizePlaytestResults,
@@ -118,10 +121,12 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
   const storageState = option("--storage-state", null);
   const passkeys = option("--passkeys", null);
   if (passkeys && !player) throw new Error("--passkeys requires --player");
-  const ally = option("--ally", null);
+  const otherDevice = argv.includes("--other-device");
+  if (otherDevice && !player) throw new Error("--other-device plays the --player's own account on a second browser");
+  const ally = otherDevice ? player : option("--ally", null);
   if (ally !== null && !/^[^@\s]+@[^@\s]+$/.test(ally)) throw new Error(`--ally takes an email, not "${ally}"`);
   if (ally && !player) throw new Error("--ally plays beside --player");
-  if (ally && ally === player) throw new Error("--ally is a second account, not the --player");
+  if (ally && ally === player && !otherDevice) throw new Error("--ally is a second account, not the --player");
   const allyStorageState = option("--ally-storage-state", null);
   if (allyStorageState && !ally) throw new Error("--ally-storage-state requires --ally");
   const clientAtOrigin = argv.includes("--client-at-origin");
@@ -171,6 +176,8 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     outRoot: resolve(callerDir, option("--out", join(REPO_ROOT, ".context/playtest"))),
     player,
     ally,
+    otherDevice,
+    signedInOnly: argv.includes("--signed-in-only"),
     allyStorageState: allyStorageState ? resolve(callerDir, allyStorageState) : null,
     storageState: storageState ? resolve(callerDir, storageState) : null,
     passkeys: passkeys ? resolve(callerDir, passkeys) : null,
@@ -180,6 +187,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     timeoutMs: integer("--timeout-ms", DEFAULTS.timeoutMs, 1),
     modelOverride: option("--model-override", null) && resolve(callerDir, option("--model-override")),
     profileSteps: option("--profile-steps", "").split(",").filter(Boolean),
+    sessionMs: option("--session-minutes", null) === null ? null : positiveNumber("--session-minutes", 1) * 60_000,
     trace: argv.includes("--trace"),
     viewport: { width: Number(viewport[1]), height: Number(viewport[2]) },
   };
@@ -197,6 +205,7 @@ export function buildRunUrl({ baseUrl, channel = "web", game, player, rendererMo
 
 function buildStepsUrl({ baseUrl, game, player, rendererMode, stepSet }) {
   const { devOverlays = false } = STEP_SETS[stepSet];
+  if (game.page) return buildLabPageUrl({ baseUrl, path: game.page, rendererMode });
   if (game.lab) return buildLabGameUrl({ baseUrl, scenario: game.lab, rendererMode, devOverlays });
   if (player) return buildPlayerHomeUrl({ baseUrl, rendererMode, devOverlays });
   return buildPlaytestUrl({ baseUrl, chainId: game.chainId, gameId: game.gameId, rendererMode, devOverlays });
@@ -239,10 +248,13 @@ async function main(argv) {
     output.stage = "finding the game";
     const stepsGame = STEP_SETS[options.stepSet].game;
     // A lab game is its own: the fixture the steps were written for, with its own player.
-    if (stepsGame.lab && options.player) throw new Error("A lab game seats its own player: run it without --player.");
+    if ((stepsGame.lab || stepsGame.page) && options.player)
+      throw new Error("A lab game seats its own player: run it without --player.");
     output.game = stepsGame.lab
       ? { chainId: stepsGame.chainId, gameId: stepsGame.gameId, mode: stepsGame.mode, lab: stepsGame.lab }
-      : await resolvePlaytestGame({ ...options, baseUrl: client.baseUrl, mode: stepsGame.mode });
+      : stepsGame.page
+        ? { page: stepsGame.page }
+        : await resolvePlaytestGame({ ...options, baseUrl: client.baseUrl, mode: stepsGame.mode });
     output.stage = "playing";
     for (const rendererMode of options.rendererModes) {
       for (let iteration = 1; iteration <= options.iterations; iteration += 1) {
@@ -387,8 +399,11 @@ async function playRun(context) {
   try {
     const { devTools } = await preparePage(context, page, context.storageState);
     record.workerErrors = [];
+    record.crashes = [];
+    await devTools.send("Inspector.enable");
     devTools.onEvent(({ method, params }) => {
       if (method === "ServiceWorker.workerErrorReported") record.workerErrors.push(params.errorMessage);
+      if (method === "Inspector.targetCrashed") record.crashes.push(new Date().toISOString());
     });
     if (context.passkeys) {
       passkeys = await restorePasskeys(devTools, context.passkeys);
@@ -410,6 +425,7 @@ async function playRun(context) {
           step,
           base,
           profiled: context.profileSteps.includes(step.name),
+          sessionMs: context.sessionMs,
         });
         record.steps.push(result);
         if (result.cancelled) throw result.cancelled;
@@ -433,7 +449,10 @@ async function playRun(context) {
     // A player is signed in first, through Connect on the home page, then opens the run's page.
     if (player) record.signIn = await signInAsPlayer({ ...context, browser, url: record.url });
     if (context.ally) {
-      ally = openBrowser(context, { label: `${label}-ally`, profile: playerProfile(context.ally) });
+      const allyProfile = context.otherDevice
+        ? copyProfile(owner, playerProfile(context.ally))
+        : playerProfile(context.ally);
+      ally = openBrowser(context, { label: `${label}-ally`, profile: allyProfile });
       await preparePage(context, ally, context.allyStorageState);
       record.allySignIn = await signInAsPlayer({
         ...context,
@@ -447,11 +466,12 @@ async function playRun(context) {
     const profileBoot = context.profileSteps.includes("boot");
     if (profileBoot) await startCpuProfile(devTools);
     if (!player) browser.run(["open", record.url]);
+    if (game.page) browser.run(["eval", LAB_PAGE_READY_WATCH]);
     const entered = player ? await enterAsPlayer(browser, owner, timeoutMs, { card: stepsGame.card, game }) : null;
     // A game entered from the home page is entered by the first step, which times that entry; the boot runs to after it.
     const entering = stepsGame.entersFromHome ? steps.slice(0, 1) : [];
     await playSteps(entering, 0);
-    record.boot = { ...(await waitForEntrySnapshot(browser, owner, timeoutMs)), entered };
+    record.boot = { ...(await waitForEntrySnapshot(browser, owner, timeoutMs, game)), entered };
     if (profileBoot) await writeCpuProfile(devTools, join(runDir, `${label}-00-boot.cpuprofile`));
     if (context.trace) browser.run(["trace", "stop", join(runDir, `${label}-trace.json`)]);
     // The boot as a step: from the page's start to now, its downloads, long frames, GPU work and scene marks.
@@ -464,7 +484,7 @@ async function playRun(context) {
     record.walletInvitation = await continueWithoutWallet(browser, owner);
     if (player) record.daySummary = await continuePastTheDaySummary(browser, owner, ENTRY_DAY_SUMMARY_WAIT_MS);
     // No order is sent before the run is proven to be in the game it was asked to play.
-    record.game = assertInTargetGame(browser.observe().path, game);
+    record.game = game.page ? game : assertInTargetGame(browser.observe().path, game);
 
     await playSteps(steps.slice(entering.length), entering.length);
   } catch (error) {
@@ -550,7 +570,7 @@ async function preparePage(context, page, storageState) {
  * Marks the step, plays it, lets it settle, and judges it by what the page then shows and what the probe saw. Any
  * failure, capture included, is kept as the step's verdict with what it attempted and whatever could still be read.
  */
-async function playStep({ browser, captureResults, devTools, owner, step, base, profiled }) {
+async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, sessionMs }) {
   const screenshot = `${base}.png`;
   const attempt = { name: step.name, played: {} };
   let startedOn = null;
@@ -560,7 +580,8 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     startedOn = JSON.parse(browser.eval(`window.__playtest.step(${JSON.stringify(step.name)})`));
     const extraScreenshot = (suffix) => takeScreenshot(browser, `${base}-${suffix}.png`);
     if (profiled) await startCpuProfile(devTools);
-    attempt.played = (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner })) ?? {};
+    attempt.played =
+      (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, sessionMs })) ?? {};
     await owner.sleep(step.settleMs);
     if (profiled) attempt.played.cpuProfile = await writeCpuProfile(devTools, `${base}.cpuprofile`);
     browser.screenshot(screenshot);
@@ -574,7 +595,13 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     const verdict = await step.verify({ seen, played: attempt.played, screenshot, probe, window, actionLatency });
     return {
       probe,
-      summary: { ...summarizeStep(probe, { name: step.name, startedOn }), seen, played: attempt.played, verdict },
+      summary: {
+        ...summarizeStep(probe, { name: step.name, startedOn }),
+        ...(step.opensPage && { reload: null }),
+        seen,
+        played: attempt.played,
+        verdict,
+      },
     };
   } catch (error) {
     probe ??= readSafely(() => JSON.parse(browser.eval(`window.__playtest.read(${startedOn?.t ?? 0})`)));
@@ -624,7 +651,7 @@ function writeRunEvidence({ browser, context, record }) {
   const errors = collectBrowserErrors(browser.run(["errors"], { allowFailure: true }), consoleOutput, provokedErrors);
   const boot = record.boot ?? {};
   const rpcSends = record.rpcSends?.() ?? [];
-  const bootOk = errors.length === 0 && Boolean(boot.canvasExists) && hasEntryFinished(boot);
+  const bootOk = errors.length === 0 && Boolean(boot.canvasExists) && hasBootFinished(boot, context.game);
   const renderer = readSafely(() => browser.eval(GPU_RENDERER_EXPRESSION));
   const result = {
     ...boot,
@@ -651,7 +678,7 @@ function writeRunEvidence({ browser, context, record }) {
       loadSampleEveryMs: LOAD_SAMPLE_MS,
       loadSamples: record.loadSamples,
     },
-    metrics: deriveBootMetrics(boot),
+    metrics: { ...deriveBootMetrics(boot), labPageReadyMs: boot.labPageReadyMs ?? null },
     bootWindow: record.bootWindow ?? null,
     ok: !record.error && bootOk,
     reloads: record.steps
@@ -668,6 +695,8 @@ function writeRunEvidence({ browser, context, record }) {
     walletInvitation: record.walletInvitation ?? false,
     answeredPrompts: record.answeredPrompts,
     workerErrors: record.workerErrors ?? [],
+    crashes: record.crashes ?? [],
+    pageLife: lastProbe(record)?.pageLife ?? null,
     steps: record.steps.map(({ summary }) => summary),
     url: record.url,
   };
@@ -702,6 +731,16 @@ function readSafely(read) {
   }
 }
 
+const CHROME_PROFILE_LOCKS = ["SingletonLock", "SingletonSocket", "SingletonCookie"];
+
+function copyProfile(owner, profile) {
+  const copy = mkdtempSync(join(tmpdir(), "playtest-other-device-"));
+  cpSync(profile, copy, { recursive: true });
+  for (const lock of CHROME_PROFILE_LOCKS) rmSync(join(copy, lock), { force: true });
+  owner.adopt(`profile ${copy}`, () => rmSync(copy, { recursive: true, force: true }));
+  return copy;
+}
+
 /** One profile per player, kept between runs: what signed them in stays signed in. */
 function playerProfile(email) {
   const profile = join(REPO_ROOT, ".context/playtest-profiles", email);
@@ -724,6 +763,7 @@ async function signInAsPlayer({
   runDir,
   url,
   storageState,
+  signedInOnly,
   codeFile = "sign-in-code",
 }) {
   const signIn = await signInIfSignedOut({
@@ -732,21 +772,25 @@ async function signInAsPlayer({
     email: player,
     baseUrl,
     codeFile: join(runDir, codeFile),
-    requireExisting: Boolean(storageState),
+    requireExisting: Boolean(storageState) || signedInOnly,
   });
   browser.run(["open", url]);
   return signIn;
 }
 
-async function waitForEntrySnapshot(browser, owner, timeoutMs) {
+async function waitForEntrySnapshot(browser, owner, timeoutMs, game) {
   const startedAt = Date.now();
   let snapshot = browser.read(ENTRY_SNAPSHOT_EXPRESSION);
-  while (!hasEntryFinished(snapshot) && Date.now() - startedAt < timeoutMs) {
+  while (!hasBootFinished(snapshot, game) && Date.now() - startedAt < timeoutMs) {
     await owner.sleep(POLL_INTERVAL_MS);
     snapshot = browser.read(ENTRY_SNAPSHOT_EXPRESSION);
   }
   return snapshot;
 }
+
+const hasBootFinished = (snapshot, game) => (game.page ? hasLabPageFinished(snapshot) : hasEntryFinished(snapshot));
+
+const lastProbe = (record) => record.steps.findLast(({ probe }) => probe)?.probe ?? record.bootProbe;
 
 /** The dev server and preview serve /api from the environment's directory behind the local mkcert certificate. */
 function readLocalJson(url) {
@@ -789,7 +833,8 @@ const ENTRY_SNAPSHOT_EXPRESSION = `JSON.stringify((() => {
   const resources = performance.getEntriesByType("resource");
   const sameOrigin = (resource) => new URL(resource.name).origin === location.origin;
   return {
-    canvasExists: Boolean(document.getElementById("main-canvas")),
+    canvasExists: Boolean(document.getElementById("main-canvas") ?? document.querySelector("[data-debug-route] canvas")),
+    labPageReadyMs: window.__playtest?.seenAt("lab-page-ready") ?? null,
     diagnostics: window.__rendererDiagnostics ?? null,
     durations: window.__eternumGameEntryDurations ?? {},
     elapsedMs: window.__eternumGameEntryStartMs === undefined

@@ -7,15 +7,17 @@
 (() => {
   if (window.__playtest) return;
 
-  const MAX_ENTRIES = 50_000;
+  const MAX_ENTRIES = 200_000;
   const HEAP_SAMPLE_MS = 500;
   const state = {
+    pipelineLabels: [],
     draws: [],
     vertices: [],
     callbackMs: [],
     gpuDoneMs: [],
     events: [],
     frames: [],
+    gpuMemoryOverTime: [],
     heap: [],
     inputs: [],
     labelNodes: [],
@@ -106,6 +108,8 @@
             }
           : function (...args) {
               const start = performance.now();
+              if (kind === "pipelines" && typeof args[0]?.label === "string")
+                push(state.pipelineLabels, [start, args[0].label]);
               try {
                 return call.apply(this, args);
               } finally {
@@ -404,9 +408,77 @@
   };
   raw.setInterval(() => {
     push(state.heap, [performance.now(), usedHeapBytes()]);
+    const memory = gpuMemory();
+    push(state.gpuMemoryOverTime, [performance.now(), memory.textureBytes + memory.bufferBytes]);
     push(state.labelNodes, [performance.now(), labelNodes()]);
     push(state.plateStamina, [performance.now(), selectedPlateStamina()]);
   }, HEAP_SAMPLE_MS);
+
+  const PAGE_LIFE_KEY = "playtest:page-life";
+  const PAGE_LIFE_KEPT = 500;
+  const storedPageLife = () => {
+    try {
+      return JSON.parse(globalThis.sessionStorage?.getItem(PAGE_LIFE_KEY) ?? "[]");
+    } catch {
+      return [];
+    }
+  };
+  const pageLife = storedPageLife();
+  const storePageLife = () => {
+    try {
+      globalThis.sessionStorage?.setItem(PAGE_LIFE_KEY, JSON.stringify(pageLife.slice(-PAGE_LIFE_KEPT)));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const notePageLife = (kind, details = {}) => {
+    pageLife.push({ kind, ...details, wallMs: Date.now(), page: performance.timeOrigin, t: performance.now() });
+    storePageLife();
+  };
+  const callerStack = () =>
+    (new Error().stack ?? "")
+      .split("\n")
+      .slice(2, 10)
+      .map((frame) => frame.trim().replace(/^at /, "").replace(location.origin, ""));
+  notePageLife("opened", {
+    navigation: performance.getEntriesByType?.("navigation")?.[0]?.type ?? null,
+    discarded: globalThis.document?.wasDiscarded ?? null,
+  });
+  globalThis.navigation?.addEventListener?.("navigate", (event) => {
+    if (event.destination.sameDocument && event.navigationType !== "reload") return;
+    notePageLife("leaving", {
+      type: event.navigationType,
+      to: shortSource(event.destination.url),
+      stack: callerStack(),
+    });
+  });
+  addEventListener("pagehide", (event) => notePageLife("pagehide", { persisted: event.persisted }));
+  globalThis.document?.addEventListener?.("visibilitychange", () => notePageLife(globalThis.document.visibilityState));
+  addEventListener("webglcontextlost", () => notePageLife("webgl-context-lost"), true);
+  addEventListener("vite:preloadError", (event) =>
+    notePageLife("chunk-failed", { message: String(event.payload?.message ?? event.payload ?? "") }),
+  );
+  addEventListener(
+    "error",
+    (event) => {
+      const tag = event.target?.tagName;
+      if (tag === "SCRIPT" || tag === "LINK")
+        notePageLife("asset-failed", { url: shortSource(event.target.src ?? event.target.href) });
+    },
+    true,
+  );
+  globalThis.navigator?.serviceWorker?.addEventListener?.("controllerchange", () =>
+    notePageLife("service-worker-took-over"),
+  );
+  const requestDevice = window.GPUAdapter?.prototype.requestDevice;
+  if (typeof requestDevice === "function") {
+    window.GPUAdapter.prototype.requestDevice = async function (...args) {
+      const device = await requestDevice.apply(this, args);
+      device.lost?.then((info) => notePageLife("gpu-device-lost", { reason: info.reason, message: info.message }));
+      return device;
+    };
+  }
 
   const observe = (type, options, record) => {
     try {
@@ -494,6 +566,7 @@
             host,
             start,
             type: /"type":"([a-z_]+)"/.exec(data.slice(0, 256))?.[1] ?? null,
+            block: Number(/"(?:confirmed_)?block":(\d+)/.exec(data.slice(0, 512))?.[1] ?? Number.NaN),
           });
         }
       });
@@ -551,6 +624,10 @@
     watch(name, expression) {
       watches.push({ name, holds: new Function(`return (${expression});`) });
     },
+    seenAt(name) {
+      const seen = state.watched.find((entry) => entry.name === name);
+      return seen ? Math.round(seen.t) : null;
+    },
     async pan(keys, msPerKey) {
       for (const code of keys) await holdKey(code, msPerKey);
     },
@@ -569,7 +646,10 @@
         callbackMs: state.callbackMs.slice(fromFrame),
         gpuDoneMs: state.gpuDoneMs.slice(fromFrame).map((frame) => frame?.ms ?? null),
         gpuMemory: gpuMemory(),
+        gpuMemoryOverTime: after(state.gpuMemoryOverTime, ([t]) => t),
+        pageLife,
         gpu: state.gpu.slice(fromFrame),
+        pipelineLabels: after(state.pipelineLabels, ([t]) => t),
         scenes: state.scenes.slice(fromFrame),
         events: after(state.events, (entry) => entry.start),
         frames: state.frames.slice(fromFrame),

@@ -355,6 +355,53 @@ const findShortInAmber = () =>
       ),
   );
 
+const PAGE_NAVIGATION = "apps/game/src/utils/page-navigation.ts";
+
+const findPageLeavesOutsidePageNavigation = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => file !== PAGE_NAVIGATION && !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\blocation\.(reload|replace|assign)\(/.test(text)
+            ? [
+                `${file}:${index + 1} the page reloads or leaves only through pageNavigation (${PAGE_NAVIGATION}), which keeps why for the next page to say.`,
+              ]
+            : [],
+        ),
+    );
+
+const findMaterialsOutsideTheOutput = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\.fragmentNode\s*=/.test(text)
+            ? [
+                `${file}:${index + 1} a material's fragmentNode replaces its output and writes none of the scene pass's MRT targets, so its pipeline fails under the map's finish and it never draws; give it its colour through colorNode or setupDiffuseColor.`,
+              ]
+            : [],
+        ),
+    );
+
+const findBuffersSentEveryFrame = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\bDynamicDrawUsage\b/.test(text)
+            ? [
+                `${file}:${index + 1} three's renderer re-sends a DynamicDrawUsage buffer whole on every frame, changed or not; keep the default usage and mark the ranges you change.`,
+              ]
+            : [],
+        ),
+    );
+
 const hits = [
   ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error)).map(line),
   ...catalogHits,
@@ -362,6 +409,9 @@ const hits = [
   ...findUnownedKitSheetClasses(),
   ...findDottedThemeKeys(),
   ...findShortInAmber(),
+  ...findPageLeavesOutsidePageNavigation(),
+  ...findMaterialsOutsideTheOutput(),
+  ...findBuffersSentEveryFrame(),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);

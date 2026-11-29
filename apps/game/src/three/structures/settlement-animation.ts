@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, type Object3D } from "three";
+import { BufferAttribute, BufferGeometry, Mesh, type Object3D } from "three";
 import type { WeatherState } from "../managers/weather-manager";
 import { SettlementAtmosphere } from "./settlement-atmosphere";
 
@@ -41,7 +41,7 @@ export class SettlementAnimation {
       for (let i = 0; i < positions.count; i++) {
         rest.set([positions.getX(i), positions.getY(i), positions.getZ(i)], i * 3);
       }
-      geometry.setAttribute("position", new BufferAttribute(rest.slice(), 3).setUsage(DynamicDrawUsage));
+      geometry.setAttribute("position", new BufferAttribute(rest.slice(), 3));
       geometry.computeBoundingBox();
       const bounds = geometry.boundingBox!;
       this.surfaces.push({
