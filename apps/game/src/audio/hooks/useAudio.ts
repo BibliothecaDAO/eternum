@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAllAssets } from "../config/registry";
 import { AudioManager } from "../core/AudioManager";
-import { AudioCategory, AudioPlayOptions, AudioState } from "../types";
+import { AudioCategory, AudioPlayOptions, AudioState, MusicStreamOptions } from "../types";
 
 export function useAudio() {
   const managerRef = useRef<AudioManager>();
@@ -89,11 +89,10 @@ export function useAudio() {
     }
   }, [isReady]);
 
-  const fadeOutAndStopMusic = useCallback(async (source: AudioBufferSourceNode, durationMs?: number) => {
-    if (!managerRef.current) return;
-    await managerRef.current.fadeOutAndStopMusic(source, durationMs);
-    setAudioState(managerRef.current.getState());
-  }, []);
+  const streamMusic = useCallback(
+    (assetId: string, options: MusicStreamOptions) => managerRef.current?.streamMusic(assetId, options) ?? null,
+    [],
+  );
 
   return {
     ensureReady,
@@ -109,7 +108,7 @@ export function useAudio() {
       // Trigger immediate state update
       setAudioState(managerRef.current?.getState());
     }, []),
-    fadeOutAndStopMusic,
+    streamMusic,
     getState,
     getMetrics,
     audioState, // Provide reactive state

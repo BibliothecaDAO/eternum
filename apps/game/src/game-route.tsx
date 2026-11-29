@@ -1,4 +1,4 @@
-import { MusicRouterProvider } from "@/audio";
+import { MusicRouter } from "@/audio";
 import { getGameModeId } from "@/config/game-modes";
 /**
  * Game route module - lazy loaded to avoid pulling heavy deps (World, native contracts, Three.js, etc.)
@@ -42,17 +42,16 @@ const TransactionListenerBridge = () => {
 const ReadyApp = ({ backgroundImage, setupResult, account }: ReadyAppProps) => {
   return (
     <GameProvider value={setupResult} account={account}>
-      <MusicRouterProvider modeId={getGameModeId()} waitsForWorld>
-        <ErrorBoundary>
-          <PlaySceneHandoff />
-          <StoryEventAudioCues />
-          <NewsHeadlineBridge />
-          <TransactionListenerBridge />
-          <TransactionAudioCues />
-          <World backgroundImage={backgroundImage} />
-          <WorldLoading />
-        </ErrorBoundary>
-      </MusicRouterProvider>
+      <MusicRouter playlist={getGameModeId()} waitsForWorld />
+      <ErrorBoundary>
+        <PlaySceneHandoff />
+        <StoryEventAudioCues />
+        <NewsHeadlineBridge />
+        <TransactionListenerBridge />
+        <TransactionAudioCues />
+        <World backgroundImage={backgroundImage} />
+        <WorldLoading />
+      </ErrorBoundary>
     </GameProvider>
   );
 };

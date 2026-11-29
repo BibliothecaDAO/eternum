@@ -65,6 +65,10 @@ class FakeAudioContext {
     return new FakeAudioBufferSourceNode() as unknown as AudioBufferSourceNode;
   }
 
+  createMediaElementSource() {
+    return new FakeGainNode() as unknown as MediaElementAudioSourceNode;
+  }
+
   async resume() {}
 
   async close() {}
@@ -183,5 +187,104 @@ describe("AudioManager mixing", () => {
 
     expect(sourceGainNode.gain.value).toBe(TEST_ASSET.volume);
     expect(categoryGainNode.gain.value).toBe(0.25);
+  });
+});
+
+class FakeAudio {
+  static starts: Array<() => Promise<void>> = [];
+  static played = 0;
+  static last: FakeAudio | null = null;
+  error = null;
+  listeners = new Map<string, () => void>();
+
+  constructor(readonly src: string) {
+    FakeAudio.last = this;
+  }
+
+  play() {
+    FakeAudio.played += 1;
+    return (FakeAudio.starts.shift() ?? (async () => {}))();
+  }
+
+  pause() {}
+
+  load() {}
+
+  removeAttribute() {}
+
+  addEventListener(event: string, listener: () => void) {
+    this.listeners.set(event, listener);
+  }
+}
+
+const MUSIC_ASSET: AudioAsset = {
+  ...TEST_ASSET,
+  id: "music.test_theme",
+  url: "/sound/music/test.mp3",
+  category: AudioCategory.MUSIC,
+};
+
+const refuseAutoplay = async () => {
+  throw new DOMException("play() needs a user gesture", "NotAllowedError");
+};
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("AudioManager music streams", () => {
+  beforeEach(async () => {
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    vi.stubGlobal("Audio", FakeAudio);
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("localStorage", createStorage());
+    FakeAudio.starts = [];
+    FakeAudio.played = 0;
+    await AudioManager.getInstance().initialize();
+    AudioManager.getInstance().registerAsset(MUSIC_ASSET);
+  });
+
+  afterEach(() => {
+    AudioManager.getInstance().dispose();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("starts a track the browser refused on the page's next tap", async () => {
+    FakeAudio.starts = [refuseAutoplay];
+    const onFailed = vi.fn();
+    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, { fadeInMs: 0, onEnded: () => {}, onFailed });
+    await settle();
+    expect(FakeAudio.played).toBe(1);
+
+    window.dispatchEvent(new Event("pointerdown"));
+    await settle();
+    expect(FakeAudio.played).toBe(2);
+    expect(onFailed).not.toHaveBeenCalled();
+  });
+
+  it("reports a track that cannot load", async () => {
+    FakeAudio.starts = [
+      async () => {
+        throw new Error("404");
+      },
+    ];
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const onFailed = vi.fn();
+    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, { fadeInMs: 0, onEnded: () => {}, onFailed });
+    await settle();
+    expect(onFailed).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a track that fails partway, once", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const onFailed = vi.fn();
+    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, { fadeInMs: 0, onEnded: () => {}, onFailed });
+    await settle();
+    FakeAudio.last?.listeners.get("error")?.();
+    FakeAudio.last?.listeners.get("error")?.();
+    expect(onFailed).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses to play a music track as a sound effect", async () => {
+    await expect(AudioManager.getInstance().play(MUSIC_ASSET.id)).rejects.toThrow("stream it with streamMusic");
   });
 });

@@ -1026,7 +1026,7 @@ const AUDIO_REGISTRY: Record<string, AudioAsset> = {
   // === MUSIC TRACKS ===
   "music.blitz": {
     id: "music.blitz",
-    url: "/sound/music/minstrels/blitz.flac",
+    url: "/sound/music/minstrels/blitz.mp3",
     category: AudioCategory.MUSIC,
     priority: 3,
     poolSize: 1,
@@ -1237,26 +1237,6 @@ const AUDIO_REGISTRY: Record<string, AudioAsset> = {
   "music.monophonic_mixtape_10": {
     id: "music.monophonic_mixtape_10",
     url: "/sound/music/MonophonicMixtape10.mp3",
-    category: AudioCategory.MUSIC,
-    priority: 3,
-    poolSize: 1,
-    spatial: false,
-    loop: true,
-    volume: 1.0,
-  },
-  "music.monophonic_mixtape_11": {
-    id: "music.monophonic_mixtape_11",
-    url: "/sound/music/MonophonicMixtape11.mp3",
-    category: AudioCategory.MUSIC,
-    priority: 3,
-    poolSize: 1,
-    spatial: false,
-    loop: true,
-    volume: 1.0,
-  },
-  "music.monophonic_mixtape_12": {
-    id: "music.monophonic_mixtape_12",
-    url: "/sound/music/MonophonicMixtape12.mp3",
     category: AudioCategory.MUSIC,
     priority: 3,
     poolSize: 1,
