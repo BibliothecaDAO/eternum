@@ -311,6 +311,39 @@
     color: rgb(var(--hud-ink));
   }
 }
+@container (max-width: 400px) {
+  .season-board__aspects {
+    gap: theme(spacing[1.5]);
+  }
+  .season-aspect {
+    gap: theme(spacing.1);
+    padding: theme(spacing.1);
+  }
+  .season-board__glory {
+    gap: theme(spacing.1);
+  }
+  .season-board__tabs {
+    gap: theme(spacing.1);
+  }
+  .season-board__tabs > .ui-tabs {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .season-board__tabs .ui-tab {
+    padding: 0 theme(spacing[1.5]);
+  }
+  .season-board__standing-tab .ui-button {
+    min-width: auto;
+    padding: 0 theme(spacing.2);
+  }
+  .season-board__rows .ui-table-row {
+    min-height: 2rem;
+    padding-block: 2px;
+  }
+  .season-board__phone-foot {
+    padding-top: theme(spacing[1.5]);
+  }
+}
 .season-board__rows {
   min-height: 0;
   max-height: calc(var(--hud-control) * 9.75);

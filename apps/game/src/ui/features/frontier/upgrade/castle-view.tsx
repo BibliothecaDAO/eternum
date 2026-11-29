@@ -57,7 +57,7 @@ export const CastleView = ({
   onClose: () => void;
 }) => (
   <HudSheet label={CASTLE} onClose={onClose}>
-    <div data-castle-card className="flex flex-col gap-2">
+    <div data-castle-card className="flex flex-col gap-1.5">
       <CompareRows
         corner={
           <span
@@ -89,8 +89,8 @@ export const CastleView = ({
 
 /** A level's head in the table: its painting and its name. */
 const LevelHead = ({ side }: { side: CastleSide }) => (
-  <span className="flex flex-col items-center">
-    <Icon name={side.art} alt="" size={28} />
+  <span className="flex flex-col items-center leading-tight">
+    <Icon name={side.art} alt="" size={24} />
     {REALM_LEVELS[side.level]}
   </span>
 );
