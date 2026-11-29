@@ -1,4 +1,12 @@
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh } from "three";
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  IcosahedronGeometry,
+  Mesh,
+} from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
@@ -29,7 +37,8 @@ const VIOLET = color("#9a3cff");
 const MAGENTA = color("#f06cff");
 const WHITE_HOT = vec3(2.4, 1.8, 3);
 const BASALT = color("#2b2230");
-const BASALT_LIGHT = color("#4a3d52");
+const BASALT_LIGHT_HEX = "#4a3d52";
+const BASALT_LIGHT = color(BASALT_LIGHT_HEX);
 
 export function createEssenceRiftKit(): GLTF {
   const scene = new Group();
@@ -97,7 +106,7 @@ function createRockMaterial(): FrostedStandardNodeMaterial {
   material.flatShading = true;
   const grain = mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5);
   const dust = smoothstep(0.55, 0.9, normalLocal.y);
-  const ground = sampleActiveBiomeGroundColor(positionWorld.xz, vec3(BASALT_LIGHT));
+  const ground = sampleActiveBiomeGroundColor(positionWorld.xz, vec3(...new Color(BASALT_LIGHT_HEX).toArray()));
   material.colorNode = mix(mix(BASALT, BASALT_LIGHT, grain), ground.mul(0.45), dust.mul(0.3));
   const facingCrack = smoothstep(0.6, -0.2, normalLocal.y);
   const breath = mapAnimationTime.mul(0.9).sin().mul(0.25).add(0.75);
