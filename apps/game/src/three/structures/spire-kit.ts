@@ -32,7 +32,6 @@ import {
   max,
   mix,
   mx_noise_float,
-  mx_worley_noise_vec2,
   normalLocal,
   normalView,
   positionLocal,
@@ -47,6 +46,7 @@ import {
 import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
+import { createGroundLight } from "./procgen-ground-light";
 import { SPIRE_LAYER_VARIANTS, type SpireLayerVariant } from "./spire-layer";
 
 export const SPIRE_MODEL_PATH = "procedural:spire";
@@ -319,7 +319,7 @@ export function createSpireKit(layer: SpireLayerVariant = "surface"): GLTF {
   scene.name = `Spire kit (${layer})`;
 
   scene.add(buildOutcropMesh(style));
-  scene.add(buildGroundLightMesh(style));
+  scene.add(createGroundLight(style.groundLight, GROUND_LIGHT_REACH));
 
   const hoverGroup = new Group();
   hoverGroup.name = SPIRE_HOVER_GROUP_NAME;
@@ -345,58 +345,6 @@ export function createSpireKit(layer: SpireLayerVariant = "surface"): GLTF {
 }
 
 const GROUND_LIGHT_REACH = 1.7;
-const GROUND_LIGHT_RINGS = 12;
-const GROUND_LIGHT_SPOKES = 36;
-const GROUND_LIGHT_LIFT = 0.018;
-
-function buildGroundLightMesh(style: SpireLayerStyle): Mesh {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  for (let ring = 0; ring <= GROUND_LIGHT_RINGS; ring += 1) {
-    const radius = (ring / GROUND_LIGHT_RINGS) * GROUND_LIGHT_REACH;
-    for (let spoke = 0; spoke < GROUND_LIGHT_SPOKES; spoke += 1) {
-      const angle = (spoke / GROUND_LIGHT_SPOKES) * TAU;
-      positions.push(Math.cos(angle) * radius, GROUND_LIGHT_LIFT, Math.sin(angle) * radius);
-    }
-  }
-  for (let ring = 0; ring < GROUND_LIGHT_RINGS; ring += 1) {
-    for (let spoke = 0; spoke < GROUND_LIGHT_SPOKES; spoke += 1) {
-      const a = ring * GROUND_LIGHT_SPOKES + spoke;
-      const b = ring * GROUND_LIGHT_SPOKES + ((spoke + 1) % GROUND_LIGHT_SPOKES);
-      indices.push(a, a + GROUND_LIGHT_SPOKES, b, b, a + GROUND_LIGHT_SPOKES, b + GROUND_LIGHT_SPOKES);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  const mesh = new Mesh(geometry, createSpireGroundLightMaterial(style));
-  mesh.name = "GROUND / spire light";
-  mesh.userData.spirePart = "ground-light";
-  return mesh;
-}
-
-function createSpireGroundLightMaterial(style: SpireLayerStyle): MeshBasicNodeMaterial {
-  const material = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-    toneMapped: false,
-    side: DoubleSide,
-  });
-  material.name = "Spire ground light";
-  const at = positionLocal.xz;
-  const reach = at.length();
-  const cell = mx_worley_noise_vec2(at.mul(2.4).add(mx_noise_float(at.mul(1.3)).mul(0.3)), 1);
-  const cracks = smoothstep(0.07, 0.0, cell.y.sub(cell.x));
-  const fade = smoothstep(GROUND_LIGHT_REACH, 0.25, reach);
-  const wave = sin(mapAnimationTime.mul(0.9).sub(reach.mul(2.6)))
-    .mul(0.3)
-    .add(0.75);
-  const spill = smoothstep(0.95, 0.12, reach).mul(0.22);
-  const tint = vec3(...new Color(style.groundLight).toArray());
-  material.colorNode = tint.mul(cracks.mul(fade).mul(wave).mul(2.4).add(spill.mul(wave)));
-  return material;
-}
 
 function buildOutcropMesh(style: SpireLayerStyle): Mesh {
   const spacing = 0.272;

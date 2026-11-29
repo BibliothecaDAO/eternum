@@ -1,7 +1,8 @@
 import { Camera, Group, Mesh, Vector3 } from "three";
+import { isGroundLight } from "./procgen-ground-light";
 
 export function isPerSpireSurface(mesh: Mesh): boolean {
-  return mesh.userData.spirePart === "portal" || mesh.userData.spirePart === "ground-light";
+  return mesh.userData.spirePart === "portal" || isGroundLight(mesh);
 }
 
 export function createSpirePortal(sources: Mesh[]): { group: Group; surfaces: Mesh[] } {
