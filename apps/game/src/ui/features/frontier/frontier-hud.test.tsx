@@ -19,6 +19,7 @@ import {
   PROFILE_WORDS,
   SEASON,
   SETTINGS_WORDS,
+  SHOP_WORDS,
 } from "@/ui/design-system/kit/words";
 
 // The real Frontier HUD on the lab's game. Only the network, the identity and the chat pane's own drawing stand in: the
@@ -1997,6 +1998,57 @@ it("shows confirmed Season Glory inside the desktop Season button and phone top 
     expect(host.querySelector(`section[aria-label="${SEASON_BOARD_WORDS.phoneTitle}"]`)).not.toBeNull();
   } finally {
     useBlockTimestampStore.setState(previousTicks);
+    window.history.replaceState(null, "", route);
+  }
+});
+
+it("displays held Fragments on the HUD realm card and closed shop when fragment spends are disabled, without unlocking spend actions", async () => {
+  viewport.set(1440);
+  const route = window.location.pathname + window.location.search;
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <LabGame
+              mode="frontier"
+              facts={(store) => {
+                const owner = store.require("Structure", { game_id: 1, entity_id: 7 }).owner;
+                return [
+                  ...sellingFragments(store, false),
+                  {
+                    model: "Fragments",
+                    key: "0xf99",
+                    value: { game_id: 1, account: String(owner), balance: "15" },
+                  },
+                ];
+              }}
+            >
+              {(store) => {
+                shownStore = store;
+                return <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />;
+              }}
+            </LabGame>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    );
+
+    const fragmentsButton = host.querySelector<HTMLButtonElement>('[data-store="fragments"] button');
+    expect(fragmentsButton).not.toBeNull();
+    expect(fragmentsButton?.getAttribute("aria-label")).toBe(SHOP_WORDS.fragments(15));
+    expect(fragmentsButton?.textContent).toContain("15");
+
+    await act(async () => fragmentsButton!.click());
+    expect(document.querySelector("[data-shop=closed]")).not.toBeNull();
+    expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-chip`)?.getAttribute("aria-label")).toContain(
+      SHOP_WORDS.fragments(15),
+    );
+    expect(document.querySelector("[data-shop=pass]")).toBeNull();
+    expect(document.querySelector("[data-shop-get-fragments]")).toBeNull();
+    expect(document.querySelector("[data-buy-seal-fragments]")).toBeNull();
+  } finally {
     window.history.replaceState(null, "", route);
   }
 });

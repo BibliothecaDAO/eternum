@@ -58,33 +58,39 @@ export const formatWait = (seconds: number): string => {
   return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
 };
 
+export const validUnixSeconds = (unixSeconds: number | null | undefined): number | null =>
+  typeof unixSeconds === "number" && Number.isFinite(unixSeconds) && unixSeconds > 0 ? unixSeconds : null;
+
 const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** A moment (unix seconds) as the device's local clock time, "21:40". */
-export const formatClockTime = (unixSeconds: number | undefined): string =>
-  unixSeconds === undefined ? UNKNOWN : CLOCK.format(new Date(unixSeconds * 1000));
+export const formatClockTime = (unixSeconds: number | null | undefined): string => {
+  const valid = validUnixSeconds(unixSeconds);
+  return valid === null ? UNKNOWN : CLOCK.format(new Date(valid * 1000));
+};
 
 const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** A day (unix seconds) as the device's local "7 Oct", with the year only when it is not this year's. */
-export const formatDate = (unixSeconds: number | undefined, nowSeconds = Date.now() / 1000): string =>
+export const formatDate = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string =>
   formatDay(DAY_MONTH, DAY_MONTH_YEAR, unixSeconds, nowSeconds);
 
 const LONG_DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 const LONG_DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-export const formatLongDate = (unixSeconds: number | undefined, nowSeconds = Date.now() / 1000): string =>
+export const formatLongDate = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string =>
   formatDay(LONG_DAY_MONTH, LONG_DAY_MONTH_YEAR, unixSeconds, nowSeconds);
 
 const formatDay = (
   thisYear: Intl.DateTimeFormat,
   otherYear: Intl.DateTimeFormat,
-  unixSeconds: number | undefined,
+  unixSeconds: number | null | undefined,
   nowSeconds: number,
 ): string => {
-  if (unixSeconds === undefined) return UNKNOWN;
-  const date = new Date(unixSeconds * 1000);
+  const valid = validUnixSeconds(unixSeconds);
+  if (valid === null) return UNKNOWN;
+  const date = new Date(valid * 1000);
   const sameYear = date.getFullYear() === new Date(nowSeconds * 1000).getFullYear();
   return (sameYear ? thisYear : otherYear).format(date);
 };
@@ -93,8 +99,10 @@ const formatDay = (
  * A moment a day or more away (unix seconds) as its local day and clock time, "11 Oct 14:32": a clock time alone
  * would read as already past once that time has gone by today.
  */
-export const formatMoment = (unixSeconds: number | undefined, nowSeconds = Date.now() / 1000): string =>
-  unixSeconds === undefined ? UNKNOWN : `${formatDate(unixSeconds, nowSeconds)} ${formatClockTime(unixSeconds)}`;
+export const formatMoment = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string => {
+  const valid = validUnixSeconds(unixSeconds);
+  return valid === null ? UNKNOWN : `${formatDate(valid, nowSeconds)} ${formatClockTime(valid)}`;
+};
 
 /** A post or guide's day, written "2025-01-13" in the bundled content, as the device's local day ("13 Jan 2025"). */
 export const formatContentDay = (day: string): string => {
@@ -129,12 +137,13 @@ export const formatCountdown = (seconds: number): string => {
  * How long ago a moment was (unix seconds): "just now" under ten seconds, then "24s ago", "5m ago", "3h ago", and from
  * a day back its date ("7 Oct"), which says more than a count of days.
  */
-export const formatAgo = (unixSeconds: number | undefined, nowSeconds = Date.now() / 1000): string => {
-  if (unixSeconds === undefined) return UNKNOWN;
-  const elapsed = Math.max(0, Math.floor(nowSeconds - unixSeconds));
+export const formatAgo = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string => {
+  const valid = validUnixSeconds(unixSeconds);
+  if (valid === null) return UNKNOWN;
+  const elapsed = Math.max(0, Math.floor(nowSeconds - valid));
   if (elapsed < 10) return JUST_NOW;
   if (elapsed < 60) return `${elapsed}s ${AGO}`;
   if (elapsed < 3600) return `${Math.floor(elapsed / 60)}m ${AGO}`;
   if (elapsed < 86_400) return `${Math.floor(elapsed / 3600)}h ${AGO}`;
-  return formatDate(unixSeconds, nowSeconds);
+  return formatDate(valid, nowSeconds);
 };

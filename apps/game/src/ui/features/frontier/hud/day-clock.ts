@@ -1,5 +1,5 @@
 import type { Tone } from "@/ui/design-system/kit/tone";
-import { dayOf, type SeasonCalendar } from "@bibliothecadao/eternum";
+import { dayOf, totalSeasonDays, type SeasonCalendar } from "@bibliothecadao/eternum";
 
 /** The last hour turns the dial and the clock line ember. */
 const LAST_HOUR_SECONDS = 3_600;
@@ -65,8 +65,8 @@ export const dayClock = (calendar: SeasonCalendar, now: number): DayClock => {
  */
 export const seasonDay = (calendar: SeasonCalendar, now: number): { day: number; lastDay: number } | undefined => {
   const today = dayOf(calendar, now);
-  const last = dayOf(calendar, calendar.endAt - 1);
-  return today && last ? { day: today.index + 1, lastDay: last.index + 1 } : undefined;
+  const lastDay = totalSeasonDays(calendar);
+  return today && lastDay !== null ? { day: today.index + 1, lastDay } : undefined;
 };
 
 /**

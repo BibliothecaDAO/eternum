@@ -20,6 +20,7 @@ import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import { TerrainFogField } from "./terrain-fog-field";
 import { ProceduralTerrain } from "./procedural-terrain";
 import { prepareTerrainPage } from "./terrain-page-builder";
+import { isLayerPropId } from "./terrain-prop-catalog";
 import { TerrainPropPools } from "./terrain-prop-pools";
 import type { TerrainCellInput } from "./terrain-types";
 
@@ -29,7 +30,7 @@ vi.mock("./terrain-prop-asset-cache", async () => {
 });
 
 describe("ProceduralTerrain", () => {
-  it("renders mixed Frontier depths with distinct materials and retains Eternum basalt", () => {
+  it("draws the Veil and Hollow on the layer ground, the Deep on its floor, and retains Eternum basalt", () => {
     const terrain = new ProceduralTerrain();
     const source = request(BiomeType.Ocean, false);
     const cells: TerrainCellInput[] = ([1, 2, 3, "deep"] as const).map((surfacePresentation, col) => ({
@@ -47,14 +48,14 @@ describe("ProceduralTerrain", () => {
     });
     expect(meshes.map((mesh) => mesh.userData.surfaceDepth).sort()).toEqual([0, 1, 2, 3, DEEP_SURFACE_CODE]);
     expect(meshes.map((mesh) => mesh.count)).toEqual([1, 1, 1, 1, 1]);
-    expect(new Set(meshes.map((mesh) => mesh.material)).size).toBe(4);
+    expect(new Set(meshes.map((mesh) => mesh.material)).size).toBe(3);
     expect(new Set(meshes.map((mesh) => mesh.geometry)).size).toBe(1);
     expect(frontier.waterBuffers).toBeNull();
-    expect(frontier.propInstances).toEqual([]);
+    expect(frontier.propInstances.filter((prop) => !isLayerPropId(prop.archetype))).toEqual([]);
     const materials = {
-      1: "terrain-layer-floor-1",
-      2: "terrain-layer-floor-2",
-      3: "terrain-layer-floor-2",
+      1: "terrain-layer-ground",
+      2: "terrain-layer-ground",
+      3: "terrain-layer-ground",
       [DEEP_SURFACE_CODE]: "terrain-deep-floor",
     };
     for (const [depth, name] of Object.entries(materials)) {

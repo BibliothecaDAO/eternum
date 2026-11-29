@@ -19,6 +19,7 @@ it("reaches moments whose live context holds, in priority order", () => {
   expect(
     reachedOnContext({
       ...EMPTY_OPENING_CONTEXT,
+      inVeil: true,
       inEthereal: true,
       isCity: true,
       hasRelic: true,
@@ -77,6 +78,22 @@ it("opens a Deep race session on the Deep lesson even without a Barracks", () =>
   };
   expect(activeOpeningMoment(deepRace, OPENING_RULES, new Set())).toBe("deep");
   expect(reachedOnContext(deepRace)).not.toContain("essence");
+});
+
+it("does not show the Veil spire lesson when the army is in Hollow at the Hollow Spire", () => {
+  const inHollow: OpeningContext = {
+    ...EMPTY_OPENING_CONTEXT,
+    hasRealm: true,
+    hasBarracks: false,
+    deployedArmies: 1,
+    hasExplored: true,
+    inVeil: false,
+    inEthereal: true,
+    inDeep: false,
+  };
+  expect(reachedOnContext(inHollow)).not.toContain("spire");
+  expect(activeOpeningMoment(inHollow, OPENING_RULES, new Set())).toBeNull();
+  expect(activeOpeningMoment({ ...inHollow, inVeil: true }, OPENING_RULES, new Set())).toBe("spire");
 });
 
 it("puts core onboarding (barracks, deploy, explore) ahead of late-game contextual lessons like bane and aspects", () => {
@@ -346,6 +363,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasBarracks: true,
       deployedArmies: 1,
       hasExplored: true,
+      inVeil: true,
       inEthereal: true,
     },
   },

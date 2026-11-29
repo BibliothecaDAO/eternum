@@ -47,7 +47,7 @@ function contextForMoment(moment: OpeningMoment): OpeningContext {
     case "aspects":
       return { ...base, hasAspectRace: true };
     case "spire":
-      return { ...base, inEthereal: true };
+      return { ...base, inVeil: true, inEthereal: true };
     case "daily-quest":
       return { ...base, dailyQuestClaimable: true };
     case "essence":

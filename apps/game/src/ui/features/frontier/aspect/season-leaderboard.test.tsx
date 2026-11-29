@@ -15,7 +15,7 @@ import {
   type OwnGloryRow,
 } from "@/shell/season-tab/glory-rows";
 import { HUD_QUERIES } from "@/tokens";
-import { SEASON_BOARD_WORDS } from "@/ui/design-system/kit/words";
+import { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS } from "@/ui/design-system/kit/words";
 import type { RaceMemberRow } from "@bibliothecadao/eternum/game-client";
 import { formatShort, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonStanding } from "./season-leaderboard";
@@ -251,4 +251,69 @@ it("drops the LORDS word on phone Aspect cards while keeping the footer and desk
   expect(desktop.pools).toEqual(
     race.map((aspect) => ({ text: SEASON_BOARD_WORDS.pool(aspect.pool), aria: SEASON_BOARD_WORDS.pool(aspect.pool) })),
   );
+});
+
+it("renders the Deep lock button inline inside Standing and PhoneFoot without portaling duplicates into the page footer", () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const standing: SeasonStanding = {
+    realm: "Windsharin",
+    aspectId: 1,
+    aspectRank: 1,
+    order: null,
+    glory: 0,
+    gloryRank: 5,
+    shares: false,
+    pool: 0,
+    share: 0,
+    stage: 1,
+    triumphs: [],
+    altar: null,
+  };
+  const lockLine = ASPECT_PAGE_WORDS.deepOpensAt("Spire III");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const onFix = vi.fn();
+  act(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SeasonLeaderboard
+            players={5}
+            race={[]}
+            finishHeight={10_000}
+            stages={5}
+            result={null}
+            rosters={nativeRosters(SMALL)}
+            own={ownRow(SMALL)}
+            standing={standing}
+            names="ready"
+            goToDeep={{
+              refused: {
+                reason: { kind: "failed", line: lockLine },
+                fix: { word: "Research", icon: "research", onFix },
+              },
+            }}
+            onClose={() => undefined}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  const buttonsIn = (selector: string) => [...host.querySelectorAll<HTMLButtonElement>(`${selector} button`)];
+  expect(host.querySelector("footer.ui-window__foot")).not.toBeNull();
+  expect(buttonsIn("footer.ui-window__foot")).toHaveLength(0);
+  expect(buttonsIn(".season-standing").filter((button) => button.textContent?.includes(lockLine))).toHaveLength(1);
+  expect(
+    buttonsIn(".season-board__phone-foot").filter((button) => button.textContent?.includes(lockLine)),
+  ).toHaveLength(1);
+  expect(
+    [...host.querySelectorAll<HTMLButtonElement>("button")].filter((button) => button.textContent?.includes(lockLine)),
+  ).toHaveLength(2);
+  const standingFix = buttonsIn(".season-standing").find((button) => button.textContent === "Research");
+  const phoneFix = buttonsIn(".season-board__phone-foot").find((button) => button.textContent === "Research");
+  expect(standingFix).toBeDefined();
+  expect(phoneFix).toBeDefined();
+  act(() => standingFix!.click());
+  expect(onFix).toHaveBeenCalledTimes(1);
+  act(() => root.unmount());
 });

@@ -25,9 +25,6 @@ export interface GameModeConfig {
     village: string;
     villages: string;
   };
-  audio: {
-    tickGongSound: string;
-  };
   ui: {
     showExplorerCapacity: boolean;
     showGuildsTab: boolean;
@@ -110,9 +107,6 @@ const blitzConfig: GameModeConfig = {
     village: "Camp",
     villages: "Camps",
   },
-  audio: {
-    tickGongSound: "event.blitz_gong",
-  },
   ui: {
     showExplorerCapacity: false,
     showGuildsTab: false,
@@ -140,9 +134,6 @@ const eternumConfig: GameModeConfig = {
     realms: "Realms",
     village: "Village",
     villages: "Villages",
-  },
-  audio: {
-    tickGongSound: "event.gong",
   },
   ui: {
     showExplorerCapacity: true,

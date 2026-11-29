@@ -1,11 +1,19 @@
 import "./unit-details-popover.css";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import { relicMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { HOLD_MS, HOLD_SLOP_PX } from "@/ui/design-system/kit/named-tips";
+import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { useSystemBackCloses } from "@/ui/design-system/kit/sheet-closes";
-import { CLOSE, TROOP_TRAIT_WORDS, UNIT_DETAILS_WORDS, type TroopFigures } from "@/ui/design-system/kit/words";
-import { resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
-import { buildingName, formatExact, type TroopType } from "@bibliothecadao/types";
+import {
+  CLOSE,
+  RELIC_WORDS,
+  TROOP_TRAIT_WORDS,
+  UNIT_DETAILS_WORDS,
+  type TroopFigures,
+} from "@/ui/design-system/kit/words";
+import { heldOaths, resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
+import { buildingName, formatExact, formatShortDuration, type TroopType } from "@bibliothecadao/types";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -24,8 +32,10 @@ import {
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 
+import { oathName, oathStatBadge } from "../army/oath-details";
 import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
 import { HudPopoverRoot } from "../hud/hud-popover";
+import { type GuardRelicKind, relicBoostCompactStat } from "../relics/relic-catalog";
 import { CombatMarkBadge, combatMarkOf } from "../sites/combat-mark";
 import { buildingForTroop } from "./troop-traits-card";
 
@@ -36,10 +46,26 @@ const VIEWPORT_MARGIN = 12;
 
 export type UnitDetailsRole = keyof typeof UNIT_DETAILS_WORDS.role;
 
+const ROLE_META = {
+  player: { enemy: false, guard: false },
+  ownGuard: { enemy: false, guard: true },
+  allyGuard: { enemy: false, guard: true },
+  beast: { enemy: true, guard: false },
+  deepBeast: { enemy: true, guard: false },
+  enemyGuard: { enemy: true, guard: true },
+  enemyArmy: { enemy: true, guard: false },
+} as const satisfies Record<UnitDetailsRole, { enemy: boolean; guard: boolean }>;
+
 interface UnitDetailsRow {
   label: string;
   value: string;
   tone?: "good" | "warn" | "bad";
+}
+
+export interface UnitRelicBoost {
+  kind: GuardRelicKind;
+  percentBps: number;
+  secondsLeft: number;
 }
 
 export interface UnitDetailsSubject {
@@ -48,9 +74,16 @@ export interface UnitDetailsSubject {
   art: IconMeaning;
   category: TroopType;
   strength?: number;
+  cap?: number;
   figures?: TroopFigures;
   staminaCosts?: ArmyStaminaCosts;
   vsCategory?: TroopType;
+  oaths?: number;
+  relics?: readonly UnitRelicBoost[];
+  deepLossPerTick?: number;
+  share?: string;
+  timeLeft?: string;
+  actions?: (close: () => void) => ReactNode;
 }
 
 type OpenState = { id: string; pinned: boolean } | null;
@@ -231,10 +264,11 @@ const UnitDetailsCard = ({
   const markKey = troopMark(subject.category);
   const mark = combatMarkOf(subject.category);
   const traits = troopTraits(subject.category);
-  const isEnemy = subject.role !== "player";
+  const { enemy: isEnemy } = ROLE_META[subject.role];
   const calloutHead = buildCalloutHead(subject, markKey, traits);
   const calloutSub = UNIT_DETAILS_WORDS.strikeRule[markKey];
   const rows = buildDetailRows(subject, traits);
+  const oathList = subject.oaths === undefined ? undefined : heldOaths(subject.oaths);
   const style: CSSProperties | undefined = position
     ? {
         left: `${position.left}px`,
@@ -304,17 +338,73 @@ const UnitDetailsCard = ({
           ))}
         </div>
       )}
+      {oathList !== undefined && <UnitOathsSection oaths={oathList} deepLossPerTick={subject.deepLossPerTick} />}
+      {subject.relics !== undefined && <UnitRelicsSection relics={subject.relics} />}
+      {pinned && subject.actions && (
+        <div className="unit-details-popover__actions" data-unit-details-actions="">
+          {subject.actions(onClose)}
+        </div>
+      )}
     </div>
   );
 };
+
+const UnitOathsSection = ({
+  oaths,
+  deepLossPerTick,
+}: {
+  oaths: readonly number[];
+  deepLossPerTick: number | undefined;
+}) => (
+  <div className="unit-details-popover__section" data-unit-oaths="">
+    <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.oaths}</span>
+    {oaths.length === 0 ? (
+      <span className="unit-details-popover__empty">{UNIT_DETAILS_WORDS.noOaths}</span>
+    ) : (
+      <ul className="unit-details-popover__list">
+        {oaths.map((id) => {
+          const badge = oathStatBadge(id, { deepLossPerTick });
+          return (
+            <li key={id} className="unit-details-popover__item" data-unit-oath={id}>
+              <OrderEmblem order={id} size={16} decorative />
+              <span className="unit-details-popover__item-name">{oathName(id)}</span>
+              <span className="unit-details-popover__item-effect">{`${badge.hero} ${badge.unit}`}</span>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </div>
+);
+
+const UnitRelicsSection = ({ relics }: { relics: readonly UnitRelicBoost[] }) => (
+  <div className="unit-details-popover__section" data-unit-relics="">
+    <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.relics}</span>
+    {relics.length === 0 ? (
+      <span className="unit-details-popover__empty">{UNIT_DETAILS_WORDS.noRelics}</span>
+    ) : (
+      <ul className="unit-details-popover__list">
+        {relics.map((relic) => (
+          <li key={relic.kind} className="unit-details-popover__item" data-unit-relic={relic.kind}>
+            <Icon name={relicMeaning(relic.kind)} size={16} />
+            <span className="unit-details-popover__item-name">{RELIC_WORDS.kinds[relic.kind]}</span>
+            <span className="unit-details-popover__item-effect">
+              {`${relicBoostCompactStat(relic.kind, relic.percentBps)} · ${RELIC_WORDS.timeLeft(formatShortDuration(relic.secondsLeft))}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+);
 
 function buildCalloutHead(
   subject: UnitDetailsSubject,
   markKey: ReturnType<typeof troopMark>,
   traits: ReturnType<typeof troopTraits>,
 ): string {
-  const prefix =
-    subject.role === "enemyGuard" ? UNIT_DETAILS_WORDS.classGuard(markKey) : UNIT_DETAILS_WORDS.classUnit(markKey);
+  const { guard: isGuard } = ROLE_META[subject.role];
+  const prefix = isGuard ? UNIT_DETAILS_WORDS.classGuard(markKey) : UNIT_DETAILS_WORDS.classUnit(markKey);
   if (subject.role === "beast" || subject.role === "deepBeast" || !subject.figures) {
     return prefix;
   }
@@ -325,7 +415,11 @@ function buildCalloutHead(
 function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof troopTraits>): UnitDetailsRow[] {
   const rows: UnitDetailsRow[] = [];
   if (subject.strength !== undefined) {
-    rows.push({ label: UNIT_DETAILS_WORDS.rows.strength, value: formatExact(subject.strength) });
+    const value =
+      subject.cap !== undefined
+        ? `${formatExact(subject.strength)} / ${formatExact(subject.cap)}`
+        : formatExact(subject.strength);
+    rows.push({ label: UNIT_DETAILS_WORDS.rows.strength, value });
   }
   if (subject.role === "player" && subject.figures) {
     if (traits.damageCut) {
@@ -360,12 +454,19 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
       value: buildingName(buildingForTroop(subject.category), true),
     });
   } else {
-    if (subject.role === "enemyGuard" && traits.guard && subject.figures) {
+    const { guard: isGuard, enemy: isEnemy } = ROLE_META[subject.role];
+    if (isGuard && traits.guard && subject.figures) {
       rows.push({
         label: UNIT_DETAILS_WORDS.rows.guardDeep,
         value: TROOP_TRAIT_WORDS.guardValue(subject.figures),
-        tone: "warn",
+        tone: isEnemy ? "warn" : "good",
       });
+    }
+    if (subject.share) {
+      rows.push({ label: UNIT_DETAILS_WORDS.rows.share, value: subject.share });
+    }
+    if (subject.timeLeft) {
+      rows.push({ label: UNIT_DETAILS_WORDS.rows.timeLeft, value: subject.timeLeft });
     }
     if (subject.vsCategory !== undefined) {
       const strike = resolveFirstStrike(subject.vsCategory, subject.category);
@@ -417,10 +518,11 @@ function usePopoverPosition(
       }
       const center = rect.left + rect.width / 2;
       const left = Math.max(VIEWPORT_MARGIN, Math.min(vw - width - VIEWPORT_MARGIN, center - width / 2));
+      const height = popover.current?.getBoundingClientRect().height || POPOVER_ESTIMATED_HEIGHT;
       const above = rect.top > vh * 0.45;
       const top = above
-        ? Math.max(VIEWPORT_MARGIN, rect.top - POPOVER_GAP)
-        : Math.min(vh - VIEWPORT_MARGIN, rect.bottom + POPOVER_GAP);
+        ? Math.max(VIEWPORT_MARGIN + height, Math.min(vh - VIEWPORT_MARGIN, rect.top - POPOVER_GAP))
+        : Math.max(VIEWPORT_MARGIN, Math.min(vh - height - VIEWPORT_MARGIN, rect.bottom + POPOVER_GAP));
       setPosition({ left: Math.round(left / scale), top: Math.round(top / scale), above });
     };
     update();

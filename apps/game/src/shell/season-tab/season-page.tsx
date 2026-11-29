@@ -6,6 +6,7 @@ import {
   formatAmount,
   formatCount,
   formatDate,
+  validUnixSeconds,
   formatExact,
   orderAspect,
   type AspectId,
@@ -402,7 +403,11 @@ const PastSeason = ({ season }: { season: DirectoryGame }) => {
     <AppRow
       lead={<RowThumb painting={ageOf("frontier").painting} size={10} />}
       title={seasonTitle(season)}
-      detail={`${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`}
+      detail={
+        validUnixSeconds(season.clock.end_at) !== null
+          ? `${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`
+          : undefined
+      }
       onClick={() => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) })}
       trail={
         aspectWinner ? (

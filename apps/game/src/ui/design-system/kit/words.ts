@@ -363,6 +363,8 @@ import {
   ASPECT_REWARD,
   COMBAT_CLASS_WORDS,
   formatOrdinal,
+  UNKNOWN,
+  validUnixSeconds,
 } from "@bibliothecadao/types";
 
 /** A step on that scale, common (1) to legendary (5). */
@@ -445,8 +447,10 @@ const UTC_CLOCK = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-export const formatUtcOpening = (unixSeconds: number, nowSeconds: number): string => {
-  const date = new Date(unixSeconds * 1000);
+export const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: number): string => {
+  const valid = validUnixSeconds(unixSeconds);
+  if (valid === null) return UNKNOWN;
+  const date = new Date(valid * 1000);
   const sameYear = date.getUTCFullYear() === new Date(nowSeconds * 1000).getUTCFullYear();
   const day = (sameYear ? UTC_LONG_DAY_MONTH : UTC_LONG_DAY_MONTH_YEAR).format(date);
   return `${day}, ${UTC_CLOCK.format(date)} UTC`;
@@ -870,6 +874,7 @@ export const FIGHT_WORDS = {
   /** Under the loss, in the panel's place, before it closes: what to do next. */
   armyLostNext: "Your troops died in battle. Deploy a new army from your Realm.",
   holds: "The guard survives",
+  armyHolds: "Their army survives",
   defeated: "Defeated",
 } as const;
 export const FIGHT_RESULT = {
@@ -902,6 +907,7 @@ export const SPIRE_WORDS = {
   away: (army: string) => `${army} must be beside the Spire`,
   inDepth: (army: string, depth: string) => `${army} is in ${depth} today`,
   landingTaken: "Entry tile is blocked",
+  enterFailed: "The army could not enter the Spire.",
   commits: (army: string, left: string) => `${army} stays until the day ends (${left})`,
 } as const;
 
@@ -923,8 +929,6 @@ export const ATTACK_REFUSAL_WORDS = {
   "insufficient-stamina": "Not enough stamina",
 } as const satisfies Record<AttackRefusal, string>;
 
-const slotFill = (filled: number, total: number) => `${formatExact(filled)}/${formatExact(total)}`;
-
 export const DEEP_WORDS = {
   title: DEEP,
   gate: "Gate",
@@ -943,12 +947,13 @@ export const DEEP_WORDS = {
   tag: {
     heart: "Heart",
     ring: (ring: number) => `Ring ${formatExact(ring)}`,
-    own: (aspect: string, filled: number, total: number) => `Own · ${aspect} · ${slotFill(filled, total)}`,
-    ally: (aspect: string, filled: number, total: number) => `Ally · ${aspect} · ${slotFill(filled, total)}`,
-    rival: (aspect: string, filled: number, total: number) => `Rival · ${aspect} · ${slotFill(filled, total)}`,
-    held: (aspect: string, filled: number, total: number) => `Held · ${aspect} · ${slotFill(filled, total)}`,
   },
-  heldBy: "Held by",
+  side: {
+    own: "Yours",
+    ally: "Ally",
+    rival: "Rival",
+    held: "Held",
+  },
   perTick: (cadence: string) => `/ ${cadence}`,
   poisonPanel: (troops: number, cadence: string, ticks: number, time: string) =>
     `${DEEP} poison · −${formatExact(troops)} every ${cadence} · ${formatExact(ticks)} ticks · ${time} left`,
@@ -974,32 +979,17 @@ export const DEEP_WORDS = {
   gloryIdleTip: "Your Glory from every site · place a guard here to earn",
   guardCount: (filled: number, total: number) => `Guards · ${formatExact(filled)} / ${formatExact(total)}`,
   slotOrder: { cue: "Leftmost fought first", first: "1st", seize: "Clear all to seize" },
-  slotTip: (
-    owner: string,
-    troop: string,
-    count: number,
-    cap: number,
-    share: number,
-    drain: number,
-    cadence: string,
-    left: string,
-    interactive: boolean,
-    gloryRate?: number,
-  ) =>
-    [
-      `${owner} · ${troop} · ${formatExact(count)} / ${formatExact(cap)}`,
-      gloryRate && gloryRate > 0 ? `${share}% share (+${formatExact(gloryRate)} Glory/${cadence})` : `${share}% share`,
-      drain > 0 && cadence ? `−${formatExact(drain)}/${cadence} poison` : undefined,
-      `${left} left`,
-      interactive ? "Click to Guard or Withdraw" : undefined,
-    ]
-      .filter(Boolean)
-      .join(" · "),
+  slotShare: (share: number, gloryRate?: number, cadence?: string) =>
+    gloryRate && gloryRate > 0 && cadence
+      ? `${formatPercent(share / 100)} (+${formatExact(gloryRate)} Glory/${cadence})`
+      : formatPercent(share / 100),
   beastTip: (beast: string, mark: string) => `${beast} · ${mark}`,
   slotDrain: (drain: number, cadence: string) => `−${formatExact(drain)}/${cadence}`,
   openSlotTip: (aspect: string) => `Open slot · Owner & ${aspect} allies may guard (one slot per player)`,
   openOwnerSlotTip: "Open slot · Owner may guard (one slot per player)",
+  oneSlotPerPlayer: "One slot per player · reinforce your slot",
   guardAmount: (count: number) => `Guard ${formatExact(count)}`,
+  reinforceAmount: (count: number) => `Reinforce ${formatExact(count)}`,
   withdrawAmount: (count: number) => `Withdraw ${formatExact(count)}`,
   guardAll: "Sending every troop removes this army and its Oaths.",
   undefendedLine: "Place a guard to earn & defend.",
@@ -1008,6 +998,8 @@ export const DEEP_WORDS = {
   addGuard: "Add guard",
   guardWith: (troop: string | undefined) => (troop ? `Guard with ${troop}` : "Add guard"),
   guardShort: "Guard",
+  reinforceWith: (troop: string | undefined) => (troop ? `Reinforce with ${troop}` : "Reinforce"),
+  reinforceShort: "Reinforce",
   withdraw: "Withdraw",
   attackOf: (defender: string) => `Attack ${defender}`,
   noAdjacent: "Move an army beside to guard.",
@@ -1376,6 +1368,8 @@ export const BEAST_MARK_TIPS = {
 export const UNIT_DETAILS_WORDS = {
   role: {
     player: "Player unit",
+    ownGuard: "Your guard",
+    allyGuard: "Ally guard",
     beast: "Beast",
     deepBeast: `${DEEP} beast`,
     enemyGuard: "Enemy guard",
@@ -1394,7 +1388,13 @@ export const UNIT_DETAILS_WORDS = {
     trainedAt: "Trained at",
     strength: "Strength",
     matchup: "Matchup",
+    share: "Pay share",
+    timeLeft: "Time left",
   },
+  oaths: "Oaths",
+  noOaths: "No Oaths",
+  relics: "Relics",
+  noRelics: "No active relics",
   staminaPerTile: (cost: number) => `${formatExact(cost)} stamina per tile`,
   staminaCost: (cost: number) => `${formatExact(cost)} stamina`,
   matchup: {

@@ -10,10 +10,13 @@ import {
   dayOf,
   equippedRealmSkin,
   fragmentsSold,
+  frontierCalendarOf,
   holdsWonder,
   nativeGameModeOfFamily,
+  raceSeasonDaysOf,
   readExpeditionRules,
   realmSkinEnabled,
+  visibleFragmentsBalance,
 } from "@bibliothecadao/eternum";
 import {
   compareAspectMembers,
@@ -305,9 +308,10 @@ const playerState = (chain: NativeFactStore, player: string) => {
     has_home_source: own !== undefined,
     taken_realm_ids: entitlements.filter((row) => row.pass_kind === 2).map((row) => row.realm_id),
     structures,
-    fragments: fragmentsSold(chain, LAB_GAME.gameId)
-      ? Number(chain.get("Fragments", { game_id: LAB_GAME.gameId, account: BigInt(player) })?.balance ?? 0)
-      : null,
+    fragments: visibleFragmentsBalance(
+      Number(chain.get("Fragments", { game_id: LAB_GAME.gameId, account: BigInt(player) })?.balance ?? 0),
+      fragmentsSold(chain, LAB_GAME.gameId),
+    ),
     ancient_seal: chain.get("Seal", { game_id: LAB_GAME.gameId, account: BigInt(player) }) !== undefined,
   };
 };
@@ -338,22 +342,24 @@ const answerDirectory = (
   };
   const registry = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
   const rules = chain.require("SliceRules", { game_id: LAB_GAME.gameId });
+  const mode = nativeGameModeOfFamily(registry.family);
+  const clock = {
+    start_settling_at: Number(registry.start_settling_at) + clockOffset,
+    start_main_at: Number(registry.start_main_at) + clockOffset,
+    scheduled_end_at: Number(registry.scheduled_end_at) + clockOffset,
+    end_at: Number(registry.end_at) + clockOffset,
+  };
   const game = {
     game_id: LAB_GAME.gameId,
-    name: seasonGameName(100 + clockOffset),
-    mode: nativeGameModeOfFamily(registry.family),
+    name: seasonGameName(clock.start_main_at),
+    mode,
     status: "Live",
     dev_mode_on: false,
     clock_scale: registry.clock_scale,
     expedition: rules.day_unit_seconds
       ? { day_unit_seconds: rules.day_unit_seconds, seed: String(registry.seed) }
       : null,
-    clock: {
-      start_settling_at: 1 + clockOffset,
-      start_main_at: 100 + clockOffset,
-      scheduled_end_at: LAB_GAME_ENDS_AT + clockOffset,
-      end_at: LAB_GAME_ENDS_AT + clockOffset,
-    },
+    clock,
     player_count: 1,
     get aspect_members() {
       if (!chain.get("AspectRules", { game_id: LAB_GAME.gameId })) return null;
@@ -367,9 +373,16 @@ const answerDirectory = (
     get aspect_race(): HeraldAspectRace | null {
       const race = chain.get("RaceRules", { game_id: LAB_GAME.gameId });
       if (!race) return null;
+      const current = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
+      const calendar = frontierCalendarOf(nativeGameModeOfFamily(current.family), rules.day_unit_seconds, () => ({
+        seed: current.seed,
+        startMainAt: Number(current.start_main_at),
+        endAt: Number(current.end_at),
+        scheduledEndAt: Number(current.scheduled_end_at),
+      }));
       return {
         finish_height: raceFinishHeight(race.stage_height),
-        season_days: Number(race.season_days),
+        season_days: raceSeasonDaysOf(calendar, Number(race.season_days)),
         heights: Object.fromEntries(
           aspects.map(({ id }) => [
             id,
@@ -686,7 +699,8 @@ const labAccount = (
             : { name: "Error", message: String(error) };
         record.rejected.push({ hash, command, at, error: detail });
         console.error("[lab chain] rejected", command, "at", at, error);
-        throw error;
+        setTimeout(() => herald.reject(hash, detail.message), LAB_BLOCK_MS);
+        return { transaction_hash: hash };
       }
       record.sent.push({ hash, command, answered, before: heldBefore(chain, answered, events) });
       // The answer lands a moment later, as a block would; a lab answer that fails says so in the console.
@@ -875,6 +889,17 @@ class LabHerald {
       del: facts.filter((fact) => fact.value === null).map(({ model, key }) => ({ model, key })),
     });
     this.sequenced({ type: "tx", hash, status: "PRE_CONFIRMED", block });
+  }
+
+  reject(hash: string, reason: string) {
+    this.sequenced({
+      type: "tx",
+      hash,
+      status: "REJECTED",
+      status_class: "GAMEPLAY_REJECTED",
+      revert_reason: reason,
+      block: ++this.block,
+    });
   }
 
   private sequenced(message: Record<string, unknown>) {

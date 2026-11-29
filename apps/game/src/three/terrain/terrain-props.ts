@@ -205,14 +205,14 @@ const BIOME_PROP_PROFILES: Readonly<Record<BiomeType, BiomePropProfile>> = {
   ),
 };
 const LAYER_BIOME_PROP_PROFILES: Readonly<Record<LayerBiome, PropProfile<LayerPropId>>> = {
-  "lantern-drift": profile(0.36, ["drift-banner", 1]),
+  rootweave: profile(0.6, ["root-arch", 6], ["glowcap", 1], ["moss-bush", 2], ["hollow-fern", 4]),
+  "glowcap-grove": profile(0.6, ["glowcap", 10], ["moss-bush", 3], ["hollow-fern", 3]),
+  bloomvault: profile(0.5, ["bloom-coral", 6], ["glowcap", 1]),
+  "amber-seep": profile(0.36, ["glowcap", 2], ["root-arch", 1], ["moss-bush", 1]),
+  "lantern-drift": profile(0.2, ["ice-crystal", 1], ["frost-tuft", 1]),
   "pearl-flats": profile(0.5, ["frost-tuft", 1]),
   frostfall: profile(2.4, ["frost-tuft", 1]),
-  stillstone: profile(0.6, ["standing-stone", 1]),
-  rootweave: profile(0.6, ["root-arch", 6], ["glowcap", 1], ["hollow-fern", 4]),
-  "glowcap-grove": profile(0.6, ["glowcap", 10], ["hollow-fern", 3]),
-  bloomvault: profile(0.5, ["bloom-coral", 6], ["glowcap", 1]),
-  "amber-seep": profile(0.36, ["glowcap", 2], ["root-arch", 1]),
+  stillstone: profile(0.3, ["ice-crystal", 1]),
 };
 const LAYER_WIND_AMPLITUDE: Readonly<Record<PersonalLayer, number>> = { 1: 0.12, 2: 0 };
 const NO_GLOW = [0, 0, 0] as const;

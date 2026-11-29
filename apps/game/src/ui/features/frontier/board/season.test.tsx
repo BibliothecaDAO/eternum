@@ -146,6 +146,39 @@ describe("the season list", () => {
     unmount();
   });
 
+  it("shows only the unavailable state when Season fails and never renders a 1970 date or fabricated day count", () => {
+    const failed = render(
+      <SeasonList
+        rank={undefined}
+        rows={[]}
+        state="failed"
+        onRetry={vi.fn()}
+        onOpen={vi.fn()}
+        onClose={vi.fn()}
+        ends={{ at: 30 * 86_400, day: 1, lastDay: 180 }}
+      />,
+    );
+    expect(failed.host.textContent).toContain(SEASON_ERROR);
+    expect(failed.host.textContent).not.toContain("1970");
+    expect(failed.host.textContent).not.toContain("180");
+    failed.unmount();
+
+    const zeroEnd = render(
+      <SeasonList
+        rank={1}
+        rows={[row(1, true)]}
+        state="ready"
+        onRetry={vi.fn()}
+        onOpen={vi.fn()}
+        onClose={vi.fn()}
+        ends={{ at: 0, day: 1, lastDay: 180 }}
+      />,
+    );
+    expect(zeroEnd.host.textContent).not.toContain("1970");
+    expect(zeroEnd.host.textContent).not.toContain("180");
+    zeroEnd.unmount();
+  });
+
   it("draws each kind of site cleared as the attack cards draw it: its guard's painting and its name (one source)", () => {
     const sites = { total: 10, camps: 1, rifts: 2, ruins: 3, beasts: 4 };
     const detail = { rank: 2, order: 2, sites, chests: 0, lords: 0, depth: 0, essence: 0, labor: 0 };

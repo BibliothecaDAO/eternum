@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { compileWebGLFragmentShader, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
 import { createDeepFloorMaterial, DEEP_FLOOR } from "./deep-floor-material";
 import { GroundLights } from "./ground-lights";
-import { createLayerFloorMaterial } from "./layer-floor-material";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { createTerrainMaterials } from "./terrain-material";
 import { TERRAIN_BIOME_DESCRIPTORS, terrainBiomeTones } from "./terrain-palette";
@@ -15,8 +14,6 @@ describe("WebGL fallback terrain fragment shaders", () => {
     const biomeMap = new TerrainBiomeMap();
     const lights = new GroundLights();
     const surface = createTerrainMaterials(biomeMap.texture, lights);
-    const veil = createLayerFloorMaterial(1, biomeMap.texture);
-    const hollow = createLayerFloorMaterial(2, biomeMap.texture);
     const deep = createDeepFloorMaterial(DEEP_FLOOR);
 
     try {
@@ -24,13 +21,9 @@ describe("WebGL fallback terrain fragment shaders", () => {
       expect(surfaceGlsl).toMatch(/\bbuffer\d+\s*\[/);
       expect(findFloatArrayIndices(surfaceGlsl)).toEqual([]);
 
-      const veilGlsl = compileWebGLFragmentShader(veil);
-      expect(veilGlsl).toMatch(/\bbuffer\d+\s*\[/);
-      expect(findFloatArrayIndices(veilGlsl)).toEqual([]);
-
-      const hollowGlsl = compileWebGLFragmentShader(hollow);
-      expect(hollowGlsl).toMatch(/\bbuffer\d+\s*\[/);
-      expect(findFloatArrayIndices(hollowGlsl)).toEqual([]);
+      const layerGlsl = compileWebGLFragmentShader(surface.layer);
+      expect(layerGlsl).toMatch(/\bbuffer\d+\s*\[/);
+      expect(findFloatArrayIndices(layerGlsl)).toEqual([]);
 
       const deepGlsl = compileWebGLFragmentShader(deep);
       expect(deepGlsl.length).toBeGreaterThan(0);
@@ -43,9 +36,8 @@ describe("WebGL fallback terrain fragment shaders", () => {
       ).toEqual(["buffer0[nodeVar0]", "buffer1[customIdx]"]);
     } finally {
       surface.land.dispose();
+      surface.layer.dispose();
       surface.water.dispose();
-      veil.dispose();
-      hollow.dispose();
       deep.dispose();
       biomeMap.dispose();
       lights.dispose();

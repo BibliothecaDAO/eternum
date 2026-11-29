@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { setWorldOrigin } from "@/three/world-origin";
 
-import { BIOME_MAP_SIZE, BIOMES_BY_ID, LAYER_BIOME_OFFSET, groundNumber, TerrainBiomeMap } from "./terrain-biome-map";
+import { BIOME_MAP_SIZE, BIOMES_BY_ID, groundNumber, layerBiomePaint, TerrainBiomeMap } from "./terrain-biome-map";
+import { LAYER_BIOME_LOOKS, layerBiomeAt } from "./layer-biomes";
 import { prepareTerrainPage } from "./terrain-page-builder";
 
 const ZERO = { col: 0, row: 0 };
@@ -53,12 +54,11 @@ describe("the terrain's biome map", () => {
   it("indexes BIOMES_BY_ID directly by BiomeTypeToId for every BiomeType", () => {
     for (const biome of Object.values(BiomeType)) {
       const id = BiomeTypeToId[biome];
-      expect(id).toBeLessThan(LAYER_BIOME_OFFSET);
       expect(BIOMES_BY_ID[id]).toBe(biome);
     }
   });
 
-  it("keeps layer biome codes above LAYER_BIOME_OFFSET and skips layer cells during surface writes", () => {
+  it("writes a layer cell as its layer biome's paint and ground, which surface writes leave alone", () => {
     const map = new TerrainBiomeMap();
     map.writeLayers([{ col: 3, row: 2, surfacePresentation: 1 }], ZERO, 0, NEUTRAL_BIOME_CLIMATE);
     map.write(
@@ -70,9 +70,11 @@ describe("the terrain's biome map", () => {
       FLAT_CLIMATE,
     );
 
+    const biome = layerBiomeAt(1, 3, 2, NEUTRAL_BIOME_CLIMATE);
     const layerCell = map.read(3, 2);
-    expect(layerCell.biome).toBeGreaterThan(LAYER_BIOME_OFFSET);
-    expect(layerCell.ground).toBe(0);
+    expect(layerCell.biome).toBe(layerBiomePaint(biome));
+    expect(layerCell.biome).toBeGreaterThanOrEqual(BIOMES_BY_ID.length);
+    expect(layerCell.ground).toBe(groundNumber(LAYER_BIOME_LOOKS[biome].ground));
 
     const surfaceCell = map.read(2, 2);
     expect(surfaceCell.biome).toBe(BiomeTypeToId[BiomeType.Grassland]);

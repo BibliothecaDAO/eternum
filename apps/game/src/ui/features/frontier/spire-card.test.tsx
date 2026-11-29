@@ -2,10 +2,13 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { spatialTiles } = vi.hoisted(() => ({
+const { spatialTiles, waitForAction } = vi.hoisted(() => ({
   spatialTiles: {
     current: [] as { occupierType: number; occupierId: number; hexCoords: { col: number; row: number } }[],
   },
+  waitForAction: vi.fn<() => Promise<{ hash: string; block: number; status: string; revertReason?: string }>>(() =>
+    Promise.resolve({ hash: "0x1", block: 9, status: "SUCCEEDED" }),
+  ),
 }));
 vi.mock("@/hooks/use-world-spatial-tiles", () => ({
   useWorldSpatialTiles: (hexes: { col: number; row: number }[]) =>
@@ -21,7 +24,7 @@ vi.mock("./research/selected-building", () => ({ useTappedBuilding: () => null }
 vi.mock("@/sync/active-game-client", async (original) => ({
   ...(await original<typeof import("@/sync/active-game-client")>()),
   requireActiveGameClient: () => ({
-    waitForAction: () => Promise.resolve({ hash: "0x1", block: 9, status: "SUCCEEDED" }),
+    waitForAction: () => waitForAction(),
   }),
 }));
 
@@ -40,7 +43,7 @@ import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
 import { useArmySpireStatus } from "./spire-card";
 import { useSelectionCard } from "./frontier-selection-sheet";
-import { useOnePanel } from "./hud/one-panel";
+import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
 import { DEEP_WORDS, SPIRE_WORDS } from "@/ui/design-system/kit/words";
 import { deepSpireScenario } from "@/lab/game/deep-scenario";
 import { wire } from "@/lab/game/lab-chain";
@@ -100,6 +103,8 @@ const tapSpireWithArmy = (spire: { col: number; row: number }) =>
 
 afterEach(() => {
   spatialTiles.current = [];
+  waitForAction.mockReset();
+  waitForAction.mockResolvedValue({ hash: "0x1", block: 9, status: "SUCCEEDED" });
   vi.restoreAllMocks();
   useUIStore.getState().selectOnMap(null);
   useAccountStore.setState({ account: null });
@@ -334,5 +339,64 @@ it("renders the Deep row as syncing when the next day arrives before the clock t
     ]);
   } finally {
     hud.unmount();
+  }
+});
+
+it("surfaces the settling refusal inside the Spire card and keeps it open for retry", async () => {
+  const { store, startsAt, opensOn } = deepSpireScenario("settling");
+  const { tick_config } = store.require("SliceRules", { game_id: 1 });
+  const now = startsAt + Number(tick_config.armies_tick_in_seconds);
+  setBlockTimestampSource(() => now);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: now, currentDefaultTick: now });
+  waitForAction.mockResolvedValueOnce({
+    hash: "0x1",
+    block: 9,
+    status: "REJECTED",
+    revertReason: "Deep is settling, try again",
+  });
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  useAccountStore.setState({ account: { address: "0x111" } as never });
+  const enter = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
+  const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
+  const Hud = () => {
+    const card = useSelectionCard({ realm, onResearch: () => undefined });
+    const { surface, openSurface, showsCard } = useOnePanel(card?.key ?? null, false);
+    const { returnTo } = useArmyPanelOpens(realm, () => openSurface("army"), true);
+    useOrderSettledReturnsToTheArmy(card?.key ?? null, { returnTo, showLoss: () => {} });
+    return (
+      <>
+        {surface && <section data-kit-sheet aria-label={surface} />}
+        {showsCard && card?.sheet}
+      </>
+    );
+  };
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    act(() =>
+      root.render(
+        <GameProvider
+          value={{ store, systemCalls: { enter_depth: enter } } as never}
+          account={{ address: "0x111" } as never}
+        >
+          <Hud />
+        </GameProvider>,
+      ),
+    );
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
+    tapSpireWithArmy(opensOn);
+    const enterButton = () =>
+      host.querySelector<HTMLButtonElement>(`button[aria-label="${SPIRE_WORDS.enter} ${layerName(3)}"]`);
+    expect(enterButton()).not.toBeNull();
+    await act(async () => enterButton()!.click());
+    expect([...host.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"))).toEqual([
+      SPIRE_WORDS.title,
+    ]);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Deep is settling, try again");
+    expect(enterButton()?.disabled).toBe(false);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => root.unmount());
   }
 });

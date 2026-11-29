@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 
-import { feedPlaceDot, useHudPlaces } from "./hud-places";
+import { feedInBar, feedPlaceDot, useHudNavForm, useHudPlaces, type HudNavForm } from "./hud-places";
 
 export type HudSurface =
   | "realm"
@@ -28,19 +28,27 @@ type PlacesState = {
   placeTabs?: ReactNode;
 };
 
-const MENU_SURFACES: readonly HudSurface[] = ["menu", "feed", "today", "settings", "shop"];
+const BASE_MENU_SURFACES: readonly HudSurface[] = ["menu", "today", "settings", "shop"];
 
-const isMenuSurface = (surface: HudSurface | null): boolean => surface !== null && MENU_SURFACES.includes(surface);
+const isMenuSurface = (surface: HudSurface | null, feedInMenu: boolean): boolean =>
+  surface !== null && (BASE_MENU_SURFACES.includes(surface) || (feedInMenu && surface === "feed"));
 
 export const phoneMenuProps = ({
   surface,
   onSurface,
   feedUnread,
-}: Pick<PlacesState, "surface" | "onSurface" | "feedUnread">) => ({
-  open: isMenuSurface(surface),
-  dot: feedPlaceDot(feedUnread),
-  onOpen: () => onSurface(surface === "menu" ? null : "menu"),
-});
+  form,
+}: Pick<PlacesState, "surface" | "onSurface" | "feedUnread"> & { form: HudNavForm }) => {
+  const feedInMenu = !feedInBar(form);
+  return {
+    open: isMenuSurface(surface, feedInMenu),
+    dot: feedInMenu ? feedPlaceDot(feedUnread) : undefined,
+    onOpen: () => onSurface(surface === "menu" ? null : "menu"),
+  };
+};
+
+export const usePhoneMenuProps = (state: Pick<PlacesState, "surface" | "onSurface" | "feedUnread">) =>
+  phoneMenuProps({ ...state, form: useHudNavForm() });
 
 const usePlaces = ({ surface, researchReady, feedUnread, chatUnread }: PlacesState) =>
   useHudPlaces({
@@ -53,7 +61,8 @@ const usePlaces = ({ surface, researchReady, feedUnread, chatUnread }: PlacesSta
 export const PhoneTabBar = (state: PlacesState) => {
   const { surface, onSurface, placeTabs } = state;
   const places = usePlaces(state);
-  const tabs = places.filter((place) => place.key !== "feed");
+  const showFeed = feedInBar(useHudNavForm());
+  const tabs = places.filter((place) => showFeed || place.key !== "feed");
   const toggle = (target: HudSurface) => onSurface(surface === target ? null : target);
   return (
     <nav aria-label="Places" className="ui-popover frontier-tab-bar pointer-events-auto">

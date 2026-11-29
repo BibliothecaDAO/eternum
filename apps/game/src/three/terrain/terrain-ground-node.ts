@@ -27,8 +27,8 @@ import {
   vec3,
 } from "three/tsl";
 
-import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS } from "./layer-biomes";
-import { BIOMES_BY_ID, BIOME_MAP_SIZE, LAYER_BIOME_OFFSET, groundNumber } from "./terrain-biome-map";
+import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, type LayerBiome } from "./layer-biomes";
+import { BIOMES_BY_ID, BIOME_MAP_SIZE, groundNumber } from "./terrain-biome-map";
 import { TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
@@ -62,7 +62,12 @@ const RELIEF_STEP = 0.012;
 const B = (biome: BiomeType) => float(BiomeTypeToId[biome]);
 const G = (ground: TerrainGround) => float(groundNumber(ground));
 
-const BIOME_TONES = BIOMES_BY_ID.map(terrainBiomeTones);
+const layerBiomeTones = (biome: LayerBiome) => {
+  const [shadow, body, light] = LAYER_BIOME_LOOKS[biome].tones;
+  return { shadow: new Color(shadow), body: new Color(body), light: new Color(light) };
+};
+
+const BIOME_TONES = [...BIOMES_BY_ID.map(terrainBiomeTones), ...EVERY_LAYER_BIOME.map(layerBiomeTones)];
 const PAINT = uniformArray(
   BIOME_TONES.map((tones) => tones.body),
   "color",
@@ -73,11 +78,6 @@ const SHADOW_PAINT = uniformArray(
 );
 const LIGHT_PAINT = uniformArray(
   BIOME_TONES.map((tones) => tones.light),
-  "color",
-);
-
-const LAYER_PAINT = uniformArray(
-  EVERY_LAYER_BIOME.map((biome) => new Color(LAYER_BIOME_LOOKS[biome].ground)),
   "color",
 );
 
@@ -136,13 +136,8 @@ export function sampleActiveBiomeGroundColor(worldXZ: Node<"vec2">, fallbackColo
   boundBiomeSamplers.add(sampler);
   const raw = sampler.r.mul(255).round();
   const hasBiome = activeBiomeMapReady.greaterThan(0.5).and(raw.greaterThan(0.5));
-  const isLayer = raw.greaterThan(LAYER_BIOME_OFFSET);
-  const surfaceIndex = clamp(raw, float(0), float(BIOMES_BY_ID.length - 1));
-  const layerIndex = clamp(raw.sub(LAYER_BIOME_OFFSET + 1), float(0), float(EVERY_LAYER_BIOME.length - 1));
-  const surfaceColor = PAINT.element(int(surfaceIndex)) as unknown as Node<"vec3">;
-  const layerColor = LAYER_PAINT.element(int(layerIndex)) as unknown as Node<"vec3">;
-  const resolved = select(isLayer, layerColor, surfaceColor);
-  return select(hasBiome, resolved, fallbackColor);
+  const paint = PAINT.element(int(clamp(raw, float(0), float(BIOME_TONES.length - 1)))) as unknown as Node<"vec3">;
+  return select(hasBiome, paint, fallbackColor);
 }
 
 export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
@@ -150,7 +145,7 @@ export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
   return max(local.x, dot(local, vec2(0.5, Math.sqrt(3) / 2)));
 };
 
-export const biomeTexelAt = (biomeMap: Texture, point: Node<"vec2">) => textureLoad(biomeMap, biomeMapCoordAt(point));
+const biomeTexelAt = (biomeMap: Texture, point: Node<"vec2">) => textureLoad(biomeMap, biomeMapCoordAt(point));
 
 export function groundSurface(input: GroundSurfaceInput) {
   const { at, biomeMap, time } = input;
@@ -333,8 +328,7 @@ function chooseGround(input: { biomeMap: Texture; at: Node<"vec2">; wobble: Node
     const fromMiddle = nearestHexLocalPosition(at);
     const middleAt = at.sub(fromMiddle);
     const own = biomeTexelAt(input.biomeMap, middleAt);
-    const ownRaw = own.r.mul(255).round();
-    const ownBiome = ownRaw.mul(step(ownRaw, LAYER_BIOME_OFFSET - 1));
+    const ownBiome = own.r.mul(255).round();
     const ownKind = own.g.mul(255).round();
     const ownWater = ownKind.equal(G("water"));
     const ownPaint = PAINT.element(int(ownBiome)) as unknown as Node<"vec3">;
@@ -348,8 +342,7 @@ function chooseGround(input: { biomeMap: Texture; at: Node<"vec2">; wobble: Node
     for (let side = 0; side < 6; side += 1) {
       const toward = vec2(Math.cos((side * Math.PI) / 3), Math.sin((side * Math.PI) / 3));
       const beside = biomeTexelAt(input.biomeMap, middleAt.add(toward.mul(TERRAIN_HEX_HORIZONTAL_SPACING)));
-      const besideRaw = beside.r.mul(255).round();
-      const besideBiome = besideRaw.mul(step(besideRaw, LAYER_BIOME_OFFSET - 1));
+      const besideBiome = beside.r.mul(255).round();
       const besideKind = beside.g.mul(255).round();
       const meets = besideBiome
         .greaterThan(0)

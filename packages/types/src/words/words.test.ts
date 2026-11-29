@@ -54,6 +54,7 @@ import {
   formatLongDate,
   formatMoment,
   formatShortDuration,
+  validUnixSeconds,
 } from "./time";
 import { BANNED_WORDS, PLAIN_WORDS, VOICE_RULES } from "./voice";
 
@@ -532,6 +533,28 @@ describe("time", () => {
     const now = new Date(2026, 9, 10, 15, 0).getTime() / 1000;
     expect(formatMoment(new Date(2026, 9, 11, 14, 32).getTime() / 1000, now)).toBe("11 Oct 14:32");
     expect(formatMoment(undefined, now)).toBe("—");
+  });
+
+  it("rejects zero, negative, non-finite, null, and undefined timestamps across every formatter so 1970 never renders", () => {
+    const now = new Date(2026, 9, 10, 15, 0).getTime() / 1000;
+    for (const bad of [
+      undefined,
+      null,
+      0,
+      -1,
+      -86_400,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+    ]) {
+      expect(validUnixSeconds(bad)).toBeNull();
+      expect(formatClockTime(bad)).toBe("—");
+      expect(formatDate(bad, now)).toBe("—");
+      expect(formatLongDate(bad, now)).toBe("—");
+      expect(formatMoment(bad, now)).toBe("—");
+      expect(formatAgo(bad, now)).toBe("—");
+    }
+    expect(validUnixSeconds(now)).toBe(now);
   });
 });
 

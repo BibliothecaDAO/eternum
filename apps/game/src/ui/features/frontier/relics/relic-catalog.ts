@@ -35,11 +35,16 @@ const RELICS = {
   },
 } satisfies Record<RelicKind, (rank: number, base: PickEffectBase) => string>;
 
+export type GuardRelicKind = Extract<RelicKind, "Blade" | "Ward">;
+
+const compactBlade = (bps: number) =>
+  `${formatPercent(bps / 10_000, { signed: true })} ${PICK_EFFECT_WORDS.battleDamageDealt}`;
+const compactWard = (bps: number) =>
+  `${formatPercent(-bps / 10_000, { signed: true })} ${PICK_EFFECT_WORDS.battleDamageTaken}`;
+
 const COMPACT_STATS = {
-  Blade: (rank) =>
-    `${formatPercent(percentStep(rule.RELIC_BLADE_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.battleDamageDealt}`,
-  Ward: (rank) =>
-    `${formatPercent(-percentStep(rule.RELIC_WARD_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.battleDamageTaken}`,
+  Blade: (rank) => compactBlade(rule.RELIC_BLADE_BPS * rank),
+  Ward: (rank) => compactWard(rule.RELIC_WARD_BPS * rank),
   Plunder: (rank) =>
     `${formatPercent(percentStep(rule.RELIC_PLUNDER_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.siteRewards}`,
   StaminaRegen: (rank) =>
@@ -47,6 +52,14 @@ const COMPACT_STATS = {
   Antidote: (rank) =>
     `${formatPercent(-percentStep(rule.RELIC_ANTIDOTE_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.deepPoison}`,
 } satisfies Record<RelicKind, (rank: number) => string>;
+
+const COMPACT_GUARD_BOOSTS = {
+  Blade: compactBlade,
+  Ward: compactWard,
+} satisfies Record<GuardRelicKind, (bps: number) => string>;
+
+export const relicBoostCompactStat = (kind: GuardRelicKind, percentBps: number): string =>
+  COMPACT_GUARD_BOOSTS[kind](percentBps);
 
 const KIND_WORDS: Record<RelicKind, string> = RELIC_WORDS.kinds;
 

@@ -4,7 +4,6 @@ import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentDefaultTick: () => 3,
-  useCurrentArmiesTick: () => 3,
   useNowSeconds: () => 350,
 }));
 const layout = { current: "phone" };

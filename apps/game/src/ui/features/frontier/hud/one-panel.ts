@@ -133,15 +133,16 @@ export const useOrderSettledReturnsToTheArmy = (
     now.current = { card, ways };
   });
   useEffect(() => {
-    const givenFrom = new Map<string, { pick: Pick; order: OrderInFlight }>();
-    const stopSent = onSent("army", (key, { order, to }) => {
+    const givenFrom = new Map<string, { pick: Pick; order: OrderInFlight; keepCardOnFailure?: boolean }>();
+    const stopSent = onSent("army", (key, { order, to, keepCardOnFailure }) => {
       const pick = useUIStore.getState().mapSelection;
-      if (now.current.card !== null && to === undefined && isCardOf(pick, key)) givenFrom.set(key, { pick, order });
+      if (now.current.card !== null && to === undefined && isCardOf(pick, key))
+        givenFrom.set(key, { pick, order, keepCardOnFailure });
     });
-    const stopSettled = onOutcome("army", (key) => {
+    const stopSettled = onOutcome("army", (key, applied) => {
       const from = givenFrom.get(key);
       givenFrom.delete(key);
-      if (!from || !stillStands(from.pick)) return;
+      if (!from || (!applied && from.keepCardOnFailure) || !stillStands(from.pick)) return;
       const { returnTo, showLoss } = now.current.ways;
       if (!returnTo(Number(key)) && from.order === "attack") showLoss();
     });

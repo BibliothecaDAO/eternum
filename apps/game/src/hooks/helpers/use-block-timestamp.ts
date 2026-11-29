@@ -52,8 +52,6 @@ export const useCoarseNowSeconds = (windowSeconds: number, enabled: boolean = tr
     return Math.floor(requireChainNowMs(state.nowMs) / 1000 / window) * window;
   });
 
-export const useCurrentArmiesTick = () => useBlockTimestampStore((state) => state.currentArmiesTick);
-
 export const useBlockTimestamp = () =>
   useBlockTimestampStore(
     useShallow((state) => ({

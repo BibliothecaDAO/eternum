@@ -206,6 +206,11 @@ export const sellsFragments = (
   rules !== undefined &&
   spendsFragments(rules);
 
+export const visibleFragmentsBalance = (balance: number | null, sold: boolean): number | null => {
+  if (balance !== null && balance > 0) return balance;
+  return sold ? balance : null;
+};
+
 export function readSeasonPass(
   store: NativeFactStore,
   gameId: number,

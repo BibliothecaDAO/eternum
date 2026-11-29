@@ -1,4 +1,4 @@
-import { aspects, catalogOrder, formatDate, type AspectId } from "@bibliothecadao/types";
+import { aspects, catalogOrder, formatDate, validUnixSeconds, type AspectId } from "@bibliothecadao/types";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import {
   nativeRaceConstants,
@@ -82,8 +82,12 @@ export const seasonTitle = (
 };
 
 /** An ended season and the day it ended, "Playtest · Ended 31 Oct". */
-export const seasonEnded = (season: DirectoryGame): string =>
-  `${seasonTitle(season)} · ${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`;
+export const seasonEnded = (season: DirectoryGame): string => {
+  const title = seasonTitle(season);
+  return validUnixSeconds(season.clock.end_at) === null
+    ? title
+    : `${title} · ${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`;
+};
 
 export const SEASON_SPENDS_FRAGMENTS =
   IS_DEV_ENVIRONMENT || spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });

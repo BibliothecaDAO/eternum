@@ -13,7 +13,7 @@ import {
   SURFACE_PROP_IDS,
   type TerrainPropArchetypeId,
 } from "./terrain-prop-catalog";
-import { LAYER_BIOME_LOOKS, layerBiomeAt } from "./layer-biomes";
+import { LAYER_BIOMES, LAYER_BIOME_LOOKS, layerBiomeAt } from "./layer-biomes";
 import { TERRAIN_ARMY_ROUTE_HALF_WIDTH } from "./terrain-army-clearance";
 import { getLayerPropBiomes, prepareTerrainPropInstances, resolveEffectiveTerrainPropDensity } from "./terrain-props";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
@@ -258,10 +258,14 @@ describe("terrain prop placement", () => {
     }
   });
 
+  const ROOT_ARCH_LAYER = ([1, 2] as const).find((layer) =>
+    LAYER_BIOMES[layer].some((biome) => getLayerPropBiomes("root-arch").includes(biome)),
+  )!;
+
   it("lays root arches on hex edges, each clear of the crossing through the edge's middle", () => {
     let arches = 0;
     for (const seed of [11, 23, 37]) {
-      const cells = block(16, BiomeType.Grassland).map((entry) => ({ ...entry, surfacePresentation: 2 as const }));
+      const cells = block(16, BiomeType.Grassland).map((entry) => ({ ...entry, surfacePresentation: ROOT_ARCH_LAYER }));
       const page = seededRequest(cells, `root-arches-${seed}`, seed);
       for (const prop of prepareTerrainPropInstances(page, new TerrainField(page))) {
         if (prop.archetype !== "root-arch") continue;

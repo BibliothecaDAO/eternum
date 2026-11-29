@@ -11,7 +11,6 @@ export interface WarpTravelLifecycleAdapter {
   onInitialSetupStart?: () => void;
   onResumeStart?: () => void;
   moveCameraToSceneLocation: () => void;
-  attachLabelGroupsToScene: () => void;
   attachManagerLabels: () => void;
   registerStoreSubscriptions: () => void;
   setupCameraZoomHandler: () => void;
@@ -22,7 +21,6 @@ export interface WarpTravelLifecycleAdapter {
   onSwitchOffStart?: () => void;
   disposeStoreSubscriptions: () => void;
   onAfterDisposeSubscriptions?: () => void;
-  detachLabelGroupsFromScene: () => void;
   detachManagerLabels: () => void;
   onSwitchOffComplete?: () => void;
 }
@@ -33,7 +31,6 @@ async function activateWarpTravelLifecycle(
   setupContext: SceneSetupContext,
 ): Promise<void> {
   adapter.moveCameraToSceneLocation();
-  adapter.attachLabelGroupsToScene();
   adapter.attachManagerLabels();
   adapter.registerStoreSubscriptions();
   adapter.setupCameraZoomHandler();
@@ -106,7 +103,6 @@ export function runWarpTravelSwitchOffLifecycle(
   adapter.onSwitchOffStart?.();
   adapter.disposeStoreSubscriptions();
   adapter.onAfterDisposeSubscriptions?.();
-  adapter.detachLabelGroupsFromScene();
   adapter.detachManagerLabels();
   adapter.onSwitchOffComplete?.();
 

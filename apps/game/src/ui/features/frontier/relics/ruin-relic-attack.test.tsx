@@ -5,7 +5,6 @@ import { afterEach, expect, it, vi } from "vitest";
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useNowSeconds: () => 350,
   useCurrentBlockTimestamp: () => 350,
-  useCurrentArmiesTick: () => 3,
   useCurrentDefaultTick: () => 350,
   useBlockTimestamp: () => ({ currentArmiesTick: 3, armiesTickTimeRemaining: 60 }),
 }));
@@ -163,6 +162,18 @@ it("withholds the attack while the ruin's reward or the army's relics are still 
   expect(
     ruinRelicState(store, store.require("ExpeditionSite", { game_id: 1, entity_id: SITE }), 201, 350),
   ).toMatchObject({ kind: "outcome", outcome: "Replaced", previousRank: 2, resultRank: 4 });
+  await act(async () => button("Attack")!.click());
+  expect(attack).toHaveBeenCalledTimes(1);
+});
+
+it("treats a ruin with no relic or cache row as reward-free once the snapshot is complete so Attack stays enabled", async () => {
+  const { host, attack, button, store } = ruinCard({}, false);
+  act(() => store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 }));
+  expect(ruinRelicState(store, store.require("ExpeditionSite", { game_id: 1, entity_id: SITE }), 201, 350)).toEqual({
+    kind: "none",
+  });
+  expect(host.textContent).not.toContain(RELIC_WORDS.readingRuin);
+  expect(button("Attack")?.disabled).toBe(false);
   await act(async () => button("Attack")!.click());
   expect(attack).toHaveBeenCalledTimes(1);
 });
