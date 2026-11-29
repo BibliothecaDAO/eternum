@@ -82,7 +82,6 @@ fn guard_target(
     if crate::rules::DEEP_IN_PLAY {
         if let Some(site) = crate::logic::deep_sites::site(key) {
             crate::logic::deep_sites::assert_settled(key.game_id, site, context);
-            crate::logic::deep_sites::assert_open(key.game_id, site);
             assert!(
                 !crate::logic::aspects::shares_aspect(
                     ResourceKey { game_id: key.game_id, entity_id: attacker.owner }, site.aspect,

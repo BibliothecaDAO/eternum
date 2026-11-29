@@ -60,7 +60,7 @@ describe("a Deep site's card", () => {
     const onAct = vi.fn();
     const props = DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"];
     draw({ ...props, order: { kind: "attack", verb: "attack", stamina: 30, onAct } });
-    expect([tag().getAttribute("data-deep-tag"), tag().textContent]).toEqual(["open", DEEP_WORDS.tag.open(1)]);
+    expect([tag().getAttribute("data-deep-tag"), tag().textContent]).toEqual(["site", DEEP_WORDS.tag.heart]);
     expect(document.querySelector(".deep-title__name")?.textContent).toBe("Hyperstructure archive");
     expect(document.querySelector("[data-deep-holder]")).toBeNull();
     expect([...document.querySelectorAll("[data-rate]")].map((rate) => rate.getAttribute("data-rate"))).toEqual([
@@ -99,16 +99,19 @@ describe("a Deep site's card", () => {
     expect(head.querySelector(".deep-purpose")).toBeNull();
   });
 
-  it("tags a held site by the viewer's side, and a closed site by its ring", () => {
+  it("tags a held site by ring and the viewer's side", () => {
     const fixture = DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"];
     const sides: DeepSide[] = ["own", "ally", "rival", "held"];
     const tags = sides.map((side) => {
       draw({ ...fixture, guard: { ...fixture.guard, side } });
       return [tag().getAttribute("data-deep-tag"), tag().textContent];
     });
-    expect(tags).toEqual(sides.map((side) => [side, DEEP_WORDS.tag[side](aspectName(1), 2, 4)]));
-    draw(DEEP_SITE_CASES["Bane altar, locked until more Realms enter"]);
-    expect([tag().getAttribute("data-deep-tag"), tag().textContent]).toEqual(["locked", DEEP_WORDS.tag.locked(2)]);
+    expect(tags).toEqual(
+      sides.map((side) => [
+        side,
+        `${DEEP_WORDS.tag.ring(fixture.ring)} · ${DEEP_WORDS.tag[side](aspectName(1), 2, 4)}`,
+      ]),
+    );
   });
 
   it("shows an own-held site with four Blitz tiles, leftmost fought first, Glory badge, and working Guard and Withdraw", () => {
@@ -139,7 +142,7 @@ describe("a Deep site's card", () => {
     const ownTile = document.querySelector<HTMLButtonElement>('[data-guard-slot][data-side="own"]')!;
     const expectedTime = formatDuration(Math.ceil(1_498 / LOSS) * 120, { days: false });
     expect(ownTile.getAttribute("data-tip")).toBe(
-      DEEP_WORDS.slotTip(YOU, "Knights", 1_498, 9_000, 65, LOSS, "2m", expectedTime, true, 3.9),
+      DEEP_WORDS.slotTip(YOU, "Knights", 1_498, 9_000, 65, LOSS, "2m", expectedTime, true, 1.3),
     );
     const footButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-deep-foot] button")].map((b) =>
       b.textContent?.trim(),
@@ -194,7 +197,7 @@ describe("a Deep site's card", () => {
     draw(DEEP_SITE_CASES["Hyperstructure archive held and undefended"]);
     expect([tag().getAttribute("data-deep-tag"), tag().textContent]).toEqual([
       "own",
-      DEEP_WORDS.tag.own(aspectName(2), 0, 4),
+      `${DEEP_WORDS.tag.heart} · ${DEEP_WORDS.tag.own(aspectName(2), 0, 4)}`,
     ]);
     expect(document.querySelector(".deep-guards__head")?.textContent).toBe(DEEP_WORDS.guardCount(0, 4) + UNDEFENDED);
     expect(document.querySelector("[data-deep-undefended]")?.textContent).toBe(DEEP_WORDS.undefendedLine);
@@ -267,19 +270,6 @@ describe("a Deep site's card", () => {
     expect(onAct).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a locked site's yields without its pay, and how many Realms have entered of the ones it needs", () => {
-    draw(DEEP_SITE_CASES["Bane altar, locked until more Realms enter"]);
-    expect(document.querySelector("[data-deep-pay]")).toBeNull();
-    expect(document.querySelector("[data-deep-kinds]")?.textContent).toBe(
-      DEEP_WORDS.kinds.glory + DEEP_WORDS.kinds.bar + DEEP_WORDS.ratesWhenOpen,
-    );
-    expect(document.querySelector("[data-deep-opening]")?.textContent).toBe(
-      DEEP_WORDS.opensAt(50) + DEEP_WORDS.entered(12, 50),
-    );
-    expect(document.querySelector("[data-deep-guards]")).toBeNull();
-    expect(labels([DEEP_WORDS.attack])).toHaveLength(0);
-  });
-
   it("holds Attack disabled and says why when the stamina is short", () => {
     draw(DEEP_SITE_CASES["Ethereal mine, its beast, army short of stamina"]);
     expect(labels([DEEP_WORDS.attack])[0]!.disabled).toBe(true);
@@ -292,7 +282,7 @@ describe("a Deep site's card", () => {
       ...DEEP_SITE_CASES["Bane altar, its beast, army away"],
       order: { kind: "move", prices: [{ of: "stamina", amount: 30 }], onMove },
     });
-    expect(document.querySelector("[data-rate='bar']")?.textContent).toContain(DEEP_WORDS.bar(48, 120));
+    expect(document.querySelector("[data-rate='bar']")?.textContent).toContain(DEEP_WORDS.bar(48, 1_000));
     act(() => labels(["Move"])[0]!.click());
     expect(onMove).toHaveBeenCalledTimes(1);
   });

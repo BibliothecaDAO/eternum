@@ -24,6 +24,11 @@ interface MapSelectionSnapshot {
   drawnSites: Record<string, number>;
   drawnRealmSkin: ((entityId: number) => "base" | "wonder" | null) | null;
   /** The contract hex each drawn Deep site model stands on, by the same keys (the proof walks the camera to each). */
+  deepGates: Partial<Record<number, { col: number; row: number }>>;
+  deepGateOccupants: Partial<Record<number, number>>;
+  deepSpacing: number;
+  drawnDeepRings: { ring: number; kind: number }[];
+  deepDay: { day: number; size: number } | null;
   siteHexes: Record<string, { col: number; row: number; entity: number }>;
   /** The layer the map shows: the depth below (true) or the surface. */
   layer: boolean;

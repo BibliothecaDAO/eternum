@@ -1,6 +1,9 @@
+use snforge_std::fs::{FileTrait, read_txt};
 use crate::aspects::{order_aspect, pack};
 use crate::banes::{BaneEffects, BaneWindow, required};
+use crate::deep::{self, DeepSlot};
 use crate::quests::{ClaimDailyQuest, reward};
+use crate::troops::Coord;
 
 #[test]
 fn aspect_orders_pack_without_losing_the_first_or_last_order() {
@@ -63,26 +66,153 @@ fn race_result_keeps_the_scheduled_end_beside_the_actual_finish() {
     assert!(frame.is_empty());
 }
 
+#[derive(Serde, Drop)]
+struct DeepSiteVector {
+    index: u8,
+    slot: DeepSlot,
+    size: u8,
+    axial: (i32, i32),
+    at_100: (u32, u32),
+    at_1024: (u32, u32),
+}
+
+#[derive(Serde, Drop)]
+struct DeepEdgeVector {
+    size: u8,
+    spacing: u32,
+    axial: (i32, i32),
+    offset: (u32, u32),
+    distance: u128,
+    on_map: bool,
+}
+
+fn coord(offset: (u32, u32)) -> Coord {
+    let (x, y) = offset;
+    Coord { alt: false, x, y }
+}
+
 #[test]
-fn shared_deep_coordinates_keep_the_gates_and_six_ring_corners_in_one_region() {
-    use crate::troops::Coord;
-    assert_eq!(crate::deep::center(1024), Coord { alt: false, x: 512, y: 3584 });
-    assert_eq!(crate::deep::gate(4, 1, 1024), Coord { alt: false, x: 512, y: 3588 });
-    assert_eq!(crate::deep::gate(4, 2, 1024), Coord { alt: false, x: 516, y: 3584 });
-    assert_eq!(crate::deep::gate(4, 3, 1024), Coord { alt: false, x: 512, y: 3580 });
-    assert_eq!(crate::deep::gate(4, 4, 1024), Coord { alt: false, x: 508, y: 3584 });
-    let first = array![(519, 3584), (516, 3591), (509, 3591), (505, 3584), (509, 3577), (516, 3577)];
-    let last = array![(531, 3584), (522, 3603), (503, 3603), (493, 3584), (503, 3565), (522, 3565)];
-    for place in 0..crate::rules::DEEP_RING_SITES {
-        let (x, y) = *first.at(place.into());
-        assert_eq!(crate::deep::place(7, place, 1024), Coord { alt: false, x, y });
-        let (x, y) = *last.at(place.into());
-        assert_eq!(crate::deep::place(19, place, 1024), Coord { alt: false, x, y });
+fn deep_site_slots_and_map_boundaries_match_the_vectors() {
+    let data = read_txt(@FileTrait::new("../fixtures/deep-map-sites.txt"));
+    let mut fields = data.span();
+    let settings = crate::balance::deep::DEEP_SETTINGS;
+    assert_eq!(deep::site_count(1), 13);
+    assert_eq!(deep::site_count(2), 25);
+    assert_eq!(deep::site_count(3), 43);
+    let sites: Span<DeepSiteVector> = Serde::deserialize(ref fields).unwrap();
+    for row in sites {
+        assert_eq!(deep::site_slot(*row.index), *row.slot);
+        assert_eq!(deep::slot_index(*row.slot), *row.index);
+        for size in 1_u8..4 {
+            assert_eq!(deep::is_present(size, *row.slot), size >= *row.size);
+        }
+        let (q, r) = *row.axial;
+        assert_eq!(deep::to_coord(q, r, 100), coord(*row.at_100));
+        assert_eq!(deep::to_coord(q, r, 1024), coord(*row.at_1024));
+        assert_eq!(deep::site_place(*row.slot, 100, settings), coord(*row.at_100));
+        assert_eq!(deep::site_place(*row.slot, 1024, settings), coord(*row.at_1024));
     }
-    assert!(crate::deep::contains(Coord { alt: false, x: 487, y: 3559 }, 1024));
-    assert!(crate::deep::contains(Coord { alt: false, x: 536, y: 3608 }, 1024));
-    assert!(!crate::deep::contains(Coord { alt: false, x: 537, y: 3608 }, 1024));
-    assert!(!crate::deep::contains(Coord { alt: true, x: 512, y: 3584 }, 1024));
+    let gates: Span<(u8, u8, (u32, u32), (u32, u32))> = Serde::deserialize(ref fields).unwrap();
+    for (size, point, at_100, at_1024) in gates {
+        assert_eq!(deep::gate(*size, *point, 100, settings), coord(*at_100));
+        assert_eq!(deep::gate(*size, *point, 1024, settings), coord(*at_1024));
+    }
+    let edges: Span<DeepEdgeVector> = Serde::deserialize(ref fields).unwrap();
+    for row in edges {
+        let (q, r) = *row.axial;
+        let tile = coord(*row.offset);
+        assert_eq!(deep::to_coord(q, r, *row.spacing), tile);
+        assert_eq!(deep::from_heart(tile, *row.spacing), *row.distance);
+        assert_eq!(deep::on_map(tile, *row.spacing, settings, *row.size), *row.on_map);
+        assert_eq!(deep::contains(tile, *row.spacing, settings), *row.distance <= 36);
+    }
+    assert!(!deep::fits(73, settings));
+    assert!(deep::fits(74, settings));
+    let fits: Span<(u32, (i32, i32), (u32, u32), bool, bool, bool)> = Serde::deserialize(ref fields).unwrap();
+    for (spacing, axial, offset, alt, on_map, contains) in fits {
+        let (q, r) = *axial;
+        let tile = coord(*offset);
+        assert_eq!(deep::to_coord(q, r, *spacing), tile);
+        let tile = Coord { alt: *alt, ..tile };
+        assert_eq!(deep::on_map(tile, *spacing, settings, 3), *on_map);
+        assert_eq!(deep::contains(tile, *spacing, settings), *contains);
+    }
+    assert!(fields.is_empty());
+}
+
+#[derive(Serde, Drop)]
+pub struct DeepDayVector {
+    pub game_id: u32,
+    pub day: u64,
+    pub entries: u32,
+    pub retry: bool,
+    pub incoming: u256,
+    pub root: u256,
+    pub draw: u256,
+    pub prior_mask: u8,
+    pub mask: u8,
+    pub size: u8,
+    pub arrangement: u8,
+    pub mirror: u8,
+    pub points: Span<u8>,
+    pub gates_100: Span<(u32, u32)>,
+    pub gates_1024: Span<(u32, u32)>,
+    pub kinds: Span<u8>,
+    pub ring_draws: Span<u256>,
+}
+
+fn poseidon_answer(hashes: Span<(Span<felt252>, felt252)>, index: u32) -> u256 {
+    let (_, answer) = *hashes.at(index);
+    answer.into()
+}
+
+#[test]
+fn deep_seats_and_kinds_match_the_daily_draw_vectors() {
+    let data = read_txt(@FileTrait::new("../fixtures/deep-map-days.txt"));
+    let mut fields = data.span();
+    let hashes: Span<(Span<felt252>, felt252)> = Serde::deserialize(ref fields).unwrap();
+    for (input, expected) in hashes {
+        assert_eq!(core::poseidon::poseidon_hash_span(*input), *expected);
+    }
+    assert_eq!(deep::seat_draw(u256 { low: 4660, high: 22136 }, 7, 3), poseidon_answer(hashes, 4));
+    assert_eq!(deep::seat_draw(u256 { low: 22136, high: 4660 }, 7, 3), poseidon_answer(hashes, 5));
+    assert_eq!(deep::ring_draw(u256 { low: 4660, high: 22136 }, 7, 2, 3), poseidon_answer(hashes, 6));
+    let days: Span<DeepDayVector> = Serde::deserialize(ref fields).unwrap();
+    for row in days {
+        let draw = deep::seat_draw(*row.root, *row.game_id, *row.day);
+        assert_eq!(draw, *row.draw);
+        let bit = deep::seat_bit(*row.arrangement);
+        let before = if *row.retry {
+            assert_eq!(*row.prior_mask, *row.mask);
+            assert!(*row.mask & bit != 0);
+            *row.mask ^ bit
+        } else {
+            assert_eq!(*row.mask, *row.prior_mask | bit);
+            *row.prior_mask
+        };
+        assert_eq!(deep::seat(draw, before), (*row.arrangement, *row.mirror));
+        for aspect in 1_u8..5 {
+            let index: u32 = (aspect - 1).into();
+            let point = deep::point_of(*row.arrangement, *row.mirror, aspect);
+            assert_eq!(point, *(*row.points).at(index));
+            let settings = crate::balance::deep::DEEP_SETTINGS;
+            assert_eq!(deep::gate(*row.size, point, 100, settings), coord(*(*row.gates_100).at(index)));
+            assert_eq!(deep::gate(*row.size, point, 1024, settings), coord(*(*row.gates_1024).at(index)));
+        }
+        let mut kinds_by_ring = array![];
+        for ring in 0..*row.size + 2 {
+            let draw = deep::ring_draw(*row.root, *row.game_id, ring, *row.day);
+            assert_eq!(draw, *(*row.ring_draws).at(ring.into()));
+            kinds_by_ring.append(deep::ring_kinds(draw, *row.size, ring));
+        }
+        assert_eq!((*row.kinds).len(), deep::site_count(*row.size).into());
+        for index in 0..deep::site_count(*row.size) {
+            let slot = deep::site_slot(index);
+            let kinds = *kinds_by_ring.at(slot.ring.into());
+            assert_eq!(*kinds.at(deep::ring_position(*row.size, slot).into()), *(*row.kinds).at(index.into()));
+        }
+    }
+    assert!(fields.is_empty());
 }
 
 #[test]
@@ -122,28 +252,4 @@ fn every_week_has_every_quest_and_no_boundary_repeats() {
             assert_eq!(seen, 127);
         }
     }
-}
-
-#[test]
-fn every_ring_holds_one_of_each_kind_and_two_more_drawn_each_day() {
-    let mut drawn_twice = false;
-    for day in 0_u64..30 {
-        for ring in 0_u8..crate::rules::DEEP_RING_LIMIT {
-            let draw = crate::deep::ring_draw(77, 5, ring, day);
-            let mut extra = 0_u8;
-            for kind in 0..crate::rules::DEEP_KIND_COUNT {
-                let mut held = 0_u8;
-                for place in 0..crate::rules::DEEP_RING_SITES {
-                    if crate::deep::kind_at(draw, place) == kind {
-                        held += 1;
-                    }
-                }
-                assert!(held >= 1);
-                extra += held - 1;
-                drawn_twice = drawn_twice || held == 3;
-            }
-            assert_eq!(extra, crate::rules::DEEP_RING_SITES - crate::rules::DEEP_KIND_COUNT);
-        }
-    }
-    assert!(drawn_twice);
 }

@@ -21,15 +21,7 @@ import {
 } from "./deep";
 import { armyCombatRefusal } from "./army-opponents";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import {
-  IncompleteDeepSyncError,
-  deepBuildingPay,
-  readDeepBeastTroops,
-  readDeepRingOpening,
-  readDeepSite,
-  readDeepSites,
-  readSyncedDeepSites,
-} from "../client/views/deep-sites";
+import { sitePay, readDeepSite } from "../client/views/deep-sites";
 import { dayAtIndex } from "./days";
 
 const calendar = { startMainAt: 360, scheduledEndAt: 288360, endAt: 288360, dayUnitSeconds: 14400, seed: 1n };
@@ -50,11 +42,14 @@ const fixture = () => {
       {
         game_id: 7,
         loss_per_tick: precision,
-        rings: [{ radius: 5, realms: 0 }],
+        ring_spacing: 6,
+        growth: [12, 24],
+        edge_rings: 1,
         beasts: [0, 1, 2, 3].map((kind) => ({ count: 10n * precision, bow: kind % 2 === 1 })),
-        building_pay: { alone: 6, pair: 3, crowd: 2 },
+        building_pay: { center: 2, ring: 1 },
       },
     ],
+    DeepDay: [{ game_id: 7, day: 0n, size: 1, points: [0, 1, 2, 3] }],
     DeepArmy: [{ game_id: 7, explorer_id: 11n, last_tick: 6n }],
     DeepTick: [{ game_id: 7, paid_tick: 6n }],
     ArmyDay: [{ game_id: 7, explorer_id: 11n, day: 0n }],
@@ -73,6 +68,7 @@ const fixture = () => {
     );
   const store = {
     get,
+    absenceKnown: () => ({ known: true }),
     require: (model: NativeModelName, key: Record<string, unknown>) => {
       const row = get(model, key);
       if (!row) throw new Error(`missing ${model}`);
@@ -90,16 +86,16 @@ const fixture = () => {
 };
 
 describe("the shared Deep", () => {
-  it("derives exactly 2,500 fixed tiles only when the preset enables Deep", () => {
+  it("derives the current hexagon while terrain recognizes the largest Deep", () => {
     const { store, rows } = fixture();
     const tiles = [...deepTiles(store)];
-    expect(tiles).toHaveLength(2500);
-    expect(tiles[0]).toEqual({ game_id: 7, alt: false, col: 487, row: 3559 });
-    expect(tiles.at(-1)).toEqual({ game_id: 7, alt: false, col: 536, row: 3608 });
+    expect(tiles).toHaveLength(1801);
+    expect(tiles).toContainEqual({ game_id: 7, alt: false, col: 536, row: 3584 });
+    expect(tiles).not.toContainEqual({ game_id: 7, alt: false, col: 537, row: 3584 });
     expect(deepTerrain(store, tiles[0]!)).toEqual({
       data: BigInt(BiomeTypeToId[BiomeType.Underground]) * BigInt(nativeTilePackingConstants.BIOME_SCALE),
     });
-    expect(deepTerrain(store, { ...tiles[0]!, col: 486 })).toBeUndefined();
+    expect(deepTerrain(store, { ...tiles[0]!, col: 549, row: 3584 })).toBeUndefined();
     expect(deepTerrain(store, { ...tiles[0]!, alt: true })).toBeUndefined();
     rows.DeepRules = [];
     expect([...deepTiles(store)]).toEqual([]);
@@ -142,233 +138,35 @@ describe("the shared Deep", () => {
     expect(armyCombatRefusal(store, army, enemy)).toBeUndefined();
   });
 
-  it("reads a later ring's site closed, with the count that opens it, until today's entries reach that count", () => {
+  it("reads the highest live garrison first and restores next-day beasts", () => {
     const { rows, store } = fixture();
-    rows.DeepRules![0]!.rings = [
-      { radius: 5, realms: 0 },
-      { radius: 8, realms: 2 },
-    ];
-    rows.DeepSite = [{ game_id: 7, entity_id: 24n, kind: 0, ring: 1, day: 0n }];
-    rows.Guard = [{ game_id: 7, structure_id: 24n, slot: 0, troops: { count: 10n * precision } }];
-    rows.TileOccupancy!.push({ game_id: 7, entity_id: 24n, col: 505, row: 3584, alt: false });
-    expect(readDeepSite(store, 420, 24n, 7)).toMatchObject({ open: false, opensAt: 2 });
-    rows.DeepEntries = [{ game_id: 7, day: 0n, count: 1 }];
-    expect(readDeepSite(store, 420, 24n, 7)?.open).toBe(false);
-    rows.DeepEntries = [{ game_id: 7, day: 0n, count: 2 }];
-    expect(readDeepSite(store, 420, 24n, 7)?.open).toBe(true);
-  });
-
-  it("reads a Foundation's pay a tick as the pair, then the crowd, as today's entries open more Foundations", () => {
-    const { rows, store } = fixture();
-    rows.DeepRules![0]!.rings = [
-      { radius: 5, realms: 0 },
-      { radius: 8, realms: 2 },
-      { radius: 11, realms: 3 },
-    ];
-    rows.DeepSite = [0, 1, 2].map((ring) => ({
+    rows.DeepSite = [{ game_id: 7, entity_id: 20n, kind: 0, ring: 0, day: 0n, aspect: 2 }];
+    rows.Guard = [1, 3].map((slot) => ({
       game_id: 7,
-      entity_id: BigInt(24 + ring),
-      kind: 0,
-      ring,
-      day: 0n,
-      aspect: 0,
+      structure_id: 20n,
+      slot,
+      troops: { count: BigInt(slot * 5 + 4) * precision },
     }));
-    rows.DeepSite.push({ game_id: 7, entity_id: 27n, kind: 3, ring: 1, day: 0n, aspect: 0 });
-    rows.Guard = rows.DeepSite.map((site) => ({
-      game_id: 7,
-      structure_id: site.entity_id,
-      slot: 0,
-      troops: { count: 10n * precision },
-    }));
-    rows.TileOccupancy!.push(
-      ...rows.DeepSite.map((site) => ({
-        game_id: 7,
-        entity_id: site.entity_id,
-        col: 481 + Number(site.entity_id),
-        row: 3584,
-        alt: false,
-      })),
-    );
-    rows.DeepEntries = [{ game_id: 7, day: 0n, count: 1 }];
-    expect(readDeepSite(store, 420, 24n, 7)?.buildingPay).toBe(6);
-    rows.DeepEntries = [{ game_id: 7, day: 0n, count: 2 }];
-    expect(readDeepSite(store, 420, 24n, 7)?.buildingPay).toBe(3);
-    rows.DeepEntries = [{ game_id: 7, day: 0n, count: 3 }];
-    expect(readDeepSite(store, 420, 24n, 7)?.buildingPay).toBe(2);
-  });
-
-  it("reads a closed site's pay as it will be once its ring opens, with every site of its kind that opening adds", () => {
-    const { rows, store } = fixture();
-    rows.DeepRules![0]!.rings = [
-      { radius: 5, realms: 0 },
-      { radius: 8, realms: 50 },
-    ];
-    rows.DeepSite = [0, 1, 1, 1].map((ring, index) => ({
-      game_id: 7,
-      entity_id: BigInt(24 + index),
-      kind: 0,
-      ring,
-      day: 0n,
-    }));
-    rows.Guard = rows.DeepSite.map((site) => ({
-      game_id: 7,
-      structure_id: site.entity_id,
-      slot: 0,
-      troops: { count: 10n * precision },
-    }));
-    rows.TileOccupancy!.push(
-      ...rows.DeepSite.map((site) => ({
-        game_id: 7,
-        entity_id: site.entity_id,
-        col: 481 + Number(site.entity_id),
-        row: 3584,
-        alt: false,
-      })),
-    );
-    rows.DeepEntries = [{ game_id: 7, day: 0n, count: 1 }];
-    const pay = rows.DeepRules![0]!.building_pay;
-    expect(readDeepSite(store, 420, 24n, 7)).toMatchObject({ open: true, buildingPay: pay.alone });
-    expect(readDeepSite(store, 420, 25n, 7)).toMatchObject({ open: false, buildingPay: pay.crowd });
-  });
-
-  it("reads a ring opened yesterday closed today until today's entries reach it, before the sites roll over", () => {
-    const { rows, store } = fixture();
-    rows.DeepRules![0]!.rings = [
-      { radius: 5, realms: 0 },
-      { radius: 8, realms: 2 },
-    ];
-    rows.DeepSite = [{ game_id: 7, entity_id: 24n, kind: 0, ring: 1, day: 0n }];
-    rows.Guard = [{ game_id: 7, structure_id: 24n, slot: 0, troops: { count: 10n * precision } }];
-    rows.TileOccupancy!.push({ game_id: 7, entity_id: 24n, col: 505, row: 3584, alt: false });
-    rows.DeepEntries = [{ game_id: 7, day: 0n, count: 2 }];
-    const tomorrow = dayAtIndex(calendar, 0).end;
-    expect(readDeepSite(store, 420, 24n, 7)?.open).toBe(true);
-    expect(readDeepSite(store, tomorrow, 24n, 7)?.open).toBe(false);
-    rows.DeepEntries = [...rows.DeepEntries, { game_id: 7, day: 1n, count: 2 }];
-    expect(readDeepSite(store, tomorrow, 24n, 7)?.open).toBe(true);
-  });
-
-  it("tells the map a ring's opening, and that it is not known yet while today's entries are still arriving", () => {
-    const { rows, store } = fixture();
-    rows.DeepRules![0]!.rings = [
-      { radius: 5, realms: 0 },
-      { radius: 8, realms: 30 },
-    ];
-    rows.DeepSite = [{ game_id: 7, entity_id: 24n, kind: 0, ring: 1, day: 0n }];
-    rows.Guard = [{ game_id: 7, structure_id: 24n, slot: 0, troops: { count: 10n * precision } }];
-    rows.TileOccupancy!.push({ game_id: 7, entity_id: 24n, col: 505, row: 3584, alt: false });
-    rows.DeepEntries = [{ game_id: 7, day: 0n, count: 12 }];
-    expect(readDeepRingOpening(store, 420, 24n, 7)).toEqual({ known: { open: false, realms: 30 } });
-    const arriving = { ...store, requireOrAbsent: () => ({ unknown: "INCOMPLETE_SNAPSHOT: DeepEntries" }) };
-    expect(readDeepRingOpening(arriving as never, 420, 24n, 7)).toEqual({
-      unknown: "INCOMPLETE_SNAPSHOT: DeepEntries",
-    });
-    expect(() => readDeepSite(arriving as never, 420, 24n, 7)).toThrow("Realms entered today are unknown");
-  });
-
-  it("reads a ring's six sites in place order, highest live garrison first, then restores next-day beasts", () => {
-    const { rows, store } = fixture();
-    const kinds = [0, 1, 2, 3, 0, 2];
-    rows.DeepSite = kinds
-      .map((kind, place) => ({
-        game_id: 7,
-        entity_id: BigInt(20 + place),
-        kind,
-        ring: 0,
-        day: 0n,
-        aspect: place ? 0 : 2,
-      }))
-      .reverse();
-    rows.Guard = rows.DeepSite.filter((site) => site.aspect === 0).map((site) => ({
-      game_id: 7,
-      structure_id: site.entity_id,
-      slot: 0,
-      troops: { count: 0n },
-    }));
-    const garrison = (slot: number, home: bigint, count: bigint) => {
-      rows.Guard!.push({ game_id: 7, structure_id: 20n, slot, troops: { count } });
-      rows.GarrisonSlot!.push({ game_id: 7, structure_id: 20n, slot, home });
-    };
-    rows.GarrisonSlot = [];
-    garrison(1, 3n, 9n * precision);
-    garrison(3, 2n, 19n * precision);
+    rows.GarrisonSlot = [1, 3].map((slot) => ({ game_id: 7, structure_id: 20n, slot, home: BigInt(4 - slot) }));
     rows.Structure = [{ game_id: 7, entity_id: 20n, owner: 0x222n }];
-    rows.TileOccupancy!.push(
-      ...rows.DeepSite.map((site) => ({
-        game_id: 7,
-        entity_id: site.entity_id,
-        col: 480 + Number(site.entity_id),
-        row: 3584,
-        alt: false,
-      })),
-    );
-    const today = readDeepSites(store, 420, 7);
-    expect(today.map((site) => site.name)).toEqual(kinds.map((kind) => deepSites[kind]!.name));
-    expect(today.every((site) => site.open && site.ring === 0)).toBe(true);
-    expect([today[0]!.aspect, today[0]!.holder, today[1]!.holder]).toEqual([2, 0x222n, 0n]);
-    expect(today[0]!.garrisons.map(({ slot, home, troops }) => [slot, home, troops.count])).toEqual([
-      [3, 2n, 18n * precision],
-      [1, 3n, 8n * precision],
-    ]);
-    expect(readSyncedDeepSites(store, undefined, 7)).toEqual([]);
-    expect(readSyncedDeepSites(store, 420, 7).map((site) => [site.id, site.holder])).toEqual(
-      today.map((site) => [site.id, site.holder]),
-    );
-    const tomorrow = readDeepSites(store, dayAtIndex(calendar, 0).end, 7);
-    expect(tomorrow.map((site) => [site.id, site.beastTroops, site.holder, site.aspect, site.garrisons])).toEqual(
-      kinds.map((_, place) => [BigInt(20 + place), 10n * precision, 0n, 0, []]),
-    );
-    rows.DeepSite.pop();
-    expect(() => readDeepSites(store, 420, 7)).toThrow(IncompleteDeepSyncError);
-    expect(() => readDeepSites(store, 420, 7)).toThrow("Incomplete Deep site facts");
-    expect(readSyncedDeepSites(store, 420, 7)).toEqual([]);
-  });
-
-  it("throws IncompleteDeepSyncError when day entries are unknown, plain Error on missing rules, and empty outside the game window", () => {
-    const { rows, store } = fixture();
-    rows.DeepRules = [
-      {
-        game_id: 7,
-        loss_per_tick: precision,
-        rings: [{ radius: 5, realms: 0 }],
-        beasts: deepSites.map(() => ({ count: 10n * precision, bow: false })),
-        building_pay: { alone: 6, pair: 3, crowd: 2 },
-      },
-    ];
-    rows.DeepSite = Array.from({ length: nativeRuleConstants.DEEP_RING_SITES }, (_, place) => ({
-      game_id: 7,
-      entity_id: BigInt(20 + place),
-      kind: deepSites[place % deepSites.length]!.id,
-      ring: 0,
-      day: 0n,
-    }));
-    const unknownEntriesStore = {
-      ...store,
-      requireOrAbsent: () => ({ unknown: "INCOMPLETE_SNAPSHOT: DeepEntries" }),
-    } as unknown as NativeFactStore;
-    expect(() => readDeepSites(unknownEntriesStore, 420, 7)).toThrow(IncompleteDeepSyncError);
-    expect(() => readDeepSites(unknownEntriesStore, 420, 7)).toThrow("INCOMPLETE_SNAPSHOT: DeepEntries");
-    expect(readDeepSites(store, 0, 7)).toEqual([]);
-    rows.DeepRules = [];
-    let rulesError: unknown;
-    try {
-      readDeepSites(store, 420, 7);
-    } catch (error) {
-      rulesError = error;
-    }
-    expect(rulesError).toBeInstanceOf(Error);
-    expect(rulesError).not.toBeInstanceOf(IncompleteDeepSyncError);
-    expect((rulesError as Error).message).toContain("Deep sites are missing their preset rules");
-  });
-
-  it("reads a site's beast from its guard and the day alone, before the day's entries are known", () => {
-    const { rows, store } = fixture();
-    rows.DeepRules = [{ game_id: 7, loss_per_tick: precision, beasts: [{ count: 10n * precision, bow: false }] }];
-    rows.DeepSite = [{ game_id: 7, entity_id: 20n, kind: 0, ring: 0, day: 0n, aspect: 0 }];
-    rows.Guard = [{ game_id: 7, structure_id: 20n, slot: 0, troops: { count: 4n * precision } }];
-    expect(readDeepBeastTroops(store, 420, 20n, 7)).toBe(4n * precision);
-    expect(readDeepBeastTroops(store, dayAtIndex(calendar, 0).end, 20n, 7)).toBe(10n * precision);
-    expect(readDeepBeastTroops(store, 420, 21n, 7)).toBeUndefined();
+    rows.TileOccupancy!.push({ game_id: 7, entity_id: 20n, col: 512, row: 3584, alt: false });
+    expect(readDeepSite(store, 420, 20n, 7)).toMatchObject({
+      settled: true,
+      aspect: 2,
+      holder: 0x222n,
+      buildingPay: 2,
+      garrisons: [
+        { slot: 3, home: 1n, troops: { count: 18n * precision } },
+        { slot: 1, home: 3n, troops: { count: 8n * precision } },
+      ],
+    });
+    expect(readDeepSite(store, dayAtIndex(calendar, 0).end, 20n, 7)).toMatchObject({
+      settled: false,
+      beastTroops: 10n * precision,
+      aspect: 0,
+      holder: 0n,
+      garrisons: [],
+    });
   });
 });
 
@@ -444,20 +242,8 @@ it("matches the shared Vitriol and Antidote Deep loss vectors including expiry s
   }
 });
 
-it("pays a Foundation or Altar by the native building-pay vectors for each count of open sites of its kind", async () => {
-  const { readFileSync } = await import("node:fs");
-  const fields = readFileSync(
-    new URL("../../../../contracts/l3/world-native/tests/fixtures/deep-building-pay.txt", import.meta.url),
-    "utf8",
-  )
-    .trim()
-    .split(/\s+/)
-    .map(Number);
-  expect(fields.length).toBe(30);
-  while (fields.length) {
-    const [alone, pair, crowd, open, expected] = fields.splice(0, 5) as [number, number, number, number, number];
-    expect(deepBuildingPay({ alone, pair, crowd }, open)).toBe(expected);
-  }
+it("pays buildings by their distance from the Heart", () => {
+  expect([0, 1, 2, 3, 4].map((ring) => sitePay({ center: 2, ring: 1 }, ring))).toEqual([2, 1, 1, 1, 1]);
 });
 
 it("lets allies garrison a site by the native ally-garrison vectors for each kind", async () => {
@@ -520,13 +306,14 @@ describe("unsettled Deep Essence and Labor projection", () => {
       }),
       put("0x4", "DeepRules", {
         game_id: 7,
-        gate_distance: 24,
-        rings: [{ radius: 7, realms: 0 }],
+        ring_spacing: 6,
+        growth: [12, 24],
+        edge_rings: 1,
         beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * precision), bow: kind % 2 === 1 })),
         loss_per_tick: String(200n * precision),
         core_per_tick: String(300n * precision),
         mine_per_tick: String(300n * precision),
-        building_pay: { alone: 6, pair: 3, crowd: 2 },
+        building_pay: { center: 2, ring: 1 },
         altar_threshold: 1500,
       }),
       put("0x5", "DeepTick", { game_id: 7, paid_tick: 6 }),
@@ -668,13 +455,14 @@ describe("unsettled Deep Essence and Labor projection", () => {
     store.applyFacts([
       put("0x4", "DeepRules", {
         game_id: 7,
-        gate_distance: 24,
-        rings: [{ radius: 7, realms: 0 }],
+        ring_spacing: 6,
+        growth: [12, 24],
+        edge_rings: 1,
         beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * precision), bow: kind % 2 === 1 })),
         loss_per_tick: String(200n * precision),
         core_per_tick: "10",
         mine_per_tick: "13",
-        building_pay: { alone: 6, pair: 3, crowd: 2 },
+        building_pay: { center: 2, ring: 1 },
         altar_threshold: 1500,
       }),
       put("0x10", "DeepSite", {
@@ -813,8 +601,10 @@ describe("unsettled Deep Essence and Labor projection", () => {
         loss_per_tick: loss,
         core_per_tick: amountPerTick,
         mine_per_tick: 0n,
-        building_pay: { alone: 0, pair: 0, crowd: 0 },
-        rings: [{ radius: 1, realms: 0 }],
+        building_pay: { center: 0, ring: 0 },
+        ring_spacing: 6,
+        growth: [12, 24],
+        edge_rings: 1,
         beasts: [{ count: 0n, bow: false }],
       },
     ];

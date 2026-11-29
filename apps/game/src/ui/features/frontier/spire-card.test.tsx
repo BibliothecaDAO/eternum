@@ -35,12 +35,15 @@ import {
   armyRealmSpire,
   setBlockTimestampSource,
 } from "@bibliothecadao/eternum";
-import { StructureType } from "@bibliothecadao/types";
+import { aspectName, layerName, StructureType } from "@bibliothecadao/types";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
 import { useArmySpireStatus } from "./spire-card";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel } from "./hud/one-panel";
+import { DEEP_WORDS, SPIRE_WORDS } from "@/ui/design-system/kit/words";
+import { deepSpireScenario } from "@/lab/game/deep-scenario";
+import { wire } from "@/lab/game/lab-chain";
 import { SPIRE_ARMY, SPIRE_DAY_NOW, discoveredSpireDay, spireDay as spireFixture } from "./spire-fixture";
 
 const ARMY = SPIRE_ARMY;
@@ -284,4 +287,52 @@ describe("discovered expedition Spires", () => {
     expect(expeditionSpires(store, 1, NOW)).toEqual([]);
     expect(armyRealmSpire(store, 1, ARMY, NOW)).toBeNull();
   });
+});
+
+it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep when the day is %s", async (variant) => {
+  const { store, startsAt, opensOn } = deepSpireScenario(variant);
+  const { tick_config } = store.require("SliceRules", { game_id: 1 });
+  const now = startsAt + Number(tick_config.armies_tick_in_seconds);
+  setBlockTimestampSource(() => now);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: now, currentDefaultTick: now });
+  const hud = renderHud(store);
+  try {
+    tapSpireWithArmy(opensOn);
+    const depth = layerName(3);
+    expect(hud.depths()).toEqual([
+      {
+        depth,
+        line: variant === "grown" ? undefined : DEEP_WORDS.spireSettling,
+        button: SPIRE_WORDS.enter,
+        enabled: true,
+      },
+    ]);
+    const aspect = store.require("HomeAspect", { game_id: 1, home: 7 }).aspect;
+    const gateLine = DEEP_WORDS.todayGate(aspectName(aspect));
+    if (variant === "unopened") expect(hud.host.textContent).not.toContain(gateLine);
+    else expect(hud.host.textContent).toContain(gateLine);
+    await hud.press(`${SPIRE_WORDS.enter} ${depth}`);
+    expect(hud.enter).toHaveBeenCalledOnce();
+    expect(hud.enter).toHaveBeenCalledWith(expect.objectContaining({ explorerId: ARMY, depth: 3 }));
+  } finally {
+    hud.unmount();
+  }
+});
+
+it("renders the Deep row as syncing when the next day arrives before the clock turns", () => {
+  const { store, startsAt, opensOn } = deepSpireScenario("grown");
+  store.applyFacts([
+    { model: "DeepDay", key: "0xdee13", value: wire({ game_id: 1, day: 2n, size: 3, points: [1, 2, 3, 0] }) },
+  ]);
+  setBlockTimestampSource(() => startsAt);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: startsAt, currentDefaultTick: startsAt });
+  const hud = renderHud(store);
+  try {
+    tapSpireWithArmy(opensOn);
+    expect(hud.depths()).toEqual([
+      { depth: layerName(3), line: DEEP_WORDS.syncing, button: SPIRE_WORDS.enter, enabled: false },
+    ]);
+  } finally {
+    hud.unmount();
+  }
 });

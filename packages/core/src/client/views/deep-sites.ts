@@ -5,8 +5,9 @@ import { nativeRuleConstants } from "../../../../../contracts/l3/world-native/sc
 import type { NativeFactStore } from "../native-fact-store";
 import { configManager } from "../../managers/config-manager";
 import { dayAtIndex } from "../../utils/days";
-import { DEEP_DEPTH, dayOf, readExpeditionRules } from "../../utils/expeditions";
+import { dayOf, readExpeditionRules } from "../../utils/expeditions";
 import { entityMapPosition } from "../../utils/tile";
+import { deepSiteCount, latestDeepDay } from "../../utils/deep-geometry";
 import { journeyDistance } from "../../utils/travel";
 
 export interface DeepSiteView {
@@ -16,9 +17,7 @@ export interface DeepSiteView {
   name: (typeof deepSites)[number]["name"];
   position: { x: number; y: number; alt: boolean };
   ring: number;
-  open: boolean;
-  opensAt: number;
-  entered: number;
+  settled: boolean;
   buildingPay: number;
   day: number;
   beastTroops: bigint;
@@ -37,36 +36,42 @@ export interface DeepGarrison {
   troops: NativeRows["Guard"]["troops"];
 }
 
-export class IncompleteDeepSyncError extends Error {}
+const noDeep = `no ${layerName(3)} in this game` as const;
 
-export function readDeepSites(
-  store: NativeFactStore,
-  timestamp: number,
-  gameId = configManager.getActiveGameId(),
-): DeepSiteView[] {
-  const today = readDeepDay(store, timestamp, gameId);
-  if (!today) return [];
-  const rows = [...store.inGame("DeepSite", gameId)];
-  if (rows.length !== today.rules.rings.length * nativeRuleConstants.DEEP_RING_SITES) {
-    throw new IncompleteDeepSyncError(`Incomplete ${layerName(DEEP_DEPTH)} site facts`);
-  }
-  return rows
-    .sort((left, right) => left.ring - right.ring || Number(left.entity_id - right.entity_id))
-    .map((site) => deepSiteView(store, today, site, timestamp));
-}
+export type DeepMap =
+  | { status: "none"; reason: typeof noDeep | "outside the season" }
+  | { status: "syncing"; reason: string }
+  | { status: "unopened"; day: number; latest: NativeRows["DeepDay"]; sites: DeepSiteView[] }
+  | { status: "settling"; day: NativeRows["DeepDay"]; sites: DeepSiteView[] }
+  | { status: "ready"; day: NativeRows["DeepDay"]; sites: DeepSiteView[] };
 
-export function readSyncedDeepSites(
+export function readDeepMap(
   store: NativeFactStore,
   now: number | undefined,
   gameId = configManager.getActiveGameId(),
-): DeepSiteView[] {
-  if (now === undefined) return [];
-  try {
-    return readDeepSites(store, now, gameId);
-  } catch (error) {
-    if (error instanceof IncompleteDeepSyncError) return [];
-    throw error;
+): DeepMap {
+  if (now === undefined) return { status: "syncing", reason: "UNKNOWN_CLOCK" };
+  const scope = store.absenceKnown("DeepRules", { game_id: gameId });
+  if (!scope.known) return { status: "syncing", reason: scope.unknown };
+  const today = readDeepDay(store, now, gameId);
+  if (!today) {
+    const reason = store.get("DeepRules", { game_id: gameId }) ? "outside the season" : noDeep;
+    return { status: "none", reason };
   }
+  const day = store.get("DeepDay", { game_id: gameId, day: BigInt(today.index) });
+  const rows = [...store.inGame("DeepSite", gameId)];
+  if (rows.length < deepSiteCount(1)) throw new Error("Fewer than thirteen Deep sites on a complete snapshot");
+  const latest = latestDeepDay(store, gameId);
+  if (!latest) throw new Error("Missing Deep day");
+  if (latest.day > BigInt(today.index)) return { status: "syncing", reason: "DEEP_DAY_AHEAD_OF_CLOCK" };
+  const current = rows.filter((row) => row.day === BigInt(today.index)).length;
+  if ((!day && current) || (day && current > deepSiteCount(day.size)))
+    throw new Error("Deep sites disagree with the day");
+  const sites = rows
+    .sort((left, right) => left.ring - right.ring || Number(left.entity_id - right.entity_id))
+    .map((site) => deepSiteView(store, today, site, now));
+  if (!day) return { status: "unopened", day: today.index, latest, sites };
+  return { status: current === deepSiteCount(day.size) ? "ready" : "settling", day, sites };
 }
 
 export function readDeepSite(
@@ -75,32 +80,11 @@ export function readDeepSite(
   siteId: bigint,
   gameId = configManager.getActiveGameId(),
 ): DeepSiteView | undefined {
+  if (!store.absenceKnown("DeepRules", { game_id: gameId }).known) return undefined;
+  const today = readDeepDay(store, timestamp, gameId);
+  if (!today) return undefined;
   const site = store.get("DeepSite", { game_id: gameId, entity_id: siteId });
-  const today = site && readDeepDay(store, timestamp, gameId);
-  return site && today ? deepSiteView(store, today, site, timestamp) : undefined;
-}
-
-export function readDeepBeastTroops(
-  store: NativeFactStore,
-  timestamp: number,
-  siteId: bigint,
-  gameId = configManager.getActiveGameId(),
-): bigint | undefined {
-  const site = store.get("DeepSite", { game_id: gameId, entity_id: siteId });
-  const today = site && readDeepDay(store, timestamp, gameId);
-  return site && today ? todaysBeast(store, today, site).troops : undefined;
-}
-
-export function readDeepRingOpening(
-  store: NativeFactStore,
-  timestamp: number,
-  siteId: bigint,
-  gameId = configManager.getActiveGameId(),
-): RingOpening | undefined {
-  const site = store.get("DeepSite", { game_id: gameId, entity_id: siteId });
-  const today = site && readDeepDay(store, timestamp, gameId);
-  if (!site || !today) return undefined;
-  return ringOpening(store, today, site, siteRing(today, site));
+  return site && site.day <= BigInt(today.index) ? deepSiteView(store, today, site, timestamp) : undefined;
 }
 
 interface DeepDay {
@@ -129,13 +113,7 @@ function deepSiteView(
   const kind = deepSites.find((candidate) => candidate.id === site.kind);
   if (!kind) throw new Error(`Unknown site kind ${site.kind}`);
   const gameId = site.game_id;
-  const entered = requireEntered(realmsEntered(store, gameId, today));
   const { current, guard, troops, category } = todaysBeast(store, today, site);
-  const isOpen = (row: NativeRows["DeepSite"]) => ringOpens(entered, siteRing(today, row));
-  const payingAt = Math.max(entered, siteRing(today, site).realms);
-  const openOfKind = [...store.inGame("DeepSite", gameId)].filter(
-    (row) => row.kind === site.kind && ringOpens(payingAt, siteRing(today, row)),
-  ).length;
   return {
     gameId,
     id: site.entity_id,
@@ -143,10 +121,8 @@ function deepSiteView(
     name: kind.name,
     position: entityMapPosition(store, gameId, site.entity_id),
     ring: site.ring,
-    open: isOpen(site),
-    opensAt: siteRing(today, site).realms,
-    entered,
-    buildingPay: deepBuildingPay(today.rules.building_pay, openOfKind),
+    settled: current,
+    buildingPay: sitePay(today.rules.building_pay, site.ring),
     day: today.index,
     beastTroops: troops,
     beastCategory: category,
@@ -160,9 +136,8 @@ function deepSiteView(
   };
 }
 
-export function deepBuildingPay(pay: NativeRows["DeepRules"]["building_pay"], open: number): number {
-  if (open < 1) throw new Error("A closed Deep site pays nothing");
-  return open === 1 ? pay.alone : open === 2 ? pay.pair : pay.crowd;
+export function sitePay(pay: NativeRows["DeepRules"]["building_pay"], ring: number): number {
+  return ring === 0 ? pay.center : pay.ring;
 }
 
 function todaysBeast(store: NativeFactStore, today: DeepDay, site: NativeRows["DeepSite"]) {
@@ -175,45 +150,8 @@ function todaysBeast(store: NativeFactStore, today: DeepDay, site: NativeRows["D
   const key = { game_id: site.game_id, structure_id: site.entity_id, slot: 0 };
   if (site.aspect !== 0) return { current, guard: store.get("Guard", key), troops: 0n, category };
   const guard = store.get("Guard", key);
-  if (!guard && !store.absenceKnown("Guard", key).known)
-    throw new IncompleteDeepSyncError(`${layerName(DEEP_DEPTH)} beast is unknown`);
+  if (!guard && !store.absenceKnown("Guard", key).known) throw new Error("Deep beast is unknown");
   return { current, guard, troops: guard?.troops.count ?? 0n, category: guard?.troops.category ?? category };
-}
-
-type RingOpening = { known: { open: boolean; realms: number } } | { unknown: string };
-type DeepRing = NativeRows["DeepRules"]["rings"][number];
-
-const ringOpens = (entered: number, ring: DeepRing): boolean => entered >= ring.realms;
-
-function siteRing(today: DeepDay, site: NativeRows["DeepSite"]): DeepRing {
-  const ring = today.rules.rings[site.ring];
-  if (!ring) throw new Error(`Site ${site.entity_id} is outside its preset rules`);
-  return ring;
-}
-
-function ringOpening(
-  store: NativeFactStore,
-  today: DeepDay,
-  site: NativeRows["DeepSite"],
-  ring: DeepRing,
-): RingOpening {
-  const entered = realmsEntered(store, site.game_id, today);
-  if ("unknown" in entered) return entered;
-  return { known: { open: ringOpens(entered.known, ring), realms: ring.realms } };
-}
-
-function realmsEntered(
-  store: NativeFactStore,
-  gameId: number,
-  today: DeepDay,
-): { known: number } | { unknown: string } {
-  const entries = store.requireOrAbsent("DeepEntries", { game_id: gameId, day: BigInt(today.index) });
-  return entries.known ? { known: entries.known.count } : { unknown: entries.unknown };
-}
-
-function requireEntered(entered: { known: number } | { unknown: string }): number {
-  if ("unknown" in entered) throw new IncompleteDeepSyncError(`Realms entered today are unknown: ${entered.unknown}`);
-  return entered.known;
 }
 
 export { homeAspect } from "../../utils/army-opponents";

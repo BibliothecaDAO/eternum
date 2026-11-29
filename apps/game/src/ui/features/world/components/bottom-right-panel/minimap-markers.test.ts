@@ -119,8 +119,8 @@ const siteOf = (key: DeepKey) => deepSites.find((site) => site.key === key)!;
 const siteEntity = (key: DeepKey) => BigInt(800 + siteOf(key).id);
 const HOLDERS: Record<DeepKey, string> = { foundation: "0x0", core: VIEWER, mine: RIVAL, altar: ALLY };
 
-const deepMinimap = (closedRing = false) => {
-  const scenario = deepScenario(closedRing);
+const deepMinimap = () => {
+  const scenario = deepScenario();
   const { store, startsAt } = scenario;
   setBlockTimestampSource(() => startsAt);
   vi.spyOn(configManager, "getTick").mockReturnValue(1);
@@ -196,14 +196,20 @@ describe("the Deep's sites on the minimap", () => {
     expect(minimapMarkersView.read(store, ContractAddress(RIVAL)).get("399")?.owner).toBe("enemy");
   });
 
-  it("draws a site whose ring is not open yet as a smaller lock, nobody's", () => {
-    const open = minimapMarkersView.read(deepMinimap().store, ContractAddress(VIEWER));
-    const markers = minimapMarkersView.read(deepMinimap(true).store, ContractAddress(VIEWER));
-    for (const site of deepSites) {
-      const locked = markers.get(String(siteEntity(site.key)))!;
-      expect(locked).toEqual({ name: "lock", owner: "nobody", scale: 1.45 });
-      expect(locked.scale!).toBeLessThan(open.get(String(siteEntity(site.key)))!.scale!);
-    }
+  it("keeps the last Deep markers during reconnect and hides old gates when the next day is unopened", () => {
+    const { store, startsAt } = deepMinimap();
+    const read = () => minimapMarkersView.read(store, ContractAddress(VIEWER));
+    const gateKeys = () => [...read().keys()].filter((key) => key.startsWith("gate:"));
+    expect(gateKeys()).toHaveLength(4);
+    const original = read().get("800");
+    store.setSnapshot({ gameId: 1, complete: false, actor: VIEWER, timestamp: startsAt });
+    expect(read().get("800")).toEqual(original);
+    expect(gateKeys()).toHaveLength(4);
+    const next = dayOf(readExpeditionRules(store, 1)!, startsAt)!.end;
+    setBlockTimestampSource(() => next);
+    store.setSnapshot({ gameId: 1, complete: true, actor: VIEWER, timestamp: next });
+    expect(gateKeys()).toEqual([]);
+    expect(read().get("800")).toEqual(original);
   });
 
   it("rings a held site in its holder's seat to a watching viewer, nobody's in grey", () => {

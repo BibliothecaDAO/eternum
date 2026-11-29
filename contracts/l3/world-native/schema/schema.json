@@ -14,14 +14,11 @@
       "DEV_VILLAGE_ENTRY": 8192,
       "PRODUCTION_START": 131072,
       "FRONTIER_REPORT_GRACE_SECONDS": 3600,
-      "DEEP_MAP_SIZE": 50,
       "DEEP_FOUNDATION": 0,
       "DEEP_CORE": 1,
       "DEEP_MINE": 2,
       "DEEP_ALTAR": 3,
       "DEEP_KIND_COUNT": 4,
-      "DEEP_RING_SITES": 6,
-      "DEEP_PLAZA_RADIUS": 4,
       "DEEP_GUARD_SLOTS": 4
     },
     "quest": {
@@ -3307,16 +3304,22 @@
       ],
       "members": [
         {
-          "name": "gate_distance",
+          "name": "ring_spacing",
           "type": "core::integer::u32",
-          "id": "0x676174655f64697374616e6365",
+          "id": "0x72696e675f73706163696e67",
           "feltLength": 1
         },
         {
-          "name": "rings",
-          "type": "core::array::Span::<world_native::deep::DeepRing>",
-          "id": "0x72696e6773",
+          "name": "growth",
+          "type": "core::array::Span::<core::integer::u32>",
+          "id": "0x67726f777468",
           "feltLength": null
+        },
+        {
+          "name": "edge_rings",
+          "type": "core::integer::u8",
+          "id": "0x656467655f72696e6773",
+          "feltLength": 1
         },
         {
           "name": "beasts",
@@ -3346,7 +3349,7 @@
           "name": "building_pay",
           "type": "world_native::deep::DeepPay",
           "id": "0x6275696c64696e675f706179",
-          "feltLength": 3
+          "feltLength": 2
         },
         {
           "name": "altar_threshold",
@@ -4714,8 +4717,8 @@
       "valueLength": 4
     },
     {
-      "name": "DeepEntries",
-      "identity": "0x44656570456e7472696573",
+      "name": "DeepDay",
+      "identity": "0x44656570446179",
       "scope": "game",
       "keys": [
         {
@@ -4731,22 +4734,20 @@
       ],
       "members": [
         {
-          "name": "count",
-          "type": "core::integer::u32",
-          "id": "0x636f756e74",
+          "name": "size",
+          "type": "core::integer::u8",
+          "id": "0x73697a65",
           "feltLength": 1
+        },
+        {
+          "name": "points",
+          "type": "core::array::Span::<core::integer::u8>",
+          "id": "0x706f696e7473",
+          "feltLength": null
         }
       ],
       "keyLength": 2,
-      "valueLength": 1,
-      "absence": {
-        "parent": "DeepRules",
-        "value": "zero",
-        "meaning": "No Realm has entered the Deep on this day.",
-        "parentKeys": {
-          "game_id": "game_id"
-        }
-      }
+      "valueLength": null
     },
     {
       "name": "GarrisonSlot",
@@ -7622,34 +7623,30 @@
         }
       ]
     },
+    "world_native::deep::DeepDay": {
+      "type": "struct",
+      "name": "world_native::deep::DeepDay",
+      "members": [
+        {
+          "name": "size",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "points",
+          "type": "core::array::Span::<core::integer::u8>"
+        }
+      ]
+    },
     "world_native::deep::DeepPay": {
       "type": "struct",
       "name": "world_native::deep::DeepPay",
       "members": [
         {
-          "name": "alone",
+          "name": "center",
           "type": "core::integer::u32"
         },
         {
-          "name": "pair",
-          "type": "core::integer::u32"
-        },
-        {
-          "name": "crowd",
-          "type": "core::integer::u32"
-        }
-      ]
-    },
-    "world_native::deep::DeepRing": {
-      "type": "struct",
-      "name": "world_native::deep::DeepRing",
-      "members": [
-        {
-          "name": "radius",
-          "type": "core::integer::u32"
-        },
-        {
-          "name": "realms",
+          "name": "ring",
           "type": "core::integer::u32"
         }
       ]
@@ -7659,12 +7656,16 @@
       "name": "world_native::deep::DeepRules",
       "members": [
         {
-          "name": "gate_distance",
+          "name": "ring_spacing",
           "type": "core::integer::u32"
         },
         {
-          "name": "rings",
-          "type": "core::array::Span::<world_native::deep::DeepRing>"
+          "name": "growth",
+          "type": "core::array::Span::<core::integer::u32>"
+        },
+        {
+          "name": "edge_rings",
+          "type": "core::integer::u8"
         },
         {
           "name": "beasts",
@@ -10882,5 +10883,5 @@
       ]
     }
   },
-  "identity": "5c627a12075db60d0cdab00cdd51cd1de73a457fe9b3c68d9e8a7e36fd828cb9"
+  "identity": "df923518183f86f8fed96cd619a91ec3d241f11f3a6245ddff9b62aa8b106813"
 }

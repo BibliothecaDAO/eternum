@@ -47,7 +47,7 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     expeditions: expeditionsModule(definition),
     quests: questsModule(present<QuestRules>(definition.economy.quests, "daily quests")),
     banes: banesModule(present<BaneRules>(definition.economy.banes, "world banes"), quietDays()),
-    deep: deepModule(present<DeepRow>(definition.economy.deep, "the Deep")),
+    deep: deepModule(present<DeepRow>(definition.economy.deep, "the Deep"), definition.settlement.spacing),
     race: raceModule(present<CairoRow>(definition.economy.race, "the race")),
     settlement: settlementModule(definition.settlement),
   };
@@ -298,17 +298,17 @@ function assertBlitzSwitches(rules: PresetDefinition["rules"]): void {
   if (Number(rules.day_unit_seconds) !== 0) throw new Error("Blitz has no day calendar: its day unit is zero");
 }
 
-function deepModule(deep: DeepRow): string {
-  const { rings, beasts, ...settings } = deep;
-  assertDeepPlayable(deep);
+function deepModule(deep: DeepRow, spacing: number): string {
+  const { growth, beasts, ...settings } = deep;
+  assertDeepPlayable(deep, spacing);
   return [
     record(
       "DEEP_SETTINGS",
       "crate::deep::DeepSettings",
-      { ...(settings as CairoRow), ring_count: rings.length },
+      { ...(settings as CairoRow), growth_count: growth.length },
       { building_pay: "crate::deep::DeepPay" },
     ),
-    table("DEEP_RINGS", "crate::deep::DeepRing", rings),
+    list("DEEP_GROWTH", "u32", growth.map(String)),
     table("DEEP_BEASTS", "crate::deep::DeepBeast", beasts),
   ].join("\n\n");
 }
@@ -318,9 +318,9 @@ function raceModule(race: CairoRow): string {
   return record("RACE_RULES", "crate::race::RaceRules", race);
 }
 
-type DeepRow = { rings: CairoRow[]; beasts: CairoRow[]; building_pay: CairoRow; [field: string]: unknown };
+type DeepRow = { growth: number[]; beasts: CairoRow[]; building_pay: CairoRow; [field: string]: unknown };
 
-function assertDeepPlayable(deep: DeepRow): void {
+function assertDeepPlayable(deep: DeepRow, spacing: number): void {
   const precision = cairoConstant("src/rules.cairo", "RESOURCE_PRECISION");
   const whole = (value: unknown) => Number(value) !== 0 && Number(value) % precision === 0;
   const refuse = (reason: string) => {
@@ -330,20 +330,24 @@ function assertDeepPlayable(deep: DeepRow): void {
   if (!deep.beasts.every((beast) => whole(beast.count))) refuse("a beast is whole troops");
   if (!whole(deep.loss_per_tick)) refuse("the tick loss is whole troops");
   if (Number(deep.core_per_tick) === 0 || Number(deep.mine_per_tick) === 0) refuse("empty payment");
-  const pay = (tier: string) => Number(deep.building_pay[tier]);
-  if (pay("crowd") === 0 || pay("pair") < pay("crowd") || pay("alone") < pay("pair")) refuse("invalid building pay");
+  const { center, ring } = deep.building_pay;
+  if (Number(ring) <= 0 || Number(center) < Number(ring)) refuse("invalid building pay");
   if (Number(deep.altar_threshold) === 0) refuse("empty Altar bar");
-  const rings = deep.rings.map((ring) => ({ radius: Number(ring.radius), realms: Number(ring.realms) }));
-  if (rings.length === 0 || rings.length > cairoConstant("src/rules.cairo", "DEEP_RING_LIMIT")) refuse("ring count");
-  if (rings[0].realms !== 0) refuse("the first ring opens with the day");
-  if (rings.some((ring, index) => ring.radius === 0 || (index > 0 && ring.realms <= rings[index - 1].realms)))
-    refuse("rings open in order");
+  const { growth } = deep;
+  if (growth.length > cairoConstant("src/rules.cairo", "DEEP_GROWTH_LIMIT")) refuse("growth count");
+  if (growth.some((threshold, index) => !Number.isSafeInteger(threshold) || threshold <= (growth[index - 1] ?? 0)))
+    refuse("growth thresholds must be positive and increasing");
+  const ringSpacing = Number(deep.ring_spacing);
+  const edgeRings = Number(deep.edge_rings);
+  if (!Number.isSafeInteger(ringSpacing) || ringSpacing <= 0 || !Number.isSafeInteger(edgeRings) || edgeRings < 1)
+    refuse("invalid map settings");
+  if (2 * ringSpacing * (growth.length + 3 + edgeRings) + 2 > spacing) refuse("map does not fit its region");
 }
 
 function assertPayWithinStage(economy: PresetDefinition["economy"]): void {
   const deep = economy.deep.unwrap() as unknown as DeepRow | undefined;
   const race = economy.race.unwrap() as unknown as CairoRow | undefined;
-  if (deep && race && Number(deep.building_pay.alone) > Number(race.stage_height))
+  if (deep && race && Number(deep.building_pay.center) > Number(race.stage_height))
     throw new Error("Season 1 Deep: one tick's building pay passes a race stage");
 }
 

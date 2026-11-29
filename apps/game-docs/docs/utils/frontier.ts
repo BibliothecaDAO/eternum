@@ -14,7 +14,15 @@ import {
   nativeRuleConstants as rule,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import { deepAlliesGarrison, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import {
+  deepAlliesGarrison,
+  deepGateRadius,
+  deepMapRadius,
+  deepMapTileCount,
+  deepSiteCount,
+  SEAL_PRICE_CENTS,
+  SHOP_PACK_PRICE_CENTS,
+} from "@bibliothecadao/eternum/game-client";
 import { MAINNET_TOKENS } from "../../../../packages/chain/src/tokens";
 import { logisticsStamina } from "../../../../packages/core/src/utils/attribute-tiers";
 import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-reach";
@@ -471,12 +479,27 @@ const nothingBps =
   frontierPreset.discovery.shrineBps -
   frontierPreset.discovery.wellBps;
 
-const deepCompass = ["North", "East", "South", "West"] as const;
+const deepGeometry = {
+  ring_spacing: deepPreset.ringSpacing,
+  growth: deepPreset.growth,
+  edge_rings: deepPreset.edgeRings,
+};
+const deepSizes = Array.from({ length: deepPreset.growth.length + 1 }, (_, index) => {
+  const size = index + 1;
+  return {
+    size,
+    sites: n(deepSiteCount(size)),
+    gate: n(deepGateRadius(deepGeometry, size)),
+    radius: n(deepMapRadius(deepGeometry, size)),
+    tiles: n(deepMapTileCount(deepGeometry, size)),
+    realms: index === 0 ? "Start" : n(deepPreset.growth[index - 1]!),
+  };
+});
 const deepSitePays: Record<(typeof deepSites)[number]["key"], string> = {
-  foundation: `${n(deepPreset.buildingPay.alone)} / ${n(deepPreset.buildingPay.pair)} / ${n(deepPreset.buildingPay.crowd)} hyperstructure height and Glory per tick`,
+  foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in hyperstructure height and Glory per tick`,
   core: `${n(deepPreset.corePerTick)} Essence per tick (no Glory)`,
   mine: `${n(deepPreset.minePerTick)} labor per tick (no Glory)`,
-  altar: `${n(deepPreset.buildingPay.alone)} / ${n(deepPreset.buildingPay.pair)} / ${n(deepPreset.buildingPay.crowd)} bane bar charge and Glory per tick (triggers Team Bane at ${n(deepPreset.altarThreshold)})`,
+  altar: `${n(deepPreset.buildingPay.ring)} bane bar charge and Glory per tick (triggers Team Bane at ${n(deepPreset.altarThreshold)})`,
 };
 
 const powerMask = oathMask(oaths.POWER);
@@ -850,9 +873,11 @@ export const FRONTIER = {
     questNames: baneQuests.map((quest) => quest.name).join(", "),
   },
   deep: {
-    mapSize: n(rule.DEEP_MAP_SIZE),
-    gateDistance: n(deepPreset.gateDistance),
-    gates: aspects.map((aspect, index) => `${aspect.name} (${deepCompass[index]})`).join(", "),
+    sizes: deepSizes,
+    sizesTable: deepSizes
+      .map(({ size, realms, sites, gate, radius, tiles }) => [size, realms, sites, gate, radius, tiles].join(" | "))
+      .join("\n"),
+    ringSpacing: n(deepPreset.ringSpacing),
     guardSlots: n(rule.DEEP_GUARD_SLOTS),
     alliedSites: deepSites
       .filter(({ id }) => deepAlliesGarrison(id))
@@ -862,24 +887,13 @@ export const FRONTIER = {
       .filter(({ id }) => !deepAlliesGarrison(id))
       .map(({ name }) => name)
       .join(" and "),
-    sitesPerRing: n(rule.DEEP_RING_SITES),
-    randomSitesPerRing: n(rule.DEEP_RING_SITES - deepSites.length),
-    maxSameKindPerRing: n(1 + (rule.DEEP_RING_SITES - deepSites.length)),
-    sitesTotal: n(deepPreset.rings.length * rule.DEEP_RING_SITES),
     lossPerTick: n(deepPreset.lossPerTick),
     corePerTick: n(deepPreset.corePerTick),
     minePerTick: n(deepPreset.minePerTick),
-    payAlone: n(deepPreset.buildingPay.alone),
-    payPair: n(deepPreset.buildingPay.pair),
-    payCrowd: n(deepPreset.buildingPay.crowd),
+    payCenter: n(deepPreset.buildingPay.center),
+    payRing: n(deepPreset.buildingPay.ring),
     altarThreshold: n(deepPreset.altarThreshold),
-    ringsCount: n(deepPreset.rings.length),
     sitesCount: n(deepSites.length),
-    rings: deepPreset.rings.map((ring, index) => ({
-      number: index + 1,
-      radius: n(ring.radius),
-      realms: n(ring.realms),
-    })),
     sites: deepSites.map((site) => {
       const beast = deepPreset.beasts[site.key];
       const deepBeast = DEEP_BEASTS[site.key];

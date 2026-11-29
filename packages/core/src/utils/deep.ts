@@ -1,6 +1,6 @@
 import { holdsOath, oathDeepLossPerTick } from "./oaths";
 import { deepLossForArmy } from "./army-relics";
-import { deepCenter, isDeepTile } from "./deep-geometry";
+import { deepCenter, deepMapRadius, deepMapSize, isDeepTile, isOnDeepMap } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { readExpeditionRules } from "./expeditions";
 import { getBlockTimestamp } from "./timestamp";
@@ -33,7 +33,8 @@ export function armiesBlockTile(
   tile: { col: number; row: number; alt: boolean },
 ): boolean {
   const settlement = store.get("SettlementRules", { game_id });
-  return !(store.get("DeepRules", { game_id }) && settlement && isDeepTile(settlement.spacing, tile));
+  const rules = store.get("DeepRules", { game_id });
+  return !(rules && settlement && isDeepTile(settlement.spacing, rules, tile));
 }
 
 /** Fixed terrain is a view of the native Deep rules, without a reveal or a second tile store. */
@@ -41,24 +42,30 @@ export function deepTerrain(
   store: Pick<NativeFactStore, "get">,
   key: Pick<NativeRows["TileOpt"], "game_id" | "alt" | "col" | "row">,
 ): Pick<NativeRows["TileOpt"], "data"> | undefined {
-  if (!store.get("DeepRules", { game_id: key.game_id })) return undefined;
+  const rules = store.get("DeepRules", { game_id: key.game_id });
+  if (!rules) return undefined;
   const settlement = store.get("SettlementRules", { game_id: key.game_id });
   if (!settlement) throw new Error("Deep terrain requires settlement rules");
-  if (!isDeepTile(settlement.spacing, key)) return undefined;
+  if (!isDeepTile(settlement.spacing, rules, key)) return undefined;
   return { data: BigInt(BiomeTypeToId[BiomeType.Underground]) * BigInt(nativeTilePackingConstants.BIOME_SCALE) };
 }
 
 export function* deepTiles(
-  store: Pick<NativeFactStore, "entries" | "get">,
+  store: Pick<NativeFactStore, "entries" | "get" | "inGame">,
 ): Generator<Pick<NativeRows["TileOpt"], "game_id" | "alt" | "col" | "row">> {
   for (const [, rules] of store.entries("DeepRules")) {
     const settlement = store.get("SettlementRules", { game_id: rules.game_id });
     if (!settlement) throw new Error("Deep terrain requires settlement rules");
+    const size = deepMapSize(store, rules.game_id);
+    if (size === undefined) continue;
     const center = deepCenter(settlement.spacing);
-    const half = nativeRuleConstants.DEEP_MAP_SIZE / 2;
-    for (let col = center.col - half; col < center.col + half; col++)
-      for (let row = center.row - half; row < center.row + half; row++)
-        yield { game_id: rules.game_id, alt: false, col, row };
+    const radius = deepMapRadius(rules, size);
+    for (let col = center.col - radius; col <= center.col + radius; col++) {
+      for (let row = center.row - radius; row <= center.row + radius; row++) {
+        const tile = { game_id: rules.game_id, alt: false, col, row };
+        if (isOnDeepMap(settlement.spacing, rules, size, tile)) yield tile;
+      }
+    }
   }
 }
 

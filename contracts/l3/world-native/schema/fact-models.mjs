@@ -224,14 +224,6 @@ export const factWireTypes = [
   },
   {
     type: "struct",
-    name: "world_native::deep::DeepRing",
-    members: [
-      { name: "radius", type: "core::integer::u32" },
-      { name: "realms", type: "core::integer::u32" },
-    ],
-  },
-  {
-    type: "struct",
     name: "world_native::deep::DeepBeast",
     members: [
       { name: "count", type: "core::integer::u128" },
@@ -242,23 +234,31 @@ export const factWireTypes = [
     type: "struct",
     name: "world_native::deep::DeepPay",
     members: [
-      { name: "alone", type: "core::integer::u32" },
-      { name: "pair", type: "core::integer::u32" },
-      { name: "crowd", type: "core::integer::u32" },
+      { name: "center", type: "core::integer::u32" },
+      { name: "ring", type: "core::integer::u32" },
     ],
   },
   {
     type: "struct",
     name: "world_native::deep::DeepRules",
     members: [
-      { name: "gate_distance", type: "core::integer::u32" },
-      { name: "rings", type: "core::array::Span::<world_native::deep::DeepRing>" },
+      { name: "ring_spacing", type: "core::integer::u32" },
+      { name: "growth", type: "core::array::Span::<core::integer::u32>" },
+      { name: "edge_rings", type: "core::integer::u8" },
       { name: "beasts", type: "core::array::Span::<world_native::deep::DeepBeast>" },
       { name: "loss_per_tick", type: "core::integer::u128" },
       { name: "core_per_tick", type: "core::integer::u128" },
       { name: "mine_per_tick", type: "core::integer::u128" },
       { name: "building_pay", type: "world_native::deep::DeepPay" },
       { name: "altar_threshold", type: "core::integer::u32" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::deep::DeepDay",
+    members: [
+      { name: "size", type: "core::integer::u8" },
+      { name: "points", type: "core::array::Span::<core::integer::u8>" },
     ],
   },
   {
@@ -1168,8 +1168,6 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "No member of this Aspect has completed the bane quest on this day.",
       };
-    if (row.name === "DeepEntries")
-      row.absence = { parent: "DeepRules", value: "zero", meaning: "No Realm has entered the Deep on this day." };
     if (row.name === "AltarBar")
       row.absence = {
         parent: "DeepRules",
@@ -1507,13 +1505,13 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("DeepSite", "game", struct("resources::ResourceKey"), struct("deep::DeepSite")),
     model(
-      "DeepEntries",
+      "DeepDay",
       "game",
       [
         { name: "game_id", type: "core::integer::u32" },
         { name: "day", type: "core::integer::u64" },
       ],
-      [{ name: "count", type: "core::integer::u32" }],
+      struct("deep::DeepDay"),
     ),
     model("GarrisonSlot", "game", struct("guards::GuardKey"), struct("deep::GarrisonSlot")),
     model("DeepArmy", "game", struct("troops::ExplorerKey"), struct("deep::DeepArmy")),
@@ -1834,7 +1832,7 @@ export const syncScopes = {
   AspectActivity: shared,
   DeepTick: shared,
   DeepSite: shared,
-  DeepEntries: shared,
+  DeepDay: shared,
   GarrisonSlot: shared,
   DeepArmy: shared,
   ArmySlot: { entities: ["structure_id"], epoch: "epoch" },

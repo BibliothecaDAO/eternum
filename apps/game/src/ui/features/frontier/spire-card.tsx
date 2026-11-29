@@ -1,6 +1,6 @@
-import { TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
+import { deepDayAt, deepGateTiles, TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
-import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
+import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
@@ -9,7 +9,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudChip, HudPrice, HudRow, HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { ARMY, dayLeft, MOVE, SPIRE_WORDS, STAMINA } from "@/ui/design-system/kit/words";
+import { ARMY, dayLeft, DEEP_WORDS, MOVE, SPIRE_WORDS, STAMINA } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import {
   armyAtItsSpire,
@@ -24,9 +24,10 @@ import {
   isViewerOwner,
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
-import { formatHeldAgainst, layerName } from "@bibliothecadao/types";
+import { aspectName, formatHeldAgainst, layerName } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 
+import { readDeepOrderBlock } from "./deep/deep-order-block";
 import { reachMark } from "./depth-art";
 import { useOrderAt } from "./hud/army-order";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
@@ -44,6 +45,11 @@ const SPIRE_MODELS = [
   "RealmKnowledge",
   "TileOccupancy",
   "DeepRules",
+  "DeepDay",
+  "DeepSite",
+  "Guard",
+  "GarrisonSlot",
+  "HomeAspect",
   "ExpeditionSpire",
 ] as const;
 
@@ -112,6 +118,7 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
   const { store, systemCalls } = setup;
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const now = useCurrentBlockTimestamp();
+  const proven = useCurrentDefaultTick();
   useNativeRevision(SPIRE_MODELS);
   const armies = useDockArmies(spire.realm);
   const gameId = configManager.getActiveGameId();
@@ -131,9 +138,28 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
   const sharedDeep = hasSharedDeep(store, gameId);
   const offered = spire.targetDepth === undefined ? ([1, 2, 3] as const) : [spire.targetDepth];
   const depths = offered.filter((depth) => depth <= spire.deepest);
+  const deepOffered = sharedDeep && depths.includes(DEEP_DEPTH);
+  const day =
+    deepOffered && store.absenceKnown("DeepRules", { game_id: gameId }).known
+      ? deepDayAt(store, gameId, proven)
+      : undefined;
+  const aspect = day && store.get("HomeAspect", { game_id: gameId, home: spire.realm.entity_id })?.aspect;
+  const gate =
+    day && aspect
+      ? deepGateTiles(store.require("DeepRules", { game_id: gameId }), day, rules.spacing).find(
+          (each) => each.aspect === aspect,
+        )
+      : undefined;
   const choice = (depth: 1 | 2 | 3) => {
     if (!actor || !position || !beside) return { why: null, open: false };
-    if (spire.targetDepth !== undefined || (depth === DEEP_DEPTH && sharedDeep)) return { why: null, open: true };
+    if (depth === DEEP_DEPTH && sharedDeep) {
+      const block = readDeepOrderBlock(store, gameId, proven);
+      return {
+        why: block === "syncing" ? DEEP_WORDS.syncing : block === "settling" ? DEEP_WORDS.spireSettling : null,
+        open: block !== "syncing",
+      };
+    }
+    if (spire.targetDepth !== undefined) return { why: null, open: true };
     const landing = { game_id: gameId, alt: false, col: position.x, row: position.y + depth * rules.spacing };
     if (store.get("TileOccupancy", landing)) return { why: SPIRE_WORDS.landingTaken, open: false };
     return { why: null, open: true };
@@ -151,6 +177,7 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   return (
     <div className="flex flex-col gap-2">
+      {gate && <p className="text-hud-body text-hud-ink">{DEEP_WORDS.todayGate(aspectName(gate.aspect))}</p>}
       {actor ? (
         <div className="flex flex-wrap items-center gap-2">
           <HudChip icons={[actor.art]} label={ARMY}>

@@ -32,7 +32,7 @@ export type MapLayers = {
   go: (layer: MapLayer) => void;
 };
 
-const LAYER_MODELS = ["RealmKnowledge", "Structure", "DeepRules", "HomeAspect"] as const;
+const LAYER_MODELS = ["RealmKnowledge", "Structure", "DeepRules", "DeepDay", "HomeAspect"] as const;
 export const DEEP_LAYER_TIERS: readonly EtherealLayer[] = [1, 2, 3];
 const DEEP_TIER: EtherealLayer = 3;
 
@@ -67,18 +67,18 @@ export const useMapLayers = (
   if (!realm) return null;
   const site = realmSite(facts.store, realm);
   const from = isMapView ? (camera ?? site) : site;
-  const sharedDeep = hasSharedDeep(facts.store, realm.game_id);
+  const deep = facts.store.get("DeepRules", { game_id: realm.game_id });
   return {
     layers: realmLayers(facts.store, realm),
     shown:
       isMapView && from
-        ? sharedDeep && isDeepTile(rules.spacing, { ...from, alt: false })
+        ? deep && isDeepTile(rules.spacing, deep, { ...from, alt: false })
           ? "deep"
           : (expeditionDepth(rules, { y: from.row }) as MapLayer)
         : 0,
     go: (layer) => {
       if (!from) return;
-      const fromDeep = isMapView && sharedDeep && isDeepTile(rules.spacing, { ...from, alt: false });
+      const fromDeep = isMapView && deep && isDeepTile(rules.spacing, deep, { ...from, alt: false });
       const origin = fromDeep ? site : from;
       if (!origin) return;
       const to =

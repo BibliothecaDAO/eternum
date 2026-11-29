@@ -1,10 +1,9 @@
 import { Color, InstancedMesh, Mesh, type Material, Scene } from "three";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { configManager } from "@bibliothecadao/eternum";
-import { deepGateTiles, deepZoneBounds } from "@bibliothecadao/eternum/game-client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { configManager, dayAtIndex, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { deepGateTiles } from "@bibliothecadao/eternum/game-client";
 import { aspects } from "@bibliothecadao/types";
 import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
-import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { isProcgenMasonryMaterial } from "../structures/procgen-masonry-material";
 import { DEEP_FLOOR } from "../terrain/deep-floor-material";
 import { FLAT_TERRAIN_SURFACE } from "../terrain/terrain-surface";
@@ -22,66 +21,105 @@ vi.mock("@/ui/config", async (importOriginal) => ({
 
 beforeEach(() => {
   viewer.address = null;
+  vi.spyOn(configManager, "getTick").mockReturnValue(1);
+  setBlockTimestampSource(() => firstTime);
 });
 
+afterEach(() => {
+  setBlockTimestampSource(null);
+  vi.useRealTimers();
+});
+
+const firstTime = 100;
+const spacing = 1024;
+const geometry = { ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
+const timetable = { dayUnitSeconds: 100, startMainAt: firstTime, endAt: 10000, scheduledEndAt: 10000, seed: 1n };
+const dayRows = {
+  SettlementRules: { spacing },
+  SliceRules: { day_unit_seconds: timetable.dayUnitSeconds },
+  GameRegistry: {
+    start_main_at: timetable.startMainAt,
+    scheduled_end_at: timetable.scheduledEndAt,
+    end_at: timetable.endAt,
+    seed: 1n,
+  },
+};
+const dayOne = { day: 0n, size: 1, points: [0, 1, 2, 3] };
+
 describe("the Deep arena", () => {
-  it("draws its floor's zones from the one bounds table the props and cards read", () => {
+  it.each([
+    [1, 24.5, [6, 12, -1, -1]],
+    [2, 30.5, [6, 12, 18, -1]],
+    [3, 36.5, [6, 12, 18, 24]],
+  ])("fits the floor's hexagon and the rings to size %s", (size, radius, ringRadii) => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
-    const { gateDistance, rings } = frontierSeasonOnePreset.deep;
-    const rules = { game_id: 1, gate_distance: gateDistance, rings };
-    const rows: Record<string, unknown> = { DeepRules: rules, SettlementRules: { game_id: 1, spacing: 1024 } };
-    const store = { get: (model: string) => rows[model], subscribe: () => () => {} };
+    const day = { ...dayOne, size };
+    const rows: Record<string, unknown> = { ...dayRows, DeepRules: geometry, DeepDay: day };
+    const store = {
+      get: (model: string) => rows[model],
+      inGame: () => [day],
+      absenceKnown: () => ({ known: true }),
+      subscribe: () => () => {},
+    };
     const manager = new DeepArenaManager(new Scene(), store as never, FLAT_TERRAIN_SURFACE);
-    const bounds = deepZoneBounds(rules);
-    const drawn = [
-      DEEP_FLOOR.ringRadii.value.x,
-      DEEP_FLOOR.ringRadii.value.y,
-      DEEP_FLOOR.ringRadii.value.z,
-      DEEP_FLOOR.ringRadii.value.w,
-    ];
-    expect({
-      plazaBelow: DEEP_FLOOR.plazaBelow.value,
-      ringRadii: drawn,
-      rimBeyond: DEEP_FLOOR.rimBeyond.value,
-    }).toEqual(bounds);
-    expect(bounds).toEqual({ plazaBelow: 5, ringRadii: [7, 11, 15, 19], rimBeyond: 20 });
+    expect(DEEP_FLOOR.ringRadii.value.toArray()).toEqual(ringRadii);
+    expect(DEEP_FLOOR.edgeRadius.value).toBe(radius);
+    expect(DEEP_FLOOR.edgeFade.value).toBe(5);
+    expect(DEEP_FLOOR.rimBeyond.value).toBe((size + 1) * 6 + 1);
     manager.destroy();
   });
 
-  it("fades its floor into the mist only short of the gates, so a gate on the square's edge stands on solid ground", () => {
+  it("hides the prior day's gates at the boundary and places the new seats on preparation", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
-    const fadeWith = (gateDistance: number) => {
-      const rows: Record<string, unknown> = {
-        DeepRules: { game_id: 1, gate_distance: gateDistance, rings: frontierSeasonOnePreset.deep.rings },
-        SettlementRules: { game_id: 1, spacing: 1024 },
-      };
-      const store = { get: (model: string) => rows[model], subscribe: () => () => {} };
-      const manager = new DeepArenaManager(new Scene(), store as never, FLAT_TERRAIN_SURFACE);
-      const fade = DEEP_FLOOR.edgeFade.value;
-      manager.destroy();
-      return fade;
+    setBlockTimestampSource(() => firstTime + Date.now() / 1000);
+    const days = [dayOne];
+    let onChange: (changes: { model: string }[]) => void = () => {};
+    const rows: Record<string, unknown> = { ...dayRows, DeepRules: geometry };
+    const store = {
+      get: (model: string, key: { day?: bigint }) =>
+        model === "DeepDay" ? days.find(({ day }) => day === key.day) : rows[model],
+      inGame: () => days,
+      absenceKnown: () => ({ known: true }),
+      subscribe: (listener: typeof onChange) => {
+        onChange = listener;
+        return () => {};
+      },
     };
-    expect(fadeWith(4)).toBe(8);
-    expect(fadeWith(24)).toBe(0);
+    const scene = new Scene();
+    const manager = new DeepArenaManager(scene, store as never, FLAT_TERRAIN_SURFACE);
+    const arena = scene.getObjectByName("deep-arena")!;
+    const gate = scene.getObjectByName("deep-gateway-1")!;
+    const previous = gate.position.clone();
+    expect(arena.visible).toBe(true);
+    vi.advanceTimersByTime((dayAtIndex(timetable, 0).end - firstTime) * 1000);
+    expect(arena.visible).toBe(false);
+    expect(DEEP_FLOOR.edgeRadius.value).toBe(24.5);
+    days.push({ ...dayOne, day: 1n, size: 3, points: [2, 0, 3, 1] });
+    onChange([{ model: "DeepDay" }]);
+    expect(arena.visible).toBe(true);
+    expect(gate.position.toArray()).not.toEqual(previous.toArray());
+    expect(DEEP_FLOOR.edgeRadius.value).toBe(36.5);
+    manager.destroy();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("colours the viewer's own gate green and every other Aspect gate from the Aspect palette", () => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
     viewer.address = 42n;
-    const rules = {
-      game_id: 1,
-      gate_distance: frontierSeasonOnePreset.deep.gateDistance,
-      rings: frontierSeasonOnePreset.deep.rings,
-    };
+    const rules = geometry;
     let ownAspect: number | undefined = 2;
     let onStoreChange: ((changes: { model: string }[]) => void) | undefined;
     const store = {
       get: (model: string, key?: { home?: number }) => {
         if (model === "DeepRules") return rules;
-        if (model === "SettlementRules") return { game_id: 1, spacing: 1024 };
+        if (model === "DeepDay") return dayOne;
         if (model === "HomeAspect" && key?.home === 101 && ownAspect !== undefined) return { aspect: ownAspect };
-        return undefined;
+        return (dayRows as Record<string, unknown>)[model];
       },
+      inGame: () => [dayOne],
+      absenceKnown: () => ({ known: true }),
       structuresOwnedBy: (_gameId: number, owner: bigint) => (owner === 42n ? [{ entity_id: 101 }] : []),
       subscribe: (listener: (changes: { model: string }[]) => void) => {
         onStoreChange = listener;
@@ -94,7 +132,7 @@ describe("the Deep arena", () => {
     const veil = arena.children.find(
       (child): child is InstancedMesh => child instanceof InstancedMesh && child.renderOrder === 2,
     )!;
-    const gates = deepGateTiles(rules.gate_distance, 1024);
+    const gates = deepGateTiles(rules, dayOne, spacing);
     const actual = new Color();
     gates.forEach((gate, index) => {
       veil.getColorAt(index, actual);
@@ -111,7 +149,12 @@ describe("the Deep arena", () => {
 
   it("compiles every Aspect gate through compilePipelines before attaching it to the arena", async () => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
-    const store = { get: () => undefined, subscribe: () => () => {} };
+    const store = {
+      get: () => undefined,
+      inGame: () => [],
+      absenceKnown: () => ({ known: true }),
+      subscribe: () => () => {},
+    };
     const scene = new Scene();
     const release: Array<() => void> = [];
     const compilePipelines = vi.fn(

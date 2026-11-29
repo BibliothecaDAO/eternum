@@ -420,10 +420,11 @@ function buildDeep(preset: ReturnType<typeof nativePresetForId>) {
   if (deep === null) return new CairoOption(CairoOptionVariant.None);
   if (!deep || preset.dayUnitSeconds === 0 || preset.orderAspects.length === 0)
     throw new Error("Deep requires explicit Aspect expedition rules");
-  validateDeep(deep);
+  validateDeep(deep, preset.spacing);
   return new CairoOption(CairoOptionVariant.Some, {
-    gate_distance: deep.gateDistance,
-    rings: deep.rings.map(({ radius, realms }) => ({ radius, realms })),
+    ring_spacing: deep.ringSpacing,
+    growth: [...deep.growth],
+    edge_rings: deep.edgeRings,
     beasts: deepBeasts(deep).map(({ count, bow }) => ({ count: scaled(count), bow })),
     loss_per_tick: scaled(deep.lossPerTick),
     core_per_tick: scaled(deep.corePerTick),
@@ -439,27 +440,39 @@ function deepBeasts(deep: DeepPreset) {
   return [...deepSites].sort((left, right) => left.id - right.id).map(({ key }) => deep.beasts[key]);
 }
 
-function validateDeep(deep: DeepPreset) {
+function validateDeep(deep: DeepPreset, spacing: number) {
   const amounts = [
     ...deepBeasts(deep).map(({ count }) => count),
     deep.lossPerTick,
     deep.corePerTick,
     deep.minePerTick,
-    deep.buildingPay.alone,
-    deep.buildingPay.pair,
-    deep.buildingPay.crowd,
+    deep.buildingPay.center,
+    deep.buildingPay.ring,
     deep.altarThreshold,
-    deep.gateDistance,
-    ...deep.rings.map(({ radius }) => radius),
   ];
   if (
     amounts.some((value) => !Number.isSafeInteger(value) || value <= 0) ||
     deep.altarThreshold > 0xffff_ffff ||
-    deep.buildingPay.alone > 0xffff_ffff ||
-    deep.buildingPay.pair > deep.buildingPay.alone ||
-    deep.buildingPay.crowd > deep.buildingPay.pair
+    deep.buildingPay.center > 0xffff_ffff ||
+    deep.buildingPay.ring > deep.buildingPay.center
   )
     throw new Error("Invalid Deep tick amounts");
+
+  const { ringSpacing, edgeRings, growth } = deep;
+  if (
+    !Number.isSafeInteger(ringSpacing) ||
+    ringSpacing <= 0 ||
+    !Number.isSafeInteger(edgeRings) ||
+    edgeRings < 1 ||
+    edgeRings > 255 ||
+    growth.some(
+      (threshold, index) =>
+        !Number.isSafeInteger(threshold) || threshold <= (growth[index - 1] ?? 0) || threshold > 0xffff_ffff,
+    )
+  )
+    throw new Error("Invalid Deep map settings");
+  if (2 * ringSpacing * (growth.length + 3 + edgeRings) + 2 > spacing)
+    throw new Error("Invalid Deep map: it does not fit the settlement spacing");
 }
 
 function buildRace(preset: ReturnType<typeof nativePresetForId>) {
@@ -467,7 +480,7 @@ function buildRace(preset: ReturnType<typeof nativePresetForId>) {
   if (race === null) return new CairoOption(CairoOptionVariant.None);
   if (!race || !preset.deep) throw new Error("Race requires the Deep");
   validateRace(race);
-  if (race.stageHeight < preset.deep.buildingPay.alone) throw new Error("A tick's height passes a whole stage");
+  if (race.stageHeight < preset.deep.buildingPay.center) throw new Error("A tick's height passes a whole stage");
   return new CairoOption(CairoOptionVariant.Some, {
     season_days: BigInt(race.seasonDays),
     stage_height: race.stageHeight,

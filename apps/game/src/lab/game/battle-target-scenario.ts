@@ -1,12 +1,7 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { deepSites, StructureType, TileOccupier } from "@bibliothecadao/types";
-import {
-  deepCenter,
-  readDeepSites,
-  nativeOathConstants as oaths,
-  type NativeFactStore,
-} from "@bibliothecadao/eternum/game-client";
+import { readDeepMap, nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepScenario, HELD_SITE } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
 import { type LabFact, type LabScenario, wire } from "./lab-chain";
@@ -47,7 +42,9 @@ export function deepBattleTargetScenario(): LabScenario {
   const troops = prepareBattleArmy(game);
   const { store } = game;
   const heldKind = deepSites.find(({ key }) => key === HELD_SITE)!.id;
-  const site = readDeepSites(store, game.startsAt, 1).find(({ kind }) => kind === heldKind)!;
+  const map = readDeepMap(store, game.startsAt, 1);
+  if (map.status !== "ready") throw new Error("The battle target needs a ready Deep");
+  const site = map.sites.find(({ kind }) => kind === heldKind)!;
   const garrison = site.garrisons[0]!;
   const guard = store.require("Guard", { game_id: 1, structure_id: site.id, slot: garrison.slot });
   const aspect = store.require("HomeAspect", { game_id: 1, home: garrison.home });
@@ -101,8 +98,7 @@ export function deepArmyBattleScenario(): LabScenario {
   const rules = store.require("SliceRules", { game_id: 1 });
   const tickSeconds = 3600;
   const tick = Math.floor(game.startsAt / tickSeconds);
-  const spacing = store.require("SettlementRules", { game_id: 1 }).spacing;
-  const center = deepCenter(spacing);
+  const at = store.entityOccupancy(1, SPIRE_ARMY)!;
   const ownArmy = store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
   const ownHome = store.require("Structure", { game_id: 1, entity_id: ownArmy.owner });
   const ownDeep = store.require("DeepArmy", { game_id: 1, explorer_id: SPIRE_ARMY });
@@ -151,8 +147,8 @@ export function deepArmyBattleScenario(): LabScenario {
       value: {
         game_id: 1,
         alt: false,
-        col: center.col - 2,
-        row: center.row,
+        col: at.col - 1,
+        row: at.row,
         entity_id: String(RIVAL_DEEP_ARMY),
         category: TileOccupier.ExplorerKnightT1,
         is_structure: false,

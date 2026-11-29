@@ -573,7 +573,11 @@ export class WorldSpatialProjection {
   }
 
   private applyChanges(changes: readonly NativeFactChange[]): void {
-    if (changes.some((change) => change.model === "DeepRules" || change.model === "SettlementRules")) {
+    if (
+      changes.some(
+        (change) => change.model === "DeepRules" || change.model === "DeepDay" || change.model === "SettlementRules",
+      )
+    ) {
       this.rebuild();
       return;
     }

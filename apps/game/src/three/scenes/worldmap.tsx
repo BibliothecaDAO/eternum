@@ -143,6 +143,7 @@ import {
 import {
   currentArmy,
   deepZoneAt,
+  deepMapSize,
   type DeepZone,
   safeInteger,
   type GameClientSetup as SetupResult,
@@ -4456,7 +4457,8 @@ export default class WorldmapScene extends WarpTravel {
     const rules = this.expeditionGrid();
     const deep = this.game.store.get("DeepRules", { game_id: configManager.getActiveGameId() });
     if (!rules || !deep || hex.alt) return undefined;
-    return deepZoneAt(rules.spacing, deep, hex) ?? undefined;
+    const size = deepMapSize(this.game.store, configManager.getActiveGameId());
+    return size === undefined ? undefined : (deepZoneAt(rules.spacing, deep, size, hex) ?? undefined);
   }
 
   /** The game's expedition grid, read once per game: the terrain asks it of every cell it draws. */

@@ -20,6 +20,7 @@ export const LANDING_SCENARIOS = [
   "lab-oath-decline",
   "lab-oath-battle-target",
   "lab-battle-target",
+  "lab-deep-grown",
   "lab-deep-battle-target",
   "lab-deep-army-battle",
   "lab-realm-world",

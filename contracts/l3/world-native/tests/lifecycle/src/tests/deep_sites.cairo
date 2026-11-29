@@ -1,5 +1,5 @@
 use snforge_std::{interact_with_state, spy_events};
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePointerWriteAccess};
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::resource_commands::{execute_in_game, set_explorer_fixture};
@@ -143,31 +143,14 @@ pub fn site(d: Deployment, game_id: u32, kind: u8) -> ResourceKey {
     interact_with_state(
         d.games,
         || {
-            let mut found = None;
-            for index in 0..crate::rules::DEEP_RING_SITES {
+            let size = crate::logic::deep_sites::size_today(game_id);
+            for index in 0..crate::deep::site_count(size) {
                 let key = ResourceKey { game_id, entity_id: crate::logic::deep_sites::site_id(game_id, index) };
-                if crate::logic::deep_sites::site(key).unwrap().kind == kind {
-                    found = Some(key);
+                if crate::logic::deep_sites::site(key).map(|row| row.kind == kind).unwrap_or(false) {
+                    return key;
                 }
             }
-            found.expect('no Deep site of that kind')
-        },
-    )
-}
-
-fn ring_site(d: Deployment, game_id: u32, ring: u8, kind: u8) -> ResourceKey {
-    interact_with_state(
-        d.games,
-        || {
-            let mut found = None;
-            for place in 0..crate::rules::DEEP_RING_SITES {
-                let index = ring * crate::rules::DEEP_RING_SITES + place;
-                let key = ResourceKey { game_id, entity_id: crate::logic::deep_sites::site_id(game_id, index) };
-                if crate::logic::deep_sites::site(key).unwrap().kind == kind {
-                    found = Some(key);
-                }
-            }
-            found.expect('no Deep site of that kind')
+            panic!("no Deep site of that kind")
         },
     )
 }
@@ -180,8 +163,12 @@ pub fn gate(d: Deployment, game_id: u32, aspect: u8) -> crate::troops::Coord {
     interact_with_state(
         d.games,
         || {
-            let distance = crate::logic::deep_sites::rules().gate_distance;
-            crate::deep::gate(distance, aspect, crate::logic::settlement::rules(game_id).spacing)
+            let day = crate::state::read().deep.latest_day.read(game_id).unwrap();
+            let record = crate::logic::deep_sites::day_record(game_id, day).unwrap();
+            let point = crate::deep::point_of(record.arrangement, record.mirror, aspect);
+            crate::deep::gate(
+                record.size, point, crate::logic::settlement::spacing(), crate::logic::deep_sites::rules(),
+            )
         },
     )
 }
@@ -251,13 +238,13 @@ fn troops(count: u128) -> u128 {
 
 #[test]
 fn the_release_deep_gates_and_sites_fit_the_map_apart_from_each_other() {
-    crate::deep::assert_layout_fits();
+    crate::deep::assert_sizes_fit();
 }
 
 #[test]
 fn every_deep_site_is_an_unowned_structure_with_four_guard_slots_and_its_defender_in_the_first() {
     let (d, game_id) = setup(97);
-    let sites = interact_with_state(d.games, || crate::logic::deep_sites::site_count());
+    let sites = interact_with_state(d.games, || crate::deep::site_count(1));
     for index in 0..sites {
         let site = ResourceKey {
             game_id, entity_id: interact_with_state(d.games, || crate::logic::deep_sites::site_id(game_id, index)),
@@ -340,29 +327,6 @@ fn an_army_walks_through_another_army_in_the_deep_but_cannot_stop_on_it() {
     applied(d, game_id, walk(first, array![direction, direction].span()), FIXTURE_START);
     assert_eq!(army(d, first).coord, crate::geometry::neighbor(blocker, direction));
     assert_eq!(army(d, second).coord, blocker);
-}
-
-#[test]
-fn a_later_ring_refuses_moves_and_attacks_until_enough_realms_entered_today() {
-    let (d, game_id) = setup(880);
-    let first = deployed(d, game_id, 1, 10);
-    let needed = crate::logic::deep_sites::ring(1).realms;
-    interact_with_state(d.games, || crate::state::write().deep.realms_entered.write((game_id, 0), needed - 1));
-    let target = ring_site(d, game_id, 1, crate::rules::DEEP_FOUNDATION);
-    beside(d, first, target, 0);
-    refused(d, game_id, walk(first, array![3].span()), FIXTURE_START, "movement tile occupied");
-    refused(d, game_id, walk(first, array![3, 3].span()), FIXTURE_START, "movement tile occupied");
-    let across = interact_with_state(
-        d.games, || crate::geometry::neighbor(crate::logic::map::entity_coord(target).unwrap(), 3),
-    );
-    applied(d, game_id, walk(first, array![4, 3, 2].span()), FIXTURE_START);
-    assert_eq!(army(d, first).coord, across);
-    beside(d, first, target, 0);
-    refused(d, game_id, fight(first, target), FIXTURE_START, "Deep ring closed");
-    deployed(player(d, 8801), game_id, 2, 10);
-    wound_beast(d, target, 0);
-    applied(d, game_id, fight(first, target), FIXTURE_START);
-    assert_eq!(holding(d, target), 1);
 }
 
 #[test]
@@ -501,7 +465,7 @@ fn a_player_holds_a_second_slot_with_another_troop_type_but_never_mixes_types_in
     let rules = crate::logic::deep_sites::rules();
     assert_eq!(garrisoned(d, slot(target, 3)), troops(400) - rules.loss_per_tick);
     assert_eq!(garrisoned(d, slot(target, 2)), troops(400) - rules.loss_per_tick);
-    let pay = interact_with_state(d.games, || super::deep_ticks::held_pay(game_id, crate::rules::DEEP_FOUNDATION, 1));
+    let pay = crate::logic::deep_sites::rules().building_pay.center;
     let paid: u128 = Into::<u32, u128>::into(pay) * crate::rules::RESOURCE_PRECISION;
     assert_eq!(
         interact_with_state(d.games, || crate::logic::race::member(ResourceKey { game_id, entity_id: home }).glory),
@@ -675,10 +639,17 @@ fn the_day_turn_ends_every_hold_loses_the_garrisons_and_restores_every_beast() {
     applied(
         d, game_id, Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'turn' }), tomorrow,
     );
-    for kind in 0..crate::rules::DEEP_KIND_COUNT {
-        let current = site(d, game_id, kind);
-        assert_eq!(interact_with_state(d.games, || crate::logic::deep_sites::site(current).unwrap().day), 1);
-        assert_eq!(beast(d, current), crate::logic::deep_sites::beast(kind).count);
+    applied(
+        d, game_id, Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'turn' }), tomorrow,
+    );
+    assert!(interact_with_state(d.games, || crate::logic::deep_sites::is_ready(game_id, 1)));
+    for index in 0..crate::deep::site_count(1) {
+        let current = ResourceKey {
+            game_id, entity_id: interact_with_state(d.games, || crate::logic::deep_sites::site_id(game_id, index)),
+        };
+        let row = interact_with_state(d.games, || crate::logic::deep_sites::site(current).unwrap());
+        assert_eq!(row.day, 1);
+        assert_eq!(beast(d, current), crate::logic::deep_sites::beast(row.kind).count);
         assert_eq!(holding(d, current), 0);
         assert_eq!(owner_of(d, current.entity_id, game_id), 0.try_into().unwrap());
         for index in 0..crate::rules::DEEP_GUARD_SLOTS {
@@ -761,6 +732,372 @@ fn prepare_oath_combatant(
                 key, crate::progression::ArmyProgress { oaths, oath_slots: 4, ..progress },
             );
             crate::logic::troops::TroopState::save(key, record);
+        },
+    );
+}
+
+#[derive(Drop, Serde)]
+struct ArrivalVector {
+    size: u8,
+    point: u8,
+    first: u32,
+    occupied: Span<u32>,
+    total: u32,
+    tiles: Span<(u8, u8)>,
+}
+
+fn arrival_vectors() -> Span<ArrivalVector> {
+    let data = snforge_std::fs::read_txt(@snforge_std::fs::FileTrait::new("../fixtures/deep-map-arrivals.txt"));
+    let mut fields = data.span();
+    let rows: Span<ArrivalVector> = Serde::deserialize(ref fields).unwrap();
+    assert!(fields.is_empty());
+    assert_eq!(rows.len(), 12);
+    rows
+}
+
+fn axial(pair: (u8, u8)) -> (i32, i32) {
+    let (q, r) = pair;
+    (Into::<u8, i32>::into(q) - 36, Into::<u8, i32>::into(r) - 36)
+}
+
+fn arrival_key_before(point: u8, origin: (i32, i32), left: (i32, i32), right: (i32, i32)) -> bool {
+    let (gq, gr) = origin;
+    let (lq, lr) = left;
+    let (rq, rr) = right;
+    let l = crate::deep::axial_distance(lq - gq, lr - gr);
+    let r = crate::deep::axial_distance(rq - gq, rr - gr);
+    l < r
+        || (l == r
+            && crate::deep::arrives_before(
+                crate::deep::arrival_priority(point, lq, lr), crate::deep::arrival_priority(point, rq, rr),
+            ))
+}
+
+fn start_and_tail_match_pure_arrival_order(row: @ArrivalVector, spacing: u32) {
+    let settings = crate::logic::deep_sites::rules();
+    let origin = crate::deep::gate(*row.size, *row.point, spacing, settings);
+    let gate_axial = crate::deep::to_axial(origin, spacing);
+    let tiles = *row.tiles;
+    assert_eq!(axial(*tiles.at(0)), gate_axial);
+    let radius: i32 = crate::deep::map_radius(settings, *row.size).try_into().unwrap();
+    let mut sites: core::dict::Felt252Dict<bool> = Default::default();
+    for index in 0..crate::deep::site_count(*row.size) {
+        let tile = crate::deep::site_place(crate::deep::site_slot(index), spacing, settings);
+        let (q, r) = crate::deep::to_axial(tile, spacing);
+        sites.insert(axial_index(q, r), true);
+    }
+    for index in 0_u32..110 {
+        let expected = axial(*tiles.at(index));
+        let (q, r) = expected;
+        let tile = crate::deep::to_coord(q, r, spacing);
+        assert_eq!(crate::deep::to_axial(tile, spacing), expected);
+        assert!(crate::deep::on_map(tile, spacing, settings, *row.size));
+        assert!(!sites.get(axial_index(q, r)));
+        if index != 0 {
+            assert!(arrival_key_before(*row.point, gate_axial, axial(*tiles.at(index - 1)), expected));
+        }
+    }
+    let prefix = axial(*tiles.at(99));
+    let suffix = axial(*tiles.at(100));
+    let mut count = 0;
+    let mut before = 0;
+    let mut after = 0;
+    let mut q = -radius;
+    while q <= radius {
+        let mut r = -radius;
+        while r <= radius {
+            if crate::deep::axial_distance(q, r) <= radius && !sites.get(axial_index(q, r)) {
+                let position = (q, r);
+                count += 1;
+                if arrival_key_before(*row.point, gate_axial, position, prefix) {
+                    before += 1;
+                }
+                if arrival_key_before(*row.point, gate_axial, suffix, position) {
+                    after += 1;
+                }
+            }
+            r += 1;
+        }
+        q += 1;
+    }
+    assert_eq!(count, *row.total);
+    assert_eq!(before, 99);
+    assert_eq!(after, 9);
+}
+
+fn axial_index(q: i32, r: i32) -> felt252 {
+    let column: u32 = (q + 36).try_into().unwrap();
+    let row: u32 = (r + 36).try_into().unwrap();
+    (column * 73 + row).into()
+}
+
+#[test]
+fn arrival_order_has_the_exact_prefix_and_tail_at_both_spacings() {
+    for row in arrival_vectors() {
+        start_and_tail_match_pure_arrival_order(row, 100);
+        start_and_tail_match_pure_arrival_order(row, 1024);
+    }
+}
+
+fn block_tile(game_id: u32, coord: crate::troops::Coord, index: u32) {
+    let block = crate::map::TileOccupancy {
+        entity_id: 9_000_000 + Into::<u32, u64>::into(index),
+        category: crate::taxonomy::DEEP_SITE_OCCUPIER,
+        is_structure: true,
+    };
+    let key = (game_id, coord.alt, coord.x, coord.y);
+    crate::state::write().map.occupancy.write(key, crate::map::occupancy_bits(block));
+}
+
+#[test]
+fn the_first_thirty_arrivals_and_a_scattered_occupancy_match_the_vectors() {
+    let (d, game_id) = setup(200);
+    let settings = crate::logic::deep_sites::rules();
+    let spacing = crate::logic::settlement::spacing();
+    let context = crate::tests::context(d.games, game_id);
+    for row in arrival_vectors() {
+        interact_with_state(
+            d.games,
+            || {
+                let tiles = *row.tiles;
+                let mut filled = array![];
+                for index in crate::deep::site_count(1)..crate::deep::site_count(*row.size) {
+                    let tile = crate::deep::site_place(crate::deep::site_slot(index), spacing, settings);
+                    let blocker: u32 = 100 + index.into();
+                    block_tile(game_id, tile, blocker);
+                    filled.append((tile, blocker));
+                }
+                for index in 0_u32..30 {
+                    let (q, r) = axial(*tiles.at(index));
+                    let expected = crate::deep::to_coord(q, r, spacing);
+                    assert_eq!(crate::logic::deep::arrival_at(game_id, *row.size, *row.point, context), expected);
+                    block_tile(game_id, expected, index);
+                    filled.append((expected, index));
+                }
+                for index in *row.occupied {
+                    if *index >= 30 {
+                        let (q, r) = axial(*tiles.at(*index));
+                        let tile = crate::deep::to_coord(q, r, spacing);
+                        if crate::logic::map::occupancy(crate::geometry::tile_key(game_id, tile)).is_none() {
+                            block_tile(game_id, tile, *index);
+                            filled.append((tile, *index));
+                        }
+                    }
+                }
+                let (q, r) = axial(*tiles.at(*row.first));
+                assert_eq!(
+                    crate::logic::deep::arrival_at(game_id, *row.size, *row.point, context),
+                    crate::deep::to_coord(q, r, spacing),
+                );
+                for (tile, _) in filled.span() {
+                    crate::state::write().map.occupancy.write((game_id, *tile.alt, *tile.x, *tile.y), 0);
+                }
+            },
+        );
+    }
+}
+
+fn fill_arrival_board(game_id: u32, size: u8, point: u8, leave_last: bool) -> crate::troops::Coord {
+    let spacing = crate::logic::settlement::spacing();
+    let radius: i32 = crate::deep::map_radius(crate::logic::deep_sites::rules(), size).try_into().unwrap();
+    let last = crate::deep::to_coord(if point == 0 {
+        radius
+    } else {
+        -radius
+    }, 0, spacing);
+    let mut q = -radius;
+    while q <= radius {
+        let mut r = -radius;
+        while r <= radius {
+            if crate::deep::axial_distance(q, r) <= radius {
+                let tile = crate::deep::to_coord(q, r, spacing);
+                if (!leave_last || tile != last)
+                    && crate::logic::map::occupancy(crate::geometry::tile_key(game_id, tile)).is_none() {
+                    block_tile(game_id, tile, axial_index(q, r).try_into().unwrap());
+                }
+            }
+            r += 1;
+        }
+        q += 1;
+    }
+    last
+}
+
+fn crowded_arrival(size: u8, point: u8, leave_last: bool) {
+    let (d, game_id) = setup(203);
+    let context = crate::tests::context(d.games, game_id);
+    interact_with_state(
+        d.games,
+        || {
+            let expected = fill_arrival_board(game_id, size, point, leave_last);
+            let tile = crate::logic::deep::arrival_at(game_id, size, point, context);
+            assert_eq!(tile, expected);
+        },
+    );
+}
+
+#[test]
+fn arrival_reaches_the_farthest_free_tile_at_every_size() {
+    for size in 1_u8..4 {
+        crowded_arrival(size, 0, true);
+        crowded_arrival(size, 2, true);
+    }
+}
+
+#[test]
+#[should_panic(expected: "Deep is full")]
+fn a_full_size_one_deep_refuses_arrival_at_point_zero() {
+    crowded_arrival(1, 0, false);
+}
+
+#[test]
+#[should_panic(expected: "Deep is full")]
+fn a_full_size_one_deep_refuses_arrival_at_point_two() {
+    crowded_arrival(1, 2, false);
+}
+
+#[test]
+#[should_panic(expected: "Deep is full")]
+fn a_full_size_two_deep_refuses_arrival_at_point_zero() {
+    crowded_arrival(2, 0, false);
+}
+
+#[test]
+#[should_panic(expected: "Deep is full")]
+fn a_full_size_two_deep_refuses_arrival_at_point_two() {
+    crowded_arrival(2, 2, false);
+}
+
+#[test]
+#[should_panic(expected: "Deep is full")]
+fn a_full_size_three_deep_refuses_arrival_at_point_zero() {
+    crowded_arrival(3, 0, false);
+}
+
+#[test]
+#[should_panic(expected: "Deep is full")]
+fn a_full_size_three_deep_refuses_arrival_at_point_two() {
+    crowded_arrival(3, 2, false);
+}
+
+#[derive(Serde, Drop)]
+struct PreparationVector {
+    game_id: u32,
+    day: u64,
+    entries: u32,
+    retry: bool,
+    incoming: u256,
+    root: u256,
+    draw: u256,
+    prior_mask: u8,
+    mask: u8,
+    size: u8,
+    arrangement: u8,
+    mirror: u8,
+    points: Span<u8>,
+    gates_100: Span<(u32, u32)>,
+    gates_1024: Span<(u32, u32)>,
+    kinds: Span<u8>,
+    ring_draws: Span<u256>,
+}
+
+fn prepare_vector_game(expected_game: u32) {
+    let data = snforge_std::fs::read_txt(@snforge_std::fs::FileTrait::new("../fixtures/deep-map-days.txt"));
+    let mut fields = data.span();
+    let _: Span<(Span<felt252>, felt252)> = Serde::deserialize(ref fields).unwrap();
+    let rows: Span<PreparationVector> = Serde::deserialize(ref fields).unwrap();
+    assert_eq!(rows.len(), 16);
+    assert!(fields.is_empty());
+    let d = world_test_support::tests::registrar::setup();
+    interact_with_state(d.games, || crate::state::write().registrar.next_game.write(expected_game));
+    for row in rows {
+        let day = *row.day;
+        let game_id = *row.game_id;
+        if game_id != expected_game {
+            continue;
+        }
+        if day == 0 {
+            let seed: felt252 = (*row.root).try_into().unwrap();
+            let name: felt252 = game_id.into();
+            let params = world_test_support::tests::play_fixture::fixture_params(name);
+            assert_eq!(
+                world_test_support::tests::play_fixture::create_game(
+                    d.games, crate::registrar::CreateGameParams { seed, ..params },
+                ),
+                game_id,
+            );
+        } else {
+            let context = crate::tests::context(d.games, game_id);
+            let now = world_test_support::tests::registrar::day_start(d, game_id, day);
+            interact_with_state(
+                d.games,
+                || {
+                    let state = crate::state::write();
+                    let previous = state.deep.latest_day.read(game_id).unwrap();
+                    if !*row.retry {
+                        state.deep.realms_entered.write((game_id, previous), *row.entries);
+                    }
+                    assert!(
+                        crate::logic::deep_sites::rollover_unbudgeted_for_test(
+                            game_id,
+                            crate::commands::ExecutionContext { timestamp: now, raw_root: *row.incoming, ..context },
+                        ),
+                    );
+                    crate::logic::deep_sites::prepare_day(game_id, day, *row.incoming);
+                },
+            );
+        }
+        interact_with_state(
+            d.games,
+            || {
+                let state = crate::state::read();
+                assert_eq!(state.deep.day_draws.read((game_id, day)), Some(*row.root));
+                assert_eq!(state.deep.seat_bags.read((game_id, day / crate::deep::SEAT_BAG_DAYS)), *row.mask);
+                let record = crate::logic::deep_sites::day_record(game_id, day).unwrap();
+                assert_eq!(
+                    (record.size, record.arrangement, record.mirror), (*row.size, *row.arrangement, *row.mirror),
+                );
+                assert!(crate::logic::deep_sites::is_ready(game_id, day));
+                let kinds = *row.kinds;
+                for index in 0..crate::deep::site_count(record.size) {
+                    let entity_id = crate::logic::deep_sites::site_id(game_id, index);
+                    let site = crate::logic::deep_sites::site(ResourceKey { game_id, entity_id }).unwrap();
+                    assert_eq!((site.day, site.kind), (day, *kinds.at(index.into())));
+                }
+            },
+        );
+    }
+}
+
+#[test]
+fn preparing_days_keeps_the_draw_and_publishes_the_vector_sites() {
+    prepare_vector_game(7);
+}
+
+#[test]
+fn preparing_days_handles_a_full_bag_and_a_direct_growth_jump() {
+    prepare_vector_game(8);
+}
+
+#[test]
+fn multiple_armies_count_once_and_two_homes_of_an_owner_count_twice() {
+    let (d, game_id) = setup(81);
+    let first = deployed(d, game_id, 1, 10);
+    let home = army(d, first).owner;
+    let second = slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 });
+    descend(d, ExplorerKey { game_id, explorer_id: second }, FIXTURE_START);
+    interact_with_state(
+        d.games,
+        || {
+            let state = crate::state::read();
+            assert_eq!(state.deep.realms_entered.read((game_id, 0)), 1);
+            let other_home = home + 1_000_000;
+            let copy = state.structures.structures.read((game_id, home));
+            crate::state::write().structures.structures.write((game_id, other_home), copy);
+            let context = crate::tests::read_context(game_id);
+            crate::logic::deep_sites::count_entry(game_id, other_home, context);
+            crate::logic::deep_sites::count_entry(game_id, other_home, context);
+            assert_eq!(state.deep.realms_entered.read((game_id, 0)), 2);
         },
     );
 }

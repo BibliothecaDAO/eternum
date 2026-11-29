@@ -10,7 +10,7 @@ import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } f
 import { staminaScenario } from "./stamina-scenario";
 import { questScenario } from "./quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
-import { deepScenario } from "./deep-scenario";
+import { deepScenario, deepSpireScenario } from "./deep-scenario";
 import { expiredRaceScenario, raceScenario } from "./race-scenario";
 import { mapSitesScenario } from "./map-sites-scenario";
 import { actionsScenario } from "./actions-scenario";
@@ -48,7 +48,11 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "discovered-spire": discoveredSpireScenario,
   "site-effects": siteEffectsScenario,
   deep: () => deepScenario(),
-  "deep-closed": () => deepScenario(true),
+  "deep-grown": () => deepScenario("grown"),
+  "deep-settling": () => deepScenario("settling"),
+  "deep-spire-settling": () => deepSpireScenario(),
+  "deep-unopened": () => deepScenario("unopened"),
+  "deep-crowded": () => deepScenario("crowded"),
   "deep-battle-target": deepBattleTargetScenario,
   "deep-army-battle": deepArmyBattleScenario,
   "oath-battle-target": () => battleTargetScenario(true),

@@ -7,7 +7,7 @@ import {
   activeDeepSitePayPerMinute,
   gloryAmount,
   ownRaceGlory,
-  readSyncedDeepSites,
+  readDeepMap,
   type NativeFactStore,
   type RaceBoard,
 } from "@bibliothecadao/eternum/game-client";
@@ -22,7 +22,7 @@ export type HudGloryState = {
   active: boolean;
 };
 
-const DEEP_GLORY_MODELS = [...DEEP_PAYOUT_MODELS, "DeepEntries", "TileOccupancy", "RaceRules", "BaneRules"] as const;
+const DEEP_GLORY_MODELS = [...DEEP_PAYOUT_MODELS, "DeepDay", "TileOccupancy", "RaceRules", "BaneRules"] as const;
 
 export function useHudGlory(): HudGloryState | null {
   const { setup } = useGame();
@@ -61,9 +61,11 @@ export function readActiveGloryPerMinute(
   home: bigint,
   timestamp: number,
 ): number {
+  const map = readDeepMap(store, timestamp, gameId);
+  if (!("sites" in map)) return 0;
   let scaledPerMin = 0n;
-  for (const site of readSyncedDeepSites(store, timestamp, gameId)) {
-    if (!site.open || site.buildingPay <= 0 || site.garrisons.length === 0) continue;
+  for (const site of map.sites) {
+    if (!site.settled || site.buildingPay <= 0 || site.garrisons.length === 0) continue;
     if (!readDeepSitePays(store, gameId, site.kind)?.includes("glory")) continue;
     const pool = BigInt(site.buildingPay) * BigInt(RESOURCE_PRECISION);
     scaledPerMin += activeDeepSitePayPerMinute(store, gameId, site, home, pool, timestamp);

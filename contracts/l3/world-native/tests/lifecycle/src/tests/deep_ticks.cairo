@@ -57,7 +57,7 @@ fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks(
         || crate::state::write()
             .season
             .aspect_heights
-            .write((game_id, 1), finish_height() - 5 * held_pay(game_id, crate::rules::DEEP_FOUNDATION, 1)),
+            .write((game_id, 1), finish_height() - 5 * rules.building_pay.center),
     );
     for now in array![finish + interval * 3, finish + interval * 4] {
         let mut events = spy_events();
@@ -79,64 +79,16 @@ fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks(
                     finish_height(),
                 );
                 for kind in array![crate::rules::DEEP_FOUNDATION, crate::rules::DEEP_ALTAR] {
-                    let paid: u128 = (5 * held_pay(game_id, kind, 1)).into();
+                    let paid: u128 = (5
+                        * if kind == crate::rules::DEEP_FOUNDATION {
+                            rules.building_pay.center
+                        } else {
+                            rules.building_pay.ring
+                        })
+                        .into();
                     assert_eq!(crate::logic::race::member(*homes.at(kind.into())).glory, paid * RESOURCE_PRECISION);
                 }
-                assert_eq!(
-                    crate::state::read().banes.altar_bars.read((game_id, 1)),
-                    5 * held_pay(game_id, crate::rules::DEEP_ALTAR, 1),
-                );
-            },
-        );
-    }
-}
-
-pub fn held_pay(game_id: u32, kind: u8, rings_open: u8) -> u32 {
-    let mut open = 0_u8;
-    for index in 0..crate::logic::deep_sites::site_count() {
-        let key = ResourceKey { game_id, entity_id: crate::logic::deep_sites::site_id(game_id, index) };
-        let row = crate::logic::deep_sites::site(key).unwrap();
-        if row.kind == kind && row.ring < rings_open {
-            open += 1;
-        }
-    }
-    let pay = crate::logic::deep_sites::rules().building_pay;
-    if open == 1 {
-        pay.alone
-    } else if open == 2 {
-        pay.pair
-    } else {
-        pay.crowd
-    }
-}
-
-#[test]
-fn a_held_foundation_pays_alone_pair_or_crowd_by_the_foundations_open_that_day() {
-    for rings_open in 1_u8..crate::logic::deep_sites::rules().ring_count + 1 {
-        let (d, game_id) = setup(99);
-        let guard = deployed(d, game_id, 1, 1500);
-        let home = ResourceKey { game_id, entity_id: army(d, guard).owner };
-        seize(d, guard, site(d, game_id, crate::rules::DEEP_FOUNDATION), 0);
-        let realms = core::cmp::max(1, crate::logic::deep_sites::ring(rings_open - 1).realms);
-        interact_with_state(d.games, || crate::state::write().deep.realms_entered.write((game_id, 0), realms));
-        let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
-        let boundary = (FIXTURE_START / interval + 1) * interval;
-        applied(
-            d,
-            game_id,
-            Command::SetEntityName(crate::names::SetEntityName { entity_id: home.entity_id, name: 'tick' }),
-            boundary,
-        );
-        interact_with_state(
-            d.games,
-            || {
-                let expected = held_pay(game_id, crate::rules::DEEP_FOUNDATION, rings_open);
-                assert_eq!(
-                    crate::logic::race::hyperstructure(crate::race::AspectKey { game_id, aspect: 1 }).height, expected,
-                );
-                assert_eq!(
-                    crate::logic::race::member(home).glory, Into::<u32, u128>::into(expected) * RESOURCE_PRECISION,
-                );
+                assert_eq!(crate::state::read().banes.altar_bars.read((game_id, 1)), 5 * rules.building_pay.ring);
             },
         );
     }
@@ -151,8 +103,9 @@ fn delayed_altar_ticks_preserve_the_prepared_world_day_and_issue_for_the_followi
     let pay = interact_with_state(
         d.games,
         || {
-            let pay = held_pay(game_id, crate::rules::DEEP_ALTAR, 1);
-            let threshold = crate::logic::deep_sites::rules().altar_threshold;
+            let rules = crate::logic::deep_sites::rules();
+            let pay = rules.building_pay.ring;
+            let threshold = rules.altar_threshold;
             crate::state::write().banes.altar_bars.write((game_id, 1), threshold - pay);
             pay
         },
@@ -238,7 +191,7 @@ fn a_foundation_pays_four_allies_glory_by_post_loss_slot_troops_and_repeated_com
     let boundary = (FIXTURE_START / interval + 1) * interval;
     advance(visitor, mover, 3, boundary);
     advance(visitor, mover, 0, boundary + 1);
-    let pay: u128 = interact_with_state(d.games, || held_pay(game_id, crate::rules::DEEP_FOUNDATION, 1)).into();
+    let pay: u128 = rules.building_pay.center.into();
     for index in 0_u32..4 {
         assert_eq!(
             interact_with_state(d.games, || crate::logic::race::member(*homes.at(index)).glory),

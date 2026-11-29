@@ -153,7 +153,7 @@ export const seasonOneDesign = {
   },
   quest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1500, laborBonusPercent: 150 },
   banes: {
-    bar: 1500,
+    bar: 1000,
     quorumPercent: 25,
     bloodMoonBeastPercent: 150,
     mistTideStaminaPercent: 50,
@@ -164,16 +164,10 @@ export const seasonOneDesign = {
   },
   triumphs: { clearMistPercent: 200, secondWindPercent: 200, paleMoonPercent: 50, spoilsPercent: 200 },
   deep: {
-    gateDistance: 24,
-    rings: [
-      { radius: 7, realms: 0 },
-      { radius: 11, realms: 50 },
-      { radius: 15, realms: 100 },
-      { radius: 19, realms: 150 },
-    ],
-    sitesPerRing: 6,
+    ringSpacing: 6,
+    growth: [100, 200],
+    edgeRings: 1,
     siteKinds: 4,
-    mapSize: 50,
     troopsLostPerTick: 200,
     beasts: [
       { troops: 15000, bow: false },
@@ -181,7 +175,7 @@ export const seasonOneDesign = {
       { troops: 10000, bow: false },
       { troops: 15000, bow: true },
     ],
-    buildingPay: { alone: 6, pair: 3, crowd: 2 },
+    buildingPay: { center: 2, ring: 1 },
     coreEssencePerTick: 300,
     mineLaborPerTick: 300,
     slots: 4,

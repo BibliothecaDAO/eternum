@@ -4,7 +4,8 @@ import { formatDuration, type AspectId, type Troops } from "@bibliothecadao/type
 import type { DeepGarrisonSlot, DeepSide, DeepSiteProps } from "./deep-site-view";
 
 const TICK_SECONDS = 120;
-const LOSS_PER_TICK = frontierSeasonOnePreset.deep.lossPerTick;
+const deep = frontierSeasonOnePreset.deep;
+const LOSS_PER_TICK = deep.lossPerTick;
 
 const slot = (
   slot: number,
@@ -29,17 +30,21 @@ const slot = (
 
 const noop = () => {};
 const knights = { category: "Knight", tier: "T1" } as const;
-const base = { onClose: noop, ring: 0, opening: null };
+const base = { onClose: noop, ring: 0 };
 const rates = {
   tickSeconds: TICK_SECONDS,
-  glory: 6,
+  glory: deep.buildingPay.center,
   height: 0,
   essence: 0,
   labor: 0,
   bar: null,
   drain: LOSS_PER_TICK,
 };
-const altarRates = { ...rates, bar: { perTick: 4, charge: 48, threshold: 120 }, glory: 4 };
+const altarRates = {
+  ...rates,
+  bar: { perTick: deep.buildingPay.ring, charge: 48, threshold: deep.altarThreshold },
+  glory: deep.buildingPay.ring,
+};
 
 const ownAndAlly = [slot(0, "Kael", 2, "own", "Knight", 1_498, 65), slot(1, "Mira", 2, "ally", "Crossbowman", 800, 35)];
 const rivals = [slot(1, "Vex", 1, "rival", "Paladin", 1_200, 60), slot(0, "Taro", 1, "rival", "Knight", 800, 40)];
@@ -49,14 +54,14 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, open, its beast, army in reach": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: 6 },
+    rates: { ...rates, height: deep.buildingPay.center },
     guard: { kind: "beast", category: "Knight", troops: 15_000 },
     order: { kind: "attack", verb: "attack", stamina: 30, onAct: noop },
   },
   "Hyperstructure archive held by the player and an ally, army beside": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: 6 },
+    rates: { ...rates, height: deep.buildingPay.center },
     guard: {
       kind: "taken",
       owner: "Kael",
@@ -77,6 +82,7 @@ export const DEEP_SITE_CASES = {
   },
   "Altar of banes held by a rival Aspect, attack ready": {
     ...base,
+    ring: 1,
     site: "altar",
     rates: altarRates,
     guard: {
@@ -94,7 +100,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive held and undefended": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: 6 },
+    rates: { ...rates, height: deep.buildingPay.center },
     guard: {
       kind: "taken",
       owner: "Kael",
@@ -109,8 +115,9 @@ export const DEEP_SITE_CASES = {
   },
   "Ethereal mine held by an ally, where only its owner guards": {
     ...base,
+    ring: 1,
     site: "mine",
-    rates: { ...rates, glory: 0, labor: 300 },
+    rates: { ...rates, glory: 0, labor: deep.minePerTick },
     guard: {
       kind: "taken",
       owner: "Mira",
@@ -125,6 +132,7 @@ export const DEEP_SITE_CASES = {
   },
   "Bane altar held by the player's Aspect, no army beside": {
     ...base,
+    ring: 1,
     site: "altar",
     rates: altarRates,
     guard: {
@@ -142,7 +150,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, every guard slot full": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: 6 },
+    rates: { ...rates, height: deep.buildingPay.center },
     guard: {
       kind: "taken",
       owner: "Kael",
@@ -162,8 +170,9 @@ export const DEEP_SITE_CASES = {
   },
   "Essence core held, seen by a spectator": {
     ...base,
+    ring: 1,
     site: "core",
-    rates: { ...rates, glory: 0, essence: 300 },
+    rates: { ...rates, glory: 0, essence: deep.corePerTick },
     guard: {
       kind: "taken",
       owner: "Vex",
@@ -176,19 +185,10 @@ export const DEEP_SITE_CASES = {
     },
     order: "pickArmy",
   },
-  "Bane altar, locked until more Realms enter": {
-    ...base,
-    site: "altar",
-    ring: 1,
-    rates: null,
-    opening: { entered: 12, realms: 50, pays: ["glory", "bar"] },
-    guard: { kind: "beast", category: "Crossbowman", troops: 15_000 },
-    order: { kind: "closed" },
-  },
   "Hyperstructure archive, the beast's fight forecast": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: 6 },
+    rates: { ...rates, height: deep.buildingPay.center },
     guard: { kind: "beast", category: "Knight", troops: 15_000 },
     fight: {
       army: 12_400,
@@ -201,6 +201,7 @@ export const DEEP_SITE_CASES = {
   },
   "Altar of banes, the rival guard's fight forecast": {
     ...base,
+    ring: 1,
     site: "altar",
     rates: altarRates,
     guard: {
@@ -224,13 +225,15 @@ export const DEEP_SITE_CASES = {
   },
   "Ethereal mine, its beast, army short of stamina": {
     ...base,
+    ring: 1,
     site: "mine",
-    rates: { ...rates, glory: 0, labor: 300 },
+    rates: { ...rates, glory: 0, labor: deep.minePerTick },
     guard: { kind: "beast", category: "Knight", troops: 10_000 },
     order: { kind: "short", line: "Needs 30 stamina, holds 12" },
   },
   "Bane altar, its beast, army away": {
     ...base,
+    ring: 1,
     site: "altar",
     rates: altarRates,
     guard: { kind: "beast", category: "Crossbowman", troops: 15_000 },

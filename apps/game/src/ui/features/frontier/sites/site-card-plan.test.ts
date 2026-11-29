@@ -1,10 +1,7 @@
+import { deepSitesInLab } from "@/lab/game/deep-test-read";
 import { deepArmyBattleScenario, deepBattleTargetScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { HELD_SITE } from "@/lab/game/deep-scenario";
-import {
-  nativeOathConstants as oaths,
-  nativeStructureConstants,
-  readDeepSites,
-} from "@bibliothecadao/eternum/game-client";
+import { nativeOathConstants as oaths, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 import { afterEach, describe, expect, it } from "vitest";
 import { armyRelicReward, setBlockTimestampSource } from "@bibliothecadao/eternum";
@@ -410,7 +407,7 @@ it("keeps a Knight garrison protected and removes that protection from the beast
   const army = store.require("ExplorerTroops", key);
   const attack = { army, timestamp: startsAt };
   const heldKind = deepSites.find(({ key }) => key === HELD_SITE)!.id;
-  const held = () => readDeepSites(store, startsAt, 1).find(({ kind }) => kind === heldKind)!;
+  const held = () => deepSitesInLab(store, startsAt, 1).find(({ kind }) => kind === heldKind)!;
   expect(readDeepSiteFight(store, held(), attack)?.result).toEqual({ troopsLost: 294, guardLeft: 672 });
   const site = held();
   const garrison = store.require("GarrisonSlot", { game_id: 1, structure_id: site.id, slot: site.garrisons[0]!.slot });

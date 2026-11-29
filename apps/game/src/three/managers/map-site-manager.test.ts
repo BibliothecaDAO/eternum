@@ -1,13 +1,12 @@
 import { Scene, Group, ImageLoader, InstancedMesh, Mesh, BoxGeometry, MeshBasicMaterial } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { load, models, mode, beasts, beastTroops, openings, clock, publish, viewer } = vi.hoisted(() => ({
+const { load, models, mode, beasts, beastTroops, clock, publish, viewer } = vi.hoisted(() => ({
   mode: { id: "frontier" },
   load: vi.fn(),
   models: [] as Array<{ name: string; scene: string; count: number; setCount: (count: number) => void }>,
   beasts: [] as Array<{ species: string; count: number; scales: number[]; layers: number[] }>,
   beastTroops: new Map<number, bigint>(),
-  openings: new Map<number, unknown>(),
   clock: { tick: 0 as number | undefined, day: 86_400 },
   publish: vi.fn(),
   viewer: { address: 0x111n as bigint | undefined },
@@ -23,11 +22,36 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
   readExpeditionRules: () => ({ dayUnitSeconds: clock.day }),
   dayOf: (_calendar: unknown, timestamp: number) => ({ index: Math.floor(timestamp / clock.day) }),
 }));
-vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
-  readDeepBeastTroops: (_store: unknown, _now: number, id: bigint) => beastTroops.get(Number(id)) ?? 0n,
-  readDeepRingOpening: (_store: unknown, _now: number, id: bigint) => openings.get(Number(id)),
-}));
+vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>();
+  return {
+    ...original,
+    readDeepMap: (
+      store: { testDeepSites?: boolean; get: (model: string, key: object) => unknown },
+      now: number | undefined,
+      gameId: number,
+    ) => {
+      if (now === undefined) return { status: "syncing" };
+      if (!store.testDeepSites) return original.readDeepMap(store as never, now, gameId);
+      const day = store.get("DeepDay", { game_id: gameId, day: 0n });
+      return {
+        status: day ? "ready" : "unopened",
+        day,
+        sites: deepSites.map(({ id, name }, index) => ({
+          id: BigInt(10 + index),
+          kind: id,
+          name,
+          ring: index === 0 ? 0 : 1,
+          settled: true,
+          holder: 0n,
+          beastTroops: beastTroops.get(10 + index) ?? 0n,
+          aspect: 0,
+          garrisons: [],
+        })),
+      };
+    },
+  };
+});
 vi.mock("../structures/frontier-model", async () => {
   const { Group } = await import("three");
   return {
@@ -106,7 +130,7 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { DeepLandmarkModel } from "../structures/deep-landmarks";
 import { ORDER_STANDARD_NAME, resolveOrderSignumCell } from "../structures/order-standard";
 import { FRONTIER_BEASTS } from "../structures/frontier-beast";
-import { DEEP_SITE_FACES, deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
+import { deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { DEEP_WORDS, ownerAndAspect } from "@/ui/design-system/kit/words";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
@@ -132,8 +156,13 @@ const tile = (col: number, occupierType: number) => ({
   occupierId: col,
 });
 
+const geometry = { ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
+const gateDay = { size: 1, points: [0, 1, 2, 3] };
+
 describe("the Deep's sites on the map", () => {
   it("draws each site kind from its own landmark model, once per site", async () => {
+    clock.tick = 100;
+    beastTroops.clear();
     mode.id = "frontier";
     models.length = 0;
     load.mockReset();
@@ -144,8 +173,10 @@ describe("the Deep's sites on the map", () => {
     const tiles = deepSites.map((_, index) => tile(10 + index, TileOccupier.DeepSite));
     const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
     const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
-    const site = (key: { entity_id: number }) => ({ kind: deepSites[key.entity_id - 10]!.id });
+    const site = (key: { entity_id: number }) => ({ kind: deepSites[Number(key.entity_id) - 10]!.id });
     const store = {
+      testDeepSites: true,
+      absenceKnown: () => ({ unknown: "INCOMPLETE_SNAPSHOT" }),
       get: (model: string, key: { entity_id: number }) => (model === "DeepSite" ? site(key) : undefined),
       require: (_model: string, key: { entity_id: number }) => site(key),
       inGame: () => [],
@@ -181,9 +212,11 @@ describe("the Deep's sites on the map", () => {
     const tiles = deepSites.map((_, index) => tile(10 + index, TileOccupier.DeepSite));
     const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
     const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
-    const site = (key: { entity_id: number }) => ({ kind: deepSites[key.entity_id - 10]?.id });
+    const site = (key: { entity_id: number }) => ({ kind: deepSites[Number(key.entity_id) - 10]?.id });
     const listeners: Array<(changes: unknown[]) => void> = [];
     const store = {
+      testDeepSites: true,
+      absenceKnown: () => ({ unknown: "INCOMPLETE_SNAPSHOT" }),
       get: (model: string, key: { entity_id: number }) =>
         model === "DeepSite" && site(key).kind !== undefined ? site(key) : undefined,
       require: (_model: string, key: { entity_id: number }) => site(key),
@@ -223,59 +256,15 @@ describe("the Deep's sites on the map", () => {
     manager.destroy();
   });
 
-  it("pins a closed ring's site with a lock, draws its landmark dormant and says on its plate when it opens; an open one, or one whose entries are still arriving, keeps its kind's look", async () => {
-    mode.id = "frontier";
-    models.length = 0;
-    load.mockReset();
-    load.mockImplementation(async (path: string) => ({
-      path,
-      scene: new Mesh(new BoxGeometry(1, 2, 1), new MeshBasicMaterial()),
-    }));
-    beastTroops.clear();
-    openings.clear();
-    openings.set(10, { known: { open: false, realms: 30 } });
-    openings.set(11, { known: { open: true, realms: 0 } });
-    openings.set(12, { unknown: "INCOMPLETE_SNAPSHOT: DeepEntries" });
-    const tiles = [10, 11, 12].map((col) => tile(col, TileOccupier.DeepSite));
-    const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
-    const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
-    const site = (key: { entity_id: number }) => ({ kind: deepSites[key.entity_id - 10]!.id });
-    const store = {
-      get: (model: string, key: { entity_id: number }) => (model === "DeepSite" ? site(key) : undefined),
-      require: (_model: string, key: { entity_id: number }) => site(key),
-      inGame: () => [],
-      subscribe: () => () => {},
-    };
-    const manager = new MapSiteManager(
-      new Scene(),
-      projection as never,
-      store as never,
-      plates as never,
-      noGates() as never,
-    );
-    const look = (entityId: number) => {
-      const { icon, reward } = plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === entityId)![0].plate;
-      return { icon, reward };
-    };
-    expect(look(10)).toEqual({ icon: "lock", reward: "Opens at 30 Realms today" });
-    expect(look(11)).toEqual({ icon: DEEP_SITE_FACES.core.icon, reward: undefined });
-    expect(look(12)).toEqual({ icon: DEEP_SITE_FACES.mine.icon, reward: undefined });
-    await vi.waitFor(() =>
-      expect(drawnScenes()).toEqual(["deep-landmark-core", "deep-landmark-foundation-dormant", "deep-landmark-mine"]),
-    );
-    manager.destroy();
-  });
-
-  it("draws every site's building with its kind's look, and no beast, while chain time is not known yet, then each open site's guarding beast and a closed ring's site dormant, its building under a lock, once a head binds it", async () => {
-    const core = 10 + deepSites.findIndex(({ key }) => key === "core");
-    const { manager, plates } = guardedSites(undefined, [], ["core"]);
-    await vi.waitFor(() => expect(models.map(({ name }) => name).toSorted()).toEqual(ALL_KIND_NAMES));
+  it("waits for the clock before adding the Deep's models, then keeps the drawn sites during sync", async () => {
+    const { manager } = guardedSites(undefined);
+    expect(models).toEqual([]);
     expect(beasts).toEqual([]);
-    expect(plates.setLabel.mock.calls.map(([plate]) => plate.plate.icon)).not.toContain("lock");
     headAt(100);
-    await vi.waitFor(() => expect(standingBeasts()).toEqual(["balrog", "basilisk", "colossus"]));
-    await vi.waitFor(() => expect(drawnScenes()).toEqual(["deep-landmark-core-dormant"]));
-    expect(plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === core)![0].plate.icon).toBe("lock");
+    await vi.waitFor(() => expect(standingBeasts()).toEqual(["balrog", "basilisk", "colossus", "warlock"]));
+    clock.tick = undefined;
+    useChainTimeStore.setState({ executionFloorMs: 0 });
+    expect(standingBeasts()).toEqual(["balrog", "basilisk", "colossus", "warlock"]);
     manager.destroy();
   });
 
@@ -298,24 +287,29 @@ describe("the Deep's sites on the map", () => {
     const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
     const gates = noGates();
     const store = {
+      testDeepSites: true,
+      absenceKnown: () => ({ known: true }),
       get: (model: string, key: { home?: bigint }) =>
-        model === "DeepRules"
-          ? { gate_distance: 4, rings: [{ radius: 5, realms: 0 }] }
-          : model === "SliceRules"
-            ? { day_unit_seconds: clock.day, tick_config: { armies_tick_in_seconds: 60n } }
-            : model === "SettlementRules"
-              ? { spacing: 1024 }
-              : model === "GameRegistry"
-                ? {
-                    start_main_at: 10n,
-                    scheduled_end_at: BigInt(clock.day * 5),
-                    end_at: BigInt(clock.day * 5),
-                    seed: 1n,
-                  }
-                : model === "HomeAspect" && key.home === 9n
-                  ? { aspect: 2 }
-                  : undefined,
-      require: (model: string) => (model === "SettlementRules" ? { spacing: 1024 } : undefined),
+        model === "DeepDay"
+          ? gateDay
+          : model === "DeepRules"
+            ? geometry
+            : model === "SliceRules"
+              ? { day_unit_seconds: clock.day, tick_config: { armies_tick_in_seconds: 60n } }
+              : model === "SettlementRules"
+                ? { spacing: 1024 }
+                : model === "GameRegistry"
+                  ? {
+                      start_main_at: 10n,
+                      scheduled_end_at: BigInt(clock.day * 5),
+                      end_at: BigInt(clock.day * 5),
+                      seed: 1n,
+                    }
+                  : model === "HomeAspect" && key.home === 9n
+                    ? { aspect: 2 }
+                    : undefined,
+      require: (model: string) =>
+        model === "SettlementRules" ? { spacing: 1024 } : model === "DeepRules" ? geometry : undefined,
       inGame: () => [],
       structuresOwnedBy: (_game: number, owner: bigint) => (owner === 0x111n ? [{ entity_id: 9n }] : []),
       subscribe: () => () => {},
@@ -337,7 +331,7 @@ describe("the Deep's sites on the map", () => {
     expect(drawn).toEqual(
       aspects.map(({ id, name }) => [id, name, "portal", ordersOfAspect(id)[0]!.orderId, id === 2 ? "own" : "neutral"]),
     );
-    const [north] = deepGateTiles(4, 1024);
+    const [north] = deepGateTiles(geometry, gateDay, 1024);
     manager.hover({ col: north!.col, row: north!.row });
     expect(gates.setHover).toHaveBeenLastCalledWith(north!.aspect);
     manager.hover({ col: 0, row: 0 });
@@ -354,7 +348,6 @@ describe("the Deep's sites on the map", () => {
       scene: new Mesh(new BoxGeometry(1, 1.4, 1), new MeshBasicMaterial()),
     }));
     beastTroops.clear();
-    openings.clear();
     clock.tick = 100;
     const context = { fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: "" };
     vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -364,10 +357,7 @@ describe("the Deep's sites on the map", () => {
     const precision = BigInt(RESOURCE_PRECISION);
     const [firstOrder, secondOrder] = ordersOfAspect(2);
     const [rivalOrder] = ordersOfAspect(3);
-    const ringKinds = Array.from(
-      { length: nativeRuleConstants.DEEP_RING_SITES },
-      (_, index) => deepSites[index % deepSites.length]!,
-    );
+    const ringKinds = Array.from({ length: 13 }, (_, index) => deepSites[index % deepSites.length]!);
     const tiles = ringKinds.map((_, index) => tile(10 + index, TileOccupier.DeepSite));
     const altarSite = 10 + ringKinds.findIndex(({ key }) => key === "altar");
     beastTroops.set(altarSite, 5_000n * precision);
@@ -395,14 +385,13 @@ describe("the Deep's sites on the map", () => {
       DeepRules: [
         {
           game_id: gameId,
-          gate_distance: 4,
+          ...geometry,
           loss_per_tick: 500n * precision,
-          rings: [{ radius: 5, realms: 0 }],
           beasts: deepSites.map((_, index) => ({ count: 5_000n * precision, bow: index % 2 === 1 })),
-          building_pay: { alone: 6, pair: 3, crowd: 2 },
+          building_pay: { center: 2, ring: 1 },
         },
       ],
-      DeepEntries: [{ game_id: gameId, day: 0n, count: 10 }],
+      DeepDay: [{ game_id: gameId, day: 0n, ...gateDay }],
       RaceRules: [{ game_id: gameId }],
       BaneRules: [{ game_id: gameId }],
       DeepSite: ringKinds.map((kind, index) => ({
@@ -590,6 +579,7 @@ describe("the Deep's sites on the map", () => {
     const projection = { getTiles: () => [], subscribeTiles: () => () => {} };
     const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
     const missingRulesStore = {
+      absenceKnown: () => ({ known: true }),
       get: () => undefined,
       require: () => {
         throw new Error("unexpected");
@@ -610,8 +600,8 @@ describe("the Deep's sites on the map", () => {
     ).toThrow("Deep sites are missing their preset rules");
 
     const missingCalendarStore = {
-      get: (model: string) =>
-        model === "DeepRules" ? { game_id: gameId, gate_distance: 4, rings: [{ radius: 5, realms: 0 }] } : undefined,
+      absenceKnown: () => ({ known: true }),
+      get: (model: string) => (model === "DeepRules" ? { game_id: gameId, ...geometry } : undefined),
       require: (model: string) => (model === "SettlementRules" ? { spacing: 1024 } : undefined),
       inGame: () => [],
       structuresOwnedBy: () => [],
@@ -629,9 +619,10 @@ describe("the Deep's sites on the map", () => {
     ).toThrow("Deep sites require expedition rules");
 
     const incompleteSyncStore = {
+      absenceKnown: () => ({ unknown: "INCOMPLETE_SNAPSHOT" }),
       get: (model: string) =>
         model === "DeepRules"
-          ? { game_id: gameId, gate_distance: 4, rings: [{ radius: 5, realms: 0 }] }
+          ? { game_id: gameId, ...geometry }
           : model === "SliceRules"
             ? { game_id: gameId, day_unit_seconds: clock.day, tick_config: { armies_tick_in_seconds: 60n } }
             : model === "SettlementRules"
@@ -670,7 +661,12 @@ describe("the Deep's sites on the map", () => {
     const tiles = [tile(4, TileOccupier.Well)];
     const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
     const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
-    const store = { get: () => undefined, inGame: () => [], subscribe: () => () => {} };
+    const store = {
+      absenceKnown: () => ({ known: true }),
+      get: () => undefined,
+      inGame: () => [],
+      subscribe: () => () => {},
+    };
     let finishCompile!: () => void;
     const compilePipelines = vi.fn(
       () =>
@@ -698,7 +694,7 @@ describe("the Deep's sites on the map", () => {
   });
 });
 
-function guardedSites(tick: number | undefined, beaten: string[] = [], closed: string[] = []) {
+function guardedSites(tick: number | undefined, beaten: string[] = []) {
   mode.id = "frontier";
   models.length = 0;
   beasts.length = 0;
@@ -709,16 +705,16 @@ function guardedSites(tick: number | undefined, beaten: string[] = [], closed: s
   }));
   clock.tick = tick;
   beastTroops.clear();
-  openings.clear();
   deepSites.forEach(({ key }, index) => {
     beastTroops.set(10 + index, beaten.includes(key) ? 0n : 5_000n);
-    openings.set(10 + index, { known: { open: !closed.includes(key), realms: 30 } });
   });
   const tiles = deepSites.map((_, index) => tile(10 + index, TileOccupier.DeepSite));
   const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
   const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
-  const site = (key: { entity_id: number }) => ({ kind: deepSites[key.entity_id - 10]!.id });
+  const site = (key: { entity_id: number }) => ({ kind: deepSites[Number(key.entity_id) - 10]!.id });
   const store = {
+    testDeepSites: true,
+    absenceKnown: () => ({ unknown: "INCOMPLETE_SNAPSHOT" }),
     get: (model: string, key: { entity_id: number }) => (model === "DeepSite" ? site(key) : undefined),
     require: (_model: string, key: { entity_id: number }) => site(key),
     inGame: () => [],
@@ -736,12 +732,6 @@ function headAt(tick: number) {
 }
 
 const ALL_KIND_NAMES = deepSites.map(({ name }) => name).toSorted();
-
-const drawnScenes = () =>
-  models
-    .filter(({ count }) => count > 0)
-    .map(({ scene }) => scene)
-    .toSorted();
 
 const standingBeasts = () =>
   beasts

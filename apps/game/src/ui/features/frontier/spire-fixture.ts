@@ -1,4 +1,4 @@
-import { expeditionSpireTile, readExpeditionRules } from "@bibliothecadao/eternum";
+import { dayOf, expeditionSpireTile, readExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
@@ -76,9 +76,9 @@ export const spireDay = ({
 };
 
 /** A recorded discovery replaces the home-ring portal on the selected expedition layer. */
-export const applySpireDiscovery = (store: NativeFactStore, depth: 0 | 1 | 2) => {
+export const applySpireDiscovery = (store: NativeFactStore, depth: 0 | 1 | 2, now = SPIRE_DAY_NOW) => {
   const rules = readExpeditionRules(store, 1)!;
-  const surface = expeditionSpireTile(rules, store.require("Structure", { game_id: 1, entity_id: 7 }), SPIRE_DAY_NOW)!;
+  const surface = expeditionSpireTile(rules, store.require("Structure", { game_id: 1, entity_id: 7 }), now)!;
   const spire = { col: surface.col + 2, row: surface.row + depth * rules.spacing };
   const [armyTile] = getNeighborHexes(spire.col, spire.row);
   const occupancy = store.entityOccupancy(1, SPIRE_ARMY)!;
@@ -89,7 +89,7 @@ export const applySpireDiscovery = (store: NativeFactStore, depth: 0 | 1 | 2) =>
       value: {
         game_id: 1,
         structure_id: 7,
-        epoch: 0,
+        epoch: dayOf(rules, now)!.index,
         depth,
         reveals: 3,
         location: { x: spire.col, y: spire.row, alt: false },

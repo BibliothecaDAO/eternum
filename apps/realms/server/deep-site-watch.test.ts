@@ -69,6 +69,18 @@ it.each([0, -1, undefined])("plans an exact Deep opportunity independently of la
   ]);
 });
 
+it("skips the game on this pass when the next Deep day precedes the notifier clock", () => {
+  const { store, timestamp } = equalArmies(0);
+  store.applyFacts([
+    {
+      model: "DeepDay",
+      key: "0xd199",
+      value: { game_id: GAME_ID, day: TODAY + 1, size: 1, points: [1, 2, 3, 0] },
+    },
+  ]);
+  expect(planDeepSiteWatches(store, player, timestamp * 1000)).toEqual([]);
+});
+
 it("uses the attacker's held damage Oaths when planning a Deep alert", () => {
   const { store, timestamp } = equalArmies(0, siteGuardTroops(1, 800));
   const army = [...store.inGame("ExplorerTroops", GAME_ID)].find(({ explorer_id }) => explorer_id === BigInt(ARMY))!;

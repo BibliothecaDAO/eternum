@@ -34,15 +34,12 @@ export { armyCombatRefusal, isAspectAlly, viewerAspects } from "../utils/army-op
 export { spendsFragments } from "../utils/mode-rules";
 export { armyDrain, deepArmyLife, deepTroopsLife, type DeepArmyLife } from "../utils/deep-army-life";
 export {
-  IncompleteDeepSyncError,
   homeAspect,
   isBesideDeepSite,
   readDeepSite,
-  readDeepBeastTroops,
-  readDeepRingOpening,
   readDeepSiteDefender,
-  readDeepSites,
-  readSyncedDeepSites,
+  readDeepMap,
+  type DeepMap,
   type DeepGarrison,
   type DeepSiteView,
 } from "./views/deep-sites";
@@ -62,8 +59,17 @@ export {
 export { questBonusPercent, sellsFragments } from "./views/quests";
 export { activeDeepSitePayPerMinute, currentArmy, currentResourceWeight, deepAlliesGarrison } from "../utils/deep";
 export {
+  deepAxialToTile,
   deepCenter,
+  deepDayAt,
+  deepGateRadius,
   deepGateTiles,
+  deepLayout,
+  deepMapRadius,
+  deepMapSize,
+  deepMapTileCount,
+  deepSiteCount,
+  type DeepGeometryRules,
   deepViewFor,
   deepZoneAt,
   deepZoneBounds,

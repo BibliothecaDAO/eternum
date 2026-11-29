@@ -509,7 +509,6 @@ pub const FRONTIER_REPORT_GRACE_SECONDS: u32 = crate::days::FRONTIER_REPORT_GRAC
 
 pub const SPIRE_REVEAL_LIMIT: u8 = 10;
 
-pub const DEEP_MAP_SIZE: u32 = 50;
 pub const DEEP_FOUNDATION: u8 = 0;
 pub const DEEP_CORE: u8 = 1;
 pub const DEEP_MINE: u8 = 2;
@@ -518,10 +517,10 @@ pub fn deep_allies_garrison(kind: u8) -> bool {
     kind == DEEP_FOUNDATION || kind == DEEP_ALTAR
 }
 pub const DEEP_KIND_COUNT: u8 = 4;
-pub const DEEP_RING_LIMIT: u8 = 4;
-pub const DEEP_RING_SITES: u8 = 6;
-pub const DEEP_PLAZA_RADIUS: u32 = 4;
+pub const DEEP_GROWTH_LIMIT: u8 = 2;
 pub const DEEP_SITE_SPACING: u128 = 3;
 pub const DEEP_GUARD_SLOTS: u8 = 4;
 pub const DEEP_CATCH_UP_GUARD_TICKS: u64 = 900;
 pub const DEEP_CATCH_UP_DEATH_TICKS: u64 = 60;
+pub const DEEP_CATCH_UP_SITE_TICKS: u64 = 200;
+pub const DEEP_ROLL_SITE_BUDGET: u64 = 3000;

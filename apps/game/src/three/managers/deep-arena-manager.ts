@@ -1,9 +1,11 @@
-import { configManager } from "@bibliothecadao/eternum";
+import { configManager, dayOf, getBlockTimestamp, readDefaultTick, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
   deepCenter,
+  deepDayAt,
+  deepMapRadius,
+  deepMapSize,
   deepGateTiles,
   deepZoneBounds,
-  nativeRuleConstants,
   viewerAspects,
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
@@ -21,7 +23,7 @@ import {
 import { DEEP_FLOOR, writeDeepFloorZones } from "../terrain/deep-floor-material";
 import { placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
-import { HEX_HORIZONTAL_SPACING, HEX_VERTICAL_SPACING } from "../utils/hex-lattice";
+import { publishMapSelection } from "@/observability/map-selection";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { subscribeWorldOrigin } from "../world-origin";
 
@@ -35,6 +37,7 @@ export class DeepArenaManager {
   private readonly unsubscribeStore: () => void;
   private readonly unsubscribeOrigin: () => void;
   private destroyed = false;
+  private dayTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly scene: Scene,
@@ -43,6 +46,7 @@ export class DeepArenaManager {
     private readonly compilePipelines: PipelineCompiler = async () => {},
   ) {
     this.group.name = "deep-arena";
+    this.group.visible = false;
     this.gates = Object.fromEntries(aspects.map(({ id }) => [id, gateSlot(id)])) as Record<AspectId, Group>;
     this.veil = new InstancedMesh(createDeepGateVeilGeometry(), createDeepGateVeilMaterial(), aspects.length);
     this.veil.renderOrder = 2;
@@ -52,7 +56,19 @@ export class DeepArenaManager {
       this.buildGate(id);
     }
     this.unsubscribeStore = store.subscribe((changes) => {
-      if (changes.some(({ model }) => model === "DeepRules" || model === "SettlementRules" || model === "HomeAspect"))
+      if (
+        !changes.length ||
+        changes.some(
+          ({ model }) =>
+            model === "DeepDay" ||
+            model === "DeepRules" ||
+            model === "SettlementRules" ||
+            model === "HomeAspect" ||
+            model === "SliceRules" ||
+            model === "GameRegistry" ||
+            model === "TileOccupancy",
+        )
+      )
         this.place();
     });
     this.unsubscribeOrigin = subscribeWorldOrigin(() => this.place());
@@ -61,6 +77,7 @@ export class DeepArenaManager {
 
   public destroy(): void {
     this.destroyed = true;
+    clearTimeout(this.dayTimer);
     this.unsubscribeStore();
     this.unsubscribeOrigin();
     this.scene.remove(this.group);
@@ -84,16 +101,43 @@ export class DeepArenaManager {
   }
 
   private place(): void {
+    clearTimeout(this.dayTimer);
     const gameId = configManager.getActiveGameId();
+    const known = readDefaultTick();
+    if (known === undefined || !this.store.absenceKnown("DeepRules", { game_id: gameId }).known) return;
     const rules = this.store.get("DeepRules", { game_id: gameId });
-    const settlement = this.store.get("SettlementRules", { game_id: gameId });
-    this.group.visible = Boolean(rules && settlement);
-    if (!rules || !settlement) return;
-    const center = this.worldAt(deepCenter(settlement.spacing));
+    const calendar = rules && readExpeditionRules(this.store, gameId);
+    const now = getBlockTimestamp().currentBlockTimestamp;
+    const today = calendar && dayOf(calendar, now);
+    const size = deepMapSize(this.store, gameId);
+    const active = rules && calendar && today && size !== undefined ? { rules, calendar, today, size } : undefined;
+    if (!active) {
+      this.group.visible = false;
+      publishMapSelection({ deepGates: {}, deepGateOccupants: {}, deepDay: null });
+      return;
+    }
+    const { spacing } = active.calendar;
+    const center = this.worldAt(deepCenter(spacing));
     DEEP_FLOOR.center.value.set(center.x, center.z);
-    writeDeepFloorZones(DEEP_FLOOR, deepZoneBounds(rules));
-    const gates = deepGateTiles(rules.gate_distance, settlement.spacing);
-    this.writeFloorEdges(deepCenter(settlement.spacing), center, gates);
+    writeDeepFloorZones(DEEP_FLOOR, deepZoneBounds(active.rules, active.size));
+    DEEP_FLOOR.edgeRadius.value = deepMapRadius(active.rules, active.size) + 0.5;
+    DEEP_FLOOR.edgeFade.value = Math.min(EDGE_FADE, active.rules.ring_spacing * active.rules.edge_rings - 1);
+    this.dayTimer = setTimeout(() => this.place(), Math.min(2_147_483_647, (active.today.end - now) * 1000));
+    const day = deepDayAt(this.store, gameId, now);
+    this.group.visible = day !== undefined;
+    const gates = day ? deepGateTiles(active.rules, day, spacing) : [];
+    publishMapSelection({
+      deepGates: Object.fromEntries(gates.map(({ aspect, col, row }) => [aspect, { col, row }])),
+      deepDay: day ? { day: Number(day.day), size: day.size } : null,
+      deepSpacing: spacing,
+      deepGateOccupants: Object.fromEntries(
+        gates.flatMap(({ aspect, col, row }) => {
+          const occupant = this.store.get("TileOccupancy", { game_id: gameId, col, row, alt: false });
+          return occupant ? [[aspect, Number(occupant.entity_id)]] : [];
+        }),
+      ),
+    });
+    if (!day) return;
     const own = viewerAspects(this.store, gameId, accountAddress() ?? null);
     gates.forEach((gate, index) => {
       const at = this.worldAt(gate);
@@ -108,41 +152,12 @@ export class DeepArenaManager {
     this.veil.computeBoundingSphere();
   }
 
-  private writeFloorEdges(
-    middle: { col: number; row: number },
-    center: { x: number; z: number },
-    gates: readonly { col: number; row: number }[],
-  ): void {
-    const half = nativeRuleConstants.DEEP_MAP_SIZE / 2;
-    const offsets = squareBorder(middle, half).map((hex) => {
-      const at = this.worldAt(hex);
-      return { x: at.x - center.x, z: at.z - center.z };
-    });
-    const edges = {
-      left: Math.min(...offsets.map(({ x }) => x)) - TILE_INRADIUS,
-      right: Math.max(...offsets.map(({ x }) => x)) + TILE_INRADIUS,
-      near: Math.min(...offsets.map(({ z }) => z)) - TILE_RADIUS,
-      far: Math.max(...offsets.map(({ z }) => z)) + TILE_RADIUS,
-    };
-    DEEP_FLOOR.edges.value.set(edges.left, edges.right, edges.near, edges.far);
-    const gateInset = Math.min(
-      ...gates.map((gate) => {
-        const at = this.worldAt(gate);
-        const [x, z] = [at.x - center.x, at.z - center.z];
-        return Math.min(x - edges.left, edges.right - x, z - edges.near, edges.far - z);
-      }),
-    );
-    DEEP_FLOOR.edgeFade.value = Math.min(EDGE_FADE, Math.max(0, gateInset - TILE_RADIUS));
-  }
-
   private worldAt(hex: { col: number; row: number }) {
     return getWorldPositionForHex({ col: hex.col - FELT_CENTER(), row: hex.row - FELT_CENTER() });
   }
 }
 
-const TILE_RADIUS = HEX_VERTICAL_SPACING / 1.5;
 const EDGE_FADE = 8;
-const TILE_INRADIUS = HEX_HORIZONTAL_SPACING / 2;
 
 function gateSlot(aspect: AspectId): Group {
   const slot = new Group();
@@ -163,14 +178,4 @@ function disposeObjectTree(root: Object3D): void {
       material.dispose();
     }
   });
-}
-
-function squareBorder(middle: { col: number; row: number }, half: number): { col: number; row: number }[] {
-  const span = Array.from({ length: half * 2 }, (_, step) => step - half);
-  return span.flatMap((step) => [
-    { col: middle.col - half, row: middle.row + step },
-    { col: middle.col + half - 1, row: middle.row + step },
-    { col: middle.col + step, row: middle.row - half },
-    { col: middle.col + step, row: middle.row + half - 1 },
-  ]);
 }

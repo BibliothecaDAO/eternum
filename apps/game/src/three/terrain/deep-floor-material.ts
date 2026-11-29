@@ -27,10 +27,9 @@ export const DEEP_PALETTE: Readonly<Record<keyof typeof palette, string>> = pale
 
 export const deepFloorUniforms = () => ({
   center: uniform(new Vector2()),
-  plazaBelow: uniform(4),
   ringRadii: uniform(new Vector4(-1, -1, -1, -1)),
   rimBeyond: uniform(12),
-  edges: uniform(new Vector4(-43, 43, -37, 37)),
+  edgeRadius: uniform(36.5),
   edgeFade: uniform(8),
 });
 
@@ -40,11 +39,10 @@ export const DEEP_FLOOR = deepFloorUniforms();
 
 export function writeDeepFloorZones(
   floor: DeepFloorUniforms,
-  bounds: { plazaBelow: number; ringRadii: number[]; rimBeyond: number },
+  bounds: { ringRadii: number[]; rimBeyond: number },
 ): void {
   const [first, second, third, fourth, ...beyond] = bounds.ringRadii;
   if (beyond.length) throw new Error(`The floor draws four ring radii, not ${bounds.ringRadii.length}`);
-  floor.plazaBelow.value = bounds.plazaBelow;
   floor.ringRadii.value.set(first ?? -1, second ?? -1, third ?? -1, fourth ?? -1);
   floor.rimBeyond.value = bounds.rimBeyond;
 }
@@ -134,10 +132,9 @@ function dressedStone(hex: ArenaHex, floor: DeepFloorUniforms): Node<"vec3"> {
     .sin()
     .mul(hex.offset.y.mul(8.3).sin())
     .mul(0.04);
-  const plaza = hex.distance.lessThan(floor.plazaBelow).select(float(1), float(0));
   const rim = smoothstep(floor.rimBeyond, floor.rimBeyond.add(3), hex.distance);
   const onRing = anyRing(floor, (radius) => hex.distance.equal(radius).select(float(1), float(0)));
-  const field = mix(color(DEEP_PALETTE.slate), color(DEEP_PALETTE.cobalt), plaza.add(rim.mul(0.3)));
+  const field = mix(color(DEEP_PALETTE.slate), color(DEEP_PALETTE.cobalt), rim.mul(0.3));
   const slab = mix(field, color(DEEP_PALETTE.ivory), onRing.mul(0.14));
   const lit = slab.mul(tone.mul(0.22).add(0.86).add(grain));
   return lit.mul(joint.mul(0.55).add(0.45)).mul(cut.mul(0.25).add(0.75));
@@ -162,17 +159,9 @@ function ringInlays(hex: ArenaHex, floor: DeepFloorUniforms): Node<"float"> {
 
 function ringGlow(hex: ArenaHex, floor: DeepFloorUniforms): Node<"float"> {
   const near = (radius: Node<"float">) => smoothstep(0.5, 0, hex.norm.sub(radius).abs());
-  const rings = anyRing(floor, near);
-  const plaza = smoothstep(floor.plazaBelow.add(0.5), floor.plazaBelow.sub(0.5), hex.norm);
-  return max(rings, plaza.mul(0.8));
+  return anyRing(floor, near);
 }
 
 function edgeFade(hex: ArenaHex, floor: DeepFloorUniforms): Node<"float"> {
-  const { edges } = floor;
-  const inside = hex.offset.x
-    .sub(edges.x)
-    .min(edges.y.sub(hex.offset.x))
-    .min(hex.offset.y.sub(edges.z))
-    .min(edges.w.sub(hex.offset.y));
-  return smoothstep(floor.edgeFade.max(0.05), 0, inside);
+  return smoothstep(floor.edgeFade.max(0.05), 0, floor.edgeRadius.sub(hex.norm));
 }

@@ -1,6 +1,6 @@
 import { beastBand } from "./frontier-beast-band";
 import { currentArmy } from "./deep";
-import { deepViewFor, deepZoneAt } from "./deep-geometry";
+import { deepViewFor, isDeepTile } from "./deep-geometry";
 import { entityHomeNamespace } from "./entity-home";
 import { reachableDepth } from "./realm-research";
 import { MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
@@ -161,7 +161,7 @@ export const cameraLayer = (
 ): MapLayer => {
   if (!rules || !hex || hex.alt) return 0;
   const deep = sharedDeepRules(store, gameId);
-  if (deep && deepZoneAt(rules.spacing, deep, hex)) return 3;
+  if (deep && isDeepTile(rules.spacing, deep, hex)) return 3;
   const depth = expeditionDepth(rules, { y: hex.row });
   if (depth === 3) return deep ? 3 : 2;
   return depth as MapLayer;

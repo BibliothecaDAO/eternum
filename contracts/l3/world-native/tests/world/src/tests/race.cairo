@@ -3,12 +3,11 @@ use crate::deep::DeepShare;
 use crate::race::split_payment;
 
 #[test]
-fn building_pay_matches_the_client_vectors_by_rings_open() {
-    let data = read_txt(@FileTrait::new("../fixtures/deep-building-pay.txt"));
-    let mut fields = data.span();
-    while !fields.is_empty() {
-        let (alone, pair, crowd, open, expected): (u32, u32, u32, u8, u32) = Serde::deserialize(ref fields).unwrap();
-        assert_eq!(crate::deep::building_pay(crate::deep::DeepPay { alone, pair, crowd }, open), expected);
+fn glory_and_height_pay_two_at_the_heart_and_one_on_every_ring() {
+    let pay = crate::balance::deep::DEEP_SETTINGS.building_pay;
+    assert_eq!(crate::deep::site_pay(pay, 0), 2);
+    for ring in 1_u8..5 {
+        assert_eq!(crate::deep::site_pay(pay, ring), 1);
     }
 }
 

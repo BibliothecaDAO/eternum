@@ -6,6 +6,7 @@
  * drifted) fails the build. The text export (llm.txt) must state the same numbers, with no expression left as code.
  * Run after `vocs build`: node scripts/check-rendered-balance.mjs <dist>
  */
+import { deepGateRadius, deepMapRadius, deepMapTileCount, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import fg from "fast-glob";
 import { remark } from "remark";
 import remarkGfm from "remark-gfm";
@@ -342,15 +343,23 @@ export const frontierPhrases = (
     {
       page: "frontier/deep",
       phrases: [
-        `The Deep has ${preset.deep.rings.length} concentric rings`,
-        `once enough realms have sent an army into the Deep that day:`,
-        ...preset.deep.rings.map((ring, index) => `Ring ${index + 1} ${n(ring.radius)} tiles ${n(ring.realms)}`),
+        "The Deep is a shared hexagon",
+        "Your army arrives at your Aspect's gate for the day.",
+        ...Array.from({ length: preset.deep.growth.length + 1 }, (_, index) => {
+          const size = index + 1;
+          const geometry = {
+            ring_spacing: preset.deep.ringSpacing,
+            growth: preset.deep.growth,
+            edge_rings: preset.deep.edgeRings,
+          };
+          return `${size} ${index === 0 ? "Start" : n(preset.deep.growth[index - 1])} ${n(deepSiteCount(size))} ${n(deepGateRadius(geometry, size))} ${n(deepMapRadius(geometry, size))} ${n(deepMapTileCount(geometry, size))}`;
+        }),
         `The ${deepSites.length} site kinds and their beasts`,
         `Clearing the last defender claims the site for your player. Your army stays beside the site`,
         ...deepSites.map((site) => site.name),
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
         `including an Essence core's ${n(preset.deep.corePerTick)} Essence and an Ethereal mine's ${n(preset.deep.minePerTick)} labor — is one pool for the whole site, split among its surviving guards by troop count.`,
-        `counting open Archives across the Deep, not rings unlocked. That Glory goes only to the guards holding that Archive (split by troop count), while the whole Aspect gains the same amount of hyperstructure height.`,
+        `the Heart pays ${n(preset.deep.buildingPay.center)} hyperstructure height and Glory per tick. A ring Archive pays ${n(preset.deep.buildingPay.ring)}.`,
         `loses ${n(preset.deep.lossPerTick)} troops`,
         `${n(preset.deep.corePerTick)} Essence per tick (no Glory)`,
         `${n(preset.deep.minePerTick)} labor per tick (no Glory)`,
@@ -437,7 +446,7 @@ export const frontierPhrases = (
         `adds +${n(preset.banes.chanceStep)}% to the chance of one on the next day.`,
         `${worldBaneHead(nativeBane.ASH_FALL, baneRules).name} applies to all realm building production (wheat, labor, and troop training).`,
         `Once ${n(preset.banes.quorumPercent)}% of your Aspect's members who deployed at least one army on the previous game day finish theirs, the World Bane ends for your Aspect`,
-        `Archive guards still earn their full Glory (${n(preset.deep.buildingPay.alone)} / ${n(preset.deep.buildingPay.pair)} / ${n(preset.deep.buildingPay.crowd)} per tick, split by troop count) during a Team Bane.`,
+        `Archive guards still earn their full Glory (${n(preset.deep.buildingPay.center)} at the Heart or ${n(preset.deep.buildingPay.ring)} in a ring per tick, split by troop count) during a Team Bane.`,
         `World Banes stop for the rest of the season.`,
         ...worldBanes.map((entry) => {
           const head = worldBaneHead(entry.id, baneRules);

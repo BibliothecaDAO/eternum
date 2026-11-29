@@ -52,7 +52,7 @@ pub struct FactWire {
     pub resource_slot: crate::resources::ResourceSlot,
     pub upgrade_limits: crate::upgrades::UpgradeLimits,
     pub upgrade_recipe: crate::upgrades::UpgradeRecipe,
-    pub deep_ring: crate::deep::DeepRing,
+    pub deep_day: crate::deep::DeepDay,
     pub deep_beast: crate::deep::DeepBeast,
     pub deep_pay: crate::deep::DeepPay,
 }

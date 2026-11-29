@@ -89,7 +89,7 @@ export const SEASON_SPENDS_FRAGMENTS = spendsFragments({ command_mask: BigInt(re
 const SEASON_DAYS = Number(release.definition.economy.race.Some.season_days);
 export const SEASON_DEEP: RaceDeep = {
   spacing: release.definition.settlement.spacing,
-  rings: release.definition.economy.deep.Some.rings,
+  ...release.definition.economy.deep.Some,
 };
 export const RACE_STAGE_COUNT = nativeRaceConstants.STAGE_COUNT;
 

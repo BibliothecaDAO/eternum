@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Crossbowman": "Crossbowman"
 } as const;
-export const nativeFactSchemaIdentity = "5c627a12075db60d0cdab00cdd51cd1de73a457fe9b3c68d9e8a7e36fd828cb9";
+export const nativeFactSchemaIdentity = "df923518183f86f8fed96cd619a91ec3d241f11f3a6245ddff9b62aa8b106813";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -20,14 +20,11 @@ export const nativeIdentifiers = {
     "DEV_VILLAGE_ENTRY": 8192,
     "PRODUCTION_START": 131072,
     "FRONTIER_REPORT_GRACE_SECONDS": 3600,
-    "DEEP_MAP_SIZE": 50,
     "DEEP_FOUNDATION": 0,
     "DEEP_CORE": 1,
     "DEEP_MINE": 2,
     "DEEP_ALTAR": 3,
     "DEEP_KIND_COUNT": 4,
-    "DEEP_RING_SITES": 6,
-    "DEEP_PLAZA_RADIUS": 4,
     "DEEP_GUARD_SLOTS": 4
   },
   "quest": {
@@ -248,7 +245,7 @@ export interface NativeRows {
   TeamBane: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly source: number; readonly issued_day: bigint; readonly quest: number };
   AltarBar: { readonly game_id: number; readonly aspect: number; readonly charge: number };
   BaneGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly account: bigint; readonly amount: bigint; readonly essence: bigint };
-  DeepRules: { readonly game_id: number; readonly gate_distance: number; readonly rings: readonly ({ readonly radius: number; readonly realms: number })[]; readonly beasts: readonly ({ readonly count: bigint; readonly bow: boolean })[]; readonly loss_per_tick: bigint; readonly core_per_tick: bigint; readonly mine_per_tick: bigint; readonly building_pay: { readonly alone: number; readonly pair: number; readonly crowd: number }; readonly altar_threshold: number };
+  DeepRules: { readonly game_id: number; readonly ring_spacing: number; readonly growth: readonly (number)[]; readonly edge_rings: number; readonly beasts: readonly ({ readonly count: bigint; readonly bow: boolean })[]; readonly loss_per_tick: bigint; readonly core_per_tick: bigint; readonly mine_per_tick: bigint; readonly building_pay: { readonly center: number; readonly ring: number }; readonly altar_threshold: number };
   LaborGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly account: bigint; readonly amount: bigint; readonly essence: bigint };
   FrontierPrize: { readonly game_id: number; readonly pool: bigint; readonly issued: bigint; readonly count: (number) | null };
   ChestRules: { readonly game_id: number; readonly price_ceiling: bigint; readonly shares: { readonly common: number; readonly uncommon: number; readonly rare: number; readonly epic: number; readonly legendary: number }; readonly claim_window_seconds: number; readonly pool_bps: number; readonly top_n: number };
@@ -282,7 +279,7 @@ export interface NativeRows {
   ArmyDay: { readonly game_id: number; readonly explorer_id: bigint; readonly day: bigint };
   DeepTick: { readonly game_id: number; readonly paid_tick: bigint };
   DeepSite: { readonly game_id: number; readonly entity_id: bigint; readonly kind: number; readonly ring: number; readonly day: bigint; readonly aspect: number };
-  DeepEntries: { readonly game_id: number; readonly day: bigint; readonly count: number };
+  DeepDay: { readonly game_id: number; readonly day: bigint; readonly size: number; readonly points: readonly (number)[] };
   GarrisonSlot: { readonly game_id: number; readonly structure_id: bigint; readonly slot: number; readonly home: bigint };
   DeepArmy: { readonly game_id: number; readonly explorer_id: bigint; readonly last_tick: bigint };
   AspectActivity: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly active: number };
@@ -378,7 +375,7 @@ export interface NativeKeys {
   ArmyDay: { readonly game_id: number; readonly explorer_id: bigint };
   DeepTick: { readonly game_id: number };
   DeepSite: { readonly game_id: number; readonly entity_id: bigint };
-  DeepEntries: { readonly game_id: number; readonly day: bigint };
+  DeepDay: { readonly game_id: number; readonly day: bigint };
   GarrisonSlot: { readonly game_id: number; readonly structure_id: bigint; readonly slot: number };
   DeepArmy: { readonly game_id: number; readonly explorer_id: bigint };
   AspectActivity: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
@@ -920,13 +917,11 @@ export const nativeFactModels = {
     "scope": "game",
     "fields": {
       "game_id": "u32",
-      "gate_distance": "u32",
-      "rings": [
-        {
-          "radius": "u32",
-          "realms": "u32"
-        }
+      "ring_spacing": "u32",
+      "growth": [
+        "u32"
       ],
+      "edge_rings": "u8",
       "beasts": [
         {
           "count": "u128",
@@ -937,9 +932,8 @@ export const nativeFactModels = {
       "core_per_tick": "u128",
       "mine_per_tick": "u128",
       "building_pay": {
-        "alone": "u32",
-        "pair": "u32",
-        "crowd": "u32"
+        "center": "u32",
+        "ring": "u32"
       },
       "altar_threshold": "u32"
     }
@@ -1546,7 +1540,7 @@ export const nativeFactModels = {
       "aspect": "u8"
     }
   },
-  "DeepEntries": {
+  "DeepDay": {
     "keys": [
       "game_id",
       "day"
@@ -1555,15 +1549,10 @@ export const nativeFactModels = {
     "fields": {
       "game_id": "u32",
       "day": "u64",
-      "count": "u32"
-    },
-    "absence": {
-      "parent": "DeepRules",
-      "value": "zero",
-      "meaning": "No Realm has entered the Deep on this day.",
-      "parentKeys": {
-        "game_id": "game_id"
-      }
+      "size": "u8",
+      "points": [
+        "u8"
+      ]
     }
   },
   "GarrisonSlot": {
@@ -2498,7 +2487,7 @@ export const nativeSyncScopes = {
   "AspectActivity": "shared",
   "DeepTick": "shared",
   "DeepSite": "shared",
-  "DeepEntries": "shared",
+  "DeepDay": "shared",
   "GarrisonSlot": "shared",
   "DeepArmy": "shared",
   "ArmySlot": {
