@@ -143,14 +143,7 @@ export const TileCard = ({
       site={plan.kind}
       name={getStructureName(selected.structure, setup.store).name}
       beast={plan.beast && plan.guard ? { ...plan.beast, combatClass: plan.guard.type } : undefined}
-      army={
-        actor && {
-          art: armyArt(actor.army.troops),
-          troops: wholeTroops(actor.army),
-          category: actor.army.troops.category,
-          staminaCosts: armyStaminaCosts(setup.store, actor.army),
-        }
-      }
+      army={actor && attackerSummaryOf(setup.store, actor.army)}
       guard={plan.guard === undefined ? undefined : (plan.guard?.count ?? null)}
       defenderCategory={plan.guard?.type}
       figures={troopFigures(setup.store, configManager.getActiveGameId())}
@@ -271,5 +264,9 @@ const sitePay = (plan: SiteCardPlan) => {
 
 const ATTACK_NOT_SENT = "The attack could not be sent.";
 
-export const wholeTroops = (army: NativeRows["ExplorerTroops"]): number =>
-  Number(army.troops.count / BigInt(RESOURCE_PRECISION));
+export const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
+  art: armyArt(army.troops),
+  troops: Number(army.troops.count / BigInt(RESOURCE_PRECISION)),
+  category: army.troops.category,
+  staminaCosts: armyStaminaCosts(store, army),
+});

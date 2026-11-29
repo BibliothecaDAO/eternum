@@ -6,7 +6,8 @@ import { type SiteVerb, SiteCardView } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
-import { TARGET_MARKS, type AttackTargetKind } from "./site-marks";
+import { SITE_KINDS } from "@bibliothecadao/eternum";
+import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
 import { frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import {
@@ -212,21 +213,6 @@ describe("a guarded site's card", () => {
     expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
     expect(document.querySelector("[data-fight-reward]")).toBeNull();
     expect(document.body.textContent).not.toContain("site");
-    act(() =>
-      root.render(
-        <SiteCardView
-          site="Army"
-          beast={undefined}
-          army={army}
-          guard={1_100}
-          fight={{ troopsLost: 180, guardLeft: 0 }}
-          pay={null}
-          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
-          onClose={() => {}}
-        />,
-      ),
-    );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
   });
 
   it("earns what fits, marked Full, when the store would overflow, with Realm to make room; never blocks the attack", () => {
@@ -639,9 +625,7 @@ describe("one fight panel for every state of every target (owner, 10-27: 'this p
       attacks: true,
     },
   ];
-  const TARGETS = Object.keys(TARGET_MARKS) as AttackTargetKind[];
-
-  for (const target of TARGETS)
+  for (const target of SITE_KINDS)
     for (const { state, fight, verb, kept, lost, line, attacks } of STATES)
       it(`draws both sides for ${target}, ${state}, with its line and its step`, () => {
         act(() =>

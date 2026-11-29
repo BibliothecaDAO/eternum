@@ -223,6 +223,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     );
     const fightSides = host.querySelectorAll("[data-kit-sheet] [data-fight-side]");
     expect(fightSides).toHaveLength(2);
+    expect(host.querySelector("[data-kit-sheet] [data-fight-outcome]")).not.toBeNull();
     const attackBtn = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(ATTACK))!;
     expect(attackBtn.disabled).toBe(false);
     expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();

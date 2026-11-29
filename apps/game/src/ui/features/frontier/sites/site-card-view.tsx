@@ -37,8 +37,9 @@ import { GuardToken } from "../hud/army-token";
 import { UnitDetailsTrigger, type UnitDetailsSubject } from "../troops/unit-details-popover";
 import { AttackStamina, FightArena } from "./fight-side";
 import { BeastMarkBadge, CombatMarkBadge } from "./combat-mark";
+import type { SiteKind } from "@bibliothecadao/eternum";
 import type { SiteFight } from "./site-card-plan";
-import { type AttackTargetKind, TARGET_MARKS, attackTargetName } from "./site-marks";
+import { TARGET_MARKS, attackTargetName } from "./site-marks";
 
 export type SiteVerb =
   | {
@@ -73,7 +74,7 @@ export const SiteCardView = ({
   onRealm,
   onClose,
 }: {
-  site: AttackTargetKind;
+  site: SiteKind;
   name?: string;
   beast: (Pick<FrontierBeast, "beast" | "name"> & { combatClass: Troops["category"] }) | undefined;
   army: { art: IconMeaning; troops: number; category?: TroopType; staminaCosts?: ArmyStaminaCosts } | null;
@@ -98,7 +99,6 @@ export const SiteCardView = ({
   const armyless = army === null;
   const guardIcon = beast ? beastMeaning(beast.beast) : "troops";
   const enemyCategory = beast?.combatClass ?? defenderCategory;
-  const siteGuard = site !== "Army";
   const facing = facingOf(army, guard, fight);
   const lost = facing !== undefined && isArmyLost(facing);
   const reward =
@@ -145,7 +145,7 @@ export const SiteCardView = ({
       {armyless ? (
         <header className="flex items-center gap-3">
           {guardToken ? (
-            <BaneFigure figure="guards" pill altered={siteGuard}>
+            <BaneFigure figure="guards" pill altered>
               {armylessEnemyDetails ? (
                 <UnitDetailsTrigger subject={armylessEnemyDetails} openOnClick>
                   {guardToken}
@@ -163,26 +163,19 @@ export const SiteCardView = ({
           </span>
         </header>
       ) : (
-        <>
-          <FightPanel
-            army={army}
-            guard={guard}
-            facing={facing}
-            beast={beast}
-            enemyCategory={enemyCategory}
-            figures={figures}
-            guardIcon={guardIcon}
-            siteGuard={siteGuard}
-          />
-          {(facing || reward) && (
-            <div className="fight-spoils">
-              {facing && <Outcome facing={facing} />}
-              {reward}
-            </div>
-          )}
-        </>
+        <FightForecast
+          army={army}
+          guard={guard}
+          facing={facing}
+          beast={beast}
+          enemyCategory={enemyCategory}
+          figures={figures}
+          guardIcon={guardIcon}
+          siteGuard
+          reward={reward}
+        />
       )}
-      {siteGuard && typeof guard === "number" && <BaneLine figure="guards" />}
+      {typeof guard === "number" && <BaneLine figure="guards" />}
       {receipt}
       {replacement}
       <SiteVerbFoot
@@ -194,6 +187,47 @@ export const SiteCardView = ({
     </HudSheet>
   );
 };
+
+export const FightForecast = ({
+  army,
+  guard,
+  facing,
+  beast,
+  enemyCategory,
+  figures,
+  guardIcon,
+  siteGuard,
+  reward,
+}: {
+  army: { art: IconMeaning; troops: number; category?: TroopType; staminaCosts?: ArmyStaminaCosts };
+  guard: number | null | undefined;
+  facing: Facing | undefined;
+  beast: (Pick<FrontierBeast, "beast" | "name"> & { combatClass: Troops["category"] }) | undefined;
+  enemyCategory: TroopType | undefined;
+  figures: TroopFigures | undefined;
+  guardIcon: IconMeaning;
+  siteGuard: boolean;
+  reward?: ReactNode;
+}) => (
+  <>
+    <FightPanel
+      army={army}
+      guard={guard}
+      facing={facing}
+      beast={beast}
+      enemyCategory={enemyCategory}
+      figures={figures}
+      guardIcon={guardIcon}
+      siteGuard={siteGuard}
+    />
+    {(facing || reward) && (
+      <div className="fight-spoils">
+        {facing && <Outcome facing={facing} />}
+        {reward}
+      </div>
+    )}
+  </>
+);
 
 type KnownFight = Exclude<SiteFight, { refused: true }>;
 type Facing = { army: { art: IconMeaning; troops: number }; guard: number; fight: KnownFight };
@@ -238,7 +272,7 @@ const SiteMark = ({ icon, children }: { icon: IconMeaning; children?: ReactNode 
   </span>
 );
 
-export const FightPanel = ({
+const FightPanel = ({
   army,
   guard,
   facing,

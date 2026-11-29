@@ -11,14 +11,14 @@ import type { AspectId } from "@bibliothecadao/types";
 import { useMemo, useState, type ReactNode } from "react";
 import { armyStaminaCosts, troopFigures, type ArmyStaminaCosts } from "../deploy/troop-figures";
 import { useArmyStamina, useOrderAt } from "../hud/army-order";
-import { armyArt, type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
+import { type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
 import { ArmyRelicSlots } from "../relics/army-relic-slots";
 import { useApproachTile } from "../sites/approach";
 import { useFightRefusal } from "../sites/fight-refusal";
 import { useSelectedOwnArmy } from "../sites/selected-army";
 import { readArmyCard } from "../sites/site-card-plan";
-import { facingOf, FightPanel, isArmyLost, SiteVerbFoot } from "../sites/site-card-view";
-import { sendAttackOrder, siteVerb, useSiteAttack, wholeTroops } from "../sites/tile-card";
+import { facingOf, FightForecast, isArmyLost, SiteVerbFoot } from "../sites/site-card-view";
+import { attackerSummaryOf, sendAttackOrder, siteVerb, useSiteAttack } from "../sites/tile-card";
 import { useArmySpireStatus } from "../spire-card";
 import { ArmyDeleteButton, ArmyDeleteConfirm } from "./army-delete";
 import { ArmyDetail } from "./army-panel";
@@ -103,12 +103,7 @@ const useEnemyArmyCombat = (
 
   if (!canFight || !plan || !actor) return undefined;
 
-  const attackerSummary = {
-    art: armyArt(actor.army.troops),
-    troops: wholeTroops(actor.army),
-    category: actor.army.troops.category,
-    staminaCosts: armyStaminaCosts(setup.store, actor.army),
-  };
+  const attackerSummary = attackerSummaryOf(setup.store, actor.army);
   const guardCount = plan.guard === undefined ? undefined : (plan.guard?.count ?? null);
   const facing = facingOf(attackerSummary, guardCount, plan.fight);
   const lost = facing !== undefined && isArmyLost(facing);
@@ -140,7 +135,7 @@ const useEnemyArmyCombat = (
 
   return {
     arena: (
-      <FightPanel
+      <FightForecast
         army={attackerSummary}
         guard={guardCount}
         facing={facing}

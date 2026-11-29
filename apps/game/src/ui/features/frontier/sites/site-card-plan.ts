@@ -50,11 +50,11 @@ export interface SiteAttack {
  * (a ruin by its beast), its guard as troops and tier (never strength), what clearing it pays, the attack's stamina, and the
  * attack the selected army would send now, wherever it stands. The guard's count is unknown until its slots arrive.
  */
-export interface SiteCardPlan {
+export interface SiteCardPlan<Kind extends AttackTargetKind = AttackTargetKind> {
   name: string;
   beast?: FrontierBeast;
   guard: { type: TroopType; tier: TroopTier; count: number } | null | undefined;
-  kind: AttackTargetKind;
+  kind: Kind;
 
   ruinDepth?: string;
 
@@ -80,7 +80,7 @@ export const readSiteCard = (
   site: NativeRows["ExpeditionSite"],
   structure: NativeRows["Structure"],
   attack: SiteAttack | null,
-): SiteCardPlan => {
+): SiteCardPlan<SiteKind> => {
   const guards = getDefendingGuards(structure, store, attack?.timestamp);
   const guard = guards?.[0];
   const kind = siteKindOf(structure.base.category);
