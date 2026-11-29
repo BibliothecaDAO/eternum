@@ -6,6 +6,10 @@
     "shareCardBucket": "realms-share-cards-staging",
     "statusEnvironment": true,
     "book": "dev.json",
+    "paymentRpcs": {
+      "evm": "https://ethereum-sepolia-rpc.publicnode.com",
+      "solana": "https://api.devnet.solana.com"
+    },
     "coldAdmin": false,
     "origin": "https://play.dev-realms.party",
     "admin": "https://admin.dev-realms.party",
@@ -31,6 +35,7 @@
     "shareCardBucket": "realms-share-cards",
     "statusEnvironment": false,
     "book": "production.json",
+    "paymentRpcs": {},
     "coldAdmin": false,
     "origin": "https://play.realms.party",
     "admin": "https://admin.realms.party",

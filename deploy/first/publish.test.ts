@@ -114,18 +114,30 @@ test("every Worker deploys locally, migrations precede code, and public versions
   const value = platform();
   const calls = commands();
   const deployed = new Set<string>();
+  const uploadedSecrets = new Set<string>();
   const actions: string[] = [];
   value.deployedVersion = async (worker) => (deployed.has(worker.id) ? { id: worker.id, revision } : undefined);
-  value.wrangler = async (worker, args) => {
+  value.secretNames = async (worker) => (worker.id === "identity" ? [...uploadedSecrets] : []);
+  value.wrangler = async (worker, args, body) => {
     actions.push(`${worker.id}:${args.join(" ")}`);
+    if (args[0] === "secret" && args[1] === "bulk" && body) {
+      for (const key of Object.keys(JSON.parse(body))) uploadedSecrets.add(key);
+    }
     if (args[0] === "deploy") deployed.add(worker.id);
     return "";
   };
-  globalThis.fetch = mock(async (url) =>
-    Response.json({ environment: "staging", version: String(url).endsWith("/api/health") ? "identity" : "launch" }),
-  ) as unknown as typeof fetch;
+  globalThis.fetch = mock(async (url) => {
+    const path = String(url);
+    if (path.endsWith("/api/shop/payment-methods")) {
+      return Response.json({ starknet: true, evm: { chainId: 11155111 }, solana: { cluster: "devnet" }, stripe: null });
+    }
+    return Response.json({ environment: "staging", version: path.endsWith("/api/health") ? "identity" : "launch" });
+  }) as unknown as typeof fetch;
   await deployWorkers(value, revision, workers);
   expect([...deployed]).toEqual(workers.map((worker) => worker.id));
+  expect(actions.indexOf("identity:secret bulk")).toBeLessThan(
+    actions.indexOf("identity:d1 migrations apply DB --remote"),
+  );
   for (const name of ["identity", "launch", "admin"])
     expect(actions.indexOf(`${name}:d1 migrations apply DB --remote`)).toBeLessThan(
       actions.indexOf(`${name}:deploy --tag ${revision}`),
@@ -149,10 +161,11 @@ test("Worker secrets go only to their own Worker through stdin", async () => {
   value.secretNames = async () => [];
   value.wrangler = async (worker, args, body) => {
     expect(args).toEqual(["secret", "bulk"]);
-    expect(JSON.parse(body!)).toEqual(workerSecrets(worker, input, secrets, keys, access));
+    expect(JSON.parse(body!)).toEqual(workerSecrets(worker, input, secrets, keys, access, value.target));
     return "";
   };
-  for (const worker of workers) await value.installSecrets(worker, workerSecrets(worker, input, secrets, keys, access));
+  for (const worker of workers)
+    await value.installSecrets(worker, workerSecrets(worker, input, secrets, keys, access, value.target));
 });
 test.each(["dev", "production"] as const)(
   "%s docs build as validation builds them, publish to their own project, then prove their origin serves them",
@@ -265,6 +278,14 @@ function releaseRoute(
       directory.rows.splice(0, directory.rows.length, row);
       return Response.json({ shard: row });
     }
+    if (path.endsWith("/api/shop/payment-methods")) {
+      return Response.json({
+        starknet: true,
+        evm: { chainId: value.target.environment === "production" ? 1 : 11155111 },
+        solana: { cluster: value.target.environment === "production" ? "mainnet-beta" : "devnet" },
+        stripe: null,
+      });
+    }
     return Response.json({
       environment: value.target.worker,
       version: path.endsWith("/api/health") ? "identity" : "launch",
@@ -275,10 +296,15 @@ function releaseRoute(
 
 function workerDeploys(value: Platform, order: string[], refuse = (_worker: string, _args: string[]) => false) {
   const deployed = new Set<string>();
+  const uploadedSecrets = new Set<string>();
   value.deployedVersion = async (worker) => (deployed.has(worker.id) ? { id: worker.id, revision } : undefined);
-  value.wrangler = async (worker, args) => {
+  value.secretNames = async (worker) => (worker.id === "identity" ? [...uploadedSecrets] : []);
+  value.wrangler = async (worker, args, body) => {
     if (refuse(worker.id, args)) throw new Error("wrangler connection reset");
     order.push(`${worker.id}:${args.join(" ")}`);
+    if (args[0] === "secret" && args[1] === "bulk" && body) {
+      for (const key of Object.keys(JSON.parse(body))) uploadedSecrets.add(key);
+    }
     if (args[0] === "deploy") deployed.add(worker.id);
     return "";
   };
@@ -365,8 +391,13 @@ test("on the listed chain the launch Worker and the client's build come before t
 function deployOrder(value: Platform) {
   const order: string[] = [];
   const deployed = new Set<string>();
+  const uploadedSecrets = new Set<string>();
   value.deployedVersion = async (worker) => (deployed.has(worker.id) ? { id: worker.id, revision } : undefined);
-  value.wrangler = async (worker, args) => {
+  value.secretNames = async (worker) => (worker.id === "identity" ? [...uploadedSecrets] : []);
+  value.wrangler = async (worker, args, body) => {
+    if (args[0] === "secret" && args[1] === "bulk" && body) {
+      for (const key of Object.keys(JSON.parse(body))) uploadedSecrets.add(key);
+    }
     if (args[0] === "deploy") {
       deployed.add(worker.id);
       order.push(worker.id);
@@ -389,6 +420,7 @@ const published = (ids: readonly string[]) =>
   workers
     .filter((worker) => ids.includes(worker.id))
     .flatMap((worker) => [
+      ...(worker.id === "identity" ? ["identity:secret bulk"] : []),
       ...(databaseWorkers.some((id) => id === worker.id) ? [`${worker.id}:d1 migrations apply DB --remote`] : []),
       `${worker.id}:deploy --tag ${revision}`,
     ]);
