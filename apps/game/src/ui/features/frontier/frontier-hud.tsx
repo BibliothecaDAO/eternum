@@ -65,6 +65,7 @@ import { useHowToPlay } from "@/ui/modules/how-to-play";
 import { useFragmentCommandEnabled, useFragmentsHeld } from "./value/fragments";
 import { ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
+import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { NextOrderBar, OrderBar } from "./hud/order-bar";
 import { PickedArmy } from "./hud/picked-army";
@@ -370,6 +371,7 @@ const FrontierHudBody = ({
     <>
       {noticeAtFoot && openingNotice}
       <SceneFailureNotice />
+      <ReopenedNotice />
     </>
   );
   const action = (

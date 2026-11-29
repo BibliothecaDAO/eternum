@@ -8,6 +8,8 @@ export type PageReloadCause = (typeof PAGE_RELOAD_CAUSES)[number];
 
 export type PageOpenedAfter = PageReloadCause | "browser-reload" | "browser-discarded";
 
+export type UnaskedReopen = Exclude<PageOpenedAfter, "asked" | "browser-reload">;
+
 const LEAVING_KEY = "eternum:page-leaving";
 
 export const pageNavigation = {
@@ -38,6 +40,11 @@ export function pageOpenedAfter(): PageOpenedAfter | null {
     if (openedAfter) console.info(`[PageReload] opened after: ${openedAfter}`);
   }
   return openedAfter;
+}
+
+export function unaskedReopen(): UnaskedReopen | null {
+  const after = pageOpenedAfter();
+  return after === "asked" || after === "browser-reload" ? null : after;
 }
 
 export function readPageOpenedAfter(page: Window): PageOpenedAfter | null {
