@@ -63,6 +63,7 @@ export const MID_REALM = realmOn(
 );
 
 export const PRESET_TROOP_FIGURES: TroopFigures = {
+  archerCut: 100 - nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
   scoutCut: 100 - nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
   guardCut: 100 - nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
   scoutReveal: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,

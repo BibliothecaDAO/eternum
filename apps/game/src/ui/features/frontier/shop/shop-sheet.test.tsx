@@ -116,6 +116,9 @@ describe("the shop", () => {
     expect(host.querySelector<HTMLImageElement>('[data-shop-pack="FillRelics10"] img')?.getAttribute("src")).toContain(
       "pack-fill-relics-10",
     );
+    expect(SHOP_PACK_PRICE_CENTS.Expedition).toBe(nativeFragmentConstants.PACK_PRICE_EXPEDITION);
+    expect(SHOP_PACK_PRICE_CENTS.Expedition).toBe(299);
+    expect(welcomePackSummary(50)).toContain(`${nativeFragmentConstants.WELCOME_PACK_FRAGMENTS}`);
     expect(SHOP_PACK_PRICE_CENTS.FillRelics10).toBe(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10);
     expect([...host.querySelectorAll("[data-shop-item]")].map((el) => el.getAttribute("data-shop-item"))).toEqual([
       ...SHOP_ITEM_KINDS,
@@ -138,7 +141,7 @@ describe("the shop", () => {
     const welcomeButton = host.querySelector<HTMLButtonElement>('[data-buy-pack="Welcome"]')!;
     expect(welcomeButton.disabled).toBe(false);
     expect(welcomeButton.textContent).toContain(FRAGMENTS_PAGE_WORDS.pay(SHOP_PACK_PRICE_CENTS.Welcome));
-    expect(host.querySelector('[data-shop-pack="Welcome"]')?.textContent).not.toContain("500 Fragments");
+    expect(host.querySelector('[data-shop-pack="Welcome"]')?.textContent).toContain(welcomePackSummary(50));
     act(() => welcomeButton.click());
     expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId: "Welcome" });
 

@@ -1,6 +1,13 @@
 import { exploreStaminaOf } from "@/lib/army-stamina/explore-stamina";
 import type { TroopFigures, TroopTraits } from "@/ui/design-system/kit/words";
-import { armyOaths, dealsScoutDamage, oathAttackStamina, takesDeepGuardCut, troopMark } from "@bibliothecadao/eternum";
+import {
+  armyOaths,
+  dealsArcherDamage,
+  dealsScoutDamage,
+  oathAttackStamina,
+  takesDeepGuardCut,
+  troopMark,
+} from "@bibliothecadao/eternum";
 import { nativeRuleConstants, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { revealsAtScoutCost } from "@bibliothecadao/eternum/troop-stamina";
 import { TroopType } from "@bibliothecadao/types";
@@ -11,6 +18,7 @@ export interface ArmyStaminaCosts {
 }
 
 export const troopFigures = (store: Pick<NativeFactStore, "require">, gameId: number): TroopFigures => ({
+  archerCut: 100 - nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
   scoutCut: 100 - nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
   guardCut: 100 - nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
   scoutReveal: exploreStaminaOf(store, gameId, TroopType.Paladin, 0),
@@ -29,7 +37,7 @@ export const armyStaminaCosts = (store: NativeFactStore, army: NativeRows["Explo
 
 export const troopTraits = (category: TroopType): TroopTraits => ({
   mark: troopMark(category),
-  reducedDamage: dealsScoutDamage(category),
+  damageCut: dealsArcherDamage(category) ? "archer" : dealsScoutDamage(category) ? "scout" : null,
   guard: takesDeepGuardCut(category),
   scout: revealsAtScoutCost(category),
 });

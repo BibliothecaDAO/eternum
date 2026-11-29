@@ -224,8 +224,11 @@ export const frontierPhrases = (
       page: "frontier/armies",
       phrases: [
         `${FRONTIER_TROOP_NAMES[TroopType.Knight].many} ${buildingName(nativeResearch.BARRACKS, true)} ${COMBAT_CLASS_WORDS.blade}`,
+        `takes ${100 - nativeRules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}% less damage while guarding`,
         `${FRONTIER_TROOP_NAMES[TroopType.Archer].many} ${buildingName(nativeResearch.RANGE, true)} (castle level ${nativeResearch.RANGE_LEVEL + 1} (${rankName(nativeResearch.RANGE_LEVEL)})) ${COMBAT_CLASS_WORDS.bow}`,
+        `Deals ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}.`,
         `${FRONTIER_TROOP_NAMES[TroopType.Paladin].many} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${nativeResearch.SCOUTS_LODGE_LEVEL + 1} (${rankName(nativeResearch.SCOUTS_LODGE_LEVEL)})) ${COMBAT_CLASS_WORDS.blade}`,
+        `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}.`,
         `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
         `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} and ${FRONTIER_TROOP_NAMES[TroopType.Archer].many}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `adding +${n(logisticsBonus)} bonus stamina at rank V for ${n(stamina.staminaKnightMax + logisticsBonus)} max stamina total.`,
@@ -242,6 +245,8 @@ export const frontierPhrases = (
       phrases: [
         `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Oath). Extra stamina above ${stamina.staminaAttackReq} adds no damage; defenders need ${stamina.staminaDefenseReq} stamina and take no low-stamina penalty.`,
         `round(${n(Number(BigInt(config.troop.damage.damageScalingFactor) / 2n ** 64n))} × troops ÷ (both sides' troops)^${(contract.combatBetaTenths / 10).toFixed(1)})`,
+        `${FRONTIER_TROOP_NAMES[TroopType.Archer].many} deal ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage and ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many} deal ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}.`,
+        `${FRONTIER_TROOP_NAMES[TroopType.Knight].many} holding a Deep site slot take ${100 - nativeRules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}% less damage.`,
         deepSites
           .filter((site) => !preset.deep.beasts[site.key].bow)
           .map((site) => DEEP_BEASTS[site.key].name)
@@ -255,6 +260,10 @@ export const frontierPhrases = (
     {
       page: "frontier/expedition",
       phrases: (() => {
+        const campBps = preset.depths[0].campLaborBps;
+        if (preset.depths.some((depth) => depth.campLaborBps !== campBps)) {
+          throw new Error("Camp Labor ratio differs across layers; update expedition balance check");
+        }
         const riftBps = preset.depths[0].riftEssenceBps;
         if (preset.depths.some((depth) => depth.riftEssenceBps !== riftBps)) {
           throw new Error("Rift Essence ratio differs across layers; update expedition balance check");
@@ -262,7 +271,7 @@ export const frontierPhrases = (
         return [
           ...preset.depths.map((depth, index) => `${LAYER_NAMES[index]} ${depth.revealPercent}% ${n(depth.revealCap)}`),
           `${n(contract.herdGuardMultiplier)}x its starting guard on the ${LAYER_NAMES[0]}`,
-          `${n(100 / contract.campGuardDivisor)}% of its starting guard on the ${LAYER_NAMES[0]}, ${n(depthRewardPercent(1))}% of that in the ${LAYER_NAMES[1]}, ${n(depthRewardPercent(2))}% in the ${LAYER_NAMES[2]}`,
+          `${n(campBps / 100)}% of its starting guard on the ${LAYER_NAMES[0]}, ${n(depthRewardPercent(1))}% of that in the ${LAYER_NAMES[1]}, ${n(depthRewardPercent(2))}% in the ${LAYER_NAMES[2]}`,
           `${n(riftBps / 100)}% of its starting guard on the ${LAYER_NAMES[0]}`,
           `Appears on the tile until any adjacent army presses Use, opening a pick of ${n(contract.oathDrawCount)} Oaths and removing the Shrine.`,
           `Each ruin holds either a relic or a Fragment cache, never both.`,
@@ -273,6 +282,7 @@ export const frontierPhrases = (
     {
       page: "frontier/beasts",
       phrases: [
+        `Labor (${n(preset.depths[0].campLaborBps / 100)}% starting guard) + supply post`,
         ...frontierGuardPhrases(preset),
         ...[0, 1, 2].map((depth) => {
           const low = previewRuinGuardBounds(depth + 1, depth);
@@ -488,7 +498,7 @@ export const frontierPhrases = (
         rerollRule,
         fillRelicsRule,
         `Welcome Pack $${(nativeFragments.PACK_PRICE_WELCOME / 100).toFixed(2)}`,
-        `Once per account. Grants ${n(nativeFragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor`,
+        `Once per account. Grants ${n(nativeFragments.WELCOME_PACK_FRAGMENTS)} Fragments, ${n(nativeFragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor`,
         `Expedition Pack $${(nativeFragments.PACK_PRICE_EXPEDITION / 100).toFixed(2)}`,
         `${n(nativeFragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(nativeFragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
         `10× Stamina Refills $${(nativeFragments.PACK_PRICE_REFILLS_10 / 100).toFixed(2)}`,

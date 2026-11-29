@@ -50,7 +50,11 @@ pub fn site_reward(
     }
     use crate::resources::{ESSENCE, LABOR, ResourceAmount, WHEAT};
     let reward = if category == crate::taxonomy::CAMP_CATEGORY {
-        Some(ResourceAmount { resource_type: LABOR, amount: site.initial_guard_count / 2 })
+        Some(
+            ResourceAmount {
+                resource_type: LABOR, amount: site.initial_guard_count * rules.camp_labor_bps.into() / 10000,
+            },
+        )
     } else if category == crate::taxonomy::BEASTS_CATEGORY {
         Some(ResourceAmount { resource_type: WHEAT, amount: site.initial_guard_count * 4 })
     } else if category == crate::taxonomy::RIFT_CATEGORY {
@@ -174,6 +178,7 @@ pub fn climate(
 pub struct DepthRules {
     pub reveal_percent: u16,
     pub reveal_cap: u32,
+    pub camp_labor_bps: u16,
     pub rift_essence_bps: u16,
     pub site_guard_lower: u16,
     pub site_guard_upper: u16,

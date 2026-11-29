@@ -453,16 +453,25 @@ const archersBeatBladeAtExample = matchupGuardSizes.every((guardCount) => {
   const knights = runFight("Knight", send, "Knight", guardCount);
   return archers.wins && archers.kept > knights.kept;
 });
-const archersBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
-  advantageMultipliers.every((multiplier) => {
-    const send = Math.round(guardCount * multiplier);
-    const knights = runFight("Knight", send, "Archer", guardCount);
-    const archers = runFight("Archer", send, "Archer", guardCount);
-    return archers.wins && archers.kept > knights.kept;
-  }),
-);
+const archersEdgeSmallBowAtExample = (() => {
+  const send = Math.round(campMid * exampleMultiplier);
+  const knights = runFight("Knight", send, "Archer", campMid);
+  const archers = runFight("Archer", send, "Archer", campMid);
+  return archers.wins && archers.kept > knights.kept;
+})();
+const knightsBeatLargeBowAtAdvantage = advantageMultipliers.every((multiplier) => {
+  const send = Math.round(10_000 * multiplier);
+  const knights = runFight("Knight", send, "Archer", 10_000);
+  const archers = runFight("Archer", send, "Archer", 10_000);
+  return knights.wins && knights.kept > archers.kept;
+});
 const knightsLoseEvenSmallBow = !runFight("Knight", campMid, "Archer", campMid).wins;
-if (!archersBeatBladeAtExample || !archersBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
+if (
+  !archersBeatBladeAtExample ||
+  !archersEdgeSmallBowAtExample ||
+  !knightsBeatLargeBowAtAdvantage ||
+  !knightsLoseEvenSmallBow
+) {
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
@@ -544,17 +553,24 @@ const bowDeepBeasts = deepSites
 
 const guardMark = (bow: boolean) => ({
   weapon: bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade,
-  bring: FRONTIER_TROOP_NAMES[TroopType.Archer].many,
+  bring: bow
+    ? `${FRONTIER_TROOP_NAMES[TroopType.Archer].many} or ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`
+    : FRONTIER_TROOP_NAMES[TroopType.Archer].many,
 });
 
-const uniformRiftEssenceBps = (depths: readonly { riftEssenceBps: number }[]) => {
-  const first = depths[0]?.riftEssenceBps;
-  if (first === undefined || depths.some((depth) => depth.riftEssenceBps !== first)) {
-    throw new Error("Rift Essence ratio differs by layer; update docs to list each layer separately");
+const uniformDepthBps = <K extends "campLaborBps" | "riftEssenceBps">(
+  depths: readonly Record<K, number>[],
+  key: K,
+  label: string,
+) => {
+  const first = depths[0]?.[key];
+  if (first === undefined || depths.some((depth) => depth[key] !== first)) {
+    throw new Error(`${label} ratio differs by layer; update docs to list each layer separately`);
   }
   return first;
 };
-const riftEssenceBps = uniformRiftEssenceBps(frontierPreset.depths);
+const campLaborBps = uniformDepthBps(frontierPreset.depths, "campLaborBps", "Camp Labor");
+const riftEssenceBps = uniformDepthBps(frontierPreset.depths, "riftEssenceBps", "Rift Essence");
 
 const ruinFamilyRange = (depth: number) =>
   `${beastOf("ruin", depth).name} (${range(...previewRuinGuardBounds(depth + 1, depth))} to ${range(...previewRuinGuardBounds(depth + RELICS_PER_LAYER, depth))})`;
@@ -582,7 +598,7 @@ const beastFamilies = [
     name: "Camp",
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
-    pays: `Labor (${n(100 / CONTRACT.campGuardDivisor)}% starting guard) + supply post`,
+    pays: `Labor (${pct(campLaborBps)} starting guard) + supply post`,
     surface: `${beastOf("camp", 0).name} (${range(frontierPreset.depths[0].siteGuardLower, frontierPreset.depths[0].siteGuardUpper)})`,
     veil: `${beastOf("camp", 1).name} (${range(frontierPreset.depths[1].siteGuardLower, frontierPreset.depths[1].siteGuardUpper)})`,
     hollow: `${beastOf("camp", 2).name} (${range(frontierPreset.depths[2].siteGuardLower, frontierPreset.depths[2].siteGuardUpper)})`,
@@ -711,7 +727,7 @@ export const FRONTIER = {
   },
   sitePayouts: {
     herdMultiplier: `${n(CONTRACT.herdGuardMultiplier)}x`,
-    campPercent: `${n(100 / CONTRACT.campGuardDivisor)}%`,
+    campPercent: pct(campLaborBps),
     riftPercent: pct(riftEssenceBps),
     veilMultiplier: `${n(depthRewardPercent(1))}%`,
     hollowMultiplier: `${n(depthRewardPercent(2))}%`,
@@ -812,6 +828,7 @@ export const FRONTIER = {
     outputStep: pct(frontierPreset.board.outputStepBps),
   },
   attributes: {
+    archerDamageReduction: `${100 - rule.FRONTIER_ARCHER_DAMAGE_PERCENT}%`,
     scoutDamageReduction: `${100 - rule.FRONTIER_SCOUT_DAMAGE_PERCENT}%`,
     knightGuardReduction: `${100 - rule.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}%`,
   },
@@ -1033,7 +1050,7 @@ export const FRONTIER = {
     fillRelicsFragments: n(fragments.ITEM_PRICE_FILL_RELICS),
     welcomePackPrice: dollars(SHOP_PACK_PRICE_CENTS.Welcome),
     welcomePackDays: n(welcomePackDaysValue),
-    welcomePackSummary: `Once per account. Grants ${n(fragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(fragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor (non-stacking with Ancient Seal or Realm NFT; highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with Ancient Seal to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
+    welcomePackSummary: `Once per account. Grants ${n(fragments.WELCOME_PACK_FRAGMENTS)} Fragments, ${n(fragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(fragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor (non-stacking with Ancient Seal or Realm NFT; highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with Ancient Seal to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
     expeditionPackPrice: dollars(SHOP_PACK_PRICE_CENTS.Expedition),
     expeditionPackSummary: `${n(fragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(fragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(fragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
     refills10PackPrice: dollars(SHOP_PACK_PRICE_CENTS.Refills10),

@@ -3,9 +3,9 @@ use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::army_relics::RelicKind;
 use crate::fragments::{
     BuyItem, EXPEDITION_PACK_FILL_RELICS, EXPEDITION_PACK_REFILLS, EXPEDITION_PACK_REROLLS, FILL_RELICS_PACK_QTY,
-    FragmentCredit, ITEM_PRICE_FILL_RELICS, ITEM_PRICE_OATH_REROLL, ITEM_PRICE_STAMINA_REFILL, PackCredit,
-    REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, SealCredit, ShopItemKind, ShopPackId, UseItem,
-    WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_REFILLS, WELCOME_PACK_REROLLS,
+    FragmentCredit, ITEM_PRICE_FILL_RELICS, ITEM_PRICE_OATH_REROLL, ITEM_PRICE_STAMINA_REFILL, PACK_PRICE_EXPEDITION,
+    PackCredit, REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, SealCredit, ShopItemKind, ShopPackId, UseItem,
+    WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS, WELCOME_PACK_REFILLS, WELCOME_PACK_REROLLS,
 };
 use crate::stamina::StaminaSourceTrait;
 use crate::troops::{ExplorerRecordTrait, StaminaSource};
@@ -255,11 +255,24 @@ fn buying_items_without_enough_fragments_is_refused() {
 }
 
 #[test]
-fn packs_grant_expected_bundles_without_upfront_fragments_and_welcome_sets_five_day_boost_once() {
+fn packs_grant_expected_bundles_and_welcome_grants_fragments_and_five_day_boost_once() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();
     super::entry::set_operator(d, super::authority());
+    assert_eq!(PACK_PRICE_EXPEDITION, 299);
+    assert_eq!(WELCOME_PACK_FRAGMENTS, 500);
     snforge_std::start_cheat_block_timestamp(d.games, FIXTURE_START + 10);
+    let mut spy = snforge_std::spy_events();
     assert!(credit_pack(d, game_id, PackCredit { id: 'p-welcome', account: d.actor, pack_id: ShopPackId::Welcome }));
+    let mut fragment_rows = array![];
+    for (_, event) in spy.get_events().events {
+        if *event.keys.at(event.keys.len() - 1) == 'Fragments' {
+            fragment_rows.append(event.data.span());
+        }
+    }
+    assert_eq!(
+        fragment_rows.span(),
+        array![array![2, game_id.into(), d.actor.into(), 1, WELCOME_PACK_FRAGMENTS.into()].span()].span(),
+    );
     assert!(
         snforge_std::interact_with_state(
             d.games, || crate::logic::fragments::is_pack_claimed(game_id, d.actor, ShopPackId::Welcome),
@@ -281,7 +294,7 @@ fn packs_grant_expected_bundles_without_upfront_fragments_and_welcome_sets_five_
     assert!(
         credit_pack(d, game_id, PackCredit { id: 'p-fill10', account: d.actor, pack_id: ShopPackId::FillRelics10 }),
     );
-    assert_eq!(balance(d, game_id), 0);
+    assert_eq!(balance(d, game_id), WELCOME_PACK_FRAGMENTS.into());
     assert_eq!(
         held_items(d, game_id, ShopItemKind::StaminaRefill),
         WELCOME_PACK_REFILLS.into() + EXPEDITION_PACK_REFILLS.into() + REFILL_PACK_QTY.into(),
@@ -313,7 +326,7 @@ fn only_the_ledger_operator_credits_packs_idempotently_and_enforces_welcome_once
     assert!(!credit_pack(d, game_id, PackCredit { id: 'pack-1', account: d.actor, pack_id: ShopPackId::Expedition }));
     assert!(!credit_pack(d, game_id, PackCredit { id: 'pack-2', account: d.actor, pack_id: ShopPackId::Welcome }));
     assert!(credit_pack(d, game_id, PackCredit { id: 'pack-3', account: d.actor, pack_id: ShopPackId::FillRelics10 }));
-    assert_eq!(balance(d, game_id), 0);
+    assert_eq!(balance(d, game_id), WELCOME_PACK_FRAGMENTS.into());
     assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), WELCOME_PACK_REFILLS.into());
     assert_eq!(held_items(d, game_id, ShopItemKind::OathReroll), WELCOME_PACK_REROLLS.into());
     assert_eq!(held_items(d, game_id, ShopItemKind::FillRelics), FILL_RELICS_PACK_QTY.into());

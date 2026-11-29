@@ -110,6 +110,7 @@ export interface NativePreset {
   depths: Array<{
     revealPercent: number;
     revealCap: number;
+    campLaborBps: number;
     riftEssenceBps: number;
     siteGuardLower: number;
     siteGuardUpper: number;

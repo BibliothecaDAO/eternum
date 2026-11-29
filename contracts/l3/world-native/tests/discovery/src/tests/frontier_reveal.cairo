@@ -25,14 +25,15 @@ fn frontier_reveal_keeps_scaled_precision_and_ignores_boosts() {
     troops.tier = TroopTier::T3;
     assert_eq!(reveal_reward(troops, limits, high_cap_25, 123).amount, 2249999997);
     troops.tier = TroopTier::T1;
-    troops.count = 20000 * RESOURCE_PRECISION;
+    troops.count = 25000 * RESOURCE_PRECISION;
     assert_eq!(reveal_reward(troops, limits, surface, 123).amount, surface.reveal_cap.into() * RESOURCE_PRECISION);
     assert_eq!(reveal_reward(troops, limits, veil, 123).amount, veil.reveal_cap.into() * RESOURCE_PRECISION);
     assert_eq!(reveal_reward(troops, limits, hollow, 123).amount, hollow.reveal_cap.into() * RESOURCE_PRECISION);
     troops.count = 5000 * RESOURCE_PRECISION;
-    assert_eq!(reveal_reward(troops, limits, surface, 123).amount, 500 * RESOURCE_PRECISION);
-    assert_eq!(reveal_reward(troops, limits, veil, 123).amount, 500 * RESOURCE_PRECISION);
-    assert_eq!(reveal_reward(troops, limits, hollow, 123).amount, 500 * RESOURCE_PRECISION);
+    let uncapped_5000 = 5000 * RESOURCE_PRECISION * surface.reveal_percent.into() / 100;
+    assert_eq!(reveal_reward(troops, limits, surface, 123).amount, uncapped_5000);
+    assert_eq!(reveal_reward(troops, limits, veil, 123).amount, uncapped_5000);
+    assert_eq!(reveal_reward(troops, limits, hollow, 123).amount, uncapped_5000);
 }
 
 #[test]
@@ -66,7 +67,9 @@ fn site_payout_keeps_initial_scaled_guard_count_and_has_no_clock_factor() {
     };
     assert_eq!(
         site_reward(camp_category, site, 0, false, rules).unwrap(),
-        crate::resources::ResourceAmount { resource_type: LABOR, amount: initial / 2 },
+        crate::resources::ResourceAmount {
+            resource_type: LABOR, amount: initial * rules.camp_labor_bps.into() / 10000,
+        },
     );
     assert_eq!(
         site_reward(
@@ -116,7 +119,7 @@ fn site_payout_counts_all_initial_guard_troops_without_tier_weighting() {
         assert_eq!(site.initial_guard_count, 1100 * RESOURCE_PRECISION);
         assert_eq!(
             site_reward(crate::taxonomy::CAMP_CATEGORY, site, 0, false, rules).unwrap().amount,
-            550 * RESOURCE_PRECISION,
+            1100 * RESOURCE_PRECISION * rules.camp_labor_bps.into() / 10000,
         );
         let receipt = crate::expeditions::SiteClear { explorer_id: 7, home_id: 1, reward: None };
         crate::logic::expeditions::clear_site(key, receipt);
@@ -253,12 +256,14 @@ fn site_resources_scale_by_depth_after_the_base_integer_payout() {
     let site = ExpeditionSite {
         category: BEASTS_CATEGORY, alt: false, col: 0, row: 0, initial_guard_count: 1001, clear: None,
     };
+    let camp_base = 1001_u128 * rules.camp_labor_bps.into() / 10000;
     let rift_base = 1001_u128 * rules.rift_essence_bps.into() / 10000;
-    for (depth, wheat, essence) in array![
-        (0_u8, 4004_u128, rift_base), (1, 6006, rift_base * 3 / 2), (2, 8008, rift_base * 4 / 2),
-        (3, 10010, rift_base * 5 / 2),
+    for (depth, wheat, labor, essence) in array![
+        (0_u8, 4004_u128, camp_base, rift_base), (1, 6006, camp_base * 3 / 2, rift_base * 3 / 2),
+        (2, 8008, camp_base * 4 / 2, rift_base * 4 / 2), (3, 10010, camp_base * 5 / 2, rift_base * 5 / 2),
     ] {
         assert_eq!(site_reward(BEASTS_CATEGORY, site, depth, false, rules).unwrap().amount, wheat);
+        assert_eq!(site_reward(crate::taxonomy::CAMP_CATEGORY, site, depth, false, rules).unwrap().amount, labor);
         assert_eq!(site_reward(RIFT_CATEGORY, site, depth, false, rules).unwrap().amount, essence);
         assert!(site_reward(RUIN_CATEGORY, site, depth, false, rules).is_none());
     }

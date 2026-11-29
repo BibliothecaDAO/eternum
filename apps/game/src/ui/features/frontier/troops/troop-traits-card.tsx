@@ -58,7 +58,7 @@ export const TroopTraitStrip = ({ category, figures }: { category: TroopType; fi
       </span>
       {pills.map((line, index) => {
         const isScoutReveal = index === 0 && traits.scout;
-        const isReducedDamage = traits.reducedDamage && index === pills.length - 1;
+        const isReducedDamage = traits.damageCut !== null && index === pills.length - 1;
         return (
           <span
             key={line}

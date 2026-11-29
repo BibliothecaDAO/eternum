@@ -1028,10 +1028,17 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
       stamina_paladin_max: 180,
       stamina_defense_req: 0,
     });
-    expect(built.settlement.depths.map((row) => [row.reveal_percent, row.reveal_cap, row.rift_essence_bps])).toEqual([
-      [10, 1000, 15000],
-      [10, 1500, 15000],
-      [10, 2000, 15000],
+    expect(
+      built.settlement.depths.map((row) => [
+        row.reveal_percent,
+        row.reveal_cap,
+        row.camp_labor_bps,
+        row.rift_essence_bps,
+      ]),
+    ).toEqual([
+      [5, 500, 6250, 15000],
+      [5, 750, 6250, 15000],
+      [5, 1000, 6250, 15000],
     ]);
     const scouts = built.resources.production.find(({ resource_type }) => resource_type === 32)!.recipe;
     expect(scouts.simple_inputs).toEqual([{ resource_type: 35, amount: 2_000_000_000n }]);

@@ -180,7 +180,7 @@ describe("the tile card", () => {
     try {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
-      expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+825");
+      expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+1K");
       expect(host.querySelector('header [aria-label="Golem 1,100"]')).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
@@ -201,7 +201,7 @@ describe("the tile card", () => {
       const card = host.querySelector('section[aria-label="North Watch"]')!;
       expect(card).not.toBeNull();
       expect(card.textContent?.match(/North Watch/g)).toHaveLength(1);
-      expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+825");
+      expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+1K");
       expect(card.textContent?.match(/Golem/g)).toHaveLength(1);
       expect(card.textContent).not.toMatch(/\bcamp\b/i);
     } finally {
@@ -244,7 +244,7 @@ describe("the tile card", () => {
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
     expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(FIGHT_WORDS.holds);
-    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825Post");
+    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+1KPost");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
     expect(host.querySelector('[role="status"]')?.textContent).toBe(tooFarFrom("Golem"));
