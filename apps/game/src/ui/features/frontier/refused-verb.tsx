@@ -10,20 +10,25 @@ export const RefusedVerb = ({
   icon,
   refusal,
   note,
+  inline = false,
 }: {
   word: RankedWords | string;
   icon?: IconMeaning;
   refusal: Refusal;
   note?: ReactNode;
-}) => (
-  <HudWindowFoot note={note}>
-    {refusal.fix && (
-      <HudButton kind="secondary" icon={refusal.fix.icon} onClick={refusal.fix.onFix}>
-        {refusal.fix.word}
+  inline?: boolean;
+}) => {
+  const buttons = (
+    <>
+      {refusal.fix && (
+        <HudButton kind="secondary" icon={refusal.fix.icon} onClick={refusal.fix.onFix}>
+          {refusal.fix.word}
+        </HudButton>
+      )}
+      <HudButton kind="primary" tone="bad" icon={icon} aria-label={rankedText(word)} disabled>
+        {reasonLine(refusal.reason)}
       </HudButton>
-    )}
-    <HudButton kind="primary" tone="bad" icon={icon} aria-label={rankedText(word)} disabled>
-      {reasonLine(refusal.reason)}
-    </HudButton>
-  </HudWindowFoot>
-);
+    </>
+  );
+  return inline ? buttons : <HudWindowFoot note={note}>{buttons}</HudWindowFoot>;
+};

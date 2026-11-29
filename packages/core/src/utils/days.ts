@@ -100,3 +100,20 @@ export const dayAtIndex = (calendar: SeasonCalendar, index: number): SeasonDay =
 /** How long a season of whole bags lasts, in seconds. */
 export const seasonSeconds = (seasonBags: number, dayUnitSeconds: number): number =>
   seasonBags * DAY_UNITS_PER_BAG * dayUnitSeconds;
+
+export const totalSeasonDays = (calendar: SeasonCalendar): number | null => {
+  const { startMainAt, endAt, scheduledEndAt, dayUnitSeconds } = calendar;
+  if (
+    !Number.isSafeInteger(dayUnitSeconds) ||
+    dayUnitSeconds <= 0 ||
+    !Number.isSafeInteger(startMainAt) ||
+    !Number.isSafeInteger(endAt) ||
+    !Number.isSafeInteger(scheduledEndAt) ||
+    endAt <= startMainAt ||
+    scheduledEndAt < endAt
+  ) {
+    return null;
+  }
+  const last = dayOf(calendar, endAt - 1);
+  return last ? last.index + 1 : null;
+};

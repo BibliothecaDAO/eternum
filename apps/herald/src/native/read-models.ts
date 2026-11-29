@@ -12,7 +12,14 @@ import {
   realmSkinEnabled,
   REALM_SKIN_FAMILIES,
 } from "@bibliothecadao/eternum";
-import { dayOf, expeditionRealmSite, entityHomeNamespace, isRealmCategory } from "@bibliothecadao/eternum/expeditions";
+import {
+  dayOf,
+  expeditionRealmSite,
+  entityHomeNamespace,
+  isRealmCategory,
+  totalSeasonDays,
+  type SeasonCalendar,
+} from "@bibliothecadao/eternum/expeditions";
 import {
   NativeFactStore,
   questBonusPercent,
@@ -332,17 +339,20 @@ export function directoryStatus(game: Row, timestamp: number) {
 
 const SETTLEMENT_CATEGORIES: readonly number[] = [StructureType.Realm, StructureType.Village];
 
-function gameDayOf(game: Row, facts: DirectoryRows, timestamp: number) {
+function gameCalendarOf(game: Row, dayUnitSeconds: number): SeasonCalendar | null {
   const mode = nativeGameModeOfFamily(number(game.family));
-  const dayUnitSeconds = number(required(facts.rules, game.game_id, "SliceRules").day_unit_seconds);
-  if (mode !== "frontier" || dayUnitSeconds === 0) return null;
-  const calendar = {
+  if (mode !== "frontier" || dayUnitSeconds <= 0) return null;
+  return {
     seed: integer(game.seed),
     scheduledEndAt: number(game.scheduled_end_at),
     endAt: number(game.end_at),
     startMainAt: number(game.start_main_at),
     dayUnitSeconds,
   };
+}
+
+function gameDayOf(game: Row, calendar: SeasonCalendar | null, timestamp: number) {
+  if (!calendar) return null;
   const day = game.settled !== true ? dayOf(calendar, timestamp) : null;
   const nextDay = day ? dayOf(calendar, day.end) : null;
   return { day, nextDay };
@@ -354,6 +364,7 @@ function directoryEntry(game: Row, facts: DirectoryRows, input: DirectoryInput):
   const settlement = required(settlementRules, game.game_id, "SettlementRules");
   const rules = required(facts.rules, game.game_id, "SliceRules");
   const dayUnitSeconds = number(rules.day_unit_seconds);
+  const calendar = gameCalendarOf(game, dayUnitSeconds);
   const state = gameRows(progress, game.game_id)[0];
   const settlements = gameRows(structures, game.game_id).filter(
     (row) => SETTLEMENT_CATEGORIES.includes(number(record(row.base).category)) && integer(row.owner) !== 0n,
@@ -365,7 +376,7 @@ function directoryEntry(game: Row, facts: DirectoryRows, input: DirectoryInput):
     end_at: number(game.end_at),
     scheduled_end_at: number(game.scheduled_end_at),
   };
-  const activeDay = gameDayOf(game, facts, input.timestamp);
+  const activeDay = gameDayOf(game, calendar, input.timestamp);
   const day = activeDay?.day ?? null;
   const nextDay = activeDay?.nextDay ?? null;
   return {
@@ -382,7 +393,7 @@ function directoryEntry(game: Row, facts: DirectoryRows, input: DirectoryInput):
     clock,
     player_count: new Set(settlements.map((row) => address(row.owner))).size,
     aspect_members: aspectMembersOf(facts, game.game_id),
-    aspect_race: aspectRaceOf(facts, game.game_id),
+    aspect_race: aspectRaceOf(facts, game.game_id, calendar),
     quest_bonus_percent: questBonusPercentOf(facts, game.game_id),
     player_state: directoryPlayerState(game, facts, input),
     realm_skin_enabled:
@@ -409,16 +420,17 @@ function questBonusPercentOf(facts: DirectoryRows, gameId: unknown): number | nu
   return rules ? questBonusPercent({ bonus_percent: number(rules.bonus_percent) }) : null;
 }
 
-function aspectRaceOf(facts: DirectoryRows, gameId: unknown): HeraldAspectRace | null {
+function aspectRaceOf(facts: DirectoryRows, gameId: unknown, calendar: SeasonCalendar | null): HeraldAspectRace | null {
   const rules = gameRows(facts.raceRules, gameId)[0];
   if (!rules) return null;
   const rows = gameRows(facts.aspectHyperstructures, gameId);
   const result = gameRows(facts.raceResults, gameId)[0];
   const winner =
     result && result.winner !== null && result.winner !== undefined ? catalogAspectId(number(result.winner)) : null;
+  const seasonDays = (calendar ? totalSeasonDays(calendar) : null) ?? number(rules.season_days);
   return {
     finish_height: raceFinishHeight(number(rules.stage_height)),
-    season_days: number(rules.season_days),
+    season_days: seasonDays,
     heights: Object.fromEntries(
       aspects.map(({ id }) => [id, number(rows.find((row) => number(row.aspect) === id)?.height ?? 0)]),
     ) as Record<AspectId, number>,
