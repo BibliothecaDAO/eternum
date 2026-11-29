@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it, vi } from "vitest";
 
+import { LEAVING_KEY, readPageOpenedAfter } from "@/utils/page-navigation";
+
 const OFFLINE_PAGE = readFileSync(resolve(process.cwd(), "public/offline.html"), "utf8");
 const PAGE_SCRIPT = OFFLINE_PAGE.match(/<script>([\s\S]*?)<\/script>/)![1];
 
@@ -21,6 +23,7 @@ const openOfflinePage = (reachable: boolean) => {
     },
     addEventListener: (type: string, listener: () => unknown) => listeners.set(type, listener),
     setInterval: vi.fn(),
+    sessionStorage: window.sessionStorage,
   };
   new Function(...Object.keys(browser), PAGE_SCRIPT)(...Object.values(browser));
   return { reload, comesOnline: () => listeners.get("online")!(), browser };
@@ -38,5 +41,7 @@ it("opens the game again by itself once its page answers, never while it does no
     cache: "no-store",
   });
   expect(reachable.reload).toHaveBeenCalledOnce();
+  expect(window.sessionStorage.getItem(LEAVING_KEY)).toBe("connection-back");
+  expect(readPageOpenedAfter(window)).toBe("connection-back");
   expect(reachable.browser.setInterval).toHaveBeenCalledWith(expect.any(Function), 5000);
 });

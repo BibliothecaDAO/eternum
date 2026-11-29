@@ -2,7 +2,7 @@
  * The one way the client reloads its page or leaves it for another address. A browser's `location` cannot be
  * redefined, nor can jsdom's, so a test sees where the page went by spying on these.
  */
-const PAGE_RELOAD_CAUSES = ["asked", "new-version", "gpu-lost"] as const;
+const PAGE_RELOAD_CAUSES = ["asked", "new-version", "gpu-lost", "connection-back"] as const;
 
 export type PageReloadCause = (typeof PAGE_RELOAD_CAUSES)[number];
 
@@ -10,7 +10,7 @@ export type PageOpenedAfter = PageReloadCause | "browser-reload" | "browser-disc
 
 export type UnaskedReopen = Exclude<PageOpenedAfter, "asked" | "browser-reload">;
 
-const LEAVING_KEY = "eternum:page-leaving";
+export const LEAVING_KEY = "eternum:page-leaving";
 
 export const pageNavigation = {
   reload: (cause: PageReloadCause = "asked"): void => leavePage(cause, () => window.location.reload()),
