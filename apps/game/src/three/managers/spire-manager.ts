@@ -1,5 +1,3 @@
-import type { GroundLights } from "../terrain/ground-lights";
-import { SPIRE_GROUND_LIGHT } from "../structures/structure-ground-lights";
 import { isWithinWorldOriginReach, subscribeWorldOrigin, worldOrigin } from "../world-origin";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { activeMapLayer } from "@/three/map-layer";
@@ -136,7 +134,6 @@ export class SpireManager {
     private readonly plates: MapPlateScope = NO_MAP_PLATES,
     private readonly terrain: TerrainSurface = FLAT_TERRAIN_SURFACE,
     private readonly compilePipelines: PipelineCompiler = async () => {},
-    private readonly groundLights: GroundLights | null = null,
     private readonly depthForHex: (hex: { col: number; row: number }) => number = () => 0,
   ) {
     this.subscriptions = [
@@ -298,7 +295,6 @@ export class SpireManager {
       else byLayer.set(tile.layer, [tile]);
     }
 
-    let lightIndex = 0;
     for (const [layer, layerTiles] of byLayer) {
       const model = this.models.get(layer);
       const capacity = this.capacities.get(layer) ?? 0;
@@ -311,7 +307,7 @@ export class SpireManager {
         continue;
       }
       layerTiles.forEach((tile, slot) => {
-        this.placeSpire(model, tile, slot, lightIndex++);
+        this.placeSpire(model, tile, slot);
       });
       model.setCount(layerTiles.length);
       model.needsUpdate();
@@ -319,13 +315,12 @@ export class SpireManager {
     this.refreshPlates();
   }
 
-  private placeSpire(model: SpireModel, hex: SpireHex, slot: number, lightIndex: number): void {
+  private placeSpire(model: SpireModel, hex: SpireHex, slot: number): void {
     const position = this.getSpirePosition(hex);
     this.dummy.position.copy(position);
     this.dummy.updateMatrix();
     model.placeSpire(slot, this.dummy.matrix, hex.dormant);
     this.placements.push({ hex, position, labelHeight: model.labelHeight });
-    if (!hex.dormant) this.groundLights?.set(spireLightKey(lightIndex), position.x, position.z, SPIRE_GROUND_LIGHT);
   }
 
   private refreshPlates(): void {
@@ -486,12 +481,9 @@ export class SpireManager {
   }
 
   private clearPlacements(): void {
-    this.placements.forEach((_, index) => this.groundLights?.remove(spireLightKey(index)));
     this.placements = [];
   }
 }
-
-const spireLightKey = (index: number) => `spire:${index}`;
 
 const spirePlateId = (hex: SpireHex): number => {
   if (hex.entityId > 0) return hex.entityId;

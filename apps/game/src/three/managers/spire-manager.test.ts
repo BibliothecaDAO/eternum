@@ -198,7 +198,7 @@ describe("spires on the map", () => {
     };
     const scene = new Scene();
     const plates = createPlateScope();
-    const manager = new SpireManager(scene, projection as never, plates, undefined, undefined, null, ({ row }) =>
+    const manager = new SpireManager(scene, projection as never, plates, undefined, undefined, ({ row }) =>
       Math.floor(row / 10),
     );
     await manager.prepare();
@@ -236,14 +236,8 @@ describe("spires on the map", () => {
       ],
       subscribeTiles: () => () => {},
     };
-    const manager = new SpireManager(
-      new Scene(),
-      projection as never,
-      undefined,
-      undefined,
-      undefined,
-      null,
-      ({ row }) => Math.floor(row / 10),
+    const manager = new SpireManager(new Scene(), projection as never, undefined, undefined, undefined, ({ row }) =>
+      Math.floor(row / 10),
     );
     await manager.prepare();
     placedByLayer.length = 0;
