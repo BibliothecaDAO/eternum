@@ -145,7 +145,7 @@ const DesktopFrame = ({
             <AppPageHead title={title} aside={aside} />
           </div>
         ) : null}
-        <main data-band="body" className={fill ? "h-[min(48rem,calc(100dvh-14rem))] min-w-0" : "min-w-0"}>
+        <main data-band="body" className={fill ? "h-[min(48rem,calc(100dvh-18rem))] min-w-0" : "min-w-0"}>
           {children}
         </main>
         {foot ? <div data-band="foot">{foot}</div> : null}
