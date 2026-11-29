@@ -13,6 +13,7 @@ export interface FrontierMoment {
   questDone: boolean | null;
   questProgress: number | null;
   phase: DayEndPhase;
+  seasonOver: boolean;
 }
 
 const ROLLOVER_PHASES: ReadonlySet<DayEndPhase> = new Set(["summary", "nightfall", "black"]);
@@ -26,6 +27,7 @@ export const FRONTIER_STINGERS = {
   daySummary: "day.summary",
   newDay: "day.new",
   baneDay: "bane.begins",
+  seasonEnds: "day.ends",
 } as const satisfies Record<string, SoundId>;
 
 const realmTimeSlot = (shareLeft: number | undefined): FrontierSlot => {
@@ -85,6 +87,7 @@ export const stingersBetween = (before: FrontierMoment, after: FrontierMoment): 
   if (hasLastHourBegun(before, after)) stingers.push(FRONTIER_STINGERS.lastHour);
   if (hasEntered("veil", before, after)) stingers.push(FRONTIER_STINGERS.dayEnds);
   if (hasEntered("summary", before, after)) stingers.push(FRONTIER_STINGERS.daySummary);
+  if (!before.seasonOver && after.seasonOver) stingers.push(FRONTIER_STINGERS.seasonEnds);
   if (hasEntered("dawn", before, after))
     stingers.push(after.baneActive ? FRONTIER_STINGERS.baneDay : FRONTIER_STINGERS.newDay);
   return stingers;

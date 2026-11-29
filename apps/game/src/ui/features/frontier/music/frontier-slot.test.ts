@@ -11,6 +11,7 @@ const moment = (overrides: Partial<FrontierMoment> = {}): FrontierMoment => ({
   questDone: false,
   questProgress: 1,
   phase: "day",
+  seasonOver: false,
   ...overrides,
 });
 
@@ -66,6 +67,13 @@ describe("Frontier's stingers", () => {
     expect(stingersBetween(moment({ phase: "black" }), moment({ phase: "dawn", baneActive: true }))).toEqual([
       FRONTIER_STINGERS.baneDay,
     ]);
+  });
+
+  it("close the season with the gong when it ends during play, wherever the player is", () => {
+    expect(stingersBetween(moment({ onMap: true }), moment({ onMap: true, seasonOver: true }))).toEqual([
+      FRONTIER_STINGERS.seasonEnds,
+    ]);
+    expect(stingersBetween(moment({ seasonOver: true }), moment({ seasonOver: true }))).toEqual([]);
   });
 
   it("stay silent for what was already true when the facts first arrive", () => {

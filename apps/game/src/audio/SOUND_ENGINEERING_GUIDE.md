@@ -164,6 +164,10 @@ Current preferred music volume is very low, with category volume set around `0.0
   once over 3 s; a mood change waits for the track's end, at most 60 s, then fades over 4 s; a layer change counts after
   8 s. Each track crossfades into the next over its last 3 s.
 - Stingers (`AudioManager.playStinger`) dip the music by half for their length.
+- The audio context is suspended and music paused while the page is hidden or muted, and resumed when it shows again.
+  The page keeps the browser's default audio mode, so the iPhone's silent switch mutes the game and a player's own music
+  in another app keeps playing.
+- Every refusal or error notice in the feed plays `ui.tx_fail` (`notify.ts`), whether the game or the client refused.
 
 ### 10. Implementation Priority
 

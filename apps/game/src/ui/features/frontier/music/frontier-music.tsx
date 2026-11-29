@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
+import { configManager, DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { MusicRouter } from "@/audio";
 import type { FrontierSlot } from "@/audio/config/playlists";
@@ -42,6 +42,7 @@ const useFrontierMoment = (): FrontierMoment => {
     questDone: quest === undefined ? null : quest.state !== "running",
     questProgress: quest === undefined ? null : safeInteger(quest.progress),
     phase,
+    seasonOver: configManager.isGameOver(),
   };
 };
 
