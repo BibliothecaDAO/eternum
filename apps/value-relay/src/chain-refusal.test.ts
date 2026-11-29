@@ -58,7 +58,9 @@ it("extracts Cairo revert reasons from ShardOperator's error.cause in ASCII trac
 
   expect(
     mapOperatorChainError(
-      new Error("shard_invoke_reverted", { cause: `Execution failed. Failure reason: [0x0, ${creditDiffersHex}, 0x17]` }),
+      new Error("shard_invoke_reverted", {
+        cause: `Execution failed. Failure reason: [0x0, ${creditDiffersHex}, 0x17]`,
+      }),
       fragmentOptions,
     ),
   ).toMatchObject({ status: 409, code: "already_credited" });

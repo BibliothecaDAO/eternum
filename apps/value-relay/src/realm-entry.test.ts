@@ -158,10 +158,16 @@ it("grants a Seal redeemed after entry without touching the home's source", asyn
 it("asks for a retry when identity cannot say or the Seal RPC is down, maps Seal reverts to 409, and registers nothing", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE;
   io.seal.mockRejectedValue(new Error("down"));
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 503, code: "seal_check_unavailable" });
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
+    status: 503,
+    code: "seal_check_unavailable",
+  });
   io.seal.mockResolvedValue(true);
   io.admin.mockRejectedValue(new Error("refused"));
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 503, code: "seal_grant_unavailable" });
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
+    status: 503,
+    code: "seal_grant_unavailable",
+  });
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
   io.admin.mockRejectedValue(
     new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('game ended')." }),
