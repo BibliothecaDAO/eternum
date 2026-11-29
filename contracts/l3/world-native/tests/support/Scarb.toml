@@ -6,6 +6,9 @@ version = "0.1.0"
 edition = "2024_07"
 cairo-version = "=2.17.0"
 
+[features]
+blitz = []
+
 [dependencies]
 world_native.workspace = true
 starknet.workspace = true
