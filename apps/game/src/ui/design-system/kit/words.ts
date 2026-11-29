@@ -2390,7 +2390,7 @@ export const REOPENED_WORDS = {
   "new-version": "Reloaded to load a new game update",
   "gpu-lost": "Reloaded after graphics device reset",
   "browser-discarded": "Reopened after your browser paused this tab",
-  "connection-back": "Reopened after your browser paused this tab",
+  "connection-back": "Reopened after your connection came back",
 } as const;
 
 // An army's readiness: what it lacks to move, and its warnings.
