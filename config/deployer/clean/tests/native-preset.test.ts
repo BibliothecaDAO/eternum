@@ -24,9 +24,11 @@ import {
   FRONTIER_FIXTURE_PRESET_ID,
   FRONTIER_PLAYGROUND_PRESET_ID,
   FRONTIER_REHEARSAL_PRESET_ID,
+  FRONTIER_REHEARSAL_12X_PRESET_ID,
+  FRONTIER_REHEARSAL_SCALES,
   nativeGameModeOf,
 } from "../../../source/common/native-preset-modes";
-import { nativePresetIdFor } from "../../../source/native";
+import { frontierRehearsalPresets, nativePresetIdFor } from "../../../source/native";
 import {
   clockScaled,
   gameClockScale,
@@ -461,7 +463,8 @@ describe("native presets", () => {
     ]);
     expect(() => nativeGameModeOf(4)).toThrow("Unknown native preset 4");
     expect(() => loadNativePresetConfiguration("madara.blitz", 4)).toThrow("Unsupported native preset 4");
-    expect(() => nativeGameModeOf(9)).toThrow("Unknown native preset 9");
+    expect(nativeGameModeOf(FRONTIER_REHEARSAL_12X_PRESET_ID)).toBe("frontier");
+    expect(() => nativeGameModeOf(10)).toThrow("Unknown native preset 10");
     for (const retired of [3, 103]) {
       expect(() => nativeGameModeOf(retired)).toThrow(`Unknown native preset ${retired}`);
       expect(() => loadNativePresetConfiguration("madara.blitz", retired)).toThrow(
@@ -599,6 +602,7 @@ describe("scaled Frontier presets", () => {
       [FRONTIER_FIXTURE_PRESET_ID, 14_400],
       [FRONTIER_PLAYGROUND_PRESET_ID, 14_400],
       [FRONTIER_REHEARSAL_PRESET_ID, 3_600],
+      [FRONTIER_REHEARSAL_12X_PRESET_ID, 1_200],
     ]) {
       const release = buildNativePreset(loadNativePresetConfiguration("madara.frontier", presetId), presetId);
       expect(release.rules.day_unit_seconds).toBe(14_400);
@@ -613,7 +617,7 @@ describe("scaled Frontier presets", () => {
   });
 });
 
-describe("the 4x rehearsal beside Season 1", () => {
+describe("the scaled rehearsals beside Season 1", () => {
   const frontierInput = (presetId: number, devModeOn: boolean) => ({
     gameName: `speed-${presetId}`,
     presetId,
@@ -630,52 +634,80 @@ describe("the 4x rehearsal beside Season 1", () => {
       frontierInput(presetId, devModeOn),
     ) as { clock_scale: number };
 
-  test("is Season 1 with one clock factor of 4, and Season 1 itself runs at 1", () => {
-    const { clockScale, id, ...rehearsal } = nativePresets[FRONTIER_REHEARSAL_PRESET_ID]!;
+  test("each rehearsal is Season 1 with its own clock scale, and Season 1 itself runs at 1", () => {
     const { id: seasonOneId, ...seasonOne } = frontierSeasonOnePreset;
-    expect([id, seasonOneId]).toEqual([FRONTIER_REHEARSAL_PRESET_ID, FRONTIER_S1_PRESET_ID]);
-    expect(rehearsal).toEqual(seasonOne);
-    expect(clockScale).toBe(4);
-    expect(gameClockScale(nativePresets[FRONTIER_REHEARSAL_PRESET_ID]!)).toBe(4);
+    expect(seasonOneId).toBe(FRONTIER_S1_PRESET_ID);
     expect(gameClockScale(frontierSeasonOnePreset)).toBe(1);
+    expect(FRONTIER_REHEARSAL_SCALES).toEqual([
+      { id: FRONTIER_REHEARSAL_PRESET_ID, clockScale: 4 },
+      { id: FRONTIER_REHEARSAL_12X_PRESET_ID, clockScale: 12 },
+    ]);
+    for (const { id: expectedId, clockScale: expectedScale } of FRONTIER_REHEARSAL_SCALES) {
+      const preset = nativePresets[expectedId]!;
+      const { clockScale, id, ...rehearsal } = preset;
+      expect(id).toBe(expectedId);
+      expect(rehearsal).toEqual(seasonOne);
+      expect(clockScale).toBe(expectedScale);
+      expect(gameClockScale(preset)).toBe(expectedScale);
+      expect(nativeGameModeOf(expectedId)).toBe("frontier");
+      expect(
+        clockScaled(
+          loadNativePresetConfiguration("madara.frontier", expectedId).tick.armiesTickIntervalInSeconds,
+          expectedScale,
+          "armies tick",
+        ),
+      ).toBe(120 / expectedScale);
+    }
   });
 
   test("is never launched from the deployer CLI: the launch Worker creates it on staging", async () => {
-    await expect(
-      launchGame({
-        manifest: {} as never,
-        environmentId: "madara.frontier",
-        gameName: "rehearsal-cli",
-        startTime: 2_000_000_000,
-        rpcUrl: "http://127.0.0.1:1",
-        version: String(FRONTIER_REHEARSAL_PRESET_ID),
-        devModeOn: true,
-      }),
-    ).rejects.toThrow("Preset 8 runs a scaled clock: the launch Worker creates it on staging");
+    for (const { id } of FRONTIER_REHEARSAL_SCALES) {
+      await expect(
+        launchGame({
+          manifest: {} as never,
+          environmentId: "madara.frontier",
+          gameName: `rehearsal-cli-${id}`,
+          startTime: 2_000_000_000,
+          rpcUrl: "http://127.0.0.1:1",
+          version: String(id),
+          devModeOn: true,
+        }),
+      ).rejects.toThrow(`Preset ${id} runs a scaled clock: the launch Worker creates it on staging`);
+    }
   });
 
-  test("creates a game at 4 only in dev mode, and a Season 1 game always at 1", () => {
+  test("creates a scaled game only in dev mode, and a Season 1 game always at 1", () => {
     expect(params(FRONTIER_S1_PRESET_ID, false).clock_scale).toBe(1);
     expect(params(FRONTIER_S1_PRESET_ID, true).clock_scale).toBe(1);
-    expect(params(FRONTIER_REHEARSAL_PRESET_ID, true).clock_scale).toBe(4);
-    expect(() => params(FRONTIER_REHEARSAL_PRESET_ID, false)).toThrow("runs a scaled clock: dev mode only");
+    for (const { id, clockScale } of FRONTIER_REHEARSAL_SCALES) {
+      expect(params(id, true).clock_scale).toBe(clockScale);
+      expect(() => params(id, false)).toThrow("runs a scaled clock: dev mode only");
+    }
   });
 
   test("divides the release's durations and multiplies its rates by the scale, leaving the release itself whole", () => {
     const release = seasonOneReleaseDefinition();
-    const fast = scaleGameClocks(release, 4);
     const wheat = (definition: typeof release) =>
       definition.resources.resources.find(({ resource_type }) => resource_type === ResourcesIds.Wheat)!.realm_rate;
     const workshop = (definition: typeof release) =>
       (definition.structures.board.unwrap() as { workshop_rate: bigint }).workshop_rate;
-    expect(fast.rules.tick_config).toEqual({
-      armies_tick_in_seconds: 30,
-      delivery_tick_in_seconds: release.rules.tick_config.delivery_tick_in_seconds,
-    });
-    expect([fast.rules.day_unit_seconds, fast.rules.relic_seconds_per_rank]).toEqual([3600, 450]);
-    expect([wheat(fast), workshop(fast)]).toEqual([wheat(release) * 4n, workshop(release) * 4n]);
-    expect(fast.rules.troop_stamina_config).toEqual(release.rules.troop_stamina_config);
-    expect(fast.economy).toEqual(release.economy);
+    for (const { clockScale } of FRONTIER_REHEARSAL_SCALES) {
+      const fast = scaleGameClocks(release, clockScale);
+      expect(fast.rules.tick_config).toEqual({
+        armies_tick_in_seconds: 120 / clockScale,
+        delivery_tick_in_seconds: release.rules.tick_config.delivery_tick_in_seconds,
+      });
+      expect([fast.rules.day_unit_seconds, fast.rules.relic_seconds_per_rank]).toEqual([
+        14_400 / clockScale,
+        1_800 / clockScale,
+      ]);
+      expect([wheat(fast), workshop(fast)]).toEqual([
+        wheat(release) * BigInt(clockScale),
+        workshop(release) * BigInt(clockScale),
+      ]);
+      expect(fast.rules.troop_stamina_config).toEqual(release.rules.troop_stamina_config);
+      expect(fast.economy).toEqual(release.economy);
+    }
     expect([release.rules.tick_config.armies_tick_in_seconds, release.rules.day_unit_seconds]).toEqual([120, 14_400]);
     expect(scaleGameClocks(release, 1)).toBe(release);
   });
@@ -762,15 +794,13 @@ test("Season 1 and its check preset share the canonical Aspect mapping", () => {
   expect(season.settlement.order_aspects).toEqual([1, 2, 3, 4, 4, 3, 4, 4, 1, 2, 2, 1, 1, 3, 3, 2]);
   expect(nativePresets[FRONTIER_FIXTURE_PRESET_ID]!.orderAspects).toEqual(season.settlement.order_aspects);
   expect(nativePresets[FRONTIER_PLAYGROUND_PRESET_ID]!.orderAspects).toEqual(season.settlement.order_aspects);
-  expect(nativePresets[FRONTIER_REHEARSAL_PRESET_ID]!.orderAspects).toEqual(season.settlement.order_aspects);
+  const rehearsalIds = frontierRehearsalPresets.map(({ id }) => id);
+  for (const id of rehearsalIds) {
+    expect(nativePresets[id]!.orderAspects).toEqual(season.settlement.order_aspects);
+  }
   for (const preset of Object.values(nativePresets).filter(
     ({ id }) =>
-      ![
-        FRONTIER_S1_PRESET_ID,
-        FRONTIER_FIXTURE_PRESET_ID,
-        FRONTIER_PLAYGROUND_PRESET_ID,
-        FRONTIER_REHEARSAL_PRESET_ID,
-      ].includes(id),
+      ![FRONTIER_S1_PRESET_ID, FRONTIER_FIXTURE_PRESET_ID, FRONTIER_PLAYGROUND_PRESET_ID, ...rehearsalIds].includes(id),
   ))
     expect(preset.orderAspects).toEqual([]);
 });
@@ -1002,7 +1032,9 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
     const built = buildNativePreset(loadNativePresetConfiguration(environment, source.id), source.id);
     const active = source.id === FRONTIER_S1_PRESET_ID;
     const followsSeason =
-      active || source.id === FRONTIER_PLAYGROUND_PRESET_ID || source.id === FRONTIER_REHEARSAL_PRESET_ID;
+      active ||
+      source.id === FRONTIER_PLAYGROUND_PRESET_ID ||
+      frontierRehearsalPresets.some(({ id }) => id === source.id);
     const seasonShaped = followsSeason || source.id === FRONTIER_FIXTURE_PRESET_ID;
     for (const name of ["deep", "race"] as const) expect(built.economy[name].isSome()).toBe(seasonShaped);
     for (const name of ["quests", "banes"] as const) expect(built.economy[name].isSome()).toBe(followsSeason);
