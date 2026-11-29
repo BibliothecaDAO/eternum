@@ -151,10 +151,7 @@ it("recognizes Cairo reverts across RPC code 40, ShardOperator receipts, and mul
 
   const paddedFelts = felts.map((hex) => `0x${hex.slice(2).padStart(64, "0")}`);
   expect(
-    isContractRevert(
-      { code: 40, message: "Contract error", data: { revert_error: paddedFelts } },
-      longReason,
-    ),
+    isContractRevert({ code: 40, message: "Contract error", data: { revert_error: paddedFelts } }, longReason),
   ).toBe(true);
 
   const singleFelt = shortString.encodeShortString("seal already held");
