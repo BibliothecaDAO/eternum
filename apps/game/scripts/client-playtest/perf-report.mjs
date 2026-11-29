@@ -117,8 +117,13 @@ function measureResumes(transcript) {
     (transcript.probes ?? [])
       .filter(({ step }) => step.startsWith(BACK_STEP))
       .map(({ step, probe }) => {
-        const backAt = transcript.steps?.find((one) => one.name === step)?.played?.backAt;
-        return [step.slice(BACK_STEP.length), probe && Number.isFinite(backAt) ? measureResume(probe, backAt) : null];
+        const played = transcript.steps?.find((one) => one.name === step)?.played;
+        return [
+          step.slice(BACK_STEP.length),
+          probe && Number.isFinite(played?.backAt)
+            ? { ...measureResume(probe, played.backAt), reopened: played.reopened ? 1 : 0 }
+            : null,
+        ];
       }),
   );
 }
@@ -310,7 +315,11 @@ export function formatPassTable(pass) {
     return value ? [`  ${label}: ${value.median} [${value.min}-${value.max}] n=${value.n}`] : [];
   });
   const bounds = pass.iterations.map((iteration) => iteration.exploring?.boundBy ?? "-").join(", ");
-  const reloads = pass.iterations.flatMap((iteration) => iteration.reloads).length;
+  const reloads =
+    pass.iterations.flatMap((iteration) => iteration.reloads).length +
+    sum(
+      pass.iterations.flatMap((iteration) => Object.values(iteration.resumes).map((resume) => resume?.reopened ?? 0)),
+    );
   const crashes = pass.iterations.flatMap((iteration) => iteration.crashes).length;
   return [
     `${pass.name} (${pass.shape}, ${pass.steps}, exit ${pass.exitCode}, ${pass.iterations.length} runs, GPU ${pass.iterations[0]?.gpu ?? "unknown"})`,

@@ -104,7 +104,7 @@ it("times a tab's return: the reconnect, what it replayed, and when it held the 
   });
   const transcript = {
     iteration: 1,
-    steps: [{ name: "back-asleep-30min", played: { backAt: 10_000 } }],
+    steps: [{ name: "back-asleep-30min", played: { backAt: 10_000, reopened: true } }],
     probes: [
       {
         step: "back-asleep-30min",
@@ -134,7 +134,19 @@ it("times a tab's return: the reconnect, what it replayed, and when it held the 
     diffMb: 0,
     handlingMs: 10,
     longFrames: { count: 1, totalMs: 300, worstMs: 300 },
+    reopened: 1,
   });
+  const iterations = [measureIteration({ ...transcript, reloads: [] })];
+  expect(
+    formatPassTable({
+      name: "resume-desktop",
+      shape: "desktop",
+      steps: "resume",
+      exitCode: 0,
+      iterations,
+      summary: summarizePass(iterations),
+    }),
+  ).toContain("reloads: 1, crashes: 0");
 });
 
 it("times each phase of an Equip from its completed step, and tables it with the run count", () => {

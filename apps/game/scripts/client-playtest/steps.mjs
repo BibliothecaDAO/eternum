@@ -6283,24 +6283,41 @@ async function openTheGameInAnotherTab({ browser }) {
   return { url, playable: await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS) };
 }
 
-const awaySteps = ({ name, asleep, ms, elsewhere = null, inAnotherTab = false }) => [
-  {
-    name: `leave-${name}`,
-    play: (context) => (inAnotherTab ? openTheGameInAnotherTab(context) : leaveTheTab(context, asleep)),
-    settleMs: 0,
-    verify: () => completed(),
-  },
-  elsewhere
-    ? {
-        name: `elsewhere-${name}`,
-        ...(!inAnotherTab && { as: "ally" }),
-        play: playSession(elsewhere, ms),
-        settleMs: 0,
-        verify: () => completed(),
-      }
-    : { name: `away-${name}`, play: awayFor(ms), settleMs: 0, verify: () => completed() },
-  { name: `back-${name}`, play: (context) => comeBackToTheTab(context, asleep), settleMs: 0, verify: inScene("map") },
-];
+const awaySteps = ({ name, asleep, ms, elsewhere = null, inAnotherTab = false }) => {
+  const left = { timeOrigin: null };
+  const pageOrigin = (browser) => browser.read("JSON.stringify(performance.timeOrigin)");
+  return [
+    {
+      name: `leave-${name}`,
+      play: (context) => {
+        left.timeOrigin = pageOrigin(context.browser);
+        return inAnotherTab ? openTheGameInAnotherTab(context) : leaveTheTab(context, asleep);
+      },
+      settleMs: 0,
+      opensPage: true,
+      verify: () => completed(),
+    },
+    elsewhere
+      ? {
+          name: `elsewhere-${name}`,
+          ...(!inAnotherTab && { as: "ally" }),
+          play: playSession(elsewhere, ms),
+          settleMs: 0,
+          verify: () => completed(),
+        }
+      : { name: `away-${name}`, play: awayFor(ms), settleMs: 0, verify: () => completed() },
+    {
+      name: `back-${name}`,
+      play: async (context) => ({
+        ...(await comeBackToTheTab(context, asleep)),
+        reopened: pageOrigin(context.browser) !== left.timeOrigin,
+      }),
+      settleMs: 0,
+      opensPage: true,
+      verify: inScene("map"),
+    },
+  ];
+};
 
 const resumeSteps = (aways) => [...entrySteps(), ...aways.flatMap(awaySteps)];
 
