@@ -8,7 +8,7 @@ const SPOKES = 36;
 const LIFT = 0.018;
 const INNER = 0.25;
 
-export const GROUND_LIGHT_PART = "ground-light";
+const GROUND_LIGHT_PART = "ground-light";
 
 export function createGroundLight(color: string, reach: number): Mesh {
   const mesh = new Mesh(createGroundLightDisc(reach), createGroundLightMaterial(color, reach));

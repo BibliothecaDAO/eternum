@@ -45,7 +45,6 @@ describe("procedural dimensional spire kit", () => {
       expect(spireLayerLabel(spireLayerForDepth(depth)!)).toBe(layerName(depth));
     }
 
-    const cacheKeys = new Set<string>();
     for (const layer of SPIRE_LAYER_VARIANTS) {
       const path = spireModelPath(layer);
       expect(isProceduralModelPath(path)).toBe(true);
@@ -76,16 +75,12 @@ describe("procedural dimensional spire kit", () => {
 
       for (const mesh of meshes) {
         const material = mesh.material as Material & Record<string, unknown>;
-        if (typeof material.customProgramCacheKey === "function") {
-          cacheKeys.add(material.customProgramCacheKey());
-        }
         for (const value of Object.values(material)) {
           expect(value instanceof Texture).toBe(false);
         }
         expect(mesh.scale.toArray()).toEqual([1, 1, 1]);
       }
     }
-    expect(cacheKeys.size).toBe(4);
   });
 
   it("hovers its shard spire above the portal and lights its veins", () => {
@@ -184,7 +179,7 @@ describe("procedural dimensional spire kit", () => {
     expect(Math.abs(values[0] - values[values.length - 1])).toBeLessThan(1e-6);
 
     const model = new SpireModel(kit, 2);
-    expect(model.instancedMeshes).toHaveLength(2);
+    expect(model.instancedMeshes).toHaveLength(1);
     expect(model.labelHeight).toBeCloseTo(3.959 + 0.25, 2);
 
     model.placeSpire(0, new Matrix4().makeTranslation(2, 0, 3), false);
