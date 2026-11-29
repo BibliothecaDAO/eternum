@@ -11,6 +11,7 @@ import {
   findHomeCardEntry,
   CONNECT_PLACE,
   markHomeCardEntryExpression,
+  SIGN_IN_STATE,
   signInIfSignedOut,
 } from "./player-entry.mjs";
 import { STEP_SETS } from "./steps.mjs";
@@ -71,6 +72,28 @@ describe("the runner's entry", () => {
       entry: "Enter",
     });
     expect(JSON.parse(seated().window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)))).toBeNull();
+  });
+});
+
+describe("the home page's answer to who is signed in", () => {
+  const answer = (html, sessionReads) => {
+    const dom = page(html);
+    dom.window.performance.getEntriesByType = () => sessionReads;
+    dom.window.performance.now = () => 5_000;
+    return JSON.parse(dom.window.eval(SIGN_IN_STATE));
+  };
+  const CONNECT = `<button data-role="tab" data-action="connect">Connect</button>`;
+  const sessionRead = (responseEnd) => ({ name: "https://dev.test/api/auth/get-session", responseEnd });
+
+  it("does not read the bar's Connect as signed out before the page has its session", () => {
+    expect(answer(CONNECT, [])).toBeNull();
+    expect(answer(CONNECT, [sessionRead(4_800)])).toBeNull();
+    expect(answer(CONNECT, [{ name: "https://dev.test/api/chat", responseEnd: 100 }])).toBeNull();
+  });
+
+  it("reads signed out once the session answered and Connect stayed, and signed in from the player's place", () => {
+    expect(answer(CONNECT, [sessionRead(1_000)])).toBe("signed-out");
+    expect(answer(`<a data-role="tab" data-player="true">You</a>`, [])).toBe("signed-in");
   });
 });
 
