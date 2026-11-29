@@ -125,7 +125,7 @@ describe("the site-cleared moment", () => {
           expect.objectContaining({ resourceId: ResourcesIds.Labor, announce: amount, delayMs: 300 }),
         ]);
         vi.advanceTimersByTime(300);
-        expect(plays).toEqual(["stinger:combat.victory"]);
+        expect(plays).toEqual([]);
         expect(toasts).toEqual([]);
         const restored = reloadSiteFacts(store);
         restored.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
@@ -164,7 +164,7 @@ describe("the site-cleared moment", () => {
       playSiteClear({ clear: { siteId: SITE, kind: "Ruin", reward: null, troopsLost: 0 }, at: { x: 1, y: 1 }, burst });
       vi.advanceTimersByTime(300);
       expect(burst).toHaveBeenCalledOnce();
-      expect(plays).toEqual(["stinger:combat.victory"]);
+      expect(plays).toEqual([]);
       expect(flights).toEqual([]);
       expect(toasts).toEqual([]);
       expect(requested).toEqual([]);
@@ -187,12 +187,12 @@ describe("the site-cleared moment", () => {
     document.body.append(counter);
     const burst = vi.fn();
     playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, burst });
-    expect(plays).toEqual(["stinger:combat.victory"]);
+    expect(plays).toEqual([]);
     expect(burst).toHaveBeenCalledTimes(1);
     // The counter holds from the story's arrival.
     expect(flights).toEqual([expect.objectContaining({ count: 11, announce: 550, delayMs: 300 })]);
     vi.advanceTimersByTime(300);
-    expect(plays).toEqual(["stinger:combat.victory"]);
+    expect(plays).toEqual([]);
     expect(toasts).toEqual([]);
   });
 

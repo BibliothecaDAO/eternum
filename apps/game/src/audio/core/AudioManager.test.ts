@@ -332,8 +332,8 @@ describe("AudioManager music streams", () => {
       vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })),
     );
     const manager = AudioManager.getInstance();
-    manager.registerAsset(TEST_ASSET);
-    await manager.playStinger(TEST_ASSET.id);
+    manager.registerAsset({ ...TEST_ASSET, id: "ui.levelup" });
+    await manager.playStinger("ui.levelup");
     const music = manager.getState().categoryVolumes[AudioCategory.MUSIC];
     const musicGain = (manager as any).categoryGainNodes.get(AudioCategory.MUSIC);
     expect(musicGain.gain.schedule.slice(1)).toEqual([

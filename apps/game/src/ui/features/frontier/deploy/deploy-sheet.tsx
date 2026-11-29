@@ -22,6 +22,7 @@ import { deployArmy, deployDirection, deployRange, marchOn, previewDeploy, wheat
 import { DeployView, type DeployTroopChoiceView } from "./deploy-view";
 import { troopFigures } from "./troop-figures";
 import { useDeployPlan } from "./use-deploy-plan";
+import { playOnApplied } from "@/audio/sound-cues";
 
 /**
  * Deploy over the game's facts: the realm's plan, the count the player sets, the tile, and the Deploy command. The
@@ -90,7 +91,7 @@ export const DeploySheet = ({
         );
         onClose();
         return sent;
-      });
+      }).then(playOnApplied("unit.march"));
     } catch (error) {
       toast.failed(error, "The army could not deploy.");
     }

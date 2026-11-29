@@ -64,6 +64,7 @@ import {
   skipTutorial,
   useOpeningStore,
 } from "./opening-store";
+import { playSound } from "@/audio/sound-cues";
 
 const CONTEXT_MODELS = ["RealmKnowledge", "ArmyRelics", "ArmyProgress", "HomeAspect", "TileOpt"] as const;
 const RETRY_MS = 15_000;
@@ -121,6 +122,7 @@ export function useOpening(
   const completedKey = transition.newlyCompleted.join();
   useEffect(() => {
     if (!canEvaluate) return;
+    if (completedKey.length > 0) playSound("tutorial.step");
     void commitTutorialStep({
       completed: completedKey.length > 0 ? completedKey.split(",") : [],
       showing: transition.nextShowing,

@@ -1,6 +1,6 @@
 import "./oath-pick.css";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, useEffect } from "react";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
@@ -34,6 +34,7 @@ import { useAccountItemCount } from "../value/shop-items";
 import type { PickEffectBase } from "../pick-effect-format";
 import { usePickEffectBase } from "../pick-effect-text";
 import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
+import { playOnApplied, playSound } from "@/audio/sound-cues";
 
 const REDRAW_COST = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL;
 const REDRAW_PRICE = formatCount(REDRAW_COST, FRAGMENT, FRAGMENTS);
@@ -232,6 +233,9 @@ function ArmyOathPick({
   const busy = !allowed || sending;
   const troopLabel = FRONTIER_TROOP_NAMES[army.troopsFact.category as TroopType].many;
   const spread = useHudLayout() === "desktop";
+  useEffect(() => {
+    playSound("oath.deal");
+  }, [progress.oath_pick]);
 
   const choose = (oath: number | null, replace: number | null = null) =>
     sendOnce("army", army.explorerId, { order: "use" }, () =>
@@ -242,7 +246,9 @@ function ArmyOathPick({
         oath,
         replace,
       }),
-    ).catch((error: unknown) => toast.failed(error, OATH_PICK.notChosen));
+    )
+      .then(playOnApplied(oath === null ? "oath.discard" : "oath.sworn"))
+      .catch((error: unknown) => toast.failed(error, OATH_PICK.notChosen));
 
   const reroll = (index: number) => {
     setSwappedAt(index);
@@ -253,7 +259,9 @@ function ArmyOathPick({
         expectedPick: progress.oath_pick,
         index,
       }),
-    ).catch((error: unknown) => toast.failed(error, OATH_PICK.notRedrawn));
+    )
+      .then(playOnApplied("oath.reroll"))
+      .catch((error: unknown) => toast.failed(error, OATH_PICK.notRedrawn));
   };
 
   return (
@@ -319,7 +327,10 @@ function ArmyOathPick({
                   chosen={id === chosen}
                   fresh={redrawn && swappedAt === index}
                   disabled={busy}
-                  onChoose={() => setChosenAt(index)}
+                  onChoose={() => {
+                    playSound("oath.choose");
+                    setChosenAt(index);
+                  }}
                   spread={spread}
                   swap={
                     rerollIndex !== null && canSwap

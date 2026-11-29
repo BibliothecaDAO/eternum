@@ -59,6 +59,8 @@ import {
   type DeepRates,
   type DeepSide,
 } from "./deep-site-view";
+import type { SoundId } from "@/audio/config/registry";
+import { playOnApplied } from "@/audio/sound-cues";
 
 const MODELS = [
   ...STAMINA_MODELS,
@@ -123,10 +125,11 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
   const block = selectionBlock(setup.store, game_id, site, selected);
   const dayBlock = readDeepOrderBlock(setup.store, game_id, now);
   const approach = useOrderAt(useApproachTile(tile, !dayBlock && !block && !adjacent));
-  const send = async (order: "attack" | "move", call: () => Promise<SentCommand>) => {
+  const send = async (order: "attack" | "move", call: () => Promise<SentCommand>, appliedSound?: SoundId) => {
     if (userId === null || !account.account) return;
     try {
-      await sendOnce("army", userId, { order }, call);
+      const sent = await sendOnce("army", userId, { order }, call);
+      if (appliedSound) playOnApplied(appliedSound)(sent);
     } catch (error) {
       toast.failed(error, DEEP_WORDS.orderFailed);
     }
@@ -175,15 +178,18 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
           ? {
               most: plan.guard,
               onSend: (amount, targetSlot) =>
-                send("move", () =>
-                  setup.systemCalls.explorer_guard_swap({
-                    signer: account.account!,
-                    from_explorer_id: userId!,
-                    to_structure_id: safeInteger(site.id),
-                    to_structure_direction: getDirectionBetweenAdjacentHexes(from, at)!,
-                    to_guard_slot: plan.own ? plan.slot : (targetSlot ?? plan.slot),
-                    count: multiplyByPrecision(amount),
-                  }),
+                send(
+                  "move",
+                  () =>
+                    setup.systemCalls.explorer_guard_swap({
+                      signer: account.account!,
+                      from_explorer_id: userId!,
+                      to_structure_id: safeInteger(site.id),
+                      to_structure_direction: getDirectionBetweenAdjacentHexes(from, at)!,
+                      to_guard_slot: plan.own ? plan.slot : (targetSlot ?? plan.slot),
+                      count: multiplyByPrecision(amount),
+                    }),
+                  "deep.guard",
                 ),
             }
           : undefined,
@@ -192,15 +198,18 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
           ? {
               most: plan.withdraw,
               onSend: (amount) =>
-                send("move", () =>
-                  setup.systemCalls.guard_explorer_swap({
-                    signer: account.account!,
-                    from_structure_id: safeInteger(site.id),
-                    from_guard_slot: plan.slot,
-                    to_explorer_id: userId!,
-                    to_explorer_direction: getDirectionBetweenAdjacentHexes(at, from)!,
-                    count: multiplyByPrecision(amount),
-                  }),
+                send(
+                  "move",
+                  () =>
+                    setup.systemCalls.guard_explorer_swap({
+                      signer: account.account!,
+                      from_structure_id: safeInteger(site.id),
+                      from_guard_slot: plan.slot,
+                      to_explorer_id: userId!,
+                      to_explorer_direction: getDirectionBetweenAdjacentHexes(at, from)!,
+                      count: multiplyByPrecision(amount),
+                    }),
+                  "unit.march",
                 ),
             }
           : undefined,

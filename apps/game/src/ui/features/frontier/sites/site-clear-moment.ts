@@ -20,7 +20,6 @@ export const playSiteClear = ({
   /** The scene's dust burst at the site (its playBurst chokepoint). */
   burst: () => void;
 }): void => {
-  void AudioManager.getInstance().playStinger("combat.victory");
   playHaptic(1);
   burst();
   showClearBanner(clear);

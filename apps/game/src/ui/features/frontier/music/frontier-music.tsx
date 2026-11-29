@@ -30,7 +30,7 @@ const useFrontierMoment = (): FrontierMoment => {
   useNativeRevision(DAILY_QUEST_MODELS);
   const clock = rules ? dayClock(rules, now) : undefined;
   const quest = realm
-    ? readDailyQuest(setup.store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known?.state
+    ? readDailyQuest(setup.store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known
     : undefined;
   return {
     onMap: isMapView,
@@ -39,7 +39,8 @@ const useFrontierMoment = (): FrontierMoment => {
     shareLeft: clock?.shareLeft,
     lastHour: clock?.tone === "ember",
     baneActive: bane !== null,
-    questDone: quest === undefined ? null : quest !== "running",
+    questDone: quest === undefined ? null : quest.state !== "running",
+    questProgress: quest === undefined ? null : safeInteger(quest.progress),
     phase,
   };
 };

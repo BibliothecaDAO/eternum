@@ -9,6 +9,7 @@ import type { DockArmy } from "../hud/dock-armies";
 import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
 import { RefillButton, RefillPrice } from "./refill";
+import { playOnApplied } from "@/audio/sound-cues";
 
 export const canUseStaminaRefill = (army: Pick<DockArmy, "stamina" | "ethereal">, canUseItem: boolean): boolean =>
   canUseItem && army.stamina !== undefined && army.ethereal !== DEEP_DEPTH && army.stamina.current < army.stamina.max;
@@ -27,7 +28,9 @@ export const ArmyRefill = ({ army, look }: { army: DockArmy; look: "price" | "bu
         itemKind: "StaminaRefill",
         explorerId: army.explorerId,
       }),
-    ).catch((error: unknown) => toast.failed(error, REFILL_FAILED));
+    )
+      .then(playOnApplied("army.refill"))
+      .catch((error: unknown) => toast.failed(error, REFILL_FAILED));
   return look === "price" ? (
     <RefillPrice max={stamina.max} held={held} refilling={sending} onRefill={useRefill} />
   ) : (

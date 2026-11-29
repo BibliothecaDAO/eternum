@@ -9,6 +9,7 @@ const moment = (overrides: Partial<FrontierMoment> = {}): FrontierMoment => ({
   lastHour: false,
   baneActive: false,
   questDone: false,
+  questProgress: 1,
   phase: "day",
   ...overrides,
 });
@@ -54,6 +55,17 @@ describe("Frontier's stingers", () => {
     expect(stingersBetween(moment({ baneActive: true }), moment())).toEqual([FRONTIER_STINGERS.baneBroken]);
     expect(stingersBetween(moment(), moment({ lastHour: true }))).toEqual([FRONTIER_STINGERS.lastHour]);
     expect(stingersBetween(moment({ phase: "black" }), moment({ phase: "dawn" }))).toEqual([FRONTIER_STINGERS.newDay]);
+  });
+
+  it("tick the quest forward and tell the day's turn from its veil to its dawn", () => {
+    expect(stingersBetween(moment(), moment({ questProgress: 2 }))).toEqual([FRONTIER_STINGERS.questProgress]);
+    expect(stingersBetween(moment(), moment({ phase: "veil" }))).toEqual([FRONTIER_STINGERS.dayEnds]);
+    expect(stingersBetween(moment({ phase: "veil" }), moment({ phase: "summary" }))).toEqual([
+      FRONTIER_STINGERS.daySummary,
+    ]);
+    expect(stingersBetween(moment({ phase: "black" }), moment({ phase: "dawn", baneActive: true }))).toEqual([
+      FRONTIER_STINGERS.baneDay,
+    ]);
   });
 
   it("stay silent for what was already true when the facts first arrive", () => {

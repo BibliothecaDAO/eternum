@@ -18,6 +18,7 @@ import type { Account } from "starknet";
 
 import { AmountRange } from "../amount-range";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
+import { playOnApplied } from "@/audio/sound-cues";
 
 /** Two of the realm's armies standing side by side: the one picked, the one tapped, and where the tapped one stands. */
 type TransferPair = {
@@ -181,7 +182,7 @@ const TransferAmount = ({
           to_explorer_direction: direction,
           count: multiplyByPrecision(sent),
         }),
-      );
+      ).then(playOnApplied("army.transfer"));
     } catch (error) {
       toast.failed(error, TRANSFER_TROOPS.failed);
     }

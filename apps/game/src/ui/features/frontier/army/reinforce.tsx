@@ -44,6 +44,7 @@ import { TARGET_MARKS } from "../sites/site-marks";
 import { SizeRow } from "../size-row";
 import { dayClock } from "../hud/day-clock";
 import { reinforcementSource, readReinforcePlan, type ReinforcePlan, reinforceRange } from "./reinforce-plan";
+import { playOnApplied } from "@/audio/sound-cues";
 
 const REINFORCE_MODELS = [
   "ExplorerTroops",
@@ -132,7 +133,7 @@ export const ReinforceSheet = ({
           amount: multiplyByPrecision(shown),
           supply_post: source.supplyPost,
         }),
-      );
+      ).then(playOnApplied("unit.drum"));
     } catch (error) {
       toast.failed(error, REINFORCE.failed);
     }

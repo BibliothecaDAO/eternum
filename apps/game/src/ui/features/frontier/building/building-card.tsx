@@ -34,6 +34,7 @@ import { firstMissing, type Need, needLine, researchVerb, type TreeNode } from "
 import type { TappedBuilding } from "../research/selected-building";
 import { TroopTraitCard, troopForBuilding } from "../troops/troop-traits-card";
 import { CompareRows } from "./compare-rows";
+import { playSound } from "@/audio/sound-cues";
 
 /** What a building's card shows it makes: all of its type together; its research shows as the card's gems. */
 export type CardMakes = { icon: IconMeaning; rate: string };
@@ -104,6 +105,7 @@ const useDemolish = (realm: NativeRows["Structure"], building: TappedBuilding) =
         structureId: safeInteger(realm.entity_id),
         hex: { col: building.innerCol, row: building.innerRow },
       });
+      playSound("building.destroy.wooden");
     } catch (error) {
       toast.failed(error, "Could not delete the building.");
     } finally {

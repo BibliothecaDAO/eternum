@@ -34,14 +34,10 @@ const CATEGORY_CAPS: Record<AudioCategory, number> = {
 };
 
 const ASSET_COOLDOWNS_MS = new Map<string, number>([
-  ["ui.hover", 120],
   ["ui.click", 90],
 
-  ["ui.slider_tick", 120],
   ["ui.msg_receive", 500],
   ["ui.msg_send", 150],
-  ["ui.toast_info", 250],
-  ["ui.tx_success", 250],
   ["ui.tx_fail", 250],
   ["unit.command.select", 180],
   ["unit.command.move", 180],
@@ -53,14 +49,7 @@ const ASSET_PREFIX_COOLDOWNS_MS: Array<[prefix: string, cooldownMs: number]> = [
   ["building.construct.", 250],
 ];
 
-const BURST_PROTECTED_ASSET_IDS = new Set([
-  "combat.under_attack",
-  "combat.victory",
-  "combat.defeat",
-  "ui.tx_fail",
-  "ui.tx_success",
-  "unit.command.attack",
-]);
+const BURST_PROTECTED_ASSET_IDS = new Set(["combat.victory", "combat.defeat", "ui.tx_fail", "unit.command.attack"]);
 
 export class AudioPlaybackPolicy {
   private activeByCategory = new Map<AudioCategory, number>();

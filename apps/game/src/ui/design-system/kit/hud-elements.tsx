@@ -43,6 +43,8 @@ import { useMarkFrameOpen } from "./open-frames";
 import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
 import { CLOSE, FREE, type RankedWords, rankedText, STAMINA, type Rank, tierNumeral, TRY_AGAIN } from "./words";
+import type { SoundId } from "@/audio/config/registry";
+import { playSound } from "@/audio/sound-cues";
 
 /**
  * The HUD's elements: everything the game draws over the map, each built only from the HUD scope of the token file
@@ -170,7 +172,10 @@ export const HudButton = forwardRef<
       data-kind={kind}
       data-size={size}
       data-tone={tone}
-      onClick={(event) => sending.press(() => onClick?.(event))}
+      onClick={(event) => {
+        playSound("ui.click");
+        sending.press(() => onClick?.(event));
+      }}
     >
       {/* Busy, the sheet's one spinner stands in its icon's place: the order is under way, not refused. */}
       {waits ? (
@@ -836,7 +841,10 @@ export const HudTabs = <K extends string | number>({
           data-tab={String(tab.key)}
           data-state={states[tab.key]}
           data-shape={tab.icon && !tab.label ? "mark" : undefined}
-          onClick={() => onChange(tab.key)}
+          onClick={() => {
+            playSound("ui.tab");
+            onChange(tab.key);
+          }}
         >
           <TabFace tab={tab} />
         </button>
@@ -1653,6 +1661,7 @@ type FrameParts = {
   beside?: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  openSound?: SoundId;
 };
 
 /**
@@ -1663,40 +1672,65 @@ type FrameParts = {
  * cost in view while the body scrolls. Escape and system back close it. It keeps nothing for the screen's safe area:
  * what it stands on (the place bar, or a sheet's place above the screen's foot) keeps that.
  */
+const useSheetSounds = (openSound: SoundId) => {
+  useEffect(() => {
+    playSound(openSound);
+    return () => playSound("ui.modal_close");
+  }, [openSound]);
+};
+
 const SurfaceFrame = forwardRef<
   HTMLElement,
   FrameParts & { bodyClassName?: string } & Omit<HTMLAttributes<HTMLElement>, "children" | "title">
->(({ label, title, icon, cue, beside, onClose, bodyClassName, className, children, ...rest }, ref) => {
-  const [foot, setFoot] = useState<HTMLElement | null>(null);
-  const body = useMarksMoreBelow();
-  useMarkFrameOpen(label);
-  useSheetCloses(onClose);
-  const drag = useDragDownCloses(onClose);
-  return (
-    <section ref={ref} {...rest} aria-label={label} data-kit-frame className={cn("ui ui-panel ui-frame", className)}>
-      <div className="ui-frame__head" {...drag.handlers}>
-        <PanelHead
-          title={title ?? label}
-          icon={icon}
-          beside={beside}
-          cue={
-            <span className="flex items-center gap-1">
-              {cue}
-              <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />
-            </span>
-          }
-          press={null}
-        />
-      </div>
-      <WindowFootContext.Provider value={foot}>
-        <div ref={body} className={cn("ui-frame__body", bodyClassName)}>
-          {children}
+>(
+  (
+    {
+      label,
+      title,
+      icon,
+      cue,
+      beside,
+      onClose,
+      bodyClassName,
+      className,
+      children,
+      openSound = "ui.modal_open",
+      ...rest
+    },
+    ref,
+  ) => {
+    const [foot, setFoot] = useState<HTMLElement | null>(null);
+    const body = useMarksMoreBelow();
+    useMarkFrameOpen(label);
+    useSheetSounds(openSound);
+    useSheetCloses(onClose);
+    const drag = useDragDownCloses(onClose);
+    return (
+      <section ref={ref} {...rest} aria-label={label} data-kit-frame className={cn("ui ui-panel ui-frame", className)}>
+        <div className="ui-frame__head" {...drag.handlers}>
+          <PanelHead
+            title={title ?? label}
+            icon={icon}
+            beside={beside}
+            cue={
+              <span className="flex items-center gap-1">
+                {cue}
+                <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />
+              </span>
+            }
+            press={null}
+          />
         </div>
-      </WindowFootContext.Provider>
-      <footer ref={setFoot} className="ui-window__foot ui-actions" />
-    </section>
-  );
-});
+        <WindowFootContext.Provider value={foot}>
+          <div ref={body} className={cn("ui-frame__body", bodyClassName)}>
+            {children}
+          </div>
+        </WindowFootContext.Provider>
+        <footer ref={setFoot} className="ui-window__foot ui-actions" />
+      </section>
+    );
+  },
+);
 SurfaceFrame.displayName = "SurfaceFrame";
 
 const useMarksMoreBelow = () => {
@@ -1738,6 +1772,7 @@ export const HudSheet = ({
   cue,
   onClose,
   children,
+  openSound,
 }: {
   label: string;
   title?: ReactNode;
@@ -1747,6 +1782,7 @@ export const HudSheet = ({
   cue?: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  openSound?: SoundId;
 }) => {
   const dock = useContext(SheetDock);
   const sheet = (
@@ -1758,6 +1794,7 @@ export const HudSheet = ({
       beside={beside}
       cue={cue}
       onClose={onClose}
+      openSound={openSound}
       data-kit-sheet=""
       data-docked={dock ? "" : undefined}
       className="ui-sheet"
@@ -2134,7 +2171,10 @@ export const HudSwitch = ({
     disabled={disabled}
     data-state={state}
     className="ui-switch"
-    onClick={() => onChange(!on)}
+    onClick={() => {
+      playSound(on ? "ui.toggle_off" : "ui.toggle_on");
+      onChange(!on);
+    }}
   />
 );
 
