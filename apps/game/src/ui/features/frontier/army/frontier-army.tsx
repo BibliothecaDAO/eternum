@@ -195,7 +195,9 @@ const ArmyPanel = ({
   const [deleting, setDeleting] = useState(false);
   if (isOwn && !army.stamina) return null;
   const cue =
-    side === "ally" || side === "enemy" ? <HudChip side={side}>{ARMY_INSPECT_WORDS.relation[side]}</HudChip> : undefined;
+    side === "ally" || side === "enemy" ? (
+      <HudChip side={side}>{ARMY_INSPECT_WORDS.relation[side]}</HudChip>
+    ) : undefined;
   return (
     <HudSheet label={army.label} cue={cue} onClose={onClose}>
       <ArmyDetail
