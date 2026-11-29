@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isTestnetEvmPaymentChain, type AllowedEvmPaymentChainId } from "@realms-world/chain";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
@@ -16,13 +17,14 @@ import type { DirectPurchaseTarget } from "./fragments-route";
 
 interface EvmCheckoutProps {
   readonly game: ShopGameRef;
+  readonly chainId: AllowedEvmPaymentChainId;
   readonly fragments: number;
   readonly target?: DirectPurchaseTarget;
   readonly onPaid: (payment: SentPayment) => void;
   readonly onCancel: () => void;
 }
 
-const EvmCheckout = ({ game, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
+const EvmCheckout = ({ game, chainId, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
   const [providers, setProviders] = useState<Eip6963ProviderDetail[] | null>(null);
   const [chosenUuid, setChosenUuid] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
@@ -53,11 +55,14 @@ const EvmCheckout = ({ game, fragments, target, onPaid, onCancel }: EvmCheckoutP
     try {
       const { quote } = await identityClient.quoteExternalPayment(
         target
-          ? { chainId: game.chainId, gameId: game.gameId, target, rail: "evm", networkChainId: 1 }
-          : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "evm", networkChainId: 1 },
+          ? { chainId: game.chainId, gameId: game.gameId, target, rail: "evm", networkChainId: chainId }
+          : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "evm", networkChainId: chainId },
       );
-      if (quote.chainId !== 1) throw new Error("EVM payment quote is not on Ethereum mainnet");
+      if (quote.chainId !== chainId) {
+        throw new Error(`EVM payment quote chainId ${quote.chainId} does not match configured chain ${chainId}`);
+      }
       const hash = await sendEvmUsdcTransfer(selected.provider, {
+        chainId,
         usdc: quote.token,
         treasury: quote.treasury,
         usdcAmount: quote.usdcUnits,
@@ -82,8 +87,10 @@ const EvmCheckout = ({ game, fragments, target, onPaid, onCancel }: EvmCheckoutP
     }
   };
 
+  const isTestnet = isTestnetEvmPaymentChain(chainId);
+
   return (
-    <AppPanel icon="brand-usdc" title={FRAGMENTS_PAGE_WORDS.evmHeading}>
+    <AppPanel icon="brand-usdc" title={FRAGMENTS_PAGE_WORDS.evmHeading(isTestnet)}>
       <div className="flex flex-col gap-3" data-evm-checkout>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
         {providers !== null && providers.length === 0 && (
@@ -108,7 +115,7 @@ const EvmCheckout = ({ game, fragments, target, onPaid, onCancel }: EvmCheckoutP
             </div>
           </div>
         )}
-        {chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain} />}
+        {chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain(isTestnet)} />}
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
         {error !== null && !refusal && <ServiceFailure service="season" error={error} retry={() => void pay()} />}
         <div className="flex flex-wrap gap-2">

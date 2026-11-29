@@ -7,12 +7,14 @@ import { LORDS, StakingAddresses, StakingContracts } from "./contracts";
 import {
   assertAllowedEvmPaymentChain,
   environmentL2,
-  EVM_PAYMENT_CHAIN_ID,
   evmPaymentRail,
+  isAllowedEvmPaymentChain,
+  isAllowedSolanaPaymentCluster,
   isTestLords,
+  isTestnetEvmPaymentChain,
+  isTestnetSolanaPaymentCluster,
   ledgerDeploymentBlock,
   raceRewardsBeside,
-  SOLANA_PAYMENT_CLUSTER,
   solanaPaymentRail,
   valuePlaneAddress,
 } from "./value-plane";
@@ -109,30 +111,67 @@ describe("test LORDS", () => {
 });
 
 describe("multi-rail payment addresses", () => {
-  it("reads veLords reward pool, Ethereum mainnet USDC, and Solana mainnet USDC from the address books", () => {
+  it("reads mainnet rails in production and testnet rails in staging from the address books", () => {
     const rewardPool =
       StakingAddresses[StakingContracts.REWARD_POOL][ChainId.SN_MAIN]!;
     for (const environment of ["staging", "production"] as const) {
       expect(BigInt(valuePlaneAddress("veLords", environment))).toBe(
         BigInt(rewardPool),
       );
-      expect(evmPaymentRail(environment)).toEqual({
-        chainId: EVM_PAYMENT_CHAIN_ID,
-        usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-        treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
-      });
-      expect(solanaPaymentRail(environment)).toEqual({
-        cluster: SOLANA_PAYMENT_CLUSTER,
-        usdc: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        treasury: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ",
-      });
     }
+
+    expect(valuePlaneAddress("treasury", "production")).toBe(
+      "0x038190434b4afa188bdfa0b671c079d7772f84b90318b89e6d2a97f30374e231",
+    );
+    expect(evmPaymentRail("production")).toEqual({
+      chainId: 1,
+      usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
+    });
+    expect(solanaPaymentRail("production")).toEqual({
+      cluster: "mainnet-beta",
+      usdc: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      treasury: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ",
+    });
+
+    expect(valuePlaneAddress("treasury", "staging")).toBe(
+      "0x047dc688Abc3E6e58ed9F0171dE5aeCd22C08E8A08c469B2bb2267C9E7af1813",
+    );
+    expect(evmPaymentRail("staging")).toEqual({
+      chainId: 11155111,
+      usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
+    });
+    expect(solanaPaymentRail("staging")).toEqual({
+      cluster: "devnet",
+      usdc: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+      treasury: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ",
+    });
   });
 
-  it("allows only Ethereum mainnet (chainId 1) and refuses Base (8453), Arbitrum (42161), and other chains", () => {
-    expect(() => assertAllowedEvmPaymentChain(1)).not.toThrow();
-    for (const chainId of [8453, 42161, 10, 11155111, 0]) {
-      expect(() => assertAllowedEvmPaymentChain(chainId)).toThrow(
+  it("enforces exact per-environment EVM chains and refuses cross-environment or unsupported chains", () => {
+    expect(() => assertAllowedEvmPaymentChain(1, 1)).not.toThrow();
+    expect(() =>
+      assertAllowedEvmPaymentChain(11155111, 11155111),
+    ).not.toThrow();
+    expect(isAllowedEvmPaymentChain(1)).toBe(true);
+    expect(isAllowedEvmPaymentChain(11155111)).toBe(true);
+    expect(isAllowedEvmPaymentChain(8453)).toBe(false);
+    expect(isTestnetEvmPaymentChain(1)).toBe(false);
+    expect(isTestnetEvmPaymentChain(11155111)).toBe(true);
+    expect(isAllowedSolanaPaymentCluster("mainnet-beta")).toBe(true);
+    expect(isAllowedSolanaPaymentCluster("devnet")).toBe(true);
+    expect(isAllowedSolanaPaymentCluster("testnet")).toBe(false);
+    expect(isTestnetSolanaPaymentCluster("mainnet-beta")).toBe(false);
+    expect(isTestnetSolanaPaymentCluster("devnet")).toBe(true);
+
+    for (const chainId of [11155111, 8453, 42161, 10, 0]) {
+      expect(() => assertAllowedEvmPaymentChain(chainId, 1)).toThrow(
+        `Unsupported EVM payment chainId ${chainId}`,
+      );
+    }
+    for (const chainId of [1, 8453, 42161, 10, 0]) {
+      expect(() => assertAllowedEvmPaymentChain(chainId, 11155111)).toThrow(
         `Unsupported EVM payment chainId ${chainId}`,
       );
     }

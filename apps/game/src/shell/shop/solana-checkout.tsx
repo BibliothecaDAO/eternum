@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isTestnetSolanaPaymentCluster, type AllowedSolanaPaymentCluster } from "@realms-world/chain";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
@@ -16,13 +17,14 @@ import {
 
 interface SolanaCheckoutProps {
   readonly game: ShopGameRef;
+  readonly cluster: AllowedSolanaPaymentCluster;
   readonly fragments: number;
   readonly target?: DirectPurchaseTarget;
   readonly onPaid: (payment: SentPayment) => void;
   readonly onCancel: () => void;
 }
 
-const SolanaCheckout = ({ game, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
+const SolanaCheckout = ({ game, cluster, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
   const [wallets, setWallets] = useState<SolanaStandardWallet[] | null>(null);
   const [chosenName, setChosenName] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
@@ -63,6 +65,7 @@ const SolanaCheckout = ({ game, fragments, target, onPaid, onCancel }: SolanaChe
       const sourceAta = deriveAssociatedTokenAddress(account.address, quote.token);
       const destinationAta = deriveAssociatedTokenAddress(quote.treasury, quote.token);
       const signature = await sendSolanaUsdcTransfer(selected, account, {
+        cluster,
         sourceAta,
         mint: quote.token,
         destinationAta,
@@ -86,7 +89,7 @@ const SolanaCheckout = ({ game, fragments, target, onPaid, onCancel }: SolanaChe
   };
 
   return (
-    <AppPanel icon="brand-usdc" title={FRAGMENTS_PAGE_WORDS.solanaHeading}>
+    <AppPanel icon="brand-usdc" title={FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster))}>
       <div className="flex flex-col gap-3" data-solana-checkout>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
         {wallets !== null && wallets.length === 0 && (

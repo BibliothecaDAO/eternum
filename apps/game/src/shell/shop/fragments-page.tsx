@@ -280,6 +280,7 @@ const ShopWorkspace = ({
         <Suspense fallback={<Loading />}>
           <EvmCheckout
             game={game}
+            chainId={methods.evm.chainId}
             fragments={paying.fragments}
             target={paying.target}
             onPaid={recordPayment}
@@ -293,6 +294,7 @@ const ShopWorkspace = ({
         <Suspense fallback={<Loading />}>
           <SolanaCheckout
             game={game}
+            cluster={methods.solana.cluster}
             fragments={paying.fragments}
             target={paying.target}
             onPaid={recordPayment}

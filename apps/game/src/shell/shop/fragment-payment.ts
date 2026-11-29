@@ -1,4 +1,5 @@
 import { IdentityRequestError, type FragmentPayment, type ShopPaymentMethods } from "@realms-world/identity";
+import { isAllowedEvmPaymentChain, isAllowedSolanaPaymentCluster } from "@realms-world/chain";
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
 import { directShopTargetCents, nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 
@@ -65,8 +66,8 @@ export const availableRails = (methods: ShopPaymentMethods | undefined): Payment
   const rails: PaymentRailKey[] = [];
   if (methods.stripe?.publishableKey) rails.push("stripe");
   if (methods.starknet) rails.push("starknet");
-  if (methods.evm?.chainId === 1) rails.push("evm");
-  if (methods.solana?.cluster === "mainnet-beta") rails.push("solana");
+  if (methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId)) rails.push("evm");
+  if (methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster)) rails.push("solana");
   return rails;
 };
 

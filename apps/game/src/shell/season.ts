@@ -24,6 +24,7 @@ import type { RaceDeep } from "@/three/race/aspect-race-world";
 import { type DayClock, dayTone } from "@/ui/features/frontier/hud/day-clock";
 
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
+import { IS_DEV_ENVIRONMENT } from "./frame/environment";
 import type { SeasonPhase } from "./season-calendar";
 import type { DirectoryGame } from "./herald";
 import { gameKey } from "./play/play-board";
@@ -84,7 +85,8 @@ export const seasonTitle = (
 export const seasonEnded = (season: DirectoryGame): string =>
   `${seasonTitle(season)} · ${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`;
 
-export const SEASON_SPENDS_FRAGMENTS = spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });
+export const SEASON_SPENDS_FRAGMENTS =
+  IS_DEV_ENVIRONMENT || spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });
 
 const SEASON_DAYS = Number(release.definition.economy.race.Some.season_days);
 export const SEASON_DEEP: RaceDeep = {

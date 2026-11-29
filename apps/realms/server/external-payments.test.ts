@@ -33,7 +33,12 @@ afterEach(async () => {
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
 
-const harness = async (options: { evmEnabled?: boolean; solanaEnabled?: boolean } = {}) => {
+const harness = async (
+  options: { evmEnabled?: boolean; solanaEnabled?: boolean; environment?: "staging" | "production" } = {},
+) => {
+  const environment = options.environment ?? "production";
+  const evmRail = { ...evmPaymentRail(environment), rpcUrl: "https://eth.example" };
+  const solRail = { ...solanaPaymentRail(environment), rpcUrl: "https://sol.example" };
   const database = createTestD1();
   databases.push(database);
   const { db } = database;
@@ -54,8 +59,8 @@ const harness = async (options: { evmEnabled?: boolean; solanaEnabled?: boolean 
   const world: ExternalPaymentWorld = {
     db,
     access: async () => true,
-    evm: options.evmEnabled === false ? null : EVM_RAIL,
-    solana: options.solanaEnabled === false ? null : SOL_RAIL,
+    evm: options.evmEnabled === false ? null : evmRail,
+    solana: options.solanaEnabled === false ? null : solRail,
     verifyEvm: async ({ txHash }) => evmAnswers.get(txHash) ?? { status: "pending" },
     verifySolana: async ({ signature }) => solAnswers.get(signature) ?? { status: "pending" },
     readSolanaBlockhash: async () => SOL_BLOCKHASH,
@@ -107,8 +112,8 @@ const harness = async (options: { evmEnabled?: boolean; solanaEnabled?: boolean 
   };
 };
 
-it("refuses Base (8453) and Arbitrum (42161) on external EVM quote and disables unconfigured rails", async () => {
-  const { quote } = await harness();
+it("refuses Base (8453), Arbitrum (42161), and cross-environment chains on external EVM quote and disables unconfigured rails", async () => {
+  const { quote } = await harness({ environment: "production" });
   expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", networkChainId: 8453 })).toEqual([
     400,
     { error: "unsupported_chain" },
@@ -117,6 +122,52 @@ it("refuses Base (8453) and Arbitrum (42161) on external EVM quote and disables 
     400,
     { error: "unsupported_chain" },
   ]);
+  expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", networkChainId: 11155111 })).toEqual([
+    400,
+    { error: "unsupported_chain" },
+  ]);
+
+  const staging = await harness({ environment: "staging" });
+  expect(await staging.quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", networkChainId: 1 })).toEqual([
+    400,
+    { error: "unsupported_chain" },
+  ]);
+  const [sepoliaStatus, sepoliaBody] = await staging.quote({
+    chain: "0x1",
+    game: 7,
+    fragments: 500,
+    rail: "evm",
+    networkChainId: 11155111,
+  });
+  expect(sepoliaStatus).toBe(200);
+  const sepoliaOffer = sepoliaBody.quote as { id: string; chainId: number; token: string; treasury: string };
+  expect(sepoliaOffer).toMatchObject({
+    chainId: 11155111,
+    token: evmPaymentRail("staging").usdc,
+    treasury: evmPaymentRail("staging").treasury,
+  });
+  staging.evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 10,
+  });
+  expect(await staging.pay(sepoliaOffer.id, EVM_HASH)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(staging.credits[0]?.id).toBe(`evm:11155111:${EVM_HASH}`);
+
+  const [devnetStatus, devnetBody] = await staging.quote({
+    chain: "0x1",
+    game: 7,
+    fragments: 500,
+    rail: "solana",
+  });
+  expect(devnetStatus).toBe(200);
+  expect(devnetBody.quote).toMatchObject({
+    rail: "solana",
+    token: solanaPaymentRail("staging").usdc,
+    treasury: solanaPaymentRail("staging").treasury,
+  });
+
   const disabled = await harness({ evmEnabled: false, solanaEnabled: false });
   expect(await disabled.quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" })).toEqual([
     503,

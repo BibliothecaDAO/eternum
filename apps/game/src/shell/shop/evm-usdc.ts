@@ -1,9 +1,11 @@
-export const ETH_MAINNET_CHAIN_ID = "0x1";
+import type { AllowedEvmPaymentChainId } from "@realms-world/chain";
 
 const ERC20_TRANSFER_SELECTOR = "0xa9059cbb";
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const EVM_QUOTE_MEMO_PATTERN = /^[0-9a-fA-F]{32}$/;
 const MAX_UINT256 = (1n << 256n) - 1n;
+
+export const evmHexChainId = (chainId: AllowedEvmPaymentChainId): string => `0x${chainId.toString(16)}`;
 
 export interface Eip1193Provider {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
@@ -23,8 +25,8 @@ export interface Eip6963ProviderDetail {
 
 export class EvmChainRefusedError extends Error {
   readonly chainId: string;
-  constructor(chainId: string) {
-    super(`Ethereum mainnet (${ETH_MAINNET_CHAIN_ID}) required, got ${chainId || "unknown"}`);
+  constructor(chainId: string, expectedChainId: string) {
+    super(`Ethereum chain (${expectedChainId}) required, got ${chainId || "unknown"}`);
     this.name = "EvmChainRefusedError";
     this.chainId = chainId;
   }
@@ -67,30 +69,40 @@ export const discoverEip6963Providers = (target: Window = window, waitMs = 150):
     }, waitMs);
   });
 
-export const ensureEthereumMainnet = async (provider: Eip1193Provider): Promise<void> => {
+export const ensureEvmChain = async (
+  provider: Eip1193Provider,
+  targetChainId: AllowedEvmPaymentChainId,
+): Promise<void> => {
+  const expectedHex = evmHexChainId(targetChainId);
   const initial = normalizeEvmChainId(await provider.request({ method: "eth_chainId" }));
-  if (initial === ETH_MAINNET_CHAIN_ID) return;
+  if (initial === expectedHex) return;
   try {
     await provider.request({
       method: "wallet_switchEthereumChain",
-      params: [{ chainId: ETH_MAINNET_CHAIN_ID }],
+      params: [{ chainId: expectedHex }],
     });
   } catch {
-    throw new EvmChainRefusedError(initial);
+    throw new EvmChainRefusedError(initial, expectedHex);
   }
   const switched = normalizeEvmChainId(await provider.request({ method: "eth_chainId" }));
-  if (switched !== ETH_MAINNET_CHAIN_ID) throw new EvmChainRefusedError(switched);
+  if (switched !== expectedHex) throw new EvmChainRefusedError(switched, expectedHex);
 };
 
 export const sendEvmUsdcTransfer = async (
   provider: Eip1193Provider,
-  transfer: { readonly usdc: string; readonly treasury: string; readonly usdcAmount: string; readonly memo: string },
+  transfer: {
+    readonly chainId: AllowedEvmPaymentChainId;
+    readonly usdc: string;
+    readonly treasury: string;
+    readonly usdcAmount: string;
+    readonly memo: string;
+  },
 ): Promise<string> => {
   if (!EVM_ADDRESS_PATTERN.test(transfer.usdc)) throw new Error(`Invalid USDC contract address: ${transfer.usdc}`);
   const accounts = (await provider.request({ method: "eth_requestAccounts" })) as unknown;
   const from = Array.isArray(accounts) && typeof accounts[0] === "string" ? accounts[0] : null;
   if (!from || !EVM_ADDRESS_PATTERN.test(from)) throw new Error("No EVM account returned by wallet");
-  await ensureEthereumMainnet(provider);
+  await ensureEvmChain(provider, transfer.chainId);
   const data = encodeErc20Transfer(transfer.treasury, BigInt(transfer.usdcAmount), transfer.memo);
   const hash = await provider.request({
     method: "eth_sendTransaction",
