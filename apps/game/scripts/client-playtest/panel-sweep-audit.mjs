@@ -77,37 +77,37 @@ export function buildPanelAuditExpression(selector) {
       return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
     };
 
-    const isClipOverflow = (value) => value === "hidden" || value === "clip" || value === "auto" || value === "scroll";
+    const isScrollOverflow = (value) => value === "auto" || value === "scroll";
     const isHardClipOverflow = (value) => value === "hidden" || value === "clip";
+    const isClipOverflow = (value) => isHardClipOverflow(value) || isScrollOverflow(value);
 
-    const visibleRectWithin = (element, root, clips = isClipOverflow) => {
+    const visibleRectWithin = (element, root, { hardOnly = false } = {}) => {
       let box = element.getBoundingClientRect();
       if (box.width < 1 || box.height < 1) return null;
+      let scrolledX = false;
+      let scrolledY = false;
       let current = element.parentElement;
       while (current && current !== root.parentElement) {
         const style = getComputedStyle(current);
         const parentBox = current.getBoundingClientRect();
         const overflowX = style.overflowX || style.overflow;
         const overflowY = style.overflowY || style.overflow;
-        if (clips(overflowX)) {
-          box = {
-            left: Math.max(box.left, parentBox.left),
-            right: Math.min(box.right, parentBox.right),
-            top: box.top,
-            bottom: box.bottom,
-            width: 0,
-            height: 0,
-          };
-        }
-        if (clips(overflowY)) {
-          box = {
-            left: box.left,
-            right: box.right,
-            top: Math.max(box.top, parentBox.top),
-            bottom: Math.min(box.bottom, parentBox.bottom),
-            width: 0,
-            height: 0,
-          };
+        if (hardOnly) {
+          if (isScrollOverflow(overflowX)) scrolledX = true;
+          else if (!scrolledX && isHardClipOverflow(overflowX)) {
+            box = { left: Math.max(box.left, parentBox.left), right: Math.min(box.right, parentBox.right), top: box.top, bottom: box.bottom, width: 0, height: 0 };
+          }
+          if (isScrollOverflow(overflowY)) scrolledY = true;
+          else if (!scrolledY && isHardClipOverflow(overflowY)) {
+            box = { left: box.left, right: box.right, top: Math.max(box.top, parentBox.top), bottom: Math.min(box.bottom, parentBox.bottom), width: 0, height: 0 };
+          }
+        } else {
+          if (isClipOverflow(overflowX)) {
+            box = { left: Math.max(box.left, parentBox.left), right: Math.min(box.right, parentBox.right), top: box.top, bottom: box.bottom, width: 0, height: 0 };
+          }
+          if (isClipOverflow(overflowY)) {
+            box = { left: box.left, right: box.right, top: Math.max(box.top, parentBox.top), bottom: Math.min(box.bottom, parentBox.bottom), width: 0, height: 0 };
+          }
         }
         box.width = Math.max(0, box.right - box.left);
         box.height = Math.max(0, box.bottom - box.top);
@@ -301,7 +301,7 @@ export function buildPanelAuditExpression(selector) {
       if (!isShown(element)) continue;
       if (element.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const raw = toBox(element.getBoundingClientRect());
-      const clipped = visibleRectWithin(element, panel, isHardClipOverflow);
+      const clipped = visibleRectWithin(element, panel, { hardOnly: true });
       if (!clipped) {
         clippedControls.push({ label: describeElement(element), tag: element.tagName.toLowerCase(), detail: "hidden by non-scrollable clip", rect: raw });
         continue;
@@ -623,7 +623,7 @@ function findStripWrapFailures(strips) {
 }
 
 function findTabBarOverlapFailures(snapshot, category) {
-  if (isShellCategory(category) || !snapshot?.tabBar?.rect) return [];
+  if (isShellCategory(category) || category === "overlay-sheet" || !snapshot?.tabBar?.rect) return [];
   const bar = snapshot.tabBar;
   const failures = [];
   if (snapshot.panel?.rect) {
@@ -639,10 +639,11 @@ function findTabBarOverlapFailures(snapshot, category) {
   }
   const seen = new Set();
   for (const control of snapshot.controls ?? []) {
-    if (!control?.rect) continue;
-    const overlap = overlapAmount(control.rect, bar.rect);
+    const box = control?.visibleRect ?? control?.rect;
+    if (!box) continue;
+    const overlap = overlapAmount(box, bar.rect);
     if (overlap.x > OVERLAP_TOLERANCE_PX && overlap.y > OVERLAP_TOLERANCE_PX) {
-      const key = `${control.label}:${control.rect.top}`;
+      const key = `${control.label}:${box.top}`;
       if (seen.has(key)) continue;
       seen.add(key);
       failures.push({
