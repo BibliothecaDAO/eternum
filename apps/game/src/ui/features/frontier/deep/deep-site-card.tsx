@@ -59,6 +59,7 @@ import {
   type DeepRates,
   type DeepSide,
 } from "./deep-site-view";
+import type { UnitRelicBoost } from "../troops/unit-details-popover";
 import type { SoundId } from "@/audio/config/registry";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -170,6 +171,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
     const at = { col: site.position.x, row: site.position.y };
     return {
       kind: "guard",
+      reinforce: plan.own,
       troops: { category: selected.army.troops.category, tier: selected.army.troops.tier },
       armyTroops: Number(selected.army.troops.count) / RESOURCE_PRECISION,
       busy,
@@ -352,6 +354,8 @@ function guardView(
       aspectId: catalogAspectId(aspect),
       side: sideFor(homeOwner, aspect, viewer),
       troops: { category: garrison.troops.category, tier: garrison.troops.tier },
+      oaths: garrison.oaths,
+      relics: activeGuardRelics(garrison.troops.boosts, now),
       count: Number(garrison.troops.count) / RESOURCE_PRECISION,
       cap: slotCap(store, game_id, garrison.home, garrison.troops.tier),
       share: total === 0n ? 0 : Number((paid(garrison) * 100n) / total),
@@ -375,6 +379,25 @@ function guardView(
     alliesMayGuard: deepAlliesGarrison(site.kind),
     gloryWon: gloryHome === undefined ? undefined : confirmedGlory(store, game_id, gloryHome, mine !== undefined),
   };
+}
+
+function activeGuardRelics(boosts: DeepGarrison["troops"]["boosts"], now: number): UnitRelicBoost[] {
+  const active: UnitRelicBoost[] = [];
+  if (boosts.incr_damage_dealt_percent_num > 0 && boosts.incr_damage_dealt_end_at > now) {
+    active.push({
+      kind: "Blade",
+      percentBps: boosts.incr_damage_dealt_percent_num,
+      secondsLeft: boosts.incr_damage_dealt_end_at - now,
+    });
+  }
+  if (boosts.decr_damage_gotten_percent_num > 0 && boosts.decr_damage_gotten_end_at > now) {
+    active.push({
+      kind: "Ward",
+      percentBps: boosts.decr_damage_gotten_percent_num,
+      secondsLeft: boosts.decr_damage_gotten_end_at - now,
+    });
+  }
+  return active;
 }
 
 function sideFor(owner: bigint, aspect: number, viewer: Viewer): DeepSide {
