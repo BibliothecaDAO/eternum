@@ -31,10 +31,10 @@ deployment is performed by this change.
 POST `/api/factory/testnet-games` with the operator Bearer token and `{"startsAt", "endsAt", "speed"?}` queues a testnet
 game: a Frontier game named `testnet-<start timestamp>`, which is never the season (a Frontier game is the season only
 when the calendar named it `frontier-<start timestamp>`, `isSeasonGame` in packages/types). Production takes speed 1
-only; staging also takes 4, the rehearsal preset in dev mode. Start and end must fall on the game's army tick (120 s, or
-30 s at 4x); the end is the operator's end of the game. The Worker creates and records it like any launch, so Play lists
-it and every release advances it. The same start returns the same run; another end for that start answers 409. The
-deployer CLI refuses a scaled preset.
+only; staging also takes the Frontier dev rehearsal speeds (4 or 12, in dev mode). Start and end must fall on the game's
+army tick (120 s at 1x, 30 s at 4x, or 10 s at 12x); the end is the operator's end of the game. The Worker creates and
+records it like any launch, so Play lists it and every release advances it. The same start returns the same run; another
+end for that start answers 409. The deployer CLI refuses a scaled preset.
 
 To recover a named paid slot, POST `/api/slots/:name/refund?chainId=0x...` with the operator Bearer token. This enables
 ledger refunds by cancelling before close or aborting after end; players then claim their own refund. Between close and
