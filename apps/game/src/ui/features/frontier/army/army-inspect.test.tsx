@@ -39,6 +39,7 @@ vi.mock("@/hooks/use-world-spatial-tiles", () => ({
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { SIDE_COLOURS } from "@/tokens";
 import { deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import {
@@ -70,6 +71,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  useUIStore.setState({ isSpectating: false });
   useUIStore.getState().selectOnMap(null);
   useAccountStore.setState({ account: null });
   tiles.current = [];
@@ -138,7 +140,10 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
 
     const sheet = host.querySelector("[data-kit-sheet]")!;
     expect(sheet.getAttribute("aria-label")).toBe("300 Knights");
-    expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(ARMY_INSPECT_WORDS.relation.ally);
+    const chip = sheet.querySelector(".ui-frame__head .ui-chip") as HTMLElement | null;
+    expect(chip?.textContent).toBe(ARMY_INSPECT_WORDS.relation.ally);
+    expect(chip?.dataset.side).toBe("ally");
+    expect(chip?.style.getPropertyValue("--ui-chip-side")).toBe(SIDE_COLOURS.ally);
     expect(sheet.querySelector('[data-army-owner] .ui-aspect-name[data-aspect="1"]')).not.toBeNull();
     expect(sheet.querySelector("[data-stamina-line]")?.textContent).toContain("/");
     expect(sheet.querySelector("[data-troop-trait-strip]")).not.toBeNull();
@@ -288,8 +293,38 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     );
     const sheet = host.querySelector("[data-kit-sheet]")!;
     expect(sheet.getAttribute("aria-label")).toBe("300 Knights");
-    expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(ARMY_INSPECT_WORDS.relation.enemy);
+    const enemyChip = sheet.querySelector(".ui-frame__head .ui-chip") as HTMLElement | null;
+    expect(enemyChip?.textContent).toBe(ARMY_INSPECT_WORDS.relation.enemy);
+    expect(enemyChip?.dataset.side).toBe("enemy");
+    expect(enemyChip?.style.getPropertyValue("--ui-chip-side")).toBe(SIDE_COLOURS.enemy);
     expect(sheet.querySelectorAll("[data-fight-side]")).toHaveLength(0);
     expect(sheet.querySelector(".ui-window__foot")!.childNodes).toHaveLength(0);
+  });
+
+  it("omits side relation chips and actions when spectating with no player account", () => {
+    const { store } = campBeside();
+    const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
+    seedOtherArmyFacts(store, 512, 3584, false);
+    useAccountStore.setState({ account: null });
+    useUIStore.setState({ isSpectating: true });
+    tiles.current = [
+      { occupierType: TileOccupier.ExplorerKnightT1, occupierId: 301, hexCoords: { col: 512, row: 3584 } },
+    ];
+    useUIStore.getState().selectOnMap({ kind: "hex", hex: { col: 512, row: 3584 } });
+
+    act(() =>
+      root.render(
+        <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: null } as never}>
+          <SelectionHost realm={realm} />
+        </GameProvider>,
+      ),
+    );
+
+    const sheet = host.querySelector("[data-kit-sheet]")!;
+    expect(sheet.getAttribute("aria-label")).toBe("300 Knights");
+    expect(sheet.querySelector(".ui-frame__head .ui-chip")).toBeNull();
+    expect(sheet.querySelector("[data-army-owner]")).not.toBeNull();
+    expect(sheet.querySelector(".ui-window__foot")!.childNodes).toHaveLength(0);
+    expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(ATTACK))).toBe(false);
   });
 });

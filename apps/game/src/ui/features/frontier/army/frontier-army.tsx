@@ -2,6 +2,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import type { Side } from "@/tokens";
 import { HudChip, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import { ARMY_INSPECT_WORDS } from "@/ui/design-system/kit/words";
 import { ATTACK_FORECAST_MODELS, configManager } from "@bibliothecadao/eternum";
@@ -10,7 +11,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { useMemo, useState, type ReactNode } from "react";
 import { armyStaminaCosts, troopFigures, type ArmyStaminaCosts } from "../deploy/troop-figures";
 import { useArmyStamina, useOrderAt } from "../hud/army-order";
-import { armyArt, type ArmyRelation, type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
+import { armyArt, type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
 import { ArmyRelicSlots } from "../relics/army-relic-slots";
 import { useApproachTile } from "../sites/approach";
 import { useFightRefusal } from "../sites/fight-refusal";
@@ -34,7 +35,7 @@ export const FrontierArmy = ({ realm, onClose }: { realm: NativeRows["Structure"
   return army ? (
     <ArmyPanel
       key={army.explorerId}
-      relation="own"
+      side="own"
       army={army}
       figures={troopFigures(setup.store, realm.game_id)}
       staminaCosts={row ? armyStaminaCosts(setup.store, row) : undefined}
@@ -60,7 +61,7 @@ export const InspectedArmyCard = ({
   return (
     <ArmyPanel
       key={inspected.army.explorerId}
-      relation={inspected.relation}
+      side={inspected.side}
       ownerAccount={inspected.ownerAccount}
       ownerAspect={inspected.ownerAspect}
       army={inspected.army}
@@ -87,7 +88,7 @@ const useEnemyArmyCombat = (
   const attack = useSiteAttack(actor);
   const facts = useNativeFacts(ATTACK_FORECAST_MODELS);
   const battleEnabled = configManager.isCommandEnabled("Battle");
-  const canFight = inspected.relation === "enemy" && battleEnabled && actor !== null;
+  const canFight = inspected.side === "enemy" && battleEnabled && actor !== null;
   const plan = useMemo(
     () => (canFight ? readArmyCard(facts.store, inspected.row, attack) : null),
     [attack, canFight, facts, inspected.row],
@@ -170,7 +171,7 @@ const OwnArmyFoot = ({ army, onDelete }: { army: DockArmy; onDelete: () => void 
 };
 
 const ArmyPanel = ({
-  relation = "own",
+  side = "own",
   ownerAccount = null,
   ownerAspect = null,
   army,
@@ -180,7 +181,7 @@ const ArmyPanel = ({
   combat,
   onClose,
 }: {
-  relation?: ArmyRelation;
+  side?: Side | null;
   ownerAccount?: bigint | string | null;
   ownerAspect?: AspectId | null;
   army: DockArmy;
@@ -190,18 +191,17 @@ const ArmyPanel = ({
   combat?: ArmyPanelCombat;
   onClose: () => void;
 }) => {
-  const isOwn = relation === "own";
+  const isOwn = side === "own";
   const [deleting, setDeleting] = useState(false);
   if (isOwn && !army.stamina) return null;
-  const cue = isOwn ? undefined : (
-    <HudChip tone={relation === "ally" ? "good" : "bad"}>{ARMY_INSPECT_WORDS.relation[relation]}</HudChip>
-  );
+  const cue =
+    side === "ally" || side === "enemy" ? <HudChip side={side}>{ARMY_INSPECT_WORDS.relation[side]}</HudChip> : undefined;
   return (
     <HudSheet label={army.label} cue={cue} onClose={onClose}>
       <ArmyDetail
         owner={isOwn ? undefined : ownerAccount}
         ownerAspect={isOwn ? null : ownerAspect}
-        relation={relation}
+        side={side}
         army={{ ...army, category: army.troopsFact.category, figures, staminaCosts, stamina: army.stamina }}
       />
       <ArmyOathSockets explorerId={army.explorerId} readOnly={!isOwn} />

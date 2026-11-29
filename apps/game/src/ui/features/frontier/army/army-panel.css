@@ -6,6 +6,7 @@
 .army-detail__owner {
   display: flex;
   align-items: center;
+  gap: theme(spacing.2);
   min-width: 0;
   font-size: var(--hud-text-label);
   font-weight: var(--hud-weight-strong);

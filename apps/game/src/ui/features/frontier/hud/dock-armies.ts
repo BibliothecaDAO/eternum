@@ -9,7 +9,10 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { buildStaminaDisplayModel } from "@/lib/army-stamina/presentation";
 import { exploreStaminaOf } from "@/lib/army-stamina/explore-stamina";
+import type { Side } from "@/tokens";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
+import { useIsWatching } from "@/utils/can-issue-orders";
+import { sideOf } from "@/utils/entity-ownership";
 import { getExplorerStaminaSnapshot } from "@/utils/explorer-stamina";
 import {
   armyEtherealLayer,
@@ -67,12 +70,10 @@ export type DockArmy = {
 
 const INSPECT_ARMY_MODELS = [...ARMY_MODELS, "ExplorerTroops", "Structure", "HomeAspect"] as const;
 
-export type ArmyRelation = "own" | "ally" | "enemy";
-
 export interface InspectedOtherArmy {
   army: DockArmy;
   row: NativeRows["ExplorerTroops"];
-  relation: Exclude<ArmyRelation, "own">;
+  side: Side | null;
   ownerAccount: bigint | null;
   ownerAspect: AspectId | null;
   tile: TileSpatialRenderable;
@@ -124,6 +125,7 @@ export const useSelectedOtherArmy = (): InspectedOtherArmy | null => {
   const { setup } = useGame();
   const { isMapView } = useQuery();
   const viewer = useAccountAddress();
+  const watching = useIsWatching();
   const selectedHex = useUIStore((state) => state.selectedHex);
   const hexes = useMemo(() => (selectedHex ? [selectedHex] : []), [selectedHex]);
   const [tile] = useWorldSpatialTiles(hexes);
@@ -134,14 +136,19 @@ export const useSelectedOtherArmy = (): InspectedOtherArmy | null => {
   const row = facts.store.get("ExplorerTroops", { game_id: gameId, explorer_id: tile.occupierId });
   if (!row || row.troops.count <= 0n) return null;
   const home = facts.store.get("Structure", { game_id: gameId, entity_id: row.owner });
-  if (home && isViewerOwner(home.owner, viewer)) return null;
-  const relation: Exclude<ArmyRelation, "own"> = isAspectAlly(facts.store, gameId, viewer, row.owner)
-    ? "ally"
-    : "enemy";
+  if (home && !watching && isViewerOwner(home.owner, viewer)) return null;
+  const side: Side | null =
+    watching || viewer === null
+      ? null
+      : sideOf({
+          isMine: false,
+          isAlly: isAspectAlly(facts.store, gameId, viewer, row.owner),
+          owner: { address: home?.owner ?? 0n },
+        });
   return {
     army: readArmySummary(setup.store, row, timestamp),
     row,
-    relation,
+    side,
     ownerAccount: home?.owner ?? null,
     ownerAspect: home ? realmAspect(facts.store, home) : null,
     tile,
