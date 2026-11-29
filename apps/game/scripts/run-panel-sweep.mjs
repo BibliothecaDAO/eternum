@@ -22,7 +22,7 @@ import { createRunOwner } from "./client-playtest/run-owner.mjs";
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
 const DEFAULT_PORT = 4192;
-const DEFAULT_VIEWPORTS = ["desktop", "phone"];
+const DEFAULT_VIEWPORTS = ["desktop", "tablet", "phone"];
 const RENDERER_MODE = "webgpu-force-webgl";
 const ROUTE_WAIT_MS = 20_000;
 const PLAYABLE_WAIT_MS = 35_000;
@@ -185,7 +185,7 @@ async function openArmySheet(browser, viewportKey) {
   );
   if (!picked) return false;
   await sleep(450);
-  if (viewportKey === "phone") {
+  if (viewportKey !== "desktop") {
     const alreadyOpen = await waitForSelector(browser, "[data-kit-sheet]", 600);
     if (!alreadyOpen) {
       clickElementByExpression(
@@ -442,7 +442,7 @@ async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   if (!realmOffset || !armyOffset) return false;
   browser.tap(realmOffset);
   await sleep(400);
-  if (viewportKey === "phone") {
+  if (viewportKey !== "desktop") {
     await touchAt(devTools, armyOffset, 700);
   } else {
     browser.rightClick(armyOffset);
@@ -506,7 +506,7 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
 }
 
 function buildRouteUrl(baseUrl, targetSpec, viewportKey) {
-  const path = viewportKey === "phone" && targetSpec.phonePath ? targetSpec.phonePath : targetSpec.path;
+  const path = viewportKey !== "desktop" && targetSpec.phonePath ? targetSpec.phonePath : targetSpec.path;
   return `${baseUrl}${path}`;
 }
 

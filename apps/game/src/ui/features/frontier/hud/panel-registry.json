@@ -18,7 +18,7 @@
   "research": {
     "label": "Research",
     "category": "hud-surface",
-    "viewports": ["desktop", "phone"],
+    "viewports": ["desktop", "tablet", "phone"],
     "selector": "section[aria-label='Research']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Research" },
     "dev": { "action": "open-place", "target": "Research" }
@@ -34,8 +34,8 @@
   "season": {
     "label": "Season",
     "category": "hud-surface",
-    "viewports": ["desktop", "phone"],
-    "selector": "section[aria-label='Season']",
+    "viewports": ["desktop", "tablet", "phone"],
+    "selector": "section[aria-label^='Season']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Season" },
     "dev": { "action": "open-place", "target": "Season" }
   },
@@ -138,7 +138,7 @@
   "menu": {
     "label": "Menu",
     "category": "hud-surface",
-    "viewports": ["phone"],
+    "viewports": ["tablet", "phone"],
     "selector": "section[aria-label='Menu']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Menu" },
     "dev": { "action": "open-place", "target": "Menu" }
@@ -154,7 +154,7 @@
   "today": {
     "label": "Today",
     "category": "hud-surface",
-    "viewports": ["desktop", "phone"],
+    "viewports": ["desktop", "tablet", "phone"],
     "selector": "[data-kit-sheet][aria-label^='Day'], [data-kit-sheet][aria-label='Today']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-today" },
     "dev": { "action": "open-today" }

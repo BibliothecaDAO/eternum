@@ -181,4 +181,103 @@ describe("panel sweep in-browser collector", () => {
     const equal = judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" });
     expect(equal).toEqual({ ok: true, failures: [] });
   });
+
+  it("collects tablet dead void, undersized Today drop, and uneven Menu rows", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 820 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 1180 });
+    document.body.innerHTML = `
+      <div data-hud-form="tablet">
+        <section class="ui-frame" aria-label="Research">
+          <div class="ui-frame__body">
+            <button type="button" class="research-node">Node A</button>
+          </div>
+        </section>
+      </div>
+    `;
+    const research = document.querySelector("section[aria-label='Research']")!;
+    const body = document.querySelector(".ui-frame__body")!;
+    const node = document.querySelector(".research-node")!;
+    setRect(research, 8, 250, 804, 850);
+    setRect(body, 8, 300, 804, 740);
+    setMetrics(body, { clientWidth: 804, scrollWidth: 804, clientHeight: 740, scrollHeight: 740 });
+    setRect(node, 24, 320, 220, 80);
+
+    const voidVerdict = judgePanelGeometry(collect("section[aria-label='Research']"));
+    expect(voidVerdict.ok).toBe(false);
+    expect(voidVerdict.failures[0].kind).toBe("tablet-dead-void");
+
+    document.body.innerHTML = `
+      <div data-hud-form="tablet">
+        <div class="frontier-phone-today">
+          <section class="ui-sheet" data-kit-sheet="" aria-label="Day 12">
+            <div class="ui-frame__body">
+              <div class="today-sheet__quest">Day 1</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    `;
+    const today = document.querySelector("[data-kit-sheet]")!;
+    const todayBody = document.querySelector(".ui-frame__body")!;
+    const quest = document.querySelector(".today-sheet__quest")!;
+    setRect(today, 8, 56, 380, 260);
+    setRect(todayBody, 8, 100, 380, 200);
+    setMetrics(todayBody, { clientWidth: 380, scrollWidth: 380, clientHeight: 200, scrollHeight: 200 });
+    setRect(quest, 20, 120, 60, 52);
+
+    const dropVerdict = judgePanelGeometry(collect("[data-kit-sheet]"));
+    expect(dropVerdict.ok).toBe(false);
+    expect(dropVerdict.failures[0].kind).toBe("tablet-undersized-popover");
+
+    document.body.innerHTML = `
+      <div data-hud-form="tablet">
+        <section class="ui-frame" aria-label="Menu">
+          <div class="ui-frame__body">
+            <button type="button" class="menu-tile">1</button>
+            <button type="button" class="menu-tile">2</button>
+            <button type="button" class="menu-tile">3</button>
+            <button type="button" class="menu-tile">4</button>
+            <button type="button" class="menu-tile">5</button>
+          </div>
+        </section>
+      </div>
+    `;
+    const menu = document.querySelector("section[aria-label='Menu']")!;
+    const menuBody = document.querySelector(".ui-frame__body")!;
+    const tiles = [...document.querySelectorAll(".menu-tile")];
+    setRect(menu, 8, 860, 804, 240);
+    setRect(menuBody, 8, 910, 804, 180);
+    setMetrics(menuBody, { clientWidth: 804, scrollWidth: 804, clientHeight: 180, scrollHeight: 180 });
+    tiles.forEach((tile, idx) => {
+      const row = idx < 3 ? 0 : 1;
+      const col = idx < 3 ? idx : idx - 3;
+      setRect(tile, 20 + col * 250, 920 + row * 80, 240, 72);
+    });
+
+    const menuVerdict = judgePanelGeometry(collect("section[aria-label='Menu']"));
+    expect(menuVerdict.ok).toBe(false);
+    expect(menuVerdict.failures[0].kind).toBe("tablet-uneven-menu");
+
+    document.body.innerHTML = `
+      <div data-hud-form="tablet">
+        <div data-map-band style="display: none;"></div>
+        <section class="ui-frame" aria-label="Research">
+          <div class="ui-frame__body">
+            <button type="button" class="research-node">Node A</button>
+          </div>
+        </section>
+      </div>
+    `;
+    const compactResearch = document.querySelector("section[aria-label='Research']")!;
+    const compactBody = document.querySelector(".ui-frame__body")!;
+    const compactNode = document.querySelector(".research-node")!;
+    setRect(compactResearch, 8, 660, 804, 440);
+    setRect(compactBody, 8, 700, 804, 380);
+    setMetrics(compactBody, { clientWidth: 804, scrollWidth: 804, clientHeight: 380, scrollHeight: 380 });
+    setRect(compactNode, 24, 720, 220, 320);
+
+    const hiddenMapVerdict = judgePanelGeometry(collect("section[aria-label='Research']"));
+    expect(hiddenMapVerdict.ok).toBe(false);
+    expect(hiddenMapVerdict.failures[0].kind).toBe("tablet-hidden-map-band");
+  });
 });

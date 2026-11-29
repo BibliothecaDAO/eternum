@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { PROFILE_PATH, PROFILE_TAB_HASH } from "@/shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
+import { SWEEP_VIEWPORTS } from "../../../../../scripts/client-playtest/panel-sweep-audit.mjs";
 import {
   DESKTOP_APP_PLACE_SWEEP,
   HUD_SURFACE_SWEEP,
@@ -88,7 +89,7 @@ describe("panel sweep registry", () => {
       expect(entry.selector.length, id).toBeGreaterThan(0);
       expect(entry.viewports.length, id).toBeGreaterThan(0);
       for (const viewport of entry.viewports) {
-        expect(["desktop", "phone"]).toContain(viewport);
+        expect(Object.keys(SWEEP_VIEWPORTS)).toContain(viewport);
       }
     }
   });
