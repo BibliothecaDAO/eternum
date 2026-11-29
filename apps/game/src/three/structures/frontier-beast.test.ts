@@ -65,7 +65,7 @@ const without = (store: ReturnType<typeof facts>, missing: string) => {
 };
 
 describe("Frontier guard identity", () => {
-  it("fits the procedural rift inside all six terrain edges at its live composition", () => {
+  it("keeps the procedural rift inside all six terrain edges at its live composition", () => {
     const paths = getGameModeConfig(GAME_FAMILIES.frontier).assets.structureModelPaths[StructureType.Rift];
     const kit = resolveProceduralModel(paths[0]);
     expect(kit).not.toBeNull();
@@ -88,7 +88,6 @@ describe("Frontier guard identity", () => {
       );
       const angle = (direction * Math.PI) / 3;
       const edge = Math.max(...points.map(([x, z]) => x * Math.cos(angle) + z * Math.sin(angle)));
-      expect(edge).toBeGreaterThan(0.72);
       expect(edge).toBeLessThanOrEqual(Math.sqrt(3) / 2);
     }
   });

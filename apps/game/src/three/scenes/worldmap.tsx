@@ -160,6 +160,7 @@ import {
   getTileAt,
   isSupplyPost,
   type OrderRefusal,
+  presentedMineKind,
   recordArmyMovementLatencyPhase,
   SelectableArmy,
   StaminaManager,
@@ -6447,6 +6448,7 @@ export default class WorldmapScene extends WarpTravel {
             level: component.base.level,
           },
           entity_id: component.entity_id,
+          mineKind: presentedMineKind(component),
           owner: ContractAddress(component.owner),
         }
       : undefined;

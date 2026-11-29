@@ -1,6 +1,7 @@
 import { StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
-import { RIFT_DEPTH, riftCells, riftPoint, riftStation, sampleRiftGround } from "./terrain-rift";
+import { RIFT_MINE_KIND } from "@bibliothecadao/types";
+import { RIFT_DEPTH, carvesRift, riftCells, riftPoint, riftStation, sampleRiftGround } from "./terrain-rift";
 
 const HEX_CORNER_ANGLES = Array.from({ length: 6 }, (_, index) => Math.PI / 6 + (index * Math.PI) / 3);
 
@@ -54,5 +55,12 @@ describe("the rift breach a rift tile carves", () => {
       anchor(7, 8, StructureType.Camp),
     ]);
     expect([...rifts.values()].map(({ col, row }) => [col, row])).toEqual([[3, 4]]);
+  });
+
+  it("carves a Frontier rift and a Blitz mine of the rift kind, and leaves a fragment mine as it is", () => {
+    expect(carvesRift({ structureType: StructureType.Rift })).toBe(true);
+    expect(carvesRift({ structureType: StructureType.Mine, mineKind: RIFT_MINE_KIND })).toBe(true);
+    expect(carvesRift({ structureType: StructureType.Mine, mineKind: RIFT_MINE_KIND + 1 })).toBe(false);
+    expect(carvesRift({ structureType: StructureType.Realm })).toBe(false);
   });
 });

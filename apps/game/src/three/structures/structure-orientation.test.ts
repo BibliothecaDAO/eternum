@@ -64,7 +64,7 @@ describe("orientation follows the models drawn", () => {
   it.each([
     catalog[StructureType.Bank][0],
     catalog[StructureType.Hyperstructure][0],
-    catalog[StructureType.Mine][0],
+    catalog[StructureType.Mine][1],
     FALLEN_REALM_RUIN_PATH,
   ])("preserves the existing rotation for %s without a facing model", (path) => {
     expect(resolveStructureRotationY([path], 1.25)).toBe(1.25);

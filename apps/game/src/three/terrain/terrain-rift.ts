@@ -1,4 +1,5 @@
 import { StructureType } from "@bibliothecadao/types/terrain";
+import { RIFT_MINE_KIND } from "@bibliothecadao/types";
 
 import { hexCellKey } from "./hex-cell-key";
 import type { TerrainSettlementAnchor } from "./terrain-types";
@@ -50,12 +51,15 @@ const BRANCHES = [
   return { x: start.x, z: start.z, dirX: Math.cos(angle), dirZ: Math.sin(angle), length, t };
 });
 
+export function carvesRift({
+  structureType,
+  mineKind,
+}: Pick<TerrainSettlementAnchor, "structureType" | "mineKind">): boolean {
+  return structureType === StructureType.Rift || (structureType === StructureType.Mine && mineKind === RIFT_MINE_KIND);
+}
+
 export function riftCells(anchors: readonly TerrainSettlementAnchor[]): Map<number, TerrainSettlementAnchor> {
-  return new Map(
-    anchors
-      .filter((anchor) => anchor.structureType === StructureType.Rift)
-      .map((anchor) => [hexCellKey(anchor.col, anchor.row), anchor]),
-  );
+  return new Map(anchors.filter(carvesRift).map((anchor) => [hexCellKey(anchor.col, anchor.row), anchor]));
 }
 
 export function riftStation(t: number): RiftStation {

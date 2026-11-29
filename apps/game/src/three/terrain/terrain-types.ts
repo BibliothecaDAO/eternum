@@ -33,6 +33,7 @@ export interface TerrainRoadSegment {
 export interface TerrainSettlementAnchor {
   col: number;
   level: number;
+  mineKind?: number;
   row: number;
   structureId: string;
   structureType: StructureType;
