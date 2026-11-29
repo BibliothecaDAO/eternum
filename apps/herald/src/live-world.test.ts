@@ -364,8 +364,18 @@ describe("native live publication", () => {
           ?.rows.map((row) => Number(row.value.explorer_id)),
       ).toEqual([(index + 1) * 10]);
       expect(
-        snapshots.find((message) => message.model === "TileOpt")?.rows.map((row) => Number(row.value.col)),
-      ).toEqual([index * 100 + 50]);
+        snapshots
+          .find((message) => message.model === "TileOpt")
+          ?.rows.map((row) => [Number(row.value.col), Number(row.value.row)])
+          .sort((a, b) => a[1] - b[1]),
+      ).toEqual(
+        index === 0
+          ? [
+              [50, 50],
+              [50, 150],
+            ]
+          : [[150, 50]],
+      );
     }
     messages.forEach((stream) => {
       stream.length = 0;
@@ -411,27 +421,34 @@ describe("native live publication", () => {
     });
     const depthDiffs = messages[0].filter((message) => message.type === "diff");
     expect(depthDiffs).toHaveLength(1);
+    const descendedOccupancy = depthDiffs[0].set.find(
+      (row) => row.model === "TileOccupancy" && Number(row.value.col) === 50 && Number(row.value.row) === 150,
+    );
+    expect(descendedOccupancy).toBeDefined();
     expect(depthDiffs[0].set).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ model: "TileOpt", key: depthKey }),
         expect.objectContaining({ model: "ResourceBalance", value: expect.objectContaining({ balance: "0x50" }) }),
       ]),
     );
-    // The home's surface stays streamed while the army is in a depth: Deploy still steps out beside the realm.
     expect(depthDiffs[0].del).not.toContainEqual({ model: "TileOpt", key: surfaceKey });
+    expect(depthDiffs[0].del).not.toContainEqual({ model: "TileOpt", key: depthKey });
     expect(messages[1]).toEqual([]);
 
     confirmed.block_number = 11;
     pending.block_number = 12;
     messages[0].length = 0;
     await live.acceptSubscribedHead({ block_number: 11, timestamp: beforeMidnight });
-    expect(messages[0].filter((message) => message.type === "diff").flatMap((message) => message.del)).toContainEqual({
-      model: "TileOpt",
-      key: depthKey,
+    const resetDiffs = messages[0].filter((message) => message.type === "diff");
+    expect(resetDiffs.flatMap((message) => message.del)).toContainEqual({
+      model: "TileOccupancy",
+      key: descendedOccupancy!.key,
     });
-    expect(
-      messages[0].filter((message) => message.type === "diff").flatMap((message) => [...message.set, ...message.del]),
-    ).not.toContainEqual(expect.objectContaining({ model: "TileOpt", key: surfaceKey }));
+    expect(resetDiffs.flatMap((message) => [...message.set, ...message.del])).not.toContainEqual(
+      expect.objectContaining({ model: "TileOpt", key: depthKey }),
+    );
+    expect(resetDiffs.flatMap((message) => [...message.set, ...message.del])).not.toContainEqual(
+      expect.objectContaining({ model: "TileOpt", key: surfaceKey }),
+    );
 
     const boundary = messages[0].at(-1)!;
     messages.forEach((stream) => {
@@ -456,6 +473,7 @@ describe("native live publication", () => {
     expect(reconnected.some((message) => message.type === "snapshot")).toBe(false);
     const removed = reconnected.filter((message) => message.type === "diff").flatMap((message) => message.del);
     expect(removed).toContainEqual({ model: "TileOpt", key: surfaceKey });
+    expect(removed).toContainEqual({ model: "TileOpt", key: depthKey });
     expect(removed.some((row) => row.model === "ExplorerTroops")).toBe(true);
     expect(removed.some((row) => row.model === "Structure" || row.model === "ResourceBalance")).toBe(false);
     const today = live.snapshot("1", undefined, "0xa");

@@ -1,9 +1,11 @@
 import {
+  EXPEDITION_LAYERS,
   expeditionRealmSite,
   entityHomeNamespace,
   isCurrentExpeditionArmy,
   isRealmCategory,
   seasonDay,
+  viewInLayer,
   type ExpeditionRules,
 } from "../utils/expeditions";
 import { hasSingleTilePosition } from "../client/native-occupancy";
@@ -61,14 +63,17 @@ export function deriveGameSyncScope(
     if (days.length !== 1) throw new Error(`Missing army day for scope entity ${syncScalar(value.explorer_id)}`);
     return isCurrentExpeditionArmy(expedition, days[0].value.day as string, timestamp);
   });
-  // The home's surface region today, where the contract raises the realm and Deploy steps out, whatever layer its
-  // armies stand in: a realm whose every army went into an Ethereal layer still sees its home and deploys from it.
   const viewingArmies = armies.filter(({ value }) => viewingRealms.has(syncScalar(value.owner)));
-  if (today >= 0)
+  if (today >= 0) {
     for (const { value } of viewingHomes) {
       const site = expeditionRealmSite(expedition, entityHomeNamespace(syncScalar(value.entity_id)), timestamp);
-      if (site) regions.add(gameSyncRegion({ alt: false, x: site.col, y: site.row }, spacing)!);
+      if (!site) continue;
+      for (const layer of EXPEDITION_LAYERS) {
+        const at = viewInLayer(expedition, site, layer);
+        regions.add(gameSyncRegion({ alt: false, x: at.col, y: at.row }, spacing)!);
+      }
     }
+  }
   for (const { value } of viewingArmies) {
     const region = gameSyncRegion(position(value.explorer_id), spacing);
     if (region !== undefined) regions.add(region);
