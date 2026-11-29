@@ -10,6 +10,7 @@
   const MAX_ENTRIES = 200_000;
   const HEAP_SAMPLE_MS = 500;
   const state = {
+    pipelineLabels: [],
     draws: [],
     vertices: [],
     callbackMs: [],
@@ -107,6 +108,8 @@
             }
           : function (...args) {
               const start = performance.now();
+              if (kind === "pipelines" && typeof args[0]?.label === "string")
+                push(state.pipelineLabels, [start, args[0].label]);
               try {
                 return call.apply(this, args);
               } finally {
@@ -646,6 +649,7 @@
         gpuMemoryOverTime: after(state.gpuMemoryOverTime, ([t]) => t),
         pageLife,
         gpu: state.gpu.slice(fromFrame),
+        pipelineLabels: after(state.pipelineLabels, ([t]) => t),
         scenes: state.scenes.slice(fromFrame),
         events: after(state.events, (entry) => entry.start),
         frames: state.frames.slice(fromFrame),

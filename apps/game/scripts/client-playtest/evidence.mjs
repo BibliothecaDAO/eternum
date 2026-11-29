@@ -192,7 +192,10 @@ export function summarizeStep(probe, { name, startedOn }) {
       (probe.resources ?? []).filter((entry) => entry.start >= from && entry.start < to),
       from,
     ),
-    gpu: summarizeGpuWork(frameIndexes.map((index) => probe.gpu?.[index]).filter(Boolean)),
+    gpu: {
+      ...summarizeGpuWork(frameIndexes.map((index) => probe.gpu?.[index]).filter(Boolean)),
+      pipelinesByMaterial: pipelinesByMaterial((probe.pipelineLabels ?? []).filter(([t]) => t >= from && t < to)),
+    },
     scenesDrawn: sceneChanges(probe, frameIndexes, from),
     marks: (probe.marks ?? [])
       .filter((mark) => mark.t >= from && mark.t < to)
@@ -344,6 +347,17 @@ function summarizeLoads(entries, from) {
         ms: round(entry.end - entry.start),
       })),
   };
+}
+
+const PIPELINE_KINDS_SHOWN = 15;
+
+export function pipelinesByMaterial(labels) {
+  const counts = new Map();
+  for (const [, label] of labels) {
+    const material = label.replace(/^renderPipeline_/, "").replace(/_\d+$/, "");
+    counts.set(material, (counts.get(material) ?? 0) + 1);
+  }
+  return Object.fromEntries([...counts].sort((left, right) => right[1] - left[1]).slice(0, PIPELINE_KINDS_SHOWN));
 }
 
 /** The GPU work a window's frames asked for: pipelines and shaders compiled, the time spent asking, bytes uploaded. */

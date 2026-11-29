@@ -101,7 +101,7 @@ async function holdStill(device) {
     shadersCompiled: gpuWork("shaders"),
     programsLinked: gpuWork("pipelines"),
     gpuCallMs: gpuWork("callMs"),
-    uploadedMb: round(gpuWork("upload") / MB),
+    uploadedMb: round(gpuWork("uploadBytes") / MB),
     frameMs: { p50: round(frameMs.p50), p95: round(frameMs.p95), p99: round(frameMs.p99) },
     fps: round(intervals.length / (STILL_MS / 1000)),
     longFrames: longFrames.length,
@@ -147,6 +147,32 @@ async function heapOverTime(device, minutes) {
   return samples;
 }
 
+const FOUNDING_STEP = `(() => {
+  const aspect = [...document.querySelectorAll(".app-aspect-card")].find((card) => !card.disabled);
+  const orders = [...document.querySelectorAll(".aspect-picker__order")];
+  if (orders.length > 0) { orders[0].click(); return "order"; }
+  if (aspect) { aspect.click(); return "aspect"; }
+  return (window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive") ? "playing" : null;
+})()`;
+
+async function foundARealmIfNone(cdpUrl, gameUrl) {
+  const device = await openDeviceTab(cdpUrl);
+  const pressed = [];
+  try {
+    await device.tab("Page.navigate", { url: gameUrl });
+    const startedAt = Date.now();
+    while (Date.now() - startedAt < ENTRY_WAIT_MS) {
+      const step = await device.evaluate(FOUNDING_STEP).catch(() => null);
+      if (step === "playing") return { pressed, playing: true };
+      if (step && pressed.at(-1) !== step) pressed.push(step);
+      await sleep(1_000);
+    }
+    return { pressed, playing: false };
+  } finally {
+    await device.close();
+  }
+}
+
 const attempt = (measure) => measure().catch((error) => ({ error: error.message }));
 
 export async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes }) {
@@ -179,18 +205,24 @@ const heapTrend = (heap) =>
 export async function runDevicePasses({ cdpUrl, baseUrl, iterations, heapMinutes }) {
   const passes = [];
   for (const game of await liveFrontierGames(baseUrl)) {
+    const founding = await foundARealmIfNone(cdpUrl, game.url).catch((error) => ({ error: error.message }));
     const runs = [];
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
       const measured = await measureOnDevice({ cdpUrl, gameUrl: game.url, heapMinutes }).catch((error) => ({
         error: error.message,
       }));
-      runs.push({ iteration, ...measured, heapMbPerMinute: Array.isArray(measured.heap) ? heapTrend(measured.heap) : null });
+      runs.push({
+        iteration,
+        ...measured,
+        heapMbPerMinute: Array.isArray(measured.heap) ? heapTrend(measured.heap) : null,
+      });
     }
     const scalars = runs.map(({ heap, ...run }) => flattenScalars(run));
     const keys = [...new Set(scalars.flatMap((one) => Object.keys(one)))].sort();
     passes.push({
       name: `device-${game.name}`,
       game,
+      founding,
       iterations: runs,
       summary: Object.fromEntries(keys.map((key) => [key, spread(scalars.map((one) => one[key]))])),
       exitCode: runs.every((run) => !run.error && run.cold?.interactiveMs) ? 0 : 1,

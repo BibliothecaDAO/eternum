@@ -23,6 +23,7 @@ import {
   judgeNextOrder,
   judgeExplore,
   judgeBurst,
+  pipelinesByMaterial,
 } from "./evidence.mjs";
 
 describe("buildPlaytestUrl", () => {
@@ -1023,4 +1024,14 @@ describe("judgeBurst", () => {
       reason: "1 armies offered an order: a burst needs two",
     });
   });
+});
+
+it("groups a window's pipelines by the material three names them after, most first", () => {
+  expect(
+    pipelinesByMaterial([
+      [1, "renderPipeline_Fleet Ownership sail_165"],
+      [2, "renderPipeline_Fleet Ownership sail_166"],
+      [3, "renderPipeline_Terrain ground_9"],
+    ]),
+  ).toEqual({ "Fleet Ownership sail": 2, "Terrain ground": 1 });
 });
