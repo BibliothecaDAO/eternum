@@ -3723,6 +3723,63 @@ const equipOnTheCosmeticsPage =
     return { left, pressed: word, wornCards, worn };
   };
 
+const EQUIP_WAIT_MS = 120_000;
+const EQUIP_MARKS = `JSON.stringify(Object.fromEntries(performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).map((mark) => [mark.name.slice(6), Math.round(mark.startTime)])))`;
+const CLEAR_EQUIP_MARKS = `performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).forEach((mark) => performance.clearMarks(mark.name))`;
+const UNWORN_OWNED_SKINS = `JSON.stringify([...document.querySelectorAll('.cosmetics__card[data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
+const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-equipped="true"]') !== null`;
+
+function cosmeticsEquipSteps() {
+  return [
+    { name: "equip-first", play: equipTimed("equip-first"), settleMs: 0, verify: equipShown },
+    { name: "equip-again", play: equipTimed("equip-again"), settleMs: 0, verify: equipShown },
+  ];
+}
+
+const equipTimed =
+  (watch) =>
+  async ({ browser }) => {
+    if (browser.read("JSON.stringify(location.pathname)") !== "/cosmetics") await openTheCosmeticsPage(browser);
+    const skins = await readUntil(
+      () => browser.read(UNWORN_OWNED_SKINS),
+      (found) => found.length > 0,
+      SKIN_WAIT_MS,
+    );
+    const equip = wordAt("COSMETICS_WORDS.equip");
+    for (const skin of skins) {
+      browser.run(["click", `[data-skin="${skin}"]`]);
+      if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SHEET_WAIT_MS))) continue;
+      browser.run(["eval", CLEAR_EQUIP_MARKS]);
+      browser.run(["eval", `window.__playtest?.watch(${JSON.stringify(watch)}, ${JSON.stringify(wornCard(skin))})`]);
+      const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
+      browser.click(equip);
+      const worn = await readUntil(() => browser.read(`JSON.stringify(${wornCard(skin)})`), Boolean, EQUIP_WAIT_MS);
+      const wornAt = browser.read(`JSON.stringify(window.__playtest?.seenAt(${JSON.stringify(watch)}) ?? null)`);
+      return { skin, worn, pressedAt, wornAt, marks: browser.read(EQUIP_MARKS) };
+    }
+    return { missing: `no owned skin offers ${equip} (${skins.join(", ") || "none unworn"})` };
+  };
+
+export function equipSegments({ pressedAt, wornAt, marks }) {
+  const between = (from, to) => (marks[from] !== undefined && marks[to] !== undefined ? marks[to] - marks[from] : null);
+  return {
+    accountMs: between("pressed", "account"),
+    gameClientMs: between("account", "attached"),
+    sendMs: between("attached", "sent"),
+    confirmMs: between("sent", "applied"),
+    shownMs: between("applied", "shown"),
+    pressToWornMs: wornAt === null ? null : wornAt - pressedAt,
+    failed: marks.failed !== undefined,
+  };
+}
+
+function equipShown({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  const segments = equipSegments(played);
+  if (!played.worn) return failed(`the ${played.skin} card never showed equipped`, { ...played, segments });
+  return completed({ skin: played.skin, ...segments });
+}
+
 function wornOnTheCosmeticsPage({ played }) {
   if (played.missing) return failed(played.missing, played);
   if (!played.worn) return failed(`no ${played.wornCards} card shows equipped after ${played.pressed}`, played);
@@ -7526,6 +7583,11 @@ export const STEP_SETS = {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: [...firstEntrySteps(), ...perfSessionSteps(PLAYER_SESSION_MOVES)],
+  },
+  "cosmetics-equip": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: cosmeticsEquipSteps(),
   },
   "lab-perf-session": {
     game: { ...LAB_SPIRE, lab: "painted-buildings" },

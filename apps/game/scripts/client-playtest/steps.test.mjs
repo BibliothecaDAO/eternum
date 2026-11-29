@@ -38,6 +38,7 @@ import {
   REHEARSAL_WORDS,
   SPECTATOR_STEPS,
   STEP_SETS,
+  equipSegments,
 } from "./steps.mjs";
 
 const onTheMap = { scene: "map", rendered: "map", place: "Map", dialogs: [], pressed: [] };
@@ -1445,5 +1446,23 @@ describe("lab-high-ground", () => {
     expect(standing(-0.2).status).toBe("failed");
     expect(standing(0.3).status).toBe("failed");
     expect(verify("army-on-ground")({ played: { armies: null } }).status).toBe("failed");
+  });
+});
+
+it("cuts an Equip into its phases from the page's marks, and times it from the press to the card drawn equipped", () => {
+  const marks = { pressed: 1_000, account: 1_400, attached: 9_400, sent: 9_700, applied: 10_900, shown: 24_900 };
+  expect(equipSegments({ pressedAt: 990, wornAt: 24_950, marks })).toEqual({
+    accountMs: 400,
+    gameClientMs: 8_000,
+    sendMs: 300,
+    confirmMs: 1_200,
+    shownMs: 14_000,
+    pressToWornMs: 23_960,
+    failed: false,
+  });
+  expect(equipSegments({ pressedAt: 990, wornAt: null, marks: { pressed: 1_000, failed: 2_000 } })).toMatchObject({
+    accountMs: null,
+    pressToWornMs: null,
+    failed: true,
   });
 });

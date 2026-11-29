@@ -17,6 +17,10 @@ type EquipRequest = { id: symbol; family: number; sessionId: string } & (
   | { phase: "applied"; block?: number; receiptWait?: AbortController }
 );
 
+const EQUIP_PHASES = ["pressed", "account", "attached", "sent", "applied", "shown", "failed"] as const;
+
+const markEquip = (phase: (typeof EQUIP_PHASES)[number]) => performance.mark(`equip:${phase}`);
+
 const useEquipRequests = create<Record<string, EquipRequest>>(() => ({}));
 
 function updateEquipRequest(scope: string, id: symbol, request?: EquipRequest) {
@@ -67,6 +71,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
       (pending.block !== undefined && confirmedBlock !== undefined && confirmedBlock >= pending.block)
     ) {
       pending.receiptWait?.abort();
+      markEquip("shown");
       updateEquipRequest(scope, pending.id);
     }
   }, [scope, pending, confirmedBlock, equipped]);
@@ -83,6 +88,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
           const isCurrent = () =>
             active.current?.id === id && useIdentitySessionStore.getState().session?.session.id === sessionId;
           useEquipRequests.setState({ [scope]: request });
+          markEquip("pressed");
           try {
             const [{ submitGameCommand }, signer] = await Promise.all([
               import("@/services/game-command"),
@@ -92,6 +98,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
               updateEquipRequest(scope, id);
               return;
             }
+            markEquip("account");
             const context = resolveEntryContextFromLandingSelection({
               selection: { chainId: game.chainId, gameId: game.game_id },
               intent: "play",
@@ -102,10 +109,14 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
                 if (!isCurrent()) throw new Error("The Cosmetics page changed before the skin was equipped");
                 useAccountStore.getState().setGameplayAccount(signer, realmsId);
                 updateEquipRequest(scope, id, { ...request, phase: "sending" });
-                return client.setup.systemCalls.set_realm_skin({ signer, entity_id: realm.entity_id, family });
+                markEquip("attached");
+                return client.setup.systemCalls
+                  .set_realm_skin({ signer, entity_id: realm.entity_id, family })
+                  .finally(() => markEquip("sent"));
               },
               { isCurrent, signal: controller.signal },
             );
+            markEquip("applied");
             const receiptWait = outcome.block === null ? new AbortController() : undefined;
             updateEquipRequest(scope, id, {
               ...request,
@@ -132,6 +143,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
           } catch (error) {
             if (isCurrent() && (error instanceof DeviceRemovedError || error instanceof DeviceLimitError))
               markGameplayAccountUnavailable(error);
+            markEquip("failed");
             updateEquipRequest(scope, id, { ...request, phase: "failed" });
           }
         }

@@ -136,3 +136,29 @@ it("times a tab's return: the reconnect, what it replayed, and when it held the 
     longFrames: { count: 1, totalMs: 300, worstMs: 300 },
   });
 });
+
+it("times each phase of an Equip from its completed step, and tables it with the run count", () => {
+  const equipped = (gameClientMs) => ({
+    ...sessionTranscript(1),
+    steps: [
+      {
+        name: "equip-first",
+        verdict: { status: "completed", skin: "base", accountMs: 300, gameClientMs, shownMs: 14_000, failed: false },
+      },
+      { name: "equip-again", verdict: { status: "failed", reason: "never showed", accountMs: 1 } },
+    ],
+  });
+  const iterations = [equipped(9_000), equipped(11_000)].map(measureIteration);
+
+  expect(iterations[0].equips).toEqual({ "equip-first": { accountMs: 300, gameClientMs: 9_000, shownMs: 14_000 } });
+  expect(
+    formatPassTable({
+      name: "cosmetics-equip-desktop",
+      shape: "desktop",
+      steps: "cosmetics-equip",
+      exitCode: 0,
+      iterations,
+      summary: summarizePass(iterations),
+    }),
+  ).toContain("equip-first gameClientMs: 9000 [9000-11000] n=2");
+});

@@ -12,6 +12,7 @@ const DISPLAY_SHARE = 1.1;
 const SESSION_STEPS = ["session", "play"];
 const WARM_ENTRY_STEPS = ["reload-on-map", "reload-page"];
 const BACK_STEP = "back-";
+const EQUIP_STEP = "equip-";
 const SNAPSHOT_TYPES = ["snapshot", "scope"];
 const LIVE_TYPES = ["head", "diff"];
 const MB = 1024 * 1024;
@@ -33,6 +34,7 @@ export function measureIteration(transcript) {
     warmEntry: measureWarmEntry(transcript),
     exploring: measureSession(transcript),
     resumes: measureResumes(transcript),
+    equips: measureEquips(transcript),
     reloads: transcript.reloads ?? [],
     crashes: transcript.crashes ?? [],
     pageLife: transcript.pageLife ?? [],
@@ -40,8 +42,8 @@ export function measureIteration(transcript) {
 }
 
 export function summarizePass(iterations) {
-  const scalars = iterations.map(({ coldEntry, warmEntry, exploring, resumes }) =>
-    flattenScalars({ coldEntry, warmEntry, exploring: exploring && withoutTimelines(exploring), resumes }),
+  const scalars = iterations.map(({ coldEntry, warmEntry, exploring, resumes, equips }) =>
+    flattenScalars({ coldEntry, warmEntry, exploring: exploring && withoutTimelines(exploring), resumes, equips }),
   );
   const keys = [...new Set(scalars.flatMap((one) => Object.keys(one)))].sort();
   return Object.fromEntries(keys.map((key) => [key, spread(scalars.map((one) => one[key]))]));
@@ -118,6 +120,17 @@ function measureResumes(transcript) {
         const backAt = transcript.steps?.find((one) => one.name === step)?.played?.backAt;
         return [step.slice(BACK_STEP.length), probe && Number.isFinite(backAt) ? measureResume(probe, backAt) : null];
       }),
+  );
+}
+
+function measureEquips(transcript) {
+  return Object.fromEntries(
+    (transcript.steps ?? [])
+      .filter((step) => step.name.startsWith(EQUIP_STEP) && step.verdict?.status === "completed")
+      .map(({ name, verdict }) => [
+        name,
+        Object.fromEntries(Object.entries(verdict).filter(([, value]) => typeof value === "number")),
+      ]),
   );
 }
 
@@ -290,8 +303,8 @@ const REPORTED_METRICS = [
 
 export function formatPassTable(pass) {
   const resumeMetrics = Object.keys(pass.summary)
-    .filter((key) => key.startsWith("resumes."))
-    .map((key) => [key.slice("resumes.".length).replaceAll(".", " "), key]);
+    .filter((key) => key.startsWith("resumes.") || key.startsWith("equips."))
+    .map((key) => [key.slice(key.indexOf(".") + 1).replaceAll(".", " "), key]);
   const rows = [...REPORTED_METRICS, ...resumeMetrics].flatMap(([label, key]) => {
     const value = pass.summary[key];
     return value ? [`  ${label}: ${value.median} [${value.min}-${value.max}] n=${value.n}`] : [];

@@ -43,6 +43,7 @@ const PLANS = {
       scenario("live-map-pwa", "player-perf-session", ["--channel", "pwa"]),
     ],
   },
+  equip: { iterations: 3, scenarios: [scenario("cosmetics-equip", "cosmetics-equip")] },
   resume: { iterations: 3, scenarios: [scenario("resume", "resume")] },
   "resume-long": { iterations: 1, scenarios: [scenario("resume-long", "resume-long")] },
   "other-device": { iterations: 3, scenarios: [scenario("other-device", "other-device", ["--other-device"])] },
