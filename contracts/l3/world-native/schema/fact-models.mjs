@@ -1145,6 +1145,12 @@ export function defineFactModels({ struct, model: declare }) {
             ? "No eligible Spire reveals on this home, day and layer yet."
             : "No cleared ruin is recorded for this home and day.",
       };
+    if (row.name === "ArmyDiscovery")
+      row.absence = {
+        parent: "ExplorerTroops",
+        value: "zero",
+        meaning: "This army has no published discovery streak.",
+      };
     if (row.name === "ArmyRelics" || row.name === "ArmyRelicEffect")
       row.absence = {
         parent: "ExplorerTroops",

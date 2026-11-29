@@ -27,6 +27,13 @@ fn full_merges_keep_the_chosen_target_even_with_less_progression() {
         let kept = progress(d, winner).unwrap();
         timers(d, source, 7, 390);
         timers(d, target, 80, 400);
+        snforge_std::interact_with_state(
+            d.games,
+            || {
+                crate::logic::army_discovery::write(source, 4);
+                crate::logic::army_discovery::write(target, 2);
+            },
+        );
         let merge = transfer(source, target, moved / RESOURCE_PRECISION);
         assert!(execute_in_game(d, game_id, merge, NOW));
         let after = state.explorer(winner).unwrap();
@@ -39,6 +46,13 @@ fn full_merges_keep_the_chosen_target_even_with_less_progression() {
         assert_eq!(progress(d, winner).unwrap().oath_slots, target_slots);
         assert!(progress(d, loser).is_none());
         assert!(state.explorer(loser).is_none());
+        snforge_std::interact_with_state(
+            d.games,
+            || {
+                assert_eq!(crate::logic::army_discovery::read(loser), None);
+                assert_eq!(crate::logic::army_discovery::read(winner), Some(2));
+            },
+        );
         assert_eq!(slot_at_home(d, winner, home.entity_id, winner_slot).stamina.amount, 7);
         assert_eq!(slot_at_home(d, loser, home.entity_id, loser_slot).explorer_id, 0);
         assert_eq!(slot_at_home(d, loser, home.entity_id, loser_slot).stamina.amount, 7);

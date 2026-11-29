@@ -103,6 +103,15 @@ fn discovered_spires_take_a_real_army_through_each_layer_to_the_shared_deep() {
     let key = ExplorerKey {
         game_id, explorer_id: slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 0 }),
     };
+    let follower = ExplorerKey {
+        game_id, explorer_id: slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 }),
+    };
+    interact_with_state(
+        d.games, || {
+            crate::logic::army_discovery::write(key, 5);
+            crate::logic::army_discovery::write(follower, 4);
+        },
+    );
     let mut surface_path = array![army(d, key).coord];
     let mut now = world_test_support::tests::play_fixture::FIXTURE_START;
     for depth in 0_u8..3 {
@@ -154,9 +163,8 @@ fn discovered_spires_take_a_real_army_through_each_layer_to_the_shared_deep() {
         );
         let position = army(d, key).coord;
         if depth == 0 {
-            let follower = ExplorerKey {
-                game_id, explorer_id: slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 }),
-            };
+            assert_eq!(interact_with_state(d.games, || crate::logic::army_discovery::read(key)), Some(0));
+            assert_eq!(interact_with_state(d.games, || crate::logic::army_discovery::read(follower)), Some(4));
             follow_surface_path(d, follower, surface_path.span(), now);
             applied(
                 d,
@@ -164,6 +172,7 @@ fn discovered_spires_take_a_real_army_through_each_layer_to_the_shared_deep() {
                 Command::EnterDepth(crate::commands::EnterDepth { explorer_id: follower.explorer_id, depth: 1 }),
                 now,
             );
+            assert_eq!(interact_with_state(d.games, || crate::logic::army_discovery::read(follower)), Some(4));
             let arrival = army(d, follower).coord;
             let spacing = interact_with_state(d.games, || crate::logic::settlement::rules(game_id).spacing);
             assert_ne!(arrival, position);

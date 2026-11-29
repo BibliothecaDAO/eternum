@@ -809,6 +809,55 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
     }
 }
 
+
+#[test]
+fn detection_uses_only_its_armys_streak_on_the_next_explore() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    let home = snforge_std::interact_with_state(d.games, || army_home(key));
+    let (_, other) = super::registrar::expedition_armies(d, home);
+    let detection = crate::oaths::DETECTION;
+    let limit = crate::oaths::DETECTION_EMPTY_REVEAL_LIMIT;
+    let offer: u16 = Into::<u8, u16>::into(detection - 1)
+        + Into::<u8, u16>::into(crate::oaths::FOX - 1) * 16
+        + Into::<u8, u16>::into(crate::oaths::RAGE - 1) * 256;
+    open_pick(d, key, offer);
+    after_detection_empty_reveals(d, other);
+    let now = FIXTURE_START + 10;
+    assert!(
+        super::resource_commands::execute_in_game(
+            d,
+            game_id,
+            crate::commands::Command::ChooseOath(
+                ChooseOath { explorer_id: key.explorer_id, expected_pick: offer, oath: Some(detection), replace: None },
+            ),
+            now,
+        ),
+    );
+
+    let discovery = world_test_support::tests::frontier_discovery::rules();
+    let root = only_detection_finds(game_id, discovery);
+    for count in 0_u8..limit {
+        assert!(
+            super::registrar::explore_with_root(d, game_id, key.explorer_id, root, now + Into::<u8, u64>::into(count)),
+        );
+        snforge_std::interact_with_state(
+            d.games,
+            || {
+                assert_eq!(crate::logic::army_discovery::read(key), Some(count + 1));
+                assert_eq!(crate::logic::army_discovery::read(other), Some(limit));
+            },
+        );
+    }
+    assert!(super::registrar::explore_with_root(d, game_id, key.explorer_id, root, now + limit.into()));
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            assert_eq!(crate::logic::army_discovery::read(key), Some(0));
+            assert_eq!(crate::logic::army_discovery::read(other), Some(limit));
+        },
+    );
+}
+
 #[test]
 fn detection_leaves_the_spire_chance_of_a_reveal_unchanged() {
     for oaths in array![0_u16, crate::oaths::bit(crate::oaths::DETECTION)] {
