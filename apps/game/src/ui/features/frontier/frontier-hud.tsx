@@ -463,6 +463,8 @@ const FrontierHudBody = ({
   return <BaneDayProvider realm={shown}>{layout}</BaneDayProvider>;
 };
 
+export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";
+
 const REALM_HEADER_MODELS = ["RaceRules", ...REALM_SKIN_MODELS] as const;
 
 /**

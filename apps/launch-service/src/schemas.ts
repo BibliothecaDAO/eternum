@@ -1,7 +1,5 @@
 import { assertFrontierDates, assertFrontierSeason, CalendarConflict, type FrontierSeasonPhase } from "./calendar";
-import { FRONTIER_REHEARSAL_PRESET_ID } from "../../../config/source/common/native-preset-modes";
-import { gameClockScale } from "../../../config/source/common/season-clock";
-import { nativePresetForId, nativePresetIdFor } from "../../../config/source/native";
+import { frontierRehearsalPresetForSpeed, nativePresetForId, nativePresetIdFor } from "../../../config/source/native";
 import { isSeasonGame, seasonGameName, testnetGameName } from "../../../packages/types/src/constants/seasons";
 
 export const isCalendarFrontier = (environment: string, name: string) =>
@@ -44,9 +42,9 @@ export class TestnetRefused extends Error {}
 export type TestnetInput = { startsAt: number; endsAt: number; speed: number };
 
 export const testnetPresetId = (speed: number): number => {
-  const rehearsal = nativePresetForId(FRONTIER_REHEARSAL_PRESET_ID);
   if (speed === 1) return nativePresetIdFor("frontier");
-  if (speed === gameClockScale(rehearsal)) return rehearsal.id;
+  const rehearsal = frontierRehearsalPresetForSpeed(speed);
+  if (rehearsal) return rehearsal.id;
   throw new TestnetRefused(`testnet_speed_${speed}_unknown`);
 };
 

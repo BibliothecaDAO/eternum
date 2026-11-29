@@ -15,7 +15,7 @@ import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { mintedResourceMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { AppTabs } from "@/ui/design-system/kit/app-elements";
-import { HudLoading } from "@/ui/design-system/kit/hud-elements";
+import { CardGrid, HudLoading } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import {
   ASPECT_STEP_WORDS,
@@ -361,7 +361,7 @@ function Choices({
       {shown.length === 0 ? (
         <p className="home-picker__sub">{HOME_STEP_WORDS.noMatch}</p>
       ) : (
-        <div className="home-picker__strip" role="group" aria-label={stripLabel}>
+        <CardGrid as="div" className="home-picker__strip" role="group" aria-label={stripLabel}>
           {shown.map((choice) => (
             <ChoiceButton
               key={valueOf(choice)}
@@ -384,7 +384,7 @@ function Choices({
               {HOME_STEP_WORDS.all(choices.length)}
             </button>
           )}
-        </div>
+        </CardGrid>
       )}
       {all && <AllChoices choices={choices} value={value} onPick={pick} disabled={disabled} />}
     </div>
@@ -475,7 +475,7 @@ function AllChoices({
       {found.length === 0 ? (
         <p className="home-picker__sub">{HOME_STEP_WORDS.noMatch}</p>
       ) : (
-        <div className="home-picker__grid">
+        <CardGrid as="div" className="home-picker__grid">
           {found.map((choice) => (
             <ChoiceButton
               key={valueOf(choice)}
@@ -486,7 +486,7 @@ function AllChoices({
               traits
             />
           ))}
-        </div>
+        </CardGrid>
       )}
     </div>
   );

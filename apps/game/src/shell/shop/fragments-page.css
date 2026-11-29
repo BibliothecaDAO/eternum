@@ -191,12 +191,8 @@
 }
 
 .shop-packs-grid {
-  display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .shop-pack-card {
@@ -271,7 +267,6 @@
 }
 
 .shop-fragments-grid {
-  display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
@@ -338,12 +333,8 @@
 }
 
 .shop-singles-grid {
-  display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .shop-single-card {

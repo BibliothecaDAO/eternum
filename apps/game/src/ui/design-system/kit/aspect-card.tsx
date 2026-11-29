@@ -3,9 +3,12 @@ import type { ReactNode } from "react";
 
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { aspectCardUrl } from "@/ui/design-system/domain-icon-meaning";
+import { CardGrid } from "./hud-elements";
 import { OrderEmblem } from "./order-emblem";
 
-export const AppAspectGrid = ({ children }: { children: ReactNode }) => <ul className="app-aspect-grid">{children}</ul>;
+export const AppAspectGrid = ({ children }: { children: ReactNode }) => (
+  <CardGrid className="app-aspect-grid">{children}</CardGrid>
+);
 
 export const AppAspectCard = ({
   aspect,

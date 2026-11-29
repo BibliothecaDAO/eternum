@@ -6,9 +6,10 @@ import {
   FRONTIER_ACCELERATED_PRESET_ID,
   FRONTIER_FIXTURE_PRESET_ID,
   FRONTIER_PLAYGROUND_PRESET_ID,
-  FRONTIER_REHEARSAL_PRESET_ID,
+  FRONTIER_REHEARSAL_SCALES,
   nativeGameModeOf,
 } from "./common/native-preset-modes";
+import { gameClockScale } from "./common/season-clock";
 import { ResourcesIds } from "../../packages/types/src/constants";
 import type { GameType } from "./common/types";
 
@@ -26,11 +27,17 @@ const frontierAcceleratedPreset: NativePreset = {
   clockScale: 120,
 };
 
-const frontierRehearsalPreset: NativePreset = {
-  ...frontierSeasonOnePreset,
-  id: FRONTIER_REHEARSAL_PRESET_ID,
-  clockScale: 4,
-};
+export const frontierRehearsalPresets: readonly NativePreset[] = FRONTIER_REHEARSAL_SCALES.map(
+  ({ id, clockScale }) => ({
+    ...frontierSeasonOnePreset,
+    id,
+    clockScale,
+  }),
+);
+
+export function frontierRehearsalPresetForSpeed(speed: number): NativePreset | undefined {
+  return frontierRehearsalPresets.find((preset) => gameClockScale(preset) === speed);
+}
 
 const frontierFixturePreset: NativePreset = {
   ...frontierSeasonOnePreset,
@@ -82,7 +89,7 @@ export const nativePresets: Record<number, NativePreset> = Object.fromEntries(
     frontierAcceleratedPreset,
     frontierFixturePreset,
     frontierPlaygroundPreset,
-    frontierRehearsalPreset,
+    ...frontierRehearsalPresets,
   ].map((preset) => {
     if (nativeGameModeOf(preset.id) !== preset.gameType)
       throw new Error(`Native preset ${preset.id} plays ${preset.gameType}, not ${nativeGameModeOf(preset.id)}`);

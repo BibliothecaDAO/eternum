@@ -22,6 +22,7 @@ import {
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppChip, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { COSMETICS_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { useIdentitySession } from "@/hooks/context/identity-session";
@@ -180,7 +181,7 @@ const WardrobeShelf = ({
   onPick: (family: WardrobeSkinFamily) => void;
 }) => (
   <AppPanel title={title} cue={cue}>
-    <ul className="cosmetics__cards" data-shelf={shelf}>
+    <CardGrid className="cosmetics__cards" data-shelf={shelf}>
       {families.map((family) => {
         const standing = wardrobeFamilyStanding(family, facts);
         return (
@@ -197,7 +198,7 @@ const WardrobeShelf = ({
           </li>
         );
       })}
-    </ul>
+    </CardGrid>
   </AppPanel>
 );
 
@@ -238,11 +239,11 @@ const FamilyCard = ({
       )}
       {standing !== "owned" && (
         <span className="cosmetics__lock-badge" aria-hidden="true">
-          <Icon name="lock" size={14} />
+          <Icon name="lock" size={12} />
         </span>
       )}
       <span className="cosmetics__art">
-        <Icon name={realmSkinIcon(skin, rank)} size={88} />
+        <Icon name={realmSkinIcon(skin, rank)} size={54} />
       </span>
       <span className="cosmetics__card-info">
         <span className="cosmetics__name">{family.name}</span>
@@ -251,7 +252,7 @@ const FamilyCard = ({
           <span className="cosmetics__card-aspects" aria-hidden="true">
             {aspects.map(({ id }) => (
               <span key={id} className="cosmetics__card-aspect" data-yours={id === facts.aspect ? "true" : undefined}>
-                <AspectMark aspect={id} size={16} decorative />
+                <AspectMark aspect={id} size={13} decorative />
               </span>
             ))}
           </span>
@@ -314,7 +315,7 @@ const FamilyPreview = ({
       </div>
 
       {family.aspectMatched ? (
-        <div className="cosmetics__aspects" role="group" aria-label={COSMETICS_WORDS.matchesRealmAspect}>
+        <CardGrid as="div" className="cosmetics__aspects" role="group" aria-label={COSMETICS_WORDS.matchesRealmAspect}>
           {aspects.map(({ id }) => {
             const yours = id === facts.aspect;
             return (
@@ -333,12 +334,12 @@ const FamilyPreview = ({
               </button>
             );
           })}
-        </div>
+        </CardGrid>
       ) : (
         <p className="cosmetics__aspect-note">{flatNote}</p>
       )}
 
-      <div className="cosmetics__ranks">
+      <CardGrid as="div" className="cosmetics__ranks">
         {REALM_RANKS.map((each) => (
           <button
             key={each}
@@ -351,7 +352,7 @@ const FamilyPreview = ({
             <span>{rankName(each)}</span>
           </button>
         ))}
-      </div>
+      </CardGrid>
 
       <FamilyAction
         family={family}

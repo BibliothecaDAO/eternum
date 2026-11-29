@@ -1,5 +1,6 @@
 import { day, frontierSeasonEnd } from "./test-dates";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { FRONTIER_REHEARSAL_SCALES } from "../../../config/source/common/native-preset-modes";
 import { createLaunchApp } from "./app";
 import { D1LaunchStore } from "./store";
 import { D1SlotStore } from "./slot-store";
@@ -331,21 +332,62 @@ test("a testnet end off the 120 s tick is refused before anything is queued", as
   expect(await store.list("madara.frontier")).toEqual([]);
 });
 
-test("staging queues a 4x rehearsal in dev mode on 30 s ticks; production refuses any speed but 1", async () => {
+test("staging queues 4x (30 s ticks) and 12x (10 s ticks) rehearsals in dev mode; production refuses every scaled speed", async () => {
   const staging = fixture();
-  const rehearsal = { startsAt: "2026-11-24T12:00:30Z", endsAt: "2026-11-25T12:00:30Z", speed: 4 };
-  expect((await staging.app.request("/api/factory/testnet-games", testnet(rehearsal))).status).toBe(202);
-  const [run] = await staging.store.list("madara.frontier");
-  expect(run!.request).toMatchObject({
-    gameName: "testnet-1795521630",
-    speed: 4,
-    devModeOn: true,
-    durationSeconds: 86_400,
-  });
+  const rehearsal1x = { startsAt: "2026-11-24T12:00:00Z", endsAt: "2026-11-25T12:00:00Z", speed: 1 };
+  const rehearsal4x = { startsAt: "2026-11-24T12:00:30Z", endsAt: "2026-11-25T12:00:30Z", speed: 4 };
+  const rehearsal12x = { startsAt: "2026-11-24T12:00:10Z", endsAt: "2026-11-25T00:00:10Z", speed: 12 };
+  expect((await staging.app.request("/api/factory/testnet-games", testnet(rehearsal1x))).status).toBe(202);
+  expect((await staging.app.request("/api/factory/testnet-games", testnet(rehearsal4x))).status).toBe(202);
+  expect((await staging.app.request("/api/factory/testnet-games", testnet(rehearsal12x))).status).toBe(202);
+  const runs = await staging.store.list("madara.frontier");
+  expect(runs.map((run) => run.request)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        gameName: "testnet-1795521600",
+        devModeOn: false,
+        durationSeconds: 86_400,
+      }),
+      expect.objectContaining({
+        gameName: "testnet-1795521630",
+        speed: 4,
+        devModeOn: true,
+        durationSeconds: 86_400,
+      }),
+      expect.objectContaining({
+        gameName: "testnet-1795521610",
+        speed: 12,
+        devModeOn: true,
+        durationSeconds: 43_200,
+      }),
+    ]),
+  );
+
+  const offTick = await staging.app.request(
+    "/api/factory/testnet-games",
+    testnet({ ...rehearsal12x, startsAt: "2026-11-24T12:00:05Z" }),
+  );
+  expect(offTick.status).toBe(409);
+  expect(await offTick.json()).toEqual({ error: "A Frontier season starts on a 10 s tick" });
+
+  for (const badSpeed of [2, 16, 20]) {
+    const unknown = await staging.app.request(
+      "/api/factory/testnet-games",
+      testnet({ ...rehearsal12x, speed: badSpeed }),
+    );
+    expect(unknown.status).toBe(403);
+    expect(await unknown.json()).toEqual({ error: `testnet_speed_${badSpeed}_unknown` });
+  }
+
   const production = fixture(DEV_CHAIN, "production");
-  const refused = await production.app.request("/api/factory/testnet-games", testnet(rehearsal));
-  expect(refused.status).toBe(403);
-  expect(await refused.json()).toEqual({ error: "testnet_speed_staging_only" });
+  for (const speed of [...FRONTIER_REHEARSAL_SCALES.map(({ clockScale }) => clockScale), 16, 20]) {
+    const refused = await production.app.request(
+      "/api/factory/testnet-games",
+      testnet({ startsAt: "2026-11-24T12:00:00Z", endsAt: "2026-11-24T18:00:00Z", speed }),
+    );
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({ error: "testnet_speed_staging_only" });
+  }
   expect(await production.store.list("madara.frontier")).toEqual([]);
 });
 
