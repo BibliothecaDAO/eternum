@@ -112,7 +112,7 @@ it("never lists deployment check games or counts them as Frontier seasons", () =
   expect(directory.games.map(({ game_id }) => game_id)).toEqual([2]);
 });
 
-it("serves the player's Fragments and Ancient Seal per game, and no balance where the game sells no Fragments", () => {
+it("serves the player's Fragments and Ancient Seal per game, keeping positive balances visible when the shop is closed", () => {
   const release = nativeReleaseConstants.SEAL_RELEASE;
   const rows: Record<string, Record<string, unknown>[]> = {
     GameRegistry: [1, 2].map((game_id) =>
@@ -130,7 +130,11 @@ it("serves the player's Fragments and Ancient Seal per game, and no balance wher
       spacing: 8,
     })),
     GameRelease: [1, 2].map((game_id) => ({ game_id, release_id: release, created_release_id: release })),
-    Fragments: [{ game_id: 1, account: "0x111", balance: 1_500n }],
+    Fragments: [
+      { game_id: 1, account: "0x111", balance: 1_500n },
+      { game_id: 2, account: "0x333", balance: 15n },
+      { game_id: 2, account: "0x444", balance: 0n },
+    ],
     Seal: [{ game_id: 1, account: "0x111", granted_at: 25n }],
   };
   const fold = {
@@ -146,8 +150,11 @@ it("serves the player's Fragments and Ancient Seal per game, and no balance wher
   expect([state(1, "0x111").fragments, state(1, "0x111").ancient_seal]).toEqual([1_500, true]);
   expect([state(1, "0x222").fragments, state(1, "0x222").ancient_seal]).toEqual([0, false]);
   expect([state(2, "0x111").fragments, state(2, "0x111").ancient_seal]).toEqual([null, false]);
+  expect([state(2, "0x333").fragments, state(2, "0x333").ancient_seal]).toEqual([15, false]);
+  expect([state(2, "0x444").fragments, state(2, "0x444").ancient_seal]).toEqual([null, false]);
   rows.GameRelease = [];
-  expect(state(1, "0x111").fragments).toBeNull();
+  expect(state(1, "0x111").fragments).toBe(1_500);
+  expect(state(1, "0x222").fragments).toBeNull();
 });
 
 it("restores a player's held Realm registration before a settlement exists", () => {
