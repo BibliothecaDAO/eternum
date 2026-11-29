@@ -272,8 +272,16 @@ const labTarget = (baseUrl, scenario) => ({
   url: new URL(`/lab/game?scenario=${scenario}`, baseUrl).href,
 });
 
-export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heapMinutes, distDir, labScenarios }) {
-  const passes = [];
+export async function runDevicePasses({
+  owner,
+  record,
+  cdpUrl,
+  baseUrl,
+  iterations,
+  heapMinutes,
+  distDir,
+  labScenarios,
+}) {
   const targets = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
     : [...(await liveFrontierGames(baseUrl)), labTarget(baseUrl, "deep")];
@@ -294,7 +302,7 @@ export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heap
     }
     const scalars = runs.map(({ heap, ...run }) => flattenScalars(run));
     const keys = [...new Set(scalars.flatMap((one) => Object.keys(one)))].sort();
-    passes.push({
+    record({
       name: `device-${game.name}`,
       game,
       founding,
@@ -303,7 +311,6 @@ export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heap
       exitCode: runs.every((run) => !run.error && run.cold?.interactiveMs) ? 0 : 1,
     });
   }
-  return passes;
 }
 
 export const formatDevicePass = (pass) =>
