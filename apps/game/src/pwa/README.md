@@ -19,8 +19,10 @@ page opened after a deploy already runs the new client while the previous worker
 
 Release probes and notification requests use scoped MessageChannels: success, invalid replies, send failures, timeout
 and cancellation close both ports. An explicit `null` release identifies a legacy worker; a silent worker times out and
-can be queried again on focus. Accepting an offer activates that specific worker. Unmounting stops probes, activation
-listeners and foreground-lease refreshes; it does not unregister the installed worker or reload other tabs.
+can be queried again on focus. Update always opens the new version: it asks the worker waiting at that moment to take
+over (a newer one, if the offered worker was replaced meanwhile) and reloads the page at once, without waiting on the
+worker or on an action in flight, which is already sent and whose outcome the reopened page reads. Unmounting stops
+probes and foreground-lease refreshes; it does not unregister the installed worker or reload other tabs.
 
 Run `pnpm --dir apps/game test src/pwa` for update, cancellation, offline navigation, lease and notification-delivery
 checks, and `pnpm --dir packages/notifications test` for payload contracts. Validate installation with a production

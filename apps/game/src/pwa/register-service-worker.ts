@@ -5,7 +5,7 @@ import * as Stream from "effect/Stream";
 import { runsServiceWorker } from "./browser-capabilities";
 import { workerRequest } from "./worker-request";
 
-type UpdateReady = (apply: () => Promise<void>) => void;
+type UpdateReady = (takeOver: () => void) => void;
 class UpdateError extends Data.TaggedError("UpdateError")<{ message: string; cause?: unknown }> {}
 
 /** Offers each different release once. Only the accepting page chooses when to reload. */
@@ -16,8 +16,7 @@ export function registerGameServiceWorker(runningRelease: string, onUpdateReady:
       try: () => navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }),
       catch: (cause) => new UpdateError({ message: "Worker registration failed", cause }),
     });
-    const signal = yield* Effect.abortSignal;
-    const offerUpdate = createUpdateOffer(registration, runningRelease, onUpdateReady, signal);
+    const offerUpdate = createUpdateOffer(registration, runningRelease, onUpdateReady);
     yield* Effect.forkScoped(observeInstallations(registration).pipe(Stream.runForEach(() => offerUpdate)));
     yield* Effect.forkScoped(
       Stream.fromEventListener(window, "focus").pipe(
@@ -35,7 +34,6 @@ function createUpdateOffer(
   registration: ServiceWorkerRegistration,
   runningRelease: string,
   onUpdateReady: UpdateReady,
-  signal: AbortSignal,
 ): Effect.Effect<void> {
   let consideredWorker: ServiceWorker | null = null;
   return Effect.gen(function* () {
@@ -52,7 +50,7 @@ function createUpdateOffer(
       Effect.tap((release) =>
         Effect.sync(() => {
           if (registration.waiting === waiting && release !== runningRelease) {
-            onUpdateReady(() => Effect.runPromise(activateUpdate(waiting), { signal }));
+            onUpdateReady(() => registration.waiting?.postMessage({ type: "SKIP_WAITING" }));
           }
         }),
       ),
@@ -87,34 +85,6 @@ function checkForUpdate(
   }).pipe(
     Effect.andThen(offerUpdate),
     Effect.catch((error) => Effect.sync(() => reportRegistrationFailure(error))),
-  );
-}
-
-function activateUpdate(waiting: ServiceWorker): Effect.Effect<void, UpdateError> {
-  return Effect.callback<void, UpdateError>((resume) => {
-    const cleanup = Effect.sync(() => waiting.removeEventListener("statechange", changed));
-    const complete = (result: Effect.Effect<void, UpdateError>) => resume(Effect.ensuring(result, cleanup));
-    const changed = () => {
-      if (waiting.state === "activated") complete(Effect.void);
-      else if (waiting.state === "redundant")
-        complete(Effect.fail(new UpdateError({ message: "Update was superseded" })));
-    };
-    waiting.addEventListener("statechange", changed);
-    if (waiting.state === "activated" || waiting.state === "redundant") changed();
-    else {
-      try {
-        waiting.postMessage({ type: "SKIP_WAITING" });
-        changed();
-      } catch (cause) {
-        complete(Effect.fail(new UpdateError({ message: "Could not activate update", cause })));
-      }
-    }
-    return cleanup;
-  }).pipe(
-    Effect.timeoutOrElse({
-      duration: 10_000,
-      orElse: () => Effect.fail(new UpdateError({ message: "Update activation timed out" })),
-    }),
   );
 }
 

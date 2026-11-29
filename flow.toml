@@ -159,6 +159,9 @@ cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/fron
 [kind.test-native-wire]
 cmd = "pnpm run build:packages && pnpm --dir packages/provider test && pnpm --dir packages/core test && pnpm --dir apps/herald exec vitest run src/native && bun test config/deployer/clean/tests/native-preset.test.ts"
 
+[kind.test-pwa-update]
+cmd = "pnpm run build:packages && pnpm --dir apps/game test src/pwa src/shell/frame/app-notice.test.tsx src/utils/page-navigation.test.ts"
+
 [kind.test-deep-stamina]
 cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/frontier/deep/deep-site-card.test.tsx && pnpm --dir apps/game verify:assets scripts/client-playtest/steps.test.mjs"
 
