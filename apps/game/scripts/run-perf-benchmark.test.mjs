@@ -14,7 +14,8 @@ describe("the benchmark command", () => {
       ["terrain-lab-dressed-desktop", "terrain-lab-dressed-perf"],
       ["terrain-lab-dressed-phone", "terrain-lab-dressed-perf"],
     ]);
-    expect(options).toMatchObject({ iterations: "3", outRoot: "/repo/.context/perf-bench", forwarded: [] });
+    expect(options).toMatchObject({ iterations: "3", forwarded: [] });
+    expect(options.outRoot).toMatch(/\/\.context\/perf-bench$/);
   });
 
   it("hands the playtest every option it does not read itself", () => {

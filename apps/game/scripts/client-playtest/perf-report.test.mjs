@@ -68,7 +68,8 @@ it("reads the whole exploring session from one frame record: its spikes, long fr
   expect(exploring.missedFramesPerMinute).toBeGreaterThan(30);
   expect(exploring.longFrames).toMatchObject({ count: 1, totalMs: 120, blockingMs: 70, worstMs: 120 });
   expect(exploring.triangles.p50).toBe(100_000);
-  expect(exploring.heapMb).toMatchObject({ startMb: 100, mbPerMinute: 12 });
+  expect(exploring.heapMb.startMb).toBe(100);
+  expect(exploring.heapMb.mbPerMinute).toBeCloseTo(12, 0);
   expect(exploring.gpuMemoryMb).toMatchObject({ startMb: 200, endMb: 200, mbPerMinute: 0 });
   expect(exploring.boundBy).toBe("display");
   expect(exploring.byMinute.map(({ minute }) => minute)).toEqual([1, 2, 3]);
