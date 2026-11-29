@@ -11,7 +11,6 @@ import {
   BUILDINGS_GROUPS,
   buildingModelPaths,
   CAMP_MODEL_PATH,
-  SUPPLY_POST_STANDARD_MODEL_PATH,
   getStructureModelPaths,
   REALM_MODEL_PATHS,
   RiftModelPath,
@@ -43,11 +42,11 @@ describe("orientation follows the models drawn", () => {
     }
   });
 
-  it("faces the supply post's standard to the camera at every tile rotation", () => {
-    const standard = catalog[StructureType.Camp].at(-1)!;
-    expect(standard).toBe(SUPPLY_POST_STANDARD_MODEL_PATH);
+  it("faces the freed camp supply post to the camera at every tile rotation", () => {
+    const freedCamp = catalog[StructureType.Camp].at(-1)!;
+    expect(freedCamp).toBe(SUPPLY_POST_MODEL_PATH);
     for (let direction = 0; direction < 6; direction++) {
-      expect(resolveStructureRotationY([standard], (direction * Math.PI) / 3)).toBe(0);
+      expect(resolveStructureRotationY([freedCamp], (direction * Math.PI) / 3)).toBe(0);
     }
   });
 

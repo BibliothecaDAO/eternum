@@ -8,6 +8,7 @@ import {
   FRONTIER_PAINTED_GROUPS,
   type FrontierPaintedGroup,
 } from "../../structures/frontier-painted-buildings";
+import { CAMP_KIT_PATHS } from "../../structures/camp-kit";
 import { OUTPOST_PATHS } from "../../structures/outpost-kit";
 import { realmSupportLabEntries } from "../../structures/realm-support-kit";
 import { RUIN_VARIANTS, ruinKitPath } from "../../structures/ruin-kit";
@@ -67,7 +68,6 @@ type OutpostLabKind = keyof typeof OUTPOST_PATHS;
 const OUTPOST_LAB_LABELS = {
   village: () => structureName(StructureType.Village),
   camp: () => structureName(StructureType.Camp),
-  "cleared-standard": () => SUPPLY_POST.title,
 } as const satisfies Record<OutpostLabKind, () => string>;
 
 const PROCEDURAL_LANDMARK_BUILDERS: Record<ProceduralLandmarkGroup, () => readonly LabBuildingEntry[]> = {
@@ -92,14 +92,29 @@ const PROCEDURAL_LANDMARK_BUILDERS: Record<ProceduralLandmarkGroup, () => readon
       };
     });
   },
-  outposts: () =>
-    (Object.keys(OUTPOST_PATHS) as OutpostLabKind[]).map((id) => ({
+  outposts: () => [
+    ...(Object.keys(OUTPOST_PATHS) as OutpostLabKind[]).map((id) => ({
       id,
       label: OUTPOST_LAB_LABELS[id](),
-      group: "outposts",
+      group: "outposts" as const,
       path: OUTPOST_PATHS[id],
       shippedPath: OUTPOST_PATHS[id],
     })),
+    {
+      id: "camp-occupied",
+      label: `${structureName(StructureType.Camp)} · Occupied`,
+      group: "outposts" as const,
+      path: CAMP_KIT_PATHS.occupied,
+      shippedPath: CAMP_KIT_PATHS.occupied,
+    },
+    {
+      id: "camp-freed",
+      label: SUPPLY_POST.title,
+      group: "outposts" as const,
+      path: CAMP_KIT_PATHS.freed,
+      shippedPath: CAMP_KIT_PATHS.freed,
+    },
+  ],
   spire: () => [
     {
       id: "spire",

@@ -1,6 +1,6 @@
 import { Box3, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CAMP_MODEL_PATH, SUPPLY_POST_STANDARD_MODEL_PATH, VILLAGE_MODEL_PATH } from "../constants/scene-constants";
+import { CAMP_MODEL_PATH, VILLAGE_MODEL_PATH } from "../constants/scene-constants";
 import {
   OUTPOST_PATHS,
   isProceduralOutpostKitPath,
@@ -27,7 +27,6 @@ describe("procedural outpost kits", () => {
   it("resolves every outpost path and rejects unknown paths", () => {
     expect(VILLAGE_MODEL_PATH).toBe(OUTPOST_PATHS.village);
     expect(CAMP_MODEL_PATH).toBe(OUTPOST_PATHS.camp);
-    expect(SUPPLY_POST_STANDARD_MODEL_PATH).toBe(OUTPOST_PATHS["cleared-standard"]);
 
     for (const [kind, path] of OUTPOST_ENTRIES) {
       expect(isProceduralOutpostKitPath(path)).toBe(true);
@@ -74,14 +73,6 @@ describe("procedural outpost kits", () => {
       expect(Math.max(Math.abs(bounds.min.z), Math.abs(bounds.max.z))).toBeLessThanOrEqual(1.0);
     },
   );
-
-  it("keeps the cleared standard outside the supply post centre radius", () => {
-    const gltf = resolveProceduralOutpostKit(OUTPOST_PATHS["cleared-standard"])!;
-    const bounds = new Box3().setFromObject(gltf.scene);
-    const closestX = Math.max(bounds.min.x, Math.min(0, bounds.max.x));
-    const closestZ = Math.max(bounds.min.z, Math.min(0, bounds.max.z));
-    expect(Math.hypot(closestX, closestZ)).toBeGreaterThanOrEqual(0.45);
-  });
 
   it("mounts every outpost in SettlementModel with working ownership heraldry", () => {
     const context = {

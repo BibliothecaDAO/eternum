@@ -9,6 +9,7 @@ import {
   SPIRE_MODEL_PATH,
   isSettlementModelPath,
 } from "@/three/constants/scene-constants";
+import { setCampWind } from "../structures/camp-materials";
 import { SettlementModel } from "../structures/settlement-model";
 import {
   TERRAIN_LAB_BUILDINGS,
@@ -112,6 +113,7 @@ export class TerrainLabInteraction {
     if (this.disposed) return;
     this.advanceExplorationPreview();
     if (wind) {
+      setCampWind(wind);
       for (const model of this.models.values()) {
         if (model instanceof SettlementModel && model.group.visible) model.setWind(wind);
       }

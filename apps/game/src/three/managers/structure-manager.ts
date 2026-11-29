@@ -22,7 +22,6 @@ import {
   SITE_LANDMARK_MODEL_INDEX,
   STATIC_FRONTIER_BEAST_SPECIES,
   SUPPLY_POST_MODEL_INDEX,
-  SUPPLY_POST_STANDARD,
   frontierBeastModelIndex,
   frontierSiteComposition,
   isRiggedBeastSpecies,
@@ -42,12 +41,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
 import { SettlementModel } from "../structures/settlement-model";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
-import {
-  RiftModelPath,
-  SUPPLY_POST_STANDARD_MODEL_PATH,
-  isRealmModelPath,
-  isSettlementModelPath,
-} from "../constants/scene-constants";
+import { RiftModelPath, isRealmModelPath, isSettlementModelPath } from "../constants/scene-constants";
 import { onSidesChanged, watchedSide } from "@/utils/entity-ownership";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
@@ -150,6 +144,7 @@ import {
   type FrameBudgetWorkScheduler,
 } from "../frame-budget-work-queue";
 
+import { setCampWind } from "../structures/camp-materials";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
 
@@ -996,9 +991,11 @@ export class StructureManager {
       const indices =
         structureType === StructureType.Ruin
           ? FALLEN_REALM_VARIANT_MODEL_INDICES
-          : structureType === StructureType.Beasts
-            ? [frontierBeastModelIndex(STATIC_FRONTIER_BEAST_SPECIES[0])]
-            : [SITE_LANDMARK_MODEL_INDEX];
+          : structureType === StructureType.Camp
+            ? [SITE_LANDMARK_MODEL_INDEX, SUPPLY_POST_MODEL_INDEX]
+            : structureType === StructureType.Beasts
+              ? [frontierBeastModelIndex(STATIC_FRONTIER_BEAST_SPECIES[0])]
+              : [SITE_LANDMARK_MODEL_INDEX];
       for (const index of indices) {
         if (this.isDestroyed) return;
         if (this.structureModels.get(structureType)?.has(index)) continue;
@@ -1347,21 +1344,9 @@ export class StructureManager {
     return !structure.usesFallbackCosmeticSkin;
   }
 
-  private supplyPostStandardModelIndex(): number {
-    return this.structureModelPaths[String(StructureType.Camp)].indexOf(SUPPLY_POST_STANDARD_MODEL_PATH);
-  }
-
   /** The height of the model the structure is drawn with; nothing stands over its tile until that model is loaded. */
   private resolveStructureModelHeight(structure: StructureInfo): number {
-    if (structure.supplyPost) {
-      const baseHeight = this.getModelForStructure(structure)?.height ?? 0;
-      const models = this.structureModels.get(structure.structureType);
-      const standardHeight =
-        (models?.get(this.supplyPostStandardModelIndex())?.height ?? 0) * SUPPLY_POST_STANDARD.scale +
-        SUPPLY_POST_STANDARD.y;
-      return Math.max(baseHeight, standardHeight);
-    }
-    if (!structure.frontierBeast) return this.getModelForStructure(structure)?.height ?? 0;
+    if (structure.supplyPost || !structure.frontierBeast) return this.getModelForStructure(structure)?.height ?? 0;
     const models = this.structureModels.get(structure.structureType);
     const composition = frontierSiteComposition(structure.structureType);
     const landmark = (models?.get(this.getBaseStructureModelIndex(structure))?.height ?? 0) * composition.baseScale;
@@ -1417,7 +1402,7 @@ export class StructureManager {
 
   private getStructureModelIndices(structure: StructureInfo): number[] {
     const base = this.getBaseStructureModelIndex(structure);
-    if (structure.supplyPost) return [base, this.supplyPostStandardModelIndex()];
+    if (structure.supplyPost) return [base];
     if (structure.frontierBeast) {
       if (isRiggedBeastSpecies(structure.frontierBeast.beast)) {
         return frontierSiteComposition(structure.structureType).baseScale === 0 ? [] : [base];
@@ -1760,16 +1745,7 @@ export class StructureManager {
       return [];
     }
 
-    if (structure.supplyPost) {
-      const standard = models.get(this.supplyPostStandardModelIndex());
-      const { scale, x, y, z } = SUPPLY_POST_STANDARD;
-      return [
-        this.bindStructureInstance(model, structure.entityId, dirtyModels),
-        standard ? this.bindSitePart(standard, structure.entityId, dirtyModels, scale, z, y, x) : undefined,
-      ].filter(isBoundStructureInstance);
-    }
-
-    if (!structure.frontierBeast)
+    if (structure.supplyPost || !structure.frontierBeast)
       return [this.bindStructureInstance(model, structure.entityId, dirtyModels)].filter(isBoundStructureInstance);
     const composition = frontierSiteComposition(structure.structureType);
     const bindings: (StructureInstanceBinding | undefined)[] = [];
@@ -2128,9 +2104,11 @@ export class StructureManager {
     if (!animationsPaused && this.contentLadder.structureModels) {
       const context = this.resolveAnimationVisibilityContext(visibility);
       const nightAmount = resolveRewardNightAmount(useUIStore.getState().cycleProgress);
+      const weather = this.hexagonScene?.getWeatherAtmosphereState();
+      setCampWind(weather);
       this.forEachStructureModel((model) => {
         if (model instanceof RewardTileModel) model.updatePresentation(nightAmount);
-        if (model instanceof SettlementModel) model.setWind(this.hexagonScene?.getWeatherAtmosphereState());
+        if (model instanceof SettlementModel) model.setWind(weather);
         model.updateAnimations(deltaTime, context);
       });
       this.riggedBeasts?.update(deltaTime, context, animationsPaused);

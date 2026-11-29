@@ -4,7 +4,12 @@ import {
   SPIRE_MODEL_PATH,
   getStructureModelPaths,
 } from "@/three/constants/scene-constants";
-import { FALLEN_REALM_RUIN_PATH, FRONTIER_BEAST_PATHS } from "../structures/frontier-beast";
+import {
+  FALLEN_REALM_RUIN_PATH,
+  FRONTIER_BEAST_PATHS,
+  FRONTIER_CAMP_MODEL_PATH,
+  SUPPLY_POST_MODEL_PATH,
+} from "../structures/frontier-beast";
 import { StructureType, structureName } from "@bibliothecadao/types";
 import { HYPERSTRUCTURE_MODEL_PATH } from "../structures/hyperstructure-design";
 import { parseOutpostKitPath } from "../structures/outpost-kit";
@@ -29,6 +34,8 @@ const PROCEDURAL_BUILDING_LABELS: Record<string, string> = {
   [SHRINE_SITE_MODEL_PATH]: "Shrine · Procedural sanctuary",
   [SPIRE_MODEL_PATH]: "Spire · Levitating portal",
   [PROCEDURAL_RIFT_PATH]: `${structureName(StructureType.Rift)} · Procedural vortex`,
+  [FRONTIER_CAMP_MODEL_PATH]: `${structureName(StructureType.Camp)} · Troll-occupied`,
+  [SUPPLY_POST_MODEL_PATH]: `${structureName(StructureType.Camp)} · Freed`,
 };
 
 const BUILDING_LABELS: Record<string, string> = {
@@ -76,6 +83,8 @@ export const TERRAIN_LAB_BUILDINGS = [
   ...new Set([
     ...SHARED_BUILDING_MODEL_PATHS,
     ...FRONTIER_BEAST_PATHS,
+    FRONTIER_CAMP_MODEL_PATH,
+    SUPPLY_POST_MODEL_PATH,
     FALLEN_REALM_RUIN_PATH,
     SHRINE_SITE_MODEL_PATH,
     WELL_SITE_MODEL_PATH,

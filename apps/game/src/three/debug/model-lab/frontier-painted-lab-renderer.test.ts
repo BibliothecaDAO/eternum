@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAP_SITES } from "@/config/map-sites";
 import { SPIRE, SUPPLY_POST } from "@/ui/design-system/kit/words";
 import { FRONTIER_PAINTED_GROUPS } from "../../structures/frontier-painted-buildings";
+import { CAMP_KIT_PATHS } from "../../structures/camp-kit";
 import { OUTPOST_PATHS } from "../../structures/outpost-kit";
 import { isProceduralModelPath, resolveProceduralModel } from "../../structures/procedural-model-resolver";
 import { realmSupportLabEntries } from "../../structures/realm-support-kit";
@@ -34,11 +35,17 @@ describe("frontier model lab groups", () => {
       MAP_SITES.map(({ kind }) => kind.toLowerCase()),
     );
     expect(frontierLabEntries("ruins")).toHaveLength(RUIN_VARIANTS.length);
-    expect(frontierLabEntries("outposts").map((entry) => entry.id)).toEqual(Object.keys(OUTPOST_PATHS));
-    expect(frontierLabEntries("outposts").map((entry) => entry.path)).toEqual(Object.values(OUTPOST_PATHS));
-    expect(frontierLabEntries("outposts").find((entry) => entry.id === "cleared-standard")?.label).toBe(
-      SUPPLY_POST.title,
-    );
+    expect(frontierLabEntries("outposts").map((entry) => entry.id)).toEqual([
+      ...Object.keys(OUTPOST_PATHS),
+      "camp-occupied",
+      "camp-freed",
+    ]);
+    expect(frontierLabEntries("outposts").map((entry) => entry.path)).toEqual([
+      ...Object.values(OUTPOST_PATHS),
+      CAMP_KIT_PATHS.occupied,
+      CAMP_KIT_PATHS.freed,
+    ]);
+    expect(frontierLabEntries("outposts").find((entry) => entry.id === "camp-freed")?.label).toBe(SUPPLY_POST.title);
     expect(frontierLabEntries("spire").map((entry) => ({ path: entry.path, label: entry.label }))).toEqual([
       { path: SPIRE_MODEL_PATH, label: SPIRE },
     ]);
