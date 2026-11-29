@@ -6,6 +6,7 @@ import { apnsKeyOf, pagesSites, root, signInClientsOf, type Inputs, type PagesSi
 import type { PrivateStore } from "./private-store";
 import { command } from "./process";
 import { PublicError } from "./errors";
+import { paymentRailSecrets } from "./payment-rpcs";
 import type { AdminAccess } from "./admin-access";
 import { CHAT_OBJECT_CLASSES } from "../../apps/realms/server/chat/chat-objects";
 
@@ -62,6 +63,7 @@ export function workerSecrets(
   secrets: Secrets,
   keys: Keys,
   access: AdminAccess | undefined,
+  target: Target,
 ): Record<string, string> {
   switch (worker.id) {
     case "guardian":
@@ -77,6 +79,7 @@ export function workerSecrets(
         ...signInClientSecrets(inputs),
         ...apnsSecrets(inputs),
         ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),
+        ...paymentRailSecrets(target, inputs),
       };
     case "launch":
       return { LAUNCH_DEPLOYER_PRIVATE_KEY: keys.launcher, OPERATOR_TOKEN: secrets.operator };
