@@ -285,6 +285,19 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     const kindLabel = kind ? armyRelicKindName(kind) : undefined;
     if (!kindLabel || !outcome || !found || !result) throw new Error("Incomplete relic story");
     const army = describeExplorer(payload.explorer_id, components, playerOf(event, components, resolvePlayerName));
+    if (outcome === "ExtendedActive") {
+      return rankedStory([`${kindLabel} `, result, " extended"], [`${army} · time added to the active relic`], "prize");
+    }
+    if (outcome === "ReplacedActive" && previous) {
+      return rankedStory(
+        [`${kindLabel} `, result, " stored unused"],
+        [`${army} · active `, previous, " ended"],
+        "prize",
+      );
+    }
+    if (outcome === "DiscardedActive") {
+      return rankedStory([`${kindLabel} `, found, " discarded"], [`${army} · active `, result, " continues"], "scroll");
+    }
     if (outcome === "Merged" && previous) {
       return rankedStory(
         [`${kindLabel} `, result, " forged"],

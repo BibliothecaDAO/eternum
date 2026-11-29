@@ -1,4 +1,4 @@
-import { armyRelicsEnabled, collectArmyRelic, type RelicCollectOutcome } from "@bibliothecadao/eternum";
+import { armyRelicRank, armyRelicsEnabled, collectArmyRelic, type RelicCollectOutcome } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { StructureType } from "@bibliothecadao/types";
 
@@ -7,7 +7,7 @@ import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
-import { ARMY_RELIC_MODELS, readArmyRelics } from "./army-relics";
+import { ARMY_RELIC_MODELS } from "./army-relics";
 import type { ArmyRelic } from "./relic-catalog";
 
 type TargetSite = Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "category">;
@@ -47,9 +47,19 @@ export const ruinRelicState = (
   const relic = relicPaidBy(store, site);
   if (relic === null) return { kind: "none" };
   if (relic === undefined) return { kind: "unknown", relic: null };
-  const army = armyId === null ? null : readArmyRelics(store, site.game_id, armyId, now);
-  if (!army) return { kind: "unknown", relic };
-  const resolved = collectArmyRelic(army.loadout, relic);
+  if (armyId === null) return { kind: "unknown", relic };
+  const key = { game_id: site.game_id, explorer_id: armyId };
+  const carried = store.requireOrAbsent("ArmyRelics", key).known;
+  const effect = store.requireOrAbsent("ArmyRelicEffect", { ...key, kind: relic.kind }).known;
+  const rules = store.get("SliceRules", { game_id: site.game_id });
+  if (!carried || !effect || !rules) return { kind: "unknown", relic };
+  const resolved = collectArmyRelic(
+    armyRelicRank(carried, relic.kind),
+    relic.rank,
+    effect.rank === 0 ? null : effect,
+    BigInt(Math.floor(now)),
+    rules.relic_seconds_per_rank,
+  );
   return {
     kind: "outcome",
     relic,

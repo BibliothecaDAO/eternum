@@ -48,11 +48,6 @@ const armyWithRelics = () => {
       key: "0xa2",
       value: { game_id: 1, explorer_id: 201, kind: "Ward", rank: 3, expires_at: 2_800 },
     },
-    {
-      model: "ArmyRelicEffect",
-      key: "0xa3",
-      value: { game_id: 1, explorer_id: 201, kind: "Plunder", rank: 2, expires_at: 900 },
-    },
   ] as never);
   return store;
 };

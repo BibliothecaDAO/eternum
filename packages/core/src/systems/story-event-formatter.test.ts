@@ -526,7 +526,15 @@ describe("every story the chain can tell", () => {
     LordsWithdrawn: { account: "0x111", amount },
     GiftSealBought: { id: 1 },
     SiteUsed: { explorer_id: 7, coord, benefit: { Shrine: 200 } },
-    SkillPointSpent: { explorer_id: 7, choice: "Battle", tier: 2, point_rank: 2, stamina: 30 },
+    RelicCollected: {
+      explorer_id: 7,
+      site_id: 9,
+      kind: "Blade",
+      found_rank: 2,
+      previous_rank: 0,
+      result_rank: 2,
+      outcome: "Collected",
+    },
     SitePayout: {
       structure_id: 5,
       explorer_id: 7,
@@ -894,4 +902,23 @@ it.each([
   expect(
     buildStoryEventPresentation(story("SiteUsed", { explorer_id: 7, coord: { x: 3, y: 4 }, benefit })),
   ).toMatchObject({ title, description: "Lord 0123's army" });
+});
+
+it("reports active relic extension and replacement from the receipt", () => {
+  const show = (outcome: string, result_rank: number) =>
+    buildStoryEventPresentation(
+      story("RelicCollected", {
+        explorer_id: 7,
+        site_id: 9,
+        kind: "Blade",
+        found_rank: result_rank,
+        previous_rank: 2,
+        result_rank,
+        outcome,
+      }),
+    );
+  expect(show("ExtendedActive", 2).ranked?.title).toEqual(["Blade ", { rank: 2 }, " extended"]);
+  const replaced = show("ReplacedActive", 3);
+  expect(replaced.ranked?.title).toEqual(["Blade ", { rank: 3 }, " stored unused"]);
+  expect(replaced.ranked?.description?.slice(-2)).toEqual([{ rank: 2 }, " ended"]);
 });

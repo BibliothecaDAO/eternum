@@ -58,27 +58,30 @@ export const RelicOutcomeNote = ({
   resultRank: number;
   secondsPerRank: number | undefined;
 }) => {
-  const line =
-    outcome === "Collected"
-      ? RELIC_WORDS.previewCollected(RELIC_WORDS.kinds[relic.kind])
-      : outcome === "Merged"
-        ? RELIC_WORDS.previewMerged(tierNumeral(previousRank as Rank), tierNumeral(resultRank as Rank))
-        : outcome === "Replaced"
-          ? RELIC_WORDS.previewReplaced(tierNumeral(previousRank as Rank), tierNumeral(resultRank as Rank))
-          : RELIC_WORDS.previewDiscarded(tierNumeral(previousRank as Rank));
+  const previous = () => tierNumeral(previousRank as Rank);
+  const result = () => tierNumeral(resultRank as Rank);
+  const lines = {
+    Collected: () => RELIC_WORDS.previewCollected(RELIC_WORDS.kinds[relic.kind]),
+    Merged: () => RELIC_WORDS.previewMerged(previous(), result()),
+    Replaced: () => RELIC_WORDS.previewReplaced(previous(), result()),
+    Discarded: () => RELIC_WORDS.previewDiscarded(previous()),
+    ExtendedActive: () => RELIC_WORDS.previewExtended(previous()),
+    ReplacedActive: () => RELIC_WORDS.previewReplacedActive(previous(), result()),
+    DiscardedActive: () => RELIC_WORDS.previewDiscardedActive(previous()),
+  } satisfies Record<RelicCollectOutcome, () => string>;
   const duration =
-    outcome !== "Discarded" && secondsPerRank !== undefined
+    outcome !== "Discarded" && outcome !== "DiscardedActive" && secondsPerRank !== undefined
       ? relicDuration({ kind: relic.kind, rank: resultRank }, { relic_seconds_per_rank: secondsPerRank })
       : undefined;
   return (
     <div className="relic-outcome-note" data-relic-outcome={outcome}>
       <Icon name={relicMeaning(relic.kind)} size={16} />
-      <span>{line}</span>
+      <span>{lines[outcome]()}</span>
       {duration && (
         <>
           <span aria-hidden="true">·</span>
           <span data-relic-outcome-duration className="tabular-nums">
-            {RELIC_WORDS.lasts(duration)}
+            {outcome === "ExtendedActive" ? RELIC_WORDS.timeAdded(duration) : RELIC_WORDS.lasts(duration)}
           </span>
         </>
       )}

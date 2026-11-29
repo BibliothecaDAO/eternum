@@ -279,13 +279,7 @@ const RelicActionTray = ({
         ? RELIC_WORDS.empty
         : RELIC_WORDS.mergeHint
       : slot.carriedRank > 0
-        ? [
-            relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase),
-            duration,
-            !readOnly && slot.active ? RELIC_WORDS.replacesRunning : undefined,
-          ]
-            .filter(Boolean)
-            .join(" · ")
+        ? [relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase), duration].filter(Boolean).join(" · ")
         : `${relicEffect({ kind: slot.kind, rank: slot.active!.rank }, pickBase)} · ${RELIC_WORDS.timeLeft(
             formatDuration(slot.active!.secondsLeft, { days: false }),
           )}`;
@@ -413,15 +407,19 @@ const RelicCollectMoment = ({
       </div>
     );
   }
-  const badgeText =
-    moment.outcome === "Collected"
-      ? RELIC_WORDS.outcomeCollected
-      : moment.outcome === "Replaced"
-        ? RELIC_WORDS.outcomeReplaced(tierNumeral(moment.previousRank as Rank), tierNumeral(moment.resultRank as Rank))
-        : RELIC_WORDS.outcomeDiscarded;
+  const fromTier = () => tierNumeral(moment.previousRank as Rank);
+  const toTier = () => tierNumeral(moment.resultRank as Rank);
+  const badges = {
+    Collected: () => RELIC_WORDS.outcomeCollected,
+    Replaced: () => RELIC_WORDS.outcomeReplaced(fromTier(), toTier()),
+    Discarded: () => RELIC_WORDS.outcomeDiscarded,
+    ExtendedActive: () => RELIC_WORDS.outcomeExtended,
+    ReplacedActive: () => RELIC_WORDS.outcomeReplacedActive(fromTier(), toTier()),
+    DiscardedActive: () => RELIC_WORDS.outcomeDiscardedActive,
+  } satisfies Record<Exclude<RelicCollectOutcome, "Merged">, () => string>;
   return (
     <div className="relic-moment" data-relic-collect-badge={moment.outcome}>
-      <span>{`${RELIC_WORDS.kinds[moment.kind]} · ${badgeText}`}</span>
+      <span>{`${RELIC_WORDS.kinds[moment.kind]} · ${badges[moment.outcome]()}`}</span>
     </div>
   );
 };

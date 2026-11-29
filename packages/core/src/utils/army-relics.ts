@@ -39,56 +39,66 @@ export type ArmyRelicLoadout = Pick<
   "blade" | "ward" | "plunder" | "stamina_regen" | "antidote"
 >;
 
-export type RelicCollectOutcome = "Collected" | "Replaced" | "Merged" | "Discarded";
+export type RelicCollectOutcome =
+  | "Collected"
+  | "Replaced"
+  | "Merged"
+  | "Discarded"
+  | "ExtendedActive"
+  | "ReplacedActive"
+  | "DiscardedActive";
+
+export type ArmyRelicEffect = Pick<NativeRows["ArmyRelicEffect"], "rank" | "expires_at">;
 
 export function armyRelicRank(loadout: ArmyRelicLoadout | null | undefined, kind: RelicKind): number {
   return loadout ? loadout[SLOT_FIELDS[kind]] : 0;
 }
 
 export function collectArmyRelic(
-  loadout: ArmyRelicLoadout | null | undefined,
-  found: { kind: RelicKind; rank: number },
+  carriedRank: number,
+  foundRank: number,
+  effect: ArmyRelicEffect | null,
+  now: bigint,
+  secondsPerRank: number,
 ): {
-  loadout: ArmyRelicLoadout;
+  carriedRank: number;
+  effect: ArmyRelicEffect | null;
   previousRank: number;
   resultRank: number;
   outcome: RelicCollectOutcome;
 } {
-  const current: ArmyRelicLoadout = loadout ?? {
-    blade: 0,
-    ward: 0,
-    plunder: 0,
-    stamina_regen: 0,
-    antidote: 0,
-  };
-  const field = SLOT_FIELDS[found.kind];
-  const previousRank = current[field];
-  if (previousRank === 0) {
+  if (effect && now < effect.expires_at) {
+    const previousRank = effect.rank;
+    if (foundRank === previousRank) {
+      return {
+        carriedRank,
+        effect: { ...effect, expires_at: effect.expires_at + BigInt(secondsPerRank) * BigInt(foundRank) },
+        previousRank,
+        resultRank: previousRank,
+        outcome: "ExtendedActive",
+      };
+    }
+    if (foundRank > previousRank) {
+      return { carriedRank: foundRank, effect: null, previousRank, resultRank: foundRank, outcome: "ReplacedActive" };
+    }
+    return { carriedRank, effect, previousRank, resultRank: previousRank, outcome: "DiscardedActive" };
+  }
+
+  const previousRank = carriedRank;
+  if (previousRank === 0 || foundRank > previousRank) {
     return {
-      loadout: { ...current, [field]: found.rank },
+      carriedRank: foundRank,
+      effect,
       previousRank,
-      resultRank: found.rank,
-      outcome: "Collected",
+      resultRank: foundRank,
+      outcome: previousRank === 0 ? "Collected" : "Replaced",
     };
   }
-  if (previousRank === found.rank && previousRank < nativeRuleConstants.ATTRIBUTE_CAP) {
+  if (foundRank === previousRank && previousRank < nativeRuleConstants.ATTRIBUTE_CAP) {
     const resultRank = previousRank + 1;
-    return {
-      loadout: { ...current, [field]: resultRank },
-      previousRank,
-      resultRank,
-      outcome: "Merged",
-    };
+    return { carriedRank: resultRank, effect, previousRank, resultRank, outcome: "Merged" };
   }
-  if (found.rank > previousRank) {
-    return {
-      loadout: { ...current, [field]: found.rank },
-      previousRank,
-      resultRank: found.rank,
-      outcome: "Replaced",
-    };
-  }
-  return { loadout: current, previousRank, resultRank: previousRank, outcome: "Discarded" };
+  return { carriedRank, effect, previousRank, resultRank: previousRank, outcome: "Discarded" };
 }
 
 export function deepLossForArmy(oaths: number, baseLoss: bigint, antidoteRank: number): bigint {
@@ -138,7 +148,7 @@ export function staminaRegenBoost(
   if (effect.rank === 0 || Number(effect.expires_at) <= settledAt) return none;
   return {
     incr_stamina_regen_percent_num: BONUS_PER_RANK.StaminaRegen * effect.rank,
-    incr_stamina_regen_seconds_left: Number(effect.expires_at) - settledAt,
+    incr_stamina_regen_seconds_left: Math.min(Number(effect.expires_at) - settledAt, 65535),
   };
 }
 

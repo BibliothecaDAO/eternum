@@ -23,6 +23,34 @@ export const raidStoryCopy: StoryCopy = ({ payload, recipient }) => raidCopy(pay
 export const captureStoryCopy: StoryCopy = ({ payload, recipient }) => captureCopy(payload, recipient);
 export const transferStoryCopy: StoryCopy = ({ payload }) => transferCopy(payload);
 
+export const relicCollectionCopy: StoryCopy = ({ payload }) => {
+  const outcome = typeof payload.outcome === "string" ? payload.outcome : Object.keys(record(payload.outcome))[0];
+  const previous = integer(payload.previous_rank);
+  const result = integer(payload.result_rank);
+  if (result === null || result < 1n || result > 5n) throw new Error("Incomplete relic story");
+  switch (outcome) {
+    case "ExtendedActive":
+      return { title: "Relic extended", body: `your active Tier ${result} relic gained time.` };
+    case "ReplacedActive":
+      return {
+        title: "Active relic ended",
+        body: `your Tier ${previous} relic ended and the Tier ${result} find is carried unused.`,
+      };
+    case "DiscardedActive":
+      return { title: "Relic lost", body: `your active Tier ${result} relic continues.` };
+    case "Merged":
+      return { title: "Relics merged", body: `your army now carries a Tier ${result} relic.` };
+    case "Replaced":
+      return { title: "Relic replaced", body: `your army now carries the higher Tier ${result} relic.` };
+    case "Discarded":
+      return { title: "Relic lost", body: `your army kept its carried Tier ${result} relic.` };
+    case "Collected":
+      return { title: "Relic collected", body: `your army now carries a Tier ${result} relic.` };
+    default:
+      throw new Error("Unknown relic collection outcome");
+  }
+};
+
 /** A native battle names each side's player; the recipient's side tells victory from defeat. */
 function nativeBattleCopy(payload: Record<string, unknown>, recipient: string | undefined): NotificationCopy {
   const attacker = compareInteger(record(payload.attacker).player, recipient) === true;
