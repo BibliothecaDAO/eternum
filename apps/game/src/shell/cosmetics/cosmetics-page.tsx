@@ -239,11 +239,11 @@ const FamilyCard = ({
       )}
       {standing !== "owned" && (
         <span className="cosmetics__lock-badge" aria-hidden="true">
-          <Icon name="lock" size={14} />
+          <Icon name="lock" size={12} />
         </span>
       )}
       <span className="cosmetics__art">
-        <Icon name={realmSkinIcon(skin, rank)} size={88} />
+        <Icon name={realmSkinIcon(skin, rank)} size={54} />
       </span>
       <span className="cosmetics__card-info">
         <span className="cosmetics__name">{family.name}</span>
@@ -252,7 +252,7 @@ const FamilyCard = ({
           <span className="cosmetics__card-aspects" aria-hidden="true">
             {aspects.map(({ id }) => (
               <span key={id} className="cosmetics__card-aspect" data-yours={id === facts.aspect ? "true" : undefined}>
-                <AspectMark aspect={id} size={16} decorative />
+                <AspectMark aspect={id} size={13} decorative />
               </span>
             ))}
           </span>
