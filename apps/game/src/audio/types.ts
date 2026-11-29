@@ -39,6 +39,17 @@ export interface AudioPlayOptions {
   onError?: (error: Error) => void;
 }
 
+export interface MusicStreamOptions {
+  fadeInMs: number;
+  endingMs: number;
+  onEnded: () => void;
+  onFailed: () => void;
+}
+
+export interface MusicStream {
+  fadeOut: (durationMs: number) => Promise<void>;
+}
+
 export interface AudioState {
   masterVolume: number;
   categoryVolumes: Record<AudioCategory, number>;

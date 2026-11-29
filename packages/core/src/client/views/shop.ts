@@ -1,4 +1,4 @@
-import { FRAGMENT_CENTS } from "@bibliothecadao/types";
+import { SEAL_PRICE_CENTS } from "@bibliothecadao/types";
 import { nativeFragmentConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -10,7 +10,11 @@ export type ShopPackId = NativeRows["PackClaimed"]["pack_id"];
 export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
 export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
 
-export const SEAL_PRICE_CENTS = nativeFragmentConstants.SEAL_FRAGMENTS * FRAGMENT_CENTS;
+export { SEAL_PRICE_CENTS };
+
+export const SEAL_EARN_BACK_DAYS = Math.ceil(
+  nativeFragmentConstants.SEAL_FRAGMENTS / nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS,
+);
 
 export const SHOP_ITEM_PRICE = {
   StaminaRefill: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
@@ -32,6 +36,7 @@ export const directShopTargetCents = (
 
 interface ShopPackContents {
   readonly onceOnly: boolean;
+  readonly fragments: number;
   readonly boostDays: number;
   readonly dailyDripFragments: number;
   readonly items: readonly { readonly kind: ShopItemKind; readonly count: number }[];
@@ -40,6 +45,7 @@ interface ShopPackContents {
 export const SHOP_PACK_CONTENTS = {
   Welcome: {
     onceOnly: true,
+    fragments: nativeFragmentConstants.WELCOME_PACK_FRAGMENTS,
     boostDays: Math.round(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS / DAY_SECONDS),
     dailyDripFragments: nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
     items: [
@@ -49,6 +55,7 @@ export const SHOP_PACK_CONTENTS = {
   },
   Expedition: {
     onceOnly: false,
+    fragments: 0,
     boostDays: 0,
     dailyDripFragments: 0,
     items: [
@@ -59,18 +66,21 @@ export const SHOP_PACK_CONTENTS = {
   },
   Refills10: {
     onceOnly: false,
+    fragments: 0,
     boostDays: 0,
     dailyDripFragments: 0,
     items: [{ kind: "StaminaRefill", count: nativeFragmentConstants.REFILL_PACK_QTY }],
   },
   Rerolls10: {
     onceOnly: false,
+    fragments: 0,
     boostDays: 0,
     dailyDripFragments: 0,
     items: [{ kind: "OathReroll", count: nativeFragmentConstants.REROLL_PACK_QTY }],
   },
   FillRelics10: {
     onceOnly: false,
+    fragments: 0,
     boostDays: 0,
     dailyDripFragments: 0,
     items: [{ kind: "FillRelics", count: nativeFragmentConstants.FILL_RELICS_PACK_QTY }],

@@ -5,7 +5,7 @@ import { isTestnetEvmPaymentChain, isTestnetSolanaPaymentCluster } from "@realms
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { nativeFragmentConstants, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import EvmCheckout from "./evm-checkout";
@@ -657,7 +657,7 @@ describe("Stripe Payment Element checkout", () => {
       );
       await vi.waitFor(() => expect(solHost.querySelector("[data-solana-wallets]")).not.toBeNull());
       const payButton = [...solHost.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.usdcPay(nativeFragmentConstants.SEAL_FRAGMENTS)),
+        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.usdcPay(SEAL_PRICE_CENTS)),
       )!;
       await act(async () => payButton.click());
       await vi.waitFor(() => expect(solHost.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.seal_already_held));

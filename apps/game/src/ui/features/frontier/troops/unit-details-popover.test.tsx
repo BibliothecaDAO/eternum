@@ -187,8 +187,8 @@ describe("UnitDetailsTrigger", () => {
       expect(card.textContent).toContain(UNIT_DETAILS_WORDS.classUnit(traits.mark));
       if (headline) expect(card.textContent).toContain(headline);
       expect(card.textContent).toContain(UNIT_DETAILS_WORDS.strikeRule[traits.mark]);
-      if (traits.reducedDamage) {
-        expect(card.textContent).toContain(TROOP_TRAIT_WORDS.damageValue(PRESET_TROOP_FIGURES));
+      if (traits.damageCut) {
+        expect(card.textContent).toContain(TROOP_TRAIT_WORDS.damageValue(traits.damageCut, PRESET_TROOP_FIGURES));
       } else {
         expect(card.textContent).not.toContain(UNIT_DETAILS_WORDS.rows.damage);
       }

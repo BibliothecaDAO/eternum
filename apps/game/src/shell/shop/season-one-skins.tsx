@@ -8,7 +8,7 @@ import { Icon } from "@/ui/design-system/icon";
 export const SEASON_ONE_REALM_SKINS = REALM_SKINS.filter((skin) => skin.family === "season-1");
 
 export const SeasonOneSkins = ({ surface }: { surface: "app" | "hud" }) => {
-  const iconSize = surface === "app" ? 44 : 34;
+  const iconSize = surface === "app" ? 52 : 34;
   return (
     <ul className="season-one-skins" data-season-one-skins data-surface-kind={surface}>
       {SEASON_ONE_REALM_SKINS.map((skin) => (

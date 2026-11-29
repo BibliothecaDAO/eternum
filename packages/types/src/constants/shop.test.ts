@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { FRAGMENT_CENTS, roundUpLords, STORE_PRODUCTS } from "./shop";
+import {
+  bundleForFragments,
+  FRAGMENT_CENTS,
+  isStoreFragmentBundle,
+  roundUpLords,
+  SEAL_PRICE_CENTS,
+  STORE_PRODUCTS,
+} from "./shop";
 
 describe("the shop's prices in LORDS", () => {
   const lords = (amount: number) => BigInt(Math.round(amount * 1e6)) * 10n ** 12n;
@@ -33,5 +40,23 @@ describe("what the stores sell", () => {
       expect(product.fragments * FRAGMENT_CENTS).toBeGreaterThanOrEqual(product.cents);
       expect(product.fragments * FRAGMENT_CENTS - product.cents).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("prices direct Ancient Seal checkout at $9.99", () => {
+    expect(SEAL_PRICE_CENTS).toBe(999);
+  });
+
+  it("accepts only catalog Fragment bundles and rounds shortfall suggestions up to the smallest covering bundle", () => {
+    for (const product of Object.values(STORE_PRODUCTS)) {
+      expect(isStoreFragmentBundle(product.fragments)).toBe(true);
+    }
+    for (const bad of [0, 99, 101, 250, 660, 1_500, 10_000, 100.5, Number.NaN]) {
+      expect(isStoreFragmentBundle(bad)).toBe(false);
+    }
+    expect(bundleForFragments(10)).toEqual(STORE_PRODUCTS["fragments-100"]);
+    expect(bundleForFragments(100)).toEqual(STORE_PRODUCTS["fragments-100"]);
+    expect(bundleForFragments(340)).toEqual(STORE_PRODUCTS["fragments-500"]);
+    expect(bundleForFragments(660)).toEqual(STORE_PRODUCTS["fragments-1000"]);
+    expect(bundleForFragments(1_500)).toEqual(STORE_PRODUCTS["fragments-1000"]);
   });
 });

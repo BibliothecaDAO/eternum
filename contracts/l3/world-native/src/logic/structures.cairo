@@ -1,5 +1,5 @@
 use starknet::ContractAddress;
-use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
 use crate::resources::ResourceKey;
 use crate::structures::{Structure, StructureRecord};
 
@@ -50,6 +50,41 @@ pub fn realm_holds_skin(
         dev_mode_on,
         family,
     )
+}
+
+pub fn write_realm_skin(key: ResourceKey, family: u8) {
+    crate::state::write().structure_rules.realm_skins.write((key.game_id, key.entity_id), family);
+    StructureState::emit(
+        StructureState::Event::RowSet(
+            crate::events::RowSet {
+                version: 1,
+                model: 'RealmSkin',
+                keys: array![key.game_id.into(), key.entity_id.into()].span(),
+                values: array![family.into()].span(),
+            },
+        ),
+    );
+}
+
+pub fn auto_equip_season_one_skin(game_id: u32, home: u64, owner: ContractAddress) {
+    if home == 0 {
+        return;
+    }
+    let key = ResourceKey { game_id, entity_id: home };
+    let existing = match structure(key) {
+        Some(record) => record,
+        None => { return; },
+    };
+    if existing.owner != owner || existing.base.category != crate::taxonomy::REALM_CATEGORY {
+        return;
+    }
+    if crate::state::read().structure_rules.realm_skins.read((game_id, home)) != crate::names::DEFAULT_REALM_SKIN {
+        return;
+    }
+    if !realm_holds_skin(key, owner, existing.metadata.has_wonder, false, crate::names::SEASON_ONE_REALM_SKIN) {
+        return;
+    }
+    write_realm_skin(key, crate::names::SEASON_ONE_REALM_SKIN);
 }
 
 pub mod StructureState {
@@ -365,6 +400,7 @@ pub mod StructuresLogic {
             match creation {
                 crate::settlement::SettlementCreation::Realm(realm) => {
                     crate::logic::research::write(key, crate::research::RealmKnowledge { learned: 0 });
+                    crate::logic::structures::auto_equip_season_one_skin(game_id, key.entity_id, actor);
                     if crate::rules::DAYS_IN_PLAY {
                         self.raise_realm_home(game_id, crate::entity_ids::namespace(key.entity_id), context);
                     }
@@ -505,16 +541,7 @@ pub mod StructuresLogic {
                 ),
                 "realm skin not held",
             );
-            self.data.structure_rules.realm_skins.write((game_id, command.entity_id), command.family);
-            self
-                .emit(
-                    RowSet {
-                        version: 1,
-                        model: 'RealmSkin',
-                        keys: array![game_id.into(), command.entity_id.into()].span(),
-                        values: array![command.family.into()].span(),
-                    },
-                );
+            crate::logic::structures::write_realm_skin(key, command.family);
         }
     }
     #[abi(embed_v0)]

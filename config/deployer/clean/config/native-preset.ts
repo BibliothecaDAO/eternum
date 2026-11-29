@@ -221,6 +221,7 @@ function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetF
     depths: preset.depths.map((depth) => ({
       reveal_percent: depth.revealPercent,
       reveal_cap: depth.revealCap,
+      camp_labor_bps: depth.campLaborBps,
       rift_essence_bps: depth.riftEssenceBps,
       site_guard_lower: depth.siteGuardLower,
       site_guard_upper: depth.siteGuardUpper,

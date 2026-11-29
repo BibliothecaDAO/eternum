@@ -36,12 +36,6 @@
     "value": 2
   },
   {
-    "key": "campGuardDivisor",
-    "file": "expeditions.cairo",
-    "source": "Some(ResourceAmount { resource_type: LABOR, amount: site.initial_guard_count / 2 })",
-    "value": 2
-  },
-  {
     "key": "herdGuardMultiplier",
     "file": "expeditions.cairo",
     "source": "Some(ResourceAmount { resource_type: WHEAT, amount: site.initial_guard_count * 4 })",

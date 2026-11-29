@@ -40,6 +40,7 @@ export const factWireTypes = [
     members: [
       { name: "reveal_percent", type: "core::integer::u16" },
       { name: "reveal_cap", type: "core::integer::u32" },
+      { name: "camp_labor_bps", type: "core::integer::u16" },
       { name: "rift_essence_bps", type: "core::integer::u16" },
       { name: "site_guard_lower", type: "core::integer::u16" },
       { name: "site_guard_upper", type: "core::integer::u16" },
@@ -1660,6 +1661,7 @@ const behaviouralFacts = {
     fields: {
       revealPercent: "reveal_percent",
       revealCap: "reveal_cap",
+      campLaborBps: "camp_labor_bps",
       riftEssenceBps: "rift_essence_bps",
       siteGuardLower: "site_guard_lower",
       siteGuardUpper: "site_guard_upper",

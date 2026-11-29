@@ -200,6 +200,7 @@ describe("a release's rule rows", () => {
     expect(depths.map((row) => Number(row.guard_step))).toEqual(expectedDepths.map((row) => row.guard_step));
     expect(depths.map((row) => Number(row.reveal_percent))).toEqual(expectedDepths.map((row) => row.reveal_percent));
     expect(depths.map((row) => Number(row.reveal_cap))).toEqual(expectedDepths.map((row) => row.reveal_cap));
+    expect(depths.map((row) => Number(row.camp_labor_bps))).toEqual(expectedDepths.map((row) => row.camp_labor_bps));
     expect(depths.map((row) => Number(row.rift_essence_bps))).toEqual(
       expectedDepths.map((row) => row.rift_essence_bps),
     );
@@ -597,18 +598,24 @@ describe("a game's rule rows follow its release", () => {
     };
     const r24 = foldStore(24);
     expect([0, 1, 2].map((depth) => r24.require("DepthRules", { game_id: 1, depth }))).toMatchObject([
-      { reveal_percent: 10, reveal_cap: 1000, rift_essence_bps: 30000 },
-      { reveal_percent: 15, reveal_cap: 1500, rift_essence_bps: 30000 },
-      { reveal_percent: 20, reveal_cap: 2000, rift_essence_bps: 30000 },
+      { reveal_percent: 10, reveal_cap: 1000, camp_labor_bps: 5000, rift_essence_bps: 30000 },
+      { reveal_percent: 15, reveal_cap: 1500, camp_labor_bps: 5000, rift_essence_bps: 30000 },
+      { reveal_percent: 20, reveal_cap: 2000, camp_labor_bps: 5000, rift_essence_bps: 30000 },
     ]);
     expect(siteReward(r24, surfaceRift)).toEqual({
       resourceType: ResourcesIds.Essence,
       amount: 3_300n * BigInt(RESOURCE_PRECISION),
     });
+    const surfaceCamp = { ...surfaceRift, category: StructureType.Camp };
+    expect(siteReward(r24, surfaceCamp)).toEqual({
+      resourceType: ResourcesIds.Labor,
+      amount: 550n * BigInt(RESOURCE_PRECISION),
+    });
     const r25 = foldStore(current);
     const expectedCurrentDepths = frontierSeasonOnePreset.depths.map((depth) => ({
       reveal_percent: depth.revealPercent,
       reveal_cap: depth.revealCap,
+      camp_labor_bps: depth.campLaborBps,
       rift_essence_bps: depth.riftEssenceBps,
     }));
     expect(expectedCurrentDepths.map((_, depth) => r25.require("DepthRules", { game_id: 1, depth }))).toMatchObject(
@@ -617,6 +624,10 @@ describe("a game's rule rows follow its release", () => {
     expect(siteReward(r25, surfaceRift)).toEqual({
       resourceType: ResourcesIds.Essence,
       amount: (surfaceRift.initial_guard_count * BigInt(frontierSeasonOnePreset.depths[0]!.riftEssenceBps)) / 10_000n,
+    });
+    expect(siteReward(r25, surfaceCamp)).toEqual({
+      resourceType: ResourcesIds.Labor,
+      amount: (surfaceCamp.initial_guard_count * BigInt(frontierSeasonOnePreset.depths[0]!.campLaborBps)) / 10_000n,
     });
   });
 

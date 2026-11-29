@@ -328,10 +328,10 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
     rows.push({ label: UNIT_DETAILS_WORDS.rows.strength, value: formatExact(subject.strength) });
   }
   if (subject.role === "player" && subject.figures) {
-    if (traits.reducedDamage) {
+    if (traits.damageCut) {
       rows.push({
         label: UNIT_DETAILS_WORDS.rows.damage,
-        value: TROOP_TRAIT_WORDS.damageValue(subject.figures),
+        value: TROOP_TRAIT_WORDS.damageValue(traits.damageCut, subject.figures),
         tone: "warn",
       });
     }

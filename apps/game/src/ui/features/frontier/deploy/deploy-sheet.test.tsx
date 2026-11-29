@@ -271,6 +271,7 @@ describe("the Deploy sheet", () => {
     const { store, row } = frontierDay();
     const staminaRules = store.require("SliceRules", { game_id: 1 }).troop_stamina_config;
     const figures = {
+      archerCut: 100 - nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
       scoutCut: 100 - nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
       guardCut: 100 - nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
       scoutReveal: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,
@@ -278,17 +279,17 @@ describe("the Deploy sheet", () => {
       attackStamina: staminaRules.stamina_attack_req,
     };
     expect(troopFigures(store, 1)).toEqual(figures);
-    const knight = { mark: "blade", reducedDamage: false, guard: true, scout: false } as const;
+    const knight = { mark: "blade", damageCut: null, guard: true, scout: false } as const;
     expect(troopTraits(TroopType.Knight)).toEqual(knight);
     expect(troopTraits(TroopType.Archer)).toEqual({
       mark: "bow",
-      reducedDamage: false,
+      damageCut: "archer",
       guard: false,
       scout: false,
     });
     expect(troopTraits(TroopType.Paladin)).toEqual({
       mark: "blade",
-      reducedDamage: true,
+      damageCut: "scout",
       guard: false,
       scout: true,
     });

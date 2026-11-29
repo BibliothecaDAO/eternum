@@ -529,8 +529,8 @@ it("previews the Deep garrison's opening and repeated exchange before sending ea
     [...hud.host.querySelectorAll("[data-fight-side]")].map((node) => node.getAttribute("aria-label"));
   try {
     for (const [before, ownLeft, enemyLeft] of [
-      [1000, 706, 672],
-      [706, 507, 423],
+      [1000, 709, 665],
+      [709, 516, 409],
     ]) {
       expect(labels().some((label) => label?.includes(`→ ${ownLeft},`))).toBe(true);
       expect(labels().some((label) => label?.includes(`→ ${enemyLeft},`))).toBe(true);

@@ -109,6 +109,7 @@ fn grant_pack_contents(game_id: u32, account: ContractAddress, pack_id: ShopPack
         ShopPackId::Welcome => {
             assert!(!is_pack_claimed(game_id, account, ShopPackId::Welcome), "pack already claimed");
             write_pack_claimed(game_id, account, ShopPackId::Welcome);
+            add(game_id, account, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
             add_items(game_id, account, ShopItemKind::StaminaRefill, crate::fragments::WELCOME_PACK_REFILLS);
             add_items(game_id, account, ShopItemKind::OathReroll, crate::fragments::WELCOME_PACK_REROLLS);
             let base = core::cmp::max(quest_boost_expires_at(game_id, account), timestamp);

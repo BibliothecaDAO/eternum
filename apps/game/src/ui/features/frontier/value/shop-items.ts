@@ -19,6 +19,7 @@ const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
 export const welcomePackSummary = (questBonusPercent: number | null): string => {
   const content = SHOP_PACK_CONTENTS.Welcome;
   return SHOP_WORDS.welcomeSummary(
+    content.fragments,
     packItemCount("Welcome", "StaminaRefill"),
     packItemCount("Welcome", "OathReroll"),
     content.boostDays,
@@ -58,10 +59,9 @@ const SHOP_PACK_DETAIL = {
 export const shopPackDetail = (packId: Exclude<ShopPackId, "Welcome">): string => SHOP_PACK_DETAIL[packId]();
 
 const packItemValueCents = (packId: ShopPackId): number =>
-  SHOP_PACK_CONTENTS[packId].items.reduce(
-    (sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count * FRAGMENT_CENTS,
-    0,
-  );
+  (SHOP_PACK_CONTENTS[packId].fragments +
+    SHOP_PACK_CONTENTS[packId].items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0)) *
+  FRAGMENT_CENTS;
 
 export const packSavingsPercent = (packId: ShopPackId): number | null => {
   const retail = packItemValueCents(packId);

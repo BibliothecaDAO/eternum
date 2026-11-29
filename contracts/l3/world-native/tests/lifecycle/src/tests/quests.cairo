@@ -476,7 +476,7 @@ fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_pe
     let before_welcome = interact_with_state(
         d_welcome.games, || crate::logic::fragments::balance(game_welcome, d_welcome.actor),
     );
-    assert_eq!(before_welcome, 0);
+    assert_eq!(before_welcome, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
     observe(d_welcome, home_welcome, crate::quests::REVEALS, 15);
     assert!(
         execute_in_game(
@@ -496,7 +496,7 @@ fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_pe
     interact_with_state(d_both.games, || crate::logic::entry::grant_seal(game_both, d_both.actor));
     credit_welcome_pack(d_both, game_both, FIXTURE_START);
     let before_both = interact_with_state(d_both.games, || crate::logic::fragments::balance(game_both, d_both.actor));
-    assert_eq!(before_both, 0);
+    assert_eq!(before_both, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
     observe(d_both, home_both, crate::quests::REVEALS, 15);
     assert!(
         execute_in_game(
@@ -540,7 +540,7 @@ fn welcome_pack_daily_drip_caps_at_five_claims_across_six_quest_days() {
     let buy_at = FIXTURE_START + 1;
     credit_welcome_pack(d_cap, game_cap, buy_at);
     let before_cap = interact_with_state(d_cap.games, || crate::logic::fragments::balance(game_cap, d_cap.actor));
-    assert_eq!(before_cap, 0);
+    assert_eq!(before_cap, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
     let mut claim_day: u64 = 0;
     while claim_day < 6 {
         let day = claim_day;
@@ -588,5 +588,211 @@ fn welcome_pack_daily_drip_caps_at_five_claims_across_six_quest_days() {
             d_cap.games, || crate::state::read().entry.welcome_drip_claims.read((game_cap, d_cap.actor)),
         ),
         5,
+    );
+}
+
+#[test]
+fn seal_auto_equips_season_one_realm_skin_before_or_after_settlement_without_overriding_manual_skin() {
+    let (d_after, game_after) = quest_game();
+    let home_after = found(d_after, game_after);
+    assert_eq!(
+        interact_with_state(
+            d_after.games, || crate::state::read().structure_rules.realm_skins.read((game_after, home_after.entity_id)),
+        ),
+        crate::names::DEFAULT_REALM_SKIN,
+    );
+    let mut spy_after = snforge_std::spy_events();
+    assert!(grant_seal(d_after, game_after, d_after.actor));
+    let mut after_rows = array![];
+    for (_, event) in spy_after.get_events().emitted_by(d_after.games).events {
+        if *event.keys.at(event.keys.len() - 1) == 'RealmSkin' {
+            after_rows.append(event.data.span());
+        }
+    }
+    assert_eq!(
+        after_rows.span(),
+        array![
+            array![2, game_after.into(), home_after.entity_id.into(), 1, crate::names::SEASON_ONE_REALM_SKIN.into()]
+                .span(),
+        ]
+            .span(),
+    );
+    assert_eq!(
+        interact_with_state(
+            d_after.games, || crate::state::read().structure_rules.realm_skins.read((game_after, home_after.entity_id)),
+        ),
+        crate::names::SEASON_ONE_REALM_SKIN,
+    );
+
+    let (d_before, game_before) = quest_game();
+    snforge_std::start_cheat_block_timestamp(d_before.games, FIXTURE_START - 10);
+    assert!(grant_seal(d_before, game_before, d_before.actor));
+    snforge_std::stop_cheat_block_timestamp(d_before.games);
+    let mut spy_before = snforge_std::spy_events();
+    let home_before = found(d_before, game_before);
+    let mut before_rows = array![];
+    for (_, event) in spy_before.get_events().emitted_by(d_before.games).events {
+        if *event.keys.at(event.keys.len() - 1) == 'RealmSkin' {
+            before_rows.append(event.data.span());
+        }
+    }
+    assert_eq!(
+        before_rows.span(),
+        array![
+            array![2, game_before.into(), home_before.entity_id.into(), 1, crate::names::SEASON_ONE_REALM_SKIN.into()]
+                .span(),
+        ]
+            .span(),
+    );
+    assert_eq!(
+        interact_with_state(
+            d_before.games,
+            || crate::state::read().structure_rules.realm_skins.read((game_before, home_before.entity_id)),
+        ),
+        crate::names::SEASON_ONE_REALM_SKIN,
+    );
+
+    let (d_manual, game_manual) = quest_game();
+    let home_manual = found(d_manual, game_manual);
+    assert!(
+        execute_in_game(
+            d_manual,
+            game_manual,
+            Command::SetRealmSkin(
+                crate::names::SetRealmSkin { entity_id: home_manual.entity_id, family: crate::names::BASE_REALM_SKIN },
+            ),
+            FIXTURE_START,
+        ),
+    );
+    let mut spy_manual = snforge_std::spy_events();
+    assert!(grant_seal(d_manual, game_manual, d_manual.actor));
+    let mut manual_rows = array![];
+    for (_, event) in spy_manual.get_events().emitted_by(d_manual.games).events {
+        if *event.keys.at(event.keys.len() - 1) == 'RealmSkin' {
+            manual_rows.append(event.data.span());
+        }
+    }
+    assert_eq!(manual_rows.len(), 0);
+    assert_eq!(
+        interact_with_state(
+            d_manual.games,
+            || crate::state::read().structure_rules.realm_skins.read((game_manual, home_manual.entity_id)),
+        ),
+        crate::names::BASE_REALM_SKIN,
+    );
+
+    let (d_wonder, game_wonder) = quest_game();
+    let home_wonder = found(d_wonder, game_wonder);
+    interact_with_state(
+        d_wonder.games,
+        || {
+            let mut record = crate::logic::structures::record(home_wonder);
+            record.metadata.has_wonder = true;
+            crate::state::write().structures.structures.write((game_wonder, home_wonder.entity_id), record);
+        },
+    );
+    assert!(
+        execute_in_game(
+            d_wonder,
+            game_wonder,
+            Command::SetRealmSkin(
+                crate::names::SetRealmSkin {
+                    entity_id: home_wonder.entity_id, family: crate::names::WONDER_REALM_SKIN,
+                },
+            ),
+            FIXTURE_START,
+        ),
+    );
+    let mut spy_wonder = snforge_std::spy_events();
+    assert!(grant_seal(d_wonder, game_wonder, d_wonder.actor));
+    let mut wonder_rows = array![];
+    for (_, event) in spy_wonder.get_events().emitted_by(d_wonder.games).events {
+        if *event.keys.at(event.keys.len() - 1) == 'RealmSkin' {
+            wonder_rows.append(event.data.span());
+        }
+    }
+    assert_eq!(wonder_rows.len(), 0);
+    assert_eq!(
+        interact_with_state(
+            d_wonder.games,
+            || crate::state::read().structure_rules.realm_skins.read((game_wonder, home_wonder.entity_id)),
+        ),
+        crate::names::WONDER_REALM_SKIN,
+    );
+}
+
+#[test]
+fn seal_mid_day_catch_up_pays_todays_drip_once_and_pre_claim_seal_does_not_pay_early() {
+    let (d_catchup, game_catchup) = quest_game();
+    let home_catchup = found(d_catchup, game_catchup);
+    observe(d_catchup, home_catchup, crate::quests::REVEALS, 15);
+    let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home_catchup.entity_id, day: 0 });
+    assert!(execute_in_game(d_catchup, game_catchup, claim, FIXTURE_START));
+    assert_eq!(
+        interact_with_state(d_catchup.games, || crate::logic::fragments::balance(game_catchup, d_catchup.actor)), 0,
+    );
+    let (labor_before, essence_before) = interact_with_state(
+        d_catchup.games,
+        || (
+            crate::logic::resources::balance(home_catchup, crate::resources::LABOR),
+            crate::logic::resources::balance(home_catchup, crate::resources::ESSENCE),
+        ),
+    );
+    snforge_std::start_cheat_block_timestamp(d_catchup.games, FIXTURE_START + 60);
+    assert!(grant_seal(d_catchup, game_catchup, d_catchup.actor));
+    assert_eq!(
+        interact_with_state(d_catchup.games, || crate::logic::fragments::balance(game_catchup, d_catchup.actor)),
+        crate::fragments::SEAL_DAILY_QUEST_FRAGMENTS.into(),
+    );
+    assert_eq!(
+        interact_with_state(
+            d_catchup.games, || crate::state::read().entry.quest_drip_grants.read((game_catchup, d_catchup.actor, 0)),
+        ),
+        1,
+    );
+    let (labor_after, essence_after) = interact_with_state(
+        d_catchup.games,
+        || (
+            crate::logic::resources::balance(home_catchup, crate::resources::LABOR),
+            crate::logic::resources::balance(home_catchup, crate::resources::ESSENCE),
+        ),
+    );
+    assert_eq!((labor_after, essence_after), (labor_before, essence_before));
+    assert!(grant_seal(d_catchup, game_catchup, d_catchup.actor));
+    assert!(execute_in_game(d_catchup, game_catchup, claim, FIXTURE_START + 120));
+    interact_with_state(
+        d_catchup.games,
+        || crate::logic::quests::grant_daily_fragment_drip(game_catchup, d_catchup.actor, 0, FIXTURE_START + 120),
+    );
+    assert_eq!(
+        interact_with_state(d_catchup.games, || crate::logic::fragments::balance(game_catchup, d_catchup.actor)),
+        crate::fragments::SEAL_DAILY_QUEST_FRAGMENTS.into(),
+    );
+    snforge_std::stop_cheat_block_timestamp(d_catchup.games);
+
+    let (d_early, game_early) = quest_game();
+    let home_early = found(d_early, game_early);
+    snforge_std::start_cheat_block_timestamp(d_early.games, FIXTURE_START + 60);
+    assert!(grant_seal(d_early, game_early, d_early.actor));
+    snforge_std::stop_cheat_block_timestamp(d_early.games);
+    assert_eq!(interact_with_state(d_early.games, || crate::logic::fragments::balance(game_early, d_early.actor)), 0);
+    assert_eq!(
+        interact_with_state(
+            d_early.games, || crate::state::read().entry.quest_drip_grants.read((game_early, d_early.actor, 0)),
+        ),
+        0,
+    );
+    observe(d_early, home_early, crate::quests::REVEALS, 15);
+    assert!(
+        execute_in_game(
+            d_early,
+            game_early,
+            Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home_early.entity_id, day: 0 }),
+            FIXTURE_START + 120,
+        ),
+    );
+    assert_eq!(
+        interact_with_state(d_early.games, || crate::logic::fragments::balance(game_early, d_early.actor)),
+        crate::fragments::SEAL_DAILY_QUEST_FRAGMENTS.into(),
     );
 }

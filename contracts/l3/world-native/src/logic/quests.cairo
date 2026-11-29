@@ -33,7 +33,7 @@ pub fn labor_bonus(home: ResourceKey, owner: starknet::ContractAddress, timestam
         || timestamp < state.entry.quest_boosts.read((home.game_id, owner))
 }
 
-fn grant_daily_fragment_drip(game_id: u32, actor: starknet::ContractAddress, day: u64, timestamp: u64) {
+pub fn grant_daily_fragment_drip(game_id: u32, actor: starknet::ContractAddress, day: u64, timestamp: u64) {
     let state = crate::state::read();
     let paid = state.entry.quest_drip_grants.read((game_id, actor, day));
     let mut next = paid;

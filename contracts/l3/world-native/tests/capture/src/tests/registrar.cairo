@@ -180,15 +180,15 @@ fn frontier_reveal_pays_equal_strength_on_ethereal_one() {
 
 #[test]
 fn sites_pay_the_same_initial_guard_in_a_days_last_minute_as_in_its_first() {
-    assert_capture_at(0, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, 100 * RESOURCE_PRECISION, true, None);
+    let expected = 1000 * RESOURCE_PRECISION * crate::logic::expeditions::depth_rules(0).reveal_percent.into() / 100;
+    assert_capture_at(0, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, expected, true, None);
 }
 
 #[test]
 fn a_clear_records_only_the_labor_that_fits_and_clears_even_when_full() {
+    let expected = 1000 * RESOURCE_PRECISION * crate::logic::expeditions::depth_rules(0).reveal_percent.into() / 100;
     for room in array![0_u128, 1_u128] {
-        assert_capture_at(
-            0, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, 100 * RESOURCE_PRECISION, false, Some(room),
-        );
+        assert_capture_at(0, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, expected, false, Some(room));
     }
 }
 

@@ -31,12 +31,14 @@ export const PayWith = ({
   quote,
   cents,
   onSent,
+  onSendingChange,
 }: {
   payer: string;
   passkey: boolean;
   quote: Quote;
   cents: number;
   onSent: (hash: string) => void;
+  onSendingChange?: (sending: boolean) => void;
 }) => {
   const tokens = payTokensFor(quote);
   const reading = useTokenPayments(tokens, quote, payer, passkey);
@@ -79,6 +81,7 @@ export const PayWith = ({
           calls={paying.payment.calls}
           lordsBought={paying.payment.lordsBought}
           onSent={onSent}
+          onSendingChange={onSendingChange}
           onLanded={() => undefined}
         />
       </Suspense>

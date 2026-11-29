@@ -84,6 +84,7 @@ export {
   directShopTargetCents,
   isOnceOnlyShopPack,
   ONCE_ONLY_SHOP_PACKS,
+  SEAL_EARN_BACK_DAYS,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,

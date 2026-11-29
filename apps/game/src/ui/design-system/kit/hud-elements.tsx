@@ -833,6 +833,7 @@ export const HudTabs = <K extends string | number>({
           disabled={tab.disabled}
           title={tab.title}
           aria-label={tab.ariaLabel}
+          data-tab={String(tab.key)}
           data-state={states[tab.key]}
           data-shape={tab.icon && !tab.label ? "mark" : undefined}
           onClick={() => onChange(tab.key)}

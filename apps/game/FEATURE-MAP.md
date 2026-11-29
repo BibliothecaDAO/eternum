@@ -1025,14 +1025,16 @@ from **Refill** on the army's panel, the phone's picked army's stamina, or the o
 `army-refill-short`, `move-refill`.
 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
-moment is reached (an army runs out of stamina). It shows the player's **My Bag** item counts, the once-only **Welcome
-Pack** (500 Fragments + 7d daily quest boost), the **Ancient Seal** row (what it gives from `QuestRules`; an account
-whose Realm already pays it reads **Your Realm already gives this bonus**; **Get the Ancient Seal** for 1,000 Fragments
-or while short how many more and their price in dollars; **Gift Pass Code** and the player's gifted code list; and the
-code field; once the account's Seal row exists it says the Ancient Seal is held), individual **Items** (**Stamina
-Refill**, **Oath Reroll**, **Fill Relics**), repeatable **Value Packs** (**Expedition Pack**, **Stamina Refill ×10**,
-**Oath Reroll ×10**), and the Fragments row (a cent each) with **Get Fragments**. Kit lab: `shop`, `shop-ready`,
-`shop-held`.
+moment is reached (an army runs out of stamina). Its header shows the player's Fragment balance and **+ Get** (web
+checkout), above a `HudTabs` strip (**Featured**, **Supplies**, **Packs**, **Seal**). **Featured** shows the **Ancient
+Seal** hero card (daily drip + quest bonus from `QuestRules`; an account whose Realm already pays it reads **Your Realm
+already gives this bonus**; **Get Seal** for 1,000 Fragments or while short the smallest Fragment bundle covering the
+gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row exists it says the Ancient Seal
+is held), the **Match Supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill Relics** with owned badges, plus
+**Expedition Pack** on web), **Value Packs** (once-only **Welcome Pack** + ×10 bundles), and the **Have a code?** field.
+**Supplies** shows **My Bag**, Fragment-only singles, and the Fragments row with **Get Fragments**; **Packs** shows the
+full **Welcome Pack** banner and repeatable cash-only packs; **Seal** shows the full **Ancient Seal** card with all 4
+Season 1 Aspect skins and **Have a code?**. Kit lab: `shop`, `shop-ready`, `shop-held`.
 
 **Get Fragments** (`/shop?chain=<chain>&game=<game>&next=<game path>#shop`, from the shop's Fragments row): the store's
 packs (100, 500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) priced in dollars, the Seal's chosen, and **Pay

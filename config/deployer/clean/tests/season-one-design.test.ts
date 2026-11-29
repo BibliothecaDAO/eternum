@@ -160,6 +160,7 @@ function generatedSeasonOne(): Design {
       knightDamage: fixed(damage.t1_damage_value),
       damageFactor: fixed(damage.damage_scaling_factor),
       terrainBonus: damage.damage_biome_bonus_num,
+      archerDamagePercent: rules.FRONTIER_ARCHER_DAMAGE_PERCENT,
       scoutDamagePercent: rules.FRONTIER_SCOUT_DAMAGE_PERCENT,
       knightGuardDamageTakenPercent: rules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
       scoutRevealStamina: rules.SCOUT_EXPLORE_STAMINA,
@@ -218,6 +219,7 @@ function generatedSeasonOne(): Design {
       spireFoundByReveal: rules.SPIRE_REVEAL_LIMIT,
       revealPayPercentByLayer: layers.map((layer) => layer.reveal_percent),
       revealCapByLayer: layers.map((layer) => layer.reveal_cap),
+      campLaborPercentByLayer: layers.map((layer) => percent(layer.camp_labor_bps)),
       riftEssencePercentByLayer: layers.map((layer) => percent(layer.rift_essence_bps)),
     },
     beasts: {

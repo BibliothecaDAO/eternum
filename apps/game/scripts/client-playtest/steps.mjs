@@ -1072,7 +1072,11 @@ async function getThePass({ browser }) {
     browser.tapPlace("Shop");
     shop = { name: "Shop" };
   }
-  const pass = await readUntil(() => browser.read(sheetButton("Get the Ancient Seal$")), Boolean, SHEET_WAIT_MS);
+  const pass = await readUntil(
+    () => browser.read(sheetButton(`${wordAt("SHOP_WORDS.getSealShort")}$`)),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
   if (!pass) return { shop: shop.name, pass };
   watchFor(browser, "pass-held", passHeld);
   browser.tap(pass.offset);

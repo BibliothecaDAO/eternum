@@ -1,12 +1,13 @@
 import "./fragments-page.css";
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
-import { FRAGMENT_CENTS, MIN_FRAGMENTS, STORE_PRODUCTS, formatCharge, formatDollars } from "@bibliothecadao/types";
+import { FRAGMENT_CENTS, STORE_PRODUCTS, formatCharge, formatDollars } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
+  SEAL_EARN_BACK_DAYS,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
@@ -24,17 +25,10 @@ import {
   shopPackDetail,
   welcomePackSummary,
 } from "@/ui/features/frontier/value/shop-items";
-import {
-  AppButton,
-  AppChip,
-  AppField,
-  AppFigure,
-  AppNotice,
-  AppPanel,
-  AppTabs,
-} from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppChip, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { shortAddress } from "@/ui/design-system/kit/address";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN, WORDS } from "@/ui/design-system/kit/words";
+import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN, WORDS } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
@@ -75,6 +69,7 @@ const EvmCheckout = lazy(() => import("./evm-checkout"));
 const SolanaCheckout = lazy(() => import("./solana-checkout"));
 
 const PACKS = Object.values(STORE_PRODUCTS);
+const DEFAULT_FRAGMENT_BUNDLE = STORE_PRODUCTS["fragments-500"].fragments;
 const SEAL = nativeFragmentConstants.SEAL_FRAGMENTS;
 const SEAL_DAILY_DRIP = nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS;
 const POLL_MS = 3_000;
@@ -99,7 +94,11 @@ type Paying =
       readonly fragments: number;
       readonly target?: DirectPurchaseTarget;
     };
-type ShopZone = "spend" | "buy";
+
+type CheckoutSelection =
+  | { readonly kind: "fragments"; readonly fragments: number }
+  | { readonly kind: "direct"; readonly target: DirectPurchaseTarget };
+
 type DirectoryFailure = { error: unknown; retry: () => void };
 type WalletState = {
   payer: string | null | undefined;
@@ -133,8 +132,15 @@ const ShopClosed = ({ owner }: { owner: string | null }) => (
   </div>
 );
 
-const OpenFragmentsPage = () => {
-  const { search } = useLocation();
+const OpenFragmentsPage = () => (
+  <SignedInOnly fallback={(card) => <PageFrame title={WORDS.shop}>{card}</PageFrame>}>
+    {(account) => <SignedInShopPage account={account} />}
+  </SignedInOnly>
+);
+
+const SignedInShopPage = ({ account }: { account: string }) => {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const directory = useDirectory();
   const explicitGame = shopGameOf(search);
   const activeSeason = chooseSeason(directory.data?.games ?? [], true);
@@ -145,26 +151,60 @@ const OpenFragmentsPage = () => {
       ? { error: directory.error, retry: () => void directory.refetch() }
       : null;
   const questBonusPercent = questBonusPercentOf(activeSeason);
+  const webCheckout = allowsWebCheckout();
+  const { payer, passkey, failed, retry } = usePayer();
+  const linkWalletTo = linkWalletHref(`${pathname}${search}`);
+  const wallet: WalletState = { payer, failed, retry, linkWalletTo };
+  const aside = webCheckout ? <ShopHeaderAside payer={payer} onLinkWallet={() => navigate(linkWalletTo)} /> : undefined;
+
   return (
-    <PageFrame title={WORDS.shop}>
-      <SignedInOnly fallback={(card) => card}>
-        {(account) =>
-          waitingDirectory ? (
-            <Loading />
-          ) : (
-            <ShopWorkspace
-              account={account}
-              game={game}
-              hasExplicitGame={explicitGame !== null}
-              questBonusPercent={questBonusPercent}
-              directoryFailure={directoryFailure}
-              next={nextOf(search)}
-            />
-          )
-        }
-      </SignedInOnly>
+    <PageFrame title={WORDS.shop} aside={aside}>
+      {waitingDirectory ? (
+        <Loading />
+      ) : (
+        <ShopWorkspace
+          account={account}
+          game={game}
+          hasExplicitGame={explicitGame !== null}
+          questBonusPercent={questBonusPercent}
+          directoryFailure={directoryFailure}
+          wallet={wallet}
+          passkey={passkey}
+          next={nextOf(search)}
+        />
+      )}
     </PageFrame>
   );
+};
+
+const ShopHeaderAside = ({ payer, onLinkWallet }: { payer: string | null | undefined; onLinkWallet: () => void }) => {
+  if (payer) {
+    return (
+      <AppChip tone="good">
+        <Icon name="lords" size={14} />
+        {shortAddress(payer)}
+      </AppChip>
+    );
+  }
+  if (payer === null) {
+    return (
+      <AppButton kind="secondary" icon="lords" data-shop-link-wallet onClick={onLinkWallet}>
+        {FRAGMENTS_PAGE_WORDS.linkWallet}
+      </AppButton>
+    );
+  }
+  return null;
+};
+
+const initialSelectionOf = (
+  webCheckout: boolean,
+  hasExplicitGame: boolean,
+  directTarget: DirectPurchaseTarget | null,
+): CheckoutSelection | null => {
+  if (!webCheckout) return null;
+  if (directTarget) return { kind: "direct", target: directTarget };
+  if (hasExplicitGame) return { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE };
+  return null;
 };
 
 const ShopWorkspace = ({
@@ -173,6 +213,8 @@ const ShopWorkspace = ({
   hasExplicitGame,
   questBonusPercent,
   directoryFailure,
+  wallet,
+  passkey,
   next,
 }: {
   account: string;
@@ -180,21 +222,24 @@ const ShopWorkspace = ({
   hasExplicitGame: boolean;
   questBonusPercent: number | null;
   directoryFailure: DirectoryFailure | null;
+  wallet: WalletState;
+  passkey: boolean;
   next: string | null;
 }) => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { session } = useIdentitySession();
-  const { pathname, search } = useLocation();
+  const { search } = useLocation();
   const phone = useLayout() === "phone";
   const webCheckout = allowsWebCheckout();
   const initialDirectTarget = webCheckout ? directTargetFromSearch(search) : null;
-  const [directTarget, setDirectTarget] = useState<DirectPurchaseTarget | null>(initialDirectTarget);
-  const [zone, setZone] = useState<ShopZone>(
-    webCheckout && (hasExplicitGame || initialDirectTarget !== null) ? "buy" : "spend",
+  const [selection, setSelection] = useState<CheckoutSelection | null>(() =>
+    initialSelectionOf(webCheckout, hasExplicitGame, initialDirectTarget),
   );
-  const { payer, passkey, failed, retry } = usePayer();
   const [paying, setPaying] = useState<Paying | null>(null);
   const [sent, setSent] = useState<SentPayment | null>(() => sentPaymentOf(account));
+  const [sentSettled, setSentSettled] = useState(false);
+  const [deliveryDismissed, setDeliveryDismissed] = useState(false);
   const methodsQuery = useQuery({
     queryKey: ["shopPaymentMethods"],
     queryFn: () => identityClient.shopPaymentMethods(),
@@ -202,166 +247,305 @@ const ShopWorkspace = ({
     retry: false,
   });
   const methods = methodsQuery.data;
-  const selectDirectTarget = (target: DirectPurchaseTarget) => {
-    setDirectTarget(target);
-    if (phone) setZone("buy");
-  };
-  const spendSection = (
-    <SpendZone
-      owner={session?.user.realmsId ?? null}
-      questBonusPercent={questBonusPercent}
-      canDirectBuy={webCheckout && game !== null}
-      onSelectDirect={selectDirectTarget}
-    />
-  );
+  const owner = session?.user.realmsId ?? null;
+  const canBuyNow = webCheckout && game !== null;
+  const offSeason = !directoryFailure && game === null;
+  const activeRailReady = canRenderActiveRail(paying, game, wallet.payer ?? null, methods);
+  const drawerVisible =
+    webCheckout && (sent !== null ? !deliveryDismissed : activeRailReady || (selection !== null && game !== null));
+  const canCloseDrawer = !activeRailReady;
+
+  const closeDrawer = useCallback(() => {
+    if (!canCloseDrawer) return;
+    setSelection(null);
+    if (sent !== null) {
+      if (sentSettled) {
+        setSent(null);
+        setSentSettled(false);
+        setDeliveryDismissed(false);
+      } else {
+        setDeliveryDismissed(true);
+      }
+    }
+  }, [canCloseDrawer, sent, sentSettled]);
+
+  useEffect(() => {
+    if (!drawerVisible || !canCloseDrawer) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeDrawer();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerVisible, canCloseDrawer, closeDrawer]);
 
   if (!webCheckout) {
     return (
-      <div className="shop-closed" data-shop-page data-store-shell>
-        {spendSection}
+      <div className="shop-gallery shop-gallery--store" data-shop-page data-store-shell>
+        <ShopGallery
+          owner={owner}
+          questBonusPercent={questBonusPercent}
+          showBuyAction={false}
+          canBuyNow={false}
+          onBuyDirect={() => undefined}
+          onBuyFragments={() => undefined}
+        />
         <AppNotice line={FRAGMENTS_PAGE_WORDS.webCheckoutOnly} />
       </div>
     );
   }
 
-  if (sent) {
-    const again = () => {
-      forgetPayment(account);
-      setSent(null);
-      setPaying(null);
-      setDirectTarget(null);
-    };
-    const onSettled = () => {
-      forgetPayment(account);
-      void invalidateLordsBalance(queryClient);
-    };
-    return <Delivery sent={sent} next={next} onSettled={onSettled} onAgain={again} />;
-  }
+  const openDirect = (target: DirectPurchaseTarget) => {
+    if (sent !== null && !sentSettled) {
+      setDeliveryDismissed(false);
+      return;
+    }
+    if (!canBuyNow) return;
+    setSent(null);
+    setSentSettled(false);
+    setDeliveryDismissed(false);
+    setPaying(null);
+    setSelection({ kind: "direct", target });
+  };
 
-  if (paying) {
-    const recordPayment = (payment: SentPayment) => {
-      rememberPayment(account, payment);
-      void invalidateLordsBalance(queryClient);
-      setSent(payment);
-    };
-    if (paying.rail === "starknet" && payer) {
-      return (
-        <Pay
-          payer={payer}
-          passkey={passkey}
-          paying={paying}
-          onSent={(hash) =>
-            recordPayment({
-              quoteId: paying.quote.id,
-              hash,
-              fragments: paying.fragments,
-              ...(paying.target ? { target: paying.target } : {}),
-              rail: "starknet",
-            })
-          }
-        />
-      );
+  const openFragments = (fragments: number) => {
+    if (sent !== null && !sentSettled) {
+      setDeliveryDismissed(false);
+      return;
     }
-    if (game && paying.rail === "stripe" && methods?.stripe) {
-      return (
-        <Suspense fallback={<Loading />}>
-          <StripeCheckout
-            game={game}
-            fragments={paying.fragments}
-            target={paying.target}
-            publishableKey={methods.stripe.publishableKey}
-            onPaid={recordPayment}
-            onCancel={() => setPaying(null)}
-          />
-        </Suspense>
-      );
-    }
-    if (game && paying.rail === "evm" && methods?.evm) {
-      return (
-        <Suspense fallback={<Loading />}>
-          <EvmCheckout
-            game={game}
-            chainId={methods.evm.chainId}
-            fragments={paying.fragments}
-            target={paying.target}
-            onPaid={recordPayment}
-            onCancel={() => setPaying(null)}
-          />
-        </Suspense>
-      );
-    }
-    if (game && paying.rail === "solana" && methods?.solana) {
-      return (
-        <Suspense fallback={<Loading />}>
-          <SolanaCheckout
-            game={game}
-            cluster={methods.solana.cluster}
-            fragments={paying.fragments}
-            target={paying.target}
-            onPaid={recordPayment}
-            onCancel={() => setPaying(null)}
-          />
-        </Suspense>
-      );
-    }
-  }
+    if (!canBuyNow) return;
+    setSent(null);
+    setSentSettled(false);
+    setDeliveryDismissed(false);
+    setPaying(null);
+    setSelection({ kind: "fragments", fragments });
+  };
 
-  const wallet: WalletState = { payer, failed, retry, linkWalletTo: linkWalletHref(`${pathname}${search}`) };
-  const directSummary = directTarget ? purchaseSummary(0, directTarget) : null;
-  const buySection = (
-    <AppPanel
-      title={directSummary ? FRAGMENTS_PAGE_WORDS.directCheckoutHeading : FRAGMENTS_PAGE_WORDS.buyTab}
-      icon={directSummary ? directSummary.icon : "fragment"}
-      cue={
-        directSummary ? (
-          <AppChip tone="gold">{FRAGMENTS_PAGE_WORDS.price(directSummary.cents)}</AppChip>
-        ) : (
-          <AppChip>{FRAGMENTS_PAGE_WORDS.unitPrice(FRAGMENT_CENTS)}</AppChip>
-        )
-      }
-    >
-      {directoryFailure ? (
-        <ServiceFailure service="season" error={directoryFailure.error} retry={directoryFailure.retry} />
-      ) : game === null ? (
-        <p className="text-app-body text-app-muted">{FRAGMENTS_PAGE_WORDS.noLiveSeason}</p>
-      ) : directTarget ? (
-        <DirectCheckout
-          key={directTarget.kind === "seal" ? "seal" : directTarget.packId}
-          game={game}
-          target={directTarget}
-          wallet={wallet}
-          methods={methods}
-          onPriced={setPaying}
-          onClear={() => setDirectTarget(null)}
-        />
-      ) : (
-        <Choose game={game} wallet={wallet} methods={methods} onPriced={setPaying} />
-      )}
-    </AppPanel>
-  );
-  if (phone) {
-    return (
-      <div className="shop-phone" data-shop-page>
-        <AppTabs
-          label={WORDS.shop}
-          value={zone}
-          onChange={setZone}
-          tabs={[
-            { key: "spend", label: FRAGMENTS_PAGE_WORDS.passTab },
-            { key: "buy", label: FRAGMENTS_PAGE_WORDS.buyTab },
-          ]}
-        >
-          <div className="pt-4">{zone === "buy" ? buySection : spendSection}</div>
-        </AppTabs>
-      </div>
-    );
-  }
+  const recordPayment = (payment: SentPayment) => {
+    rememberPayment(account, payment);
+    void invalidateLordsBalance(queryClient);
+    setPaying(null);
+    setSelection(null);
+    setSentSettled(false);
+    setDeliveryDismissed(false);
+    setSent(payment);
+  };
+
+  const resetAfterDelivery = () => {
+    forgetPayment(account);
+    setSentSettled(false);
+    setDeliveryDismissed(false);
+    setSent(null);
+    setPaying(null);
+    setSelection(null);
+  };
+
+  const settlePayment = () => {
+    forgetPayment(account);
+    setSentSettled(true);
+    void invalidateLordsBalance(queryClient);
+  };
+
   return (
-    <div className="shop-hub" data-shop-page>
-      <div className="flex min-w-0 flex-col gap-5">{spendSection}</div>
-      <div className="flex min-w-0 flex-col gap-5">{buySection}</div>
+    <div className="shop-gallery" data-shop-page data-shop-layout="option-b">
+      {directoryFailure && (
+        <ServiceFailure service="season" error={directoryFailure.error} retry={directoryFailure.retry} />
+      )}
+      {offSeason && (
+        <div className="shop-offseason-banner" data-shop-offseason>
+          <AppNotice line={FRAGMENTS_PAGE_WORDS.noLiveSeason} />
+          {phone && wallet.payer === null && (
+            <AppButton
+              kind="secondary"
+              icon="lords"
+              className="w-full"
+              data-shop-link-wallet
+              onClick={() => navigate(wallet.linkWalletTo)}
+            >
+              {FRAGMENTS_PAGE_WORDS.linkWallet}
+            </AppButton>
+          )}
+        </div>
+      )}
+      <ShopGallery
+        owner={owner}
+        questBonusPercent={questBonusPercent}
+        showBuyAction
+        canBuyNow={canBuyNow}
+        onBuyDirect={openDirect}
+        onBuyFragments={openFragments}
+      />
+      {drawerVisible && (
+        <CheckoutDrawer phone={phone} canClose={canCloseDrawer} onClose={closeDrawer}>
+          {sent ? (
+            <Delivery sent={sent} next={next} onSettled={settlePayment} onAgain={resetAfterDelivery} />
+          ) : activeRailReady && paying ? (
+            <ActiveRailStep
+              game={game}
+              paying={paying}
+              payer={wallet.payer ?? null}
+              passkey={passkey}
+              methods={methods}
+              onPaid={recordPayment}
+              onCancel={() => setPaying(null)}
+            />
+          ) : selection && game ? (
+            selection.kind === "direct" ? (
+              <DirectCheckout
+                key={selection.target.kind === "seal" ? "seal" : selection.target.packId}
+                game={game}
+                target={selection.target}
+                wallet={wallet}
+                methods={methods}
+                onPriced={setPaying}
+                onClear={() => setSelection({ kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE })}
+              />
+            ) : (
+              <FragmentBundleCheckout
+                game={game}
+                fragments={selection.fragments}
+                wallet={wallet}
+                methods={methods}
+                onPickFragments={(fragments) => setSelection({ kind: "fragments", fragments })}
+                onPriced={setPaying}
+              />
+            )
+          ) : null}
+        </CheckoutDrawer>
+      )}
     </div>
   );
+};
+
+const CheckoutDrawer = ({
+  phone,
+  canClose,
+  onClose,
+  children,
+}: {
+  phone: boolean;
+  canClose: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) => (
+  <div
+    className={phone ? "shop-drawer-scrim shop-drawer-scrim--sheet" : "shop-drawer-scrim"}
+    data-shop-drawer-scrim
+    onClick={(event) => {
+      if (canClose && event.target === event.currentTarget) onClose();
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={FRAGMENTS_PAGE_WORDS.directCheckoutHeading}
+      className={phone ? "shop-drawer shop-drawer--sheet" : "shop-drawer"}
+      data-shop-checkout-drawer
+    >
+      <div className="shop-drawer__head">
+        <span className="shop-drawer__title">
+          <Icon name="fragment" size={20} />
+          <span>{FRAGMENTS_PAGE_WORDS.directCheckoutHeading}</span>
+        </span>
+        {canClose && <AppIconButton icon="close" label={CLOSE} onClick={onClose} />}
+      </div>
+      <div className="shop-drawer__body">{children}</div>
+    </div>
+  </div>
+);
+
+const canRenderActiveRail = (
+  paying: Paying | null,
+  game: ShopGameRef | null,
+  payer: string | null,
+  methods: ShopPaymentMethods | undefined,
+): boolean => {
+  if (!paying) return false;
+  if (paying.rail === "starknet") return payer !== null;
+  if (!game) return false;
+  if (paying.rail === "stripe") return Boolean(methods?.stripe);
+  if (paying.rail === "evm") return Boolean(methods?.evm);
+  return Boolean(methods?.solana);
+};
+
+const ActiveRailStep = ({
+  game,
+  paying,
+  payer,
+  passkey,
+  methods,
+  onPaid,
+  onCancel,
+}: {
+  game: ShopGameRef | null;
+  paying: Paying;
+  payer: string | null;
+  passkey: boolean;
+  methods: ShopPaymentMethods | undefined;
+  onPaid: (payment: SentPayment) => void;
+  onCancel: () => void;
+}) => {
+  if (paying.rail === "starknet" && payer) {
+    return (
+      <Pay
+        payer={payer}
+        passkey={passkey}
+        paying={paying}
+        onCancel={onCancel}
+        onSent={(hash) =>
+          onPaid({
+            quoteId: paying.quote.id,
+            hash,
+            fragments: paying.fragments,
+            ...(paying.target ? { target: paying.target } : {}),
+            rail: "starknet",
+          })
+        }
+      />
+    );
+  }
+  if (game && paying.rail === "stripe" && methods?.stripe) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <StripeCheckout
+          game={game}
+          fragments={paying.fragments}
+          target={paying.target}
+          publishableKey={methods.stripe.publishableKey}
+          onPaid={onPaid}
+          onCancel={onCancel}
+        />
+      </Suspense>
+    );
+  }
+  if (game && paying.rail === "evm" && methods?.evm) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <EvmCheckout
+          game={game}
+          chainId={methods.evm.chainId}
+          fragments={paying.fragments}
+          target={paying.target}
+          onPaid={onPaid}
+          onCancel={onCancel}
+        />
+      </Suspense>
+    );
+  }
+  if (game && paying.rail === "solana" && methods?.solana) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <SolanaCheckout
+          game={game}
+          cluster={methods.solana.cluster}
+          fragments={paying.fragments}
+          target={paying.target}
+          onPaid={onPaid}
+          onCancel={onCancel}
+        />
+      </Suspense>
+    );
+  }
+  return null;
 };
 
 const APP_GIFT_SURFACE: GiftedSealCodesSurface = {
@@ -376,51 +560,147 @@ const APP_GIFT_SURFACE: GiftedSealCodesSurface = {
   notice: (line) => <AppNotice tone="bad" line={line} />,
 };
 
-const SpendZone = ({
+const ShopGallery = ({
   owner,
   questBonusPercent,
-  canDirectBuy,
-  onSelectDirect,
+  showBuyAction,
+  canBuyNow,
+  onBuyDirect,
+  onBuyFragments,
 }: {
   owner: string | null;
   questBonusPercent: number | null;
-  canDirectBuy: boolean;
-  onSelectDirect: (target: DirectPurchaseTarget) => void;
+  showBuyAction: boolean;
+  canBuyNow: boolean;
+  onBuyDirect: (target: DirectPurchaseTarget) => void;
+  onBuyFragments: (fragments: number) => void;
 }) => {
   const giftsQuery = useGiftedSealCodes(owner);
   const gifts = giftsQuery.data?.gifts ?? [];
   return (
-    <AppPanel
-      title={FRAGMENTS_PAGE_WORDS.passTab}
-      icon="final-seal"
-      cue={<AppChip tone="gold">{FRAGMENTS_PAGE_WORDS.passBadge}</AppChip>}
-    >
-      <div className="shop-spend" data-shop-spend>
-        <WelcomePackShowcase
-          questBonusPercent={questBonusPercent}
-          canDirectBuy={canDirectBuy}
-          onDirectBuy={() => onSelectDirect({ kind: "pack", packId: "Welcome" })}
-        />
+    <div className="shop-spend" data-shop-spend>
+      <div className="shop-hero-row">
         <SealShowcase
           questBonusPercent={questBonusPercent}
-          canDirectBuy={canDirectBuy}
-          onDirectBuy={() => onSelectDirect({ kind: "seal" })}
+          showBuyAction={showBuyAction}
+          canBuyNow={canBuyNow}
+          onDirectBuy={() => onBuyDirect({ kind: "seal" })}
         />
-        <SealCodeCard owner={owner} embedded />
-        {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />}
-        <FragmentUses canDirectBuy={canDirectBuy} onSelectPack={(packId) => onSelectDirect({ kind: "pack", packId })} />
+        <WelcomePackShowcase
+          questBonusPercent={questBonusPercent}
+          showBuyAction={showBuyAction}
+          canBuyNow={canBuyNow}
+          onDirectBuy={() => onBuyDirect({ kind: "pack", packId: "Welcome" })}
+        />
       </div>
-    </AppPanel>
+
+      <AppPanel
+        title={SHOP_WORDS.packsHeading}
+        icon={shopPackMeaning("Expedition")}
+        cue={<AppChip>{SHOP_WORDS.cashOnly}</AppChip>}
+      >
+        <div className="shop-catalog-body" data-app-shop-catalog>
+          <ul className="shop-packs-grid" data-app-shop-packs>
+            {REPEATABLE_SHOP_PACKS.map((packId) => {
+              const cents = SHOP_PACK_PRICE_CENTS[packId];
+              const savings = packSavingsPercent(packId);
+              return (
+                <li key={packId} className="shop-pack-card" data-app-shop-pack={packId}>
+                  <div className="shop-pack-card__top">
+                    <span className="shop-pack-card__icon" aria-hidden="true">
+                      <Icon name={shopPackMeaning(packId)} size={52} />
+                    </span>
+                    {savings !== null && <AppChip tone="good">{SHOP_WORDS.saveBadge(savings)}</AppChip>}
+                  </div>
+                  <span className="shop-pack-card__meta">
+                    <span className="shop-pack-card__title">{SHOP_WORDS.packs[packId]}</span>
+                    <span className="text-app-label text-app-muted">{shopPackDetail(packId)}</span>
+                  </span>
+                  <span className="shop-pack-card__actions">
+                    {showBuyAction ? (
+                      <AppButton
+                        kind="secondary"
+                        className="shop-pack-card__buy"
+                        disabled={!canBuyNow}
+                        data-direct-buy={`pack:${packId}`}
+                        onClick={() => onBuyDirect({ kind: "pack", packId })}
+                      >
+                        {FRAGMENTS_PAGE_WORDS.buyDirect(cents)}
+                      </AppButton>
+                    ) : (
+                      <span className="shop-seal-hero__cost">{formatDollars(cents)}</span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </AppPanel>
+
+      {showBuyAction && (
+        <AppPanel
+          title={FRAGMENTS_PAGE_WORDS.buyTab}
+          icon="fragment"
+          cue={<AppChip>{FRAGMENTS_PAGE_WORDS.unitPrice(FRAGMENT_CENTS)}</AppChip>}
+        >
+          <div className="shop-fragments-grid" data-fragment-packs>
+            {PACKS.map((pack) => (
+              <div key={pack.fragments} className="shop-fragment-card" data-fragment-bundle={pack.fragments}>
+                <span className="shop-fragment-card__art" aria-hidden="true">
+                  <Icon name="fragment" size={56} />
+                </span>
+                <div className="shop-fragment-card__meta">
+                  <span className="shop-fragment-card__title">{FRAGMENTS_PAGE_WORDS.pack(pack.fragments)}</span>
+                </div>
+                <AppButton
+                  kind="secondary"
+                  className="shop-fragment-card__buy"
+                  disabled={!canBuyNow}
+                  data-buy-fragments={pack.fragments}
+                  onClick={() => onBuyFragments(pack.fragments)}
+                >
+                  {FRAGMENTS_PAGE_WORDS.buyDirect(pack.cents)}
+                </AppButton>
+              </div>
+            ))}
+          </div>
+        </AppPanel>
+      )}
+
+      <div className="shop-footer-band">
+        <AppPanel
+          title={FRAGMENTS_PAGE_WORDS.inGameUsesTitle}
+          icon="fragment"
+          cue={<AppChip>{SHOP_WORDS.fragmentsOnly}</AppChip>}
+        >
+          <ul className="shop-singles-grid" data-app-shop-singles>
+            {SHOP_ITEM_KINDS.map((kind) => (
+              <li key={kind} className="shop-single-card" data-app-shop-item={kind}>
+                <Icon name={shopItemMeaning(kind)} size={28} />
+                <span>{FRAGMENTS_PAGE_WORDS.inGameItem(kind, SHOP_ITEM_PRICE[kind])}</span>
+              </li>
+            ))}
+          </ul>
+        </AppPanel>
+        <div className="shop-code-column">
+          <SealCodeCard owner={owner} embedded />
+          {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />}
+        </div>
+      </div>
+    </div>
   );
 };
 
 const WelcomePackShowcase = ({
   questBonusPercent,
-  canDirectBuy,
+  showBuyAction,
+  canBuyNow,
   onDirectBuy,
 }: {
   questBonusPercent: number | null;
-  canDirectBuy: boolean;
+  showBuyAction: boolean;
+  canBuyNow: boolean;
   onDirectBuy: () => void;
 }) => {
   const cents = SHOP_PACK_PRICE_CENTS.Welcome;
@@ -440,15 +720,19 @@ const WelcomePackShowcase = ({
           <span className="shop-seal-hero__cost">{formatDollars(cents)}</span>
         </div>
         <p className="text-app-label text-app-muted">{welcomePackSummary(questBonusPercent)}</p>
-        {canDirectBuy && (
-          <AppButton
-            kind="primary"
-            icon={shopPackMeaning("Welcome")}
-            data-direct-buy="pack:Welcome"
-            onClick={onDirectBuy}
-          >
-            {FRAGMENTS_PAGE_WORDS.buyDirect(cents)}
-          </AppButton>
+        {showBuyAction && (
+          <div className="shop-card-action">
+            <AppButton
+              kind="primary"
+              icon={shopPackMeaning("Welcome")}
+              className="w-full"
+              disabled={!canBuyNow}
+              data-direct-buy="pack:Welcome"
+              onClick={onDirectBuy}
+            >
+              {FRAGMENTS_PAGE_WORDS.buyDirect(cents)}
+            </AppButton>
+          </div>
         )}
       </div>
     </div>
@@ -457,11 +741,13 @@ const WelcomePackShowcase = ({
 
 const SealShowcase = ({
   questBonusPercent,
-  canDirectBuy,
+  showBuyAction,
+  canBuyNow,
   onDirectBuy,
 }: {
   questBonusPercent: number | null;
-  canDirectBuy: boolean;
+  showBuyAction: boolean;
+  canBuyNow: boolean;
   onDirectBuy: () => void;
 }) => {
   const cents = SEAL_PRICE_CENTS;
@@ -469,7 +755,7 @@ const SealShowcase = ({
     <div className="shop-seal-hero" data-app-seal-card>
       <div className="shop-seal-hero__top">
         <span className="shop-seal-hero__icon" aria-hidden="true">
-          <Icon name="final-seal" size={68} />
+          <Icon name="final-seal" size={72} />
         </span>
         <div className="shop-seal-hero__meta">
           <div className="shop-seal-hero__head">
@@ -495,89 +781,42 @@ const SealShowcase = ({
         <li className="shop-seal-perks__item shop-seal-perks__item--bonus">
           {SHOP_WORDS.sealDailyDrip(SEAL_DAILY_DRIP)}
         </li>
-        <li className="shop-seal-perks__item">{SHOP_WORDS.sealPaysNext}</li>
+        <li className="shop-seal-perks__item">{SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}</li>
         <li className="shop-seal-perks__item">{SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length)}</li>
       </ul>
       <SeasonOneSkins surface="app" />
       <p className="text-app-label text-app-muted">
-        {canDirectBuy ? SHOP_WORDS.directCheckoutNote : FRAGMENTS_PAGE_WORDS.sealInGameNote}
+        {canBuyNow ? SHOP_WORDS.directCheckoutNote : FRAGMENTS_PAGE_WORDS.sealInGameNote}
       </p>
-      {canDirectBuy && (
-        <AppButton kind="primary" icon="final-seal" data-direct-buy="seal" onClick={onDirectBuy}>
-          {FRAGMENTS_PAGE_WORDS.buyDirect(cents)}
-        </AppButton>
+      {showBuyAction && (
+        <div className="shop-card-action">
+          <AppButton
+            kind="primary"
+            icon="final-seal"
+            className="w-full"
+            disabled={!canBuyNow}
+            data-direct-buy="seal"
+            onClick={onDirectBuy}
+          >
+            {FRAGMENTS_PAGE_WORDS.buyDirect(cents)}
+          </AppButton>
+        </div>
       )}
     </div>
   );
 };
-
-const FragmentUses = ({
-  canDirectBuy,
-  onSelectPack,
-}: {
-  canDirectBuy: boolean;
-  onSelectPack: (packId: Exclude<(typeof REPEATABLE_SHOP_PACKS)[number], never>) => void;
-}) => (
-  <div className="shop-uses" data-app-shop-catalog>
-    <div className="shop-uses__head">
-      <h3 className="shop-uses__title">{FRAGMENTS_PAGE_WORDS.inGameUsesTitle}</h3>
-      <AppChip>{SHOP_WORDS.fragmentsOnly}</AppChip>
-    </div>
-    <ul className="shop-uses__list" data-app-shop-singles>
-      {SHOP_ITEM_KINDS.map((kind) => (
-        <li key={kind} className="shop-uses__item" data-app-shop-item={kind}>
-          <Icon name={shopItemMeaning(kind)} size={24} />
-          <span>{FRAGMENTS_PAGE_WORDS.inGameItem(kind, SHOP_ITEM_PRICE[kind])}</span>
-        </li>
-      ))}
-    </ul>
-    <div className="shop-uses__head">
-      <h3 className="shop-uses__title">{SHOP_WORDS.packsHeading}</h3>
-      <AppChip>{SHOP_WORDS.cashOnly}</AppChip>
-    </div>
-    <ul className="shop-uses__list" data-app-shop-packs>
-      {REPEATABLE_SHOP_PACKS.map((packId) => {
-        const cents = SHOP_PACK_PRICE_CENTS[packId];
-        const savings = packSavingsPercent(packId);
-        return (
-          <li key={packId} className="shop-uses__item shop-uses__pack" data-app-shop-pack={packId}>
-            <Icon name={shopPackMeaning(packId)} size={28} />
-            <span className="shop-uses__pack-meta">
-              <span className="shop-uses__pack-title">
-                <span>{SHOP_WORDS.packs[packId]}</span>
-                {savings !== null && <AppChip tone="good">{SHOP_WORDS.saveBadge(savings)}</AppChip>}
-              </span>
-              <span className="text-app-label text-app-muted">{shopPackDetail(packId)}</span>
-            </span>
-            <span className="shop-uses__pack-actions">
-              {canDirectBuy ? (
-                <AppButton kind="secondary" data-direct-buy={`pack:${packId}`} onClick={() => onSelectPack(packId)}>
-                  {formatDollars(cents)}
-                </AppButton>
-              ) : (
-                <span className="shop-seal-hero__cost">{formatDollars(cents)}</span>
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  </div>
-);
 
 const useShopRailPay = ({
   game,
   wallet,
   methods,
   purchase,
-  canPay,
   onPriced,
 }: {
   game: ShopGameRef;
   wallet: WalletState;
   methods: ShopPaymentMethods | undefined;
   purchase: number | DirectPurchaseTarget;
-  canPay: boolean;
   onPriced: (paying: Paying) => void;
 }) => {
   const navigate = useNavigate();
@@ -605,12 +844,10 @@ const useShopRailPay = ({
     }
     if (wallet.payer) {
       setWaitingWallet(false);
-      if (canPay) {
-        requestPrice(purchase, {
-          onSuccess: ({ fragments: priced, cents, quote }) =>
-            quote && onPriced({ rail: "starknet", fragments: priced, cents, quote, ...(target ? { target } : {}) }),
-        });
-      }
+      requestPrice(purchase, {
+        onSuccess: ({ fragments: priced, cents, quote }) =>
+          quote && onPriced({ rail: "starknet", fragments: priced, cents, quote, ...(target ? { target } : {}) }),
+      });
     }
   }, [
     waitingWallet,
@@ -618,7 +855,6 @@ const useShopRailPay = ({
     wallet.failed,
     wallet.payer,
     wallet.linkWalletTo,
-    canPay,
     purchase,
     target,
     navigate,
@@ -627,7 +863,6 @@ const useShopRailPay = ({
   ]);
 
   const pay = () => {
-    if (!canPay) return;
     if (activeRail !== "starknet") {
       onPriced({ rail: activeRail, fragments, ...(target ? { target } : {}) });
       return;
@@ -678,7 +913,6 @@ const DirectCheckout = ({
     wallet,
     methods,
     purchase: target,
-    canPay: true,
     onPriced,
   });
   const refusal = shopRefusalOf(price.error);
@@ -686,7 +920,7 @@ const DirectCheckout = ({
   return (
     <div className="shop-stage" data-direct-checkout={target.kind === "seal" ? "seal" : `pack:${target.packId}`}>
       <div className="shop-direct-item">
-        <Icon name={summary.icon} size={44} />
+        <Icon name={summary.icon} size={48} />
         <div className="shop-direct-item__meta">
           <span className="shop-pack__title">{summary.label}</span>
           <span className="text-app-label text-app-muted">{SHOP_WORDS.directCheckoutNote}</span>
@@ -700,15 +934,7 @@ const DirectCheckout = ({
       {price.isError && !refusal && !isDailyCap(price.error) && (
         <ServiceFailure service="season" error={price.error} retry={pay} />
       )}
-      <CheckoutFoot
-        summary={summary}
-        canPay
-        activeRail={activeRail}
-        tokens={tokens}
-        wallet={wallet}
-        busy={busy}
-        onPay={pay}
-      />
+      <CheckoutFoot summary={summary} activeRail={activeRail} tokens={tokens} wallet={wallet} busy={busy} onPay={pay} />
       <AppButton kind="quiet" className="w-full" data-clear-direct-target="" onClick={onClear}>
         {FRAGMENTS_PAGE_WORDS.buyFragmentsInstead}
       </AppButton>
@@ -716,87 +942,60 @@ const DirectCheckout = ({
   );
 };
 
-const Choose = ({
+const FragmentBundleCheckout = ({
   game,
+  fragments,
   wallet,
   methods,
+  onPickFragments,
   onPriced,
 }: {
   game: ShopGameRef;
+  fragments: number;
   wallet: WalletState;
   methods: ShopPaymentMethods | undefined;
+  onPickFragments: (fragments: number) => void;
   onPriced: (paying: Paying) => void;
 }) => {
-  const [fragments, setFragments] = useState<number>(SEAL);
-  const [customText, setCustomText] = useState("");
   const tokens = payTokensForToken(L2_LORDS);
-  const parsedCustom = customText.trim() === "" ? null : Number(customText.trim());
-  const customValid = parsedCustom !== null && Number.isSafeInteger(parsedCustom) && parsedCustom >= MIN_FRAGMENTS;
-  const customError =
-    customText.trim() !== "" && !customValid ? FRAGMENTS_PAGE_WORDS.customHint(MIN_FRAGMENTS) : undefined;
-  const selectedAmount = parsedCustom !== null ? (customValid ? parsedCustom : 0) : fragments;
-  const canPay = selectedAmount >= MIN_FRAGMENTS && customError === undefined;
-  const displayAmount = canPay ? selectedAmount : fragments;
   const { rails, activeRail, setChosenRail, price, busy, pay } = useShopRailPay({
     game,
     wallet,
     methods,
-    purchase: selectedAmount,
-    canPay,
+    purchase: fragments,
     onPriced,
   });
 
   return (
-    <div className="shop-stage">
-      <div className="shop-packs" data-fragment-packs>
+    <div className="shop-stage" data-fragment-checkout>
+      <div className="shop-drawer-bundles" data-drawer-fragment-packs>
         {PACKS.map((pack) => {
-          const isSeal = pack.fragments === SEAL;
-          const active = customText.trim() === "" && pack.fragments === fragments;
+          const active = pack.fragments === fragments;
           return (
             <button
               key={pack.fragments}
               type="button"
               className="app-choice shop-pack"
               aria-pressed={active}
-              onClick={() => {
-                setCustomText("");
-                setFragments(pack.fragments);
-              }}
+              onClick={() => onPickFragments(pack.fragments)}
             >
               <span className="shop-pack__art" aria-hidden="true">
-                <Icon name={isSeal ? "final-seal" : "fragment"} size={84} />
+                <Icon name="fragment" size={44} />
               </span>
               <span className="shop-pack__info">
                 <span className="shop-pack__title">{FRAGMENTS_PAGE_WORDS.pack(pack.fragments)}</span>
-                {isSeal && <span className="shop-pack__detail">{FRAGMENTS_PAGE_WORDS.sealPack}</span>}
               </span>
               <span className="shop-pack__price">{FRAGMENTS_PAGE_WORDS.price(pack.cents)}</span>
             </button>
           );
         })}
       </div>
-      <div className="shop-custom" data-fragment-custom>
-        <AppField
-          label={FRAGMENTS_PAGE_WORDS.customLabel}
-          type="number"
-          inputMode="numeric"
-          min={MIN_FRAGMENTS}
-          step={10}
-          placeholder={String(MIN_FRAGMENTS)}
-          hint={FRAGMENTS_PAGE_WORDS.customHint(MIN_FRAGMENTS)}
-          error={customError}
-          icon="fragment"
-          value={customText}
-          onChange={(event) => setCustomText(event.target.value)}
-        />
-      </div>
       {rails.length > 1 && <RailSelector rails={rails} active={activeRail} onSelect={setChosenRail} />}
       {price.data && !price.data.quote && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.noPrice} />}
       {isDailyCap(price.error) && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.dailyCap} />}
       {price.isError && !isDailyCap(price.error) && <ServiceFailure service="season" error={price.error} retry={pay} />}
       <CheckoutFoot
-        summary={purchaseSummary(displayAmount)}
-        canPay={canPay}
+        summary={purchaseSummary(fragments)}
         activeRail={activeRail}
         tokens={tokens}
         wallet={wallet}
@@ -838,7 +1037,6 @@ const RailSelector = ({
 
 const CheckoutFoot = ({
   summary,
-  canPay,
   activeRail,
   tokens,
   wallet,
@@ -846,7 +1044,6 @@ const CheckoutFoot = ({
   onPay,
 }: {
   summary: ReturnType<typeof purchaseSummary>;
-  canPay: boolean;
   activeRail: PaymentRailKey;
   tokens: readonly PayToken[];
   wallet: WalletState;
@@ -873,19 +1070,14 @@ const CheckoutFoot = ({
           <span>{FRAGMENTS_PAGE_WORDS.payWithTokens(tokens.map(({ symbol }) => symbol))}</span>
         </div>
       )}
+      {starknet && wallet.payer && (
+        <p className="shop-wallet-connected">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(wallet.payer))}</p>
+      )}
       {starknet && wallet.payer === undefined && wallet.failed ? (
         <WalletUnread onRetry={wallet.retry} />
       ) : (
         <>
-          <AppButton
-            kind="primary"
-            size="lg"
-            icon={summary.icon}
-            className="w-full"
-            disabled={!canPay}
-            busy={busy}
-            onClick={onPay}
-          >
+          <AppButton kind="primary" size="lg" icon={summary.icon} className="w-full" busy={busy} onClick={onPay}>
             {FRAGMENTS_PAGE_WORDS.pay(summary.cents)}
           </AppButton>
           {starknet && wallet.payer === null && (
@@ -904,12 +1096,15 @@ const Pay = ({
   passkey,
   paying,
   onSent,
+  onCancel,
 }: {
   payer: string;
   passkey: boolean;
   paying: Extract<Paying, { rail: "starknet" }>;
   onSent: (hash: string) => void;
+  onCancel: () => void;
 }) => {
+  const [sending, setSending] = useState(false);
   const split = quoteSplitOf(paying.quote);
   const summary = purchaseSummary(paying.fragments, paying.target);
   const label =
@@ -920,7 +1115,17 @@ const Pay = ({
     <AppPanel icon={summary.icon} title={summary.label}>
       <div className="flex flex-col gap-3" data-fragment-quote={paying.quote.id}>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(paying.cents)} label={label} />
-        <PayWith payer={payer} passkey={passkey} quote={paying.quote} cents={paying.cents} onSent={onSent} />
+        <PayWith
+          payer={payer}
+          passkey={passkey}
+          quote={paying.quote}
+          cents={paying.cents}
+          onSent={onSent}
+          onSendingChange={setSending}
+        />
+        <AppButton kind="quiet" disabled={sending} onClick={onCancel}>
+          {FRAGMENTS_PAGE_WORDS.cancelCheckout}
+        </AppButton>
       </div>
     </AppPanel>
   );

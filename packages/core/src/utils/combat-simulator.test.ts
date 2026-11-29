@@ -72,10 +72,12 @@ describe("battle lab exchange", () => {
     expect(rules.stamina.stamina_knight_max).toBe(180);
   });
 
-  it("keeps Scouts at three quarters damage", () => {
+  it("keeps Archers at 85% and Scouts at 70% damage", () => {
     const scout = { ...army, troopType: TroopType.Paladin };
-    expect(simulate(scout, army)).toMatchObject({ ok: true, attackerDamage: 328, defenderDamage: 437 });
-    expect(simulate(army, scout)).toMatchObject({ ok: true, attackerDamage: 437, defenderDamage: 328 });
+    const archer = { ...army, troopType: TroopType.Archer };
+    expect(simulate(scout, army)).toMatchObject({ ok: true, attackerDamage: 306, defenderDamage: 437 });
+    expect(simulate(army, scout)).toMatchObject({ ok: true, attackerDamage: 437, defenderDamage: 306 });
+    expect(simulate(archer, archer)).toMatchObject({ ok: true, attackerDamage: 372, defenderDamage: 372 });
   });
 
   it("returns a refusal instead of a battle prediction when the attack cannot execute", () => {

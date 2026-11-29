@@ -797,11 +797,12 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
         let receipt = snforge_std::interact_with_state(
             d.games, || crate::logic::expeditions::expedition_site(site).unwrap().clear.unwrap(),
         );
+        let camp_base = guard * crate::logic::expeditions::depth_rules(0).camp_labor_bps.into() / 10000;
         assert_eq!(
             receipt.reward,
             Some(
                 crate::resources::ResourceAmount {
-                    resource_type: crate::resources::LABOR, amount: guard / 2 * clear_percent / 100,
+                    resource_type: crate::resources::LABOR, amount: camp_base * clear_percent / 100,
                 },
             ),
         );
