@@ -1,6 +1,7 @@
 import { StructureType, TileOccupier } from "@bibliothecadao/types";
 import { hash } from "starknet";
 import { NativeFactStore } from "../client/native-fact-store";
+import { readExpeditionRules, viewInLayer } from "../utils/expeditions";
 import { setBlockTimestampSource } from "../utils/timestamp";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import type { GameSyncFact } from "./game-sync-types";
@@ -1062,6 +1063,46 @@ describe("WorldSpatialProjection", () => {
         current: expect.objectContaining({ occupierId: 8 }),
       }),
     ]);
+  });
+
+  it("serves explored Veil and Hollow tiles without any armies in those layers", () => {
+    const { projection, source, writeExpeditionRules, writeTile } = createHarness();
+    writeExpeditionRules(100, 100, 100);
+    const rules = readExpeditionRules(source, 13)!;
+    const surface = { col: 50, row: 50 };
+    const veil = viewInLayer(rules, surface, 1);
+    const hollow = viewInLayer(rules, surface, 2);
+
+    writeTile("veil-tile", { col: veil.col, row: veil.row, occupierId: 0, occupierType: 0 });
+    writeTile("hollow-tile", { col: hollow.col, row: hollow.row, occupierId: 0, occupierType: 0 });
+    projection.start();
+    try {
+      expect(projection.getArmies(false)).toEqual([]);
+      expect(
+        projection
+          .getTilesInBounds({
+            alt: false,
+            minCol: veil.col - 1,
+            maxCol: veil.col + 1,
+            minRow: veil.row - 1,
+            maxRow: veil.row + 1,
+          })
+          .map(({ hexCoords }) => hexCoords),
+      ).toEqual([{ alt: false, ...veil }]);
+      expect(
+        projection
+          .getTilesInBounds({
+            alt: false,
+            minCol: hollow.col - 1,
+            maxCol: hollow.col + 1,
+            minRow: hollow.row - 1,
+            maxRow: hollow.row + 1,
+          })
+          .map(({ hexCoords }) => hexCoords),
+      ).toEqual([{ alt: false, ...hollow }]);
+    } finally {
+      projection.dispose();
+    }
   });
 
   it("drops pending changes on dispose", () => {

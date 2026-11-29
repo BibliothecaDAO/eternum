@@ -6,6 +6,7 @@ import { openPlace } from "@/play/navigation/open-place";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import {
+  ETHEREAL_LAYERS,
   type EtherealLayer,
   type ExpeditionRules,
   Position,
@@ -33,7 +34,7 @@ export type MapLayers = {
 };
 
 const LAYER_MODELS = ["RealmKnowledge", "Structure", "DeepRules", "DeepDay", "HomeAspect"] as const;
-export const DEEP_LAYER_TIERS: readonly EtherealLayer[] = [1, 2, 3];
+export const DEEP_LAYER_TIERS: readonly EtherealLayer[] = ETHEREAL_LAYERS;
 const DEEP_TIER: EtherealLayer = 3;
 
 export const layerLockLine = (tier: EtherealLayer) => SPIRE_WORDS.lockedAt(tier);

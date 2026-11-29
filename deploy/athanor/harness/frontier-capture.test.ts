@@ -32,18 +32,18 @@ const rows = [
   { model: "Structure", value: { entity_id: "1", owner: "10", base: { category: 1 }, metadata: { realm_id: 1 } } },
   { model: "Structure", value: site },
   { model: "ExplorerTroops", value: { explorer_id: "2", owner: "1", troops: { count: "1" } } },
-  { model: "ArmyDay", value: { explorer_id: "2", day: String(seasonDay(calendar, timestamp)) } },
+  { model: "ArmyDay", value: { explorer_id: "2", day: String(seasonDay(calendar, calendar.startMainAt)) } },
   {
     model: "TileOccupancy",
-    value: { entity_id: "2", alt: false, col: home.col, row: home.row + 200, category: 15, is_structure: false },
+    value: { entity_id: "2", alt: false, col: first.col, row: first.row + 200, category: 15, is_structure: false },
   },
   {
     model: "TileOccupancy",
-    value: { entity_id: "3", alt: false, col: home.col + 1, row: home.row + 200, category: 7, is_structure: true },
+    value: { entity_id: "3", alt: false, col: first.col + 1, row: first.row + 200, category: 7, is_structure: true },
   },
 ];
-function scope(alive: boolean) {
-  return deriveGameSyncScope("0xb", timestamp, calendar, (model, spacing, keys) =>
+function scope(inScope: boolean, alive = inScope) {
+  return deriveGameSyncScope("0xb", inScope ? calendar.startMainAt : timestamp, calendar, (model, spacing, keys) =>
     rows.filter(
       (row) =>
         row.model === model &&
@@ -74,9 +74,10 @@ const history = (items: object[], complete = 50) => {
   );
 };
 
-it("after the first rollover an army defeat drops a deep site from its actor scope, while the fold keeps it", async () => {
+it("keeps today's Hollow site in scope after army defeat and drops yesterday's site on rollover, while the fold keeps it", async () => {
   expect(home.row).toBeGreaterThan(first.row);
-  expect(rowInGameSyncScope("Structure", site, scope(true))).toBe(true);
+  expect(rowInGameSyncScope("Structure", site, scope(true, true))).toBe(true);
+  expect(rowInGameSyncScope("Structure", site, scope(true, false))).toBe(true);
   expect(rowInGameSyncScope("Structure", site, scope(false))).toBe(false);
   expect(rowInGameSyncScope("Structure", rows[1]!.value, scope(false))).toBe(true);
   expect(rows.find((row) => row.model === "Structure" && row.value === site)).toBeDefined();
