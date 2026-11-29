@@ -3,6 +3,14 @@
   flex-direction: column;
   gap: theme(spacing.2);
 }
+.army-detail__owner {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--hud-text-label);
+  font-weight: var(--hud-weight-strong);
+  color: rgb(var(--hud-ink));
+}
 .army-detail__head {
   display: flex;
   align-items: center;

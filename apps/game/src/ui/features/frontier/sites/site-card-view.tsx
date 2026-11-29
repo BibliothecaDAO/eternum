@@ -185,7 +185,7 @@ export const SiteCardView = ({
       {siteGuard && typeof guard === "number" && <BaneLine figure="guards" />}
       {receipt}
       {replacement}
-      <Verb
+      <SiteVerbFoot
         verb={verb}
         site={word}
         armyLost={lost}
@@ -198,7 +198,7 @@ export const SiteCardView = ({
 type KnownFight = Exclude<SiteFight, { refused: true }>;
 type Facing = { army: { art: IconMeaning; troops: number }; guard: number; fight: KnownFight };
 
-const facingOf = (
+export const facingOf = (
   army: Facing["army"] | null,
   guard: number | null | undefined,
   fight: SiteFight | undefined,
@@ -206,7 +206,7 @@ const facingOf = (
   army && typeof guard === "number" && fight && !("refused" in fight) ? { army, guard, fight } : undefined;
 
 const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.troopsLost);
-const isArmyLost = (facing: Facing) => armyLeft(facing) === 0;
+export const isArmyLost = (facing: Facing) => armyLeft(facing) === 0;
 const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
 
 const outcomeWord = (facing: Facing): string => {
@@ -238,7 +238,7 @@ const SiteMark = ({ icon, children }: { icon: IconMeaning; children?: ReactNode 
   </span>
 );
 
-const FightPanel = ({
+export const FightPanel = ({
   army,
   guard,
   facing,
@@ -335,7 +335,7 @@ const Pay = ({ pay }: { pay: { icon: IconMeaning; amount: number; fits?: number 
   );
 };
 
-const Verb = ({
+export const SiteVerbFoot = ({
   verb,
   site,
   armyLost,

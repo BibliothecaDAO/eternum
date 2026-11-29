@@ -42,7 +42,15 @@ const MERGE_BEAT_2_MS = 350;
 const MERGE_BEAT_3_MS = 800;
 const MOMENT_DURATION_MS = 4_500;
 
-export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; ethereal?: number }) => {
+export const ArmyRelicSlots = ({
+  explorerId,
+  ethereal,
+  readOnly = false,
+}: {
+  explorerId: number;
+  ethereal?: number;
+  readOnly?: boolean;
+}) => {
   const { setup, account } = useGame();
   const now = useCurrentBlockTimestamp();
   useNativeRevision(ARMY_RELIC_MODELS);
@@ -62,13 +70,13 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
   const [ladderOpen, setLadderOpen] = useState(false);
 
   useEffect(() => {
-    if (moment) setSelectedKind(moment.kind);
-  }, [moment]);
+    if (!readOnly && moment) setSelectedKind(moment.kind);
+  }, [moment, readOnly]);
 
-  if (!shown || !relics) return null;
+  if ((!readOnly && !shown) || !relics) return null;
 
   const emptySlotCount = relics.byKind.filter((slot) => slot.carriedRank === 0 && slot.active === null).length;
-  const canFillRelics = canUseItem && ethereal !== DEEP_DEPTH && emptySlotCount > 0 && fillRelicsHeld > 0;
+  const canFillRelics = !readOnly && canUseItem && ethereal !== DEEP_DEPTH && emptySlotCount > 0 && fillRelicsHeld > 0;
 
   if (!hasArmyRelics(relics) && !canFillRelics) return null;
 
@@ -142,7 +150,7 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
           </HudButton>
         </div>
       )}
-      {moment && (
+      {!readOnly && moment && (
         <RelicCollectMoment
           moment={moment}
           mergeBeat={mergeBeat}
@@ -158,6 +166,7 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
         slot={selected}
         pickBase={pickBase}
         secondsPerRank={rules?.relic_seconds_per_rank}
+        readOnly={readOnly}
         switching={switching}
         pressing={switching && pressingKind === selected.kind}
         ladderOpen={ladderOpen}
@@ -236,6 +245,7 @@ const RelicActionTray = ({
   slot,
   pickBase,
   secondsPerRank,
+  readOnly,
   switching,
   pressing,
   ladderOpen,
@@ -246,6 +256,7 @@ const RelicActionTray = ({
   slot: ArmyRelicSlot;
   pickBase: ReturnType<ReturnType<typeof usePickEffectBase>>;
   secondsPerRank: number | undefined;
+  readOnly: boolean;
   switching: boolean;
   pressing: boolean;
   ladderOpen: boolean;
@@ -264,12 +275,14 @@ const RelicActionTray = ({
       : undefined;
   const detail =
     displayRank === 0
-      ? RELIC_WORDS.mergeHint
+      ? readOnly
+        ? RELIC_WORDS.empty
+        : RELIC_WORDS.mergeHint
       : slot.carriedRank > 0
         ? [
             relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase),
             duration,
-            slot.active ? RELIC_WORDS.replacesRunning : undefined,
+            !readOnly && slot.active ? RELIC_WORDS.replacesRunning : undefined,
           ]
             .filter(Boolean)
             .join(" · ")
@@ -306,7 +319,7 @@ const RelicActionTray = ({
               <RelicTierLadder kind={slot.kind} currentRank={displayRank} secondsPerRank={secondsPerRank} />
             )}
           </div>
-          {slot.carriedRank > 0 && (
+          {!readOnly && slot.carriedRank > 0 && (
             <HudButton
               kind="primary"
               size="sm"

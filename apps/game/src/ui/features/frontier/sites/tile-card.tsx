@@ -4,7 +4,6 @@ import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeFacts, useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
-import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
@@ -12,13 +11,7 @@ import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import { extractReadableErrorMessage } from "@/utils/error-message";
-import {
-  ATTACK_FORECAST_MODELS,
-  configManager,
-  DEEP_PAYOUT_MODELS,
-  getStructureName,
-  isViewerOwner,
-} from "@bibliothecadao/eternum";
+import { ATTACK_FORECAST_MODELS, configManager, DEEP_PAYOUT_MODELS, getStructureName } from "@bibliothecadao/eternum";
 import { ATTACK_REFUSAL_WORDS } from "@/ui/design-system/kit/words";
 import {
   safeInteger,
@@ -38,7 +31,7 @@ import { armyArt } from "../hud/dock-armies";
 import { useApproachTile } from "./approach";
 import { fightIsSent, fightWasNotSent, useFightRefusal } from "./fight-refusal";
 import { useSelectedOwnArmy } from "./selected-army";
-import { readArmyCard, readSiteCard, type SiteAttack, type SiteCardPlan } from "./site-card-plan";
+import { readSiteCard, type SiteAttack, type SiteCardPlan } from "./site-card-plan";
 import { SiteCardView, type SiteVerb } from "./site-card-view";
 import { usePickEffectBase } from "../pick-effect-text";
 import { useRuinRelicChoice } from "../relics/ruin-relic-choice";
@@ -59,32 +52,22 @@ const SITE_MODELS = [
 
 /** The resources a clear pays home, by the icon the card draws them with. */
 
-/** What the tile card attacks: a standing site through its guard, or another player's army. */
-type AttackTarget =
-  | {
-      kind: "site";
-      site: NativeRows["ExpeditionSite"];
-      structure: NativeRows["Structure"];
-      tile: TileSpatialRenderable;
-    }
-  | { kind: "army"; army: NativeRows["ExplorerTroops"]; tile: TileSpatialRenderable };
+type AttackTarget = {
+  kind: "site";
+  site: NativeRows["ExpeditionSite"];
+  structure: NativeRows["Structure"];
+  tile: TileSpatialRenderable;
+};
 
-/**
- * The map tile the player tapped, when something an army can attack stands on it: a standing expedition site (a
- * camp, rift, ruin or beasts), or an army that is not the player's own where the game takes an army's attack on another
- * (Battle; Frontier's preset leaves it out).
- */
 export const useSelectedTarget = (): AttackTarget | null => {
   const { setup } = useGame();
   const { isMapView } = useQuery();
-  const viewer = useAccountAddress();
   const selectedHex = useUIStore((state) => state.selectedHex);
   const hexes = useMemo(() => (selectedHex ? [selectedHex] : []), [selectedHex]);
   const [tile] = useWorldSpatialTiles(hexes);
   useNativeRevision(SITE_MODELS);
-  if (!isMapView || !tile) return null;
-  if (tile.occupierIsStructure) return standingSite(setup.store, tile);
-  return configManager.isCommandEnabled("Battle") ? otherArmy(setup.store, tile, viewer) : null;
+  if (!isMapView || !tile || !tile.occupierIsStructure) return null;
+  return standingSite(setup.store, tile);
 };
 
 const standingSite = (store: NativeFactStore, tile: TileSpatialRenderable): AttackTarget | null => {
@@ -94,23 +77,7 @@ const standingSite = (store: NativeFactStore, tile: TileSpatialRenderable): Atta
   return { kind: "site", site, structure: store.require("Structure", key), tile };
 };
 
-/** The army on the tile when it is someone else's; the player's own armies have their dock, not a card. */
-const otherArmy = (store: NativeFactStore, tile: TileSpatialRenderable, viewer: bigint | null): AttackTarget | null => {
-  const gameId = configManager.getActiveGameId();
-  const army = store.get("ExplorerTroops", { game_id: gameId, explorer_id: tile.occupierId });
-  if (!army) return null;
-  const home = store.get("Structure", { game_id: gameId, entity_id: army.owner });
-  return home && isViewerOwner(home.owner, viewer) ? null : { kind: "army", army, tile };
-};
-
-/** The card's reading of its target for an attack: a site's by its guard, an army's by its troops. */
-const readTarget = (store: NativeFactStore, target: AttackTarget, attack: SiteAttack | null): SiteCardPlan =>
-  target.kind === "site"
-    ? readSiteCard(store, target.site, target.structure, attack)
-    : readArmyCard(store, target.army, attack);
-
-const targetId = (target: AttackTarget): number =>
-  safeInteger(target.kind === "site" ? target.site.entity_id : target.army.explorer_id);
+const targetId = (target: AttackTarget): number => safeInteger(target.site.entity_id);
 
 export const TileCard = ({
   selected,
@@ -126,7 +93,10 @@ export const TileCard = ({
   const attack = useSiteAttack(actor);
   const facts = useNativeFacts(SITE_MODELS);
   const siteTile = selected.tile.hexCoords;
-  const plan = useMemo(() => readTarget(facts.store, selected, attack), [attack, facts, selected]);
+  const plan = useMemo(
+    () => readSiteCard(facts.store, selected.site, selected.structure, attack),
+    [attack, facts, selected],
+  );
   // Finding a guard opens the fight preview's line; the account keeps it, so a guard met once is never met afresh.
   const metGuard = plan.guard !== undefined;
   useEffect(() => {
@@ -139,7 +109,7 @@ export const TileCard = ({
   const armyId = actor ? safeInteger(actor.army.explorer_id) : null;
   const inFlight = useInFlight("army", armyId)?.order;
   const refused = useFightRefusal(armyId, targetId(selected));
-  const relics = useRuinRelicChoice(selected.kind === "site" ? selected.site : null, armyId);
+  const relics = useRuinRelicChoice(selected.site, armyId);
   const pickBase = usePickEffectBase(armyId)();
   const relic = relics && "relic" in relics.state ? relics.state.relic : undefined;
   const relicSecondsPerRank = setup.store.get("SliceRules", {
@@ -186,7 +156,7 @@ export const TileCard = ({
     <SiteCardView
       receipt={receipt}
       site={plan.kind}
-      name={selected.kind === "site" ? getStructureName(selected.structure, setup.store).name : undefined}
+      name={getStructureName(selected.structure, setup.store).name}
       beast={plan.beast && plan.guard ? { ...plan.beast, combatClass: plan.guard.type } : undefined}
       army={
         actor && {
@@ -232,25 +202,18 @@ const sendAttack = (
   explorerId: number,
   target: AttackTarget,
 ) =>
-  target.kind === "site"
-    ? systemCalls.attack_explorer_vs_guard({
-        signer,
-        explorer_id: explorerId,
-        structure_id: targetId(target),
-      })
-    : systemCalls.attack_explorer_vs_explorer({
-        signer,
-        aggressor_id: explorerId,
-        defender_id: targetId(target),
-        steal_resources: [],
-      });
+  systemCalls.attack_explorer_vs_guard({
+    signer,
+    explorer_id: explorerId,
+    structure_id: targetId(target),
+  });
 
 /**
  * The card's step: Move toward the site until the army is in reach (its prices, the order's), or Attack held back
  * when no order leads beside it; then Attack, the same tap whatever the forecast, or held back by the stamina it
  * lacks.
  */
-const siteVerb = ({
+export const siteVerb = ({
   hasArmy,
   inReach,
   approach,
@@ -279,7 +242,7 @@ const siteVerb = ({
   return { kind: "attack", ...attack };
 };
 
-const useSiteAttack = (actor: ReturnType<typeof useSelectedOwnArmy>): SiteAttack | null => {
+export const useSiteAttack = (actor: ReturnType<typeof useSelectedOwnArmy>): SiteAttack | null => {
   const timestamp = useCurrentDefaultTick();
   return actor && { army: actor.army, timestamp };
 };
@@ -290,7 +253,7 @@ const sitePay = (plan: SiteCardPlan) => {
     : null;
 };
 
-const ATTACK_NOT_SENT = "The attack could not be sent.";
+export const ATTACK_NOT_SENT = "The attack could not be sent.";
 
-const wholeTroops = (army: NativeRows["ExplorerTroops"]): number =>
+export const wholeTroops = (army: NativeRows["ExplorerTroops"]): number =>
   Number(army.troops.count / BigInt(RESOURCE_PRECISION));
