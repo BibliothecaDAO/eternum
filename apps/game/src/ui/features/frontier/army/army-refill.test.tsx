@@ -93,11 +93,14 @@ it("shows the compact held count on the order bar button", async () => {
   expect(useItem).toHaveBeenCalledOnce();
 });
 
-it("disables the refill button with a shop hint when no Stamina Refill item is held", () => {
-  render(0, army());
-  const button = host.querySelector<HTMLButtonElement>("[data-use-stamina-refill]");
-  expect(button?.disabled).toBe(true);
-  expect(button?.title).toBe(SHOP_WORDS.noRefillsHeld(SHOP_ITEM_PRICE.StaminaRefill));
+it("disables the refill button calmly with a shop hint when no Stamina Refill item is held", () => {
+  for (const look of ["price", "button"] as const) {
+    render(0, army(), look);
+    const button = host.querySelector<HTMLButtonElement>("[data-use-stamina-refill]");
+    expect(button?.disabled).toBe(true);
+    expect(button?.getAttribute("data-tone")).toBeNull();
+    expect(button?.title).toBe(SHOP_WORDS.noRefillsHeld(SHOP_ITEM_PRICE.StaminaRefill));
+  }
 });
 
 it("blocks Stamina Refill in the Deep or when stamina is already full", () => {
