@@ -366,7 +366,7 @@ fn clear_mist_root(game_id: u32, rules: crate::expeditions::FrontierDiscoveryRul
         if !spires && empty_without_mist && misted == crate::discovery::Discovery::Rift {
             return (raw, crate::taxonomy::RIFT_OCCUPIER);
         }
-        if spires && misted == crate::discovery::Discovery::None && spire >= 1000 && spire < 2000 {
+        if spires && misted == crate::discovery::Discovery::None && spire >= 250 && spire < 500 {
             return (raw, crate::taxonomy::NONE_OCCUPIER);
         }
     }
