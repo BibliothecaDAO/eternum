@@ -315,20 +315,24 @@ const FamilyPreview = ({
 
       {family.aspectMatched ? (
         <div className="cosmetics__aspects" role="group" aria-label={COSMETICS_WORDS.matchesRealmAspect}>
-          {aspects.map(({ id }) => (
-            <button
-              key={id}
-              type="button"
-              className="app-choice cosmetics__aspect"
-              data-preview-aspect={id}
-              aria-pressed={id === shownAspect}
-              onClick={() => pickAspect({ family: family.id, aspect: id })}
-            >
-              <AspectMark aspect={id} size={15} decorative />
-              <span>{aspectName(id)}</span>
-              {id === facts.aspect && <span className="cosmetics__yours-dot" aria-hidden="true" />}
-            </button>
-          ))}
+          {aspects.map(({ id }) => {
+            const yours = id === facts.aspect;
+            return (
+              <button
+                key={id}
+                type="button"
+                className="app-choice cosmetics__aspect"
+                data-preview-aspect={id}
+                data-yours={yours ? "true" : undefined}
+                aria-pressed={id === shownAspect}
+                onClick={() => pickAspect({ family: family.id, aspect: id })}
+              >
+                <AspectMark aspect={id} size={15} decorative />
+                <span>{aspectName(id)}</span>
+                {yours && <span className="cosmetics__yours-badge">{COSMETICS_WORDS.yours}</span>}
+              </button>
+            );
+          })}
         </div>
       ) : (
         <p className="cosmetics__aspect-note">{flatNote}</p>

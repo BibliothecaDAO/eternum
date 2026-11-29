@@ -147,26 +147,43 @@
 .cosmetics__aspects {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: theme(spacing.1);
+  gap: theme(spacing.2);
 }
 
-.cosmetics__aspect {
-  display: inline-flex;
+.app-choice.cosmetics__aspect {
+  display: flex;
   min-height: 2.15rem;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  padding: 0 theme(spacing.1);
+  gap: 0.25rem;
+  padding: theme(spacing.2) theme(spacing.1);
   font-size: var(--app-text-label);
+  line-height: 1.2;
   font-weight: var(--app-weight-strong);
 }
 
-.cosmetics__yours-dot {
-  width: 0.32rem;
-  height: 0.32rem;
-  flex-shrink: 0;
+.app-choice.cosmetics__aspect[data-yours="true"]:not([aria-pressed="true"]) {
+  border-color: rgb(var(--app-gold) / 0.35);
+  background: color-mix(in srgb, rgb(var(--app-gold)) 6%, var(--app-surface-2));
+}
+
+.cosmetics__yours-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.1rem;
+  border: 1px solid rgb(var(--app-gold) / 0.48);
   border-radius: var(--app-radius-round);
-  background: var(--app-good);
+  background: color-mix(in srgb, rgb(var(--app-gold)) 14%, var(--app-well));
+  padding: 0.1rem 0.5rem;
+  font-family: var(--app-face-label);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  font-weight: var(--app-weight-strong);
+  letter-spacing: 0.03em;
+  color: rgb(var(--app-gold));
+  white-space: nowrap;
 }
 
 .cosmetics__aspect-note {

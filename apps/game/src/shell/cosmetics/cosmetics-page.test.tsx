@@ -285,6 +285,35 @@ describe("the Cosmetics wardrobe page", () => {
     }
   });
 
+  it("marks only the player's own Aspect with the Yours badge across selection states and omits the old dot", async () => {
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], true)];
+    const container = await open();
+    await pick(container, "season-1");
+
+    const ownButton = () => container.querySelector<HTMLButtonElement>('[data-preview-aspect="2"]')!;
+    const otherButton = () => container.querySelector<HTMLButtonElement>('[data-preview-aspect="1"]')!;
+
+    expect(container.querySelector(".cosmetics__yours-dot")).toBeNull();
+    expect(container.querySelectorAll(".cosmetics__yours-badge")).toHaveLength(1);
+    expect(ownButton().dataset.yours).toBe("true");
+    expect(ownButton().getAttribute("aria-pressed")).toBe("true");
+    expect(ownButton().querySelector(".cosmetics__yours-badge")?.textContent).toBe(COSMETICS_WORDS.yours);
+    expect(otherButton().dataset.yours).toBeUndefined();
+    expect(otherButton().querySelector(".cosmetics__yours-badge")).toBeNull();
+
+    await pickAspect(container, 1);
+    expect(otherButton().getAttribute("aria-pressed")).toBe("true");
+    expect(ownButton().getAttribute("aria-pressed")).toBe("false");
+    expect(ownButton().dataset.yours).toBe("true");
+    expect(ownButton().querySelector(".cosmetics__yours-badge")?.textContent).toBe(COSMETICS_WORDS.yours);
+    expect(container.querySelectorAll(".cosmetics__yours-badge")).toHaveLength(1);
+
+    directory.games = [season([realm({ entity_id: 7, aspect: null })], true)];
+    await drawAgain();
+    expect(container.querySelectorAll(".cosmetics__yours-badge")).toHaveLength(0);
+    expect(container.querySelector(".cosmetics__yours-dot")).toBeNull();
+  });
+
   it("distinguishes no settled realm from a realm without an Aspect when equipping Season 1", async () => {
     player.signedIn = true;
     directory.games = [season([], true)];

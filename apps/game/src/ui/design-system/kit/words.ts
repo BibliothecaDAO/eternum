@@ -548,6 +548,7 @@ export const staminaLabel = (current: number, max: number) => `${STAMINA_TITLE} 
 export const EMPIRE = "Empire";
 /** The places: the nav's words. */
 export const REALM = "Realm";
+const COSMETICS_YOURS = "Yours";
 export const COSMETICS_WORDS = {
   title: "Cosmetics",
   families: { wonder: "Wonder", "season-1": "Season 1", devcon: "Devcon", base: "Base" },
@@ -570,7 +571,8 @@ export const COSMETICS_WORDS = {
   classicLook: "Classic look",
   allAspects: "All Aspects",
   yourRankBadge: (rank: string) => `${rank} · Your rank`,
-  aspectYours: (aspect: string) => `${aspect} · Yours`,
+  yours: COSMETICS_YOURS,
+  aspectYours: (aspect: string) => `${aspect} · ${COSMETICS_YOURS}`,
   mapAndHud: "Map & HUD",
   notAspectGated: "Equippable on any Realm · not Aspect-gated",
   defaultLookNote: "Default Realm look across all four Aspects",
