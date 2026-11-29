@@ -98,12 +98,12 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
     );
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5500), 0);
     crate::logic::army_relics::store_ruin(site, decode(1));
-    crate::logic::army_relics::award(key, site, 101, crate::balance::rules::RELIC_SECONDS_PER_RANK);
-    crate::logic::army_relics::activate(key, RelicKind::Blade, 1, 101, crate::balance::rules::RELIC_SECONDS_PER_RANK);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 102), 1000);
+    crate::logic::army_relics::award(key, site, 5500, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    crate::logic::army_relics::activate(key, RelicKind::Blade, 1, 5500, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5501), 1000);
     crate::logic::army_relics::destroy(key);
     assert_eq!(crate::logic::army_relics::read(key), Default::default());
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 102), 0);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5501), 0);
     assert!(crate::logic::army_relics::effect(antidote).is_none());
 }
 
