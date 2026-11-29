@@ -213,7 +213,14 @@ describe("summarizeStep", () => {
         frameMsAfterMessage: { n: 1, p50: 16, p95: 16, p99: 16, max: 16 },
       },
       loads: { count: 0, kb: 0, wireKb: 0, fromCache: 0, lastEndMs: null, byKind: {}, slowest: [] },
-      gpu: { pipelines: 0, shaders: 0, compileCallMs: 0, worstFrameCompileCallMs: 0, uploadMb: 0 },
+      gpu: {
+        pipelines: 0,
+        shaders: 0,
+        compileCallMs: 0,
+        worstFrameCompileCallMs: 0,
+        uploadMb: 0,
+        pipelinesByMaterial: {},
+      },
       scenesDrawn: [],
       marks: [],
     });
@@ -271,6 +278,7 @@ describe("summarizeStep", () => {
       compileCallMs: 45,
       worstFrameCompileCallMs: 40,
       uploadMb: 3,
+      pipelinesByMaterial: {},
     });
     expect(summary.scenesDrawn).toEqual([{ scene: "hex", atMs: 100 }]);
     expect(summary.marks).toEqual([

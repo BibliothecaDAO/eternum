@@ -12,7 +12,7 @@ const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
 const MB = 1024 * 1024;
 
-export async function openDeviceTab(cdpUrl) {
+async function openDeviceTab(cdpUrl) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
   const address = new URL(webSocketDebuggerUrl);
   address.host = new URL(cdpUrl).host;
@@ -204,7 +204,7 @@ async function foundARealmIfNone(cdpUrl, baseUrl, game) {
 
 const attempt = (measure) => measure().catch((error) => ({ error: error.message }));
 
-export async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes }) {
+async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes }) {
   const device = await openDeviceTab(cdpUrl);
   try {
     const cold = await attempt(() => enterTheGame(device, gameUrl, true));
