@@ -69,16 +69,25 @@ describe("terrain prop placement", () => {
     expect(instances.every(({ archetype }) => ["dead-tree", "boulder", "fallen-log"].includes(archetype))).toBe(true);
   });
 
-  it("derives near-view ground cover of more than one kind from the same vegetation field", () => {
-    const cells = Array.from({ length: 100 }, (_, index) =>
-      cell(index % 10, Math.floor(index / 10), BiomeType.Grassland),
+  it("derives near-view ground cover of more than one kind from the same vegetation field and omits grass-tuft where dressed blades own the grass layer", () => {
+    const forestCells = Array.from({ length: 100 }, (_, index) =>
+      cell(index % 10, Math.floor(index / 10), BiomeType.TemperateDeciduousForest),
     );
-    const terrainRequest = request(cells, "ground-cover");
-    const instances = prepareTerrainPropInstances(terrainRequest, new TerrainField(terrainRequest));
-    const groundCover = instances.filter(({ archetype }) => getTerrainPropPlacementLayer(archetype) === "groundcover");
+    const forestRequest = request(forestCells, "ground-cover");
+    const forestInstances = prepareTerrainPropInstances(forestRequest, new TerrainField(forestRequest));
+    const groundCover = forestInstances.filter(
+      ({ archetype }) => getTerrainPropPlacementLayer(archetype) === "groundcover",
+    );
 
     expect(groundCover.length).toBeGreaterThan(0);
     expect(new Set(groundCover.map(({ archetype }) => archetype)).size).toBeGreaterThan(1);
+
+    const grassCells = Array.from({ length: 64 }, (_, index) =>
+      cell(index % 8, Math.floor(index / 8), BiomeType.Grassland),
+    );
+    const grassRequest = request(grassCells, "grassland-no-tuft");
+    const grassInstances = prepareTerrainPropInstances(grassRequest, new TerrainField(grassRequest));
+    expect(grassInstances.some(({ archetype }) => archetype === "grass-tuft")).toBe(false);
   });
 
   it("anchors candidates globally so splitting pages does not move accepted instances", () => {
