@@ -100,6 +100,19 @@ fn ruins_fill_merge_and_activate_per_kind_relics_through_commands() {
 fn a_ruin_cache_pays_its_fragments_to_the_army_owner_and_leaves_the_relics() {
     let (d, game_id, _, explorer_id, key, discovery, chest) = relic_game();
     let cache = ArmyRelic { kind: RelicKind::Blade, rank: 1 };
+    let effect_key = crate::army_relics::ArmyRelicEffectKey { game_id, explorer_id, kind: cache.kind };
+    let active = snforge_std::interact_with_state(
+        d.games,
+        || {
+            let mut loadout = crate::logic::army_relics::read(key);
+            crate::army_relics::set_rank(ref loadout, cache.kind, cache.rank);
+            crate::logic::army_relics::write(key, loadout);
+            crate::logic::army_relics::activate(
+                key, cache.kind, cache.rank, START + 439, crate::balance::rules::RELIC_SECONDS_PER_RANK,
+            );
+            crate::logic::army_relics::effect(effect_key).unwrap()
+        },
+    );
     let site = discover_relic(d, key, discovery, chest, cache, true, START + 440);
     assert_eq!(read_cache(d, site), 10);
     let loadout = read_loadout(d, key);
@@ -112,6 +125,9 @@ fn a_ruin_cache_pays_its_fragments_to_the_army_owner_and_leaves_the_relics() {
         ),
     );
     assert_eq!(read_loadout(d, key), loadout);
+    assert_eq!(
+        snforge_std::interact_with_state(d.games, || crate::logic::army_relics::effect(effect_key)), Some(active),
+    );
     assert_eq!(read_ruin(d, site), None);
     assert_eq!(read_cache(d, site), 0);
     assert_eq!(snforge_std::interact_with_state(d.games, || crate::logic::fragments::balance(game_id, d.actor)), 10);

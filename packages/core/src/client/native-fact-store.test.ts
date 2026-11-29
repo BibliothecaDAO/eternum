@@ -709,8 +709,7 @@ describe("declared fact absence", () => {
     const store = new NativeFactStore();
     const tickSeconds = 10;
     const baseLoss = 200n * BigInt(RESOURCE_PRECISION);
-    const vitriolLoss = baseLoss - BigInt(nativeOathConstants.VITRIOL_REDUCTION_TROOPS) * BigInt(RESOURCE_PRECISION);
-    const initialCount = vitriolLoss * 3n;
+    const initialCount = baseLoss * 2n;
     store.applyFacts([
       set("0x100", "SliceRules", {
         ...release.definition.rules,
