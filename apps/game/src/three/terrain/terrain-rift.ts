@@ -50,7 +50,7 @@ const BRANCHES = [
   return { x: start.x, z: start.z, dirX: Math.cos(angle), dirZ: Math.sin(angle), length, t };
 });
 
-export function riftCells(anchors: readonly TerrainSettlementAnchor[]): Map<string, TerrainSettlementAnchor> {
+export function riftCells(anchors: readonly TerrainSettlementAnchor[]): Map<number, TerrainSettlementAnchor> {
   return new Map(
     anchors
       .filter((anchor) => anchor.structureType === StructureType.Rift)

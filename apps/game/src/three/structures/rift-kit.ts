@@ -97,7 +97,7 @@ function createRockMaterial(): FrostedStandardNodeMaterial {
   material.flatShading = true;
   const grain = mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5);
   const dust = smoothstep(0.55, 0.9, normalLocal.y);
-  const ground = sampleActiveBiomeGroundColor(positionWorld.xz, BASALT_LIGHT);
+  const ground = sampleActiveBiomeGroundColor(positionWorld.xz, vec3(BASALT_LIGHT));
   material.colorNode = mix(mix(BASALT, BASALT_LIGHT, grain), ground.mul(0.45), dust.mul(0.3));
   const facingCrack = smoothstep(0.6, -0.2, normalLocal.y);
   const breath = mapAnimationTime.mul(0.9).sin().mul(0.25).add(0.75);

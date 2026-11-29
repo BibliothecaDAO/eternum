@@ -9,55 +9,55 @@
   "icons": [
     {
       "id": "knight-t1",
-      "label": "Knight · T1",
+      "label": "Knight \u00b7 T1",
       "family": "Troops",
       "prompt": "prompts/knight-t1.txt"
     },
     {
       "id": "knight-t2",
-      "label": "Knight · T2",
+      "label": "Knight \u00b7 T2",
       "family": "Troops",
       "prompt": "prompts/knight-t2.txt"
     },
     {
       "id": "knight-t3",
-      "label": "Knight · T3",
+      "label": "Knight \u00b7 T3",
       "family": "Troops",
       "prompt": "prompts/knight-t3.txt"
     },
     {
       "id": "archer-t1",
-      "label": "Archer · T1",
+      "label": "Archer \u00b7 T1",
       "family": "Troops",
       "prompt": "prompts/archer-t1.txt"
     },
     {
       "id": "archer-t2",
-      "label": "Archer · T2",
+      "label": "Archer \u00b7 T2",
       "family": "Troops",
       "prompt": "prompts/archer-t2.txt"
     },
     {
       "id": "archer-t3",
-      "label": "Archer · T3",
+      "label": "Archer \u00b7 T3",
       "family": "Troops",
       "prompt": "prompts/archer-t3.txt"
     },
     {
       "id": "paladin-t1",
-      "label": "Paladin · T1",
+      "label": "Paladin \u00b7 T1",
       "family": "Troops",
       "prompt": "prompts/paladin-t1.txt"
     },
     {
       "id": "paladin-t2",
-      "label": "Paladin · T2",
+      "label": "Paladin \u00b7 T2",
       "family": "Troops",
       "prompt": "prompts/paladin-t2.txt"
     },
     {
       "id": "paladin-t3",
-      "label": "Paladin · T3",
+      "label": "Paladin \u00b7 T3",
       "family": "Troops",
       "prompt": "prompts/paladin-t3.txt"
     },
@@ -138,7 +138,7 @@
     },
     {
       "id": "realm",
-      "label": "Realm · level 2",
+      "label": "Realm \u00b7 level 2",
       "family": "Structures",
       "prompt": "prompts/realm.txt"
     },
@@ -153,7 +153,7 @@
           "apps/game/src/three/structures/outpost-kit.ts": "b8f8da587128cd39a05d59ccce356b3952aa87a9c13f78902ee9b30496a7ad7c",
           "apps/game/src/three/structures/outpost-kit-geometry.ts": "a9b3c92fa12da1e3f4efabdfb38e0d587137b173cd39866e415906a76bb62319",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "d84f9521dfe0cbeae230c5e71424d5f746e9852d14acec2bfee0cf8f5ccb7c1d"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "049f48d1a07ed311f782abe0829e2c106b15ca4b5d0e2c8f028f17016d599d87"
         },
         "sha256": "e60872263237dab27fd96eddabdff4da4dda98a50b6ec57ba98096775cc5ea1d"
       }
@@ -168,7 +168,7 @@
         "inputs": {
           "apps/game/src/three/structures/hyperstructure-kit.ts": "866ada3e27f95438dffddb646a73be5279bb83c4da872653f6a2cd7a467bb344",
           "apps/game/src/three/structures/hyperstructure-design.ts": "38e9ae3b979ab15786e464e4860d76129c538f6ca456f5884eaba583f7ead369",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "d84f9521dfe0cbeae230c5e71424d5f746e9852d14acec2bfee0cf8f5ccb7c1d",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "049f48d1a07ed311f782abe0829e2c106b15ca4b5d0e2c8f028f17016d599d87",
           "apps/game/src/three/structures/hyperstructure-model.ts": "0224a46e4e5712a98443facd5cb6371519548913321d820df08189061de15012",
           "apps/game/src/three/structures/hyperstructure-power.ts": "676b2984ac5ab209f6d483181ff2294f1d8f951d9be916c23ddc2a9409cb8057",
           "apps/game/src/three/structures/procgen-geometry.ts": "25db8a2a802669d371049e76bb393522d727204dfb1e30dc9c7bd7adeed17d78",
@@ -188,7 +188,7 @@
         "inputs": {
           "apps/game/src/three/structures/reward-tile-kit.ts": "fd02189f8db7aef1cad6dd4f752f85f660b87b939234caf56ca9d25213493073",
           "apps/game/src/three/rewards/chest-presentation.ts": "5c610e109cb44f90415907918c27f2e418f8d79f9a21ea15d5084500e01651a9",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "d84f9521dfe0cbeae230c5e71424d5f746e9852d14acec2bfee0cf8f5ccb7c1d",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "049f48d1a07ed311f782abe0829e2c106b15ca4b5d0e2c8f028f17016d599d87",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d"
         },
         "sha256": "cabc312fe9f0443b213265fc6c2e5f4a4be2ee680ea0999f86b26b5246672cc4"
@@ -2573,7 +2573,7 @@
         "model": "procedural:reward-tile:rift",
         "inputs": {
           "apps/game/src/three/structures/reward-tile-kit.ts": "fd02189f8db7aef1cad6dd4f752f85f660b87b939234caf56ca9d25213493073",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "d84f9521dfe0cbeae230c5e71424d5f746e9852d14acec2bfee0cf8f5ccb7c1d",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "049f48d1a07ed311f782abe0829e2c106b15ca4b5d0e2c8f028f17016d599d87",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d"
         },
         "sha256": "0e81fb81b569e950ad4b817fe78a649a62a619b3ce6610803a339cfca1d71e7c"
@@ -2589,7 +2589,7 @@
         "inputs": {
           "apps/game/src/three/structures/spire-kit.ts": "372d0b300465819d9749bb0fa53e838c3c233b9581ce5db0347d5fdc1e704b84",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "d84f9521dfe0cbeae230c5e71424d5f746e9852d14acec2bfee0cf8f5ccb7c1d"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "049f48d1a07ed311f782abe0829e2c106b15ca4b5d0e2c8f028f17016d599d87"
         },
         "sha256": "4ca8ad520c4a0fcce8c214ccaaf1c9a7a53f644802c1a1549125a5f893b129b1"
       }
@@ -2621,7 +2621,7 @@
         "model": "/models/new-buildings-opt/farm.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/farm.glb": "29bdee8dc0e9db8e45afc730b7092cfc794d9fef07dc145d67afcf1d197c4187",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "d84f9521dfe0cbeae230c5e71424d5f746e9852d14acec2bfee0cf8f5ccb7c1d"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "049f48d1a07ed311f782abe0829e2c106b15ca4b5d0e2c8f028f17016d599d87"
         },
         "sha256": "b5dae52cc40030b7bdf9788defb0070ae9e6630740bd5e3edcfc34e092ef3568"
       }
@@ -2634,7 +2634,7 @@
         "model": "/models/new-buildings-opt/workshop.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/workshop.glb": "f9b2864946c7d9122de26ee471447b2aeb042c0cc2a4bb4467bfe997b8298210",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "d84f9521dfe0cbeae230c5e71424d5f746e9852d14acec2bfee0cf8f5ccb7c1d"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "049f48d1a07ed311f782abe0829e2c106b15ca4b5d0e2c8f028f17016d599d87"
         },
         "sha256": "b4e88a332b13a62fa3a78a207f9608b0e3b8fa044ddef072d0b7debed2e95aa1"
       }
@@ -2654,7 +2654,7 @@
         "model": "/models/new-buildings-opt/workers_hut.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/workers_hut.glb": "1b158f385d0c420e0cb0516a097c905bb9f621da01a665d43713162b8018d353",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "d84f9521dfe0cbeae230c5e71424d5f746e9852d14acec2bfee0cf8f5ccb7c1d"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "049f48d1a07ed311f782abe0829e2c106b15ca4b5d0e2c8f028f17016d599d87"
         },
         "sha256": "9495de6067634afad03bd5239def44324332cf708d4e8d846bafe2cf92d01dca"
       }
@@ -3079,7 +3079,7 @@
     },
     {
       "id": "devcon-realm-0",
-      "label": "Devcon · Settlement",
+      "label": "Devcon \u00b7 Settlement",
       "family": "Structures",
       "prompt": "prompts/devcon-realm-0.txt",
       "source": {
@@ -3089,7 +3089,7 @@
     },
     {
       "id": "devcon-realm-1",
-      "label": "Devcon · City",
+      "label": "Devcon \u00b7 City",
       "family": "Structures",
       "prompt": "prompts/devcon-realm-1.txt",
       "source": {
@@ -3099,7 +3099,7 @@
     },
     {
       "id": "devcon-realm-2",
-      "label": "Devcon · Kingdom",
+      "label": "Devcon \u00b7 Kingdom",
       "family": "Structures",
       "prompt": "prompts/devcon-realm-2.txt",
       "source": {
@@ -3109,7 +3109,7 @@
     },
     {
       "id": "devcon-realm-3",
-      "label": "Devcon · Empire",
+      "label": "Devcon \u00b7 Empire",
       "family": "Structures",
       "prompt": "prompts/devcon-realm-3.txt",
       "source": {
@@ -3119,7 +3119,7 @@
     },
     {
       "id": "devcon-golden-realm-0",
-      "label": "Golden Devcon · Settlement",
+      "label": "Golden Devcon \u00b7 Settlement",
       "family": "Structures",
       "prompt": "prompts/devcon-golden-realm-0.txt",
       "source": {
@@ -3129,7 +3129,7 @@
     },
     {
       "id": "devcon-golden-realm-1",
-      "label": "Golden Devcon · City",
+      "label": "Golden Devcon \u00b7 City",
       "family": "Structures",
       "prompt": "prompts/devcon-golden-realm-1.txt",
       "source": {
@@ -3139,7 +3139,7 @@
     },
     {
       "id": "devcon-golden-realm-2",
-      "label": "Golden Devcon · Kingdom",
+      "label": "Golden Devcon \u00b7 Kingdom",
       "family": "Structures",
       "prompt": "prompts/devcon-golden-realm-2.txt",
       "source": {
@@ -3149,7 +3149,7 @@
     },
     {
       "id": "devcon-golden-realm-3",
-      "label": "Golden Devcon · Empire",
+      "label": "Golden Devcon \u00b7 Empire",
       "family": "Structures",
       "prompt": "prompts/devcon-golden-realm-3.txt",
       "source": {
@@ -3551,7 +3551,7 @@
     },
     {
       "id": "season-1-prowess-realm-0",
-      "label": "Season 1 · Prowess · Settlement",
+      "label": "Season 1 \u00b7 Prowess \u00b7 Settlement",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3560,7 +3560,7 @@
     },
     {
       "id": "season-1-prowess-realm-1",
-      "label": "Season 1 · Prowess · City",
+      "label": "Season 1 \u00b7 Prowess \u00b7 City",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3569,7 +3569,7 @@
     },
     {
       "id": "season-1-prowess-realm-2",
-      "label": "Season 1 · Prowess · Kingdom",
+      "label": "Season 1 \u00b7 Prowess \u00b7 Kingdom",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3578,7 +3578,7 @@
     },
     {
       "id": "season-1-prowess-realm-3",
-      "label": "Season 1 · Prowess · Empire",
+      "label": "Season 1 \u00b7 Prowess \u00b7 Empire",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3587,7 +3587,7 @@
     },
     {
       "id": "season-1-luminary-realm-0",
-      "label": "Season 1 · Luminary · Settlement",
+      "label": "Season 1 \u00b7 Luminary \u00b7 Settlement",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3596,7 +3596,7 @@
     },
     {
       "id": "season-1-luminary-realm-1",
-      "label": "Season 1 · Luminary · City",
+      "label": "Season 1 \u00b7 Luminary \u00b7 City",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3605,7 +3605,7 @@
     },
     {
       "id": "season-1-luminary-realm-2",
-      "label": "Season 1 · Luminary · Kingdom",
+      "label": "Season 1 \u00b7 Luminary \u00b7 Kingdom",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3614,7 +3614,7 @@
     },
     {
       "id": "season-1-luminary-realm-3",
-      "label": "Season 1 · Luminary · Empire",
+      "label": "Season 1 \u00b7 Luminary \u00b7 Empire",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3623,7 +3623,7 @@
     },
     {
       "id": "season-1-havoc-realm-0",
-      "label": "Season 1 · Havoc · Settlement",
+      "label": "Season 1 \u00b7 Havoc \u00b7 Settlement",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3632,7 +3632,7 @@
     },
     {
       "id": "season-1-havoc-realm-1",
-      "label": "Season 1 · Havoc · City",
+      "label": "Season 1 \u00b7 Havoc \u00b7 City",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3641,7 +3641,7 @@
     },
     {
       "id": "season-1-havoc-realm-2",
-      "label": "Season 1 · Havoc · Kingdom",
+      "label": "Season 1 \u00b7 Havoc \u00b7 Kingdom",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3650,7 +3650,7 @@
     },
     {
       "id": "season-1-havoc-realm-3",
-      "label": "Season 1 · Havoc · Empire",
+      "label": "Season 1 \u00b7 Havoc \u00b7 Empire",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3659,7 +3659,7 @@
     },
     {
       "id": "season-1-insight-realm-0",
-      "label": "Season 1 · Insight · Settlement",
+      "label": "Season 1 \u00b7 Insight \u00b7 Settlement",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3668,7 +3668,7 @@
     },
     {
       "id": "season-1-insight-realm-1",
-      "label": "Season 1 · Insight · City",
+      "label": "Season 1 \u00b7 Insight \u00b7 City",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3677,7 +3677,7 @@
     },
     {
       "id": "season-1-insight-realm-2",
-      "label": "Season 1 · Insight · Kingdom",
+      "label": "Season 1 \u00b7 Insight \u00b7 Kingdom",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3686,7 +3686,7 @@
     },
     {
       "id": "season-1-insight-realm-3",
-      "label": "Season 1 · Insight · Empire",
+      "label": "Season 1 \u00b7 Insight \u00b7 Empire",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3695,7 +3695,7 @@
     },
     {
       "id": "wonder-prowess-realm-0",
-      "label": "Wonder · Prowess · Settlement",
+      "label": "Wonder \u00b7 Prowess \u00b7 Settlement",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3704,7 +3704,7 @@
     },
     {
       "id": "wonder-prowess-realm-1",
-      "label": "Wonder · Prowess · City",
+      "label": "Wonder \u00b7 Prowess \u00b7 City",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3713,7 +3713,7 @@
     },
     {
       "id": "wonder-prowess-realm-2",
-      "label": "Wonder · Prowess · Kingdom",
+      "label": "Wonder \u00b7 Prowess \u00b7 Kingdom",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3722,7 +3722,7 @@
     },
     {
       "id": "wonder-prowess-realm-3",
-      "label": "Wonder · Prowess · Empire",
+      "label": "Wonder \u00b7 Prowess \u00b7 Empire",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3731,7 +3731,7 @@
     },
     {
       "id": "wonder-luminary-realm-0",
-      "label": "Wonder · Luminary · Settlement",
+      "label": "Wonder \u00b7 Luminary \u00b7 Settlement",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3740,7 +3740,7 @@
     },
     {
       "id": "wonder-luminary-realm-1",
-      "label": "Wonder · Luminary · City",
+      "label": "Wonder \u00b7 Luminary \u00b7 City",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3749,7 +3749,7 @@
     },
     {
       "id": "wonder-luminary-realm-2",
-      "label": "Wonder · Luminary · Kingdom",
+      "label": "Wonder \u00b7 Luminary \u00b7 Kingdom",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3758,7 +3758,7 @@
     },
     {
       "id": "wonder-luminary-realm-3",
-      "label": "Wonder · Luminary · Empire",
+      "label": "Wonder \u00b7 Luminary \u00b7 Empire",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3767,7 +3767,7 @@
     },
     {
       "id": "wonder-havoc-realm-0",
-      "label": "Wonder · Havoc · Settlement",
+      "label": "Wonder \u00b7 Havoc \u00b7 Settlement",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3776,7 +3776,7 @@
     },
     {
       "id": "wonder-havoc-realm-1",
-      "label": "Wonder · Havoc · City",
+      "label": "Wonder \u00b7 Havoc \u00b7 City",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3785,7 +3785,7 @@
     },
     {
       "id": "wonder-havoc-realm-2",
-      "label": "Wonder · Havoc · Kingdom",
+      "label": "Wonder \u00b7 Havoc \u00b7 Kingdom",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3794,7 +3794,7 @@
     },
     {
       "id": "wonder-havoc-realm-3",
-      "label": "Wonder · Havoc · Empire",
+      "label": "Wonder \u00b7 Havoc \u00b7 Empire",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3803,7 +3803,7 @@
     },
     {
       "id": "wonder-insight-realm-0",
-      "label": "Wonder · Insight · Settlement",
+      "label": "Wonder \u00b7 Insight \u00b7 Settlement",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3812,7 +3812,7 @@
     },
     {
       "id": "wonder-insight-realm-1",
-      "label": "Wonder · Insight · City",
+      "label": "Wonder \u00b7 Insight \u00b7 City",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3821,7 +3821,7 @@
     },
     {
       "id": "wonder-insight-realm-2",
-      "label": "Wonder · Insight · Kingdom",
+      "label": "Wonder \u00b7 Insight \u00b7 Kingdom",
       "family": "Structures",
       "source": {
         "kind": "painted",
@@ -3830,7 +3830,7 @@
     },
     {
       "id": "wonder-insight-realm-3",
-      "label": "Wonder · Insight · Empire",
+      "label": "Wonder \u00b7 Insight \u00b7 Empire",
       "family": "Structures",
       "source": {
         "kind": "painted",

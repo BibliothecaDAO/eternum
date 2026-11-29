@@ -334,12 +334,12 @@ function appendCellPatch(
   }
 }
 
-function isRiftCell(rifts: ReadonlyMap<string, unknown>, cell: TerrainCellInput): boolean {
+function isRiftCell(rifts: ReadonlyMap<number, unknown>, cell: TerrainCellInput): boolean {
   return rifts.has(hexCellKey(cell.col, cell.row)) && !isTerrainWaterBiome(cell.biome);
 }
 
 function riftGlowNear(
-  rifts: ReadonlyMap<string, { col: number; row: number }>,
+  rifts: ReadonlyMap<number, { col: number; row: number }>,
   cell: TerrainCellInput,
 ): (point: TerrainWorldCoordinate) => RiftGround | null {
   const center = terrainHexToWorld(cell.col, cell.row);

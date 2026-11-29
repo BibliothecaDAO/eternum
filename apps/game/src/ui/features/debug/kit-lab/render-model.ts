@@ -7,7 +7,7 @@ import { PROCEDURAL_CHEST_PATH, PROCEDURAL_RIFT_PATH } from "@/three/structures/
 import { sampleRiftGround } from "@/three/terrain/terrain-rift";
 import { riftGroundLook } from "@/three/terrain/terrain-rift-node";
 import { MeshStandardNodeMaterial } from "three/webgpu";
-import { attribute, color, float, positionLocal } from "three/tsl";
+import { attribute, color, float, positionLocal, vec3 } from "three/tsl";
 
 export async function renderModel(model: string, pixels = 384) {
   const Renderer = WebGPURenderer as unknown as new (options: {
@@ -151,7 +151,7 @@ function createRiftTileGround(): T.Mesh {
   const material = new MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: T.DoubleSide });
   const look = riftGroundLook({
     rift: attribute<"vec3">("aRift", "vec3"),
-    albedo: color("#6f8a45"),
+    albedo: vec3(color("#6f8a45")),
     at: positionLocal.xz,
     time: float(0),
   });
