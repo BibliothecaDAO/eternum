@@ -64,17 +64,15 @@ describe("service worker registration", () => {
     cleanup();
   });
 
-  it("offers an existing update and activates only after explicit acceptance", async () => {
+  it("offers an existing update and asks it to take over only after explicit acceptance", async () => {
     const { worker, register } = registrationFixture();
     const ready = vi.fn();
     const cleanup = registerGameServiceWorker(RUNNING, ready);
     await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
     expect(register).toHaveBeenCalledWith("/sw.js", { scope: "/", updateViaCache: "none" });
     expect(worker.postMessage).not.toHaveBeenCalledWith({ type: "SKIP_WAITING" });
-    const activation = ready.mock.calls[0][0]();
+    ready.mock.calls[0][0]();
     expect(worker.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
-    worker.transition("activated");
-    await activation;
     cleanup();
   });
 
@@ -99,19 +97,6 @@ describe("service worker registration", () => {
     window.dispatchEvent(new Event("focus"));
     expect(ready).toHaveBeenCalledOnce();
     expect(registration.update).toHaveBeenCalledOnce();
-  });
-
-  it("rejects failed activation and permits a later attempt", async () => {
-    registrationFixture();
-    const ready = vi.fn();
-    const cleanup = registerGameServiceWorker(RUNNING, ready);
-    await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
-    vi.useFakeTimers();
-    const activation = ready.mock.calls[0][0]();
-    const rejected = expect(activation).rejects.toThrow("timed out");
-    await vi.advanceTimersByTimeAsync(10_000);
-    await rejected;
-    cleanup();
   });
 
   it("does not publish an update after the owner unmounts", async () => {
@@ -173,46 +158,6 @@ it("retries a failed release query on focus without offering a timeout as an upd
   cleanup();
 });
 
-it("keeps activation bound to the offered worker and removes the listener on success", async () => {
-  const { worker, registration } = registrationFixture();
-  const ready = vi.fn();
-  const cleanup = registerGameServiceWorker(RUNNING, ready);
-  await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
-  const replacement = new Worker("release-c");
-  registration.waiting = replacement;
-  const remove = vi.spyOn(worker, "removeEventListener");
-  const activation = ready.mock.calls[0][0]();
-  worker.transition("activated");
-  await activation;
-  expect(replacement.postMessage).not.toHaveBeenCalled();
-  expect(remove).toHaveBeenCalledWith("statechange", expect.any(Function));
-  cleanup();
-});
-
-it("cleans activation listeners after send failure, timeout and cancellation", async () => {
-  const { worker } = registrationFixture();
-  const ready = vi.fn();
-  const cleanup = registerGameServiceWorker(RUNNING, ready);
-  await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
-  const remove = vi.spyOn(worker, "removeEventListener");
-  worker.postMessage.mockImplementation(() => {
-    throw new Error("send failed");
-  });
-  await expect(ready.mock.calls[0][0]()).rejects.toThrow("Could not activate update");
-  expect(remove).toHaveBeenCalledTimes(1);
-  worker.postMessage.mockImplementation(() => {});
-  vi.useFakeTimers();
-  const timed = expect(ready.mock.calls[0][0]()).rejects.toThrow("timed out");
-  await vi.advanceTimersByTimeAsync(10000);
-  await timed;
-  expect(remove).toHaveBeenCalledTimes(2);
-  const cancelled = expect(ready.mock.calls[0][0]()).rejects.toThrow();
-  cleanup();
-  await cancelled;
-  expect(remove).toHaveBeenCalledTimes(3);
-  expect(vi.getTimerCount()).toBe(0);
-});
-
 it("does not offer a release reply that arrives after unmount", async () => {
   const { worker } = registrationFixture();
   let reply!: MessagePort;
@@ -228,15 +173,18 @@ it("does not offer a release reply that arrives after unmount", async () => {
   expect(ready).not.toHaveBeenCalled();
 });
 
-it("rejects an offered worker superseded before acceptance", async () => {
-  const { worker } = registrationFixture();
+it("asks the worker waiting at acceptance to take over, a newer one when the offered was superseded", async () => {
+  const { worker, registration } = registrationFixture();
   const ready = vi.fn();
   const cleanup = registerGameServiceWorker(RUNNING, ready);
   await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
   worker.transition("redundant");
-  const remove = vi.spyOn(worker, "removeEventListener");
-  await expect(ready.mock.calls[0][0]()).rejects.toThrow("Update was superseded");
+  const replacement = new Worker("release-c");
+  registration.waiting = replacement;
+  ready.mock.calls[0][0]();
+  expect(replacement.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
   expect(worker.postMessage).not.toHaveBeenCalledWith({ type: "SKIP_WAITING" });
-  expect(remove).toHaveBeenCalledWith("statechange", expect.any(Function));
+  registration.waiting = null;
+  expect(() => ready.mock.calls[0][0]()).not.toThrow();
   cleanup();
 });
