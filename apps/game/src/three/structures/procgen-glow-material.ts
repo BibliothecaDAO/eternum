@@ -97,6 +97,7 @@ function getSharedGlowEmissiveNode(): Node<"vec3"> {
 }
 
 class ProcgenGlowNodeMaterial extends FrostedStandardNodeMaterial {
+  private readonly glowOptions: ProcgenGlowOptions;
   glowPulseSpeed: number;
   glowPulseDepth: number;
   glowFissureWeight: number;
@@ -105,6 +106,7 @@ class ProcgenGlowNodeMaterial extends FrostedStandardNodeMaterial {
 
   constructor(options: ProcgenGlowOptions) {
     super();
+    this.glowOptions = options;
     this.name = "Procgen glow";
     this.vertexColors = true;
     if (options.color) this.color.set(options.color);
@@ -119,6 +121,20 @@ class ProcgenGlowNodeMaterial extends FrostedStandardNodeMaterial {
     this.metalness = options.metalness ?? 0.2;
     this.flatShading = false;
     this.emissiveNode = getSharedGlowEmissiveNode();
+  }
+
+  override copy(source: this): this {
+    super.copy(source);
+    this.glowPulseSpeed = source.glowPulseSpeed;
+    this.glowPulseDepth = source.glowPulseDepth;
+    this.glowFissureWeight = source.glowFissureWeight;
+    this.glowFissureHotColor.copy(source.glowFissureHotColor);
+    this.glowFoldLightWeight = source.glowFoldLightWeight;
+    return this;
+  }
+
+  override clone(): this {
+    return new ProcgenGlowNodeMaterial(this.glowOptions).copy(this) as this;
   }
 
   override customProgramCacheKey(): string {

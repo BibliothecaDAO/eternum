@@ -1,4 +1,5 @@
-import { Box3, Mesh } from "three";
+import { Box3, Mesh, type Material } from "three";
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { describe, expect, it } from "vitest";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { realmSupportLabEntries, REALM_SUPPORT_PATHS, resolveProceduralRealmSupportKit } from "./realm-support-kit";
@@ -67,10 +68,31 @@ describe("realm-support-kit", () => {
       expect(meshes.length, `${id} draw count`).toBeGreaterThanOrEqual(1);
       expect(meshes.length, `${id} draw count`).toBeLessThanOrEqual(2);
       const firstMaterial = meshes[0]!.material;
-      expect(
-        isProcgenMasonryMaterial(Array.isArray(firstMaterial) ? firstMaterial[0] : firstMaterial),
-        `${id} masonry`,
-      ).toBe(true);
+      const masonryMaterial = Array.isArray(firstMaterial) ? firstMaterial[0] : firstMaterial;
+      expect(isProcgenMasonryMaterial(masonryMaterial), `${id} masonry`).toBe(true);
+      expect((masonryMaterial as { setupPosition?: unknown }).setupPosition, `${id} motion setupPosition`).not.toBe(
+        MeshStandardNodeMaterial.prototype.setupPosition,
+      );
+      for (const mesh of meshes) {
+        const cloned = (mesh.material as Material).clone();
+        cloned.dispose();
+      }
+      const motionAttr = meshes[0]!.geometry.getAttribute("aMotion");
+      expect(motionAttr, `${id} aMotion attribute`).toBeDefined();
+      let animatedVerts = 0;
+      for (let i = 0; i < motionAttr.count; i++) {
+        if (motionAttr.getW(i) > 0.5) animatedVerts++;
+      }
+      expect(animatedVerts, `${id} animated vertices`).toBeGreaterThan(0);
+
+      let maxGroundRadius = 0;
+      const masonryPos = meshes[0]!.geometry.getAttribute("position");
+      for (let i = 0; i < masonryPos.count; i++) {
+        if (masonryPos.getY(i) <= 0.06) {
+          maxGroundRadius = Math.max(maxGroundRadius, Math.hypot(masonryPos.getX(i), masonryPos.getZ(i)));
+        }
+      }
+      expect(maxGroundRadius, `${id} floorless ground radius`).toBeLessThan(0.75);
       expect(triangles, `${id} tris`).toBeGreaterThan(150);
       expect(triangles, `${id} tris`).toBeLessThan(3500);
 

@@ -171,7 +171,7 @@
           "apps/game/src/three/structures/hyperstructure-model.ts": "0224a46e4e5712a98443facd5cb6371519548913321d820df08189061de15012",
           "apps/game/src/three/structures/hyperstructure-power.ts": "676b2984ac5ab209f6d483181ff2294f1d8f951d9be916c23ddc2a9409cb8057",
           "apps/game/src/three/structures/procgen-geometry.ts": "25db8a2a802669d371049e76bb393522d727204dfb1e30dc9c7bd7adeed17d78",
-          "apps/game/src/three/structures/procgen-glow-material.ts": "6967d13491789728aac04fb9449b4cd943db056d7021c613ce89aca303f378f4",
+          "apps/game/src/three/structures/procgen-glow-material.ts": "fadfe5b1d6fb1a65e88c6ed2a116472c7454db3caa45dbd080201f572b4c6f18",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c"
         },
         "sha256": "6e39cad2b411e530cb2ac5bdf732d6344e413499657c2c7072f63891ef7f5811"
