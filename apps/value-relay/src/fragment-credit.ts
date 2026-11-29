@@ -3,6 +3,7 @@ import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shar
 import { CairoCustomEnum, hash } from "starknet";
 import { nativeFactModels, type NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
 import { sameFelt, type ShardConnection } from "./shard-rpc";
+import { mapOperatorChainError } from "./chain-refusal";
 import { PlayerRequestError } from "./player-request";
 
 const HEX_ID = /^0x[0-9a-f]{1,64}$/i;
@@ -54,10 +55,6 @@ async function resolveOperator(target: FragmentCreditTarget, chainId: string, re
   return { account, operator };
 }
 
-const errorMessage = (error: unknown): string => (error instanceof Error ? error.message.toLowerCase() : "");
-
-const isGameEndedRevert = (error: unknown): boolean => errorMessage(error).includes("game ended");
-
 export async function creditFriendFragments(target: FragmentCreditTarget, credit: FriendCredit) {
   const { account, operator } = await resolveOperator(target, credit.chainId, credit.realmsId);
   const onChain = {
@@ -68,8 +65,11 @@ export async function creditFriendFragments(target: FragmentCreditTarget, credit
   try {
     await operator.admin("credit_fragments", { game_id: credit.gameId, credit: onChain });
   } catch (error) {
-    if (isGameEndedRevert(error)) throw new PlayerRequestError(409, "game_ended");
-    throw new PlayerRequestError(503, "fragment_credit_unavailable");
+    throw mapOperatorChainError(error, {
+      unavailable: "fragment_credit_unavailable",
+      refused: "fragment_credit_refused",
+      invalid: "invalid_fragment_credit",
+    });
   }
   return { id: onChain.id };
 }
@@ -84,10 +84,11 @@ export async function creditFriendPack(target: FragmentCreditTarget, credit: Pac
   try {
     await operator.admin("credit_pack", { game_id: credit.gameId, credit: onChain });
   } catch (error) {
-    const message = errorMessage(error);
-    if (message.includes("pack already claimed")) throw new PlayerRequestError(409, "pack_already_claimed");
-    if (message.includes("game ended")) throw new PlayerRequestError(409, "game_ended");
-    throw new PlayerRequestError(503, "pack_credit_unavailable");
+    throw mapOperatorChainError(error, {
+      unavailable: "pack_credit_unavailable",
+      refused: "pack_credit_refused",
+      invalid: "invalid_pack_credit",
+    });
   }
   return { id: onChain.id };
 }
@@ -101,10 +102,11 @@ export async function grantDirectSeal(target: FragmentCreditTarget, grant: Direc
   try {
     await operator.admin("credit_seal", { game_id: grant.gameId, credit: onChain });
   } catch (error) {
-    const message = errorMessage(error);
-    if (message.includes("seal already held")) throw new PlayerRequestError(409, "seal_already_held");
-    if (message.includes("game ended")) throw new PlayerRequestError(409, "game_ended");
-    throw new PlayerRequestError(503, "seal_grant_unavailable");
+    throw mapOperatorChainError(error, {
+      unavailable: "seal_grant_unavailable",
+      refused: "seal_grant_refused",
+      invalid: "invalid_direct_seal",
+    });
   }
   return { id: onChain.id, granted: true, account };
 }

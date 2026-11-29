@@ -635,6 +635,76 @@ it("authenticates a friend's Fragment credit and passes its id through unchanged
   expect(credit).toHaveBeenCalledExactlyOnceWith(body);
 });
 
+it("returns 409 chain-refusal codes on /direct-seal, /pack, /fragments, and /seal and 503 only on service outage", async () => {
+  const directSeal = vi
+    .fn()
+    .mockResolvedValueOnce({ error: { status: 409, code: "seal_already_held" } })
+    .mockResolvedValueOnce({ error: { status: 503, code: "seal_grant_unavailable" } });
+  const pack = vi
+    .fn()
+    .mockResolvedValueOnce({ error: { status: 409, code: "pack_already_claimed" } })
+    .mockResolvedValueOnce({ error: { status: 409, code: "already_credited" } })
+    .mockResolvedValueOnce({ error: { status: 503, code: "pack_credit_unavailable" } });
+  const fragments = vi.fn().mockResolvedValueOnce({ error: { status: 409, code: "already_credited" } });
+  const realmEntry = vi.fn().mockResolvedValueOnce({ error: { status: 409, code: "game_ended" } });
+  const env = operatorEnv({ grantDirectSeal: directSeal, creditPack: pack, creditFragments: fragments, realmEntry });
+
+  const sealRes = await operatorSend(env, "direct-seal", {
+    chainId: "0x1",
+    gameId: 7,
+    realmsId: "0x2",
+    id: "stripe:pi_seal_2",
+  });
+  expect([sealRes.status, await sealRes.json()]).toEqual([409, { error: "seal_already_held" }]);
+
+  const sealOutage = await operatorSend(env, "direct-seal", {
+    chainId: "0x1",
+    gameId: 7,
+    realmsId: "0x2",
+    id: "stripe:pi_seal_3",
+  });
+  expect([sealOutage.status, await sealOutage.json()]).toEqual([503, { error: "seal_grant_unavailable" }]);
+
+  const packDup = await operatorSend(env, "pack", {
+    chainId: "0x1",
+    gameId: 7,
+    realmsId: "0x2",
+    id: "stripe:pi_pack_2",
+    packId: "Welcome",
+  });
+  expect([packDup.status, await packDup.json()]).toEqual([409, { error: "pack_already_claimed" }]);
+
+  const packConflict = await operatorSend(env, "pack", {
+    chainId: "0x1",
+    gameId: 7,
+    realmsId: "0x2",
+    id: "stripe:pi_pack_2",
+    packId: "Expedition",
+  });
+  expect([packConflict.status, await packConflict.json()]).toEqual([409, { error: "already_credited" }]);
+
+  const packOutage = await operatorSend(env, "pack", {
+    chainId: "0x1",
+    gameId: 7,
+    realmsId: "0x2",
+    id: "stripe:pi_pack_3",
+    packId: "Expedition",
+  });
+  expect([packOutage.status, await packOutage.json()]).toEqual([503, { error: "pack_credit_unavailable" }]);
+
+  const fragConflict = await operatorSend(env, "fragments", {
+    chainId: "0x1",
+    gameId: 7,
+    realmsId: "0x2",
+    id: "lords:0xabc",
+    amount: 100,
+  });
+  expect([fragConflict.status, await fragConflict.json()]).toEqual([409, { error: "already_credited" }]);
+
+  const heldSealEnded = await operatorSend(env, "seal", { chainId: "0x1", gameId: 7, realmsId: "0x2" });
+  expect([heldSealEnded.status, await heldSealEnded.json()]).toEqual([409, { error: "game_ended" }]);
+});
+
 it.each([[[]], [[{ job: "pay race rewards", game: 7, code: "race_unfunded", cause: "race_unfunded" }]], [undefined]])(
   "shard health is green only after a tick whose shard jobs all succeeded: %j",
   async (job_failures) => {

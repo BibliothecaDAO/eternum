@@ -45,11 +45,29 @@ it("credits the sharer's account under the payout's own id as a friend's Fragmen
   ]);
 });
 
-it("asks for a retry when the chain refuses the credit, and credits nothing for an unknown account or another chain", async () => {
-  admin.mockReset().mockRejectedValue(new Error("reverted"));
+it("returns 503 only on transient outages, maps chain reverts in error.cause to 409, and credits nothing for an unknown account or another chain", async () => {
+  admin.mockReset().mockRejectedValue(new Error("shard_receipt_unavailable"));
   await expect(creditFriendFragments(target("0x123"), credit)).rejects.toMatchObject({
     status: 503,
     code: "fragment_credit_unavailable",
+  });
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", {
+        cause: "Execution failed. Failure reason: 0x0 ('fragment credit differs').",
+      }),
+    );
+  await expect(creditFriendFragments(target("0x123"), credit)).rejects.toMatchObject({
+    status: 409,
+    code: "already_credited",
+  });
+  admin
+    .mockReset()
+    .mockRejectedValue(new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: ('other')." }));
+  await expect(creditFriendFragments(target("0x123"), credit)).rejects.toMatchObject({
+    status: 409,
+    code: "fragment_credit_refused",
   });
   admin.mockReset();
   await expect(creditFriendFragments(target(null), credit)).rejects.toMatchObject({ code: "account_unavailable" });
@@ -89,10 +107,28 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
     ],
   ]);
 
-  admin.mockReset().mockRejectedValue(new Error("pack already claimed"));
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", {
+        cause: "Execution failed. Failure reason: 0x0 ('pack already claimed').",
+      }),
+    );
   await expect(creditFriendPack(target("0x123"), { ...packCredit, packId: "Welcome" })).rejects.toMatchObject({
     status: 409,
     code: "pack_already_claimed",
+  });
+
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", {
+        cause: "Execution failed. Failure reason: 0x0 ('pack credit differs').",
+      }),
+    );
+  await expect(creditFriendPack(target("0x123"), packCredit)).rejects.toMatchObject({
+    status: 409,
+    code: "already_credited",
   });
 
   admin.mockReset().mockRejectedValue(new Error("rpc timeout"));
@@ -102,7 +138,7 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
   });
 });
 
-it("credits a direct Seal idempotently via credit_seal, maps seal_already_held and game_ended to 409, and rejects unknown accounts or mismatched chains", async () => {
+it("credits a direct Seal idempotently via credit_seal, maps seal_already_held, already_credited, and game_ended from error.cause to 409, and rejects unknown accounts or mismatched chains", async () => {
   admin.mockReset();
   admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
   const expectedId = hash.starknetKeccak(directSeal.id).toString();
@@ -121,13 +157,37 @@ it("credits a direct Seal idempotently via credit_seal, maps seal_already_held a
     ["credit_seal", { game_id: 7, credit: { id: expectedId, account: "0x123" } }],
   ]);
 
-  admin.mockReset().mockRejectedValue(new Error("seal already held"));
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", {
+        cause: "Execution failed. Failure reason: 0x0 ('seal already held').",
+      }),
+    );
   await expect(grantDirectSeal(target("0x123"), directSeal)).rejects.toMatchObject({
     status: 409,
     code: "seal_already_held",
   });
 
-  admin.mockReset().mockRejectedValue(new Error("game ended"));
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", {
+        cause: "Execution failed. Failure reason: 0x0 ('seal credit differs').",
+      }),
+    );
+  await expect(grantDirectSeal(target("0x123"), directSeal)).rejects.toMatchObject({
+    status: 409,
+    code: "already_credited",
+  });
+
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", {
+        cause: "Execution failed. Failure reason: 0x0 ('game ended').",
+      }),
+    );
   await expect(creditFriendFragments(target("0x123"), credit)).rejects.toMatchObject({
     status: 409,
     code: "game_ended",
@@ -139,6 +199,12 @@ it("credits a direct Seal idempotently via credit_seal, maps seal_already_held a
   await expect(grantDirectSeal(target("0x123"), directSeal)).rejects.toMatchObject({
     status: 409,
     code: "game_ended",
+  });
+
+  admin.mockReset().mockRejectedValue(new Error("shard_receipt_unavailable"));
+  await expect(grantDirectSeal(target("0x123"), directSeal)).rejects.toMatchObject({
+    status: 503,
+    code: "seal_grant_unavailable",
   });
 
   admin.mockReset();
