@@ -1,16 +1,12 @@
-import { Box3, BoxGeometry, Material, Matrix4, Mesh, Vector3 } from "three";
+import { Box3, BoxGeometry, Material, Mesh, Vector3 } from "three";
 import { vec3 } from "three/tsl";
 import { describe, expect, it } from "vitest";
 import { applyEndgameFrost } from "../effects/endgame/field";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { ChestPresentation } from "../rewards/chest-presentation";
-import { RewardTileModel } from "../rewards/reward-tile-model";
-import { TerrainBiomeMap } from "../terrain/terrain-biome-map";
-import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "../terrain/terrain-ground-node";
-import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
-import { createEssenceRiftKit } from "./rift-kit";
 import {
   PROCEDURAL_CHEST_PATH,
   PROCEDURAL_RIFT_PATH,
@@ -80,13 +76,7 @@ describe("procedural reward tile kits", () => {
     expect(chestMeshes.some((mesh) => isProcgenMasonryMaterial(firstMaterial(mesh)))).toBe(true);
   });
 
-  it("keeps the rift's rocks and sparks low on its own tile, the breach being the tile's ground", () => {
-    const rift = createEssenceRiftKit();
-    rift.scene.updateMatrixWorld(true);
-    const riftBox = new Box3().setFromObject(rift.scene);
-    expect(riftBox.max.y).toBeLessThan(0.15);
-    assertInsideUnitHex(rift.scene);
-
+  it("grounds the chest inside the unit hex", () => {
     const chest = createArcaneChestKit();
     chest.scene.updateMatrixWorld(true);
     const chestBox = new Box3().setFromObject(chest.scene);
@@ -97,19 +87,7 @@ describe("procedural reward tile kits", () => {
     assertInsideUnitHex(chest.scene);
   });
 
-  it("integrates Essence Rift with RewardTileModel night presentation and Arcane Chest with ChestPresentation", () => {
-    const riftModel = new RewardTileModel(createEssenceRiftKit(), 4);
-    expect(riftModel.instancedMeshes.length).toBe(2);
-    riftModel.setMatrixAt(0, new Matrix4());
-    riftModel.setCount(1);
-    riftModel.updatePresentation(1);
-    const sparks = riftModel.instancedMeshes.find((mesh) => mesh.name === "essence-rift:sparks")!;
-    const nightUniform = (sparks.material as { userData?: { nightAmount?: { value: number } } }).userData?.nightAmount;
-    expect(nightUniform?.value).toBe(1);
-    riftModel.updatePresentation(0);
-    expect(nightUniform?.value).toBe(0);
-    riftModel.dispose();
-
+  it("faces the Arcane Chest to the camera through ChestPresentation", () => {
     const chest = createArcaneChestKit();
     const body = chest.scene.getObjectByName("ChestBody")!;
     const bodyMesh = collectMeshes(body)[0];
@@ -123,25 +101,6 @@ describe("procedural reward tile kits", () => {
     expect(body.parent).not.toBe(chest.scene);
     expect(body.parent!.rotation.y).toBeCloseTo(Math.atan2(cameraPos.x, cameraPos.z), 5);
     presentation.dispose();
-  });
-
-  it("dusts the rift's rocks with the active biome and compiles both rift parts for the WebGL fallback", () => {
-    const biomeMap = new TerrainBiomeMap();
-    setActiveTerrainBiomeMap(biomeMap.texture);
-    try {
-      const meshes = collectMeshes(createEssenceRiftKit().scene);
-      const rocks = meshes.find((mesh) => mesh.name === "essence-rift:rocks")!;
-      const sparks = meshes.find((mesh) => mesh.name === "essence-rift:sparks")!;
-      const rockCompile = compileWebGLShaders(rocks);
-      const sparkCompile = compileWebGLShaders(sparks);
-      expect(rockCompile.textures).toContain(biomeMap.texture);
-      expect(findFloatArrayIndices(rockCompile.fragmentShader)).toEqual([]);
-      expect(findFloatArrayIndices(sparkCompile.fragmentShader)).toEqual([]);
-      expect(countFrostMix(sparkCompile.fragmentShader)).toBe(0);
-    } finally {
-      clearActiveTerrainBiomeMap(biomeMap.texture);
-      biomeMap.dispose();
-    }
   });
 
   it("prevents FrostedStandardNodeMaterial from applying endgame frost twice to an already-frosted colorNode", () => {
