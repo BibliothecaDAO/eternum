@@ -23,6 +23,7 @@ import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
 import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
+import { playOnApplied } from "@/audio/sound-cues";
 
 interface RelicCollectionMoment {
   id: string;
@@ -87,7 +88,9 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
         kind,
         expected_rank: rank,
       }),
-    ).catch((error: unknown) => toast.failed(error, "Could not use the relic."));
+    )
+      .then(playOnApplied("relic.chest"))
+      .catch((error: unknown) => toast.failed(error, "Could not use the relic."));
   };
 
   const fillEmptySlots = () =>
@@ -97,7 +100,9 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
         itemKind: "FillRelics",
         explorerId,
       }),
-    ).catch((error: unknown) => toast.failed(error, RELIC_WORDS.fillFailed));
+    )
+      .then(playOnApplied("relic.chest"))
+      .catch((error: unknown) => toast.failed(error, RELIC_WORDS.fillFailed));
 
   return (
     <section className="relic-dock" aria-label={RELIC_WORDS.title} data-army-relics>

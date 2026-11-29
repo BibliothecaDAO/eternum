@@ -1,5 +1,6 @@
 import type { MapLayer } from "@bibliothecadao/types";
 import { FRONTIER_MAP_SLOTS, type FrontierSlot, PLAYLISTS } from "@/audio/config/playlists";
+import type { SoundId } from "@/audio/config/registry";
 import type { DayEndPhase } from "@/hooks/store/use-day-end-store";
 
 export interface FrontierMoment {
@@ -10,17 +11,22 @@ export interface FrontierMoment {
   lastHour: boolean;
   baneActive: boolean;
   questDone: boolean | null;
+  questProgress: number | null;
   phase: DayEndPhase;
 }
 
 const ROLLOVER_PHASES: ReadonlySet<DayEndPhase> = new Set(["summary", "nightfall", "black"]);
 
 export const FRONTIER_STINGERS = {
+  questProgress: "quest.progress",
   questDone: "ui.levelup",
   baneBroken: "combat.victory",
   lastHour: "event.gong",
-  newDay: "event.blitz_gong",
-} as const;
+  dayEnds: "day.ends",
+  daySummary: "day.summary",
+  newDay: "day.new",
+  baneDay: "bane.begins",
+} as const satisfies Record<string, SoundId>;
 
 const realmTimeSlot = (shareLeft: number | undefined): FrontierSlot => {
   if (shareLeft === undefined || shareLeft > 2 / 3) return "frontier.realm.morning";
@@ -61,13 +67,25 @@ const hasBaneBroken = (before: FrontierMoment, after: FrontierMoment) =>
 const hasLastHourBegun = (before: FrontierMoment, after: FrontierMoment) =>
   isSameKnownDay(before, after) && !before.lastHour && after.lastHour;
 
-const hasDawned = (before: FrontierMoment, after: FrontierMoment) => before.phase !== "dawn" && after.phase === "dawn";
+const hasQuestMoved = (before: FrontierMoment, after: FrontierMoment) =>
+  isSameKnownDay(before, after) &&
+  after.questDone === false &&
+  before.questProgress !== null &&
+  after.questProgress !== null &&
+  after.questProgress > before.questProgress;
 
-export const stingersBetween = (before: FrontierMoment, after: FrontierMoment): string[] => {
-  const stingers: string[] = [];
+const hasEntered = (phase: DayEndPhase, before: FrontierMoment, after: FrontierMoment) =>
+  before.phase !== phase && after.phase === phase;
+
+export const stingersBetween = (before: FrontierMoment, after: FrontierMoment): SoundId[] => {
+  const stingers: SoundId[] = [];
+  if (hasQuestMoved(before, after)) stingers.push(FRONTIER_STINGERS.questProgress);
   if (hasQuestFinished(before, after)) stingers.push(FRONTIER_STINGERS.questDone);
   if (hasBaneBroken(before, after)) stingers.push(FRONTIER_STINGERS.baneBroken);
   if (hasLastHourBegun(before, after)) stingers.push(FRONTIER_STINGERS.lastHour);
-  if (hasDawned(before, after)) stingers.push(FRONTIER_STINGERS.newDay);
+  if (hasEntered("veil", before, after)) stingers.push(FRONTIER_STINGERS.dayEnds);
+  if (hasEntered("summary", before, after)) stingers.push(FRONTIER_STINGERS.daySummary);
+  if (hasEntered("dawn", before, after))
+    stingers.push(after.baneActive ? FRONTIER_STINGERS.baneDay : FRONTIER_STINGERS.newDay);
   return stingers;
 };

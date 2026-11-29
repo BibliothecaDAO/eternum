@@ -1,5 +1,6 @@
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
 import type { SystemCalls, UpgradeRealmProps } from "@bibliothecadao/types";
+import { playOnApplied } from "@/audio/sound-cues";
 
 type CastleCalls = Pick<SystemCalls, "provision_realm" | "upgrade_realm">;
 type Signer = UpgradeRealmProps["signer"];
@@ -13,10 +14,12 @@ type Signer = UpgradeRealmProps["signer"];
 export const sendRealmProvision = (calls: CastleCalls, signer: Signer, realmId: number, withFirstLevel: boolean) =>
   sendOnce("castle", realmId, true, () =>
     calls.provision_realm({ signer, realm_entity_id: realmId, upgrade: withFirstLevel }),
-  );
+  ).then(playOnApplied("realm.ready"));
 
 export const sendRealmLevelUp = (calls: CastleCalls, signer: Signer, realmId: number) =>
-  sendOnce("castle", realmId, true, () => calls.upgrade_realm({ signer, realm_entity_id: realmId }));
+  sendOnce("castle", realmId, true, () => calls.upgrade_realm({ signer, realm_entity_id: realmId })).then(
+    playOnApplied("building.construct.finish"),
+  );
 
 /**
  * The automatic provisioning's send. Its runner checks the castle lock just before; a step the player started in

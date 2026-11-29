@@ -21,6 +21,7 @@ import { teacherAspectOf } from "../opening/opening";
 import { baneBroken, type BaneFace, baneFace } from "./bane-face";
 import { dayQuestFace } from "./day-quest-face";
 import { type BaneStanding, QuestDockView } from "./quest-dock-view";
+import { playOnApplied } from "@/audio/sound-cues";
 
 const useQuestDockState = create<{ open: boolean }>(() => ({ open: false }));
 
@@ -65,7 +66,9 @@ export const QuestDock = ({
         home: safeInteger(realm.entity_id),
         day: today.day,
       }),
-    ).catch((error: unknown) => toast.failed(error, "The quest reward could not be collected."));
+    )
+      .then(playOnApplied("quest.collect"))
+      .catch((error: unknown) => toast.failed(error, "The quest reward could not be collected."));
   };
   return (
     <QuestDockView

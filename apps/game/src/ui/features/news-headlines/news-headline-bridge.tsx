@@ -53,7 +53,7 @@ export function NewsHeadlineBridge() {
     shownIdsRef.current.add(headline.id);
     setQueue((prev) => [...prev, headline]);
     try {
-      AudioManager.getInstance().play("combat.victory");
+      AudioManager.getInstance().play("news.headline");
     } catch {
       // audio not critical
     }

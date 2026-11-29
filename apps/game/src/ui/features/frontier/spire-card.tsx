@@ -32,6 +32,7 @@ import { reachMark } from "./depth-art";
 import { useOrderAt } from "./hud/army-order";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
 import { useApproachTile } from "./sites/approach";
+import { playOnApplied } from "@/audio/sound-cues";
 
 const SPIRE_MODELS = [
   ...TRIUMPH_MODELS,
@@ -172,7 +173,9 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
         explorerId: army.explorerId,
         depth,
       }),
-    ).catch((error: unknown) => toast.failed(error, "The army could not enter the Spire."));
+    )
+      .then(playOnApplied("spire.enter"))
+      .catch((error: unknown) => toast.failed(error, "The army could not enter the Spire."));
 
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   return (

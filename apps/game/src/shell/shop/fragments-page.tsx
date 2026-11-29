@@ -63,6 +63,7 @@ import { directTargetFromSearch, type DirectPurchaseTarget } from "./fragments-r
 import { PAY_TOKEN_ICONS, payTokensForToken, quoteSplitOf, type FragmentQuote, type PayToken } from "./pay-tokens";
 import { PayWith } from "./pay-with";
 import { SEASON_ONE_REALM_SKINS, SeasonOneSkins } from "./season-one-skins";
+import { playSound } from "@/audio/sound-cues";
 
 const StripeCheckout = lazy(() => import("./stripe-checkout"));
 const EvmCheckout = lazy(() => import("./evm-checkout"));
@@ -1152,6 +1153,9 @@ const Delivery = ({
   const refusal = shopRefusalOf(payment.error);
   const terminalRefusal = refusal !== null && refusal !== "quote_expired";
   const delivered = payment.data?.state === "delivered";
+  useEffect(() => {
+    if (delivered) playSound("shop.reward");
+  }, [delivered]);
   useEffect(() => {
     if (delivered || terminalRefusal) onSettled();
   }, [delivered, terminalRefusal, onSettled]);

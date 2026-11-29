@@ -18,12 +18,12 @@ describe("AudioPlaybackPolicy", () => {
     const policy = new AudioPlaybackPolicy();
 
     expect(policy.registerStart(createRequest({ assetId: "ui.click", nowMs: 0, priority: 10 })).allowed).toBe(true);
-    expect(policy.registerStart(createRequest({ assetId: "ui.hover", nowMs: 10, priority: 8 })).allowed).toBe(true);
+    expect(policy.registerStart(createRequest({ assetId: "ui.tab", nowMs: 10, priority: 8 })).allowed).toBe(true);
     expect(policy.registerStart(createRequest({ assetId: "ui.modal_open", nowMs: 20, priority: 7 })).allowed).toBe(
       true,
     );
 
-    expect(policy.registerStart(createRequest({ assetId: "ui.toast_info", nowMs: 30, priority: 4 }))).toMatchObject({
+    expect(policy.registerStart(createRequest({ assetId: "ui.toggle_on", nowMs: 30, priority: 4 }))).toMatchObject({
       allowed: false,
       reason: "category_cap",
     });
@@ -51,7 +51,7 @@ describe("AudioPlaybackPolicy", () => {
     const policy = new AudioPlaybackPolicy();
 
     expect(policy.registerStart(createRequest({ assetId: "ui.click", nowMs: 0, priority: 8 })).allowed).toBe(true);
-    expect(policy.registerStart(createRequest({ assetId: "ui.hover", nowMs: 50, priority: 7 })).allowed).toBe(true);
+    expect(policy.registerStart(createRequest({ assetId: "ui.tab", nowMs: 50, priority: 7 })).allowed).toBe(true);
     expect(
       policy.registerStart(
         createRequest({ assetId: "resource.collect.wood", nowMs: 100, category: AudioCategory.RESOURCE, priority: 8 }),
@@ -68,14 +68,14 @@ describe("AudioPlaybackPolicy", () => {
       ).allowed,
     ).toBe(true);
 
-    expect(policy.registerStart(createRequest({ assetId: "ui.toast_info", nowMs: 200, priority: 4 }))).toMatchObject({
+    expect(policy.registerStart(createRequest({ assetId: "ui.toggle_on", nowMs: 200, priority: 4 }))).toMatchObject({
       allowed: false,
       reason: "burst_limit",
     });
 
     expect(
       policy.registerStart({
-        assetId: "combat.under_attack",
+        assetId: "combat.victory",
         category: AudioCategory.COMBAT,
         priority: 8,
         nowMs: 210,

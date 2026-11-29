@@ -11,6 +11,7 @@ import {
 import { AudioPlaybackPolicy, PlaybackRejectionReason } from "./AudioPlaybackPolicy";
 import { AudioPoolManager } from "./AudioPoolManager";
 import { whenPageActsAgain } from "./page-activity";
+import type { SoundId } from "../config/registry";
 
 const STINGER_DUCK_GAIN = 0.5;
 const STINGER_DUCK_DOWN_SECONDS = 0.15;
@@ -418,7 +419,7 @@ export class AudioManager {
     this.sourceGainNodes.clear();
   }
 
-  async playStinger(assetId: string): Promise<void> {
+  async playStinger(assetId: SoundId): Promise<void> {
     const source = await this.play(assetId);
     const musicGain = this.categoryGainNodes.get(AudioCategory.MUSIC);
     if (!source?.buffer || !musicGain || !this.audioContext) return;

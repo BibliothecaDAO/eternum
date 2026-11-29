@@ -52,6 +52,7 @@ import { returnPathOf } from "@/shell/return-path";
 import { fragmentsHref, type DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { SEASON_ONE_REALM_SKINS, SeasonOneSkins } from "@/shell/shop/season-one-skins";
 import { toast } from "@/ui/features/event-feed/notify";
+import { playOnApplied } from "@/audio/sound-cues";
 
 import { useFragmentCommandEnabled, useFragmentsHeld, useFragmentsSold } from "../value/fragments";
 import {
@@ -146,7 +147,7 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
 };
 
 const ShopClosedView = ({ code, onClose }: { code: ReactNode; onClose: () => void }) => (
-  <HudSheet label={SHOP_WORDS.title} onClose={onClose}>
+  <HudSheet label={SHOP_WORDS.title} onClose={onClose} openSound="shop.open">
     <section data-shop="closed" className="flex flex-col gap-2">
       <HudRow
         lead={<Icon name="fragment" size={32} />}
@@ -196,6 +197,7 @@ export const ShopView = ({
       label={SHOP_WORDS.title}
       beside={<ShopHeaderActions fragments={fragments} webCheckout={webCheckout} onGetFragments={onGetFragments} />}
       onClose={onClose}
+      openSound="shop.open"
     >
       <div className="shop-vault" data-shop-vault={activeTab}>
         <div className="shop-vault-tabs" data-shop-tabs="">
@@ -896,12 +898,15 @@ function useShopReading(
   const buySeal = () =>
     sendOnce("seal", PASS_KEY, true, () =>
       setup.systemCalls.buy_seal({ signer: account.account as unknown as Account }),
-    ).catch((error: unknown) => toast.failed(error, SHOP_WORDS.passFailed));
+    )
+      .then(playOnApplied("shop.reward"))
+      .catch((error: unknown) => toast.failed(error, SHOP_WORDS.passFailed));
 
   const buyGiftSeal = () =>
     sendOnce("seal", GIFT_KEY, true, () =>
       setup.systemCalls.buy_gift_seal({ signer: account.account as unknown as Account }),
     )
+      .then(playOnApplied("shop.reward"))
       .then(() => {
         void invalidateGiftedSealCodes(queryClient, identityOwner);
       })
@@ -914,7 +919,9 @@ function useShopReading(
         itemKind: kind,
         quantity: 1,
       }),
-    ).catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
+    )
+      .then(playOnApplied("shop.buy"))
+      .catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
 
   if (fragments === null) return null;
   return {

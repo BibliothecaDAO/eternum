@@ -12,10 +12,6 @@ type TransactionFailurePayload = {
   error?: unknown;
 };
 
-/**
- * The sound of a transaction: pending, confirmed, failed. The rows themselves live in the transaction store, and a
- * refusal's notice on screen, both from the transaction listener; this only plays the cue and logs the failure.
- */
 export function TransactionAudioCues() {
   const {
     setup: {
@@ -26,12 +22,10 @@ export function TransactionAudioCues() {
   useEffect(() => {
     const handleTransactionPending = (receipt: unknown) => {
       verboseLog("Transaction pending:", receipt);
-      AudioManager.getInstance().play("ui.toast_info");
     };
 
     const handleTransactionComplete = (receipt: unknown) => {
       verboseLog("Transaction completed:", receipt);
-      AudioManager.getInstance().play("ui.tx_success");
     };
 
     const handleTransactionFailed = (payload: TransactionFailurePayload) => {
