@@ -396,3 +396,29 @@ it("keeps a quote and its payment to the account that asked, and a transaction t
   expect(await status("0xb", OTHER)).toEqual([404, { error: "unknown_payment" }]);
   expect(await pay(second.id, "0xb")).toEqual([409, { error: "transaction_used" }]);
 });
+
+it("accepts a pending L2 LORDS transaction past quote expiry and records unfulfilled_expired once finalized late", async () => {
+  const { db, quote, pay, status, receipts, credits, settle, world } = await shop();
+  const [, { quote: offer }] = await quote(500);
+  world.now = () => offer.expiresAt + 15;
+  world.isTransactionSeen = async (txHash) => txHash === "0x701";
+
+  expect(await pay(offer.id, "0x701")).toEqual([202, { state: "delivering" }]);
+
+  receipts.set("0x701", settle(paying(BigInt(offer.lordsWei)), offer.expiresAt + 5));
+  await settleFragmentPayments(world);
+
+  expect(credits).toEqual([]);
+  expect(await status("0x701")).toEqual([409, { error: "refund_due", refund: { token: TOKEN, wei: offer.lordsWei } }]);
+  const refunds = (await (await handleShopRefunds(db)).json()) as {
+    refunds: { rail: string; transactionHash: string; reason: string; wei: string }[];
+  };
+  expect(refunds.refunds).toEqual([
+    expect.objectContaining({
+      rail: "lords",
+      transactionHash: "0x701",
+      reason: "unfulfilled_expired",
+      wei: offer.lordsWei,
+    }),
+  ]);
+});

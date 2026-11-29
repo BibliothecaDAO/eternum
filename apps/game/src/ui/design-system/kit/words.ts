@@ -1710,6 +1710,7 @@ export const FRAGMENTS_PAGE_WORDS = {
   usdcPay: (cents: number) => `Send ${formatDollars(cents)} USDC`,
   externalVerifying: "Verifying your transfer…",
   cancelCheckout: "Choose another amount",
+  buyFragmentsInstead: `Buy ${FRAGMENTS} instead`,
   directCheckoutHeading: "Direct checkout",
   buyDirect: (cents: number) => `Buy · ${formatDollars(cents)}`,
   veLordsSplit: (treasuryLords: number, veLords: number) =>

@@ -483,7 +483,8 @@ async function tryReclaimExternalHash(
   if (existingOutcome !== null && existingOutcome !== "unfulfilled_unquoted") return false;
   const verification = await verifyExternalTransfer(world, claimant, txHash);
   const provenForClaimant =
-    verification.status === "confirmed" || (verification.status === "confirming" && Boolean(verification.quoteMatched));
+    verification.status === "confirmed" ||
+    (verification.status === "confirming" && "quoteMatched" in verification && Boolean(verification.quoteMatched));
   if (!provenForClaimant) return false;
   const released = await world.db.batch([
     ...(existingOutcome === "unfulfilled_unquoted" && existing.receipt

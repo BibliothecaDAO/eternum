@@ -37,6 +37,9 @@ import {
 const STRIPE_INTENTS_URL = "https://api.stripe.com/v1/payment_intents";
 const WEBHOOK_BODY_BYTES = 262_144;
 export const STRIPE_WEBHOOK_TOLERANCE_SECONDS = 300;
+const TERMINAL_REFUSED_STRIPE_STATUSES = new Set(["canceled", "disputed", "refunded"]);
+const POLL_REFUSED_STRIPE_STATUSES = new Set(["canceled", "failed", "disputed", "refunded"]);
+const STRIPE_SETTLEABLE_SQL = `"status" NOT IN ('succeeded', 'canceled', 'disputed', 'refunded') AND "status" NOT LIKE 'unfulfilled_%' AND "refund_id" IS NULL`;
 
 export interface StripePaymentWorld {
   db: D1Database;
@@ -60,6 +63,7 @@ interface StoredIntent {
   packId: string | null;
   cents: number;
   status: string;
+  refundId: string | null;
 }
 
 export const stripePaymentWorldOf = (
@@ -222,7 +226,7 @@ export async function handleStripePayment(
     ? await world.db
         .prepare(
           `SELECT "intent_id" AS "intentId", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
-           "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status"
+           "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status", "refund_id" AS "refundId"
            FROM "stripe_payment_intents" WHERE "intent_id" = ?`,
         )
         .bind(intentId)
@@ -231,7 +235,7 @@ export async function handleStripePayment(
   if (!stored || stored.owner !== owner) return json({ error: "unknown_payment" }, 404);
   return paymentStatusResponse(world.db, {
     receipt: `stripe:${stored.intentId}`,
-    refused: stored.status === "canceled" || stored.status === "failed",
+    refused: Boolean(stored.refundId) || POLL_REFUSED_STRIPE_STATUSES.has(stored.status),
     fragments: stored.fragments,
     target: stored.targetKind !== "fragments" ? targetOfRow(stored) : undefined,
     refund: { token: "usd", wei: String(stored.cents) },
@@ -336,12 +340,14 @@ async function settleSucceededIntent(
   const stored = await world.db
     .prepare(
       `SELECT "intent_id" AS "intentId", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
-       "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status", "created_at" AS "createdAt"
+       "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status", "refund_id" AS "refundId",
+       "created_at" AS "createdAt"
        FROM "stripe_payment_intents" WHERE "intent_id" = ?`,
     )
     .bind(intentObj.id)
     .first<StoredIntent & { createdAt: number }>();
   if (!stored) return;
+  if (stored.refundId || TERMINAL_REFUSED_STRIPE_STATUSES.has(stored.status)) return;
   const receipt = `stripe:${stored.intentId}`;
   const existingReceipt = await world.db
     .prepare(`SELECT "outcome" FROM "store_receipts" WHERE "receipt" = ?`)
@@ -387,6 +393,10 @@ async function settleSucceededIntent(
         gameId: stored.gameId,
         createdAt: stored.createdAt,
         now,
+        guard: {
+          sql: `EXISTS (SELECT 1 FROM "stripe_payment_intents" WHERE "intent_id" = ?9 AND ${STRIPE_SETTLEABLE_SQL})`,
+          params: [stored.intentId],
+        },
       }),
       world.db
         .prepare(
@@ -395,25 +405,26 @@ async function settleSucceededIntent(
              WHEN EXISTS (SELECT 1 FROM "store_receipts" WHERE "receipt" = ?1 AND "outcome" = 'fragments') THEN 'succeeded'
              ELSE COALESCE((SELECT "outcome" FROM "store_receipts" WHERE "receipt" = ?1), 'unfulfilled_daily_cap')
            END
-           WHERE "intent_id" = ?2 AND "status" IN ('created', 'failed', 'canceled')`,
+           WHERE "intent_id" = ?2 AND ${STRIPE_SETTLEABLE_SQL}`,
         )
         .bind(receipt, stored.intentId),
     ]);
     await deliverFragmentCredits(world, receipt);
     return;
   }
+  const nextStatus = fulfilled ? "succeeded" : outcome;
   await world.db.batch([
     world.db
-      .prepare(
-        `UPDATE "stripe_payment_intents" SET "status" = ? WHERE "intent_id" = ? AND "status" IN ('created', 'failed', 'canceled')`,
-      )
-      .bind(fulfilled ? "succeeded" : outcome, stored.intentId),
+      .prepare(`UPDATE "stripe_payment_intents" SET "status" = ?1 WHERE "intent_id" = ?2 AND ${STRIPE_SETTLEABLE_SQL}`)
+      .bind(nextStatus, stored.intentId),
     world.db
       .prepare(
-        `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome") VALUES (?, 'stripe', ?, ?, ?)
+        `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome")
+         SELECT ?1, 'stripe', ?2, ?3, ?4
+         WHERE EXISTS (SELECT 1 FROM "stripe_payment_intents" WHERE "intent_id" = ?5 AND "status" = ?6 AND "refund_id" IS NULL)
          ON CONFLICT ("receipt") DO NOTHING`,
       )
-      .bind(receipt, now, stored.owner, outcome),
+      .bind(receipt, now, stored.owner, outcome, stored.intentId, nextStatus),
     ...((outcome === "pack" || outcome === "seal") && stored.owner
       ? [
           queueDirectFulfillmentStatement(world.db, {
@@ -441,6 +452,7 @@ async function cancelUnpaidDirectIntents(
     packId: string | null;
   },
 ) {
+  if (!world.credentials) return;
   const existing = await world.db
     .prepare(
       `SELECT "intent_id" AS "intentId" FROM "stripe_payment_intents"
@@ -449,18 +461,17 @@ async function cancelUnpaidDirectIntents(
     )
     .bind(input.owner, input.chainId, input.gameId, input.targetKind, input.packId)
     .all<{ intentId: string }>();
-  if (existing.results.length === 0) return;
-  await world.db
-    .prepare(
-      `UPDATE "stripe_payment_intents" SET "status" = 'canceled'
-       WHERE "owner" = ?1 AND "chain_id" = ?2 AND "game_id" = ?3 AND "target_kind" = ?4
-       AND (("pack_id" IS NULL AND ?5 IS NULL) OR "pack_id" = ?5) AND "status" = 'created'`,
-    )
-    .bind(input.owner, input.chainId, input.gameId, input.targetKind, input.packId)
-    .run();
-  if (!world.credentials) return;
   for (const row of existing.results) {
-    await cancelStripePaymentIntent(world.credentials.secretKey, row.intentId, world.fetchImpl).catch(() => {});
+    const canceled = await cancelStripePaymentIntent(world.credentials.secretKey, row.intentId, world.fetchImpl)
+      .then(() => true)
+      .catch(() => false);
+    if (!canceled) continue;
+    await world.db
+      .prepare(
+        `UPDATE "stripe_payment_intents" SET "status" = 'canceled' WHERE "intent_id" = ? AND "status" = 'created'`,
+      )
+      .bind(row.intentId)
+      .run();
   }
 }
 
@@ -514,7 +525,7 @@ async function recordChargeRefunded(
       .prepare(
         `UPDATE "stripe_payment_intents"
          SET "refund_id" = COALESCE("refund_id", ?1),
-             "status" = CASE WHEN "status" = 'created' THEN 'canceled' ELSE "status" END
+             "status" = CASE WHEN "status" IN ('created', 'failed') THEN 'refunded' ELSE "status" END
          WHERE "intent_id" = ?2`,
       )
       .bind(refundId, intentId),
@@ -548,7 +559,7 @@ async function recordChargeDisputed(
     world.db
       .prepare(
         `UPDATE "stripe_payment_intents"
-         SET "status" = CASE WHEN "status" = 'created' THEN 'disputed' ELSE "status" END
+         SET "status" = CASE WHEN "status" IN ('created', 'failed') THEN 'disputed' ELSE "status" END
          WHERE "intent_id" = ?`,
       )
       .bind(intentId),

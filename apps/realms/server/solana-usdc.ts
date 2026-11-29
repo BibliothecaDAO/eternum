@@ -33,6 +33,7 @@ export interface SolanaTransactionResult {
 
 export type SolanaTransferVerification =
   | { status: "pending" }
+  | { status: "confirming" }
   | { status: "reverted" }
   | { status: "confirmed"; payer: string; paidUnits: bigint; timestamp: number };
 
@@ -89,7 +90,27 @@ export async function readSolanaUsdcTransfer(options: {
     [options.signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }],
     options.fetchImpl,
   );
-  if (!tx) return { status: "pending" };
+  if (!tx) {
+    const statuses = await solanaRpcCall<{
+      value?: readonly ({ err?: unknown; confirmationStatus?: string | null } | null)[];
+    }>(
+      options.rpcUrl,
+      "getSignatureStatuses",
+      [[options.signature], { searchTransactionHistory: true }],
+      options.fetchImpl,
+    );
+    const entry = statuses?.value?.[0] ?? null;
+    if (!entry) return { status: "pending" };
+    if (entry.err !== null && entry.err !== undefined) return { status: "reverted" };
+    if (
+      entry.confirmationStatus === "processed" ||
+      entry.confirmationStatus === "confirmed" ||
+      entry.confirmationStatus === "finalized"
+    ) {
+      return { status: "confirming" };
+    }
+    return { status: "pending" };
+  }
   return verifySolanaUsdcTransaction(tx, {
     usdc: options.usdc,
     treasury: options.treasury,

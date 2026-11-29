@@ -21,7 +21,7 @@ import { evmRpcUrlOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
 import { normalizeEvmTxHash } from "./evm-usdc";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
-import { readPaymentReceipt } from "./l2";
+import { isPaymentPendingOnL2, readPaymentReceipt } from "./l2";
 import { readLinkedWallet } from "./linked-wallet";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
 import {
@@ -53,6 +53,7 @@ export interface SettledReceipt {
 export interface FragmentPaymentWorld {
   db: D1Database;
   readReceipt: (transactionHash: string) => Promise<SettledReceipt | null>;
+  isTransactionSeen?: ((transactionHash: string) => Promise<boolean>) | undefined;
   payersOf: (realmsId: string) => Promise<string[]>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
@@ -85,6 +86,7 @@ export const fragmentPaymentWorldOf = (
   return {
     db: env.DB,
     readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
+    isTransactionSeen: (transactionHash) => isPaymentPendingOnL2(env, transactionHash),
     payersOf: async (realmsId) =>
       [
         (await readDefaultWallet(env.DB, realmsId))?.address,
@@ -153,8 +155,12 @@ export async function handleFragmentPay(request: Request, auth: IdentityAuth, wo
   if (quote.transactionHash === asked.transactionHash) return answerFor(world, await confirmPayment(world, quote));
   if (quote.transactionHash && !quote.refused) return json({ error: "quote_paid" }, 409);
   if (await quoteByTransaction(world.db, asked.transactionHash)) return json({ error: "transaction_used" }, 409);
-  if (world.now() > quote.expiresAt && !(await world.readReceipt(asked.transactionHash)))
-    return json({ error: "quote_expired" }, 410);
+  if (world.now() > quote.expiresAt) {
+    const settled = await world.readReceipt(asked.transactionHash);
+    const seen =
+      settled !== null || (world.isTransactionSeen ? await world.isTransactionSeen(asked.transactionHash) : false);
+    if (!seen) return json({ error: "quote_expired" }, 410);
+  }
   const payers = await world.payersOf(owner);
   if (!(await claimQuote(world.db, quote.id, asked.transactionHash, payers))) {
     const raced = await quoteById(world.db, quote.id);
@@ -473,6 +479,7 @@ export function atomicFragmentReceiptStatements(
     gameId: number;
     createdAt: number;
     now: number;
+    guard?: { sql: string; params: readonly unknown[] } | undefined;
   },
 ): D1PreparedStatement[] {
   const dayStart = input.createdAt - (input.createdAt % DAY_SECONDS);
@@ -483,15 +490,27 @@ export function atomicFragmentReceiptStatements(
     dayEnd: "?6",
     extra: "?1",
   });
+  const whereClause = input.guard ? `WHERE ${input.guard.sql}` : "";
   return [
     db
       .prepare(
         `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome")
          SELECT ?1, ?2, ?3, ?4,
            CASE WHEN (${committed}) + ?7 <= ?8 THEN 'fragments' ELSE 'unfulfilled_daily_cap' END
+         ${whereClause}
          ON CONFLICT ("receipt") DO NOTHING`,
       )
-      .bind(input.receipt, input.product, input.now, input.owner, dayStart, dayEnd, input.fragments, FRAGMENTS_A_DAY),
+      .bind(
+        input.receipt,
+        input.product,
+        input.now,
+        input.owner,
+        dayStart,
+        dayEnd,
+        input.fragments,
+        FRAGMENTS_A_DAY,
+        ...(input.guard?.params ?? []),
+      ),
     db
       .prepare(
         `INSERT INTO "fragment_credits" ("receipt", "owner", "fragments", "created_at", "chain_id", "game_id")

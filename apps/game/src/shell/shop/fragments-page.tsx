@@ -34,7 +34,7 @@ import {
   AppTabs,
 } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN, WORDS } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
@@ -229,6 +229,7 @@ const ShopWorkspace = ({
       forgetPayment(account);
       setSent(null);
       setPaying(null);
+      setDirectTarget(null);
     };
     const onSettled = () => {
       forgetPayment(account);
@@ -331,6 +332,7 @@ const ShopWorkspace = ({
           wallet={wallet}
           methods={methods}
           onPriced={setPaying}
+          onClear={() => setDirectTarget(null)}
         />
       ) : (
         <Choose game={game} wallet={wallet} methods={methods} onPriced={setPaying} />
@@ -659,12 +661,14 @@ const DirectCheckout = ({
   wallet,
   methods,
   onPriced,
+  onClear,
 }: {
   game: ShopGameRef;
   target: DirectPurchaseTarget;
   wallet: WalletState;
   methods: ShopPaymentMethods | undefined;
   onPriced: (paying: Paying) => void;
+  onClear: () => void;
 }) => {
   const tokens = payTokensForToken(L2_LORDS);
   const summary = purchaseSummary(0, target);
@@ -705,6 +709,9 @@ const DirectCheckout = ({
         busy={busy}
         onPay={pay}
       />
+      <AppButton kind="quiet" className="w-full" data-clear-direct-target="" onClick={onClear}>
+        {FRAGMENTS_PAGE_WORDS.buyFragmentsInstead}
+      </AppButton>
     </div>
   );
 };
@@ -938,14 +945,20 @@ const Delivery = ({
     retry: false,
   });
   const refusal = shopRefusalOf(payment.error);
+  const terminalRefusal = refusal !== null && refusal !== "quote_expired";
   const delivered = payment.data?.state === "delivered";
   useEffect(() => {
-    if (delivered || refusal) onSettled();
-  }, [delivered, refusal, onSettled]);
+    if (delivered || terminalRefusal) onSettled();
+  }, [delivered, terminalRefusal, onSettled]);
   if (refusal)
     return (
       <div className="flex flex-col gap-3">
         <AppNotice tone="bad" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />
+        {refusal === "quote_expired" && (
+          <AppButton kind="primary" onClick={() => void payment.refetch()}>
+            {TRY_AGAIN}
+          </AppButton>
+        )}
         <AppButton kind="secondary" onClick={onAgain}>
           {FRAGMENTS_PAGE_WORDS.title}
         </AppButton>
