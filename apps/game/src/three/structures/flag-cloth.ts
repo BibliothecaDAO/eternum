@@ -4,6 +4,8 @@ import { type FlagAnchor, requireFlagAnchors } from "./flag-anchors";
 import { REALM_BANNER_TILE } from "./settlement-appearance";
 
 const BANNER_ASPECT = REALM_BANNER_TILE.height / REALM_BANNER_TILE.width;
+const CLOTH_SEGMENTS_Y = 4;
+const CLOTH_SEGMENTS_X = 2;
 
 export function withFlagCloth(gltf: GLTF): GLTF {
   const scene = gltf.scene;
@@ -28,28 +30,42 @@ function bannersAt(anchors: readonly FlagAnchor[]): Mesh {
   const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+  const cols = CLOTH_SEGMENTS_X + 1;
+
   for (const { top, width, facing } of anchors) {
     const angle = (facing * Math.PI) / 180;
-    const across = [Math.cos(angle), 0, -Math.sin(angle)];
-    const normal = [Math.sin(angle), 0, Math.cos(angle)];
+    const acrossX = Math.cos(angle);
+    const acrossZ = -Math.sin(angle);
+    const normalX = Math.sin(angle);
+    const normalZ = Math.cos(angle);
     const height = width * BANNER_ASPECT;
     const first = positions.length / 3;
-    for (const [side, drop, u, v] of [
-      [-1, 0, 0, 0],
-      [1, 0, 1, 0],
-      [1, 1, 1, 1],
-      [-1, 1, 0, 1],
-    ] as const) {
-      positions.push(
-        top[0] + (across[0] * side * width) / 2,
-        top[1] - drop * height,
-        top[2] + (across[2] * side * width) / 2,
-      );
-      normals.push(...normal);
-      uvs.push(u, v);
+
+    for (let row = 0; row <= CLOTH_SEGMENTS_Y; row++) {
+      const v = row / CLOTH_SEGMENTS_Y;
+      const taper = 1 - v * 0.06;
+      for (let col = 0; col <= CLOTH_SEGMENTS_X; col++) {
+        const u = col / CLOTH_SEGMENTS_X;
+        const side = u * 2 - 1;
+        const edgeNotch = row === CLOTH_SEGMENTS_Y && Math.abs(side) > 0.5 ? height * 0.09 : 0;
+        const y = top[1] - v * height + edgeNotch;
+        positions.push(top[0] + (acrossX * side * width * taper) / 2, y, top[2] + (acrossZ * side * width * taper) / 2);
+        normals.push(normalX, 0, normalZ);
+        uvs.push(u, v);
+      }
     }
-    indices.push(first, first + 3, first + 1, first + 1, first + 3, first + 2);
+
+    for (let row = 0; row < CLOTH_SEGMENTS_Y; row++) {
+      for (let col = 0; col < CLOTH_SEGMENTS_X; col++) {
+        const tl = first + row * cols + col;
+        const tr = tl + 1;
+        const bl = tl + cols;
+        const br = bl + 1;
+        indices.push(tl, bl, tr, tr, bl, br);
+      }
+    }
   }
+
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
@@ -57,7 +73,7 @@ function bannersAt(anchors: readonly FlagAnchor[]): Mesh {
   geometry.setIndex(indices);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
-  const cloth = new Mesh(geometry, new MeshStandardMaterial({ color: "#ffffff", roughness: 0.9, side: DoubleSide }));
+  const cloth = new Mesh(geometry, new MeshStandardMaterial({ color: "#ffffff", roughness: 0.85, side: DoubleSide }));
   cloth.name = "Realm banner cloth";
   cloth.userData.orderCloth = "banner";
   return cloth;

@@ -14,7 +14,6 @@ export function RealmSeriesLab() {
     wonder: params.get("wonder") === "1",
     seed,
     order: Number(params.get("order") ?? orders[0].orderId),
-    owned: params.get("owned") !== "0",
     distance: Number(params.get("distance") ?? 20),
     lineup: params.get("lineup") === "1",
     s1: params.get("s1") === "1",
@@ -115,17 +114,6 @@ export function RealmSeriesLab() {
                 {order.orderName}
               </option>
             ))}
-          </select>
-        </label>
-        <label>
-          Ownership{" "}
-          <select
-            aria-label="Ownership"
-            value={Number(settings.owned)}
-            onChange={(e) => change("owned", e.target.value)}
-          >
-            <option value="1">Owned</option>
-            <option value="0">Other</option>
           </select>
         </label>
         <label>

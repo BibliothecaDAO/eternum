@@ -34,7 +34,6 @@ export async function createRealmDensityFixture(scene: Scene, terrain: WorldmapP
       positions.push(position);
       model.setMatrixAt(slot, new Matrix4().makeTranslation(position.x, position.y, position.z));
       model.setOrderAt(slot, level);
-      model.setRelationshipAt(slot, index % 2 ? "owned" : "enemy");
       model.setWonderEntityAt(slot, entity);
       model.setCount(slot + 1);
       counts.set(modelIndex, slot + 1);

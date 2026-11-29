@@ -2,7 +2,6 @@ import { orderAspect } from "@bibliothecadao/types";
 import { Box3, Color, Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { initializeProceduralCharacterRendererRuntime } from "../../characters/procedural-character-renderer-runtime";
-import { ORDER_STANDARD_NAME } from "../../structures/order-standard";
 import { SettlementModel } from "../../structures/settlement-model";
 import {
   ASPECT_WONDER_KIT_ASSETS,
@@ -27,7 +26,6 @@ export interface RealmSeriesSettings {
   wonder: boolean;
   seed: string;
   order: number;
-  owned: boolean;
   distance: number;
   lineup: boolean;
   s1: boolean;
@@ -86,15 +84,14 @@ export async function mountRealmSeries(container: HTMLElement, settings: RealmSe
       const modelHeight = new Box3().setFromObject(gltf.scene).max.y;
       height = Math.max(height, modelHeight);
       const model = new SettlementModel(gltf, 1, "realm", asset.wonder);
-      model.group.getObjectByName(ORDER_STANDARD_NAME)!.visible = false;
       models.push(model);
       await model.prepare();
       signal.throwIfAborted();
       const x = (slot - (series.length - 1) / 2) * Math.sqrt(3) * 2;
       model.setMatrixAt(0, new Matrix4().makeTranslation(x, environment.terrain.sampleHeight(x, 0), 0));
       model.setCount(1);
-      model.setOrderAt(0, settings.order);
-      model.setRelationshipAt(0, settings.owned ? "owned" : "enemy");
+      const slotAspect = asset.aspect ?? (settings.order ? orderAspect(settings.order) : null);
+      model.setOrderAt(0, settings.order, slotAspect);
       model.setWonderEntityAt(0, settings.seed);
       scene.add(model.group);
       labels.push(before ? "Before" : series.some((each) => each.before) ? `After · ${asset.label}` : asset.label);

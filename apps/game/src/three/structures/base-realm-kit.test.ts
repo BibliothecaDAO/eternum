@@ -77,6 +77,7 @@ describe("Procedural Base Realm kit", () => {
           expect(isProcgenMasonryMaterial(material)).toBe(true);
         } else if (node.name.endsWith(":glow")) {
           expect(material).toBeInstanceOf(MeshStandardNodeMaterial);
+          expect(material.customProgramCacheKey()).toBe("eternum-base-realm-glow-v1");
         }
 
         const geometry = node.geometry;
@@ -101,6 +102,21 @@ describe("Procedural Base Realm kit", () => {
       });
 
       expect(meshes).toHaveLength(2);
+      if (level === RealmLevels.Empire) {
+        const glowMesh = meshes.find((mesh) => mesh.name.endsWith(":glow"))!;
+        const colors = glowMesh.geometry.getAttribute("color");
+        let hasBlueDominant = false;
+        let hasRedDominant = false;
+        for (let idx = 0; idx < colors.count; idx++) {
+          const r = colors.getX(idx);
+          const g = colors.getY(idx);
+          const b = colors.getZ(idx);
+          if (b > r * 2) hasBlueDominant = true;
+          if (r > b * 2 && r > g * 2) hasRedDominant = true;
+        }
+        expect(hasBlueDominant).toBe(true);
+        expect(hasRedDominant).toBe(true);
+      }
       totalBodyDraws += meshes.length;
       expect(totalTriangles).toBeGreaterThan(400);
       expect(totalTriangles).toBeLessThanOrEqual(MAX_TRIANGLES_BY_LEVEL[level]);
@@ -123,6 +139,10 @@ describe("Procedural Base Realm kit", () => {
       const cloth = gltf.scene.getObjectByName("Realm banner cloth");
       expect(cloth).toBeInstanceOf(Mesh);
       expect(cloth?.userData.orderCloth).toBe("banner");
+      if (level === RealmLevels.Settlement) {
+        expect(Array.isArray(gltf.scene.userData.smokeAnchors)).toBe(true);
+        expect((gltf.scene.userData.smokeAnchors as unknown[]).length).toBeGreaterThanOrEqual(2);
+      }
 
       gltf.scene.traverse((node) => {
         if (node instanceof Mesh) node.geometry.dispose();

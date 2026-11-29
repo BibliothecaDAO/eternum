@@ -10,7 +10,8 @@ import {
   type Object3D,
 } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import { attribute, positionLocal, uniform, uv, vec3 } from "three/tsl";
+import { attribute, float, hash, instanceIndex, max, positionLocal, uniform, uv, vec3 } from "three/tsl";
+import { mapAnimationTime } from "../effects/endgame/state";
 import type { WeatherState } from "../managers/weather-manager";
 import { createInstancedMeshWithSharedMatrices } from "../utils/create-instanced-mesh";
 
@@ -38,14 +39,25 @@ export class SettlementAtmosphere {
 
   constructor(source: Object3D, instances: readonly Mesh[]) {
     const emitters = this.prepareEmitters(source, instances);
+    const smokeAnchors = readSmokeAnchors(source);
     const placement = instances[0];
-    if (!placement?.parent || emitters.length === 0) return;
+    if (!placement?.parent || (emitters.length === 0 && smokeAnchors.length === 0)) return;
     this.placement = placement;
-    this.addEffect(buildEmitterGeometry(emitters, "motes"), this.createMoteMaterial(), "settlement-motes");
-    this.addEffect(buildEmitterGeometry(emitters, "glow"), this.createGlowMaterial(), "settlement-glow");
-    const fires = emitters.filter((emitter) => !emitter.essence);
-    if (fires.length)
-      this.addEffect(buildEmitterGeometry(fires, "smoke"), this.createSmokeMaterial(), "settlement-smoke");
+    if (emitters.length > 0) {
+      this.addEffect(buildEmitterGeometry(emitters, "motes"), this.createMoteMaterial(), "settlement-motes");
+      this.addEffect(buildEmitterGeometry(emitters, "glow"), this.createGlowMaterial(), "settlement-glow");
+    }
+    const fires: Emitter[] = [
+      ...emitters.filter((emitter) => !emitter.essence),
+      ...smokeAnchors.map(([x, y, z]) => ({ x, y, z, essence: false })),
+    ];
+    if (fires.length) {
+      this.addEffect(
+        buildEmitterGeometry(fires, "smoke"),
+        this.createSmokeMaterial(placement instanceof InstancedMesh),
+        "settlement-smoke",
+      );
+    }
   }
 
   private prepareEmitters(source: Object3D, instances: readonly Mesh[]): Emitter[] {
@@ -144,7 +156,8 @@ export class SettlementAtmosphere {
 
   private createGlowMaterial(): MeshBasicNodeMaterial {
     const material = glowMaterial();
-    const edge = uv().sub(0.5).length().mul(2).oneMinus().clamp(0, 1).pow(2);
+    const radial = max(float(0.0001), uv().sub(0.5).length().mul(2).oneMinus().clamp(0, 1));
+    const edge = radial.pow(2);
     const pulse = this.clock
       .mul(1.6)
       .add(attribute<"float">("settlementSeed", "float").mul(6))
@@ -156,22 +169,46 @@ export class SettlementAtmosphere {
     return material;
   }
 
-  private createSmokeMaterial(): MeshBasicNodeMaterial {
+  private createSmokeMaterial(instanced: boolean): MeshBasicNodeMaterial {
     const material = new MeshBasicNodeMaterial({
-      color: 0x35312d,
+      color: 0xdcd6cb,
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
       forceSinglePass: true,
     });
-    const phase = this.clock.mul(0.22).add(attribute<"float">("settlementSeed", "float")).fract();
-    const edge = uv().sub(0.5).length().mul(2).oneMinus().clamp(0, 1).pow(2);
-    material.positionNode = positionLocal.add(
-      vec3(this.wind.x.mul(phase).mul(0.14), phase.mul(0.42).add(0.08), this.wind.y.mul(phase).mul(0.14)),
+    const seed = attribute<"float">("settlementSeed", "float");
+    const basePhase = mapAnimationTime.mul(0.24).add(seed);
+    const phase = (instanced ? basePhase.add(hash(instanceIndex)) : basePhase).fract();
+    const radial = max(float(0.0001), uv().sub(0.5).length().mul(2).oneMinus().clamp(0, 1));
+    const edge = radial.pow(2);
+    const sway = mapAnimationTime.mul(1.1).add(seed.mul(6.283)).sin().mul(0.035).mul(phase);
+    const active = positionLocal.dot(positionLocal).greaterThan(1e-6);
+    const drifted = positionLocal.add(
+      vec3(
+        this.wind.x.mul(phase).mul(0.14).add(sway),
+        phase.mul(0.46).add(0.06),
+        this.wind.y.mul(phase).mul(0.14).add(sway.mul(0.7)),
+      ),
     );
-    material.opacityNode = edge.mul(phase.mul(Math.PI).sin()).mul(0.12);
+    material.positionNode = active.select(drifted, positionLocal);
+    material.opacityNode = edge.mul(phase.mul(Math.PI).sin()).mul(0.22);
     return material;
   }
+}
+
+function readSmokeAnchors(source: Object3D): Array<readonly [number, number, number]> {
+  const anchors: Array<readonly [number, number, number]> = [];
+  source.traverse((node) => {
+    const entries = node.userData.smokeAnchors;
+    if (!Array.isArray(entries)) return;
+    for (const entry of entries) {
+      if (Array.isArray(entry) && entry.length === 3 && entry.every((value) => typeof value === "number")) {
+        anchors.push([entry[0], entry[1], entry[2]]);
+      }
+    }
+  });
+  return anchors;
 }
 
 function glowMaterial(): MeshBasicNodeMaterial {

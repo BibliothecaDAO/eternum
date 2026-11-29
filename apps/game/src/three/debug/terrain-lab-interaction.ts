@@ -413,9 +413,9 @@ export class TerrainLabInteraction {
   }
 
   private applySettlementHeraldry(model: SettlementModel, index: number): void {
-    model.setRelationshipAt(index, this.preview.relationship);
-    model.setWonderEntityAt(index, 1001 + index);
     if (model.kind === "realm") model.setOrderAt(index, this.preview.realmOrderId);
+    else model.setRelationshipAt(index, this.preview.relationship);
+    model.setWonderEntityAt(index, 1001 + index);
   }
 
   private beginPick = (event: PointerEvent): void => {

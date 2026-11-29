@@ -1,8 +1,19 @@
+import { ASPECT_HEX } from "@/tokens";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, ImageLoader } from "three";
-import { orders } from "@bibliothecadao/types";
+import { aspects, orders } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MaterialPool } from "../utils/material-pool";
-import { SettlementAppearance, SETTLEMENT_RELATIONSHIPS, type SettlementRelationship } from "./settlement-appearance";
+import {
+  createRealmBannerAtlas,
+  prepareRealmBannerAtlas,
+  REALM_ATLAS_COLUMNS,
+  REALM_BANNER_TILE,
+  resolveRealmBannerColor,
+  resolveRealmBannerRow,
+  SettlementAppearance,
+  SETTLEMENT_RELATIONSHIPS,
+  type SettlementRelationship,
+} from "./settlement-appearance";
 
 afterEach(() => {
   MaterialPool.getInstance().dispose();
@@ -84,7 +95,16 @@ describe("settlement relationship colors", () => {
 });
 
 it("clears stale local realm heraldry when metadata disappears during artwork loading", async () => {
-  const context = { fillRect: vi.fn(), clearRect: vi.fn(), drawImage: vi.fn() };
+  const context = {
+    fillRect: vi.fn(),
+    clearRect: vi.fn(),
+    drawImage: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
+    fill: vi.fn(),
+  };
   vi.stubGlobal("document", { createElement: () => ({ getContext: () => context }) });
   const finishes: Array<(image: HTMLImageElement) => void> = [];
   vi.spyOn(ImageLoader.prototype, "loadAsync").mockImplementation(
@@ -101,12 +121,31 @@ it("clears stale local realm heraldry when metadata disappears during artwork lo
   await appearance.setOrder(undefined);
   for (const finish of finishes) finish({ width: 128, height: 128 } as HTMLImageElement);
   await first;
-  expect(trim.material.color.getHexString()).toBe("aa3028");
+  expect(`#${trim.material.color.getHexString()}`.toLowerCase()).toBe(resolveRealmBannerColor(undefined).toLowerCase());
   expect(context.drawImage).not.toHaveBeenCalled();
   const lastOrder = orders.at(-1)!;
   await appearance.setOrder(lastOrder.orderId);
-  expect(`#${trim.material.color.getHexString()}`.toLowerCase()).toBe("#aa3028");
+  expect(`#${trim.material.color.getHexString()}`.toLowerCase()).toBe(ASPECT_HEX[lastOrder.aspect!].toLowerCase());
   expect(context.drawImage).toHaveBeenCalledOnce();
+  await appearance.setOrder(0, 3);
+  expect(`#${trim.material.color.getHexString()}`.toLowerCase()).toBe(ASPECT_HEX[3].toLowerCase());
+  expect(context.drawImage).toHaveBeenCalledTimes(2);
+  expect(resolveRealmBannerRow(0, 3)).not.toBe(resolveRealmBannerRow(undefined, 3));
+  context.drawImage.mockClear();
+  const atlas = createRealmBannerAtlas();
+  await prepareRealmBannerAtlas(atlas);
+  const artworkDraws = context.drawImage.mock.calls.filter(([img]) => img && "width" in img && img.width === 128);
+  expect(artworkDraws).toHaveLength(orders.length + aspects.length);
+  const godsHavocRow = resolveRealmBannerRow(0, 3);
+  const expectedX = (godsHavocRow % REALM_ATLAS_COLUMNS) * REALM_BANNER_TILE.width;
+  const expectedY = Math.floor(godsHavocRow / REALM_ATLAS_COLUMNS) * REALM_BANNER_TILE.height;
+  expect(
+    context.drawImage.mock.calls.some(
+      ([, dx, dy, dw, dh]) =>
+        dx === expectedX && dy === expectedY && dw === REALM_BANNER_TILE.width && dh === REALM_BANNER_TILE.height,
+    ),
+  ).toBe(true);
+  atlas.dispose();
   appearance.dispose();
   for (const mesh of [banner, trim]) {
     mesh.geometry.dispose();
