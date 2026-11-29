@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import https from "node:https";
 import { availableParallelism, loadavg, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -121,10 +121,12 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
   const storageState = option("--storage-state", null);
   const passkeys = option("--passkeys", null);
   if (passkeys && !player) throw new Error("--passkeys requires --player");
-  const ally = option("--ally", null);
+  const otherDevice = argv.includes("--other-device");
+  if (otherDevice && !player) throw new Error("--other-device plays the --player's own account on a second browser");
+  const ally = otherDevice ? player : option("--ally", null);
   if (ally !== null && !/^[^@\s]+@[^@\s]+$/.test(ally)) throw new Error(`--ally takes an email, not "${ally}"`);
   if (ally && !player) throw new Error("--ally plays beside --player");
-  if (ally && ally === player) throw new Error("--ally is a second account, not the --player");
+  if (ally && ally === player && !otherDevice) throw new Error("--ally is a second account, not the --player");
   const allyStorageState = option("--ally-storage-state", null);
   if (allyStorageState && !ally) throw new Error("--ally-storage-state requires --ally");
   const clientAtOrigin = argv.includes("--client-at-origin");
@@ -174,6 +176,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     outRoot: resolve(callerDir, option("--out", join(REPO_ROOT, ".context/playtest"))),
     player,
     ally,
+    otherDevice,
     allyStorageState: allyStorageState ? resolve(callerDir, allyStorageState) : null,
     storageState: storageState ? resolve(callerDir, storageState) : null,
     passkeys: passkeys ? resolve(callerDir, passkeys) : null,
@@ -446,7 +449,10 @@ async function playRun(context) {
     // A player is signed in first, through Connect on the home page, then opens the run's page.
     if (player) record.signIn = await signInAsPlayer({ ...context, browser, url: record.url });
     if (context.ally) {
-      ally = openBrowser(context, { label: `${label}-ally`, profile: playerProfile(context.ally) });
+      const allyProfile = context.otherDevice
+        ? copyProfile(owner, playerProfile(context.ally))
+        : playerProfile(context.ally);
+      ally = openBrowser(context, { label: `${label}-ally`, profile: allyProfile });
       await preparePage(context, ally, context.allyStorageState);
       record.allySignIn = await signInAsPlayer({
         ...context,
@@ -716,6 +722,16 @@ function readSafely(read) {
   } catch {
     return null;
   }
+}
+
+const CHROME_PROFILE_LOCKS = ["SingletonLock", "SingletonSocket", "SingletonCookie"];
+
+function copyProfile(owner, profile) {
+  const copy = mkdtempSync(join(tmpdir(), "playtest-other-device-"));
+  cpSync(profile, copy, { recursive: true });
+  for (const lock of CHROME_PROFILE_LOCKS) rmSync(join(copy, lock), { force: true });
+  owner.adopt(`profile ${copy}`, () => rmSync(copy, { recursive: true, force: true }));
+  return copy;
 }
 
 /** One profile per player, kept between runs: what signed them in stays signed in. */

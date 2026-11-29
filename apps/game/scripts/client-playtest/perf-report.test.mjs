@@ -91,3 +91,47 @@ it("states every figure with its median, spread and run count", () => {
     }),
   ).toContain("frame interval p50, ms: 16.7 [16.7-20] n=2");
 });
+
+it("times a tab's return: the reconnect, what it replayed, and when it held the head Herald had at reconnect", () => {
+  const message = (type, arrived, block, bytes = 1_000) => ({
+    type,
+    arrived,
+    start: arrived,
+    end: arrived + 2,
+    block,
+    bytes,
+  });
+  const transcript = {
+    iteration: 1,
+    steps: [{ name: "back-asleep-30min", played: { backAt: 10_000 } }],
+    probes: [
+      {
+        step: "back-asleep-30min",
+        probe: {
+          frames: [9_000, 10_040, 10_057],
+          loafs: [{ start: 10_600, durationMs: 300, blockingMs: 250 }],
+          messages: [
+            message("head", 9_500, 90),
+            message("hello", 10_400, 120),
+            message("snapshot", 10_500, null, 3 * 1024 * 1024),
+            message("diff", 10_700, 110),
+            message("diff", 10_800, 120),
+            message("head", 10_900, 121),
+          ],
+        },
+      },
+    ],
+  };
+
+  expect(measureIteration(transcript).resumes["asleep-30min"]).toEqual({
+    firstFrameMs: 40,
+    firstMessageMs: 400,
+    reconnects: 1,
+    caughtUpMs: 802,
+    snapshotMb: 3,
+    diffs: 2,
+    diffMb: 0,
+    handlingMs: 10,
+    longFrames: { count: 1, totalMs: 300, worstMs: 300 },
+  });
+});

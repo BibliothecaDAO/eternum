@@ -11,6 +11,9 @@ const DISPLAY_FRAME_MS = 1000 / 60;
 const DISPLAY_SHARE = 1.1;
 const SESSION_STEPS = ["session", "play"];
 const WARM_ENTRY_STEPS = ["reload-on-map", "reload-page"];
+const BACK_STEP = "back-";
+const SNAPSHOT_TYPES = ["snapshot", "scope"];
+const LIVE_TYPES = ["head", "diff"];
 const MB = 1024 * 1024;
 
 export function readPassTranscripts(runDir) {
@@ -29,6 +32,7 @@ export function measureIteration(transcript) {
     coldEntry: measureColdEntry(transcript),
     warmEntry: measureWarmEntry(transcript),
     exploring: measureSession(transcript),
+    resumes: measureResumes(transcript),
     reloads: transcript.reloads ?? [],
     crashes: transcript.crashes ?? [],
     pageLife: transcript.pageLife ?? [],
@@ -36,8 +40,8 @@ export function measureIteration(transcript) {
 }
 
 export function summarizePass(iterations) {
-  const scalars = iterations.map(({ coldEntry, warmEntry, exploring }) =>
-    flattenScalars({ coldEntry, warmEntry, exploring: exploring && withoutTimelines(exploring) }),
+  const scalars = iterations.map(({ coldEntry, warmEntry, exploring, resumes }) =>
+    flattenScalars({ coldEntry, warmEntry, exploring: exploring && withoutTimelines(exploring), resumes }),
   );
   const keys = [...new Set(scalars.flatMap((one) => Object.keys(one)))].sort();
   return Object.fromEntries(keys.map((key) => [key, spread(scalars.map((one) => one[key]))]));
@@ -104,6 +108,50 @@ function measureSession(transcript) {
     byMinute: timelineByMinute(probe, window, intervals, frames),
     byMove: framesByMove(probe, window),
   };
+}
+
+function measureResumes(transcript) {
+  return Object.fromEntries(
+    (transcript.probes ?? [])
+      .filter(({ step }) => step.startsWith(BACK_STEP))
+      .map(({ step, probe }) => {
+        const backAt = transcript.steps?.find((one) => one.name === step)?.played?.backAt;
+        return [step.slice(BACK_STEP.length), probe && Number.isFinite(backAt) ? measureResume(probe, backAt) : null];
+      }),
+  );
+}
+
+function measureResume(probe, backAt) {
+  const messages = probe.messages.filter((message) => message.arrived >= backAt);
+  const caughtUp = caughtUpMessage(messages);
+  const frames = probe.frames.filter((t) => t >= backAt);
+  const longFrames = probe.loafs.filter((loaf) => loaf.start >= backAt);
+  const ofTypes = (types) => messages.filter((message) => types.includes(message.type));
+  return {
+    firstFrameMs: frames.length ? round(frames[0] - backAt) : null,
+    firstMessageMs: messages.length ? round(messages[0].arrived - backAt) : null,
+    reconnects: ofTypes(["hello"]).length,
+    caughtUpMs: caughtUp ? round(caughtUp.end - backAt) : null,
+    snapshotMb: round(sum(ofTypes(SNAPSHOT_TYPES).map((message) => message.bytes)) / MB),
+    diffs: ofTypes(["diff"]).length,
+    diffMb: round(sum(ofTypes(["diff"]).map((message) => message.bytes)) / MB),
+    handlingMs: round(sum(messages.map((message) => message.end - message.start))),
+    longFrames: {
+      count: longFrames.length,
+      totalMs: round(sum(longFrames.map((loaf) => loaf.durationMs))),
+      worstMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
+    },
+  };
+}
+
+function caughtUpMessage(messages) {
+  const hello = messages.findLast((message) => message.type === "hello");
+  const after = hello ? messages.slice(messages.indexOf(hello) + 1) : messages;
+  return after.find(
+    (message) =>
+      message.type === "snapshot_end" ||
+      (LIVE_TYPES.includes(message.type) && (!hello || message.block >= hello.block)),
+  );
 }
 
 function sessionWindow(probe, step) {
@@ -241,7 +289,10 @@ const REPORTED_METRICS = [
 ];
 
 export function formatPassTable(pass) {
-  const rows = REPORTED_METRICS.flatMap(([label, key]) => {
+  const resumeMetrics = Object.keys(pass.summary)
+    .filter((key) => key.startsWith("resumes."))
+    .map((key) => [key.slice("resumes.".length).replaceAll(".", " "), key]);
+  const rows = [...REPORTED_METRICS, ...resumeMetrics].flatMap(([label, key]) => {
     const value = pass.summary[key];
     return value ? [`  ${label}: ${value.median} [${value.min}-${value.max}] n=${value.n}`] : [];
   });

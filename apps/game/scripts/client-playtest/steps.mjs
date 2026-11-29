@@ -6120,6 +6120,53 @@ const LAB_PAGE_PERF_STEPS = [
   },
 ];
 
+const BACK_WATCH_MS = 60_000;
+const OTHER_DEVICE_MOVES = [{ name: "explore", play: exploreBesideArmy }, panTheMapForTheSession];
+
+async function leaveTheTab({ browser, devTools }, asleep) {
+  browser.run(["tab", "new"]);
+  if (!asleep) return;
+  await devTools.send("Network.enable");
+  await devTools.send("Network.emulateNetworkConditions", OFFLINE);
+  await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
+}
+
+async function comeBackToTheTab({ browser, devTools }, asleep) {
+  if (asleep) {
+    await devTools.send("Page.setWebLifecycleState", { state: "active" });
+    await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
+  }
+  browser.run(["tab", "close"]);
+  browser.run(["tab", "0"]);
+  const backAt = browser.read("performance.now()");
+  await sleep(BACK_WATCH_MS);
+  return { backAt };
+}
+
+const OFFLINE = { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+
+const awayFor = (ms) => async (context) => {
+  const awayMs = context.sessionMs ?? ms;
+  await sleep(awayMs);
+  return { awayMs };
+};
+
+const awaySteps = ({ name, asleep, ms, elsewhere = null }) => [
+  { name: `leave-${name}`, play: (context) => leaveTheTab(context, asleep), settleMs: 0, verify: () => completed() },
+  elsewhere
+    ? {
+        name: `elsewhere-${name}`,
+        as: "ally",
+        play: playSession(elsewhere, ms),
+        settleMs: 0,
+        verify: () => completed(),
+      }
+    : { name: `away-${name}`, play: awayFor(ms), settleMs: 0, verify: () => completed() },
+  { name: `back-${name}`, play: (context) => comeBackToTheTab(context, asleep), settleMs: 0, verify: inScene("map") },
+];
+
+const resumeSteps = (aways) => [...entrySteps(), ...aways.flatMap(awaySteps)];
+
 const reloadWatchSteps = (moves) => [
   { name: "idle", play: idleThenHideTheTab, settleMs: 0, verify: inScene("map") },
   { name: "play", play: playSession(moves, WATCH_PLAY_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
@@ -7466,6 +7513,22 @@ export const STEP_SETS = {
   "terrain-lab-perf": { game: { page: "/lab/terrain?mode=frontier" }, steps: LAB_PAGE_PERF_STEPS },
   "terrain-lab-dressed-perf": { game: { page: "/lab/terrain?mode=frontier&real=1" }, steps: LAB_PAGE_PERF_STEPS },
   "reload-watch": { game: FRONTIER, steps: reloadWatchSteps(LIVE_SESSION_MOVES) },
+  resume: {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "hidden-5min", asleep: false, ms: 5 * 60_000 },
+      { name: "asleep-5min", asleep: true, ms: 5 * 60_000 },
+      { name: "asleep-30min", asleep: true, ms: 30 * 60_000 },
+    ]),
+  },
+  "resume-long": { game: FRONTIER, steps: resumeSteps([{ name: "asleep-2h", asleep: true, ms: 120 * 60_000 }]) },
+  "other-device": {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "hidden-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES },
+      { name: "asleep-30min", asleep: true, ms: 30 * 60_000, elsewhere: OTHER_DEVICE_MOVES },
+    ]),
+  },
   "lab-reload-watch": { game: { ...LAB_SPIRE, lab: "painted-buildings" }, steps: reloadWatchSteps(GAME_SESSION_MOVES) },
 };
 

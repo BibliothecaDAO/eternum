@@ -17,24 +17,37 @@ const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPTS_DIR, "../../..");
 const PLAYTEST = join(SCRIPTS_DIR, "run-client-playtest.mjs");
 const DEFAULT_PORT = 4196;
+const LONG_SESSION_MINUTES = 180;
 
 const SHAPES = {
   desktop: ["--viewport", "1920x1080"],
   phone: ["--viewport", "390x844", "--device-scale", "3", "--cpu-throttle", "4"],
 };
 
+const scenario = (name, steps, playtestArgs = []) => ({ name, steps, playtestArgs });
+
 const PLANS = {
   local: {
     iterations: 3,
     scenarios: [
-      ["lab-game", "lab-perf-session"],
-      ["terrain-lab", "terrain-lab-perf"],
-      ["terrain-lab-dressed", "terrain-lab-dressed-perf"],
+      scenario("lab-game", "lab-perf-session"),
+      scenario("terrain-lab", "terrain-lab-perf"),
+      scenario("terrain-lab-dressed", "terrain-lab-dressed-perf"),
     ],
   },
-  dev: { iterations: 3, scenarios: [["live-map", "perf-session"]] },
-  "reload-watch": { iterations: 1, scenarios: [["live-map-watch", "reload-watch"]] },
-  "lab-reload-watch": { iterations: 1, scenarios: [["lab-game-watch", "lab-reload-watch"]] },
+  dev: {
+    iterations: 3,
+    scenarios: [scenario("live-map", "perf-session"), scenario("live-map-pwa", "perf-session", ["--channel", "pwa"])],
+  },
+  resume: { iterations: 3, scenarios: [scenario("resume", "resume")] },
+  "resume-long": { iterations: 1, scenarios: [scenario("resume-long", "resume-long")] },
+  "other-device": { iterations: 3, scenarios: [scenario("other-device", "other-device", ["--other-device"])] },
+  "long-session": {
+    iterations: 1,
+    scenarios: [scenario("live-map-long", "perf-session", ["--session-minutes", String(LONG_SESSION_MINUTES)])],
+  },
+  "reload-watch": { iterations: 1, scenarios: [scenario("live-map-watch", "reload-watch")] },
+  "lab-reload-watch": { iterations: 1, scenarios: [scenario("lab-game-watch", "lab-reload-watch")] },
 };
 
 export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
@@ -70,8 +83,8 @@ function forwardedArguments(argv) {
 }
 
 export function planPasses({ plan, shapes }) {
-  return PLANS[plan].scenarios.flatMap(([scenario, steps]) =>
-    shapes.map((shape) => ({ name: `${scenario}-${shape}`, scenario, shape, steps })),
+  return PLANS[plan].scenarios.flatMap(({ name, steps, playtestArgs }) =>
+    shapes.map((shape) => ({ name: `${name}-${shape}`, scenario: name, shape, steps, playtestArgs })),
   );
 }
 
@@ -105,12 +118,12 @@ async function runPass({ owner, pass, baseUrl, benchDir, options }) {
     options.iterations,
     "--renderer-modes",
     "webgpu-auto",
-    "--headed",
     "--base-url",
     baseUrl,
     "--out",
     out,
     ...SHAPES[pass.shape],
+    ...pass.playtestArgs,
     ...options.forwarded,
   ]);
   const [runName] = existsSync(out) ? readdirSync(out) : [];

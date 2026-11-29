@@ -23,7 +23,10 @@ describe("the benchmark command", () => {
       "/repo",
     );
 
-    expect(planPasses(options).map(({ name }) => name)).toEqual(["live-map-phone"]);
+    expect(planPasses(options).map(({ name, playtestArgs }) => [name, playtestArgs])).toEqual([
+      ["live-map-phone", []],
+      ["live-map-pwa-phone", ["--channel", "pwa"]],
+    ]);
     expect(options.forwarded).toEqual(["--player", "tester@example.com", "--client-at-origin"]);
     expect(options.outRoot).toBe("/repo/bench");
   });

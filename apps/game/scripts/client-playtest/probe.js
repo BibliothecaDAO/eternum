@@ -563,6 +563,7 @@
             host,
             start,
             type: /"type":"([a-z_]+)"/.exec(data.slice(0, 256))?.[1] ?? null,
+            block: Number(/"(?:confirmed_)?block":(\d+)/.exec(data.slice(0, 512))?.[1] ?? Number.NaN),
           });
         }
       });
