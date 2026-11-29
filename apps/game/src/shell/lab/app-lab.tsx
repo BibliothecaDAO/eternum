@@ -16,7 +16,8 @@ import {
 
 import { PageAddress } from "../frame/page-address";
 import type { DirectoryGame } from "../herald";
-import { CreditsPage, PrivacyPage, TermsPage } from "../legal";
+import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../legal";
+import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { WhatsNewPage } from "../news/news";
 import { NotFoundPage } from "../not-found";
 import { seasonPlayerAspect, seasonRealmId } from "../season";
@@ -26,12 +27,10 @@ import { PlayPage } from "../play/play-page";
 import { SharedLinkPage } from "../share/shared-link-page";
 import { FragmentsPage } from "../shop/fragments-page";
 import { CosmeticsPage } from "../cosmetics/cosmetics-page";
-import { COSMETICS_PATH } from "../cosmetics/cosmetics-route";
 import { answerAvnuRead, answerTokenBalances, isAvnuRead } from "./lab-pay-tokens";
 import { PlayerPage, ProfilePage, SettingsRedirect } from "../profile/profile-pages";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
-import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "../season-tab/results-page";
 import { SeasonPage } from "../season-tab/season-page";
@@ -118,22 +117,23 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
       <SeasonRewardProvider>
         <Routes>
           <Route index element={<PlayPage />} />
-          <Route path="season" element={<SeasonPage />} />
-          <Route path="results/:id" element={<ResultsPage />} />
-          <Route path={PROFILE_PATH.slice(1)} element={<ProfilePage />} />
+          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
+          <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
           <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
-          <Route path="p/:address" element={<PlayerPage />} />
-          <Route path="scroll" element={<WhatsNewPage />} />
-          <Route path="chat" element={<ChatPage />} />
-          <Route path="terms" element={<TermsPage />} />
-          <Route path="privacy" element={<PrivacyPage />} />
-          <Route path="credits" element={<CreditsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
+          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
+          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
+          <Route path={SHELL_ROUTE_PATHS.terms.slice(1)} element={<TermsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
+          <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
+          <Route path={SHELL_ROUTE_PATHS.credits.slice(1)} element={<CreditsPage />} />
           <Route path="connect/:step" element={<LabConnect />} />
           <Route path="doorway/:state" element={<LabDoorway />} />
-          <Route path="s/:code" element={<SharedLinkPage />} />
+          <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
           <Route path="share/day" element={<LabDayShare />} />
-          <Route path={COSMETICS_PATH.slice(1)} element={<CosmeticsPage />} />
-          <Route path={FRAGMENTS_PATH.slice(1)} element={<FragmentsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </SeasonRewardProvider>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import {
+  buildPanelSweepArgs,
   defaultWidth,
   judgeLanding,
   LANDING_SCENARIOS,
@@ -134,5 +135,18 @@ describe("judgeLanding", () => {
       failures: ["lab-town at 1920x1080 (exit 128)"],
       status: 128,
     });
+  });
+
+  it("builds local panel-sweep runner arguments reusing the landing client server", () => {
+    const args = buildPanelSweepArgs("https://127.0.0.1:4188", "/run/panel-sweep");
+    expect(args[0]).toMatch(/run-panel-sweep\.mjs$/);
+    expect(args.slice(1)).toEqual([
+      "--target",
+      "local",
+      "--base-url",
+      "https://127.0.0.1:4188",
+      "--out",
+      "/run/panel-sweep",
+    ]);
   });
 });

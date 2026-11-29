@@ -1,0 +1,318 @@
+import { describe, expect, it } from "vitest";
+
+import panelRegistry from "../../src/ui/features/frontier/hud/panel-registry.json" with { type: "json" };
+import { readPanelSweepOptions } from "../run-panel-sweep.mjs";
+import {
+  buildPanelAuditExpression,
+  judgePanelGeometry,
+  renderSweepGalleryHtml,
+  SWEEP_VIEWPORTS,
+} from "./panel-sweep-audit.mjs";
+
+const DESKTOP_VIEWPORT = {
+  width: SWEEP_VIEWPORTS.desktop.width,
+  height: SWEEP_VIEWPORTS.desktop.height,
+  scrollWidth: SWEEP_VIEWPORTS.desktop.width,
+};
+
+const box = (left, top, width, height) => ({
+  left,
+  top,
+  right: left + width,
+  bottom: top + height,
+  width,
+  height,
+});
+
+describe("judgePanelGeometry", () => {
+  it("passes a clean panel with non-overlapping controls inside the viewport", () => {
+    const snapshot = {
+      found: true,
+      viewport: DESKTOP_VIEWPORT,
+      panel: { tag: "section", label: "Army", rect: box(1080, 120, 340, 420) },
+      controls: [
+        {
+          id: 0,
+          tag: "div",
+          label: "Oath slots",
+          rect: box(1096, 488, 156, 36),
+          visibleRect: box(1096, 488, 156, 36),
+          ancestorIds: [],
+        },
+        {
+          id: 1,
+          tag: "button",
+          label: "Oath slot 1",
+          rect: box(1096, 488, 36, 36),
+          visibleRect: box(1096, 488, 36, 36),
+          ancestorIds: [0],
+        },
+        {
+          id: 2,
+          tag: "button",
+          label: "Use Refill",
+          rect: box(1260, 488, 108, 36),
+          visibleRect: box(1260, 488, 108, 36),
+          ancestorIds: [],
+        },
+        {
+          id: 3,
+          tag: "button",
+          label: "Remove",
+          rect: box(1376, 488, 32, 36),
+          visibleRect: box(1376, 488, 32, 36),
+          ancestorIds: [],
+        },
+      ],
+      overflows: [],
+    };
+    expect(judgePanelGeometry(snapshot)).toEqual({ ok: true, failures: [] });
+  });
+
+  it("fails when Oath sockets overlap Use Refill in the desktop Army footer", () => {
+    const snapshot = {
+      found: true,
+      viewport: DESKTOP_VIEWPORT,
+      panel: { tag: "section", label: "Army", rect: box(1080, 120, 340, 420) },
+      controls: [
+        {
+          id: 0,
+          tag: "div",
+          label: "Oath slots",
+          rect: box(1096, 488, 156, 36),
+          visibleRect: box(1096, 488, 156, 36),
+          ancestorIds: [],
+        },
+        {
+          id: 1,
+          tag: "button",
+          label: "Use Refill (2)",
+          rect: box(1210, 488, 168, 36),
+          visibleRect: box(1210, 488, 168, 36),
+          ancestorIds: [],
+        },
+        {
+          id: 2,
+          tag: "button",
+          label: "Remove",
+          rect: box(1386, 488, 32, 36),
+          visibleRect: box(1386, 488, 32, 36),
+          ancestorIds: [],
+        },
+      ],
+      overflows: [],
+    };
+    const result = judgePanelGeometry(snapshot);
+    expect(result.ok).toBe(false);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0].kind).toBe("control-overlap");
+    expect(result.failures[0].message).toContain("Oath slots");
+    expect(result.failures[0].message).toContain("Use Refill (2)");
+  });
+
+  it("fails on clipped text overflow and container spillover", () => {
+    const snapshot = {
+      found: true,
+      viewport: DESKTOP_VIEWPORT,
+      panel: { tag: "section", label: "Shop", rect: box(1080, 120, 340, 500) },
+      controls: [],
+      overflows: [
+        {
+          kind: "clipped-x",
+          tag: "button",
+          label: "Buy Welcome Pack",
+          detail: "scrollWidth 210 > clientWidth 160",
+          rect: box(1100, 300, 160, 36),
+        },
+        {
+          kind: "container-overflow",
+          tag: "button",
+          label: "Delete",
+          detail: "right 24px",
+          rect: box(1412, 488, 32, 36),
+        },
+      ],
+    };
+    const result = judgePanelGeometry(snapshot);
+    expect(result.ok).toBe(false);
+    expect(result.failures.map((f) => f.kind)).toEqual(["clipped-x", "container-overflow"]);
+  });
+
+  it("fails when a HUD sheet exceeds viewport bounds and enforces horizontal bounds on shell pages", () => {
+    const hudOverflow = judgePanelGeometry({
+      found: true,
+      viewport: { width: 390, height: 844, scrollWidth: 390 },
+      panel: { tag: "section", label: "Deploy", rect: box(0, 200, 412, 680) },
+      controls: [],
+      overflows: [],
+    });
+    expect(hudOverflow.ok).toBe(false);
+    expect(hudOverflow.failures.map((f) => f.edge)).toEqual(["right", "bottom"]);
+
+    const shellTallOk = judgePanelGeometry(
+      {
+        found: true,
+        viewport: { width: 390, height: 844, scrollWidth: 390 },
+        panel: { tag: "div", label: "Shop", rect: box(0, 0, 390, 1800) },
+        controls: [],
+        overflows: [],
+      },
+      { category: "shell-page" },
+    );
+    expect(shellTallOk.ok).toBe(true);
+
+    const shellWideFail = judgePanelGeometry(
+      {
+        found: true,
+        viewport: { width: 390, height: 844, scrollWidth: 430 },
+        panel: { tag: "div", label: "Cosmetics", rect: box(0, 0, 390, 1200) },
+        controls: [],
+        overflows: [],
+      },
+      { category: "shell-page" },
+    );
+    expect(shellWideFail.ok).toBe(false);
+    expect(shellWideFail.failures[0].edge).toBe("page-x");
+
+    const shellFixedDockOk = judgePanelGeometry(
+      {
+        found: true,
+        viewport: DESKTOP_VIEWPORT,
+        panel: { tag: "div", label: "Cosmetics", rect: box(0, 0, 1440, 1200) },
+        controls: [
+          {
+            id: 0,
+            tag: "button",
+            label: "Wonder",
+            rect: box(900, 820, 320, 120),
+            visibleRect: box(900, 820, 320, 120),
+            ancestorIds: [],
+            fixedLayer: false,
+          },
+          {
+            id: 1,
+            tag: "button",
+            label: "Chat strip",
+            rect: box(1040, 848, 220, 36),
+            visibleRect: box(1040, 848, 220, 36),
+            ancestorIds: [],
+            fixedLayer: true,
+          },
+        ],
+        overflows: [],
+      },
+      { category: "shell-page" },
+    );
+    expect(shellFixedDockOk.ok).toBe(true);
+  });
+
+  it("fails when the panel never opens or renders the NotFound fallback", () => {
+    const missing = judgePanelGeometry({ found: false, viewport: DESKTOP_VIEWPORT });
+    expect(missing.ok).toBe(false);
+    expect(missing.failures[0].kind).toBe("missing-panel");
+
+    const notFound = judgePanelGeometry(
+      {
+        found: true,
+        notFound: true,
+        viewport: DESKTOP_VIEWPORT,
+        panel: { tag: "div", label: "Shell", rect: box(0, 0, 1440, 900) },
+      },
+      { category: "shell-page" },
+    );
+    expect(notFound.ok).toBe(false);
+    expect(notFound.failures[0].kind).toBe("not-found-page");
+  });
+});
+
+describe("panel sweep CLI, expression, and gallery", () => {
+  it("parses local and dev options and rejects invalid flags", () => {
+    const local = readPanelSweepOptions(["--only", "army,shop", "--viewports", "desktop"], "/work");
+    expect(local).toMatchObject({ target: "local", panelIds: ["army", "shop"], viewports: ["desktop"] });
+
+    const dev = readPanelSweepOptions(
+      ["--target", "dev", "--url", "https://play.dev-realms.party/", "--label", "Dev R31", "--out", "out"],
+      "/work",
+    );
+    expect(dev).toMatchObject({
+      target: "dev",
+      baseUrl: "https://play.dev-realms.party",
+      label: "Dev R31",
+      outDir: "/work/out",
+    });
+
+    expect(() => readPanelSweepOptions(["--target", "dev"])).toThrow("--target dev requires --url");
+    expect(() => readPanelSweepOptions(["--only", "nonexistent"])).toThrow("Unknown panel ids: nonexistent");
+  });
+
+  it("builds a valid browser audit expression and renders a filterable gallery", () => {
+    expect(Object.keys(panelRegistry).length).toBeGreaterThanOrEqual(22);
+    const expr = buildPanelAuditExpression("[data-kit-sheet]");
+    expect(expr).toContain("[data-oath-slots]");
+    expect(expr).toContain("[data-use-stamina-refill]");
+
+    const html = renderSweepGalleryHtml({
+      target: "dev",
+      targetLabel: "Live Dev (https://play.dev-realms.party)",
+      devBadgeLabel: "Live Dev",
+      generatedAt: "2026-11-29T12:00:00Z",
+      results: [
+        {
+          id: "army",
+          label: "Army",
+          category: "hud-surface",
+          viewport: "desktop",
+          source: "dev",
+          status: "fail",
+          screenshot: "army-desktop.png",
+          failures: [{ kind: "control-overlap", message: "Oath slots overlap Use Refill" }],
+        },
+        {
+          id: "shop",
+          label: "Shop Sheet",
+          category: "hud-surface",
+          viewport: "phone",
+          source: "lab",
+          status: "pass",
+          screenshot: "shop-phone.png",
+          failures: [],
+        },
+        {
+          id: "shell-shop",
+          label: "Shop Store",
+          category: "shell-page",
+          viewport: "desktop",
+          source: "dev",
+          status: "pass",
+          screenshot: "shell-shop-desktop.png",
+          failures: [],
+        },
+        {
+          id: "oath-pick",
+          label: "Oath Pick",
+          category: "overlay-sheet",
+          viewport: "desktop",
+          source: "dev",
+          status: "skipped",
+          screenshot: null,
+          note: "Requires local lab fallback (--fallback-base-url)",
+          failures: [],
+        },
+      ],
+    });
+    expect(html).toContain("Live Dev");
+    expect(html).toContain("Local Lab");
+    expect(html).toContain(
+      `${SWEEP_VIEWPORTS.desktop.label} ${SWEEP_VIEWPORTS.desktop.width}x${SWEEP_VIEWPORTS.desktop.height}`,
+    );
+    expect(html).toContain(
+      `${SWEEP_VIEWPORTS.phone.label} ${SWEEP_VIEWPORTS.phone.width}x${SWEEP_VIEWPORTS.phone.height}`,
+    );
+    expect(html).toContain("In-Game Panels &amp; Sheets");
+    expect(html).toContain("App Shell Pages (realms.party)");
+    expect(html).toContain("Skipped Panels &amp; Pages (1)");
+    expect(html).toContain("Oath slots overlap Use Refill");
+    expect(html).toContain("army-desktop.png");
+    expect(html).toContain("shell-shop-desktop.png");
+  });
+});

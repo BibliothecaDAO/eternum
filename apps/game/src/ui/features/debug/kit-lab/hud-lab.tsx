@@ -39,6 +39,7 @@ import { PickedArmy, type PickedArmyView } from "@/ui/features/frontier/hud/pick
 import { DeployView } from "@/ui/features/frontier/deploy/deploy-view";
 import { troopFigures } from "@/ui/features/frontier/deploy/troop-figures";
 import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
+import { SpireCard } from "@/ui/features/frontier/sites/tile-object-cards";
 import { AlertsPopupCard } from "@/ui/features/frontier/alerts-popup";
 import { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card";
 import type { SharedDay } from "@/shell/share/day-card";
@@ -553,6 +554,7 @@ const STATES = {
   move: { clock: CLOCK, stores: STORES, armies: ARMIES, selected: 0, order: MOVE },
   deploy: { clock: CLOCK, stores: STORES, armies: ARMIES, deploy: DEPLOY },
   "site-camp": { clock: CLOCK, stores: STORES, armies: ARMIES, site: CAMP_CARD },
+  "spire-tile": { clock: CLOCK, stores: STORES, armies: ARMIES, spireTile: true },
   feed: { clock: CLOCK, stores: STORES, armies: ARMIES, feed: true },
   "site-ruin": { clock: CLOCK, stores: STORES, armies: ARMIES, site: RUIN_CARD },
   "site-far": {
@@ -796,6 +798,7 @@ type LabState = {
   lastHour?: boolean;
   order?: LabOrder;
   site?: LabSite;
+  spireTile?: boolean;
   /** The Feed's lines for ranked stories beside plain ones, to read their alignment. */
   feed?: boolean;
   deploy?: LabDeploy;
@@ -1029,6 +1032,7 @@ export const HudLab = () => {
         )}
         {lab.building && <LabBuildingCard building={lab.building} />}
         {lab.site && <SiteCardView {...lab.site} onRealm={noop} onClose={noop} />}
+        {lab.spireTile && <SpireCard onClose={noop} />}
         {lab.feed && <LabFeed />}
         {lab.withdraw && <LabWithdrawSheet withdraw={lab.withdraw} />}
       </LabBands>
