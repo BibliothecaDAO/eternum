@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "a06937496762a08e6e896b5242f7c7878c9cf227f9bd0cb75180ee21ebc7459d";
+export const nativeFactSchemaIdentity = "5a02387d54843b9e7d1b72f64337d1c2fbee9070bcfcfb46188e1715b34d0be1";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -75,6 +75,7 @@ export const nativeIdentifiers = {
     "VITRIOL": 14,
     "ANGER": 15,
     "ENLIGHTENMENT": 16,
+    "VITRIOL_REDUCTION_TROOPS": 50,
     "REROLLED": 4096
   },
   "research": {
@@ -219,7 +220,7 @@ export interface NativeRows {
   GuildWhitelist: { readonly game_id: number; readonly guild_id: bigint; readonly player: bigint; readonly allowed: boolean };
   DepositSource: { readonly game_id: number; readonly chain: bigint; readonly ledger: bigint; readonly signer: bigint; readonly epoch: bigint };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
-  ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly empty_reveals: number; readonly ruin_cleared: boolean };
+  ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
   PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
   Fragments: { readonly game_id: number; readonly account: bigint; readonly balance: bigint };
@@ -276,6 +277,7 @@ export interface NativeRows {
   RuinCache: { readonly game_id: number; readonly entity_id: bigint; readonly fragments: bigint };
   ArmyCombat: { readonly game_id: number; readonly explorer_id: bigint; readonly last_target: bigint };
   ArmyProgress: { readonly game_id: number; readonly explorer_id: bigint; readonly logistics: number; readonly oath_slots: number; readonly oaths: number; readonly oath_pick: number };
+  ArmyDiscovery: { readonly game_id: number; readonly explorer_id: bigint; readonly empty_reveals: number };
   ArmyDay: { readonly game_id: number; readonly explorer_id: bigint; readonly day: bigint };
   DeepTick: { readonly game_id: number; readonly paid_tick: bigint };
   DeepSite: { readonly game_id: number; readonly entity_id: bigint; readonly kind: number; readonly ring: number; readonly day: bigint; readonly aspect: number };
@@ -372,6 +374,7 @@ export interface NativeKeys {
   RuinCache: { readonly game_id: number; readonly entity_id: bigint };
   ArmyCombat: { readonly game_id: number; readonly explorer_id: bigint };
   ArmyProgress: { readonly game_id: number; readonly explorer_id: bigint };
+  ArmyDiscovery: { readonly game_id: number; readonly explorer_id: bigint };
   ArmyDay: { readonly game_id: number; readonly explorer_id: bigint };
   DeepTick: { readonly game_id: number };
   DeepSite: { readonly game_id: number; readonly entity_id: bigint };
@@ -502,7 +505,6 @@ export const nativeFactModels = {
       "game_id": "u32",
       "structure_id": "u64",
       "epoch": "u64",
-      "empty_reveals": "u8",
       "ruin_cleared": "boolean"
     },
     "absence": {
@@ -512,7 +514,7 @@ export const nativeFactModels = {
         "entity_id": "structure_id"
       },
       "value": "zero",
-      "meaning": "No empty player reveals in this expedition yet."
+      "meaning": "No cleared ruin is recorded for this home and day."
     }
   },
   "FragmentCredit": {
@@ -1503,6 +1505,27 @@ export const nativeFactModels = {
       "oath_pick": "u16"
     }
   },
+  "ArmyDiscovery": {
+    "keys": [
+      "game_id",
+      "explorer_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "explorer_id": "u64",
+      "empty_reveals": "u8"
+    },
+    "absence": {
+      "parent": "ExplorerTroops",
+      "value": "zero",
+      "meaning": "This army has no published discovery streak.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "explorer_id": "explorer_id"
+      }
+    }
+  },
   "ArmyDay": {
     "keys": [
       "game_id",
@@ -2479,6 +2502,11 @@ export const nativeSyncScopes = {
       "structure_id"
     ],
     "epoch": "epoch"
+  },
+  "ArmyDiscovery": {
+    "entities": [
+      "explorer_id"
+    ]
   },
   "ArmyDay": {
     "entities": [
