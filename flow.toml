@@ -160,7 +160,7 @@ cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/fron
 cmd = "pnpm run build:packages && pnpm --dir packages/provider test && pnpm --dir packages/core test && pnpm --dir apps/herald exec vitest run src/native && bun test config/deployer/clean/tests/native-preset.test.ts"
 
 [kind.test-perf-bench]
-cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/perf-report.test.mjs scripts/client-playtest/steps.test.mjs scripts/client-playtest/player-entry.test.mjs scripts/run-perf-benchmark.test.mjs && pnpm --dir apps/game test src/shell/cosmetics src/three/characters/ships"
+cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/perf-report.test.mjs scripts/client-playtest/steps.test.mjs scripts/client-playtest/player-entry.test.mjs scripts/run-perf-benchmark.test.mjs && pnpm --dir apps/game test src/shell/cosmetics src/three/characters/ships src/shell/herald-directory-catch-up.test.tsx src/shell/herald-directory.test.tsx"
 
 [kind.test-pwa-update]
 cmd = "pnpm run build:packages && pnpm --dir apps/game test src/pwa src/shell/frame/app-notice.test.tsx src/utils/page-navigation.test.ts src/ui/features/frontier/hud/reopened-notice.test.tsx"

@@ -3727,7 +3727,7 @@ const equipOnTheCosmeticsPage =
 const EQUIP_WAIT_MS = 120_000;
 const EQUIP_MARKS = `JSON.stringify(Object.fromEntries(performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).map((mark) => [mark.name.slice(6), Math.round(mark.startTime)])))`;
 const CLEAR_EQUIP_MARKS = `performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).forEach((mark) => performance.clearMarks(mark.name))`;
-const UNWORN_OWNED_SKINS = `JSON.stringify([...document.querySelectorAll('.cosmetics__card[data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
+const UNWORN_OWNED_SKINS = `JSON.stringify(document.querySelector('.cosmetics__card[data-equipped]') === null ? [] : [...document.querySelectorAll('.cosmetics__card[data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
 const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-equipped="true"]') !== null`;
 
 function cosmeticsEquipSteps() {

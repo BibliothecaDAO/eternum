@@ -45,6 +45,24 @@ interface ShardDirectory {
 }
 
 const DIRECTORY_QUERY_KEY = ["shell", "directory"] as const;
+const DIRECTORY_POLL_MS = 15_000;
+const DIRECTORY_CATCH_UP_MS = 1_000;
+
+let awaitedBlock = -1;
+
+export const useAwaitDirectoryBlock = (): ((block: number) => void) => {
+  const client = useQueryClient();
+  return useCallback(
+    (block: number) => {
+      awaitedBlock = Math.max(awaitedBlock, block);
+      void client.refetchQueries({ queryKey: DIRECTORY_QUERY_KEY });
+    },
+    [client],
+  );
+};
+
+const isBehindAwaitedBlock = (directory: ShardDirectory | undefined): boolean =>
+  (directory?.confirmedBlock ?? -1) < awaitedBlock;
 
 /**
  * Our directory from the Worker, the one list of shards and their games. No shard's Herald is contacted here: a game's
@@ -144,7 +162,7 @@ export const useDirectory = () => {
     queryKey: [...DIRECTORY_QUERY_KEY, realmsId],
     queryFn: async () =>
       fetchDirectories(realmsId ? realmsPlayerOf(realmsId, await client.fetchQuery(GUARDIAN_QUERY)) : null),
-    refetchInterval: 15_000,
+    refetchInterval: (query) => (isBehindAwaitedBlock(query.state.data) ? DIRECTORY_CATCH_UP_MS : DIRECTORY_POLL_MS),
   });
 };
 
