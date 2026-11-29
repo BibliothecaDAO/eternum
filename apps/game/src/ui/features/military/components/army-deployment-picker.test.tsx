@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/use-world-spatial-tiles", () => ({ useWorldSpatialTiles: () => [] }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentDefaultTick: () => 3,
-  useCurrentArmiesTick: () => 3,
   useCurrentBlockTimestamp: () => 350,
 }));
 

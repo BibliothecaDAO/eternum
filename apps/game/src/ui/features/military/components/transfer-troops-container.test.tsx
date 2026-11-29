@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useBlockTimestamp: () => ({ currentBlockTimestamp: 350, currentDefaultTick: 3, currentArmiesTick: 3 }),
   useCurrentDefaultTick: () => 3,
-  useCurrentArmiesTick: () => 3,
   useCurrentBlockTimestamp: () => 350,
 }));
 
