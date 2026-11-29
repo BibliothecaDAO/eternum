@@ -1,23 +1,31 @@
+import { pageNavigation } from "./page-navigation";
+
 const RECOVERY_KEY = "eternum:chunk-load-recovery";
+const RUNNING_RELEASE = import.meta.env.VITE_PUBLIC_GAME_VERSION || "development";
 
 /** A tab open across a deployment may still request a retired lazy chunk. */
+export function claimNewVersionReload(
+  browser: Window,
+  hasPendingTransaction: boolean,
+  version: string = RUNNING_RELEASE,
+): boolean {
+  if (!browser.navigator.onLine || hasPendingTransaction) return false;
+  try {
+    if (browser.sessionStorage.getItem(RECOVERY_KEY) === version) return false;
+    browser.sessionStorage.setItem(RECOVERY_KEY, version);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function recoverChunkLoad(
   event: Event,
-  version: string,
   browser: Window = window,
   hasPendingTransaction = false,
+  version: string = RUNNING_RELEASE,
 ): void {
-  if (!browser.navigator.onLine || hasPendingTransaction) return;
-
-  try {
-    // Persist before navigating so a broken deployment cannot cause a reload loop.
-    if (browser.sessionStorage.getItem(RECOVERY_KEY) === version) return;
-    browser.sessionStorage.setItem(RECOVERY_KEY, version);
-  } catch {
-    // Without a durable guard, let the existing crash UI offer manual recovery.
-    return;
-  }
-
+  if (!claimNewVersionReload(browser, hasPendingTransaction, version)) return;
   event.preventDefault();
-  browser.location.reload();
+  pageNavigation.reload("new-version");
 }

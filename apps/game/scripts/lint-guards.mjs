@@ -355,6 +355,23 @@ const findShortInAmber = () =>
       ),
   );
 
+const PAGE_NAVIGATION = "apps/game/src/utils/page-navigation.ts";
+
+const findPageLeavesOutsidePageNavigation = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => file !== PAGE_NAVIGATION && !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\blocation\.(reload|replace|assign)\(/.test(text)
+            ? [
+                `${file}:${index + 1} the page reloads or leaves only through pageNavigation (${PAGE_NAVIGATION}), which keeps why for the next page to say.`,
+              ]
+            : [],
+        ),
+    );
+
 const hits = [
   ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error)).map(line),
   ...catalogHits,
@@ -362,6 +379,7 @@ const hits = [
   ...findUnownedKitSheetClasses(),
   ...findDottedThemeKeys(),
   ...findShortInAmber(),
+  ...findPageLeavesOutsidePageNavigation(),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);
