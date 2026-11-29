@@ -49,11 +49,8 @@ import {
   PICK_EFFECT_WORDS,
   RELIC_WORDS,
 } from "@/ui/design-system/kit/words";
-import {
-  nativeCommandBits,
-  nativeOathConstants as oaths,
-  type GameClientSetup,
-} from "@bibliothecadao/eternum/game-client";
+import { nativeOathConstants as oaths, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { nativeCommandBits } from "../../../../../../../contracts/l3/world-native/schema/commands.gen";
 import { TileOccupier } from "@bibliothecadao/types";
 import { useSelectionCard } from "../frontier-selection-sheet";
 import { campBeside, otherArmyAt } from "../sites/site-fixture";
