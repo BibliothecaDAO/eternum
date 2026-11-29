@@ -241,8 +241,11 @@ const heapTrend = (heap) =>
 
 export async function runDevicePasses({ cdpUrl, baseUrl, iterations, heapMinutes }) {
   const passes = [];
-  for (const game of await liveFrontierGames(baseUrl)) {
-    const founding = await foundARealmIfNone(cdpUrl, baseUrl, game).catch((error) => ({ error: error.message }));
+  const deepLab = { name: "deep-lab", playItem: null, url: new URL("/lab/game?scenario=deep", baseUrl).href };
+  for (const game of [...(await liveFrontierGames(baseUrl)), deepLab]) {
+    const founding = game.playItem
+      ? await foundARealmIfNone(cdpUrl, baseUrl, game).catch((error) => ({ error: error.message }))
+      : null;
     const runs = [];
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
       const measured = await measureOnDevice({ cdpUrl, gameUrl: game.url, heapMinutes }).catch((error) => ({
