@@ -74,7 +74,8 @@ it("names, at each level, exactly the kinds the server pushes at that level", ()
     for (const story of [...nativeStoryVariants, "BattleEvent", "RaidEvent"]) {
       const rule = storyNotificationRule(story);
       if ("excluded" in rule) continue;
-      expect(includesStoryNotification(level, story, "blitz"), `${story} at ${level}`).toBe(pushed.includes(rule.kind));
+      const mode = rule.modes?.[0] ?? "blitz";
+      expect(includesStoryNotification(level, story, mode), `${story} at ${level}`).toBe(pushed.includes(rule.kind));
     }
     expect(includesArmyRestedNotification(level)).toBe(pushed.includes("army-rested"));
   }
