@@ -142,7 +142,12 @@ pub mod RelicState {
             if crate::logic::expeditions::expedition_site(site)
                 .expect('missing expedition site')
                 .category == crate::taxonomy::RUIN_CATEGORY {
-                crate::logic::army_relics::award(explorer_key, site, context.timestamp);
+                let regen_changed = crate::logic::army_relics::award(
+                    explorer_key, site, context.timestamp, context.rules.unbox().relic_seconds_per_rank,
+                );
+                if regen_changed {
+                    crate::logic::army_relics::start_stamina_regen(explorer_key, explorer);
+                }
             }
             let captured = crate::logic::expeditions::expedition_site(site).expect('missing expedition site');
             let depth = crate::logic::expeditions::depth_at(site.game_id, explorer.coord);

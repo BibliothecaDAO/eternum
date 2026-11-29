@@ -1,6 +1,5 @@
 pub mod army_combat;
 pub mod army_days;
-#[cfg(not(feature: "blitz"))]
 pub mod army_discovery;
 pub mod army_relics;
 pub mod army_slot_storage;

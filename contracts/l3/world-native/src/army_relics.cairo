@@ -23,6 +23,9 @@ pub enum RelicCollectOutcome {
     Replaced,
     Merged,
     Discarded,
+    ExtendedActive,
+    ReplacedActive,
+    DiscardedActive,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -120,8 +123,29 @@ pub fn set_rank(ref loadout: ArmyRelics, kind: RelicKind, rank: u8) {
     }
 }
 
-pub fn collect(ref loadout: ArmyRelics, relic: ArmyRelic) -> (u8, u8, RelicCollectOutcome) {
+pub fn pickup(
+    ref loadout: ArmyRelics, ref effect: Option<ArmyRelicEffect>, relic: ArmyRelic, now: u64, seconds_per_rank: u32,
+) -> (u8, u8, RelicCollectOutcome) {
     encode(relic);
+    if let Some(active) = effect {
+        if now < active.expires_at {
+            if relic.rank == active.rank {
+                let extra = Into::<u32, u64>::into(seconds_per_rank) * relic.rank.into();
+                effect = Some(ArmyRelicEffect { expires_at: active.expires_at + extra, ..active });
+                return (active.rank, active.rank, RelicCollectOutcome::ExtendedActive);
+            }
+            if relic.rank > active.rank {
+                effect = None;
+                set_rank(ref loadout, relic.kind, relic.rank);
+                return (active.rank, relic.rank, RelicCollectOutcome::ReplacedActive);
+            }
+            return (active.rank, active.rank, RelicCollectOutcome::DiscardedActive);
+        }
+    }
+    collect_carried(ref loadout, relic)
+}
+
+fn collect_carried(ref loadout: ArmyRelics, relic: ArmyRelic) -> (u8, u8, RelicCollectOutcome) {
     let previous = rank_of(loadout, relic.kind);
     if previous == 0 {
         set_rank(ref loadout, relic.kind, relic.rank);

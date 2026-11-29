@@ -1,5 +1,5 @@
 use snforge_std::fs::{FileTrait, read_txt};
-use crate::army_relics::{ArmyRelic, ArmyRelics, RelicCollectOutcome, RelicKind, collect, decode, encode, rank_of};
+use crate::army_relics::{ArmyRelic, ArmyRelics, RelicKind, decode, encode, pickup, rank_of};
 
 #[test]
 fn all_twenty_five_relics_round_trip_without_an_empty_code() {
@@ -13,31 +13,40 @@ fn all_twenty_five_relics_round_trip_without_an_empty_code() {
     }
 }
 
+fn effect_at(rank: u8, expires_at: u64) -> Option<crate::army_relics::ArmyRelicEffect> {
+    if rank == 0 {
+        None
+    } else {
+        Some(crate::army_relics::ArmyRelicEffect { rank, expires_at })
+    }
+}
+
 #[test]
-fn per_kind_slots_collect_merge_replace_and_discard_deterministically() {
-    let data = read_txt(@FileTrait::new("../fixtures/relic-collect.txt"));
+fn relic_pickups_match_all_shared_cases_and_permanent_outcome_tags() {
+    let data = read_txt(@FileTrait::new("../fixtures/relic-pickup.txt"));
     let mut fields = data.span();
-    let mut rows: u32 = 0;
+    let mut rows = 0_u32;
     while !fields.is_empty() {
-        let (previous, found, expected_result, outcome_code): (u8, u8, u8, u8) = Serde::deserialize(ref fields)
+        let (
+            seconds, now, rank, end, carried, found, rank_after, end_after, carried_after, tag,
+        ): (u32, u64, u8, u64, u8, u8, u8, u64, u8, felt252) =
+            Serde::deserialize(
+            ref fields,
+        )
             .unwrap();
-        let expected_outcome = match outcome_code {
-            0 => RelicCollectOutcome::Collected,
-            1 => RelicCollectOutcome::Replaced,
-            2 => RelicCollectOutcome::Merged,
-            _ => RelicCollectOutcome::Discarded,
-        };
+        let kind = RelicKind::Antidote;
         let mut loadout: ArmyRelics = Default::default();
-        crate::army_relics::set_rank(ref loadout, RelicKind::Antidote, previous);
-        assert_eq!(
-            collect(ref loadout, ArmyRelic { kind: RelicKind::Antidote, rank: found }),
-            (previous, expected_result, expected_outcome),
-        );
-        assert_eq!(rank_of(loadout, RelicKind::Antidote), expected_result);
+        let mut effect = effect_at(rank, end);
+        crate::army_relics::set_rank(ref loadout, kind, carried);
+        let (_, _, outcome) = pickup(ref loadout, ref effect, ArmyRelic { kind, rank: found }, now, seconds);
+        let mut wire = array![];
+        outcome.serialize(ref wire);
+        assert_eq!(wire.span(), array![tag].span());
+        assert_eq!(rank_of(loadout, kind), carried_after);
+        assert_eq!(effect, effect_at(rank_after, end_after));
         rows += 1;
     }
-    let cap: u32 = crate::rules::ATTRIBUTE_CAP.into();
-    assert_eq!(rows, (cap + 1) * cap);
+    assert_eq!(rows, 760);
 }
 
 #[test]
@@ -70,7 +79,7 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
     for kind_id in 0_u8..5 {
         let kind = crate::army_relics::kind_at(kind_id);
         crate::logic::army_relics::store_ruin(site, ArmyRelic { kind, rank: 3 });
-        crate::logic::army_relics::award(key, site, 100);
+        crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
         crate::logic::army_relics::activate(key, kind, 3, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     }
     let mut boosts: crate::troops::TroopBoosts = Default::default();
@@ -89,7 +98,7 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
     );
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5500), 0);
     crate::logic::army_relics::store_ruin(site, decode(1));
-    crate::logic::army_relics::award(key, site, 101);
+    crate::logic::army_relics::award(key, site, 101, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     crate::logic::army_relics::activate(key, RelicKind::Blade, 1, 101, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 102), 1000);
     crate::logic::army_relics::destroy(key);
@@ -103,7 +112,7 @@ fn plunder_doubles_only_labor_and_essence_at_legendary() {
     let key = crate::troops::ExplorerKey { game_id: 1, explorer_id: 7 };
     let site = crate::resources::ResourceKey { game_id: 1, entity_id: 9 };
     crate::logic::army_relics::store_ruin(site, ArmyRelic { kind: RelicKind::Plunder, rank: 5 });
-    crate::logic::army_relics::award(key, site, 100);
+    crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     crate::logic::army_relics::activate(key, RelicKind::Plunder, 5, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     for resource_type in array![crate::resources::LABOR, crate::resources::ESSENCE, crate::resources::WHEAT] {
         let reward = crate::resources::ResourceAmount { resource_type, amount: 500 };

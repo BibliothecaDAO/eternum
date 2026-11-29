@@ -146,6 +146,7 @@ pub mod GamesFixture {
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
+            band: bool,
         ) {
             crate::guards::IGuardInitializationDispatcherTrait::initialize_structure_guards(
                 crate::guards::IGuardInitializationLibraryDispatcher {
@@ -155,6 +156,7 @@ pub mod GamesFixture {
                 seed,
                 timestamp,
                 rules,
+                band,
             )
         }
     }

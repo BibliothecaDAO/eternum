@@ -7,7 +7,6 @@ const write = (name: string, felts: string[]) =>
   writeFileSync(new URL(`../tests/fixtures/${name}`, import.meta.url), felts.join("\n") + "\n");
 write("oath-deep-loss.txt", oathDeepLossVectors());
 write("antidote-deep-loss.txt", antidoteDeepLossVectors());
-write("relic-collect.txt", relicCollectVectors());
 write("oath-prizes.txt", oathPrizeVectors());
 write("oath-stamina.txt", oathStaminaVectors());
 write("oath-fight.txt", oathFightVectors());
@@ -163,27 +162,4 @@ function antidoteDeepLossVectors(): string[] {
     const remaining = totalLoss >= troops ? 0n : troops - totalLoss;
     return [held, base, rank, troops, lastTick, expiryTick, endTick, protectedLoss, remaining].map(String);
   });
-}
-
-function relicCollectVectors(): string[] {
-  const cap = rules.ATTRIBUTE_CAP;
-  const rows: string[] = [];
-  for (let previous = 0; previous <= cap; previous++) {
-    for (let found = 1; found <= cap; found++) {
-      let result = previous;
-      let outcome = 3;
-      if (previous === 0) {
-        result = found;
-        outcome = 0;
-      } else if (previous === found && previous < cap) {
-        result = previous + 1;
-        outcome = 2;
-      } else if (found > previous) {
-        result = found;
-        outcome = 1;
-      }
-      rows.push(String(previous), String(found), String(result), String(outcome));
-    }
-  }
-  return rows;
 }

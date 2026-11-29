@@ -1212,13 +1212,17 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
             crate::logic::army_relics::store_ruin(
                 site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 2 },
             );
-            crate::logic::army_relics::award(key, site, FIXTURE_START + 10);
+            crate::logic::army_relics::award(
+                key, site, FIXTURE_START + 10, crate::balance::rules::RELIC_SECONDS_PER_RANK,
+            );
             crate::logic::army_relics::activate(key, crate::army_relics::RelicKind::Blade, 2, FIXTURE_START + 10, 1800);
             let ward_site = crate::resources::ResourceKey { game_id, entity_id: 980002 };
             crate::logic::army_relics::store_ruin(
                 ward_site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Ward, rank: 3 },
             );
-            crate::logic::army_relics::award(key, ward_site, FIXTURE_START + 10);
+            crate::logic::army_relics::award(
+                key, ward_site, FIXTURE_START + 10, crate::balance::rules::RELIC_SECONDS_PER_RANK,
+            );
             crate::logic::army_relics::activate(key, crate::army_relics::RelicKind::Ward, 3, FIXTURE_START + 10, 1800);
         },
     );

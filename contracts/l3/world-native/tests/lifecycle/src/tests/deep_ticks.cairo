@@ -353,7 +353,7 @@ fn antidote_stacks_additively_with_vitriol_until_expiry_then_resumes_oath_drain(
             crate::logic::army_relics::store_ruin(
                 site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Antidote, rank: 3 },
             );
-            crate::logic::army_relics::award(key, site, start);
+            crate::logic::army_relics::award(key, site, start, crate::balance::rules::RELIC_SECONDS_PER_RANK);
             crate::logic::army_relics::activate(
                 key, crate::army_relics::RelicKind::Antidote, 3, start, (interval * 2 / 3).try_into().unwrap(),
             );
