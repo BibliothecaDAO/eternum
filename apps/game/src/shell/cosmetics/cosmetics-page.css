@@ -145,7 +145,6 @@
 }
 
 .cosmetics__aspects {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: theme(spacing.2);
 }
@@ -200,7 +199,6 @@
 }
 
 .cosmetics__ranks {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: theme(spacing.2);
 }
@@ -257,7 +255,6 @@
 }
 
 .cosmetics__cards {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: theme(spacing.3);
 }

@@ -13,6 +13,7 @@ import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppPanel, AppPortrait } from "@/ui/design-system/kit/app-elements";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
@@ -278,7 +279,7 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
           ) : undefined
         }
       >
-        <ul className="profile-realms-grid">
+        <CardGrid className="profile-realms-grid">
           {realms.slice(0, SHOWCASE_REALMS).map(({ realmId, map }) => {
             const info = canonicalRealm(realmId);
             const order = info && info.order !== 0 ? catalogOrder(info.order) : null;
@@ -305,7 +306,7 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
               </li>
             );
           })}
-        </ul>
+        </CardGrid>
       </AppPanel>
       {allOpen && <RealmsSheet held={held} onClose={() => setAllOpen(false)} />}
     </>

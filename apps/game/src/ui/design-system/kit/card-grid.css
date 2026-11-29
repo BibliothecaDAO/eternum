@@ -1,0 +1,20 @@
+.card-grid {
+  display: grid;
+  align-items: stretch;
+  list-style: none;
+}
+:where(.card-grid) {
+  margin: 0;
+  padding: 0;
+}
+.card-grid > * {
+  min-width: 0;
+}
+.card-grid > li:has(> :only-child) {
+  display: flex;
+}
+.card-grid > li > :only-child {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+}

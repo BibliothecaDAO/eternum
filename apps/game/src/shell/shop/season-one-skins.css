@@ -1,10 +1,6 @@
 .season-one-skins {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: theme(spacing.2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .season-one-skins[data-surface-kind="hud"] {

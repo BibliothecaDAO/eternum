@@ -297,7 +297,6 @@
 }
 
 .home-picker__strip {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   gap: 0.55rem;
 }
@@ -451,7 +450,6 @@
 }
 
 .home-picker__grid {
-  display: grid;
   max-height: 22rem;
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   gap: 0.6rem;

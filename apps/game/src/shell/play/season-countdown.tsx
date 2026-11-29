@@ -11,6 +11,7 @@ import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AGE_LOCKUP, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { AppButton, AppChip, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { AppClockChip, countdownLine } from "@/ui/design-system/kit/clock-chip";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
@@ -240,7 +241,7 @@ const AspectAndInviteCard = ({
               }
             />
           )}
-          <ul className="preseason-aspects">
+          <CardGrid className="preseason-aspects">
             {invitedFirst(offered).map(({ id, name }) => {
               const isJoined = chosenOrder?.aspect === id;
               return (
@@ -291,7 +292,7 @@ const AspectAndInviteCard = ({
                 </li>
               );
             })}
-          </ul>
+          </CardGrid>
           <PreseasonInviteStrip signedIn={signedIn} aspect={chosenOrder?.aspect ?? null} />
         </>
       )}
@@ -418,7 +419,7 @@ const OrderRows = ({
 }) => (
   <section className="preseason-orders" aria-label={PRESEASON_WORDS.orderTitle}>
     <p className="text-app-label text-app-muted">{PRESEASON_WORDS.orderLine(aspectName(aspect))}</p>
-    <ul className="grid grid-cols-2 gap-2.5">
+    <CardGrid className="grid-cols-2 gap-2.5">
       {ordersOfAspect(aspect).map(({ orderId, fullOrderName }) => (
         <li key={orderId}>
           <button
@@ -440,7 +441,7 @@ const OrderRows = ({
           </button>
         </li>
       ))}
-    </ul>
+    </CardGrid>
   </section>
 );
 

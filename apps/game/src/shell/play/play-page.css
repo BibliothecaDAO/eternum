@@ -401,18 +401,9 @@
 }
 
 .preseason-aspects {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
   width: 100%;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.625rem;
-}
-
-.preseason-aspects > li {
-  display: flex;
-  min-width: 0;
 }
 
 .preseason-aspect-tile {

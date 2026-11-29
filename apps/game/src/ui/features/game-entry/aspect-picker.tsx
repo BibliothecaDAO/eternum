@@ -12,6 +12,7 @@ import {
 import type { JoinedShare } from "@realms-world/identity";
 
 import { AppAspectCard, AppAspectGrid } from "@/ui/design-system/kit/aspect-card";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { ASPECT_STEP_WORDS, PRESEASON_WORDS } from "@/ui/design-system/kit/words";
 
@@ -123,7 +124,7 @@ const OrderChoices = ({
       <h2>{PRESEASON_WORDS.orderTitle}</h2>
       <p>{PRESEASON_WORDS.orderLine(aspectName(aspect))}</p>
     </header>
-    <ul className="aspect-picker__cards">
+    <CardGrid className="aspect-picker__cards">
       {ordersOfAspect(aspect).map(({ orderId, fullOrderName }) => (
         <li key={orderId}>
           <button
@@ -144,7 +145,7 @@ const OrderChoices = ({
           </button>
         </li>
       ))}
-    </ul>
+    </CardGrid>
   </section>
 );
 

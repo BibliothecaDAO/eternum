@@ -1268,7 +1268,6 @@ button.app-board__row:is(:hover, [data-state="hover"]) {
 }
 
 .app-aspect-grid {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: theme(spacing[2.5]);
   padding-top: theme(spacing.1);
