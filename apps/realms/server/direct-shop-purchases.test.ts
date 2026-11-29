@@ -686,7 +686,7 @@ it("stops retrying and queues unfulfilled_refused refunds on permanent 409/400 r
   };
   lordsWorld.grantDirectSeal = async () => {
     sealCalls += 1;
-    return Response.json({ error: "seal_grant_refused" }, { status: 409 });
+    return Response.json({ error: "already_credited" }, { status: 409 });
   };
 
   const quoteTarget = async (query: string) =>

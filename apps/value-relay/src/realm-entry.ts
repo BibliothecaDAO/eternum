@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { ShardReader, sameFelt, type ShardConnection } from "./shard-rpc";
-import { mapOperatorChainError, type ChainRefusalRule } from "./chain-refusal";
+import { mapOperatorChainError, REALM_REGISTRATION_REFUSALS } from "./chain-refusal";
 import { readConfirmedSnapshot, singleRow, type ConfirmedSnapshot } from "./shard-snapshot";
 import { playerRequest, readPlayerBody, PlayerRequestError, type PlayerIdentity } from "./player-request";
 
@@ -73,19 +73,6 @@ type Entitlement = { realm_id: bigint; metadata_1: bigint; metadata_2: bigint; m
 
 const HELD_REALM_KIND = 2;
 
-const REALM_REGISTRATION_REFUSALS: readonly ChainRefusalRule[] = [
-  { reason: "Realm already settled", status: 409, code: "realm_already_settled" },
-  { reason: "conflicting entry entitlement", status: 409, code: "conflicting_entry_entitlement" },
-  { reason: "Realm already registered", status: 409, code: "realm_registration_refused" },
-  { reason: "Realm reserved for another owner", status: 409, code: "realm_registration_refused" },
-  { reason: "Realm belongs to another Aspect", status: 409, code: "realm_registration_refused" },
-  { reason: "owner has no open home", status: 409, code: "realm_registration_refused" },
-  { reason: "home owner changed", status: 409, code: "realm_registration_refused" },
-  { reason: "invalid canonical realm", status: 409, code: "realm_registration_refused" },
-  { reason: "invalid home source", status: 409, code: "realm_registration_refused" },
-  { reason: "held Realm uses catalogue", status: 409, code: "realm_registration_refused" },
-];
-
 export async function registerHomeSource(target: RealmEntryTarget, claim: RealmEntryClaim): Promise<HomeSource> {
   const entry = await openEntry(target, claim);
   await grantHeldSeal(target, claim, entry);
@@ -135,7 +122,6 @@ async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, e
   } catch (error) {
     throw mapOperatorChainError(error, {
       unavailable: "seal_grant_unavailable",
-      refused: "seal_grant_refused",
       invalid: "invalid_realm_entry",
     });
   }
@@ -170,7 +156,6 @@ async function writeEntry(
   } catch (error) {
     throw mapOperatorChainError(error, {
       unavailable: "realm_registration_unavailable",
-      refused: "realm_registration_refused",
       invalid: "invalid_realm_entry",
       rules: REALM_REGISTRATION_REFUSALS,
     });

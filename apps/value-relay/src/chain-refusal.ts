@@ -1,7 +1,7 @@
 import { shortString } from "starknet";
 import { PlayerRequestError } from "./player-request";
 
-export interface ChainRefusalRule {
+interface ChainRefusalRule {
   readonly reason: string;
   readonly status: 400 | 409;
   readonly code: string;
@@ -9,7 +9,6 @@ export interface ChainRefusalRule {
 
 interface OperatorChainErrorOptions {
   readonly unavailable: string;
-  readonly refused: string;
   readonly invalid: string;
   readonly rules?: readonly ChainRefusalRule[];
 }
@@ -17,10 +16,9 @@ interface OperatorChainErrorOptions {
 interface InspectedError {
   readonly texts: readonly string[];
   readonly felts: ReadonlySet<bigint>;
-  readonly reverted: boolean;
 }
 
-const OPERATOR_MISCONFIGURED_REASON = "only ledger operator";
+const OPERATOR_INFRA_REASONS: readonly string[] = ["only ledger operator"];
 
 const COMMON_CHAIN_REFUSALS: readonly ChainRefusalRule[] = [
   { reason: "seal already held", status: 409, code: "seal_already_held" },
@@ -41,7 +39,19 @@ const INVALID_INPUT_REASONS: readonly string[] = [
   "invalid seal account",
 ];
 
-const RPC_EXECUTION_ERROR_CODES = new Set([40, 41]);
+export const REALM_REGISTRATION_REFUSALS: readonly ChainRefusalRule[] = [
+  { reason: "Realm already settled", status: 409, code: "realm_already_settled" },
+  { reason: "conflicting entry entitlement", status: 409, code: "conflicting_entry_entitlement" },
+  { reason: "Realm already registered", status: 409, code: "realm_registration_refused" },
+  { reason: "Realm reserved for another owner", status: 409, code: "realm_registration_refused" },
+  { reason: "Realm belongs to another Aspect", status: 409, code: "realm_registration_refused" },
+  { reason: "owner has no open home", status: 409, code: "realm_registration_refused" },
+  { reason: "home owner changed", status: 409, code: "realm_registration_refused" },
+  { reason: "invalid canonical realm", status: 409, code: "realm_registration_refused" },
+  { reason: "invalid home source", status: 409, code: "realm_registration_refused" },
+  { reason: "held Realm uses catalogue", status: 409, code: "realm_registration_refused" },
+];
+
 const HEX_FELT_PATTERN = /\b0x[0-9a-f]{1,64}\b/gi;
 
 function inspectChainError(error: unknown): InspectedError {
@@ -49,13 +59,11 @@ function inspectChainError(error: unknown): InspectedError {
   const felts = new Set<bigint>();
   const queue: unknown[] = [error];
   const visited = new Set<object>();
-  let reverted = false;
 
   while (queue.length > 0) {
     const current = queue.shift();
     if (typeof current === "string") {
       texts.push(current);
-      if (current === "shard_invoke_reverted" || current.startsWith("gameplay_refused:")) reverted = true;
       for (const match of current.matchAll(HEX_FELT_PATTERN)) felts.add(BigInt(match[0]));
       continue;
     }
@@ -70,13 +78,12 @@ function inspectChainError(error: unknown): InspectedError {
     }
 
     const record = current as Record<string, unknown>;
-    if (typeof record.code === "number" && RPC_EXECUTION_ERROR_CODES.has(record.code)) reverted = true;
     for (const value of Object.values(record)) {
       if (value !== undefined && value !== null) queue.push(value);
     }
   }
 
-  return { texts, felts, reverted };
+  return { texts, felts };
 }
 
 function matchesCairoReason(inspected: InspectedError, reason: string): boolean {
@@ -92,8 +99,8 @@ function matchesCairoReason(inspected: InspectedError, reason: string): boolean 
 export function mapOperatorChainError(error: unknown, options: OperatorChainErrorOptions): PlayerRequestError {
   if (error instanceof PlayerRequestError) return error;
   const inspected = inspectChainError(error);
-  if (matchesCairoReason(inspected, OPERATOR_MISCONFIGURED_REASON)) {
-    return new PlayerRequestError(503, options.unavailable);
+  for (const reason of OPERATOR_INFRA_REASONS) {
+    if (matchesCairoReason(inspected, reason)) return new PlayerRequestError(503, options.unavailable);
   }
   for (const rule of options.rules ?? []) {
     if (matchesCairoReason(inspected, rule.reason)) return new PlayerRequestError(rule.status, rule.code);
@@ -104,6 +111,5 @@ export function mapOperatorChainError(error: unknown, options: OperatorChainErro
   for (const reason of INVALID_INPUT_REASONS) {
     if (matchesCairoReason(inspected, reason)) return new PlayerRequestError(400, options.invalid);
   }
-  if (inspected.reverted) return new PlayerRequestError(409, options.refused);
   return new PlayerRequestError(503, options.unavailable);
 }

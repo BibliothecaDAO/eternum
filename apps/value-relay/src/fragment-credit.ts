@@ -67,7 +67,6 @@ export async function creditFriendFragments(target: FragmentCreditTarget, credit
   } catch (error) {
     throw mapOperatorChainError(error, {
       unavailable: "fragment_credit_unavailable",
-      refused: "fragment_credit_refused",
       invalid: "invalid_fragment_credit",
     });
   }
@@ -86,7 +85,6 @@ export async function creditFriendPack(target: FragmentCreditTarget, credit: Pac
   } catch (error) {
     throw mapOperatorChainError(error, {
       unavailable: "pack_credit_unavailable",
-      refused: "pack_credit_refused",
       invalid: "invalid_pack_credit",
     });
   }
@@ -104,7 +102,6 @@ export async function grantDirectSeal(target: FragmentCreditTarget, grant: Direc
   } catch (error) {
     throw mapOperatorChainError(error, {
       unavailable: "seal_grant_unavailable",
-      refused: "seal_grant_refused",
       invalid: "invalid_direct_seal",
     });
   }

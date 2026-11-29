@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { Account, RpcProvider, shortString } from "starknet";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
-import { mapOperatorChainError } from "./chain-refusal";
+import { mapOperatorChainError, REALM_REGISTRATION_REFUSALS } from "./chain-refusal";
 import { creditFriendPack, grantDirectSeal } from "./fragment-credit";
 import { PlayerRequestError } from "./player-request";
 
@@ -11,21 +13,102 @@ afterEach(() => {
 
 const sealOptions = {
   unavailable: "seal_grant_unavailable",
-  refused: "seal_grant_refused",
   invalid: "invalid_direct_seal",
 };
 
 const packOptions = {
   unavailable: "pack_credit_unavailable",
-  refused: "pack_credit_refused",
   invalid: "invalid_pack_credit",
 };
 
 const fragmentOptions = {
   unavailable: "fragment_credit_unavailable",
-  refused: "fragment_credit_refused",
   invalid: "invalid_fragment_credit",
 };
+
+const realmOptions = {
+  unavailable: "realm_registration_unavailable",
+  invalid: "invalid_realm_entry",
+  rules: REALM_REGISTRATION_REFUSALS,
+};
+
+function extractFunctionAsserts(source: string, names: readonly string[]): string[] {
+  const found: string[] = [];
+  for (const name of names) {
+    const start = source.search(new RegExp(`\\bfn\\s+${name}\\s*\\(`));
+    expect(start, `Cairo function ${name} must exist`).toBeGreaterThanOrEqual(0);
+    const open = source.indexOf("{", start);
+    expect(open).toBeGreaterThan(start);
+    let depth = 0;
+    let end = open;
+    for (let index = open; index < source.length; index += 1) {
+      if (source[index] === "{") depth += 1;
+      else if (source[index] === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          end = index;
+          break;
+        }
+      }
+    }
+    const body = source.slice(open, end + 1);
+    for (const match of body.matchAll(/assert!\([\s\S]*?,\s*"([^"]+)"\s*,?\s*\)/g)) {
+      found.push(match[1]!);
+    }
+  }
+  return found;
+}
+
+function extractConfiguredReasons(source: string): string[] {
+  const reasons = new Set<string>();
+  const arrayNames = ["OPERATOR_INFRA_REASONS", "INVALID_INPUT_REASONS"];
+  for (const name of arrayNames) {
+    const block = source.match(new RegExp(`const\\s+${name}[^=]*=\\s*\\[([\\s\\S]*?)\\];`));
+    expect(block, `${name} block must exist`).not.toBeNull();
+    for (const match of block![1]!.matchAll(/"([^"]+)"/g)) reasons.add(match[1]!);
+  }
+  for (const match of source.matchAll(/reason:\s*"([^"]+)"/g)) reasons.add(match[1]!);
+  return [...reasons].sort();
+}
+
+it("stays in exact bidirectional parity with every assert! string in the Cairo admin entrypoints", () => {
+  const logicDir = resolve(import.meta.dirname, "../../../contracts/l3/world-native/src/logic");
+  const entry = readFileSync(resolve(logicDir, "entry.cairo"), "utf8");
+  const fragments = readFileSync(resolve(logicDir, "fragments.cairo"), "utf8");
+  const settlement = readFileSync(resolve(logicDir, "settlement.cairo"), "utf8");
+
+  const cairoReasons = [
+    ...new Set([
+      ...extractFunctionAsserts(entry, ["assert_ledger_operator", "grant_seal"]),
+      ...extractFunctionAsserts(fragments, [
+        "credit",
+        "credit_pack",
+        "credit_seal",
+        "grant_pack_contents",
+        "checked_item_sum",
+      ]),
+      ...extractFunctionAsserts(settlement, [
+        "register_entitlement",
+        "owned_open_home",
+        "attach_source_to_founded_home",
+        "reserve_held_realm",
+        "claim_held_realm",
+      ]),
+    ]),
+  ].sort();
+
+  const relaySource = readFileSync(resolve(import.meta.dirname, "chain-refusal.ts"), "utf8");
+  expect(extractConfiguredReasons(relaySource)).toEqual(cairoReasons);
+
+  for (const reason of cairoReasons) {
+    const mapped = mapOperatorChainError(new Error("shard_invoke_reverted", { cause: reason }), realmOptions);
+    if (reason === "only ledger operator") {
+      expect(mapped).toMatchObject({ status: 503, code: "realm_registration_unavailable" });
+    } else {
+      expect([400, 409]).toContain(mapped.status);
+    }
+  }
+});
 
 it("extracts Cairo revert reasons from ShardOperator's error.cause in ASCII trace and hex felt forms", () => {
   const sealHex = shortString.encodeShortString("seal already held");
@@ -66,7 +149,7 @@ it("extracts Cairo revert reasons from ShardOperator's error.cause in ASCII trac
   ).toMatchObject({ status: 409, code: "already_credited" });
 });
 
-it("maps RPC contract execution errors and nested revert_error payloads to 4xx without leaking 503", () => {
+it("maps nested RPC revert_error payloads and explicit domain asserts to 4xx", () => {
   const rpcError = Object.assign(new Error("RPC: starknet_addInvokeTransaction failed"), {
     baseError: {
       code: 40,
@@ -81,17 +164,6 @@ it("maps RPC contract execution errors and nested revert_error payloads to 4xx w
   });
   expect(mapOperatorChainError(rpcError, packOptions)).toMatchObject({ status: 409, code: "already_credited" });
 
-  const unknownRevert = new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: ('custom')." });
-  expect(mapOperatorChainError(unknownRevert, sealOptions)).toMatchObject({ status: 409, code: "seal_grant_refused" });
-
-  const rpcCode41 = { baseError: { code: 41, data: { execution_error: "unknown contract assert" } } };
-  expect(mapOperatorChainError(rpcCode41, packOptions)).toMatchObject({ status: 409, code: "pack_credit_refused" });
-
-  expect(mapOperatorChainError(new Error("gameplay_refused:not allowed"), fragmentOptions)).toMatchObject({
-    status: 409,
-    code: "fragment_credit_refused",
-  });
-
   expect(
     mapOperatorChainError(new Error("shard_invoke_reverted", { cause: "invalid seal account" }), sealOptions),
   ).toMatchObject({ status: 400, code: "invalid_direct_seal" });
@@ -101,7 +173,7 @@ it("maps RPC contract execution errors and nested revert_error payloads to 4xx w
   ).toMatchObject({ status: 409, code: "item_count_overflow" });
 });
 
-it("reserves 503 strictly for transport, timeout, nonce, and operator misconfiguration failures", () => {
+it("fails safe to 503 for transport, timeout, nonce, operator misconfiguration, and unrecognized reverts", () => {
   for (const error of [
     new Error("shard_receipt_unavailable"),
     new TypeError("fetch failed"),
@@ -110,6 +182,9 @@ it("reserves 503 strictly for transport, timeout, nonce, and operator misconfigu
     { baseError: { code: 55, message: "Account validation failed" } },
     new Error("shard_invoke_reverted", {
       cause: "Execution failed. Failure reason: 0x0 ('only ledger operator').",
+    }),
+    new Error("shard_invoke_reverted", {
+      cause: "Execution failed. Failure reason: 0x0 ('caller is not ledger operator').",
     }),
   ]) {
     expect(mapOperatorChainError(error, sealOptions)).toMatchObject({
