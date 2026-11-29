@@ -1,90 +1,14 @@
 import { BiomeType } from "@bibliothecadao/types/terrain";
-import {
-  Color,
-  HalfFloatType,
-  Mesh,
-  NoToneMapping,
-  PCFShadowMap,
-  PerspectiveCamera,
-  PlaneGeometry,
-  SRGBColorSpace,
-  WebGLCoordinateSystem,
-  type Material,
-} from "three";
-import { context } from "three/tsl";
-import * as ThreeWebGPU from "three/webgpu";
+import { Color } from "three";
 import { describe, expect, it } from "vitest";
 
+import { compileWebGLFragmentShader, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
 import { createDeepFloorMaterial, DEEP_FLOOR } from "./deep-floor-material";
 import { GroundLights } from "./ground-lights";
 import { createLayerFloorMaterial } from "./layer-floor-material";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { createTerrainMaterials } from "./terrain-material";
 import { TERRAIN_BIOME_DESCRIPTORS, terrainBiomeTones } from "./terrain-palette";
-
-type WebGLNodeBuilder = {
-  camera: PerspectiveCamera;
-  build: () => void;
-  fragmentShader: string;
-};
-
-type WebGLBackendConstructor = new () => {
-  createNodeBuilder: (object: Mesh, renderer: unknown) => WebGLNodeBuilder;
-};
-
-function compileWebGLFragmentShader(material: Material): string {
-  const mesh = new Mesh(new PlaneGeometry(), material);
-  const WebGLBackend = (ThreeWebGPU as unknown as { WebGLBackend: WebGLBackendConstructor }).WebGLBackend;
-  const backend = new WebGLBackend();
-  const renderer = {
-    contextNode: context(),
-    lighting: { enabled: false },
-    debug: { diagnostics: { keywords: false } },
-    backend,
-    coordinateSystem: WebGLCoordinateSystem,
-    outputColorSpace: SRGBColorSpace,
-    currentColorSpace: SRGBColorSpace,
-    toneMapping: NoToneMapping,
-    shadowMap: { enabled: false, type: PCFShadowMap },
-    nodes: { getForRenderCacheKey: () => "" },
-    isWebGPURenderer: true,
-    hasFeature: () => false,
-    getMaxAnisotropy: () => 1,
-    getRenderTarget: () => null,
-    getCurrentRenderTarget: () => null,
-    getMRT: () => null,
-    getDrawingBufferSize: (out: { set: (w: number, h: number) => unknown }) => out.set(1, 1),
-    getPixelRatio: () => 1,
-    getClearColor: (color: unknown) => color,
-    getClearAlpha: () => 1,
-    getOutputBufferType: () => HalfFloatType,
-    library: {
-      fromMaterial: (candidate: unknown) => candidate,
-      getLightNode: () => null,
-      getLightsNode: () => null,
-      getFogNode: () => null,
-      getToneMappingFunction: () => null,
-    },
-  };
-  const builder = backend.createNodeBuilder(mesh, renderer);
-  builder.camera = new PerspectiveCamera();
-  builder.build();
-  mesh.geometry.dispose();
-  return builder.fragmentShader;
-}
-
-function findFloatArrayIndices(glsl: string): string[] {
-  const floatVars = new Set<string>();
-  for (const match of glsl.matchAll(/\bfloat\s+(nodeVar\d+)\s*;/g)) {
-    floatVars.add(match[1]!);
-  }
-  const bad: string[] = [];
-  for (const match of glsl.matchAll(/\b(buffer\d+\s*\[\s*([^\]]+?)\s*\])/g)) {
-    const indexExpr = match[2]!.trim();
-    if (floatVars.has(indexExpr)) bad.push(match[1]!);
-  }
-  return bad;
-}
 
 describe("WebGL fallback terrain fragment shaders", () => {
   it("index uniform arrays with integer expressions in surface, layer and Deep terrain shaders", () => {
@@ -111,6 +35,12 @@ describe("WebGL fallback terrain fragment shaders", () => {
       const deepGlsl = compileWebGLFragmentShader(deep);
       expect(deepGlsl.length).toBeGreaterThan(0);
       expect(findFloatArrayIndices(deepGlsl)).toEqual([]);
+
+      expect(
+        findFloatArrayIndices(
+          "float nodeVar0; float customIdx = 1.0; int okIdx; vec3 a = buffer0[nodeVar0] + buffer1[customIdx] + buffer2[okIdx];",
+        ),
+      ).toEqual(["buffer0[nodeVar0]", "buffer1[customIdx]"]);
     } finally {
       surface.land.dispose();
       surface.water.dispose();

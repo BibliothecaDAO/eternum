@@ -4,7 +4,7 @@ import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMateri
 import type NodeMaterial from "three/src/materials/nodes/NodeMaterial.js";
 import type NodeBuilder from "three/src/nodes/core/NodeBuilder.js";
 import StandardNodeLibrary from "three/src/renderers/webgpu/nodes/StandardNodeLibrary.js";
-import { applyEndgameFrost } from "./endgame/field";
+import { applyEndgameFrost, isEndgameFrosted } from "./endgame/field";
 
 export class FrostedStandardNodeMaterial extends MeshStandardNodeMaterial {
   override setupObserver(builder: NodeBuilder) {
@@ -18,7 +18,7 @@ export class FrostedStandardNodeMaterial extends MeshStandardNodeMaterial {
   override setupDiffuseColor(builder: NodeBuilder): void {
     super.setupDiffuseColor(builder);
     // Coat solid surfaces and cutout foliage, preserving translucent glow cards.
-    if (!this.transparent || this.alphaTest > 0) {
+    if ((!this.transparent || this.alphaTest > 0) && !isEndgameFrosted(this.colorNode)) {
       diffuseColor.rgb.assign(applyEndgameFrost(diffuseColor.rgb));
     }
   }

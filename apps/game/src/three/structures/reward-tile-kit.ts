@@ -17,23 +17,38 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import type Node from "three/src/nodes/core/Node.js";
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
+  abs,
   atan,
+  attribute,
   clamp,
   color,
+  cos,
   float,
+  hash,
+  instanceIndex,
   length,
+  materialReference,
+  max,
   mix,
   mx_noise_float,
+  normalLocal,
   positionGeometry,
   positionLocal,
+  positionViewDirection,
+  positionWorld,
+  pow,
   sin,
   smoothstep,
-  uniform,
+  varying,
+  vec2,
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
+import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 
 export const PROCEDURAL_RIFT_PATH = "procedural:reward-tile:rift";
@@ -47,13 +62,57 @@ interface ColoredPart {
   readonly color: string;
 }
 
-const TAU = Math.PI * 2;
-const RIFT_VORTEX_CACHE_KEY = "eternum-procgen-rift-vortex-v1";
+type RiftRimPart =
+  | {
+      readonly kind: "baked";
+      readonly geometry: BufferGeometry;
+    }
+  | {
+      readonly kind: "uniform";
+      readonly geometry: BufferGeometry;
+      readonly color: string;
+      readonly biomeBlend: number;
+      readonly underglow: number;
+      readonly radialT: number;
+      readonly phase: number;
+    };
 
-const SLATE_BLOCKS = ["#586270", "#4a5361", "#657080", "#414a57", "#534e66", "#5e6876"] as const;
-const SLATE_SHADE = "#2e3540";
-const SLATE_MONOLITH = "#4b5362";
-const SLATE_MONOLITH_LIGHT = "#677282";
+type RiftVortexPart =
+  | {
+      readonly kind: "baked";
+      readonly geometry: BufferGeometry;
+    }
+  | {
+      readonly kind: "uniform";
+      readonly geometry: BufferGeometry;
+      readonly partType: 0 | 2;
+      readonly radialT: number;
+      readonly phase: number;
+      readonly liftAmp: number;
+    };
+
+const TAU = Math.PI * 2;
+const RIFT_RIM_CACHE_KEY = "eternum-procgen-rift-rim-v1";
+const RIFT_VORTEX_CACHE_KEY = "eternum-procgen-rift-vortex-v2";
+const RIFT_CLEFT_ANGLE = 0.42;
+
+const RIFT_FALLBACK_TURF = "#6c7656";
+const RIFT_FALLBACK_EARTH = "#5b5548";
+const RIFT_FALLBACK_ROCK = "#443d48";
+const RIFT_FALLBACK_ABYSS_WALL = "#231730";
+
+const RIFT_VEIN_BRANCHES: readonly {
+  readonly angle: number;
+  readonly length: number;
+  readonly bend: number;
+  readonly width: number;
+}[] = [
+  { angle: 0.36, length: 0.34, bend: 0.08, width: 0.044 },
+  { angle: 1.54, length: 0.28, bend: -0.07, width: 0.036 },
+  { angle: 2.74, length: 0.31, bend: 0.065, width: 0.04 },
+  { angle: 3.62, length: 0.36, bend: -0.085, width: 0.045 },
+  { angle: 5.18, length: 0.29, bend: 0.075, width: 0.038 },
+];
 
 const ENAMEL_MAIN = "#6b4b94";
 const ENAMEL_DEEP = "#553878";
@@ -67,63 +126,205 @@ const CYAN_MID = "#76eefb";
 const CYAN_HIGHLIGHT = "#d6fdff";
 const LID_SEAM_VIOLET = "#9454d6";
 
-class EssenceRiftLiquidMaterial extends FrostedStandardNodeMaterial {
-  readonly nightAmount = uniform(0);
+let sharedRiftRimNodes: { colorNode: Node<"vec3">; emissiveNode: Node<"vec3"> } | null = null;
 
+function getSharedRiftRimNodes(): { colorNode: Node<"vec3">; emissiveNode: Node<"vec3"> } {
+  if (!sharedRiftRimNodes) {
+    const rimMeta = attribute<"vec4">("aRiftRim", "vec4");
+    const fallbackTint = attribute<"vec3">("aRiftFallback", "vec3");
+    const biomeBlend = rimMeta.x;
+    const underglow = rimMeta.y;
+    const radialT = rimMeta.z;
+    const phase = rimMeta.w;
+
+    const biomeGround = sampleActiveBiomeGroundColor(positionWorld.xz, fallbackTint);
+    const topCatch = smoothstep(float(0.18), float(0.84), normalLocal.y);
+    const micro = mx_noise_float(positionWorld.mul(8.5)).mul(0.5).add(0.5);
+    const charredBedrock = mix(color("#1e122b"), biomeGround.mul(0.58), topCatch.mul(0.5));
+    const surfaceCrust = biomeGround.mul(mix(float(0.84), float(1.08), topCatch)).mul(micro.mul(0.14).add(0.93));
+    const blendedAlbedo = mix(charredBedrock, surfaceCrust, biomeBlend);
+
+    const instancePhase = varying(hash(instanceIndex).mul(TAU), "vRiftRimPhase");
+    const pulse = sin(mapAnimationTime.mul(2.1).sub(radialT.mul(5.2)).add(phase).add(instancePhase))
+      .mul(0.28)
+      .add(0.86);
+    const rimTint = mix(color("#5512bd"), color("#b23cff"), micro.mul(0.65).add(underglow.mul(0.35)));
+    const glow = rimTint.mul(underglow).mul(pulse).mul(0.58);
+
+    sharedRiftRimNodes = {
+      colorNode: blendedAlbedo,
+      emissiveNode: glow,
+    };
+  }
+  return sharedRiftRimNodes;
+}
+
+class EssenceRiftRimMaterial extends FrostedStandardNodeMaterial {
   constructor() {
-    super({ roughness: 0.24, metalness: 0.08, side: DoubleSide });
-    this.name = "Living liquid";
-    this.userData.nightAmount = this.nightAmount;
+    super({ roughness: 0.92, metalness: 0.02 });
+    this.name = "Essence rift cleft rim";
+    const nodes = getSharedRiftRimNodes();
+    this.colorNode = nodes.colorNode;
+    this.emissiveNode = nodes.emissiveNode;
+  }
 
+  override customProgramCacheKey(): string {
+    return RIFT_RIM_CACHE_KEY;
+  }
+}
+
+let sharedRiftVortexNodes: {
+  positionNode: Node<"vec3">;
+  colorNode: Node<"vec3">;
+  emissiveNode: Node<"vec3">;
+} | null = null;
+
+function getSharedRiftVortexNodes(): {
+  positionNode: Node<"vec3">;
+  colorNode: Node<"vec3">;
+  emissiveNode: Node<"vec3">;
+} {
+  if (!sharedRiftVortexNodes) {
+    const partMeta = attribute<"vec4">("aRiftPart", "vec4");
+    const partType = partMeta.x;
+    const radialT = partMeta.y;
+    const phase = partMeta.z;
+    const liftAmp = partMeta.w;
+    const nightAmount = materialReference("riftNightAmount", "float") as unknown as Node<"float">;
+
+    const isVein = smoothstep(float(0.5), float(1.0), partType).mul(smoothstep(float(1.5), float(1.0), partType));
+    const isCrystal = smoothstep(float(1.5), float(2.0), partType);
+    const isChasm = clamp(float(1).sub(isVein).sub(isCrystal), float(0), float(1));
+
+    const instancePhase = varying(hash(instanceIndex).mul(TAU), "vRiftVortexPhase");
     const r = length(positionGeometry.xz);
     const angle = atan(positionGeometry.z, positionGeometry.x);
-    const isDroplet = smoothstep(float(0.145), float(0.165), positionGeometry.y);
-    const poolMask = isDroplet.oneMinus();
 
-    const poolWave = sin(r.mul(22).sub(mapAnimationTime.mul(3.1)).add(angle.mul(3)))
-      .mul(0.015)
-      .mul(smoothstep(float(0.46), float(0.06), r))
-      .mul(poolMask);
-    const dropPhase = positionGeometry.x.mul(13).add(positionGeometry.z.mul(11));
-    const dropBob = sin(mapAnimationTime.mul(2.4).add(dropPhase)).mul(0.032).mul(isDroplet);
-    const dropSwayX = sin(mapAnimationTime.mul(1.7).add(dropPhase)).mul(0.014).mul(isDroplet);
-    const dropSwayZ = sin(mapAnimationTime.mul(1.9).sub(dropPhase)).mul(0.014).mul(isDroplet);
-    this.positionNode = positionLocal.add(vec3(dropSwayX, poolWave.add(dropBob), dropSwayZ));
+    const chasmRipple = sin(r.mul(20).sub(mapAnimationTime.mul(2.8)).add(angle.mul(3)).add(instancePhase))
+      .mul(0.011)
+      .mul(smoothstep(float(0.45), float(0.05), r))
+      .mul(isChasm);
+    const crystalClock = mapAnimationTime.mul(2.3).add(phase).add(instancePhase);
+    const crystalBob = sin(crystalClock).mul(liftAmp).mul(isCrystal);
+    const crystalDriftX = cos(crystalClock.mul(0.75)).mul(0.014).mul(isCrystal);
+    const crystalDriftZ = sin(crystalClock.mul(0.85)).mul(0.014).mul(isCrystal);
+    const positionNode = positionLocal.add(vec3(crystalDriftX, chasmRipple.add(crystalBob), crystalDriftZ));
 
-    const swirlCoord = vec3(
-      positionGeometry.x.mul(4.8).add(sin(mapAnimationTime.mul(0.75).add(r.mul(6))).mul(0.55)),
-      positionGeometry.y.mul(4.0).sub(mapAnimationTime.mul(0.6)),
-      positionGeometry.z.mul(4.8).sub(sin(mapAnimationTime.mul(0.65).sub(r.mul(5))).mul(0.55)),
-    );
-    const turbulence = mx_noise_float(swirlCoord).mul(0.5).add(0.5);
-    const spiral = sin(angle.mul(3).add(r.mul(11.5)).sub(mapAnimationTime.mul(1.8)).add(turbulence.mul(2.4)))
+    const viewParallax = vec2(positionViewDirection.x, positionViewDirection.z)
+      .div(max(abs(positionViewDirection.y), float(0.38)))
+      .clamp(-1.25, 1.25);
+
+    const layer1Coord = positionGeometry.xz.sub(viewParallax.mul(0.065));
+    const layer2Coord = positionGeometry.xz.sub(viewParallax.mul(0.165));
+    const layer3Coord = positionGeometry.xz.sub(viewParallax.mul(0.28));
+
+    const spinA = mapAnimationTime.mul(0.85).add(instancePhase);
+    const spinB = mapAnimationTime.mul(-1.15).sub(instancePhase);
+
+    const nearNoise = mx_noise_float(
+      vec3(
+        layer1Coord.x.mul(5.4).add(cos(spinA).mul(0.45)),
+        mapAnimationTime.mul(0.55),
+        layer1Coord.y.mul(5.4).add(sin(spinA).mul(0.45)),
+      ),
+    )
       .mul(0.5)
       .add(0.5);
-    const veinMask = smoothstep(float(0.44), float(0.5), r);
-    const coreEye = smoothstep(float(0.24), float(0.0), r);
-    const crest = clamp(spiral.mul(0.65).add(turbulence.mul(0.35)).add(coreEye.mul(0.35)), float(0), float(1));
 
-    const deepViolet = color("#24054d");
-    const royalViolet = color("#751de6");
-    const hotMagenta = color("#d248ff");
-    const coreCyan = color("#a6f0ff");
+    const midNoise = mx_noise_float(
+      vec3(
+        layer2Coord.x.mul(3.6).add(sin(spinB).mul(0.55)),
+        mapAnimationTime.mul(-0.38),
+        layer2Coord.y.mul(3.6).add(cos(spinB).mul(0.55)),
+      ),
+    )
+      .mul(0.5)
+      .add(0.5);
 
-    const baseSwirl = mix(deepViolet, royalViolet, smoothstep(float(0.12), float(0.68), crest));
-    const brightSwirl = mix(baseSwirl, hotMagenta, smoothstep(float(0.58), float(0.95), crest));
-    const fissureTint = mix(
-      brightSwirl,
-      coreCyan,
-      clamp(coreEye.mul(0.55).add(veinMask.mul(0.28)).add(isDroplet.mul(0.35)), float(0), float(1)),
+    const deepNoise = mx_noise_float(vec3(layer3Coord.x.mul(2.4), mapAnimationTime.mul(0.22), layer3Coord.y.mul(2.4)))
+      .mul(0.5)
+      .add(0.5);
+
+    const spiral = sin(angle.mul(3).add(r.mul(12.5)).sub(mapAnimationTime.mul(1.9)).add(nearNoise.mul(2.8)))
+      .mul(0.5)
+      .add(0.5);
+    const depthEye = smoothstep(float(0.32), float(0.0), r);
+    const abyssWave = clamp(
+      spiral.mul(0.46).add(nearNoise.mul(0.28)).add(midNoise.mul(0.26)).add(depthEye.mul(0.32)),
+      float(0),
+      float(1),
     );
+    const deepFilament = pow(max(float(0.0001), midNoise.mul(deepNoise).mul(1.65).clamp(0, 1)), float(1.7));
 
-    this.colorNode = fissureTint;
-    const nightBoost = float(0.62).add(this.nightAmount.mul(0.58));
-    const emissiveStrength = float(0.45)
-      .add(crest.mul(0.55))
-      .add(veinMask.mul(0.45))
-      .add(isDroplet.mul(0.55))
+    const veinPulse = sin(radialT.mul(13).sub(mapAnimationTime.mul(3.3)).add(phase).add(instancePhase))
+      .mul(0.42)
+      .add(0.68);
+    const veinTipFade = smoothstep(float(1.0), float(0.18), radialT);
+
+    const crystalPulse = sin(crystalClock.mul(1.4)).mul(0.3).add(0.82);
+
+    const obsidianVoid = color("#0a0118");
+    const deepIndigo = color("#2c076b");
+    const royalViolet = color("#6a1ae0");
+    const radiantAmethyst = color("#ae38ff");
+    const hotMagenta = color("#e664ff");
+    const coreLilac = color("#f0c4ff");
+
+    const chasmBase = mix(obsidianVoid, deepIndigo, smoothstep(float(0.12), float(0.52), abyssWave));
+    const chasmMid = mix(chasmBase, royalViolet, smoothstep(float(0.46), float(0.8), abyssWave));
+    const chasmHot = mix(
+      chasmMid,
+      radiantAmethyst,
+      clamp(deepFilament.mul(0.82).add(smoothstep(float(0.72), float(0.96), abyssWave).mul(0.5)), float(0), float(1)),
+    );
+    const chasmColor = mix(chasmHot, hotMagenta, depthEye.mul(deepFilament).mul(0.65));
+
+    const veinColor = mix(royalViolet, hotMagenta, veinPulse.mul(veinTipFade)).add(
+      coreLilac.mul(smoothstep(float(0.78), float(1.0), veinPulse).mul(veinTipFade).mul(0.28)),
+    );
+    const crystalColor = mix(royalViolet, coreLilac, crystalPulse.mul(0.48));
+
+    const composedColor = chasmColor.mul(isChasm).add(veinColor.mul(isVein)).add(crystalColor.mul(isCrystal));
+    const nightBoost = float(0.68).add(nightAmount.mul(0.62));
+    const chasmEmissive = float(0.18).add(abyssWave.mul(0.42)).add(deepFilament.mul(0.52));
+    const veinEmissive = float(0.52).add(veinPulse.mul(0.58)).mul(veinTipFade.mul(0.75).add(0.25));
+    const crystalEmissive = float(0.55).add(crystalPulse.mul(0.42));
+    const emissiveStrength = chasmEmissive
+      .mul(isChasm)
+      .add(veinEmissive.mul(isVein))
+      .add(crystalEmissive.mul(isCrystal))
       .mul(nightBoost);
-    this.emissiveNode = fissureTint.mul(emissiveStrength);
+
+    sharedRiftVortexNodes = {
+      positionNode,
+      colorNode: composedColor,
+      emissiveNode: composedColor.mul(emissiveStrength),
+    };
+  }
+  return sharedRiftVortexNodes;
+}
+
+class EssenceRiftLiquidMaterial extends MeshStandardNodeMaterial {
+  riftNightAmount = 0;
+  readonly nightAmount: { value: number };
+
+  constructor() {
+    super({ roughness: 0.2, metalness: 0.08, side: DoubleSide });
+    this.name = "Living liquid";
+    this.nightAmount = {
+      get value() {
+        return material.riftNightAmount;
+      },
+      set value(next: number) {
+        material.riftNightAmount = next;
+      },
+    };
+    const material = this;
+    this.userData.nightAmount = this.nightAmount;
+    const nodes = getSharedRiftVortexNodes();
+    this.positionNode = nodes.positionNode;
+    this.colorNode = nodes.colorNode;
+    this.emissiveNode = nodes.emissiveNode;
   }
 
   override customProgramCacheKey(): string {
@@ -142,26 +343,27 @@ export function resolveProceduralRewardTileKit(path: string): GLTF | null {
 }
 
 export function createEssenceRiftKit(): GLTF {
-  const masonryParts: ColoredPart[] = [];
-  const vortexParts: BufferGeometry[] = [];
+  const rimParts: RiftRimPart[] = [];
+  const vortexParts: RiftVortexPart[] = [];
 
-  buildRiftStoneRing(masonryParts);
-  buildRiftMonolithsAndBoulders(masonryParts);
-  buildRiftPoolFloor(masonryParts);
-  buildRiftVortexSurface(vortexParts);
+  buildRiftFracturedCleftRim(rimParts);
+  buildRiftCrackShoulders(rimParts);
+  buildRiftUpheavedCrags(rimParts);
+
+  buildRiftParallaxChasm(vortexParts);
   buildRiftFissureVeins(vortexParts);
-  buildRiftLevitatingDroplets(vortexParts);
+  buildRiftLevitatingShards(vortexParts);
 
   const scene = new Group();
   scene.name = "procedural-essence-rift";
 
-  const masonryMesh = new Mesh(combineColoredParts(masonryParts), createProcgenMasonryMaterial());
-  masonryMesh.name = "essence-rift:masonry";
-  masonryMesh.castShadow = true;
-  masonryMesh.receiveShadow = true;
-  scene.add(masonryMesh);
+  const rimMesh = new Mesh(combineRiftRimParts(rimParts), new EssenceRiftRimMaterial());
+  rimMesh.name = "essence-rift:masonry";
+  rimMesh.castShadow = true;
+  rimMesh.receiveShadow = true;
+  scene.add(rimMesh);
 
-  const vortexGeometry = mergeNormalizedGeometries(vortexParts);
+  const vortexGeometry = combineRiftVortexParts(vortexParts);
   const vortexMesh = new Mesh(vortexGeometry, new EssenceRiftLiquidMaterial());
   vortexMesh.name = "essence-rift:vortex";
   vortexMesh.receiveShadow = true;
@@ -195,80 +397,243 @@ export function createArcaneChestKit(): GLTF {
   return wrapKitGltf(scene);
 }
 
-function buildRiftStoneRing(parts: ColoredPart[]): void {
-  const outerCount = 12;
-  for (let i = 0; i < outerCount; i++) {
-    const a0 = (i / outerCount) * TAU + 0.032;
-    const a1 = ((i + 1) / outerCount) * TAU - 0.032;
-    const innerR = 0.565 + ((i * 3) % 4) * 0.008;
-    const hexLimit = Math.min(hexRadiusAtAngle(a0), hexRadiusAtAngle(a1), hexRadiusAtAngle((a0 + a1) * 0.5));
-    const outerR = hexLimit * 0.945;
-    const height = 0.165 + ((i * 5) % 4) * 0.016;
-    const block = createBevelledWedgePrism(innerR, outerR, a0, a1, 0, height, 0.014);
-    parts.push({ geometry: block, color: SLATE_BLOCKS[i % SLATE_BLOCKS.length] });
-  }
-
-  const innerCount = 12;
-  for (let i = 0; i < innerCount; i++) {
-    const a0 = ((i + 0.5) / innerCount) * TAU + 0.038;
-    const a1 = ((i + 1.5) / innerCount) * TAU - 0.038;
-    const innerR = 0.425 + ((i * 7) % 3) * 0.01;
-    const outerR = 0.56;
-    const height = 0.12 + ((i * 3) % 3) * 0.014;
-    const block = createBevelledWedgePrism(innerR, outerR, a0, a1, 0, height, 0.012);
-    parts.push({ geometry: block, color: SLATE_BLOCKS[(i + 2) % SLATE_BLOCKS.length] });
-  }
+function riftCleftInnerRadius(angle: number): number {
+  const aligned = angle - RIFT_CLEFT_ANGLE;
+  const ellipse = (0.42 * 0.275) / Math.hypot(0.275 * Math.cos(aligned), 0.42 * Math.sin(aligned));
+  const jag =
+    Math.sin(angle * 3 + 0.55) * 0.044 + Math.cos(angle * 5 - 0.85) * 0.03 + Math.sin(angle * 7 + 1.45) * 0.018;
+  return Math.max(0.16, Math.min(0.47, ellipse + jag));
 }
 
-function buildRiftPoolFloor(parts: ColoredPart[]): void {
-  const floor = new CylinderGeometry(0.45, 0.47, 0.05, 18);
-  floor.translate(0, 0.025, 0);
-  parts.push({ geometry: floor, color: SLATE_SHADE });
+function riftCleftOuterRadius(angle: number, innerR: number): number {
+  const hexEdge = hexRadiusAtAngle(angle);
+  const organic = 0.905 + Math.sin(angle * 4 - 0.6) * 0.032 + Math.cos(angle * 6 + 0.9) * 0.02;
+  return Math.min(hexEdge * 0.955, Math.max(innerR + 0.24, hexEdge * organic));
 }
 
-function buildRiftMonolithsAndBoulders(parts: ColoredPart[]): void {
-  const monoliths = [
-    { angle: -2.25, radius: 0.52, height: 0.42, baseR: 0.105, tilt: 0.16, tint: SLATE_MONOLITH_LIGHT },
-    { angle: -0.78, radius: 0.55, height: 0.34, baseR: 0.092, tilt: -0.14, tint: SLATE_MONOLITH },
-    { angle: 1.92, radius: 0.54, height: 0.31, baseR: 0.088, tilt: 0.12, tint: SLATE_MONOLITH_LIGHT },
-    { angle: 0.65, radius: 0.2, height: 0.27, baseR: 0.072, tilt: -0.1, tint: SLATE_MONOLITH },
+function buildRiftFracturedCleftRim(parts: RiftRimPart[]): void {
+  const sectors = 32;
+  const positions: number[] = [];
+  const meta: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+
+  const turfColor = new Color(RIFT_FALLBACK_TURF);
+  const earthColor = new Color(RIFT_FALLBACK_EARTH);
+  const rockColor = new Color(RIFT_FALLBACK_ROCK);
+  const abyssColor = new Color(RIFT_FALLBACK_ABYSS_WALL);
+
+  const pushVertex = (
+    x: number,
+    y: number,
+    z: number,
+    c: Color,
+    biomeBlend: number,
+    underglow: number,
+    radialT: number,
+    phase: number,
+  ) => {
+    positions.push(x, y, z);
+    colors.push(c.r, c.g, c.b);
+    meta.push(biomeBlend, underglow, radialT, phase);
+  };
+
+  for (let s = 0; s < sectors; s++) {
+    const angle = (s / sectors) * TAU;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const innerR = riftCleftInnerRadius(angle);
+    const outerR = riftCleftOuterRadius(angle, innerR);
+    const midR = innerR + (outerR - innerR) * 0.48;
+    const crestR = innerR * 1.04;
+    const wallR = innerR * 0.88;
+    const phase = (s / sectors) * TAU;
+
+    const tooth = Math.sin(angle * 5 + 0.7) * 0.024 + Math.cos(angle * 8 - 0.3) * 0.016;
+    const crestY = Math.max(0.095, 0.132 + tooth);
+    const midY = crestY * 0.52 + Math.sin(angle * 6 + 1.1) * 0.008;
+
+    pushVertex(cosA * outerR, 0, sinA * outerR, turfColor, 1, 0, 1, phase);
+    pushVertex(cosA * midR, midY, sinA * midR, earthColor, 0.96, 0.02, 0.58, phase);
+    pushVertex(cosA * crestR, crestY, sinA * crestR, rockColor, 0.74, 0.2, 0.22, phase);
+    pushVertex(cosA * wallR, 0.006, sinA * wallR, abyssColor, 0.08, 0.86, 0, phase);
+  }
+
+  for (let s = 0; s < sectors; s++) {
+    const next = (s + 1) % sectors;
+    const a = s * 4;
+    const b = next * 4;
+    for (let ring = 0; ring < 3; ring++) {
+      indices.push(a + ring, a + ring + 1, b + ring + 1);
+      indices.push(a + ring, b + ring + 1, b + ring);
+    }
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("aRiftFallback", new Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("aRiftRim", new Float32BufferAttribute(meta, 4));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  parts.push({ kind: "baked", geometry });
+}
+
+function clampToUnitHex(x: number, z: number, margin = 0.91): [number, number] {
+  const radius = Math.hypot(x, z);
+  if (radius < 1e-6) return [x, z];
+  const limit = hexRadiusAtAngle(Math.atan2(z, x)) * margin;
+  if (radius <= limit) return [x, z];
+  const scale = limit / radius;
+  return [x * scale, z * scale];
+}
+
+function buildRiftCrackShoulders(parts: RiftRimPart[]): void {
+  RIFT_VEIN_BRANCHES.forEach((branch, index) => {
+    const startR = riftCleftInnerRadius(branch.angle) * 0.98;
+    const hexCap = hexRadiusAtAngle(branch.angle) * 0.88;
+    const endR = Math.min(hexCap, startR + branch.length);
+    const span = Math.max(0.12, endR - startR);
+    const segments = 4;
+
+    for (const side of [-1, 1]) {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      const dirX = Math.cos(branch.angle);
+      const dirZ = Math.sin(branch.angle);
+      const perpX = -dirZ * side;
+      const perpZ = dirX * side;
+
+      for (let step = 0; step <= segments; step++) {
+        const t = step / segments;
+        const along = startR + span * t;
+        const wiggle = Math.sin(t * Math.PI * 1.45) * branch.bend;
+        const cx = dirX * along + -dirZ * wiggle;
+        const cz = dirZ * along + dirX * wiggle;
+        const halfGap = branch.width * (1 - t * 0.78) * 0.52;
+        const shoulderWidth = (0.072 - t * 0.044) * (1 - t * 0.3);
+        const ridgeY = Math.max(0, (1 - t) * 0.068);
+
+        const [x0, z0] = clampToUnitHex(cx + perpX * halfGap, cz + perpZ * halfGap);
+        const [x1, z1] = clampToUnitHex(
+          cx + perpX * (halfGap + shoulderWidth * 0.42),
+          cz + perpZ * (halfGap + shoulderWidth * 0.42),
+        );
+        const [x2, z2] = clampToUnitHex(cx + perpX * (halfGap + shoulderWidth), cz + perpZ * (halfGap + shoulderWidth));
+        positions.push(x0, 0.004, z0);
+        positions.push(x1, ridgeY, z1);
+        positions.push(x2, 0, z2);
+      }
+
+      for (let step = 0; step < segments; step++) {
+        const a = step * 3;
+        const b = (step + 1) * 3;
+        if (side > 0) {
+          indices.push(a, a + 1, b + 1, a, b + 1, b);
+          indices.push(a + 1, a + 2, b + 2, a + 1, b + 2, b + 1);
+        } else {
+          indices.push(a, b + 1, a + 1, a, b, b + 1);
+          indices.push(a + 1, b + 2, a + 2, a + 1, b + 1, b + 2);
+        }
+      }
+
+      const geometry = new BufferGeometry();
+      geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      parts.push({
+        kind: "uniform",
+        geometry,
+        color: RIFT_FALLBACK_EARTH,
+        biomeBlend: 0.92,
+        underglow: 0.16,
+        radialT: 0.6,
+        phase: index * 1.3,
+      });
+    }
+  });
+}
+
+function buildRiftUpheavedCrags(parts: RiftRimPart[]): void {
+  const crags = [
+    { angle: -2.18, rFactor: 1.06, w: 0.145, h: 0.19, d: 0.09, tilt: 0.28, color: RIFT_FALLBACK_ROCK },
+    { angle: -1.12, rFactor: 1.08, w: 0.12, h: 0.155, d: 0.082, tilt: 0.34, color: RIFT_FALLBACK_EARTH },
+    { angle: -0.22, rFactor: 1.04, w: 0.16, h: 0.215, d: 0.095, tilt: 0.24, color: RIFT_FALLBACK_ROCK },
+    { angle: 0.92, rFactor: 1.08, w: 0.13, h: 0.165, d: 0.085, tilt: 0.32, color: RIFT_FALLBACK_TURF },
+    { angle: 1.98, rFactor: 1.05, w: 0.15, h: 0.195, d: 0.092, tilt: 0.26, color: RIFT_FALLBACK_ROCK },
+    { angle: 2.94, rFactor: 1.07, w: 0.125, h: 0.15, d: 0.08, tilt: 0.35, color: RIFT_FALLBACK_EARTH },
+    { angle: -2.86, rFactor: 1.15, w: 0.095, h: 0.11, d: 0.072, tilt: 0.42, color: RIFT_FALLBACK_TURF },
+    { angle: 0.42, rFactor: 1.18, w: 0.09, h: 0.105, d: 0.068, tilt: 0.38, color: RIFT_FALLBACK_EARTH },
+    { angle: 2.42, rFactor: 1.16, w: 0.088, h: 0.115, d: 0.07, tilt: 0.4, color: RIFT_FALLBACK_TURF },
+    { angle: -0.68, rFactor: 1.14, w: 0.092, h: 0.12, d: 0.072, tilt: 0.36, color: RIFT_FALLBACK_ROCK },
   ];
 
-  for (const spec of monoliths) {
-    const shard = createTaperedShard(spec.baseR, spec.height, 6);
-    shard.rotateZ(spec.tilt);
-    shard.rotateY(spec.angle);
-    shard.translate(Math.cos(spec.angle) * spec.radius, 0.04, Math.sin(spec.angle) * spec.radius);
-    parts.push({ geometry: shard, color: spec.tint });
-  }
-
-  for (let i = 0; i < 8; i++) {
-    const angle = i * 0.81 + 0.24;
-    const radius = 0.53 + (i % 3) * 0.07;
-    const size = 0.048 + (i % 3) * 0.016;
-    const boulder = new OctahedronGeometry(size, 0);
-    boulder.scale(1.15, 0.72, 0.95);
-    boulder.rotateY(angle * 1.7);
-    boulder.translate(Math.cos(angle) * radius, 0.14 + (i % 2) * 0.02, Math.sin(angle) * radius);
-    parts.push({ geometry: boulder, color: SLATE_BLOCKS[(i + 1) % SLATE_BLOCKS.length] });
-  }
+  crags.forEach((spec, index) => {
+    const innerR = riftCleftInnerRadius(spec.angle);
+    const radius = Math.min(hexRadiusAtAngle(spec.angle) * 0.82, innerR * spec.rFactor);
+    const slab = createFracturedCragSlab(spec.w, spec.h, spec.d, index);
+    slab.rotateX(-spec.tilt);
+    slab.rotateY(-spec.angle + Math.PI * 0.5);
+    slab.translate(Math.cos(spec.angle) * radius, 0, Math.sin(spec.angle) * radius);
+    const pos = slab.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      const [cx, cz] = clampToUnitHex(pos.getX(i), pos.getZ(i), 0.92);
+      pos.setXYZ(i, cx, Math.max(0, pos.getY(i)), cz);
+    }
+    slab.computeVertexNormals();
+    parts.push({
+      kind: "uniform",
+      geometry: slab,
+      color: spec.color,
+      biomeBlend: index % 2 === 0 ? 0.74 : 0.88,
+      underglow: 0.2,
+      radialT: 0.3,
+      phase: index * 0.9,
+    });
+  });
 }
 
-function buildRiftVortexSurface(parts: BufferGeometry[]): void {
+function createFracturedCragSlab(width: number, height: number, depth: number, seed: number): BufferGeometry {
+  const hw = width * 0.5;
+  const hd = depth * 0.5;
+  const peakShift = (((seed * 7) % 5) - 2) * width * 0.08;
+  const baseRing: Array<[number, number, number]> = [
+    [-hw, 0, hd],
+    [hw, 0, hd],
+    [hw * 0.88, 0, -hd],
+    [-hw * 0.86, 0, -hd],
+  ];
+  const topRing: Array<[number, number, number]> = [
+    [-hw * 0.62 + peakShift, height * 0.92, hd * 0.45],
+    [hw * 0.58 + peakShift, height, hd * 0.35],
+    [hw * 0.48 + peakShift, height * 0.82, -hd * 0.55],
+    [-hw * 0.56 + peakShift, height * 0.76, -hd * 0.5],
+  ];
+
+  const positions: number[] = [];
+  for (const [x, y, z] of [...baseRing, ...topRing]) positions.push(x, y, z);
+  const indices: number[] = [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7];
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function buildRiftParallaxChasm(parts: RiftVortexPart[]): void {
   const rings = 7;
   const sectors = 32;
-  const maxRadius = 0.455;
-  const positions: number[] = [0, 0.118, 0];
+  const positions: number[] = [0, 0.014, 0];
   const indices: number[] = [];
 
   for (let ring = 1; ring <= rings; ring++) {
     const t = ring / rings;
-    const radius = maxRadius * t;
-    const archY = 0.086 + Math.pow(1 - t, 1.65) * 0.032 - Math.sin(t * Math.PI) * 0.008;
     for (let s = 0; s < sectors; s++) {
-      const a = (s / sectors) * TAU;
-      const ridge = Math.sin(a * 3 + t * 5.2) * 0.007 * (1 - t * 0.5);
-      positions.push(Math.cos(a) * radius, archY + ridge, Math.sin(a) * radius);
+      const angle = (s / sectors) * TAU;
+      const maxR = riftCleftInnerRadius(angle) * 0.96;
+      const radius = maxR * t;
+      const y = 0.014 + Math.pow(t, 1.5) * 0.036 + Math.sin(angle * 3 + t * 4.5) * 0.004 * (1 - t);
+      positions.push(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
     }
   }
 
@@ -290,34 +655,171 @@ function buildRiftVortexSurface(parts: BufferGeometry[]): void {
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  parts.push(geometry);
+  parts.push({ kind: "uniform", geometry, partType: 0, radialT: 0, phase: 0, liftAmp: 0 });
 }
 
-function buildRiftFissureVeins(parts: BufferGeometry[]): void {
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * TAU + TAU / 24;
-    const lengthSpan = 0.34;
-    const vein = new BoxGeometry(0.038, 0.022, lengthSpan, 1, 1, 3);
-    vein.translate(0, 0.102, 0.43 + lengthSpan * 0.5);
-    vein.rotateY(angle);
-    parts.push(vein);
-  }
+function buildRiftFissureVeins(parts: RiftVortexPart[]): void {
+  RIFT_VEIN_BRANCHES.forEach((branch, index) => {
+    const startR = riftCleftInnerRadius(branch.angle) * 0.9;
+    const hexCap = hexRadiusAtAngle(branch.angle) * 0.89;
+    const endR = Math.min(hexCap, startR + branch.length);
+    const span = Math.max(0.12, endR - startR);
+    const segments = 5;
+    const dirX = Math.cos(branch.angle);
+    const dirZ = Math.sin(branch.angle);
+    const perpX = -dirZ;
+    const perpZ = dirX;
+
+    const positions: number[] = [];
+    const meta: number[] = [];
+    const indices: number[] = [];
+
+    for (let step = 0; step <= segments; step++) {
+      const t = step / segments;
+      const along = startR + span * t;
+      const wiggle = Math.sin(t * Math.PI * 1.45) * branch.bend;
+      const cx = dirX * along + perpX * wiggle;
+      const cz = dirZ * along + perpZ * wiggle;
+      const halfW = branch.width * (1 - t * 0.86) * 0.55;
+      const y = 0.024 - t * 0.013;
+
+      const [lx, lz] = clampToUnitHex(cx - perpX * halfW, cz - perpZ * halfW);
+      const [rx, rz] = clampToUnitHex(cx + perpX * halfW, cz + perpZ * halfW);
+      positions.push(lx, y, lz);
+      positions.push(rx, y, rz);
+      meta.push(1, t, index * 1.27, 0);
+      meta.push(1, t, index * 1.27, 0);
+    }
+
+    for (let step = 0; step < segments; step++) {
+      const a = step * 2;
+      const b = a + 2;
+      indices.push(a, a + 1, b + 1, a, b + 1, b);
+    }
+
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("aRiftPart", new Float32BufferAttribute(meta, 4));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    parts.push({ kind: "baked", geometry });
+  });
 }
 
-function buildRiftLevitatingDroplets(parts: BufferGeometry[]): void {
-  const droplets = [
-    { x: 0.02, y: 0.25, z: -0.02, rx: 0.038, ry: 0.068, rz: 0.038 },
-    { x: -0.14, y: 0.21, z: 0.09, rx: 0.026, ry: 0.046, rz: 0.026 },
-    { x: 0.15, y: 0.23, z: 0.11, rx: 0.024, ry: 0.042, rz: 0.024 },
-    { x: 0.06, y: 0.34, z: -0.12, rx: 0.021, ry: 0.038, rz: 0.021 },
-    { x: -0.09, y: 0.31, z: -0.14, rx: 0.019, ry: 0.034, rz: 0.019 },
+function buildRiftLevitatingShards(parts: RiftVortexPart[]): void {
+  const shards = [
+    { x: 0.02, y: 0.31, z: -0.02, rx: 0.036, ry: 0.095, rz: 0.036, amp: 0.034 },
+    { x: -0.14, y: 0.24, z: 0.07, rx: 0.024, ry: 0.068, rz: 0.024, amp: 0.028 },
+    { x: 0.16, y: 0.26, z: 0.09, rx: 0.022, ry: 0.062, rz: 0.022, amp: 0.026 },
+    { x: 0.06, y: 0.39, z: -0.1, rx: 0.02, ry: 0.056, rz: 0.02, amp: 0.032 },
+    { x: -0.09, y: 0.36, z: -0.12, rx: 0.018, ry: 0.052, rz: 0.018, amp: 0.03 },
+    { x: 0.19, y: 0.19, z: -0.05, rx: 0.017, ry: 0.044, rz: 0.017, amp: 0.022 },
+    { x: -0.21, y: 0.2, z: -0.04, rx: 0.018, ry: 0.048, rz: 0.018, amp: 0.024 },
+    { x: -0.02, y: 0.18, z: 0.13, rx: 0.015, ry: 0.04, rz: 0.015, amp: 0.02 },
+    { x: 0.04, y: 0.42, z: 0.04, rx: 0.014, ry: 0.038, rz: 0.014, amp: 0.036 },
   ];
-  for (const drop of droplets) {
+
+  shards.forEach((drop, index) => {
     const shard = new OctahedronGeometry(1, 0);
     shard.scale(drop.rx, drop.ry, drop.rz);
+    shard.rotateY(index * 0.9);
     shard.translate(drop.x, drop.y, drop.z);
-    parts.push(shard);
+    parts.push({
+      kind: "uniform",
+      geometry: shard,
+      partType: 2,
+      radialT: 0.2,
+      phase: index * 1.13,
+      liftAmp: drop.amp,
+    });
+  });
+}
+
+function combineRiftRimParts(parts: readonly RiftRimPart[]): BufferGeometry {
+  const normalized: BufferGeometry[] = [];
+  const scratchColor = new Color();
+
+  for (const part of parts) {
+    const nonIndexed = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+    part.geometry.dispose();
+    if (!nonIndexed.getAttribute("normal")) nonIndexed.computeVertexNormals();
+    const count = nonIndexed.getAttribute("position").count;
+
+    if (part.kind === "uniform") {
+      const colors = new Float32Array(count * 3);
+      scratchColor.set(part.color);
+      for (let i = 0; i < count; i++) {
+        colors[i * 3] = scratchColor.r;
+        colors[i * 3 + 1] = scratchColor.g;
+        colors[i * 3 + 2] = scratchColor.b;
+      }
+      nonIndexed.setAttribute("aRiftFallback", new Float32BufferAttribute(colors, 3));
+
+      const rim = new Float32Array(count * 4);
+      const pos = nonIndexed.getAttribute("position");
+      for (let i = 0; i < count; i++) {
+        const y = pos.getY(i);
+        const grounded = Math.max(0, Math.min(1, y / 0.14));
+        rim[i * 4] = part.biomeBlend * (0.5 + 0.5 * grounded);
+        rim[i * 4 + 1] = part.underglow * (1 - grounded * 0.45);
+        rim[i * 4 + 2] = part.radialT;
+        rim[i * 4 + 3] = part.phase;
+      }
+      nonIndexed.setAttribute("aRiftRim", new Float32BufferAttribute(rim, 4));
+    }
+
+    for (const key of Object.keys(nonIndexed.attributes)) {
+      if (key !== "position" && key !== "normal" && key !== "aRiftFallback" && key !== "aRiftRim") {
+        nonIndexed.deleteAttribute(key);
+      }
+    }
+    normalized.push(nonIndexed);
   }
+
+  const merged = mergeGeometries(normalized, false);
+  for (const geometry of normalized) geometry.dispose();
+  if (!merged) throw new Error("Failed to merge procedural rift rim geometry");
+  const welded = mergeVertices(merged, 1e-4);
+  merged.dispose();
+  welded.computeBoundingBox();
+  welded.computeBoundingSphere();
+  return welded;
+}
+
+function combineRiftVortexParts(parts: readonly RiftVortexPart[]): BufferGeometry {
+  const normalized: BufferGeometry[] = [];
+  for (const part of parts) {
+    const nonIndexed = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+    part.geometry.dispose();
+    if (!nonIndexed.getAttribute("normal")) nonIndexed.computeVertexNormals();
+    const count = nonIndexed.getAttribute("position").count;
+
+    if (part.kind === "uniform") {
+      const meta = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) {
+        meta[i * 4] = part.partType;
+        meta[i * 4 + 1] = part.radialT;
+        meta[i * 4 + 2] = part.phase;
+        meta[i * 4 + 3] = part.liftAmp;
+      }
+      nonIndexed.setAttribute("aRiftPart", new Float32BufferAttribute(meta, 4));
+    }
+
+    for (const key of Object.keys(nonIndexed.attributes)) {
+      if (key !== "position" && key !== "normal" && key !== "aRiftPart") {
+        nonIndexed.deleteAttribute(key);
+      }
+    }
+    normalized.push(nonIndexed);
+  }
+  const merged = mergeGeometries(normalized, false);
+  for (const geometry of normalized) geometry.dispose();
+  if (!merged) throw new Error("Failed to merge procedural reward vortex geometry");
+  const welded = mergeVertices(merged, 1e-4);
+  merged.dispose();
+  welded.computeBoundingBox();
+  welded.computeBoundingSphere();
+  return welded;
 }
 
 function buildCofferBaseAndWalls(parts: ColoredPart[]): void {
@@ -487,92 +989,6 @@ function hexRadiusAtAngle(angle: number): number {
   return Math.sqrt(3) / 2 / Math.cos(sector);
 }
 
-function createBevelledWedgePrism(
-  innerR: number,
-  outerR: number,
-  a0: number,
-  a1: number,
-  bottomY: number,
-  topY: number,
-  bevel: number,
-): BufferGeometry {
-  const insetA = bevel / Math.max(outerR, 0.25);
-  const rings: Array<{ rIn: number; rOut: number; s0: number; s1: number; y: number }> = [
-    { rIn: innerR, rOut: outerR, s0: a0, s1: a1, y: bottomY },
-    { rIn: innerR, rOut: outerR, s0: a0, s1: a1, y: Math.max(bottomY + 0.005, topY - bevel) },
-    { rIn: innerR + bevel, rOut: outerR - bevel, s0: a0 + insetA, s1: a1 - insetA, y: topY },
-  ];
-
-  const corners = (r: (typeof rings)[number]): Array<[number, number, number]> => [
-    [Math.cos(r.s0) * r.rIn, r.y, Math.sin(r.s0) * r.rIn],
-    [Math.cos(r.s0) * r.rOut, r.y, Math.sin(r.s0) * r.rOut],
-    [Math.cos(r.s1) * r.rOut, r.y, Math.sin(r.s1) * r.rOut],
-    [Math.cos(r.s1) * r.rIn, r.y, Math.sin(r.s1) * r.rIn],
-  ];
-
-  const positions: number[] = [];
-  for (const ring of rings) {
-    for (const [x, y, z] of corners(ring)) positions.push(x, y, z);
-  }
-
-  const indices: number[] = [0, 1, 2, 0, 2, 3, 8, 10, 9, 8, 11, 10];
-  for (let layer = 0; layer < 2; layer++) {
-    const base = layer * 4;
-    const next = (layer + 1) * 4;
-    for (let edge = 0; edge < 4; edge++) {
-      const eNext = (edge + 1) % 4;
-      indices.push(base + edge, next + eNext, base + eNext);
-      indices.push(base + edge, next + edge, next + eNext);
-    }
-  }
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function createTaperedShard(baseR: number, height: number, sides: number): BufferGeometry {
-  const tiers = [
-    { scale: 1.0, y: 0 },
-    { scale: 0.86, y: height * 0.38 },
-    { scale: 0.48, y: height * 0.82 },
-    { scale: 0.07, y: height },
-  ];
-  const positions: number[] = [];
-  for (const tier of tiers) {
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * TAU;
-      const jitter = 1 + (((i * 7 + sides) % 5) - 2) * 0.055;
-      positions.push(
-        Math.cos(a) * baseR * tier.scale * jitter,
-        tier.y,
-        Math.sin(a) * baseR * tier.scale * 0.86 * jitter,
-      );
-    }
-  }
-  const indices: number[] = [];
-  for (let layer = 0; layer < tiers.length - 1; layer++) {
-    const aBase = layer * sides;
-    const bBase = (layer + 1) * sides;
-    for (let i = 0; i < sides; i++) {
-      const next = (i + 1) % sides;
-      indices.push(aBase + i, bBase + next, aBase + next);
-      indices.push(aBase + i, bBase + i, bBase + next);
-    }
-  }
-  const topBase = (tiers.length - 1) * sides;
-  for (let i = 1; i < sides - 1; i++) {
-    indices.push(topBase, topBase + i + 1, topBase + i);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
 function createOctagonPoints(width: number, depth: number, chamfer: number): Array<[number, number]> {
   const hx = width * 0.5;
   const hz = depth * 0.5;
@@ -705,27 +1121,6 @@ function combineColoredParts(parts: readonly ColoredPart[]): BufferGeometry {
   const merged = mergeGeometries(normalized, false);
   for (const geometry of normalized) geometry.dispose();
   if (!merged) throw new Error("Failed to merge procedural reward tile geometry");
-  const welded = mergeVertices(merged, 1e-4);
-  merged.dispose();
-  welded.computeBoundingBox();
-  welded.computeBoundingSphere();
-  return welded;
-}
-
-function mergeNormalizedGeometries(geometries: readonly BufferGeometry[]): BufferGeometry {
-  const normalized: BufferGeometry[] = [];
-  for (const geometry of geometries) {
-    const nonIndexed = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-    geometry.dispose();
-    if (!nonIndexed.getAttribute("normal")) nonIndexed.computeVertexNormals();
-    for (const key of Object.keys(nonIndexed.attributes)) {
-      if (key !== "position" && key !== "normal") nonIndexed.deleteAttribute(key);
-    }
-    normalized.push(nonIndexed);
-  }
-  const merged = mergeGeometries(normalized, false);
-  for (const geometry of normalized) geometry.dispose();
-  if (!merged) throw new Error("Failed to merge procedural reward vortex geometry");
   const welded = mergeVertices(merged, 1e-4);
   merged.dispose();
   welded.computeBoundingBox();

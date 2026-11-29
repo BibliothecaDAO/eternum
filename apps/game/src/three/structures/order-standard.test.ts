@@ -4,24 +4,17 @@ import {
   BoxGeometry,
   Color,
   Group,
-  HalfFloatType,
   ImageLoader,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
-  NoToneMapping,
-  PCFShadowMap,
-  PerspectiveCamera,
   PlaneGeometry,
-  SRGBColorSpace,
   Vector3,
-  WebGLCoordinateSystem,
 } from "three";
-import { context } from "three/tsl";
-import * as ThreeWebGPU from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
 import { ORDER_STANDARD_NAME, OrderStandard, resolveOrderSignumCell } from "./order-standard";
 import { SettlementModel } from "./settlement-model";
 
@@ -279,17 +272,6 @@ describe("order stone signum", () => {
   });
 });
 
-type WebGLNodeBuilder = {
-  camera: PerspectiveCamera;
-  build: () => void;
-  vertexShader: string;
-};
-
-type WebGLBackendConstructor = new () => {
-  capabilities: unknown;
-  createNodeBuilder: (object: Mesh, renderer: unknown) => WebGLNodeBuilder;
-};
-
 type GlslMatrix = { readonly size: 3 | 4; readonly elements: number[] };
 type GlslValue = number | number[] | GlslMatrix | GlslMatrix[];
 type GlslStatement =
@@ -303,47 +285,7 @@ type GlslStatement =
     };
 
 function compileWebGLVertexShader(mesh: InstancedMesh): string {
-  const WebGLBackend = (ThreeWebGPU as unknown as { WebGLBackend: WebGLBackendConstructor }).WebGLBackend;
-  const backend = new WebGLBackend();
-  backend.capabilities = {
-    getUniformBufferLimit: () => 65536,
-    getMaxAnisotropy: () => 1,
-    isWebGL2: () => true,
-  };
-  const renderer = {
-    contextNode: context(),
-    lighting: { enabled: false },
-    debug: { diagnostics: { keywords: false } },
-    backend,
-    coordinateSystem: WebGLCoordinateSystem,
-    outputColorSpace: SRGBColorSpace,
-    currentColorSpace: SRGBColorSpace,
-    toneMapping: NoToneMapping,
-    shadowMap: { enabled: false, type: PCFShadowMap },
-    nodes: { getForRenderCacheKey: () => "" },
-    isWebGPURenderer: true,
-    hasFeature: () => false,
-    getMaxAnisotropy: () => 1,
-    getRenderTarget: () => null,
-    getCurrentRenderTarget: () => null,
-    getMRT: () => null,
-    getDrawingBufferSize: (out: { set: (w: number, h: number) => unknown }) => out.set(1, 1),
-    getPixelRatio: () => 1,
-    getClearColor: (color: unknown) => color,
-    getClearAlpha: () => 1,
-    getOutputBufferType: () => HalfFloatType,
-    library: {
-      fromMaterial: (candidate: unknown) => candidate,
-      getLightNode: () => null,
-      getLightsNode: () => null,
-      getFogNode: () => null,
-      getToneMappingFunction: () => null,
-    },
-  };
-  const builder = backend.createNodeBuilder(mesh, renderer);
-  builder.camera = new PerspectiveCamera();
-  builder.build();
-  return builder.vertexShader;
+  return compileWebGLShaders(mesh).vertexShader;
 }
 
 function readVertexVec3(mesh: InstancedMesh, index: number): [number, number, number] {

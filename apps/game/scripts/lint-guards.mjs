@@ -213,6 +213,24 @@ const UNUSED = {
 // lists useNativeFacts' `facts` and reads `facts.store`; an effect that runs on its own trigger reads useLatest.
 const HOOK_DEPENDENCIES = { "react-hooks/exhaustive-deps": "error" };
 
+const SRC_GUARDS = [
+  ...NO_BITWISE_ID,
+  ...HUD_ROLE_OPACITY,
+  ...NO_HEAD_RENDER,
+  ...HAND_WRITTEN_GAIN,
+  ...SHORT_IN_CHIPS,
+  ...STAMINA_IS_SEGMENTED,
+  ...WONDER_LOOK_IS_THE_SKIN,
+];
+
+const NO_RAW_NODE_BUILDER = [
+  {
+    selector: "CallExpression[callee.property.name='createNodeBuilder']",
+    message:
+      "Compile WebGL fallback shaders through src/three/test-utils/compile-webgl-shader.ts instead of duplicating fake WebGLBackend harnesses.",
+  },
+];
+
 const eslint = new ESLint({
   cwd: REPO,
   overrideConfigFile: true,
@@ -232,16 +250,7 @@ const eslint = new ESLint({
       files: ["apps/game/src/**/*.{ts,tsx}"],
       rules: {
         ...HOOK_DEPENDENCIES,
-        "no-restricted-syntax": [
-          "error",
-          ...NO_BITWISE_ID,
-          ...HUD_ROLE_OPACITY,
-          ...NO_HEAD_RENDER,
-          ...HAND_WRITTEN_GAIN,
-          ...SHORT_IN_CHIPS,
-          ...STAMINA_IS_SEGMENTED,
-          ...WONDER_LOOK_IS_THE_SKIN,
-        ],
+        "no-restricted-syntax": ["error", ...SRC_GUARDS],
       },
     },
     {
@@ -257,18 +266,18 @@ const eslint = new ESLint({
       rules: {
         "no-restricted-syntax": [
           "error",
-          ...NO_BITWISE_ID,
-          ...HUD_ROLE_OPACITY,
-          ...NO_HEAD_RENDER,
-          ...HAND_WRITTEN_GAIN,
-          ...SHORT_IN_CHIPS,
-          ...STAMINA_IS_SEGMENTED,
+          ...SRC_GUARDS,
           ...CHOSEN_IS_THE_KIT_PICK,
           ...CHOSEN_STATE_IS_THE_KIT,
           ...CHOSEN_LOOK_IS_THE_KIT,
           ...PRICE_IS_HUD_PRICE,
-          ...WONDER_LOOK_IS_THE_SKIN,
         ],
+      },
+    },
+    {
+      files: ["apps/game/src/**/*.test.{ts,tsx}"],
+      rules: {
+        "no-restricted-syntax": ["error", ...SRC_GUARDS, ...NO_RAW_NODE_BUILDER],
       },
     },
     {

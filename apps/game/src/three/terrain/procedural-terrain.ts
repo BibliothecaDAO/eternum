@@ -37,6 +37,7 @@ import { createEtherealTerrainMaterial } from "./terrain-ethereal-material";
 import type { TerrainFogMask } from "./terrain-fog-mask";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { GroundLights } from "./ground-lights";
+import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "./terrain-ground-node";
 import { createTerrainMaterials, TERRAIN_GRID_NO_FOCUS, type TerrainMaterials } from "./terrain-material";
 import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
@@ -196,6 +197,7 @@ export class ProceduralTerrain {
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
     this.materials = createTerrainMaterials(this.biomeMap.texture, this.groundLights);
+    setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
     this.fogField.applyRevealToMaterial(this.materials.water);
     this.fogField.applyRevealToMaterial(this.etherealMaterial);
@@ -561,6 +563,7 @@ export class ProceduralTerrain {
     new Set([this.materials.land, this.materials.water, this.etherealMaterial, this.etherealBorders.material]).forEach(
       (material) => material.dispose(),
     );
+    clearActiveTerrainBiomeMap(this.biomeMap.texture);
     this.biomeMap.dispose();
     this.groundLights.dispose();
   }

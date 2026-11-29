@@ -1,10 +1,11 @@
 import { BiomeType, BiomeTypeToId } from "@bibliothecadao/types/terrain";
-import type { Texture } from "three";
+import { Color, DataTexture, NearestFilter, RGBAFormat, UnsignedByteType, type Texture } from "three";
 import type Node from "three/src/nodes/core/Node.js";
 import {
   Fn,
   If,
   abs,
+  clamp,
   dot,
   float,
   fwidth,
@@ -15,15 +16,18 @@ import {
   mx_fractal_noise_float_2d,
   mx_noise_float,
   mx_worley_noise_vec2,
+  select,
   smoothstep,
   step,
   struct,
   textureLoad,
+  uniform,
   uniformArray,
   vec2,
   vec3,
 } from "three/tsl";
 
+import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS } from "./layer-biomes";
 import { BIOMES_BY_ID, BIOME_MAP_SIZE, LAYER_BIOME_OFFSET, groundNumber } from "./terrain-biome-map";
 import { TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
@@ -72,12 +76,49 @@ const LIGHT_PAINT = uniformArray(
   "color",
 );
 
-export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
-  const local = abs(fromMiddle);
-  return max(local.x, dot(local, vec2(0.5, Math.sqrt(3) / 2)));
-};
+const LAYER_PAINT = uniformArray(
+  EVERY_LAYER_BIOME.map((biome) => new Color(LAYER_BIOME_LOOKS[biome].ground)),
+  "color",
+);
 
-export const biomeTexelAt = (biomeMap: Texture, point: Node<"vec2">) => {
+const FALLBACK_BIOME_MAP = createFallbackBiomeMap();
+const activeBiomeMapReady = uniform(0, "float");
+const activeBiomeMapStack: Texture[] = [];
+let activeBiomeMapTexture: Texture = FALLBACK_BIOME_MAP;
+const boundBiomeSamplers = new Set<ReturnType<typeof textureLoad>>();
+
+function createFallbackBiomeMap(): DataTexture {
+  const map = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
+  map.name = "terrain-biome-map-fallback";
+  map.magFilter = NearestFilter;
+  map.minFilter = NearestFilter;
+  map.generateMipmaps = false;
+  map.needsUpdate = true;
+  return map;
+}
+
+function syncActiveBiomeMap(): void {
+  const next = activeBiomeMapStack.at(-1) ?? FALLBACK_BIOME_MAP;
+  activeBiomeMapTexture = next;
+  activeBiomeMapReady.value = activeBiomeMapStack.length > 0 ? 1 : 0;
+  for (const sampler of boundBiomeSamplers) sampler.value = next;
+}
+
+export function setActiveTerrainBiomeMap(biomeMap: Texture): void {
+  const existing = activeBiomeMapStack.indexOf(biomeMap);
+  if (existing !== -1) activeBiomeMapStack.splice(existing, 1);
+  activeBiomeMapStack.push(biomeMap);
+  syncActiveBiomeMap();
+}
+
+export function clearActiveTerrainBiomeMap(biomeMap: Texture): void {
+  const existing = activeBiomeMapStack.indexOf(biomeMap);
+  if (existing === -1) return;
+  activeBiomeMapStack.splice(existing, 1);
+  syncActiveBiomeMap();
+}
+
+function biomeMapCoordAt(point: Node<"vec2">) {
   const middle = point.sub(nearestHexLocalPosition(point));
   const row = middle.y.div(TERRAIN_HEX_VERTICAL_SPACING).round();
   const odd = abs(row).mod(2);
@@ -86,8 +127,30 @@ export const biomeTexelAt = (biomeMap: Texture, point: Node<"vec2">) => {
     .div(TERRAIN_HEX_HORIZONTAL_SPACING)
     .round();
   const wrap = (value: Node<"float">) => value.sub(value.div(BIOME_MAP_SIZE).floor().mul(BIOME_MAP_SIZE));
-  return textureLoad(biomeMap, ivec2(int(wrap(col)), int(wrap(row))));
+  return ivec2(int(wrap(col)), int(wrap(row)));
+}
+
+export function sampleActiveBiomeGroundColor(worldXZ: Node<"vec2">, fallbackColor: Node<"vec3">): Node<"vec3"> {
+  const coord = select(activeBiomeMapReady.greaterThan(0.5), biomeMapCoordAt(worldXZ), ivec2(0, 0));
+  const sampler = textureLoad(activeBiomeMapTexture, coord);
+  boundBiomeSamplers.add(sampler);
+  const raw = sampler.r.mul(255).round();
+  const hasBiome = activeBiomeMapReady.greaterThan(0.5).and(raw.greaterThan(0.5));
+  const isLayer = raw.greaterThan(LAYER_BIOME_OFFSET);
+  const surfaceIndex = clamp(raw, float(0), float(BIOMES_BY_ID.length - 1));
+  const layerIndex = clamp(raw.sub(LAYER_BIOME_OFFSET + 1), float(0), float(EVERY_LAYER_BIOME.length - 1));
+  const surfaceColor = PAINT.element(int(surfaceIndex)) as unknown as Node<"vec3">;
+  const layerColor = LAYER_PAINT.element(int(layerIndex)) as unknown as Node<"vec3">;
+  const resolved = select(isLayer, layerColor, surfaceColor);
+  return select(hasBiome, resolved, fallbackColor);
+}
+
+export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
+  const local = abs(fromMiddle);
+  return max(local.x, dot(local, vec2(0.5, Math.sqrt(3) / 2)));
 };
+
+export const biomeTexelAt = (biomeMap: Texture, point: Node<"vec2">) => textureLoad(biomeMap, biomeMapCoordAt(point));
 
 export function groundSurface(input: GroundSurfaceInput) {
   const { at, biomeMap, time } = input;
