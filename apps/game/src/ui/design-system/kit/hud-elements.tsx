@@ -975,6 +975,7 @@ export const HudChip = ({
       data-tone={tone}
       data-side={side}
       style={sideStyle}
+      data-tip={tip}
       role={name === undefined ? undefined : "img"}
       aria-label={name}
     >
