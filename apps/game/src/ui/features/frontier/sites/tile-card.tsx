@@ -116,41 +116,26 @@ export const TileCard = ({
     game_id: configManager.getActiveGameId(),
   })?.relic_seconds_per_rank;
 
-  const attackSite = async () => {
+  const attackSite = () => {
     if (!attack || !account.account || armyId === null) return;
     const signer = account.account;
-    let sent = false;
-    try {
-      relics?.ensureReady();
-      await sendOnce("army", armyId, { order: "attack" }, () => {
-        sent = true;
-        fightIsSent();
-        playUnitCommandSound("attack");
-        return sendAttack(setup.systemCalls, signer, armyId, selected);
-      });
-    } catch (error) {
-      fightWasNotSent({
-        armyId,
-        targetId: targetId(selected),
-        line: extractReadableErrorMessage(error, ATTACK_NOT_SENT),
-      });
-      // A refusal of an attack that left gives the panel back to the army (useOnePanel): its reason reads where every
-      // army order's does. One caught before it left keeps the card, which says why.
-      if (sent) toast.failed(error, ATTACK_NOT_SENT);
-    }
+    void sendAttackOrder({
+      armyId,
+      targetId: targetId(selected),
+      beforeSend: () => relics?.ensureReady(),
+      send: () => sendAttack(setup.systemCalls, signer, armyId, selected),
+    });
   };
 
-  const verb: SiteVerb | null = plan.blocked
-    ? { kind: "blocked", reason: ATTACK_REFUSAL_WORDS[plan.blocked] }
-    : relics?.hold && actor !== null
-      ? { kind: "blocked", reason: relics.hold }
-      : siteVerb({
-          hasArmy: actor !== null,
-          inReach: plan.inReach,
-          approach,
-          stamina,
-          attack: { stamina: plan.attackStamina, inFlight, refused, onAttack: () => void attackSite() },
-        });
+  const verb: SiteVerb | null = siteVerb({
+    hasArmy: actor !== null,
+    blocked: plan.blocked,
+    hold: relics?.hold,
+    inReach: plan.inReach,
+    approach,
+    stamina,
+    attack: { stamina: plan.attackStamina, inFlight, refused, onAttack: attackSite },
+  });
 
   return (
     <SiteCardView
@@ -208,25 +193,56 @@ const sendAttack = (
     structure_id: targetId(target),
   });
 
-/**
- * The card's step: Move toward the site until the army is in reach (its prices, the order's), or Attack held back
- * when no order leads beside it; then Attack, the same tap whatever the forecast, or held back by the stamina it
- * lacks.
- */
+export const sendAttackOrder = async ({
+  armyId,
+  targetId: defenderId,
+  beforeSend,
+  send,
+}: {
+  armyId: number;
+  targetId: number;
+  beforeSend?: () => void;
+  send: () => Promise<unknown>;
+}) => {
+  let sent = false;
+  try {
+    beforeSend?.();
+    await sendOnce("army", armyId, { order: "attack" }, () => {
+      sent = true;
+      fightIsSent();
+      playUnitCommandSound("attack");
+      return send();
+    });
+  } catch (error) {
+    fightWasNotSent({
+      armyId,
+      targetId: defenderId,
+      line: extractReadableErrorMessage(error, ATTACK_NOT_SENT),
+    });
+    if (sent) toast.failed(error, ATTACK_NOT_SENT);
+  }
+};
+
 export const siteVerb = ({
   hasArmy,
+  blocked,
+  hold,
   inReach,
   approach,
   stamina,
   attack,
 }: {
   hasArmy: boolean;
+  blocked?: SiteCardPlan["blocked"];
+  hold?: string;
   inReach: boolean;
   approach: ArmyOrder | null;
   stamina: Cost | undefined;
   attack: Omit<Extract<SiteVerb, { kind: "attack" }>, "kind">;
 }): SiteVerb | null => {
+  if (blocked) return { kind: "blocked", reason: ATTACK_REFUSAL_WORDS[blocked] };
   if (!hasArmy) return null;
+  if (hold) return { kind: "blocked", reason: hold };
   if (!inReach) {
     if (!approach) return { kind: "far" };
     return {
@@ -253,7 +269,7 @@ const sitePay = (plan: SiteCardPlan) => {
     : null;
 };
 
-export const ATTACK_NOT_SENT = "The attack could not be sent.";
+const ATTACK_NOT_SENT = "The attack could not be sent.";
 
 export const wholeTroops = (army: NativeRows["ExplorerTroops"]): number =>
   Number(army.troops.count / BigInt(RESOURCE_PRECISION));

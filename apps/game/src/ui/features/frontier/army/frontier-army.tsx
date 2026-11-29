@@ -1,12 +1,9 @@
-import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
-import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
+import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { HudChip, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import { ARMY_INSPECT_WORDS } from "@/ui/design-system/kit/words";
-import { toast } from "@/ui/features/event-feed/notify";
-import { extractReadableErrorMessage } from "@/utils/error-message";
 import { ATTACK_FORECAST_MODELS, configManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { AspectId } from "@bibliothecadao/types";
@@ -16,11 +13,11 @@ import { useArmyStamina, useOrderAt } from "../hud/army-order";
 import { armyArt, type ArmyRelation, type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
 import { ArmyRelicSlots } from "../relics/army-relic-slots";
 import { useApproachTile } from "../sites/approach";
-import { fightIsSent, fightWasNotSent, useFightRefusal } from "../sites/fight-refusal";
+import { useFightRefusal } from "../sites/fight-refusal";
 import { useSelectedOwnArmy } from "../sites/selected-army";
 import { readArmyCard } from "../sites/site-card-plan";
 import { facingOf, FightPanel, isArmyLost, SiteVerbFoot } from "../sites/site-card-view";
-import { ATTACK_NOT_SENT, siteVerb, useSiteAttack, wholeTroops } from "../sites/tile-card";
+import { sendAttackOrder, siteVerb, useSiteAttack, wholeTroops } from "../sites/tile-card";
 import { useArmySpireStatus } from "../spire-card";
 import { ArmyDeleteButton, ArmyDeleteConfirm } from "./army-delete";
 import { ArmyDetail } from "./army-panel";
@@ -103,7 +100,7 @@ const useEnemyArmyCombat = (
   const inFlight = useInFlight("army", armyId)?.order;
   const refused = useFightRefusal(armyId, inspected.army.explorerId);
 
-  if (!canFight || !plan || plan.blocked || !actor) return undefined;
+  if (!canFight || !plan || !actor) return undefined;
 
   const attackerSummary = {
     art: armyArt(actor.army.troops),
@@ -115,38 +112,29 @@ const useEnemyArmyCombat = (
   const facing = facingOf(attackerSummary, guardCount, plan.fight);
   const lost = facing !== undefined && isArmyLost(facing);
 
-  const attackEnemy = async () => {
+  const attackEnemy = () => {
     if (!attack || !account.account || armyId === null) return;
     const signer = account.account;
-    let sent = false;
-    try {
-      await sendOnce("army", armyId, { order: "attack" }, () => {
-        sent = true;
-        fightIsSent();
-        playUnitCommandSound("attack");
-        return setup.systemCalls.attack_explorer_vs_explorer({
+    void sendAttackOrder({
+      armyId,
+      targetId: inspected.army.explorerId,
+      send: () =>
+        setup.systemCalls.attack_explorer_vs_explorer({
           signer,
           aggressor_id: armyId,
           defender_id: inspected.army.explorerId,
           steal_resources: [],
-        });
-      });
-    } catch (error) {
-      fightWasNotSent({
-        armyId,
-        targetId: inspected.army.explorerId,
-        line: extractReadableErrorMessage(error, ATTACK_NOT_SENT),
-      });
-      if (sent) toast.failed(error, ATTACK_NOT_SENT);
-    }
+        }),
+    });
   };
 
   const verb = siteVerb({
     hasArmy: true,
+    blocked: plan.blocked,
     inReach: plan.inReach,
     approach,
     stamina,
-    attack: { stamina: plan.attackStamina, inFlight, refused, onAttack: () => void attackEnemy() },
+    attack: { stamina: plan.attackStamina, inFlight, refused, onAttack: attackEnemy },
   });
 
   return {

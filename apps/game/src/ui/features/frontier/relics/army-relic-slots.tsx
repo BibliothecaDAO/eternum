@@ -73,7 +73,7 @@ export const ArmyRelicSlots = ({
     if (!readOnly && moment) setSelectedKind(moment.kind);
   }, [moment, readOnly]);
 
-  if ((!readOnly && !shown) || !relics) return null;
+  if (!shown || !relics) return null;
 
   const emptySlotCount = relics.byKind.filter((slot) => slot.carriedRank === 0 && slot.active === null).length;
   const canFillRelics = !readOnly && canUseItem && ethereal !== DEEP_DEPTH && emptySlotCount > 0 && fillRelicsHeld > 0;

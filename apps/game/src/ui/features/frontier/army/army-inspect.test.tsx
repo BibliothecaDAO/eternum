@@ -41,7 +41,13 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { ARMY_INSPECT_WORDS, ATTACK, PICK_EFFECT_WORDS, RELIC_WORDS } from "@/ui/design-system/kit/words";
+import {
+  ARMY_INSPECT_WORDS,
+  ATTACK,
+  ATTACK_REFUSAL_WORDS,
+  PICK_EFFECT_WORDS,
+  RELIC_WORDS,
+} from "@/ui/design-system/kit/words";
 import { nativeOathConstants as oaths, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { TileOccupier } from "@bibliothecadao/types";
 import { useSelectionCard } from "../frontier-selection-sheet";
@@ -224,6 +230,21 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
         steal_resources: [],
       }),
     );
+
+    const ownProgress = store.require("ArmyProgress", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
+    act(() =>
+      store.applyFacts([
+        {
+          model: "ArmyProgress",
+          key: store.wireKeyOf("ArmyProgress", ownProgress)!,
+          value: { ...ownProgress, oath_pick: 1 },
+        },
+      ] as never),
+    );
+    expect(host.textContent).toContain(ATTACK_REFUSAL_WORDS["answer-oath-first"]);
+    expect(
+      [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(ATTACK))?.disabled ?? true,
+    ).toBe(true);
 
     const rivalHome = store.require("ExplorerTroops", { game_id: 1, explorer_id: RIVAL_DEEP_ARMY }).owner;
     const rivalAspect = store.require("HomeAspect", { game_id: 1, home: rivalHome });
