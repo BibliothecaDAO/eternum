@@ -85,6 +85,7 @@ export const WalletSign = (props: {
   onLanded: () => void;
   onSent?: (hash: string) => void;
   onFeeShort?: (spendable: bigint) => void;
+  onSendingChange?: (sending: boolean) => void;
   lordsBought?: bigint;
 }) => {
   const { wallet: defaultWallet, failed, retry } = useDefaultWallet();
@@ -92,7 +93,14 @@ export const WalletSign = (props: {
   if (defaultWallet === undefined) return failed ? <WalletUnread onRetry={retry} /> : <Loading />;
   if (uncertain.state.kind === "checking") return <Loading />;
   if (uncertain.state.kind === "pending")
-    return <OnItsWay uncertain={uncertain} onLanded={props.onLanded} onSent={props.onSent} />;
+    return (
+      <OnItsWay
+        uncertain={uncertain}
+        onLanded={props.onLanded}
+        onSent={props.onSent}
+        onSendingChange={props.onSendingChange}
+      />
+    );
   const lastFailed = uncertain.state.lastFailed;
   const send =
     defaultWallet && isSameStarknetAddress(defaultWallet.address, props.owner) ? (
@@ -103,6 +111,7 @@ export const WalletSign = (props: {
         onSent={props.onSent}
         onUnconfirmed={uncertain.check}
         onFeeShort={props.onFeeShort}
+        onSendingChange={props.onSendingChange}
         lordsBought={props.lordsBought}
       />
     ) : (
@@ -165,13 +174,19 @@ const OnItsWay = ({
   uncertain,
   onLanded,
   onSent,
+  onSendingChange,
 }: {
   uncertain: ReturnType<typeof useUncertainSend>;
   onLanded: () => void;
   onSent?: (hash: string) => void;
+  onSendingChange?: (sending: boolean) => void;
 }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    onSendingChange?.(true);
+    return () => onSendingChange?.(false);
+  }, [onSendingChange]);
   const send = uncertain.state.kind === "pending" ? uncertain.state.send : null;
   const ownerSignature = send?.via === "passkey" ? send.ownerSignature : null;
   const again = async () => {
@@ -234,6 +249,7 @@ const PasskeySend = ({
   onSent,
   onUnconfirmed,
   onFeeShort,
+  onSendingChange,
   lordsBought = 0n,
 }: {
   wallet: DefaultWallet;
@@ -242,6 +258,7 @@ const PasskeySend = ({
   onSent?: (hash: string) => void;
   onUnconfirmed: () => void;
   onFeeShort?: (spendable: bigint) => void;
+  onSendingChange?: (sending: boolean) => void;
   lordsBought?: bigint;
 }) => {
   const prepared = useRef<{ send: Promise<PreparedSend>; at: number } | null>(null);
@@ -250,6 +267,11 @@ const PasskeySend = ({
   const [state, setState] = useState<{ kind: "ready" | "signing" | "confirming" } | { kind: "failed"; line: string }>({
     kind: "ready",
   });
+  const sending = state.kind === "signing" || state.kind === "confirming";
+  useEffect(() => {
+    onSendingChange?.(sending);
+    return () => onSendingChange?.(false);
+  }, [onSendingChange, sending]);
   // Callers build their calls on each render; the send is prepared again only when what they ask for changes.
   const asked = JSON.stringify(calls);
   const prepare = useCallback(() => {
@@ -391,12 +413,14 @@ const OwnerSend = ({
   onLanded,
   onSent,
   onUnconfirmed,
+  onSendingChange,
 }: {
   owner: string;
   calls: Call[];
   onLanded: () => void;
   onSent?: (hash: string) => void;
   onUnconfirmed: () => void;
+  onSendingChange?: (sending: boolean) => void;
 }) => {
   const { connectors } = useConnect();
   const [outcome, setOutcome] = useState<Exclude<WalletSendOutcome, { kind: "landed" }> | { kind: "confirming" }>();
@@ -422,6 +446,11 @@ const OwnerSend = ({
     else setOutcome(sent);
   };
   const wallet = useWalletAction("pay", send);
+  const sending = wallet.signing || outcome?.kind === "confirming";
+  useEffect(() => {
+    onSendingChange?.(sending);
+    return () => onSendingChange?.(false);
+  }, [onSendingChange, sending]);
   // Asked once, for the wallet this send was opened for.
   const opening = useLatest({ owner, connectors, wallet });
   const asked = useRef(false);

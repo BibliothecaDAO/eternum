@@ -13,7 +13,7 @@ import {
   type FragmentPaymentWorld,
   type SettledReceipt,
 } from "./fragment-payments";
-import { createTestD1 } from "./test-d1";
+import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
 const OWNER = "0xa1";
@@ -290,10 +290,11 @@ it("answers an expired quote with nothing paid, and gives up on a payment never 
 
 it("counts a refunded payment against no daily limit, and lists a payment whose account was deleted for refund", async () => {
   const { db, quote, pay, receipts, settle, world } = await shop();
-  const [, { quote: short }] = await quote(9_900);
+  await seedSettledFragments(db, OWNER, 9_000, NOW);
+  const [, { quote: short }] = await quote(1_000);
   receipts.set("0xc", settle(paying(BigInt(short.lordsWei) - 1n)));
   await pay(short.id, "0xc");
-  expect((await quote(10_000))[0]).toBe(200);
+  expect((await quote(1_000))[0]).toBe(200);
   const [, { quote: offer }] = await quote(100);
   expect(await pay(offer.id, "0xd")).toEqual([202, { state: "delivering" }]);
   await db.prepare(`UPDATE "fragment_quotes" SET "owner" = NULL WHERE "id" = ?`).bind(offer.id).run();
@@ -363,13 +364,14 @@ it("takes a refund off the operator's list once its transfer is recorded, the sa
 });
 
 it("counts a quote against the day it was made, however late its payment is reported", async () => {
-  const { quote, pay, receipts, settle, world } = await shop();
-  const [, { quote: first }] = await quote(10_000);
-  const [, { quote: second }] = await quote(10_000);
+  const { db, quote, pay, receipts, settle, world } = await shop();
+  await seedSettledFragments(db, OWNER, 9_000, NOW);
+  const [, { quote: first }] = await quote(1_000);
+  const [, { quote: second }] = await quote(1_000);
   receipts.set("0xf1", settle(paying(BigInt(first.lordsWei)), NOW + 10));
   receipts.set("0xf2", settle(paying(BigInt(second.lordsWei)), NOW + 10));
   world.now = () => NOW + 40_000;
-  expect(await pay(first.id, "0xf1")).toEqual([200, { state: "delivered", fragments: 10_000 }]);
+  expect(await pay(first.id, "0xf1")).toEqual([200, { state: "delivered", fragments: 1_000 }]);
   expect(await pay(second.id, "0xf2")).toEqual([
     409,
     { error: "refund_due", refund: { token: TOKEN, wei: second.lordsWei } },
@@ -377,13 +379,14 @@ it("counts a quote against the day it was made, however late its payment is repo
 });
 
 it("sells at most 10,000 Fragments an account a day", async () => {
-  const { quote, pay, receipts, settle } = await shop();
-  const [, { quote: big }] = await quote(9_900);
+  const { db, quote, pay, receipts, settle } = await shop();
+  await seedSettledFragments(db, OWNER, 8_500, NOW);
+  const [, { quote: big }] = await quote(1_000);
   receipts.set("0xa", settle(paying(BigInt(big.lordsWei))));
   await pay(big.id, "0xa");
-  expect(await quote(101)).toEqual([429, { error: "daily_cap", remaining: 100 }]);
-  expect((await quote(100))[0]).toBe(200);
-  expect((await quote(10_000, OTHER))[0]).toBe(200);
+  expect(await quote(1_000)).toEqual([429, { error: "daily_cap", remaining: 500 }]);
+  expect((await quote(500))[0]).toBe(200);
+  expect((await quote(1_000, OTHER))[0]).toBe(200);
 });
 
 it("keeps a quote and its payment to the account that asked, and a transaction to one quote", async () => {

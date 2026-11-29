@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { evmPaymentRail, solanaPaymentRail, splitLordsPayment } from "@realms-world/chain";
 
-import { nativeFragmentConstants, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { nativeFragmentConstants, SEAL_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import type { IdentityAuth } from "./auth";
 import type { DirectSealGrant, FragmentCredit, PackCredit } from "./fragment-credit";
 import {
@@ -167,7 +167,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     verifySolana: async () => ({
       status: "confirmed",
       payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
-      paidUnits: BigInt(nativeFragmentConstants.SEAL_FRAGMENTS) * 10_000n,
+      paidUnits: BigInt(SEAL_PRICE_CENTS) * 10_000n,
       timestamp: NOW + 5,
     }),
     readSolanaBlockhash: async () => "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
@@ -351,7 +351,7 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
   );
   expect(solQuoteResp.status).toBe(200);
   const solQuote = (await solQuoteResp.json()) as { cents: number; target: unknown; quote: { id: string } };
-  expect(solQuote.cents).toBe(nativeFragmentConstants.SEAL_FRAGMENTS);
+  expect(solQuote.cents).toBe(SEAL_PRICE_CENTS);
   expect(solQuote.target).toEqual({ kind: "seal" });
 
   const solPay = await handleExternalPay(

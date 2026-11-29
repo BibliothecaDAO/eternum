@@ -20,6 +20,7 @@ import {
   deepMapRadius,
   deepMapTileCount,
   deepSiteCount,
+  SEAL_EARN_BACK_DAYS,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
@@ -73,7 +74,6 @@ import {
   FRONTIER_BUILDING_TYPES,
   FRONTIER_TROOP_NAMES,
   LAYER_NAMES,
-  MIN_FRAGMENTS,
   RESOURCE_PRECISION,
   STORE_PRODUCTS,
   TIER_WORDS,
@@ -1035,13 +1035,12 @@ export const FRONTIER = {
     statusNote: anySpendEnabled
       ? "Spending Fragments is on."
       : `Spending Fragments is turned off during the final testnet (${SEASON_ONE_CALENDAR.testnetDates} UTC).`,
-    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${SHOP_WORDS.sealPaysNext}), and the Season 1 Realm skin. Buy with Fragments or directly with card or crypto without converting first; you can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
-    sealPaysNext: SHOP_WORDS.sealPaysNext,
+    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with card or crypto without converting first; you can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
+    sealPaysNext: SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS),
     staminaRule: `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
     giftSealRule: `Creates a shareable Ancient Seal pass code you can copy or send to another player.`,
     fragmentPrice: dollars(FRAGMENT_CENTS),
-    minFragments: n(MIN_FRAGMENTS),
     dailyCap: n(FRAGMENTS_A_DAY),
     sealFragments: n(fragments.SEAL_FRAGMENTS),
     sealPrice: dollars(SEAL_PRICE_CENTS),

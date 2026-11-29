@@ -8,6 +8,7 @@ import { configManager, readLaborBonus, readSeasonPass } from "@bibliothecadao/e
 import {
   nativeFragmentConstants,
   questBonusPercent,
+  SEAL_EARN_BACK_DAYS,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
@@ -17,12 +18,12 @@ import {
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import {
+  bundleForFragments,
   FRAGMENT_CENTS,
   formatCharge,
   formatDollars,
   formatDuration,
   formatShort,
-  MIN_FRAGMENTS,
 } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySessionStore } from "@/hooks/context/identity-session";
@@ -309,7 +310,7 @@ const PassSection = ({
             <span className="text-hud-label text-hud-good">{SHOP_WORDS.questBonus(questBonus)}</span>
           )}
           <span className="text-hud-label text-hud-good">{SHOP_WORDS.sealDailyDrip(SEAL_DAILY_DRIP)}</span>
-          <span className="text-hud-label text-hud-ink">{SHOP_WORDS.sealPaysNext}</span>
+          <span className="text-hud-label text-hud-ink">{SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}</span>
           <span className="text-hud-label text-hud-muted">
             {SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length)}
           </span>
@@ -333,7 +334,7 @@ const PassSection = ({
           <span className="text-hud-body text-hud-good">{SHOP_WORDS.questBonus(questBonus)}</span>
         )}
         <span className="text-hud-label text-hud-good">{SHOP_WORDS.sealDailyDrip(SEAL_DAILY_DRIP)}</span>
-        <span className="text-hud-label text-hud-ink">{SHOP_WORDS.sealPaysNext}</span>
+        <span className="text-hud-label text-hud-ink">{SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}</span>
         <span className="text-hud-label text-hud-muted">{SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length)}</span>
         {webCheckout && <span className="text-hud-label text-hud-muted">{SHOP_WORDS.directCheckoutNote}</span>}
       </div>
@@ -368,6 +369,7 @@ const PassFoot = ({
 }) => {
   if (!pass.onBuy && !webCheckout && !giftButton) return null;
   const more = Math.max(0, PASS_PRICE - fragments);
+  const bundle = more > 0 ? bundleForFragments(more) : null;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="shop-sheet-pass-actions">
@@ -390,9 +392,9 @@ const PassFoot = ({
         )}
         {giftButton}
       </div>
-      {pass.onBuy && more > 0 && (
+      {pass.onBuy && bundle && (
         <span data-shop-short className="text-hud-label text-hud-muted">
-          {SHOP_WORDS.short(fragments, purchasable(more), purchasable(more) * FRAGMENT_CENTS)}
+          {SHOP_WORDS.short(fragments, bundle.fragments, bundle.cents)}
         </span>
       )}
     </div>
@@ -632,5 +634,3 @@ function freeBonusHolder(
   const source = readLaborBonus(store, realm.game_id, Number(realm.entity_id), owner, now).known?.source;
   return source === "realm" ? REALM : null;
 }
-
-const purchasable = (fragments: number): number => Math.max(fragments, MIN_FRAGMENTS);

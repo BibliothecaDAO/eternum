@@ -1,5 +1,5 @@
 export const FRAGMENT_CENTS = 1;
-export const MIN_FRAGMENTS = 100;
+export const SEAL_PRICE_CENTS = 999;
 export const FRAGMENTS_A_DAY = 10_000;
 export const FRIEND_GLORY = 100;
 export const FRIEND_FRAGMENTS = 100;
@@ -26,3 +26,12 @@ export const STORE_PRODUCTS = {
   "fragments-500": { fragments: 500, cents: 500 * FRAGMENT_CENTS },
   "fragments-1000": { fragments: 1_000, cents: 1_000 * FRAGMENT_CENTS },
 } as const satisfies Record<string, { fragments: number; cents: number }>;
+
+const STORE_FRAGMENT_BUNDLES = Object.values(STORE_PRODUCTS).sort((a, b) => a.fragments - b.fragments);
+
+export const isStoreFragmentBundle = (fragments: number): boolean =>
+  Number.isSafeInteger(fragments) && STORE_FRAGMENT_BUNDLES.some((product) => product.fragments === fragments);
+
+export const bundleForFragments = (needed: number): (typeof STORE_FRAGMENT_BUNDLES)[number] =>
+  STORE_FRAGMENT_BUNDLES.find((product) => product.fragments >= needed) ??
+  STORE_FRAGMENT_BUNDLES[STORE_FRAGMENT_BUNDLES.length - 1]!;

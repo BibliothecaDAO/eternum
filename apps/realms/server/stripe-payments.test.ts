@@ -11,7 +11,7 @@ import {
   verifyStripeSignature,
   type StripePaymentWorld,
 } from "./stripe-payments";
-import { createTestD1 } from "./test-d1";
+import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
 const OWNER = "0xa1";
@@ -153,12 +153,27 @@ it("creates PaymentIntents with automatic_payment_methods and idempotently credi
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: "stripe:pi_test_1", amount: 1_000 }]);
 });
 
+it("rejects custom Fragment amounts outside the catalog bundles", async () => {
+  const { world } = await setup(true);
+  const response = await handleStripeIntent(
+    new Request("https://realms.test/api/shop/stripe/intent", {
+      method: "POST",
+      body: JSON.stringify({ chain: "0x1", game: 7, fragments: 340 }),
+    }),
+    signedIn(OWNER),
+    world,
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ error: "invalid_fragments" });
+});
+
 it("reserves daily cap while an intent is pending, ignores redeliveries on settled unfulfilled intents, and records refunds", async () => {
   const { world, credits } = await setup(true);
+  await seedSettledFragments(world.db, OWNER, 9_000, NOW);
   const first = await handleStripeIntent(
     new Request("https://realms.test/api/shop/stripe/intent", {
       method: "POST",
-      body: JSON.stringify({ chain: "0x1", game: 7, fragments: 10_000 }),
+      body: JSON.stringify({ chain: "0x1", game: 7, fragments: 1_000 }),
     }),
     signedIn(OWNER),
     world,
@@ -177,7 +192,7 @@ it("reserves daily cap while an intent is pending, ignores redeliveries on settl
 
   const firstPayload = JSON.stringify({
     type: "payment_intent.succeeded",
-    data: { object: { id: "pi_test_1", amount_received: 10_000, currency: "usd" } },
+    data: { object: { id: "pi_test_1", amount_received: 1_000, currency: "usd" } },
   });
   expect(
     (
@@ -585,6 +600,7 @@ it("handles Stripe charge.refunded and charge.dispute.created webhooks cleanly w
 
 it("enforces the daily Fragment cap atomically when two Stripe intents race past the pre-check", async () => {
   const { world } = await setup(true);
+  await seedSettledFragments(world.db, OWNER, 9_000, NOW);
   let nextIntent = 0;
   let releaseFirstFetch!: () => void;
   const firstFetchGate = new Promise<void>((resolve) => {
@@ -606,7 +622,7 @@ it("enforces the daily Fragment cap atomically when two Stripe intents race past
     handleStripeIntent(
       new Request("https://realms.test/api/shop/stripe/intent", {
         method: "POST",
-        body: JSON.stringify({ chain: "0x1", game: 7, fragments: 6_000 }),
+        body: JSON.stringify({ chain: "0x1", game: 7, fragments: 1_000 }),
       }),
       signedIn(OWNER),
       world,
