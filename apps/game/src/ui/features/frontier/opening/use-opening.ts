@@ -227,6 +227,7 @@ function useOpeningContext(
   const hasRelic = armies.some((army) =>
     carriesRelic(setup.store.get("ArmyRelics", { game_id: realm.game_id, explorer_id: army.explorerId })),
   );
+  const inVeil = armies.some((army) => army.ethereal === 1);
   const inEthereal = armies.some((army) => army.ethereal !== undefined);
   const deep = setup.store.get("DeepRules", { game_id: realm.game_id });
   const inDeep = Boolean(
@@ -270,6 +271,7 @@ function useOpeningContext(
     hasWellLore: researchTier(learned, research.ROW_LORE) >= research.LORE_WELLS,
     hasShrineLore: researchTier(learned, research.ROW_LORE) >= research.LORE_SHRINES,
     isCity: realm.base.level >= RealmLevels.City,
+    inVeil,
     inEthereal,
     inDeep,
     hasActiveBane,

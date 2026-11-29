@@ -21,17 +21,20 @@ type RuinRelicState =
 const RUIN_RELIC_MODELS = ["RuinRelic", "RuinCache", "SliceRules", ...ARMY_RELIC_MODELS] as const;
 
 const relicPaidBy = (
-  store: Pick<NativeFactStore, "get" | "subscriptionScope">,
+  store: Pick<NativeFactStore, "get" | "absenceKnown" | "subscriptionScope">,
   site: TargetSite,
 ): ArmyRelic | null | undefined => {
   if (site.category !== StructureType.Ruin) return null;
-  const row = store.get("RuinRelic", { game_id: site.game_id, entity_id: site.entity_id });
+  const key = { game_id: site.game_id, entity_id: site.entity_id };
+  const row = store.get("RuinRelic", key);
   if (row) return { kind: row.kind, rank: row.rank };
-  return armyRelicsEnabled(store, site.game_id) === false ? null : undefined;
+  if (armyRelicsEnabled(store, site.game_id) === false) return null;
+  if (store.absenceKnown("RuinRelic", key).known && store.absenceKnown("RuinCache", key).known) return null;
+  return undefined;
 };
 
 export const ruinRelicState = (
-  store: Pick<NativeFactStore, "get" | "requireOrAbsent" | "subscriptionScope">,
+  store: Pick<NativeFactStore, "get" | "absenceKnown" | "requireOrAbsent" | "subscriptionScope">,
   site: TargetSite,
   armyId: number | null,
   now: number,

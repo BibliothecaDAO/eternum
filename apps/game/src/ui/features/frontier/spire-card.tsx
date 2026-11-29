@@ -1,16 +1,18 @@
+import { useState } from "react";
 import { deepDayAt, deepGateTiles, TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
-import { sendOnce } from "@/hooks/store/use-actions-in-flight";
+import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudChip, HudPrice, HudRow, HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { ARMY, dayLeft, DEEP_WORDS, MOVE, SPIRE_WORDS, STAMINA } from "@/ui/design-system/kit/words";
-import { toast } from "@/ui/features/event-feed/notify";
+import { ARMY, dayLeft, DEEP_WORDS, MOVE, ON_ITS_WAY, SPIRE_WORDS, STAMINA } from "@/ui/design-system/kit/words";
+import { ActionFailureNotice } from "@/ui/features/event-feed/action-failure-notice";
+import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
 import {
   armyAtItsSpire,
   DEEP_DEPTH,
@@ -166,8 +168,14 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
     return { why: null, open: true };
   };
 
-  const enter = (army: DockArmy, depth: number) =>
-    sendOnce("army", army.explorerId, { order: "move" }, () =>
+  const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
+  const failureContext = `${actor?.explorerId ?? ""}:${spire.col},${spire.row}:${spire.targetDepth ?? ""}`;
+  const failure = failed?.context === failureContext ? failed.failure : null;
+  const entering = useInFlight("army", actor?.explorerId ?? null) !== undefined;
+
+  const enter = (army: DockArmy, depth: number) => {
+    setFailed(null);
+    return sendOnce("army", army.explorerId, { order: "move", keepCardOnFailure: true }, () =>
       systemCalls.enter_depth({
         signer: account.account as unknown as Account,
         explorerId: army.explorerId,
@@ -175,7 +183,10 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
       }),
     )
       .then(playOnApplied("spire.enter"))
-      .catch((error: unknown) => toast.failed(error, "The army could not enter the Spire."));
+      .catch((error: unknown) => {
+        setFailed({ context: failureContext, failure: actionFailure(error, SPIRE_WORDS.enterFailed) });
+      });
+  };
 
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   return (
@@ -232,6 +243,7 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
                     kind="secondary"
                     size="sm"
                     disabled={!open}
+                    busy={entering ? ON_ITS_WAY : undefined}
                     aria-label={`${SPIRE_WORDS.enter} ${layerName(depth)}`}
                     onClick={() => actor && enter(actor, depth)}
                   >
@@ -243,6 +255,7 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
           })}
         </div>
       )}
+      {failure && <ActionFailureNotice failure={failure} />}
       {actor && beside && (
         <p className="text-hud-body text-hud-ink" data-spire-commitment>
           {SPIRE_WORDS.commits(actor.label, dayLeft(expeditionDayEndsAt(rules, now) - now).reading)}

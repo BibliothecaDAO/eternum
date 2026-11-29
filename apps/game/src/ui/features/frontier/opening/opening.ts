@@ -21,6 +21,7 @@ export interface OpeningContext {
   readonly hasWellLore: boolean;
   readonly hasShrineLore: boolean;
   readonly isCity: boolean;
+  readonly inVeil: boolean;
   readonly inEthereal: boolean;
   readonly inDeep: boolean;
   readonly hasActiveBane: boolean;
@@ -170,8 +171,8 @@ export const OPENING = {
     icon: "spire",
     teacher: 4,
     parts: [],
-    reachedWhen: (ctx) => ctx.inEthereal,
-    showsWhen: (ctx) => ctx.inEthereal,
+    reachedWhen: (ctx) => ctx.inVeil,
+    showsWhen: (ctx) => ctx.inVeil,
   },
   shop: {
     icon: "fragment",
