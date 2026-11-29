@@ -1353,7 +1353,6 @@ export default class WorldmapScene extends WarpTravel {
       this.mapPlates.createScope("spire"),
       this.getTerrainSurface(),
       this.compilePipelines,
-      this.getGroundLights(),
       ({ row }) => {
         const rules = readExpeditionRules(this.game.store, configManager.getActiveGameId());
         return rules ? expeditionDepth(rules, { y: row }) : 0;

@@ -18,6 +18,7 @@ import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMateri
 import type Node from "three/src/nodes/core/Node.js";
 import {
   abs,
+  bumpMap,
   atan,
   attribute,
   clamp,
@@ -30,7 +31,9 @@ import {
   materialReference,
   max,
   mix,
+  mx_fractal_noise_float,
   mx_noise_float,
+  mx_worley_noise_vec2,
   normalLocal,
   normalView,
   positionLocal,
@@ -44,8 +47,8 @@ import {
 } from "three/tsl";
 import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
-import type { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
-import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
+import { createGroundLight } from "./procgen-ground-light";
 import { SPIRE_LAYER_VARIANTS, type SpireLayerVariant } from "./spire-layer";
 
 export const SPIRE_MODEL_PATH = "procedural:spire";
@@ -57,7 +60,6 @@ const SPIRE_APEX_Y = 3.959;
 const SPIRE_LOOP_DURATION = 8;
 const SPIRE_HOVER_AMPLITUDE = 0.042;
 
-const SPIRE_OUTCROP_CACHE_KEY = "eternum-spire-outcrop-v2";
 const SPIRE_BASALT_CACHE_KEY = "eternum-spire-basalt-v2";
 const SPIRE_PORTAL_CACHE_KEY = "eternum-spire-portal-v2";
 const SPIRE_AURA_CACHE_KEY = "eternum-spire-aura-v2";
@@ -73,12 +75,6 @@ interface AxialCell {
   readonly ring: 0 | 1 | 2 | 3;
 }
 
-interface TileMotionMeta {
-  readonly ring: number;
-  readonly angle: number;
-  readonly seed: number;
-}
-
 interface OrbitMotionMeta {
   readonly phase: number;
   readonly radialAmp: number;
@@ -89,7 +85,6 @@ interface BasaltPiece {
   readonly geometry: BufferGeometry;
   readonly color: string;
   readonly veinColor?: readonly [number, number, number];
-  readonly tileMotion?: TileMotionMeta;
   readonly orbitMotion?: OrbitMotionMeta;
 }
 
@@ -107,14 +102,11 @@ interface SatelliteSpec {
 }
 
 interface SpireLayerStyle {
-  readonly outcropTones: readonly [string, string, string];
   readonly shaftTones: readonly [string, string, string];
   readonly centralTone: string;
   readonly satelliteTones: readonly [string, string, string];
   readonly veinPalette: readonly (readonly [number, number, number])[];
   readonly veinBaseHex: readonly string[];
-  readonly seamColorA: string;
-  readonly seamColorB: string;
   readonly portalCoreDark: string;
   readonly portalCoreMid: string;
   readonly portalCoronaA: string;
@@ -125,6 +117,7 @@ interface SpireLayerStyle {
   readonly auraPrimary: string;
   readonly auraSecondary: string;
   readonly auraMode: "mist" | "runes";
+  readonly groundLight: string;
   readonly finColor?: string;
   readonly finVein?: readonly [number, number, number];
   readonly hollowSpikes?: boolean;
@@ -132,7 +125,6 @@ interface SpireLayerStyle {
 
 const SPIRE_LAYER_STYLES = {
   surface: {
-    outcropTones: ["#282e38", "#313844", "#3a4250"],
     shaftTones: ["#313742", "#3c4350", "#292f39"],
     centralTone: "#38404d",
     satelliteTones: ["#39404c", "#313742", "#3f4754"],
@@ -142,8 +134,6 @@ const SPIRE_LAYER_STYLES = {
       [1.0, 0.14, 0.58],
     ],
     veinBaseHex: ["#3888ff", "#ff6830", "#ff3898"],
-    seamColorA: "#3cb8ff",
-    seamColorB: "#d446ff",
     portalCoreDark: "#05010e",
     portalCoreMid: "#1c0638",
     portalCoronaA: "#8a34f5",
@@ -154,62 +144,58 @@ const SPIRE_LAYER_STYLES = {
     auraPrimary: "#6cd8ff",
     auraSecondary: "#b878ff",
     auraMode: "mist",
+    groundLight: "#6cd8ff",
   },
   veil: {
-    outcropTones: ["#323c52", "#3e4b66", "#4b5978"],
-    shaftTones: ["#8696b3", "#a2b2ce", "#6f7f9e"],
-    centralTone: "#b2c2dc",
-    satelliteTones: ["#68c8d8", "#8ca8cc", "#56b8cc"],
+    shaftTones: ["#5a4430", "#6e5538", "#4a3926"],
+    centralTone: "#6a5236",
+    satelliteTones: ["#5c6a2c", "#3b2d1f", "#8d6597"],
     veinPalette: [
-      [0.18, 0.94, 0.96],
-      [0.48, 0.78, 1.0],
-      [0.72, 0.62, 1.0],
+      [1.0, 0.72, 0.3],
+      [1.0, 0.5, 0.15],
+      [0.79, 0.5, 0.86],
     ],
-    veinBaseHex: ["#58f0f5", "#86c8ff", "#b89eff"],
-    seamColorA: "#42f0ea",
-    seamColorB: "#8ea8ff",
-    portalCoreDark: "#0b1a2e",
-    portalCoreMid: "#24486b",
-    portalCoronaA: "#48e2f0",
-    portalCoronaB: "#cfa8ff",
-    portalRibbonA: "#68f8ff",
-    portalRibbonB: "#d6b8ff",
-    portalRibbonC: "#48c8e8",
-    auraPrimary: "#74f6f2",
-    auraSecondary: "#c4b6ff",
+    veinBaseHex: ["#ffb84d", "#ff8a2a", "#c97fdc"],
+    portalCoreDark: "#1a0d04",
+    portalCoreMid: "#4a2a0c",
+    portalCoronaA: "#ffb84d",
+    portalCoronaB: "#c97fdc",
+    portalRibbonA: "#ffc061",
+    portalRibbonB: "#ff8a2a",
+    portalRibbonC: "#d79ae6",
+    auraPrimary: "#ffc061",
+    auraSecondary: "#c97fdc",
     auraMode: "mist",
-    finColor: "#78dce0",
-    finVein: [0.22, 0.88, 0.92],
+    groundLight: "#d79ae6",
+    finColor: "#7d8a3a",
+    finVein: [1.0, 0.72, 0.3],
   },
   hollow: {
-    outcropTones: ["#2b221d", "#372b23", "#463529"],
-    shaftTones: ["#332922", "#443429", "#261e19"],
-    centralTone: "#3d2f25",
-    satelliteTones: ["#4a382c", "#352920", "#68b8e0"],
+    shaftTones: ["#6f7d8c", "#8697b3", "#55627a"],
+    centralTone: "#98a6b4",
+    satelliteTones: ["#aebdd6", "#636a86", "#c3cfda"],
     veinPalette: [
-      [1.0, 0.68, 0.12],
-      [1.0, 0.36, 0.06],
-      [1.0, 0.86, 0.34],
+      [0.72, 0.78, 1.0],
+      [0.55, 0.7, 1.0],
+      [0.85, 0.9, 1.0],
     ],
-    veinBaseHex: ["#ffb830", "#ff6818", "#ffe474"],
-    seamColorA: "#ffa428",
-    seamColorB: "#ff4810",
-    portalCoreDark: "#1c0802",
-    portalCoreMid: "#5c1b06",
-    portalCoronaA: "#ff7218",
-    portalCoronaB: "#ffd24c",
-    portalRibbonA: "#ffae24",
-    portalRibbonB: "#ff4612",
-    portalRibbonC: "#ffe87a",
-    auraPrimary: "#ffc242",
-    auraSecondary: "#ff6418",
+    veinBaseHex: ["#b9c8ff", "#8ca8ff", "#d6e2f2"],
+    portalCoreDark: "#060b18",
+    portalCoreMid: "#1c2a48",
+    portalCoronaA: "#a9b4ff",
+    portalCoronaB: "#e2ecff",
+    portalRibbonA: "#c8d4ff",
+    portalRibbonB: "#8ca8ff",
+    portalRibbonC: "#eef3ff",
+    auraPrimary: "#c8d4ff",
+    auraSecondary: "#a9b4ff",
     auraMode: "runes",
+    groundLight: "#c8d4ff",
     hollowSpikes: true,
   },
 } as const satisfies Record<SpireLayerVariant, SpireLayerStyle>;
 
 const SHAFT_HEX_CELLS = buildConcentricHexCells(2);
-const OUTCROP_HEX_CELLS = buildConcentricHexCells(3);
 
 const SATELLITE_SPECS: readonly SatelliteSpec[] = [
   {
@@ -313,7 +299,7 @@ export function createSpireKit(layer: SpireLayerVariant = "surface"): GLTF {
   const scene = new Group();
   scene.name = `Spire kit (${layer})`;
 
-  scene.add(buildOutcropMesh(style));
+  scene.add(createGroundLight(style.groundLight, GROUND_LIGHT_REACH));
 
   const hoverGroup = new Group();
   hoverGroup.name = SPIRE_HOVER_GROUP_NAME;
@@ -338,41 +324,7 @@ export function createSpireKit(layer: SpireLayerVariant = "surface"): GLTF {
   } as unknown as GLTF;
 }
 
-function buildOutcropMesh(style: SpireLayerStyle): Mesh {
-  const spacing = 0.272;
-  const columnRadius = 0.118;
-  const parts: BasaltPiece[] = OUTCROP_HEX_CELLS.map((cell, index) => {
-    const center = outcropCellToWorld(cell, spacing);
-    const seed = hash01(index * 13.7 + 1.3);
-    const topY =
-      cell.ring === 0
-        ? 0.115
-        : cell.ring === 1
-          ? 0.105 + seed * 0.048
-          : cell.ring === 2
-            ? 0.072 + seed * 0.044
-            : 0.048 + seed * 0.036;
-    const tone = style.outcropTones[index % 3];
-    const geometry = buildFlatBeveledHexColumn(center.x, center.z, columnRadius, -0.006, topY, 0.011, 0);
-    return {
-      geometry,
-      color: tone,
-      tileMotion: {
-        ring: cell.ring,
-        angle: Math.atan2(center.z, center.x),
-        seed,
-      },
-    };
-  });
-
-  const mesh = new Mesh(
-    mergeBasaltPieces(parts, { withVein: false, withTileMotion: true, withOrbit: false }),
-    createSpireOutcropMaterial(style),
-  );
-  mesh.name = "OUTCROP / animated basalt tiles";
-  mesh.userData.spirePart = "outcrop";
-  return mesh;
-}
+const GROUND_LIGHT_REACH = 1.7;
 
 function buildHoveringSpireMesh(style: SpireLayerStyle): Mesh {
   const parts: BasaltPiece[] = [
@@ -383,7 +335,7 @@ function buildHoveringSpireMesh(style: SpireLayerStyle): Mesh {
   ];
 
   const mesh = new Mesh(
-    mergeBasaltPieces(parts, { withVein: true, withTileMotion: false, withOrbit: true }),
+    mergeBasaltPieces(parts, { withVein: true, withOrbit: true }),
     createSpireBasaltMaterial(style),
   );
   mesh.name = "SPIRE / Basalt";
@@ -573,11 +525,6 @@ function buildPortalAuraMesh(style: SpireLayerStyle): Mesh {
   return mesh;
 }
 
-type SpireOutcropMaterial = FrostedStandardNodeMaterial & {
-  spireSeamA: Color;
-  spireSeamB: Color;
-};
-
 type SpireBasaltMaterial = FrostedStandardNodeMaterial & {
   spirePulseSpeed: number;
 };
@@ -590,7 +537,6 @@ function spireFloatRef(property: string): Node<"float"> {
   return materialReference(property, "float") as unknown as Node<"float">;
 }
 
-let sharedSpireOutcropNodes: { positionNode: Node<"vec3">; emissiveNode: Node<"vec3"> } | null = null;
 let sharedSpireBasaltNodes: { positionNode: Node<"vec3">; emissiveNode: Node<"vec3"> } | null = null;
 let sharedSpirePortalNodes: { colorNode: Node<"vec3">; opacityNode: Node<"float"> } | null = null;
 let sharedSpireAuraNodes: {
@@ -598,57 +544,6 @@ let sharedSpireAuraNodes: {
   colorNode: Node<"vec3">;
   opacityNode: Node<"float">;
 } | null = null;
-
-function getSharedSpireOutcropNodes(): { positionNode: Node<"vec3">; emissiveNode: Node<"vec3"> } {
-  if (!sharedSpireOutcropNodes) {
-    const seamA = spireColorRef("spireSeamA");
-    const seamB = spireColorRef("spireSeamB");
-
-    const tileMotion = attribute<"vec4">("aTileMotion", "vec4");
-    const active = attribute<"float">("aSpireActive", "float");
-    const instancePhase = varying(hash(instanceIndex).mul(TAU), "vSpireOutcropPhase");
-
-    const ring = tileMotion.x;
-    const polar = tileMotion.y;
-    const tileSeed = tileMotion.z;
-    const topWeight = tileMotion.w;
-
-    const waveA = sin(
-      mapAnimationTime.mul(0.95).sub(ring.mul(0.85)).add(polar.mul(1.0)).add(tileSeed.mul(TAU)).add(instancePhase),
-    );
-    const waveB = cos(
-      mapAnimationTime
-        .mul(0.58)
-        .add(ring.mul(0.6))
-        .sub(polar.mul(2.0))
-        .add(tileSeed.mul(4.7))
-        .add(instancePhase.mul(1.3)),
-    );
-    const ringBias = smoothstep(float(0.6), float(0.0), ring).mul(0.14);
-    const drive = waveA.mul(0.62).add(waveB.mul(0.38)).add(ringBias);
-    const presence = smoothstep(float(-0.08), float(0.55), drive);
-    const effectivePresence = mix(float(0.88), presence, active);
-
-    const visibility = smoothstep(float(0.0), float(0.16), effectivePresence);
-    const animatedY = mix(float(-0.028), positionLocal.y.mul(float(0.22).add(effectivePresence.mul(0.9))), visibility);
-
-    const seamBand = abs(normalLocal.y).oneMinus().clamp(0, 1);
-    const emergeFlare = smoothstep(float(0.04), float(0.28), effectivePresence).mul(
-      smoothstep(float(0.96), float(0.32), effectivePresence),
-    );
-    const steadyGlow = smoothstep(float(0.18), float(0.72), effectivePresence).mul(0.54);
-    const seamTint = mix(seamA, seamB, fract(tileSeed.add(ring.mul(0.28))));
-    const seamEmissive = seamTint
-      .mul(seamBand.mul(steadyGlow.add(emergeFlare.mul(1.28))).add(emergeFlare.mul(topWeight).mul(0.28)))
-      .mul(active);
-
-    sharedSpireOutcropNodes = {
-      positionNode: vec3(positionLocal.x, animatedY, positionLocal.z),
-      emissiveNode: applyEndgameFrost(seamEmissive),
-    };
-  }
-  return sharedSpireOutcropNodes;
-}
 
 function getSharedSpireBasaltNodes(): { positionNode: Node<"vec3">; emissiveNode: Node<"vec3"> } {
   if (!sharedSpireBasaltNodes) {
@@ -733,7 +628,21 @@ function getSharedSpirePortalNodes(): { colorNode: Node<"vec3">; opacityNode: No
       turbulence,
     );
 
-    const voidCore = mix(coreDark, coreMid, turbulence.mul(0.55).add(fresnel.mul(0.35)));
+    const warp = vec3(
+      mx_noise_float(swirlCoord.mul(2.1)),
+      mx_noise_float(swirlCoord.mul(2.1).add(5.1)),
+      mx_noise_float(swirlCoord.mul(2.1).add(9.7)),
+    );
+    const nebula = mx_fractal_noise_float(swirlCoord.mul(2.8).add(warp.mul(0.85)), 4)
+      .mul(0.5)
+      .add(0.5);
+    const cell = mx_worley_noise_vec2(swirlCoord.mul(5.5).add(warp.mul(0.35)), 1);
+    const cellVeins = smoothstep(0.1, 0.0, cell.y.sub(cell.x)).mul(nebula.mul(0.8).add(0.4));
+    const specks = smoothstep(0.86, 1.0, mx_noise_float(dir.mul(46).add(vec3(0, mapAnimationTime.mul(0.15), 0))));
+    const voidCore = mix(coreDark, coreMid.mul(1.7), nebula.mul(0.75).add(turbulence.mul(0.25)))
+      .add(coronaA.mul(cellVeins.mul(0.9)))
+      .add(coronaB.mul(specks.mul(2.2)))
+      .add(coreMid.mul(fresnel.mul(0.35)));
     const corona = mix(coronaA, coronaB, fineNoise).mul(fresnel.mul(1.65).add(rimTight.mul(1.45)));
     const ribbons = ribbonColorA
       .mul(ribbonA.mul(2.15))
@@ -795,18 +704,6 @@ function getSharedSpireAuraNodes(): {
     };
   }
   return sharedSpireAuraNodes;
-}
-
-function attachSpireOutcropClone(material: SpireOutcropMaterial): SpireOutcropMaterial {
-  const protoClone = Object.getPrototypeOf(material).clone as () => SpireOutcropMaterial;
-  material.clone = function cloneSpireOutcrop(this: SpireOutcropMaterial) {
-    const cloned = protoClone.call(this);
-    cloned.spireSeamA = this.spireSeamA.clone();
-    cloned.spireSeamB = this.spireSeamB.clone();
-    cloned.customProgramCacheKey = () => SPIRE_OUTCROP_CACHE_KEY;
-    return attachSpireOutcropClone(cloned);
-  };
-  return material;
 }
 
 function attachSpireBasaltClone(material: SpireBasaltMaterial): SpireBasaltMaterial {
@@ -902,20 +799,27 @@ class SpireAuraNodeMaterial extends MeshBasicNodeMaterial {
   }
 }
 
-function createSpireOutcropMaterial(style: SpireLayerStyle): SpireOutcropMaterial {
-  const material = createProcgenMasonryMaterial() as SpireOutcropMaterial;
-  material.name = "Spire animated outcrop";
-  material.spireSeamA = new Color(style.seamColorA);
-  material.spireSeamB = new Color(style.seamColorB);
-  const nodes = getSharedSpireOutcropNodes();
-  material.positionNode = nodes.positionNode;
-  material.emissiveNode = nodes.emissiveNode;
-  material.customProgramCacheKey = () => SPIRE_OUTCROP_CACHE_KEY;
-  return attachSpireOutcropClone(material);
+function createSpireStoneMaterial(): FrostedStandardNodeMaterial {
+  const material = new FrostedStandardNodeMaterial({ roughness: 0.9, metalness: 0.04 });
+  material.vertexColors = true;
+  const streak = mx_noise_float(vec3(positionLocal.x.mul(26), positionLocal.y.mul(3.2), positionLocal.z.mul(26)))
+    .mul(0.5)
+    .add(0.5);
+  const fleck = mx_noise_float(positionLocal.mul(60)).mul(0.5).add(0.5);
+  const top = smoothstep(0.6, 0.95, normalLocal.y);
+  const foot = mix(float(0.55), float(1), smoothstep(-0.01, 0.07, positionLocal.y));
+  const finish = mix(float(0.74), float(1.1), streak)
+    .mul(fleck.mul(0.14).add(0.93))
+    .mul(top.mul(0.24).add(1))
+    .mul(foot);
+  material.colorNode = vec3(finish, finish, finish);
+  material.roughnessNode = mix(float(0.92), float(0.52), top);
+  material.normalNode = bumpMap(streak.mul(0.65).add(fleck.mul(0.35)), float(0.05));
+  return material;
 }
 
 function createSpireBasaltMaterial(style: SpireLayerStyle): SpireBasaltMaterial {
-  const material = createProcgenMasonryMaterial() as SpireBasaltMaterial;
+  const material = createSpireStoneMaterial() as SpireBasaltMaterial;
   material.name = "Spire basalt";
   material.spirePulseSpeed = style.auraMode === "runes" ? 3.2 : 2.3;
   const nodes = getSharedSpireBasaltNodes();
@@ -1041,40 +945,6 @@ function axialToWorld(cell: AxialCell, spacing: number): { x: number; z: number 
     x: spacing * (cell.q + cell.r * 0.5),
     z: spacing * (SQRT3 * 0.5 * cell.r),
   };
-}
-
-function outcropCellToWorld(cell: AxialCell, spacing: number): { x: number; z: number } {
-  return {
-    x: spacing * (SQRT3 * 0.5 * cell.r),
-    z: spacing * (cell.q + cell.r * 0.5),
-  };
-}
-
-function buildFlatBeveledHexColumn(
-  cx: number,
-  cz: number,
-  radius: number,
-  bottomY: number,
-  topY: number,
-  bevel: number,
-  angleOffset = Math.PI / 6,
-): BufferGeometry {
-  const positions: number[] = [];
-  const ringBottom = hexRing(cx, cz, radius, bottomY, angleOffset);
-  const ringShoulder = hexRing(cx, cz, radius, topY - bevel, angleOffset);
-  const ringTop = hexRing(cx, cz, radius - bevel, topY, angleOffset);
-  const centerTop = new Vector3(cx, topY, cz);
-  const centerBottom = new Vector3(cx, bottomY, cz);
-
-  for (let i = 0; i < HEX_SIDES; i++) {
-    const next = (i + 1) % HEX_SIDES;
-    pushQuad(positions, ringBottom[i], ringBottom[next], ringShoulder[next], ringShoulder[i]);
-    pushQuad(positions, ringShoulder[i], ringShoulder[next], ringTop[next], ringTop[i]);
-    pushTriangle(positions, ringTop[i], ringTop[next], centerTop);
-    pushTriangle(positions, ringBottom[next], ringBottom[i], centerBottom);
-  }
-
-  return geometryFromPositions(positions);
 }
 
 function buildCentralSpireShaft(radius: number): BufferGeometry {
@@ -1203,10 +1073,7 @@ function buildCrystalVeinSliver(width: number, height: number, depth: number): B
   return geometryFromPositions(positions);
 }
 
-function mergeBasaltPieces(
-  parts: BasaltPiece[],
-  options: { withVein: boolean; withTileMotion: boolean; withOrbit: boolean },
-): BufferGeometry {
+function mergeBasaltPieces(parts: BasaltPiece[], options: { withVein: boolean; withOrbit: boolean }): BufferGeometry {
   const prepared = parts.map((part, partIndex) => {
     const flat = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
     flat.computeVertexNormals();
@@ -1222,7 +1089,6 @@ function mergeBasaltPieces(
     const colors = new Float32Array(positions.count * 3);
     const active = new Float32Array(positions.count).fill(1);
     const veins = options.withVein ? new Float32Array(positions.count * 3) : null;
-    const tileMotion = options.withTileMotion ? new Float32Array(positions.count * 4) : null;
     const orbit = options.withOrbit ? new Float32Array(positions.count * 4) : null;
     const faceTint = new Color();
 
@@ -1240,12 +1106,6 @@ function mergeBasaltPieces(
         veins[vertex * 3 + 1] = part.veinColor[1];
         veins[vertex * 3 + 2] = part.veinColor[2];
       }
-      if (tileMotion && part.tileMotion) {
-        tileMotion[vertex * 4] = part.tileMotion.ring;
-        tileMotion[vertex * 4 + 1] = part.tileMotion.angle;
-        tileMotion[vertex * 4 + 2] = part.tileMotion.seed;
-        tileMotion[vertex * 4 + 3] = y > 0.005 ? 1 : 0;
-      }
       if (orbit && part.orbitMotion) {
         orbit[vertex * 4] = 1;
         orbit[vertex * 4 + 1] = part.orbitMotion.phase;
@@ -1257,7 +1117,6 @@ function mergeBasaltPieces(
     flat.setAttribute("color", new Float32BufferAttribute(colors, 3));
     flat.setAttribute("aSpireActive", new Float32BufferAttribute(active, 1));
     if (veins) flat.setAttribute("aSpireVein", new Float32BufferAttribute(veins, 3));
-    if (tileMotion) flat.setAttribute("aTileMotion", new Float32BufferAttribute(tileMotion, 4));
     if (orbit) flat.setAttribute("aSpireOrbit", new Float32BufferAttribute(orbit, 4));
     return flat;
   });

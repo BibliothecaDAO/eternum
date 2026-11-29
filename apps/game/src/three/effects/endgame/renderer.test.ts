@@ -181,7 +181,7 @@ it("keeps spires revealed while their pipelines prepare, including a larger nati
     native.children
       .filter((mesh): mesh is InstancedMesh => mesh instanceof InstancedMesh && mesh.visible)
       .map((mesh) => mesh.count),
-  ).toEqual([3, 3]);
+  ).toEqual([3]);
   h.render();
   expect(h.manager.getEndgameSnapshot()).toBeNull();
 });
