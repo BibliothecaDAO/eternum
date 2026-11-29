@@ -2,7 +2,7 @@ use snforge_std::interact_with_state;
 use starknet::storage::StoragePointerReadAccess;
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
-use world_test_support::tests::registrar::{discovery_root, explore_with_root, setup_frontier_relics};
+use world_test_support::tests::registrar::{discovery_root, explore_with_root, home_discovery, setup_frontier_relics};
 use world_test_support::tests::resource_commands::{execute_in_game, grant, set_explorer_fixture};
 use crate::commands::Command;
 use crate::resources::ResourceKey;
@@ -35,7 +35,7 @@ fn a_cleared_camp_holds_its_hex_and_reinforces_from_home_on_each_layer_above_the
         army.coord.x += 10;
         set_explorer_fixture(d.games, key, army);
         let destination = crate::geometry::neighbor(army.coord, 0);
-        let discovery = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
+        let discovery = home_discovery(d, home, depth);
         let find_percent = interact_with_state(
             d.games, || crate::logic::triumphs::effects(home, FIXTURE_START).find_percent,
         );

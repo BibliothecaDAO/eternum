@@ -573,7 +573,9 @@ pub fn strong_frontier_army(d: super::Deployment, game_id: u32, key: ExplorerKey
     stop_cheat_caller_address(d.games);
     army
 }
-fn home_discovery(d: super::Deployment, home: ResourceKey, depth: u8) -> crate::expeditions::FrontierDiscoveryRules {
+pub fn home_discovery(
+    d: super::Deployment, home: ResourceKey, depth: u8,
+) -> crate::expeditions::FrontierDiscoveryRules {
     snforge_std::interact_with_state(
         d.games, || crate::logic::discovery::lore_rules(depth, crate::logic::research::require(home).learned),
     )
