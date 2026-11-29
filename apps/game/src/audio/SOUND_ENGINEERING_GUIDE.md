@@ -159,7 +159,11 @@ Current preferred music volume is very low, with category volume set around `0.0
   refuses a music track.
 - Every music file follows one encoding: MP3, 44.1 kHz, stereo, 160 kbps, -16 LUFS. `pnpm --dir apps/game music:encode`
   applies it and keeps files that already meet it; `playlists.test.ts` fails a music entry that is not an MP3.
-- Track handoffs fade over 800 ms.
+- Frontier picks its list by place and mood (`src/ui/features/frontier/music/frontier-slot.ts`): the realm board by time
+  of day, last hour and bane, the map by the layer the camera is on, and the rollover. A change of place switches at
+  once over 3 s; a mood change waits for the track's end, at most 60 s, then fades over 4 s; a layer change counts after
+  8 s. Each track crossfades into the next over its last 3 s.
+- Stingers (`AudioManager.playStinger`) dip the music by half for their length.
 
 ### 10. Implementation Priority
 

@@ -12,6 +12,10 @@ import { AudioPlaybackPolicy, PlaybackRejectionReason } from "./AudioPlaybackPol
 import { AudioPoolManager } from "./AudioPoolManager";
 import { whenPageActsAgain } from "./page-activity";
 
+const STINGER_DUCK_GAIN = 0.5;
+const STINGER_DUCK_DOWN_SECONDS = 0.15;
+const STINGER_DUCK_UP_SECONDS = 1;
+
 const isAutoplayRefusal = (error: unknown) => error instanceof DOMException && error.name === "NotAllowedError";
 
 export class AudioManager {
@@ -414,7 +418,21 @@ export class AudioManager {
     this.sourceGainNodes.clear();
   }
 
-  streamMusic(assetId: string, { fadeInMs, onEnded, onFailed }: MusicStreamOptions): MusicStream | null {
+  async playStinger(assetId: string): Promise<void> {
+    const source = await this.play(assetId);
+    const musicGain = this.categoryGainNodes.get(AudioCategory.MUSIC);
+    if (!source?.buffer || !musicGain || !this.audioContext) return;
+    const now = this.audioContext.currentTime;
+    const volume = this.state.categoryVolumes[AudioCategory.MUSIC];
+    const ducked = volume * STINGER_DUCK_GAIN;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+    musicGain.gain.linearRampToValueAtTime(ducked, now + STINGER_DUCK_DOWN_SECONDS);
+    musicGain.gain.setValueAtTime(ducked, now + source.buffer.duration);
+    musicGain.gain.linearRampToValueAtTime(volume, now + source.buffer.duration + STINGER_DUCK_UP_SECONDS);
+  }
+
+  streamMusic(assetId: string, { fadeInMs, endingMs, onEnded, onFailed }: MusicStreamOptions): MusicStream | null {
     const asset = this.audioAssets.get(assetId);
     const musicGain = this.categoryGainNodes.get(AudioCategory.MUSIC);
     if (!this.audioContext || !musicGain) return null;
@@ -443,11 +461,20 @@ export class AudioManager {
       gain.disconnect();
     };
     this.musicStreams.add(release);
+    let ending = false;
+    const signalEnding = () => {
+      if (ending) return;
+      ending = true;
+      onEnded();
+    };
+    element.addEventListener("timeupdate", () => {
+      if (element.duration - element.currentTime <= endingMs / 1000) signalEnding();
+    });
     element.addEventListener(
       "ended",
       () => {
         release();
-        onEnded();
+        signalEnding();
       },
       { once: true },
     );

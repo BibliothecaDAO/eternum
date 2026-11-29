@@ -7,15 +7,20 @@ import { AudioManager } from "./AudioManager";
 
 class FakeAudioParam {
   value = 1;
+  schedule: Array<[string, number, number]> = [];
 
-  cancelScheduledValues() {}
-
-  setValueAtTime(value: number) {
-    this.value = value;
+  cancelScheduledValues() {
+    this.schedule = [];
   }
 
-  linearRampToValueAtTime(value: number) {
+  setValueAtTime(value: number, time: number) {
     this.value = value;
+    this.schedule.push(["set", value, time]);
+  }
+
+  linearRampToValueAtTime(value: number, time: number) {
+    this.value = value;
+    this.schedule.push(["ramp", value, time]);
   }
 }
 
@@ -74,7 +79,7 @@ class FakeAudioContext {
   async close() {}
 
   async decodeAudioData() {
-    return {} as AudioBuffer;
+    return { duration: 2 } as AudioBuffer;
   }
 }
 
@@ -195,6 +200,8 @@ class FakeAudio {
   static played = 0;
   static last: FakeAudio | null = null;
   error = null;
+  duration = 120;
+  currentTime = 0;
   listeners = new Map<string, () => void>();
 
   constructor(readonly src: string) {
@@ -251,7 +258,12 @@ describe("AudioManager music streams", () => {
   it("starts a track the browser refused on the page's next tap", async () => {
     FakeAudio.starts = [refuseAutoplay];
     const onFailed = vi.fn();
-    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, { fadeInMs: 0, onEnded: () => {}, onFailed });
+    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
+      fadeInMs: 0,
+      endingMs: 3_000,
+      onEnded: () => {},
+      onFailed,
+    });
     await settle();
     expect(FakeAudio.played).toBe(1);
 
@@ -269,7 +281,12 @@ describe("AudioManager music streams", () => {
     ];
     vi.spyOn(console, "error").mockImplementation(() => {});
     const onFailed = vi.fn();
-    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, { fadeInMs: 0, onEnded: () => {}, onFailed });
+    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
+      fadeInMs: 0,
+      endingMs: 3_000,
+      onEnded: () => {},
+      onFailed,
+    });
     await settle();
     expect(onFailed).toHaveBeenCalledTimes(1);
   });
@@ -277,11 +294,53 @@ describe("AudioManager music streams", () => {
   it("reports a track that fails partway, once", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const onFailed = vi.fn();
-    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, { fadeInMs: 0, onEnded: () => {}, onFailed });
+    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
+      fadeInMs: 0,
+      endingMs: 3_000,
+      onEnded: () => {},
+      onFailed,
+    });
     await settle();
     FakeAudio.last?.listeners.get("error")?.();
     FakeAudio.last?.listeners.get("error")?.();
     expect(onFailed).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the router a track is ending once, a crossfade before its end", async () => {
+    const onEnded = vi.fn();
+    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
+      fadeInMs: 0,
+      endingMs: 3_000,
+      onEnded,
+      onFailed: () => {},
+    });
+    await settle();
+    const audio = FakeAudio.last!;
+    audio.currentTime = 100;
+    audio.listeners.get("timeupdate")?.();
+    expect(onEnded).not.toHaveBeenCalled();
+    audio.currentTime = 117.5;
+    audio.listeners.get("timeupdate")?.();
+    audio.listeners.get("timeupdate")?.();
+    audio.listeners.get("ended")?.();
+    expect(onEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("dips the music by half for a stinger's length, then brings it back", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })),
+    );
+    const manager = AudioManager.getInstance();
+    manager.registerAsset(TEST_ASSET);
+    await manager.playStinger(TEST_ASSET.id);
+    const music = manager.getState().categoryVolumes[AudioCategory.MUSIC];
+    const musicGain = (manager as any).categoryGainNodes.get(AudioCategory.MUSIC);
+    expect(musicGain.gain.schedule.slice(1)).toEqual([
+      ["ramp", music / 2, 0.15],
+      ["set", music / 2, 2],
+      ["ramp", music, 3],
+    ]);
   });
 
   it("refuses to play a music track as a sound effect", async () => {

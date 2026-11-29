@@ -41,6 +41,7 @@ export interface AudioPlayOptions {
 
 export interface MusicStreamOptions {
   fadeInMs: number;
+  endingMs: number;
   onEnded: () => void;
   onFailed: () => void;
 }

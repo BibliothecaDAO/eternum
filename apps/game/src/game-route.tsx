@@ -1,4 +1,5 @@
 import { MusicRouter } from "@/audio";
+import { FrontierMusic } from "@/ui/features/frontier/music/frontier-music";
 import { getGameModeId } from "@/config/game-modes";
 /**
  * Game route module - lazy loaded to avoid pulling heavy deps (World, native contracts, Three.js, etc.)
@@ -39,10 +40,15 @@ const TransactionListenerBridge = () => {
   return null;
 };
 
+const GameMusic = () => {
+  const modeId = getGameModeId();
+  return modeId === "frontier" ? <FrontierMusic /> : <MusicRouter playlist={modeId} waitsForWorld />;
+};
+
 const ReadyApp = ({ backgroundImage, setupResult, account }: ReadyAppProps) => {
   return (
     <GameProvider value={setupResult} account={account}>
-      <MusicRouter playlist={getGameModeId()} waitsForWorld />
+      <GameMusic />
       <ErrorBoundary>
         <PlaySceneHandoff />
         <StoryEventAudioCues />
