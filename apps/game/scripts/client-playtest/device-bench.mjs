@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 
 import { distribution, flattenScalars, round, spread } from "./evidence.mjs";
+import { wordAt } from "../words-table.mjs";
+import { layerName } from "@bibliothecadao/types";
 
 const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
 const ENTRY_WAIT_MS = 120_000;
@@ -138,6 +140,28 @@ async function switchScene(device, names, scene) {
   return { switchMs: shownAt === null ? null : Math.round(shownAt - pressedAt) };
 }
 
+const DEEP = layerName(3);
+const PLACE_NOW = `document.querySelector("[data-place-switch]")?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null`;
+
+async function switchLayer(device, word) {
+  await device.evaluate(`document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`);
+  await sleep(500);
+  const pressedAt = await device.evaluate(`(() => {
+    const tab = [...document.querySelectorAll('[role="tab"], button')].find((element) => element.textContent.trim().startsWith(${JSON.stringify(word)}));
+    if (!tab) return null;
+    const pressedAt = performance.now();
+    tab.click();
+    return pressedAt;
+  })()`);
+  if (pressedAt === null) return { switchMs: null, missing: word };
+  const shownAt = await waitFor(
+    device,
+    `(${PLACE_NOW}) === ${JSON.stringify(word)} ? performance.now() : null`,
+    SCENE_WAIT_MS,
+  );
+  return { switchMs: shownAt === null ? null : Math.round(shownAt - pressedAt) };
+}
+
 async function heapOverTime(device, minutes) {
   const samples = [];
   for (let minute = 0; minute <= minutes; minute += 1) {
@@ -151,6 +175,8 @@ const foundingStep = (playItem) => `(() => {
   if ((window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive")) return "playing";
   const orders = [...document.querySelectorAll(".aspect-picker__order")];
   if (orders.length > 0) { orders[0].click(); return "order"; }
+  const create = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === ${JSON.stringify(wordAt("COUNTDOWN_WORDS.create"))} && !button.disabled);
+  if (create) { create.click(); return "create"; }
   const aspect = [...document.querySelectorAll(".app-aspect-card")].find((card) => !card.disabled);
   if (aspect) { aspect.click(); return "aspect"; }
   const verb = document.querySelector('[data-play-item="${playItem}"] :is([data-play-verb="play"], [data-play-verb="resume"]):not([disabled])');
@@ -184,12 +210,16 @@ export async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes }) {
     const cold = await attempt(() => enterTheGame(device, gameUrl, true));
     const mapStill = await attempt(() => holdStill(device));
     const mapStillAgain = await attempt(() => holdStill(device));
+    const deep = await attempt(() => switchLayer(device, DEEP));
+    const deepStill = deep.switchMs ? await attempt(() => holdStill(device)) : null;
+    const deepStillAgain = deep.switchMs ? await attempt(() => holdStill(device)) : null;
+    if (deep.switchMs) await attempt(() => switchLayer(device, layerName(0)));
     const realm = await attempt(() => switchScene(device, ["Realm"], "hex"));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     const map = await attempt(() => switchScene(device, ["World", "Surface", "Map"], "map"));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverTime(device, heapMinutes));
-    return { cold, mapStill, mapStillAgain, realm, realmStill, map, warm, heap };
+    return { cold, mapStill, mapStillAgain, deep, deepStill, deepStillAgain, realm, realmStill, map, warm, heap };
   } finally {
     await device.close();
   }
