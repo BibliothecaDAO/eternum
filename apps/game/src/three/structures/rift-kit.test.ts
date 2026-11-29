@@ -4,7 +4,9 @@ import { RewardTileModel } from "../rewards/reward-tile-model";
 import { TerrainBiomeMap } from "../terrain/terrain-biome-map";
 import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "../terrain/terrain-ground-node";
 import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
+import { RIFT_DEPTH } from "../terrain/terrain-rift";
 import { createEssenceRiftKit } from "./rift-kit";
+import { PROCEDURAL_RIFT_TILE_PATH, resolveProceduralRewardTileKit } from "./reward-tile-kit";
 
 const HEX_APOTHEM = Math.sqrt(3) / 2;
 
@@ -61,5 +63,25 @@ describe("the rift kit standing on its carved tile", () => {
       clearActiveTerrainBiomeMap(biomeMap.texture);
       biomeMap.dispose();
     }
+  });
+
+  it("brings its own carved ground where no terrain carves it: the realm board and the construction card", () => {
+    const meshes: Mesh[] = [];
+    resolveProceduralRewardTileKit(PROCEDURAL_RIFT_TILE_PATH)!.scene.traverse((part) => {
+      if (part instanceof Mesh) meshes.push(part);
+    });
+    expect(meshes.map((mesh) => mesh.name).sort()).toEqual([
+      "essence-rift:rocks",
+      "essence-rift:sparks",
+      "essence-rift:tile",
+    ]);
+    const tile = meshes.find((mesh) => mesh.name === "essence-rift:tile")!;
+    const positions = tile.geometry.getAttribute("position");
+    let deepest = Infinity;
+    for (let index = 0; index < positions.count; index++) {
+      if (Math.hypot(positions.getX(index), positions.getZ(index)) < 0.3)
+        deepest = Math.min(deepest, positions.getY(index));
+    }
+    expect(deepest).toBeCloseTo(-RIFT_DEPTH, 2);
   });
 });

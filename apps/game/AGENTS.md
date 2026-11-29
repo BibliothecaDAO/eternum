@@ -29,13 +29,14 @@ it from here.
    `src/three/constants/rendering.ts:15`), so a model that stands on the map shows its front to the camera, from the
    south, and is authored with its front on +Z. Armies are outside this rule: they take their own heading
    (`src/three/managers/army-manager.ts:1204`). Today a structure's models are handed together to
-   `resolveStructureRotationY` (`src/three/managers/structure-manager.ts:1495`), which gives zero yaw to any set holding
-   a settlement (realm, village, camp, cleared site), a Frontier beast or a skin of one of them, and keeps the turn it
-   was given otherwise (`src/three/structures/structure-orientation.ts:12`). A ruin or a rift drawn with its beast
-   therefore faces the camera (`src/three/structures/structure-orientation.test.ts:49`). Not yet: a bank is turned 120°
-   before the resolver is asked (`src/three/managers/structure-manager.ts:1483`), and every other set keeps the
-   one-of-six turn drawn from its tile (`:1488`): hyperstructures, mines, and ruin and rift landmarks standing alone
-   (`src/three/structures/structure-orientation.test.ts:60`). A zero yaw faces the camera only when the asset's front is
+   `resolveStructureRotationY` (`src/three/managers/structure-manager.ts:1558`), which gives zero yaw to any set holding
+   a settlement (realm, village, camp, cleared site), a Frontier beast, a rift or a skin of one of them, and keeps the
+   turn it was given otherwise (`src/three/structures/structure-orientation.ts:12`). A ruin drawn with its beast
+   therefore faces the camera (`src/three/structures/structure-orientation.test.ts:53`), and a rift is never turned, so
+   its rocks and sparks stay on the breach its tile carves (`:73`). Not yet: a bank is turned 120° before the resolver
+   is asked (`src/three/managers/structure-manager.ts:1544`), and every other set keeps the one-of-six turn drawn from
+   its tile (`:1549`): hyperstructures, fragment mines and ruin landmarks standing alone
+   (`src/three/structures/structure-orientation.test.ts:64`). A zero yaw faces the camera only when the asset's front is
    on +Z: check it on a capture of the model.
 3. **The player owns the camera and the input.** The camera moves only for a reason `CameraNavigation` names
    (`src/three/scenes/worldmap-camera-target.ts:20`): the map's first view, an address or a link, the minimap, a

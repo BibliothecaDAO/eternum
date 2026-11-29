@@ -17,9 +17,10 @@ import {
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
-import { createEssenceRiftKit } from "./rift-kit";
+import { createEssenceRiftKit, createEssenceRiftTileKit } from "./rift-kit";
 
 export const PROCEDURAL_RIFT_PATH = "procedural:reward-tile:rift";
+export const PROCEDURAL_RIFT_TILE_PATH = "procedural:reward-tile:rift-tile";
 export const PROCEDURAL_CHEST_PATH = "procedural:reward-tile:chest";
 
 export const REWARD_CHEST_HEIGHT = 0.9;
@@ -42,11 +43,12 @@ const CYAN_HIGHLIGHT = "#d6fdff";
 const LID_SEAM_VIOLET = "#9454d6";
 
 export function isProceduralRewardTilePath(path: string): boolean {
-  return path === PROCEDURAL_RIFT_PATH || path === PROCEDURAL_CHEST_PATH;
+  return path === PROCEDURAL_RIFT_PATH || path === PROCEDURAL_RIFT_TILE_PATH || path === PROCEDURAL_CHEST_PATH;
 }
 
 export function resolveProceduralRewardTileKit(path: string): GLTF | null {
   if (path === PROCEDURAL_RIFT_PATH) return createEssenceRiftKit();
+  if (path === PROCEDURAL_RIFT_TILE_PATH) return createEssenceRiftTileKit();
   if (path === PROCEDURAL_CHEST_PATH) return createArcaneChestKit();
   return null;
 }
