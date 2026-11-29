@@ -4624,6 +4624,7 @@ export default class WorldmapScene extends WarpTravel {
     if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
+    await this.compilePipelines(this.scene, this.scene);
     markGameEntryMilestone("worldmap-models-ready");
   }
 
