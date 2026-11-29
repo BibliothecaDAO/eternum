@@ -317,13 +317,8 @@ fn recorded_clear_mist_changes_real_reveals_only_on_its_day() {
             interact_with_state(
                 d.games,
                 || {
-                    let counter = crate::logic::expeditions::discovery(
-                        crate::expeditions::ExpeditionDiscoveryKey {
-                            game_id, structure_id: home.entity_id, epoch: day,
-                        },
-                    )
-                        .unwrap();
-                    assert_eq!(counter.empty_reveals, if day == 1 && !spires {
+                    let count = crate::logic::army_discovery::read(key).unwrap();
+                    assert_eq!(count, if day == 1 && !spires {
                         0
                     } else {
                         1

@@ -104,6 +104,8 @@ pub mod TroopState {
         let mut values = array![];
         explorer.serialize(ref values);
         emit(Event::RowSet(RowSet { version: 1, model: 'ExplorerTroops', keys: keys.span(), values: values.span() }));
+        #[cfg(not(feature: "blitz"))]
+        crate::logic::army_discovery::write(key, 0);
     }
     pub fn save(key: ExplorerKey, mut explorer: ExplorerRecord) {
         let state = crate::state::write();
@@ -150,6 +152,8 @@ pub mod TroopState {
         crate::logic::deep_armies::remove(key);
         crate::logic::army_days::remove(key);
         crate::logic::army_combat::remove(key);
+        #[cfg(not(feature: "blitz"))]
+        crate::logic::army_discovery::remove(key);
 
         // Owner zero marks absence; recreation overwrites the complete explorer.
         state.troops.explorers.entry((key.game_id, key.explorer_id)).owner.write(0);

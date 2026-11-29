@@ -55,7 +55,7 @@ fn roll(
     assert!(home != 0, "missing exploring army");
     let home_key = crate::resources::ResourceKey { game_id: key.game_id, entity_id: home };
     let learned = crate::logic::research::require(home_key).learned;
-    let counter = crate::expeditions::ExpeditionDiscoveryKey {
+    let realm_day = crate::expeditions::ExpeditionDiscoveryKey {
         game_id: key.game_id,
         structure_id: home,
         epoch: crate::expeditions::region_day(
@@ -64,28 +64,32 @@ fn roll(
     };
     let depth = crate::logic::expeditions::depth_at(key.game_id, Coord { alt: key.alt, x: key.col, y: key.row });
     let mut rules = lore_rules(depth, learned);
+    let army = crate::troops::ExplorerKey { game_id: key.game_id, explorer_id };
     rules
         .empty_reveal_limit =
-            crate::oaths::empty_reveal_limit(
-                crate::logic::progression::require(crate::troops::ExplorerKey { game_id: key.game_id, explorer_id })
-                    .oaths,
-                rules.empty_reveal_limit,
-            );
+            crate::oaths::empty_reveal_limit(crate::logic::progression::require(army).oaths, rules.empty_reveal_limit);
     let find_percent = crate::logic::triumphs::effects(home_key, context.timestamp).find_percent;
-    let day = crate::logic::expeditions::discovery(counter)
-        .unwrap_or(crate::expeditions::ExpeditionDiscovery { empty_reveals: 0, ruin_cleared: false });
+    let empty_reveals = crate::logic::army_discovery::read(army).expect('missing army discovery');
     let ruin = Some(crate::army_relics::draw(crate::logic::expeditions::depth_rules(depth).chest, seed));
     let result = if crate::logic::spires::discover_on_reveal(
-        crate::spires::ExpeditionSpireKey { game_id: key.game_id, structure_id: home, epoch: counter.epoch, depth },
+        crate::spires::ExpeditionSpireKey { game_id: key.game_id, structure_id: home, epoch: realm_day.epoch, depth },
         Coord { alt: key.alt, x: key.col, y: key.row },
         learned,
         seed,
     ) {
         crate::discovery::Discovery::Spire
     } else {
-        crate::discovery::frontier(rules, find_percent, day.empty_reveals, ruin, seed)
+        crate::discovery::frontier(rules, find_percent, empty_reveals, ruin, seed)
     };
-    crate::logic::expeditions::record_discovery(counter, result);
+    let next_count = if result == crate::discovery::Discovery::None {
+        empty_reveals + 1
+    } else {
+        0
+    };
+    if next_count != empty_reveals {
+        crate::logic::army_discovery::write(army, next_count);
+    }
+    crate::logic::expeditions::record_realm_reveal(realm_day);
     occupy_discovery(key, home, result, seed);
     crate::logic::quest_progress::revealed(home_key, 1, context.timestamp);
     crate::logic::quest_progress::discovered(home_key, result, context.timestamp);

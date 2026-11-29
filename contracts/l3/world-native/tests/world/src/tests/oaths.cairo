@@ -775,7 +775,7 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
             },
         );
         let root = only_detection_finds(game_id, discovery);
-        after_detection_empty_reveals(d, key, army.coord);
+        after_detection_empty_reveals(d, key);
         let mut spy = snforge_std::spy_events();
         assert!(super::registrar::explore_with_root(d, game_id, key.explorer_id, root, FIXTURE_START + 10));
         assert_eq!(reveal_paid(ref spy, d.games), reveal_base * reveal_percent / 100);
@@ -885,7 +885,7 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
                 crate::logic::progression::write(key, progress);
             },
         );
-        after_detection_empty_reveals(d, key, army.coord);
+        after_detection_empty_reveals(d, key);
         assert!(
             super::registrar::explore_with_root(
                 d, game_id, key.explorer_id, only_detection_finds(game_id, discovery), FIXTURE_START + 10,
@@ -967,21 +967,9 @@ fn only_detection_finds(game_id: u32, rules: crate::expeditions::FrontierDiscove
     panic!("no root that only Detection's shorter run turns into a camp")
 }
 
-fn after_detection_empty_reveals(d: super::Deployment, key: crate::troops::ExplorerKey, coord: crate::troops::Coord) {
+fn after_detection_empty_reveals(d: super::Deployment, key: crate::troops::ExplorerKey) {
     snforge_std::interact_with_state(
-        d.games,
-        || crate::logic::expeditions::write_discovery(
-            crate::expeditions::ExpeditionDiscoveryKey {
-                game_id: key.game_id,
-                structure_id: army_home(key).entity_id,
-                epoch: crate::expeditions::region_day(
-                    crate::geometry::neighbor(coord, 0), crate::logic::settlement::spacing(),
-                ),
-            },
-            crate::expeditions::ExpeditionDiscovery {
-                empty_reveals: crate::oaths::DETECTION_EMPTY_REVEAL_LIMIT, ruin_cleared: false,
-            },
-        ),
+        d.games, || crate::logic::army_discovery::write(key, crate::oaths::DETECTION_EMPTY_REVEAL_LIMIT),
     );
 }
 

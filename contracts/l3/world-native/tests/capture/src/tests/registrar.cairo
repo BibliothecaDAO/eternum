@@ -414,26 +414,29 @@ fn expedition_death_releases_the_slot_with_the_final_battle_bar() {
 }
 
 #[test]
-fn frontier_floor_counts_seven_player_reveals_across_armies_and_depths_then_resets_at_the_days_end() {
-    let discovery = crate::expeditions::FrontierDiscoveryRules {
-        shrine_bps: 0, well_bps: 0, ..(*crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0)),
-    };
+fn frontier_floor_is_per_army_across_layers_and_a_remuster_starts_at_zero() {
     let d = setup();
     let (game_id, home, category) = expedition_home(d);
     let (first, second) = expedition_armies(d, home);
-    let counter = crate::expeditions::ExpeditionDiscoveryKey { game_id, structure_id: home.entity_id, epoch: 0 };
-    assert!(snforge_std::interact_with_state(d.games, || crate::logic::expeditions::discovery(counter)).is_none());
+    assert_eq!(army_discovery(d, first), Some(0));
+    assert_eq!(army_discovery(d, second), Some(0));
     let tomorrow = day_start(d, game_id, 1);
-    let mut time = NOW + 1;
-    for index in 0_u8..8 {
-        let key = if index % 2 == 0 {
-            first
-        } else {
+    for index in 0_u8..9 {
+        let key = if index == 7 {
             second
+        } else {
+            first
+        };
+        let depth = index % 3;
+        let rules = crate::logic::discovery::lore_rules(depth, 0);
+        let count = if index == 7 {
+            0
+        } else {
+            core::cmp::min(index, 7)
         };
         let mut army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
         let centre = crate::expeditions::site(
-            SETTLEMENT_SPACING_STEPS, crate::entity_ids::namespace(home.entity_id), 0, index % 3,
+            SETTLEMENT_SPACING_STEPS, crate::entity_ids::namespace(home.entity_id), 0, depth,
         );
         army.coord = crate::troops::Coord { x: centre.x + 5 + Into::<u8, u32>::into(index) * 2, ..centre };
         while !is_open(d, game_id, army.coord) || !is_open(d, game_id, crate::geometry::neighbor(army.coord, 0)) {
@@ -442,52 +445,31 @@ fn frontier_floor_counts_seven_player_reveals_across_armies_and_depths_then_rese
         let location = crate::geometry::tile_key(game_id, army.coord);
         snforge_std::interact_with_state(d.games, || crate::logic::map::MapState::reveal(location, 1));
         super::resource_commands::set_explorer_fixture(d.games, key, army);
-        // Terrain-only revelations (home/site surroundings) never count towards the floor.
-        assert_eq!(
-            snforge_std::interact_with_state(d.games, || crate::logic::expeditions::discovery(counter))
-                .map(|row| row.empty_reveals)
-                .unwrap_or(0),
-            index,
-        );
-        let expected = if index < 7 {
-            crate::discovery::Discovery::None
-        } else {
+        assert_eq!(army_discovery(d, key), Some(count));
+
+        let expected = if count == 7 {
             crate::discovery::Discovery::Camp
+        } else {
+            crate::discovery::Discovery::None
         };
-        let root = discovery_root(game_id, discovery, 100, index, Some(any_relic()), expected);
+        let root = discovery_root(game_id, rules, 100, count, Some(any_relic()), expected);
+        let time = NOW + 1 + Into::<u8, u64>::into(index);
         assert!(time < tomorrow);
         assert!(explore_with_root(d, game_id, key.explorer_id, root, time));
-        let count = snforge_std::interact_with_state(
-            d.games, || crate::logic::expeditions::discovery(counter).unwrap().empty_reveals,
-        );
-        assert_eq!(count, if index < 7 {
-            index + 1
-        } else {
-            0
-        });
-        let tile = crate::geometry::tile_key(game_id, crate::geometry::neighbor(army.coord, 0));
-        if index == 7 {
+        if count == 7 {
+            let tile = crate::geometry::tile_key(game_id, crate::geometry::neighbor(army.coord, 0));
             let occupied = snforge_std::interact_with_state(d.games, || crate::logic::map::occupancy(tile).unwrap());
             assert!(occupied.is_structure);
-            assert!(
-                snforge_std::interact_with_state(
-                    d.games,
-                    || crate::logic::expeditions::expedition_site(
-                        ResourceKey { game_id, entity_id: occupied.entity_id },
-                    ),
-                )
-                    .is_some(),
-            );
+            assert_eq!(army_discovery(d, key), Some(0));
+        } else {
+            assert_eq!(army_discovery(d, key), Some(count + 1));
         }
-        time += 1;
+        if index < 7 {
+            assert_eq!(army_discovery(d, second), Some(0));
+        } else {
+            assert_eq!(army_discovery(d, second), Some(1));
+        }
     }
-    assert!(
-        snforge_std::interact_with_state(
-            d.games,
-            || crate::logic::expeditions::discovery(crate::expeditions::ExpeditionDiscoveryKey { epoch: 1, ..counter }),
-        )
-            .is_none(),
-    );
     fund(d, home);
     assert!(execute_in_game(d, game_id, muster_command(home, category, 0, 0), tomorrow));
     let third = snforge_std::interact_with_state(
@@ -498,18 +480,14 @@ fn frontier_floor_counts_seven_player_reveals_across_armies_and_depths_then_rese
     )
         .unwrap()
         .explorer_id;
-    let time = tomorrow + 1;
-    let root = discovery_root(game_id, discovery, 100, 0, Some(any_relic()), crate::discovery::Discovery::None);
-    assert!(explore_with_root(d, game_id, third, root, time));
-    assert_eq!(
-        snforge_std::interact_with_state(
-            d.games,
-            || crate::logic::expeditions::discovery(crate::expeditions::ExpeditionDiscoveryKey { epoch: 1, ..counter })
-                .unwrap()
-                .empty_reveals,
-        ),
-        1,
-    );
+    assert!(third != first.explorer_id && third != second.explorer_id);
+    assert_eq!(army_discovery(d, first), None);
+    assert_eq!(army_discovery(d, second), None);
+    assert_eq!(army_discovery(d, crate::troops::ExplorerKey { game_id, explorer_id: third }), Some(0));
+}
+
+fn army_discovery(d: crate::tests::Deployment, key: crate::troops::ExplorerKey) -> Option<u8> {
+    snforge_std::interact_with_state(d.games, || crate::logic::army_discovery::read(key))
 }
 
 #[test]
@@ -653,10 +631,7 @@ fn frontier_discovery_reads_home_knowledge_and_leaves_each_found_shrine_or_well_
                 crate::logic::research::write(
                     home, crate::research::RealmKnowledge { learned: world_test_support::tests::registrar::lore(lore) },
                 );
-                crate::logic::expeditions::record_discovery(
-                    crate::expeditions::ExpeditionDiscoveryKey { game_id, structure_id: army.owner, epoch: 0 },
-                    crate::discovery::Discovery::Camp,
-                );
+                crate::logic::army_discovery::write(key, 0);
             },
         );
         let tile = crate::geometry::tile_key(game_id, crate::geometry::neighbor_at_distance(army.coord, direction, 6));

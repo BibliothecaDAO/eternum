@@ -220,7 +220,6 @@ pub struct ExpeditionDiscoveryKey {
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ExpeditionDiscovery {
-    pub empty_reveals: u8,
     // Aggregate daily history; per-depth eligibility comes from the clear receipts.
     pub ruin_cleared: bool,
 }
