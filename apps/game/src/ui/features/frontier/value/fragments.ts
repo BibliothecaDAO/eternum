@@ -1,6 +1,12 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { configManager, fragmentCommandSold, fragmentsSold, type FragmentSpendCommand } from "@bibliothecadao/eternum";
+import {
+  configManager,
+  fragmentCommandSold,
+  fragmentsSold,
+  visibleFragmentsBalance,
+  type FragmentSpendCommand,
+} from "@bibliothecadao/eternum";
 
 const FRAGMENT_MODELS = ["Fragments", "GameRelease", "SliceRules"] as const;
 
@@ -20,9 +26,8 @@ export const useFragmentsHeld = (): number | null => {
   const { setup, account } = useGame();
   const sold = useFragmentsSold();
   const gameId = configManager.getActiveGameId();
-  if (!sold) return null;
   const key = { game_id: gameId, account: BigInt(account.account.address) };
   const row = setup.store.get("Fragments", key);
-  if (row) return Number(row.balance);
-  return setup.store.absenceKnown("Fragments", key).known ? 0 : null;
+  const balance = row ? Number(row.balance) : setup.store.absenceKnown("Fragments", key).known ? 0 : null;
+  return visibleFragmentsBalance(balance, sold);
 };
