@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { HUD_QUERIES } from "@/tokens";
 import { installHudSheet } from "@/ui/design-system/kit/hud-sheet-test-support";
 import { OATH_PICK, PICK_EFFECT_WORDS } from "@/ui/design-system/kit/words";
 import { formatShort } from "@bibliothecadao/types";
@@ -104,6 +105,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   pickArmy(null);
+  vi.unstubAllGlobals();
 });
 
 it("waits on its army until the army is picked, then offers three compact cards and swears the one chosen by name", async () => {
@@ -271,4 +273,33 @@ it("hides Swap when RerollOath is disabled in SliceRules.command_mask even with 
   draw();
   expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
   expect(host.querySelector(".oath-pick__head .ui-chip")).toBeNull();
+});
+
+it("places Selected and Swap in a dedicated top bar above the card pick button on desktop spread, and keeps New there after reroll", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === HUD_QUERIES.desktop,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  draw();
+  expect(host.querySelector("[data-oath-pick]")?.hasAttribute("data-spread")).toBe(true);
+  for (const card of cards()) {
+    const [bar, pick] = [...card.children];
+    expect(bar?.className).toBe("oath-choice__bar");
+    expect(pick?.className).toBe("oath-choice__pick");
+    expect(bar?.querySelector("[data-reroll-oath]")).not.toBeNull();
+    expect(pick?.querySelector("[data-reroll-oath]")).toBeNull();
+  }
+  expect(cards()[0]?.querySelector(".oath-choice__bar .oath-choice__selected")?.textContent).toBe(OATH_PICK.selected);
+  expect(cards()[0]?.querySelector(".oath-choice__pick .oath-choice__selected")).toBeNull();
+
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-reroll-oath="1"]')!.click());
+  expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
+  expect(swear().textContent).toBe(OATH_PICK.swear(oathName(oaths.POWER)));
+
+  state.progress.oath_pick = oaths.POWER - 1 + ((oaths.GIANTS - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED;
+  draw();
+  expect(cards().every((card) => card.firstElementChild?.className === "oath-choice__bar")).toBe(true);
+  expect(cards()[1]?.querySelector(".oath-choice__bar .oath-choice__new")?.textContent).toBe(OATH_PICK.fresh);
+  expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
 });
