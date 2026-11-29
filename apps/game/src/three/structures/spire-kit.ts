@@ -70,7 +70,7 @@ const TAU = Math.PI * 2;
 interface AxialCell {
   readonly q: number;
   readonly r: number;
-  readonly ring: 0 | 1 | 2;
+  readonly ring: 0 | 1 | 2 | 3;
 }
 
 interface TileMotionMeta {
@@ -208,7 +208,8 @@ const SPIRE_LAYER_STYLES = {
   },
 } as const satisfies Record<SpireLayerVariant, SpireLayerStyle>;
 
-const OUTCROP_HEX_CELLS = buildConcentricHexCells();
+const SHAFT_HEX_CELLS = buildConcentricHexCells(2);
+const OUTCROP_HEX_CELLS = buildConcentricHexCells(3);
 
 const SATELLITE_SPECS: readonly SatelliteSpec[] = [
   {
@@ -338,14 +339,21 @@ export function createSpireKit(layer: SpireLayerVariant = "surface"): GLTF {
 }
 
 function buildOutcropMesh(style: SpireLayerStyle): Mesh {
-  const spacing = 0.236;
-  const columnRadius = 0.138;
+  const spacing = 0.272;
+  const columnRadius = 0.118;
   const parts: BasaltPiece[] = OUTCROP_HEX_CELLS.map((cell, index) => {
-    const center = axialToWorld(cell, spacing);
+    const center = outcropCellToWorld(cell, spacing);
     const seed = hash01(index * 13.7 + 1.3);
-    const topY = cell.ring === 0 ? 0.104 : cell.ring === 1 ? 0.108 + seed * 0.047 : 0.047 + seed * 0.033;
+    const topY =
+      cell.ring === 0
+        ? 0.115
+        : cell.ring === 1
+          ? 0.105 + seed * 0.048
+          : cell.ring === 2
+            ? 0.072 + seed * 0.044
+            : 0.048 + seed * 0.036;
     const tone = style.outcropTones[index % 3];
-    const geometry = buildFlatBeveledHexColumn(center.x, center.z, columnRadius, -0.006, topY, 0.011);
+    const geometry = buildFlatBeveledHexColumn(center.x, center.z, columnRadius, -0.006, topY, 0.011, 0);
     return {
       geometry,
       color: tone,
@@ -388,7 +396,7 @@ function buildSpireShaftColumns(style: SpireLayerStyle): BasaltPiece[] {
   const columnRadius = 0.091;
   const parts: BasaltPiece[] = [];
 
-  OUTCROP_HEX_CELLS.forEach((cell, index) => {
+  SHAFT_HEX_CELLS.forEach((cell, index) => {
     const center = axialToWorld(cell, spacing);
     const seed = hash01(index * 19.3 + 4.1);
     const seedAlt = hash01(index * 7.9 + 2.7);
@@ -537,7 +545,7 @@ function buildVerticalMineralVeins(style: SpireLayerStyle): BasaltPiece[] {
 }
 
 function ringCentersOrdered(ring: 1 | 2, spacing: number): Array<{ x: number; z: number }> {
-  return OUTCROP_HEX_CELLS.filter((cell) => cell.ring === ring)
+  return SHAFT_HEX_CELLS.filter((cell) => cell.ring === ring)
     .map((cell) => axialToWorld(cell, spacing))
     .sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
 }
@@ -605,21 +613,37 @@ function getSharedSpireOutcropNodes(): { positionNode: Node<"vec3">; emissiveNod
     const tileSeed = tileMotion.z;
     const topWeight = tileMotion.w;
 
-    const wavePhase = mapAnimationTime
-      .mul(1.65)
-      .sub(ring.mul(1.25))
-      .add(polar.mul(2.0))
-      .add(tileSeed.mul(4.2))
-      .add(instancePhase);
-    const piston = sin(wavePhase).mul(0.026).mul(topWeight).mul(active);
+    const waveA = sin(
+      mapAnimationTime.mul(0.95).sub(ring.mul(0.85)).add(polar.mul(1.0)).add(tileSeed.mul(TAU)).add(instancePhase),
+    );
+    const waveB = cos(
+      mapAnimationTime
+        .mul(0.58)
+        .add(ring.mul(0.6))
+        .sub(polar.mul(2.0))
+        .add(tileSeed.mul(4.7))
+        .add(instancePhase.mul(1.3)),
+    );
+    const ringBias = smoothstep(float(0.6), float(0.0), ring).mul(0.14);
+    const drive = waveA.mul(0.62).add(waveB.mul(0.38)).add(ringBias);
+    const presence = smoothstep(float(-0.08), float(0.55), drive);
+    const effectivePresence = mix(float(0.88), presence, active);
+
+    const visibility = smoothstep(float(0.0), float(0.16), effectivePresence);
+    const animatedY = mix(float(-0.028), positionLocal.y.mul(float(0.22).add(effectivePresence.mul(0.9))), visibility);
 
     const seamBand = abs(normalLocal.y).oneMinus().clamp(0, 1);
-    const riseGlow = sin(wavePhase).mul(0.5).add(0.5);
-    const seamTint = mix(seamA, seamB, fract(tileSeed.add(ring.mul(0.35))));
-    const seamEmissive = seamTint.mul(seamBand).mul(riseGlow.mul(0.75).add(0.28)).mul(0.72).mul(active);
+    const emergeFlare = smoothstep(float(0.04), float(0.28), effectivePresence).mul(
+      smoothstep(float(0.96), float(0.32), effectivePresence),
+    );
+    const steadyGlow = smoothstep(float(0.18), float(0.72), effectivePresence).mul(0.54);
+    const seamTint = mix(seamA, seamB, fract(tileSeed.add(ring.mul(0.28))));
+    const seamEmissive = seamTint
+      .mul(seamBand.mul(steadyGlow.add(emergeFlare.mul(1.28))).add(emergeFlare.mul(topWeight).mul(0.28)))
+      .mul(active);
 
     sharedSpireOutcropNodes = {
-      positionNode: positionLocal.add(vec3(0, piston, 0)),
+      positionNode: vec3(positionLocal.x, animatedY, positionLocal.z),
       emissiveNode: applyEndgameFrost(seamEmissive),
     };
   }
@@ -1000,13 +1024,13 @@ function createSpireLoopClip(): AnimationClip {
   ]);
 }
 
-function buildConcentricHexCells(): readonly AxialCell[] {
+function buildConcentricHexCells(maxRing: 2 | 3): readonly AxialCell[] {
   const cells: AxialCell[] = [{ q: 0, r: 0, ring: 0 }];
-  for (let q = -2; q <= 2; q++) {
-    for (let r = -2; r <= 2; r++) {
+  for (let q = -maxRing; q <= maxRing; q++) {
+    for (let r = -maxRing; r <= maxRing; r++) {
       const s = -q - r;
       const dist = Math.max(Math.abs(q), Math.abs(r), Math.abs(s));
-      if (dist === 1 || dist === 2) cells.push({ q, r, ring: dist });
+      if (dist >= 1 && dist <= maxRing) cells.push({ q, r, ring: dist as 1 | 2 | 3 });
     }
   }
   return cells;
@@ -1019,6 +1043,13 @@ function axialToWorld(cell: AxialCell, spacing: number): { x: number; z: number 
   };
 }
 
+function outcropCellToWorld(cell: AxialCell, spacing: number): { x: number; z: number } {
+  return {
+    x: spacing * (SQRT3 * 0.5 * cell.r),
+    z: spacing * (cell.q + cell.r * 0.5),
+  };
+}
+
 function buildFlatBeveledHexColumn(
   cx: number,
   cz: number,
@@ -1026,11 +1057,12 @@ function buildFlatBeveledHexColumn(
   bottomY: number,
   topY: number,
   bevel: number,
+  angleOffset = Math.PI / 6,
 ): BufferGeometry {
   const positions: number[] = [];
-  const ringBottom = hexRing(cx, cz, radius, bottomY);
-  const ringShoulder = hexRing(cx, cz, radius, topY - bevel);
-  const ringTop = hexRing(cx, cz, radius - bevel, topY);
+  const ringBottom = hexRing(cx, cz, radius, bottomY, angleOffset);
+  const ringShoulder = hexRing(cx, cz, radius, topY - bevel, angleOffset);
+  const ringTop = hexRing(cx, cz, radius - bevel, topY, angleOffset);
   const centerTop = new Vector3(cx, topY, cz);
   const centerBottom = new Vector3(cx, bottomY, cz);
 
@@ -1239,10 +1271,10 @@ function mergeBasaltPieces(
   return indexed;
 }
 
-function hexRing(cx: number, cz: number, radius: number, y: number): Vector3[] {
+function hexRing(cx: number, cz: number, radius: number, y: number, angleOffset = Math.PI / 6): Vector3[] {
   const vertices: Vector3[] = [];
   for (let i = 0; i < HEX_SIDES; i++) {
-    const angle = -(i / HEX_SIDES) * TAU + Math.PI / 6;
+    const angle = -(i / HEX_SIDES) * TAU + angleOffset;
     vertices.push(new Vector3(cx + Math.cos(angle) * radius, y, cz + Math.sin(angle) * radius));
   }
   return vertices;
