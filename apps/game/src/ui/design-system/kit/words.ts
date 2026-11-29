@@ -363,6 +363,8 @@ import {
   ASPECT_REWARD,
   COMBAT_CLASS_WORDS,
   formatOrdinal,
+  UNKNOWN,
+  validUnixSeconds,
 } from "@bibliothecadao/types";
 
 /** A step on that scale, common (1) to legendary (5). */
@@ -445,8 +447,10 @@ const UTC_CLOCK = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-export const formatUtcOpening = (unixSeconds: number, nowSeconds: number): string => {
-  const date = new Date(unixSeconds * 1000);
+export const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: number): string => {
+  const valid = validUnixSeconds(unixSeconds);
+  if (valid === null) return UNKNOWN;
+  const date = new Date(valid * 1000);
   const sameYear = date.getUTCFullYear() === new Date(nowSeconds * 1000).getUTCFullYear();
   const day = (sameYear ? UTC_LONG_DAY_MONTH : UTC_LONG_DAY_MONTH_YEAR).format(date);
   return `${day}, ${UTC_CLOCK.format(date)} UTC`;

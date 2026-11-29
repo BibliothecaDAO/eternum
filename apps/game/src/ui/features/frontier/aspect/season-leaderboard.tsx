@@ -372,7 +372,12 @@ const GoToDeep = ({
       {short ? WORDS.deep : ASPECT_PAGE_WORDS.goToDeep}
     </HudButton>
   ) : (
-    <RefusedVerb word={short ? WORDS.deep : ASPECT_PAGE_WORDS.goToDeep} icon="spire" refusal={goToDeep.refused} />
+    <RefusedVerb
+      inline
+      word={short ? WORDS.deep : ASPECT_PAGE_WORDS.goToDeep}
+      icon="spire"
+      refusal={goToDeep.refused}
+    />
   );
 
 const PhoneFoot = ({

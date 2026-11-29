@@ -10,8 +10,10 @@ import {
   dayOf,
   equippedRealmSkin,
   fragmentsSold,
+  frontierCalendarOf,
   holdsWonder,
   nativeGameModeOfFamily,
+  raceSeasonDaysOf,
   readExpeditionRules,
   realmSkinEnabled,
   visibleFragmentsBalance,
@@ -340,22 +342,24 @@ const answerDirectory = (
   };
   const registry = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
   const rules = chain.require("SliceRules", { game_id: LAB_GAME.gameId });
+  const mode = nativeGameModeOfFamily(registry.family);
+  const clock = {
+    start_settling_at: Number(registry.start_settling_at) + clockOffset,
+    start_main_at: Number(registry.start_main_at) + clockOffset,
+    scheduled_end_at: Number(registry.scheduled_end_at) + clockOffset,
+    end_at: Number(registry.end_at) + clockOffset,
+  };
   const game = {
     game_id: LAB_GAME.gameId,
-    name: seasonGameName(100 + clockOffset),
-    mode: nativeGameModeOfFamily(registry.family),
+    name: seasonGameName(clock.start_main_at),
+    mode,
     status: "Live",
     dev_mode_on: false,
     clock_scale: registry.clock_scale,
     expedition: rules.day_unit_seconds
       ? { day_unit_seconds: rules.day_unit_seconds, seed: String(registry.seed) }
       : null,
-    clock: {
-      start_settling_at: 1 + clockOffset,
-      start_main_at: 100 + clockOffset,
-      scheduled_end_at: LAB_GAME_ENDS_AT + clockOffset,
-      end_at: LAB_GAME_ENDS_AT + clockOffset,
-    },
+    clock,
     player_count: 1,
     get aspect_members() {
       if (!chain.get("AspectRules", { game_id: LAB_GAME.gameId })) return null;
@@ -369,9 +373,16 @@ const answerDirectory = (
     get aspect_race(): HeraldAspectRace | null {
       const race = chain.get("RaceRules", { game_id: LAB_GAME.gameId });
       if (!race) return null;
+      const current = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
+      const calendar = frontierCalendarOf(nativeGameModeOfFamily(current.family), rules.day_unit_seconds, () => ({
+        seed: current.seed,
+        startMainAt: Number(current.start_main_at),
+        endAt: Number(current.end_at),
+        scheduledEndAt: Number(current.scheduled_end_at),
+      }));
       return {
         finish_height: raceFinishHeight(race.stage_height),
-        season_days: Number(race.season_days),
+        season_days: raceSeasonDaysOf(calendar, Number(race.season_days)),
         heights: Object.fromEntries(
           aspects.map(({ id }) => [
             id,

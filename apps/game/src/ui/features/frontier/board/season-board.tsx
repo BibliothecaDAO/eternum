@@ -6,6 +6,7 @@ import { PlayerSeatMark } from "@/hooks/use-watched-side";
 import { LordName } from "./realm-marks";
 import { entryRealmPainting } from "@/ui/design-system/home-icons";
 import { configManager, devCosmeticsUnlocked, type ExpeditionRules } from "@bibliothecadao/eternum";
+import { validUnixSeconds } from "@bibliothecadao/types";
 import { fetchHeraldLeaderboard, requireShard, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@tanstack/react-query";
@@ -140,7 +141,7 @@ const LegacyFrontierSeason = ({
       onRetry={() => void board.refetch()}
       onOpen={setOpened}
       onClose={onClose}
-      ends={{ at: rules.endAt, ...seasonDay(rules, now) }}
+      ends={validUnixSeconds(rules.endAt) !== null ? { at: rules.endAt, ...seasonDay(rules, now) } : undefined}
     />
   );
 };

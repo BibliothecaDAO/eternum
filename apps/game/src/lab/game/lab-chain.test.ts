@@ -48,7 +48,7 @@ it("serializes /games and /api/directory cleanly when RaceRules and QuestRules a
       quest_bonus_percent: number | null;
     }[];
   };
-  expect(listed.games[0]?.aspect_race?.season_days).toEqual(expect.any(Number));
+  expect(listed.games[0]?.aspect_race?.season_days).toBe(50);
   expect(listed.games[0]?.aspect_race?.finish_height).toEqual(expect.any(Number));
   expect(listed.games[0]?.aspect_race?.triumph_percents).toEqual({
     1: expect.any(Number),

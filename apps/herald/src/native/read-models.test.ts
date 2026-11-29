@@ -6,7 +6,13 @@ import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
 import { createHeraldRequestHandler } from "../http";
 import { WorldFold } from "../world-fold";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DAILY_QUEST_MODELS, dayAtIndex, readDailyQuest, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import {
+  DAILY_QUEST_MODELS,
+  dayAtIndex,
+  readDailyQuest,
+  REALM_SKIN_FAMILIES,
+  totalSeasonDays,
+} from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
 import { NativeFactStore, questWeek } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, worldBanes } from "@bibliothecadao/types";
@@ -554,6 +560,65 @@ describe("native directory", () => {
     expect(fold.directoryRevision()).not.toBe(raceRevision);
     expect(race(1)?.season_days).toBe(28);
     expect(buildNativeDirectory(input).games.find(({ game_id }) => game_id === 2)!.quest_bonus_percent).toBeNull();
+  });
+
+  it("derives Frontier aspect_race.season_days from the game's actual calendar rather than static RaceRules.season_days", () => {
+    const { fold, native, decoder } = setup();
+    const startMainAt = 1_795_971_480;
+    const dayUnitSeconds = 3_600;
+    const seed = 42n;
+    const endAt = dayAtIndex(
+      {
+        seed,
+        startMainAt,
+        scheduledEndAt: startMainAt + 200 * dayUnitSeconds,
+        endAt: startMainAt + 200 * dayUnitSeconds,
+        dayUnitSeconds,
+      },
+      13,
+    ).end;
+    const calendar = { seed, startMainAt, scheduledEndAt: endAt, endAt, dayUnitSeconds };
+    native.applyReceipt(
+      fold,
+      receipt(
+        seedDerivedRows(fold, decoder, [
+          gameRegistryEvent({
+            game_id: 1,
+            name: "0x" + Buffer.from("testnet-1795971480").toString("hex"),
+            family: GAME_FAMILIES.frontier,
+            settled: false,
+            dev_mode_on: true,
+            clock_scale: 4,
+            start_settling_at: String(startMainAt - 60),
+            start_main_at: String(startMainAt),
+            scheduled_end_at: String(endAt),
+            end_at: String(endAt),
+            seed: String(seed),
+          }),
+          rulesEvent("1", String(dayUnitSeconds)),
+          rowEvent("SettlementRules", ["1"], {
+            registration_start: 5n,
+            registration_limit: 96n,
+            mode: new CairoCustomEnum({ Single: {} }),
+            spacing: 8n,
+          }),
+          rowEvent("RaceRules", ["1"], {
+            season_days: 50n,
+            stage_height: 2000n,
+            clear_mist_percent: 120n,
+            second_wind_percent: 120n,
+            pale_moon_percent: 80n,
+            spoils_percent: 120n,
+          }),
+        ]),
+      ),
+      11,
+      0,
+    );
+    const entry = buildNativeDirectory({ chain: "madara", confirmedBlock: 11, timestamp: startMainAt + 60, fold })
+      .games[0]!;
+    expect(totalSeasonDays(calendar)).toBe(14);
+    expect(entry.aspect_race?.season_days).toBe(14);
   });
 
   it("publishes the player's current quest from core's readDailyQuest, including storage-clipped LaborGrant amounts", () => {
