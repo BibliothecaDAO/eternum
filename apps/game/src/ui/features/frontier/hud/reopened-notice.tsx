@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { REOPENED_WORDS } from "@/ui/design-system/kit/words";
-import { unaskedReopen } from "@/utils/page-navigation";
+import { type UnaskedReopen, unaskedReopen } from "@/utils/page-navigation";
 
 export const REOPENED_NOTICE_MS = 5_000;
+
+const REOPENED_LINES: Record<UnaskedReopen, string> = REOPENED_WORDS;
 
 let told = false;
 
@@ -18,5 +20,5 @@ export const ReopenedNotice = () => {
       told = true;
     };
   }, [cause]);
-  return cause ? <HudNotice icon="refresh" line={REOPENED_WORDS[cause]} /> : null;
+  return cause ? <HudNotice icon="refresh" line={REOPENED_LINES[cause]} /> : null;
 };

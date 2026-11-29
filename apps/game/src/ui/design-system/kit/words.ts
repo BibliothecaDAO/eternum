@@ -320,7 +320,6 @@
  */
 import { APP_HOST } from "../../../config/app-address";
 import type { ResolvedGameMode } from "../../../config/game-modes/resolved-mode";
-import type { UnaskedReopen } from "../../../utils/page-navigation";
 import {
   PRINTED_CODE_LENGTH,
   SHARED_MOMENT_WORDS,
@@ -2372,7 +2371,7 @@ export const REOPENED_WORDS = {
   "new-version": "Reloaded to load a new game update",
   "gpu-lost": "Reloaded after graphics device reset",
   "browser-discarded": "Reopened after your browser paused this tab",
-} as const satisfies Record<UnaskedReopen, string>;
+} as const;
 
 // An army's readiness: what it lacks to move, and its warnings.
 
