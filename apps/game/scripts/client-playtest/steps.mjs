@@ -3733,8 +3733,14 @@ const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-e
 function cosmeticsEquipSteps() {
   return [
     firstEntrySteps()[0],
-    { name: "app-seal-code", play: applySealCode, settleMs: 0, verify: sealHeld },
-    { name: "app-equip-cold", play: equipTimed("app-equip-cold", true), settleMs: 0, verify: equipShown },
+    { name: "app-seal-code", play: applySealCode, settleMs: 0, opensPage: true, verify: sealHeld },
+    {
+      name: "app-equip-cold",
+      play: equipTimed("app-equip-cold", true),
+      settleMs: 0,
+      opensPage: true,
+      verify: equipShown,
+    },
     { name: "app-equip-warm", play: equipTimed("app-equip-warm", false), settleMs: 0, verify: equipShown },
   ];
 }
@@ -5998,7 +6004,13 @@ function reloadOn(place, scene, labScenario = null) {
  */
 const entrySteps = (labScenario = null) => [
   { name: "after-entry", play: readWhatKeepsRunning, settleMs: 0, verify: inScene("map") },
-  { name: "reload-on-map", play: reloadOn("Map", "map", labScenario), settleMs: 0, verify: inScene("map") },
+  {
+    name: "reload-on-map",
+    play: reloadOn("Map", "map", labScenario),
+    settleMs: 0,
+    opensPage: true,
+    verify: inScene("map"),
+  },
   { name: "after-reload", play: readWhatKeepsRunning, settleMs: 0, verify: inScene("map") },
 ];
 
@@ -6224,7 +6236,7 @@ const perfSessionSteps = (moves, labScenario = null) => [
 
 const LAB_PAGE_PERF_STEPS = [
   { name: "page-still", play: withLabPageReady(holdStill), settleMs: 0, verify: labPageDrawn },
-  { name: "reload-page", play: reloadTheLabPage, settleMs: 0, verify: labPageDrawn },
+  { name: "reload-page", play: reloadTheLabPage, settleMs: 0, opensPage: true, verify: labPageDrawn },
   {
     name: "session",
     play: withLabPageReady(playSession(LAB_PAGE_SESSION_MOVES, LAB_PAGE_SESSION_MS)),

@@ -595,7 +595,13 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     const verdict = await step.verify({ seen, played: attempt.played, screenshot, probe, window, actionLatency });
     return {
       probe,
-      summary: { ...summarizeStep(probe, { name: step.name, startedOn }), seen, played: attempt.played, verdict },
+      summary: {
+        ...summarizeStep(probe, { name: step.name, startedOn }),
+        ...(step.opensPage && { reload: null }),
+        seen,
+        played: attempt.played,
+        verdict,
+      },
     };
   } catch (error) {
     probe ??= readSafely(() => JSON.parse(browser.eval(`window.__playtest.read(${startedOn?.t ?? 0})`)));
