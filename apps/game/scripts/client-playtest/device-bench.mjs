@@ -140,7 +140,25 @@ async function switchScene(device, names, scene) {
   const pressedAt = await device.evaluate(pressPlace(names));
   if (pressedAt === null) return { switchMs: null, missing: names[0] };
   const shownAt = await waitFor(device, presentedAt(scene), SCENE_WAIT_MS);
-  return { switchMs: shownAt === null ? null : Math.round(shownAt - pressedAt) };
+  return switchTimed(device, pressedAt, shownAt);
+}
+
+async function switchTimed(device, pressedAt, shownAt) {
+  if (shownAt === null) return { switchMs: null };
+  const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${pressedAt})`));
+  const downloads = probe.resources.filter((load) => load.start >= pressedAt && load.start <= shownAt);
+  return {
+    switchMs: Math.round(shownAt - pressedAt),
+    programsLinked: probe.gpu
+      .filter((_, index) => probe.frames[index] <= shownAt)
+      .reduce((total, frame) => total + (frame?.pipelines ?? 0), 0),
+    blockedMs: round(
+      probe.loafs.filter((loaf) => loaf.start <= shownAt).reduce((total, loaf) => total + loaf.durationMs, 0),
+    ),
+    downloads: downloads.length,
+    wireMb: round(downloads.reduce((total, load) => total + (load.transferBytes || 0), 0) / MB),
+    lastDownloadMs: downloads.length ? Math.round(Math.max(...downloads.map((load) => load.end)) - pressedAt) : 0,
+  };
 }
 
 const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
@@ -173,12 +191,13 @@ async function switchLayer(device, word) {
     `(${PLACE_NOW}) === ${JSON.stringify(word)} ? performance.now() : null`,
     SCENE_WAIT_MS,
   );
-  return { switchMs: shownAt === null ? null : Math.round(shownAt - pressedAt) };
+  return switchTimed(device, pressedAt, shownAt);
 }
 
 async function heapOverTime(device, minutes) {
   const samples = [];
   for (let minute = 0; minute <= minutes; minute += 1) {
+    await device.tab("HeapProfiler.collectGarbage");
     samples.push({ minute, ...(await memory(device)) });
     if (minute < minutes) await device.sleep(60_000);
   }
@@ -271,8 +290,16 @@ const labTarget = (baseUrl, scenario) => ({
   url: new URL(`/lab/game?scenario=${scenario}`, baseUrl).href,
 });
 
-export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heapMinutes, distDir, labScenarios }) {
-  const passes = [];
+export async function runDevicePasses({
+  owner,
+  record,
+  cdpUrl,
+  baseUrl,
+  iterations,
+  heapMinutes,
+  distDir,
+  labScenarios,
+}) {
   const targets = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
     : [...(await liveFrontierGames(baseUrl)), labTarget(baseUrl, "deep")];
@@ -288,12 +315,12 @@ export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heap
       runs.push({
         iteration,
         ...measured,
-        heapMbPerMinute: Array.isArray(measured.heap) ? heapTrend(measured.heap) : null,
+        retainedHeapMbPerMinute: Array.isArray(measured.heap) ? heapTrend(measured.heap) : null,
       });
     }
     const scalars = runs.map(({ heap, ...run }) => flattenScalars(run));
     const keys = [...new Set(scalars.flatMap((one) => Object.keys(one)))].sort();
-    passes.push({
+    record({
       name: `device-${game.name}`,
       game,
       founding,
@@ -302,7 +329,6 @@ export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heap
       exitCode: runs.every((run) => !run.error && run.cold?.interactiveMs) ? 0 : 1,
     });
   }
-  return passes;
 }
 
 export const formatDevicePass = (pass) =>

@@ -97,19 +97,24 @@ async function main(argv) {
   const benchDir = allocateRunDirectory(options.outRoot, `bench-${options.plan}`);
   const startedAt = new Date().toISOString();
   const passes = [];
+  const record = (pass) => {
+    passes.push(pass);
+    writeBenchmark({ benchDir, options, passes, startedAt });
+  };
   try {
-    if (options.plan.startsWith("device")) passes.push(...(await runOnTheDevice({ owner, benchDir, options })));
-    else passes.push(...(await runPlaytestPasses({ owner, benchDir, options })));
+    if (options.plan.startsWith("device")) await runOnTheDevice({ owner, benchDir, options, record });
+    else await runPlaytestPasses({ owner, benchDir, options, record });
   } finally {
     await owner.releaseAll();
-    writeBenchmark({ benchDir, options, passes, startedAt });
+    console.log(`${writeBenchmark({ benchDir, options, passes, startedAt })}\n\n${benchDir}`);
   }
   process.exitCode = passes.every((pass) => pass.exitCode === 0) ? 0 : 1;
 }
 
-const runOnTheDevice = async ({ owner, benchDir, options }) =>
+const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
   runDevicePasses({
     owner,
+    record,
     cdpUrl: options.cdpUrl,
     baseUrl: options.baseUrl ?? "https://play.dev-realms.party",
     iterations: Number(options.iterations),
@@ -118,14 +123,12 @@ const runOnTheDevice = async ({ owner, benchDir, options }) =>
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
 
-async function runPlaytestPasses({ owner, benchDir, options }) {
+async function runPlaytestPasses({ owner, benchDir, options, record }) {
   const baseUrl = options.baseUrl ?? (await startClient({ owner, port: options.port, runDir: benchDir })).baseUrl;
-  const passes = [];
   for (const pass of planPasses(options)) {
     owner.throwIfCancelled();
-    passes.push(await runPass({ owner, pass, baseUrl, benchDir, options }));
+    record(await runPass({ owner, pass, baseUrl, benchDir, options }));
   }
-  return passes;
 }
 
 async function runPass({ owner, pass, baseUrl, benchDir, options }) {
@@ -176,7 +179,7 @@ function writeBenchmark({ benchDir, options, passes, startedAt }) {
     ...passes.map((pass) => (options.plan.startsWith("device") ? formatDevicePass(pass) : formatPassTable(pass))),
   ].join("\n\n");
   writeFileSync(join(benchDir, "benchmark.txt"), `${table}\n`);
-  console.log(`${table}\n\n${benchDir}`);
+  return table;
 }
 
 function describeSource() {
