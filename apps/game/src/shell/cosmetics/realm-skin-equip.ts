@@ -111,9 +111,12 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
                 useAccountStore.getState().setGameplayAccount(signer, realmsId);
                 updateEquipRequest(scope, id, { ...request, phase: "sending" });
                 markEquip("attached");
-                return client.setup.systemCalls
-                  .set_realm_skin({ signer, entity_id: realm.entity_id, family })
-                  .finally(() => markEquip("sent"));
+                const sent = client.setup.systemCalls.set_realm_skin({ signer, entity_id: realm.entity_id, family });
+                void sent.then(
+                  () => markEquip("sent"),
+                  () => undefined,
+                );
+                return sent;
               },
               { isCurrent, signal: controller.signal },
             );
