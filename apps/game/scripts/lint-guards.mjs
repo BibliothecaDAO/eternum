@@ -372,6 +372,21 @@ const findPageLeavesOutsidePageNavigation = () =>
         ),
     );
 
+const findMaterialsOutsideTheOutput = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\.fragmentNode\s*=/.test(text)
+            ? [
+                `${file}:${index + 1} a material's fragmentNode replaces its output and writes none of the scene pass's MRT targets, so its pipeline fails under the map's finish and it never draws; give it its colour through colorNode or setupDiffuseColor.`,
+              ]
+            : [],
+        ),
+    );
+
 const hits = [
   ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error)).map(line),
   ...catalogHits,
@@ -380,6 +395,7 @@ const hits = [
   ...findDottedThemeKeys(),
   ...findShortInAmber(),
   ...findPageLeavesOutsidePageNavigation(),
+  ...findMaterialsOutsideTheOutput(),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);
