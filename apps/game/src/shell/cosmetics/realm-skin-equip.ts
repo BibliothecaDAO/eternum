@@ -10,7 +10,7 @@ import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/ide
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { requireOpenShard } from "@/runtime/world/shards";
 
-import { type DirectoryGame, useDirectory } from "../herald";
+import { type DirectoryGame, useAwaitDirectoryBlock, useDirectory } from "../herald";
 
 type EquipRequest = { id: symbol; family: number; sessionId: string } & (
   | { phase: "preparing" | "sending" | "failed" }
@@ -39,6 +39,7 @@ const signerFor = async (chainId: string, realmsId: string, retrying: boolean) =
 export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlayerStructure | null) => {
   const { session } = useIdentitySession();
   const directory = useDirectory();
+  const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const active = useRef<{ id: symbol; controller: AbortController } | null>(null);
   const sessionId = session?.session.id;
   const realmsId = session?.user.realmsId;
@@ -106,15 +107,14 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
               },
               { isCurrent, signal: controller.signal },
             );
-            const receiptWait = outcome.block === null ? new AbortController() : undefined;
-            updateEquipRequest(scope, id, {
-              ...request,
-              phase: "applied",
-              block: outcome.block ?? undefined,
-              receiptWait,
-            });
+            if (outcome.block !== null) {
+              updateEquipRequest(scope, id, { ...request, phase: "applied", block: outcome.block });
+              awaitDirectoryBlock(outcome.block);
+              return;
+            }
+            const receiptWait = new AbortController();
+            updateEquipRequest(scope, id, { ...request, phase: "applied", receiptWait });
             void directory.refetch();
-            if (!receiptWait) return;
             const confirmed = await waitForConfirmedActionReceipt(
               signer,
               world,
@@ -124,6 +124,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
             ).catch(() => undefined);
             if (confirmed?.status === "SUCCEEDED" && confirmed.block !== null) {
               updateEquipRequest(scope, id, { ...request, phase: "applied", block: confirmed.block });
+              awaitDirectoryBlock(confirmed.block);
             } else if (confirmed) {
               updateEquipRequest(scope, id, { ...request, phase: "failed" });
             } else {
