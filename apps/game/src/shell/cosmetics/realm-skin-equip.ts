@@ -17,9 +17,9 @@ type EquipRequest = { id: symbol; family: number; sessionId: string } & (
   | { phase: "applied"; block?: number; receiptWait?: AbortController }
 );
 
-const EQUIP_PHASES = ["pressed", "account", "attached", "sent", "applied", "shown", "failed"] as const;
+type EquipPhase = "pressed" | "account" | "attached" | "sent" | "applied" | "shown" | "failed";
 
-const markEquip = (phase: (typeof EQUIP_PHASES)[number]) => performance.mark(`equip:${phase}`);
+const markEquip = (phase: EquipPhase) => performance.mark(`equip:${phase}`);
 
 const useEquipRequests = create<Record<string, EquipRequest>>(() => ({}));
 
