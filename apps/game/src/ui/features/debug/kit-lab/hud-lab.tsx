@@ -1154,7 +1154,7 @@ const labPickedArmy = (lab: LabState): { army: PickedArmyView; fragments: number
 
 const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
-  const stamina = { ...base.stamina, current: army.stamina ?? base.stamina.current };
+  const stamina = base.stamina ? { ...base.stamina, current: army.stamina ?? base.stamina.current } : undefined;
   const view = { ...base, stamina, ethereal: army.ethereal };
   return (
     <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>

@@ -11,7 +11,7 @@ import { RealmCard } from "../hud/realm-card";
 import { storeLine, type StoreReading } from "../hud/status-strip";
 import { StoreCard, type StoreLine } from "../production/store-card";
 import { FightArena } from "../sites/fight-side";
-import { SiteCardView } from "../sites/site-card-view";
+import { FightForecast, SiteCardView } from "../sites/site-card-view";
 import type { BaneFigure } from "./bane-face";
 import { BaneDayProvider } from "./bane-mark";
 
@@ -180,9 +180,9 @@ describe("a bane day on the figures it cuts", () => {
 
   it("marks a site's guards on Blood Moon and names the bane on the guard's own tooltip, never an enemy army's", () => {
     onBaneDay("guards");
-    const card = (site: "Camp" | "Army") => (
+    draw(
       <SiteCardView
-        site={site}
+        site="Camp"
         beast={undefined}
         army={null}
         guard={180}
@@ -190,15 +190,29 @@ describe("a bane day on the figures it cuts", () => {
         pay={null}
         verb={null}
         onClose={() => undefined}
-      />
+      />,
     );
-    draw(card("Camp"));
     expect(marked("guards")).toEqual(["180▲"]);
     expect(hover(host.querySelector('[data-bane-figure="guards"] [role="img"]')!)).toEqual([
       `${TROOPS} 180`,
       LINES.guards.line,
     ]);
-    act(() => root!.render(<BaneDayProvider realm={null}>{card("Army")}</BaneDayProvider>));
+    act(() =>
+      root!.render(
+        <BaneDayProvider realm={null}>
+          <FightForecast
+            army={{ art: "troops", troops: 200 }}
+            guard={180}
+            facing={undefined}
+            beast={undefined}
+            enemyCategory={undefined}
+            figures={undefined}
+            guardIcon="troops"
+            siteGuard={false}
+          />
+        </BaneDayProvider>,
+      ),
+    );
     expect(host.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
   });
 });

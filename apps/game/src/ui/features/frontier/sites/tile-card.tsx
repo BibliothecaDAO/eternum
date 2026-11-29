@@ -195,7 +195,7 @@ export const sendAttackOrder = async ({
   armyId: number;
   targetId: number;
   beforeSend?: () => void;
-  send: () => Promise<unknown>;
+  send: () => Promise<object>;
 }) => {
   let sent = false;
   try {
@@ -227,7 +227,7 @@ export const siteVerb = ({
 }: {
   hasArmy: boolean;
   blocked?: SiteCardPlan["blocked"];
-  hold?: string;
+  hold?: string | null;
   inReach: boolean;
   approach: ArmyOrder | null;
   stamina: Cost | undefined;

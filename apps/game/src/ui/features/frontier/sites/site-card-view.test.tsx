@@ -6,7 +6,7 @@ import { type SiteVerb, SiteCardView } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
-import { SITE_KINDS } from "@bibliothecadao/eternum";
+import type { SiteKind } from "@bibliothecadao/eternum";
 import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
 import { frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
@@ -625,7 +625,7 @@ describe("one fight panel for every state of every target (owner, 10-27: 'this p
       attacks: true,
     },
   ];
-  for (const target of SITE_KINDS)
+  for (const target of Object.keys(TARGET_MARKS) as SiteKind[])
     for (const { state, fight, verb, kept, lost, line, attacks } of STATES)
       it(`draws both sides for ${target}, ${state}, with its line and its step`, () => {
         act(() =>
