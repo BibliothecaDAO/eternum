@@ -16,6 +16,7 @@ import {
   siteKindOf,
   type AttackForecast,
   type AttackRefusal,
+  type SiteKind,
 } from "@bibliothecadao/eternum";
 import {
   readSiteReward,
