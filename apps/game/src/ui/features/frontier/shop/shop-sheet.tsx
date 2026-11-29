@@ -390,9 +390,6 @@ const SealHeroCard = ({
               {SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length)} · {SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}
             </span>
             {!compact && !held && <span className="text-hud-label text-hud-muted">{SHOP_WORDS.passFor}</span>}
-            {!compact && !held && webCheckout && (
-              <span className="text-hud-label text-hud-muted">{SHOP_WORDS.directCheckoutNote}</span>
-            )}
           </div>
         </div>
       </div>

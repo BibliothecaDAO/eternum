@@ -155,7 +155,8 @@ describe("the shop", () => {
 
     selectTab("seal");
     expect(text()).toContain(SHOP_WORDS.passFor);
-    expect(text()).toContain(SHOP_WORDS.directCheckoutNote);
+    expect(text()).not.toContain(SHOP_WORDS.directCheckoutNote);
+    expect(SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS).length).toBeLessThanOrEqual(40);
     expect(host.querySelector("[data-code]")).not.toBeNull();
     expect(host.querySelector("[data-shop-items]")).toBeNull();
     expect(host.querySelector("[data-shop-packs]")).toBeNull();
