@@ -4,7 +4,7 @@ import InstancedModel from "../managers/instanced-model";
 import type { AnimationVisibilityContext } from "../types/animation";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import { placedModelPhase } from "../utils/placed-model-phase";
-import { createSpirePortal, isPortalSurface, sortSpirePortals } from "./spire-portal";
+import { createSpirePortal, isPerSpireSurface, sortSpirePortals } from "./spire-portal";
 
 interface SpirePlacement {
   matrix: Matrix4;
@@ -19,7 +19,7 @@ function prepareSpire(gltf: GLTF) {
   const portals: Mesh[] = [];
   evaluator.traverse((node) => {
     if (!(node instanceof Mesh)) return;
-    (isPortalSurface(node) ? portals : solids).push(node);
+    (isPerSpireSurface(node) ? portals : solids).push(node);
   });
   const flat = new Group();
   for (const source of solids) flat.add(new Mesh(source.geometry, source.material));

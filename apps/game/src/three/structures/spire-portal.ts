@@ -1,7 +1,7 @@
 import { Camera, Group, Mesh, Vector3 } from "three";
 
-export function isPortalSurface(mesh: Mesh): boolean {
-  return mesh.userData.spirePart === "portal";
+export function isPerSpireSurface(mesh: Mesh): boolean {
+  return mesh.userData.spirePart === "portal" || mesh.userData.spirePart === "ground-light";
 }
 
 export function createSpirePortal(sources: Mesh[]): { group: Group; surfaces: Mesh[] } {

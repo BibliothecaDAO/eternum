@@ -1,8 +1,18 @@
 import { layerName } from "@bibliothecadao/types";
-import { Box3, Material, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Texture, Vector3 } from "three";
+import {
+  AdditiveBlending,
+  Box3,
+  Material,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Texture,
+  Vector3,
+} from "three";
 import { describe, expect, it, vi } from "vitest";
 import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
-import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
 import { createSpireKit, isSpireModelPath, parseSpireModelPath, SPIRE_MODEL_PATH, spireModelPath } from "./spire-kit";
 import { SPIRE_LAYER_VARIANTS, spireLayerForDepth, spireLayerLabel } from "./spire-layer";
@@ -43,7 +53,7 @@ describe("procedural dimensional spire kit", () => {
 
       const kit = createSpireKit(layer);
       const meshes = collectMeshes(kit.scene);
-      expect(meshes).toHaveLength(4);
+      expect(meshes).toHaveLength(5);
 
       const outcrop = meshes.find((mesh) => mesh.userData.spirePart === "outcrop");
       const spire = meshes.find((mesh) => mesh.userData.spirePart === "spire");
@@ -57,8 +67,10 @@ describe("procedural dimensional spire kit", () => {
       expect(portalAura).toBeDefined();
 
       expect(outcrop!.name.startsWith("OUTCROP")).toBe(true);
-      expect(isProcgenMasonryMaterial(outcrop!.material as Material)).toBe(true);
-      expect(isProcgenMasonryMaterial(spire!.material as Material)).toBe(true);
+      expect(outcrop!.material).toBeInstanceOf(FrostedStandardNodeMaterial);
+      expect(spire!.material).toBeInstanceOf(FrostedStandardNodeMaterial);
+      const groundLight = meshes.find((mesh) => mesh.userData.spirePart === "ground-light")!;
+      expect((groundLight.material as Material).blending).toBe(AdditiveBlending);
       expect(portalCore!.userData.trueSphereRadius).toBe(0.3);
 
       for (const mesh of meshes) {
@@ -72,7 +84,7 @@ describe("procedural dimensional spire kit", () => {
         expect(mesh.scale.toArray()).toEqual([1, 1, 1]);
       }
     }
-    expect(cacheKeys.size).toBe(4);
+    expect(cacheKeys.size).toBe(5);
   });
 
   it("encodes animated tile motion on the outcrop and orbiting shards + glowing veins on the spire", () => {
@@ -211,6 +223,9 @@ describe("procedural dimensional spire kit", () => {
     expect(auraMode(surface)).toBe(0);
     expect(auraMode(veil)).toBe(0);
     expect(auraMode(hollow)).toBe(1);
+    const warmth = (hex: string) => parseInt(hex.slice(0, 2), 16) - parseInt(hex.slice(4, 6), 16);
+    expect(warmth(outcropHex(veil))).toBeGreaterThan(0);
+    expect(warmth(outcropHex(hollow))).toBeLessThan(0);
   });
 
   it("provides a seamless eight-second hover loop compatible with SpireModel active and dormant placements", () => {
