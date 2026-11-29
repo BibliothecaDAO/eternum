@@ -124,6 +124,12 @@ describe("procedural Fallen Realm ruin kit", () => {
       expect(isProcgenMasonryMaterial(frontierModel.instancedMeshes[0]!.material as Material)).toBe(true);
       const mist = frontierModel.group.getObjectByName("Ruin ground mist") as InstancedMesh;
       expect(mist).toBeInstanceOf(InstancedMesh);
+      const mistKinds = mist.geometry.getAttribute("aMistKind");
+      expect(mistKinds).toBeDefined();
+      const kindSet = new Set<number>();
+      for (let i = 0; i < mistKinds.count; i++) kindSet.add(Math.round(mistKinds.getX(i)));
+      expect(kindSet).toEqual(new Set([0, 1]));
+      expect((mist.material as { positionNode?: unknown }).positionNode).toBeTruthy();
       frontierModel.setCount(3);
       expect(mist.count).toBe(3);
       frontierModel.dispose();

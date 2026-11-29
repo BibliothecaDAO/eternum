@@ -14,7 +14,7 @@ function source() {
 }
 
 describe("Frontier effects on real instance placements", () => {
-  it("shares a hundred ruin transforms with one six-triangle mist batch and hides it when cleared", () => {
+  it("shares a hundred ruin transforms with one layered volumetric mist batch and hides it when cleared", () => {
     const { gltf } = source();
     const model = new FrontierModel(gltf, 100, "ruin");
     const mist = model.group.getObjectByName("Ruin ground mist") as InstancedMesh;
@@ -26,7 +26,7 @@ describe("Frontier effects on real instance placements", () => {
     const actual = new Matrix4();
     mist.getMatrixAt(9, actual);
     expect(actual.elements).toEqual(placement.elements);
-    expect(mist.geometry.index!.count / 3).toBe(6);
+    expect(mist.geometry.index!.count / 3).toBe(26);
     model.setCount(0);
     expect(mist.count).toBe(0);
     const dispose = vi.fn();

@@ -1,8 +1,9 @@
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
+import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from "three";
 import type Node from "three/src/nodes/core/Node.js";
 import { describe, expect, it } from "vitest";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import InstancedModel from "../managers/instanced-model";
+import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
 import { createHyperstructureKit } from "./hyperstructure-kit";
 import { HyperstructureModel } from "./hyperstructure-model";
 import { createProcgenMasonryMaterial, isProcgenMasonryMaterial } from "./procgen-masonry-material";
@@ -47,6 +48,14 @@ describe("shared procedural masonry node material", () => {
     expect(metalnessProps).toContain("procgenMetalMask");
     expect(roughnessProps).not.toContain("DiffuseColor");
     expect(metalnessProps).not.toContain("DiffuseColor");
+
+    const box = new BoxGeometry(1, 1, 1);
+    const colors = new Float32Array(box.getAttribute("position").count * 3).fill(0.7);
+    box.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    const compiled = compileWebGLShaders(new Mesh(box, material));
+    expect(compiled.fragmentShader.length).toBeGreaterThan(0);
+    expect(findFloatArrayIndices(compiled.fragmentShader)).toEqual([]);
+    box.dispose();
     material.dispose();
   });
 

@@ -871,10 +871,14 @@ export class ArmyManager {
     army.color = nextColor;
     this.armyPresentations.set(params.entityId, army);
     this.refreshArmyCompactLabel(army);
-    if (structureChanged) this.clipTroopPresentations.delete(this.toNumericId(params.entityId));
+    if (structureChanged) {
+      const numericId = this.toNumericId(params.entityId);
+      this.clipTroopPresentations.delete(numericId);
+      this.proceduralArmyPresentations.delete(numericId);
+    }
 
     const slot = this.visibleArmyIndices.get(params.entityId);
-    if (slot !== undefined && (ownerChanged || ownershipVisualChanged)) {
+    if (slot !== undefined && (ownerChanged || ownershipVisualChanged || structureChanged)) {
       const numericId = this.toNumericId(params.entityId);
       const { x, y } = army.hexCoords.getContract();
       const biome = this.groundBiomeOrLand(x, y);
@@ -1207,7 +1211,7 @@ export class ArmyManager {
       position,
       this.scale,
       new Euler(0, randomRotation, 0),
-      new Color(army.color),
+      new Color(this.resolveArmyHeraldry(army).clothColor),
     );
 
     this.armyPresentations.set(army.entityId, army);
@@ -1310,6 +1314,13 @@ export class ArmyManager {
   private resolveHomeRealmName(army: ArmyData): string {
     if (!this.store || army.owningStructureId === null || army.owningStructureId === undefined) return "";
     return getEntityName(army.owningStructureId, this.store) ?? "";
+  }
+
+  private resolveArmyHeraldry(army: ArmyData) {
+    return resolveTroopHeraldry({
+      ...this.resolveHomeRealmHeraldry(army),
+      fallbackColor: army.color,
+    });
   }
 
   private resolveHomeRealmHeraldry(army: ArmyData): { realmOrder?: number; realmAspect: AspectId | null } {
@@ -2377,6 +2388,7 @@ export class ArmyManager {
     }
     if (!shouldPresentArmyProcedurally(modelType, this.contentLadder.proceduralCharacters)) return;
 
+    const clothColor = this.resolveArmyHeraldry(army).clothColor;
     let presentation = this.proceduralArmyPresentations.get(entityId);
     if (!presentation) {
       presentation = {
@@ -2384,7 +2396,7 @@ export class ArmyManager {
         entityId,
         isNaval: isShipModel(modelType),
         position: instance.position,
-        primaryColor: army.color,
+        primaryColor: clothColor,
         tier: army.tier,
       };
       this.proceduralArmyPresentations.set(entityId, presentation);
@@ -2394,7 +2406,7 @@ export class ArmyManager {
     presentation.category = army.category;
     presentation.isNaval = isShipModel(modelType);
     presentation.position = instance.position;
-    presentation.primaryColor = army.color;
+    presentation.primaryColor = clothColor;
     presentation.rotation = instance.rotation;
     presentation.tier = army.tier;
     this.desiredProceduralArmyEntityIds.add(entityId);
@@ -2402,10 +2414,7 @@ export class ArmyManager {
   }
 
   private collectClipTroopPresentation(army: ArmyData, entityId: number, instance: ArmyInstanceData): void {
-    const heraldry = resolveTroopHeraldry({
-      ...this.resolveHomeRealmHeraldry(army),
-      fallbackColor: army.color,
-    });
+    const heraldry = this.resolveArmyHeraldry(army);
     let presentation = this.clipTroopPresentations.get(entityId);
     if (!presentation) {
       presentation = {

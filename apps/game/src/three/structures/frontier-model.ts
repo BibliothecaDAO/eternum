@@ -14,6 +14,7 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   attribute,
   color,
+  cos,
   float,
   instanceIndex,
   mix,
@@ -24,6 +25,7 @@ import {
   positionViewDirection,
   positionWorld,
   select,
+  sin,
   smoothstep,
   texture,
   uniform,
@@ -326,38 +328,111 @@ function mistMaterial() {
     side: DoubleSide,
     forceSinglePass: true,
   });
-  const drift = vec3(time.mul(0.045), 0, time.mul(-0.029));
-  const billow = mx_noise_float(positionWorld.mul(3.8).add(drift)).mul(0.5).add(0.5);
-  const detail = mx_noise_float(positionWorld.mul(8).sub(drift.mul(1.3)))
+  const kind = attribute<"float">("aMistKind", "float");
+  const seed = attribute<"float">("aMistSeed", "float");
+  const swirlClock = time
+    .mul(0.75)
+    .add(seed.mul(Math.PI * 2))
+    .add(phase);
+  const swayX = cos(swirlClock).mul(0.038);
+  const swayZ = sin(swirlClock.mul(0.85)).mul(0.038);
+  const breathY = sin(swirlClock.mul(1.15)).mul(0.022);
+  material.positionNode = positionLocal.add(vec3(swayX, breathY, swayZ));
+
+  const driftA = vec3(time.mul(0.32), time.mul(-0.26), time.mul(-0.22));
+  const driftB = vec3(time.mul(-0.24), time.mul(-0.38), time.mul(0.28));
+  const warp = mx_noise_float(positionWorld.mul(2.4).add(driftA)).mul(0.45);
+  const billow = mx_noise_float(
+    positionWorld
+      .mul(3.4)
+      .add(driftA)
+      .add(vec3(warp, 0, warp)),
+  )
     .mul(0.5)
     .add(0.5);
-  const edge = smoothstep(0.23, 0.5, uv().sub(0.5).length()).oneMinus();
-  material.colorNode = mix(color(new Color(0x7d9891)), color(new Color(0xd5ded0)), billow);
-  material.opacityNode = edge.mul(smoothstep(0.18, 0.77, billow.mul(0.75).add(detail.mul(0.25)))).mul(0.32);
+  const detail = mx_noise_float(positionWorld.mul(7.2).add(driftB)).mul(0.5).add(0.5);
+  const cloud = smoothstep(0.16, 0.82, billow.mul(0.68).add(detail.mul(0.32)));
+
+  const radial = uv().sub(0.5).length();
+  const deckMask = smoothstep(0.16, 0.49, radial).oneMinus();
+  const wispAcross = sin(uv().x.mul(Math.PI)).clamp(0, 1);
+  const wispVertical = smoothstep(0.0, 0.28, uv().y).mul(smoothstep(1.0, 0.25, uv().y));
+  const wispMask = wispAcross.mul(wispVertical);
+  const shapeMask = select(kind.greaterThan(0.5), wispMask, deckMask);
+
+  const deepFog = color(new Color(0x4d737a));
+  const paleFog = color(new Color(0xe4f5f2));
+  material.colorNode = mix(deepFog, paleFog, cloud.mul(0.85).add(0.12));
+  material.opacityNode = shapeMask
+    .mul(cloud.mul(0.78).add(0.22))
+    .mul(select(kind.greaterThan(0.5), float(0.46), float(0.54)));
   return material;
 }
 
 function mistGeometry() {
-  const points: number[] = [],
-    coords: number[] = [],
-    indices: number[] = [];
-  for (let layer = 0; layer < 3; layer++) {
+  const points: number[] = [];
+  const coords: number[] = [];
+  const kinds: number[] = [];
+  const seeds: number[] = [];
+  const indices: number[] = [];
+
+  for (let layer = 0; layer < 5; layer++) {
     const start = points.length / 3;
-    const radius = 0.82 - layer * 0.06;
+    const radius = 0.78 - layer * 0.055;
+    const y = 0.045 + layer * 0.082;
+    const seed = layer * 0.21;
     for (const [x, z] of [
       [-1, -1],
       [1, -1],
       [-1, 1],
       [1, 1],
     ]) {
-      points.push(x * radius, 0.055 + layer * 0.065, z * radius);
+      points.push(x * radius, y, z * radius);
       coords.push((x + 1) / 2, (z + 1) / 2);
+      kinds.push(0);
+      seeds.push(seed);
     }
     indices.push(start, start + 2, start + 1, start + 1, start + 2, start + 3);
   }
+
+  const wispCount = 8;
+  for (let w = 0; w < wispCount; w++) {
+    const angle = (w / wispCount) * Math.PI * 2 + 0.22;
+    const radius = 0.38 + (w % 3) * 0.11;
+    const halfW = 0.24 + (w % 2) * 0.06;
+    const baseY = 0.05 + (w % 2) * 0.04;
+    const topY = 0.44 + (w % 3) * 0.08;
+    const cx = Math.cos(angle) * radius;
+    const cz = Math.sin(angle) * radius;
+    const tx = -Math.sin(angle);
+    const tz = Math.cos(angle);
+    const seed = 0.13 + w * 0.117;
+    const start = points.length / 3;
+    for (const [u, v] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ]) {
+      const side = (u - 0.5) * 2;
+      const inward = v * 0.08;
+      points.push(
+        cx * (1 - inward) + tx * side * halfW,
+        baseY + v * (topY - baseY),
+        cz * (1 - inward) + tz * side * halfW,
+      );
+      coords.push(u, v);
+      kinds.push(1);
+      seeds.push(seed);
+    }
+    indices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
+  }
+
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
   geometry.setAttribute("uv", new Float32BufferAttribute(coords, 2));
+  geometry.setAttribute("aMistKind", new Float32BufferAttribute(kinds, 1));
+  geometry.setAttribute("aMistSeed", new Float32BufferAttribute(seeds, 1));
   geometry.setIndex(indices);
   return geometry;
 }

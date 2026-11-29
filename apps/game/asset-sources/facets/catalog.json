@@ -152,10 +152,10 @@
         "inputs": {
           "apps/game/src/three/structures/outpost-kit.ts": "b8f8da587128cd39a05d59ccce356b3952aa87a9c13f78902ee9b30496a7ad7c",
           "apps/game/src/three/structures/outpost-kit-geometry.ts": "a9b3c92fa12da1e3f4efabdfb38e0d587137b173cd39866e415906a76bb62319",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea"
         },
-        "sha256": "d295f9ec04bd168a81a7ad3caddafd07c89a0d391ce604d7d32b09e7602704e9"
+        "sha256": "e60872263237dab27fd96eddabdff4da4dda98a50b6ec57ba98096775cc5ea1d"
       }
     },
     {
@@ -173,9 +173,9 @@
           "apps/game/src/three/structures/hyperstructure-power.ts": "676b2984ac5ab209f6d483181ff2294f1d8f951d9be916c23ddc2a9409cb8057",
           "apps/game/src/three/structures/procgen-geometry.ts": "25db8a2a802669d371049e76bb393522d727204dfb1e30dc9c7bd7adeed17d78",
           "apps/game/src/three/structures/procgen-glow-material.ts": "fadfe5b1d6fb1a65e88c6ed2a116472c7454db3caa45dbd080201f572b4c6f18",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c"
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d"
         },
-        "sha256": "6e39cad2b411e530cb2ac5bdf732d6344e413499657c2c7072f63891ef7f5811"
+        "sha256": "afde86e69f79a58bfb213122b4f4e35016504d4f37796dcee92bf02a7f6630ad"
       }
     },
     {
@@ -189,9 +189,9 @@
           "apps/game/src/three/structures/reward-tile-kit.ts": "55001fbb0a73b3269c1e7d3be95f7379b2f8bfd998db93228dc0930954629709",
           "apps/game/src/three/rewards/chest-presentation.ts": "5c610e109cb44f90415907918c27f2e418f8d79f9a21ea15d5084500e01651a9",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c"
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d"
         },
-        "sha256": "39f1251c7810ebf81635159db44425502954de8722461d98d91b694a911c9a0a"
+        "sha256": "cabc312fe9f0443b213265fc6c2e5f4a4be2ee680ea0999f86b26b5246672cc4"
       }
     },
     {
@@ -2574,9 +2574,9 @@
         "inputs": {
           "apps/game/src/three/structures/reward-tile-kit.ts": "55001fbb0a73b3269c1e7d3be95f7379b2f8bfd998db93228dc0930954629709",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c"
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d"
         },
-        "sha256": "3dfc91c6bc14570d22e4a8f495610cc10d6dd2dfca24731cafdcf737016a2c20"
+        "sha256": "a985c9aa07f0a620582ac147398dd58c6b99e0643fc88239a7c70d4b20517b59"
       }
     },
     {
@@ -2588,10 +2588,10 @@
         "model": "procedural:spire",
         "inputs": {
           "apps/game/src/three/structures/spire-kit.ts": "372d0b300465819d9749bb0fa53e838c3c233b9581ce5db0347d5fdc1e704b84",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea"
         },
-        "sha256": "a1f605523591754a3da2d5f814b5654dfef0414803d30465349c38bcf2d89979"
+        "sha256": "4ca8ad520c4a0fcce8c214ccaaf1c9a7a53f644802c1a1549125a5f893b129b1"
       }
     },
     {

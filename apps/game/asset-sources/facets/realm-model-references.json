@@ -2,29 +2,29 @@
   {
     "level": 0,
     "model": "procedural:base-realm:0",
-    "modelSha256": "2132e187c5e6cd1b45148b8a386e71597d3e4e8e06e7c9779b7159fd98d51634",
+    "modelSha256": "fef41e17ee21a17c10836e3790c466ccefc0dd17a32819ed81fade8290429c6e",
     "render": "/lab/realm-level-icons/settlement-model.png",
-    "renderSha256": "e38d9b2b47b4a0e0fc9c4c32de19225c6da1e1bd36f53139c2d56e368a357e00"
+    "renderSha256": "650521cc6ace264c8c4d7e79e7b6e14139f306057012d41367332dce2e934e4b"
   },
   {
     "level": 1,
     "model": "procedural:base-realm:1",
-    "modelSha256": "2132e187c5e6cd1b45148b8a386e71597d3e4e8e06e7c9779b7159fd98d51634",
+    "modelSha256": "fef41e17ee21a17c10836e3790c466ccefc0dd17a32819ed81fade8290429c6e",
     "render": "/lab/realm-level-icons/city-model.png",
-    "renderSha256": "4c35b11842c613e8fb5700743287604c76daeba864c5ff504f5f42101b531c6d"
+    "renderSha256": "250ee2ec5a6e7468b52f659d4f484be7d45c4e0345a4430524e6ab85235075f6"
   },
   {
     "level": 2,
     "model": "procedural:base-realm:2",
-    "modelSha256": "2132e187c5e6cd1b45148b8a386e71597d3e4e8e06e7c9779b7159fd98d51634",
+    "modelSha256": "fef41e17ee21a17c10836e3790c466ccefc0dd17a32819ed81fade8290429c6e",
     "render": "/lab/realm-level-icons/kingdom-model.png",
-    "renderSha256": "7f6925e8e59ed77c31381ac53d4e854210ebda6ee28691579c14968f89d5ef51"
+    "renderSha256": "4d340088c8d2e6aa448a48f7e4c769e3ebe06ac05056e4455d0e0d54d56acd77"
   },
   {
     "level": 3,
     "model": "procedural:base-realm:3",
-    "modelSha256": "2132e187c5e6cd1b45148b8a386e71597d3e4e8e06e7c9779b7159fd98d51634",
+    "modelSha256": "fef41e17ee21a17c10836e3790c466ccefc0dd17a32819ed81fade8290429c6e",
     "render": "/lab/realm-level-icons/empire-model.png",
-    "renderSha256": "02bc97c7c17079489e45832799143f93cabc367e8e7801041dcb5ae0ae46c0f5"
+    "renderSha256": "14b1bee1fcd2f9859f289866a80c6b236522ebd04124e64602d1af479b19cbfe"
   }
 ]

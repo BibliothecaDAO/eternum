@@ -166,10 +166,13 @@ function assembleCampGltf(kind: CampStyle, parts: CampParts): GLTF {
 
 function buildOccupiedCamp(parts: CampParts): void {
   addOccupiedPalisade(parts.body);
+  addOccupiedGateBraziers(parts);
   addOccupiedHideTent(parts.body, 0.36, -0.32, -0.68);
   addOccupiedTrophyRack(parts.body, -0.38, -0.3, 0.58);
   addOccupiedFirepit(parts, -0.46, 0.29);
+  addOccupiedCauldronTripod(parts.body, -0.46, 0.29);
   addOccupiedSpoils(parts.body);
+  addOccupiedWarDrum(parts.body, 0.46, 0.34);
   addOccupiedWarPennant(parts, 0.54, -0.44, 1.06);
 }
 
@@ -179,8 +182,10 @@ function buildFreedCamp(parts: CampParts): void {
   addFreedCanvasTent(parts, 0.34, -0.24, 0.35, 0.37, 0.43, -0.58, 0.41);
   addFreedCanvasTent(parts, 0.42, 0.28, 0.28, 0.3, 0.34, -1.18, 0.74);
   addFreedCampfire(parts, 0, 0.08);
+  addFreedCookingTripod(parts.body, 0, 0.08);
   addFreedBenches(parts.body);
   addFreedSupplies(parts.body);
+  addFreedSupplyCart(parts.body, -0.46, 0.34, 0.65);
   addFreedLanternPosts(parts);
   addFreedAspectPennant(parts, 0.54, -0.44, 1.08);
 }
@@ -365,6 +370,53 @@ function addOccupiedSpoils(body: SolidPart[]): void {
   addTimber(body, [0.34, 0.012, 0.36], [0.41, 0.012, 0.3], 0.008, PALETTE.skullShade, 4);
 }
 
+function addOccupiedGateBraziers(parts: CampParts): void {
+  for (const [index, side] of [-1, 1].entries()) {
+    const bx = side * 0.44;
+    const bz = 0.54;
+    for (let leg = 0; leg < 3; leg++) {
+      const a = (leg / 3) * Math.PI * 2 + side * 0.4;
+      addTimber(
+        parts.body,
+        [bx + Math.cos(a) * 0.052, 0, bz + Math.sin(a) * 0.052],
+        [bx + Math.cos(a) * 0.018, 0.22, bz + Math.sin(a) * 0.018],
+        0.009,
+        PALETTE.chainIron,
+        4,
+      );
+    }
+    addCylinder(parts.body, 0.062, 0.038, 0.056, 7, bx, 0.22, bz, PALETTE.chainIron, true);
+    addGlowCone(parts.glow, bx, 0.23, bz, 0.046, 0.105, PALETTE.crimsonFlame, 1, 0.25 + index * 0.45);
+    addGlowCone(parts.glow, bx, 0.24, bz, 0.026, 0.125, PALETTE.emberCore, 1, 0.62 + index * 0.28);
+  }
+}
+
+function addOccupiedCauldronTripod(body: SolidPart[], cx: number, cz: number): void {
+  for (let leg = 0; leg < 3; leg++) {
+    const a = (leg / 3) * Math.PI * 2 + 0.35;
+    addTimber(
+      body,
+      [cx + Math.cos(a) * 0.145, 0, cz + Math.sin(a) * 0.145],
+      [cx, 0.31, cz],
+      0.01,
+      PALETTE.stakeBark,
+      4,
+    );
+  }
+  addTimber(body, [cx, 0.3, cz], [cx, 0.19, cz], 0.006, PALETTE.chainIron, 4);
+  const pot = new SphereGeometry(0.058, 7, 5);
+  pot.scale(1.08, 0.85, 1.08);
+  pot.translate(cx, 0.155, cz);
+  body.push({ geometry: pot, color: PALETTE.chainIron, smooth: true });
+}
+
+function addOccupiedWarDrum(body: SolidPart[], cx: number, cz: number): void {
+  addCylinder(body, 0.072, 0.076, 0.115, 8, cx, 0.065, cz, PALETTE.stakeBarkDark, true);
+  addCylinder(body, 0.068, 0.068, 0.012, 8, cx, 0.124, cz, PALETTE.bone, true);
+  addCylinder(body, 0.078, 0.078, 0.014, 8, cx, 0.098, cz, PALETTE.chainIron, true, true);
+  addTimber(body, [cx - 0.045, 0.132, cz - 0.02], [cx + 0.05, 0.138, cz + 0.03], 0.006, PALETTE.bone, 4);
+}
+
 function addOccupiedWarPennant(parts: CampParts, poleX: number, poleZ: number, poleHeight: number): void {
   addTimber(parts.body, [poleX, 0, poleZ], [poleX - 0.015, poleHeight, poleZ + 0.01], 0.018, PALETTE.stakeBarkDark, 6);
   addCylinder(parts.body, 0.025, 0.027, 0.026, 6, poleX, 0.013, poleZ, PALETTE.chainIron);
@@ -537,6 +589,35 @@ function addFreedCampfire(parts: CampParts, cx: number, cz: number): void {
     spark.translate(cx + Math.cos(angle) * 0.045, 0.11 + (i % 3) * 0.03, cz + Math.sin(angle) * 0.045);
     parts.glow.push({ geometry: spark, color: PALETTE.sparkGold, kind: 2, seed: i / 6 });
   }
+}
+
+function addFreedCookingTripod(body: SolidPart[], cx: number, cz: number): void {
+  for (let leg = 0; leg < 3; leg++) {
+    const a = (leg / 3) * Math.PI * 2 + 0.5;
+    addTimber(body, [cx + Math.cos(a) * 0.155, 0, cz + Math.sin(a) * 0.155], [cx, 0.3, cz], 0.009, PALETTE.oakPost, 4);
+  }
+  addTimber(body, [cx, 0.29, cz], [cx, 0.2, cz], 0.005, PALETTE.bronze, 4);
+  const kettle = new SphereGeometry(0.048, 7, 5);
+  kettle.scale(1.06, 0.84, 1.06);
+  kettle.translate(cx, 0.175, cz);
+  body.push({ geometry: kettle, color: PALETTE.bronze, smooth: true });
+}
+
+function addFreedSupplyCart(body: SolidPart[], cx: number, cz: number, yaw: number): void {
+  const local: SolidPart[] = [];
+  addBox(local, 0.18, 0.032, 0.13, 0, 0.068, 0, PALETTE.oakPost);
+  addBox(local, 0.18, 0.046, 0.016, 0, 0.1, 0.06, PALETTE.oakLight);
+  addBox(local, 0.18, 0.046, 0.016, 0, 0.1, -0.06, PALETTE.oakLight);
+  addBox(local, 0.016, 0.046, 0.13, -0.086, 0.1, 0, PALETTE.oakLight);
+  for (const side of [-1, 1]) {
+    const wheel = new CylinderGeometry(0.052, 0.052, 0.016, 8);
+    wheel.rotateX(Math.PI / 2);
+    wheel.translate(-0.01, 0.052, side * 0.078);
+    local.push({ geometry: wheel, color: PALETTE.oakDark });
+    addTimber(local, [0.08, 0.066, side * 0.042], [0.18, 0.042, side * 0.046], 0.008, PALETTE.oakDark, 4);
+  }
+  addBox(local, 0.08, 0.056, 0.082, -0.02, 0.112, 0, PALETTE.canvasWarm, 0.18);
+  appendTransformed(body, local, cx, cz, yaw);
 }
 
 function addFreedBenches(body: SolidPart[]): void {
