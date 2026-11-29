@@ -1,6 +1,7 @@
 import { layerName } from "@bibliothecadao/types";
 import { Box3, Material, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Texture, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
+import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
 import { createSpireKit, isSpireModelPath, parseSpireModelPath, SPIRE_MODEL_PATH, spireModelPath } from "./spire-kit";
@@ -86,19 +87,29 @@ describe("procedural dimensional spire kit", () => {
     expect(outcropBounds.min.y).toBeCloseTo(-0.006, 3);
     expect(outcropBounds.max.y).toBeGreaterThan(0.1);
     expect(outcropBounds.max.y).toBeLessThan(0.18);
-    expect(outcropBounds.max.x - outcropBounds.min.x).toBeGreaterThan(1.1);
-    expect(outcropBounds.max.x - outcropBounds.min.x).toBeLessThan(1.3);
+    expect(outcropBounds.max.x - outcropBounds.min.x).toBeGreaterThan(1.45);
+    expect(outcropBounds.max.x - outcropBounds.min.x).toBeLessThan(Math.sqrt(3));
+    expect(outcropBounds.max.z - outcropBounds.min.z).toBeGreaterThan(1.65);
+    expect(outcropBounds.max.z - outcropBounds.min.z).toBeLessThanOrEqual(2.0);
 
     const tileMotion = outcrop.geometry.getAttribute("aTileMotion");
     expect(tileMotion).toBeDefined();
     let anchoredBottom = 0;
     let movingCap = 0;
+    let ringThreeVertices = 0;
     for (let i = 0; i < tileMotion.count; i++) {
       if (tileMotion.getW(i) === 0) anchoredBottom++;
       else if (tileMotion.getW(i) === 1) movingCap++;
+      if (Math.round(tileMotion.getX(i)) === 3) ringThreeVertices++;
     }
-    expect(anchoredBottom).toBeGreaterThan(50);
-    expect(movingCap).toBeGreaterThan(100);
+    expect(anchoredBottom).toBeGreaterThan(100);
+    expect(movingCap).toBeGreaterThan(200);
+    expect(ringThreeVertices).toBeGreaterThan(100);
+
+    const outcropCompiled = compileWebGLShaders(outcrop);
+    expect(outcropCompiled.vertexShader.length).toBeGreaterThan(0);
+    expect(outcropCompiled.fragmentShader.length).toBeGreaterThan(0);
+    expect(findFloatArrayIndices(outcropCompiled.fragmentShader)).toEqual([]);
 
     const spireBounds = new Box3().setFromObject(spire);
     expect(spireBounds.min.y).toBeGreaterThan(0.53 + 0.3 + 0.08);

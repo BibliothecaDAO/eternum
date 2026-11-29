@@ -186,7 +186,7 @@
       "source": {
         "model": "procedural:reward-tile:chest",
         "inputs": {
-          "apps/game/src/three/structures/reward-tile-kit.ts": "2d07aab248cc24e497dfa4522b35b0015d97f69b9afa0d5dcdc977f7f7adc9e8",
+          "apps/game/src/three/structures/reward-tile-kit.ts": "55001fbb0a73b3269c1e7d3be95f7379b2f8bfd998db93228dc0930954629709",
           "apps/game/src/three/rewards/chest-presentation.ts": "5c610e109cb44f90415907918c27f2e418f8d79f9a21ea15d5084500e01651a9",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c"
@@ -2572,11 +2572,11 @@
       "source": {
         "model": "procedural:reward-tile:rift",
         "inputs": {
-          "apps/game/src/three/structures/reward-tile-kit.ts": "2d07aab248cc24e497dfa4522b35b0015d97f69b9afa0d5dcdc977f7f7adc9e8",
+          "apps/game/src/three/structures/reward-tile-kit.ts": "55001fbb0a73b3269c1e7d3be95f7379b2f8bfd998db93228dc0930954629709",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c"
         },
-        "sha256": "1c17ca9cd431d853c5e54bc0fa93cda17ecdbd53726dfdfcfa6501b0c7b27ea7"
+        "sha256": "3dfc91c6bc14570d22e4a8f495610cc10d6dd2dfca24731cafdcf737016a2c20"
       }
     },
     {
@@ -2587,7 +2587,7 @@
       "source": {
         "model": "procedural:spire",
         "inputs": {
-          "apps/game/src/three/structures/spire-kit.ts": "52d3db153c961cf4fea9ee0047ce7734452e4639e31448f916a8769f2cfee7c0",
+          "apps/game/src/three/structures/spire-kit.ts": "372d0b300465819d9749bb0fa53e838c3c233b9581ce5db0347d5fdc1e704b84",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "e5df08c3d7514518d03e3eeaa16eeb59f0243f0a8d8748f80c4892097031fd0c",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea"
         },

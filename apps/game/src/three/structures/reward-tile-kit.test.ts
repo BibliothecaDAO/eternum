@@ -162,10 +162,28 @@ describe("procedural reward tile kits", () => {
       expect(innerWallUnderglow).toBeGreaterThanOrEqual(32);
 
       const partAttr = vortex.geometry.getAttribute("aRiftPart");
+      const vortexPos = vortex.geometry.getAttribute("position");
       expect(partAttr).toBeDefined();
       const partTypes = new Set<number>();
-      for (let i = 0; i < partAttr.count; i++) partTypes.add(Math.round(partAttr.getX(i)));
+      let minAlong = Number.POSITIVE_INFINITY;
+      let maxAlong = Number.NEGATIVE_INFINITY;
+      let particleCount = 0;
+      const cosA = Math.cos(-0.52);
+      const sinA = Math.sin(-0.52);
+      for (let i = 0; i < partAttr.count; i++) {
+        const kind = Math.round(partAttr.getX(i));
+        partTypes.add(kind);
+        if (kind === 0) {
+          const along = vortexPos.getX(i) * cosA + vortexPos.getZ(i) * sinA;
+          minAlong = Math.min(minAlong, along);
+          maxAlong = Math.max(maxAlong, along);
+        } else if (kind === 2) {
+          particleCount++;
+        }
+      }
       expect(partTypes).toEqual(new Set([0, 1, 2]));
+      expect(maxAlong - minAlong).toBeGreaterThan(1.55);
+      expect(particleCount).toBeGreaterThan(100);
 
       const rimMat = firstMaterial(rim) as { vertexColors?: boolean };
       expect(rimMat.vertexColors).toBe(false);
