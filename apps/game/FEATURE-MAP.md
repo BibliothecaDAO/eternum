@@ -979,7 +979,9 @@ panel; the clear's row in the Feed, with the resource reward recorded by the rec
 the receipt. The tile carries no model, token or plate; a camp that becomes a supply post shows the post. The receipt
 (in another army's card too) and the clear's line in Events both name the site by its map name. The normal Move order
 enters the cleared tile. The receipt remains after a snapshot reload. Yesterday’s sites leave the current region with
-the new day.
+the new day. A ruin’s reward preview names what will happen to the selected army’s relic. A matching active relic gains
+time, a higher find ends the effect and is carried, and a lower find is lost. The army’s relic tray and Feed report the
+actual clear. **All** alerts also includes the relic result. Lab: `/lab/game?scenario=ruin-fight`.
 
 ## Frontier beast guards
 
