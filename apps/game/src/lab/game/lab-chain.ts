@@ -374,13 +374,12 @@ const answerDirectory = (
       const race = chain.get("RaceRules", { game_id: LAB_GAME.gameId });
       if (!race) return null;
       const current = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
-      const calendar = frontierCalendarOf(nativeGameModeOfFamily(current.family), {
+      const calendar = frontierCalendarOf(nativeGameModeOfFamily(current.family), rules.day_unit_seconds, () => ({
         seed: current.seed,
         startMainAt: Number(current.start_main_at),
         endAt: Number(current.end_at),
         scheduledEndAt: Number(current.scheduled_end_at),
-        dayUnitSeconds: rules.day_unit_seconds,
-      });
+      }));
       return {
         finish_height: raceFinishHeight(race.stage_height),
         season_days: raceSeasonDaysOf(calendar, Number(race.season_days)),

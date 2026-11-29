@@ -342,13 +342,12 @@ export function directoryStatus(game: Row, timestamp: number) {
 const SETTLEMENT_CATEGORIES: readonly number[] = [StructureType.Realm, StructureType.Village];
 
 function gameCalendarOf(game: Row, dayUnitSeconds: number): SeasonCalendar | null {
-  return frontierCalendarOf(nativeGameModeOfFamily(number(game.family)), {
+  return frontierCalendarOf(nativeGameModeOfFamily(number(game.family)), dayUnitSeconds, () => ({
     seed: integer(game.seed),
     scheduledEndAt: number(game.scheduled_end_at),
     endAt: number(game.end_at),
     startMainAt: number(game.start_main_at),
-    dayUnitSeconds,
-  });
+  }));
 }
 
 function gameDayOf(game: Row, calendar: SeasonCalendar | null, timestamp: number) {

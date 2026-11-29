@@ -131,10 +131,20 @@ it("computes totalSeasonDays from the actual season window, early end, and rejec
 it("resolves frontier calendars and race season days through the single shared rule", () => {
   const fourteenDayEnd = dayAtIndex(calendar, 13).end;
   const fourteenDayCalendar = { ...calendar, scheduledEndAt: fourteenDayEnd, endAt: fourteenDayEnd };
-  expect(frontierCalendarOf("frontier", fourteenDayCalendar)).toEqual(fourteenDayCalendar);
-  expect(frontierCalendarOf("blitz", fourteenDayCalendar)).toBeNull();
-  expect(frontierCalendarOf("frontier", { ...fourteenDayCalendar, dayUnitSeconds: 0 })).toBeNull();
-  expect(raceSeasonDaysOf(frontierCalendarOf("frontier", fourteenDayCalendar), 50)).toBe(14);
-  expect(raceSeasonDaysOf(frontierCalendarOf("blitz", fourteenDayCalendar), 50)).toBe(50);
+  const read = () => ({
+    seed: fourteenDayCalendar.seed,
+    startMainAt: fourteenDayCalendar.startMainAt,
+    endAt: fourteenDayCalendar.endAt,
+    scheduledEndAt: fourteenDayCalendar.scheduledEndAt,
+  });
+  expect(frontierCalendarOf("frontier", fourteenDayCalendar.dayUnitSeconds, read)).toEqual(fourteenDayCalendar);
+  expect(frontierCalendarOf("blitz", fourteenDayCalendar.dayUnitSeconds, read)).toBeNull();
+  expect(
+    frontierCalendarOf("frontier", 0, () => {
+      throw new Error("should not read seed");
+    }),
+  ).toBeNull();
+  expect(raceSeasonDaysOf(frontierCalendarOf("frontier", fourteenDayCalendar.dayUnitSeconds, read), 50)).toBe(14);
+  expect(raceSeasonDaysOf(frontierCalendarOf("blitz", fourteenDayCalendar.dayUnitSeconds, read), 50)).toBe(50);
   expect(raceSeasonDaysOf(null, 50)).toBe(50);
 });
