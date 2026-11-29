@@ -142,15 +142,17 @@ it("times each phase of an Equip from its completed step, and tables it with the
     ...sessionTranscript(1),
     steps: [
       {
-        name: "equip-first",
+        name: "app-equip-cold",
         verdict: { status: "completed", skin: "base", accountMs: 300, gameClientMs, shownMs: 14_000, failed: false },
       },
-      { name: "equip-again", verdict: { status: "failed", reason: "never showed", accountMs: 1 } },
+      { name: "app-equip-warm", verdict: { status: "failed", reason: "never showed", accountMs: 1 } },
     ],
   });
   const iterations = [equipped(9_000), equipped(11_000)].map(measureIteration);
 
-  expect(iterations[0].equips).toEqual({ "equip-first": { accountMs: 300, gameClientMs: 9_000, shownMs: 14_000 } });
+  expect(iterations[0].appActions).toEqual({
+    "app-equip-cold": { accountMs: 300, gameClientMs: 9_000, shownMs: 14_000 },
+  });
   expect(
     formatPassTable({
       name: "cosmetics-equip-desktop",
@@ -160,5 +162,5 @@ it("times each phase of an Equip from its completed step, and tables it with the
       iterations,
       summary: summarizePass(iterations),
     }),
-  ).toContain("equip-first gameClientMs: 9000 [9000-11000] n=2");
+  ).toContain("app-equip-cold gameClientMs: 9000 [9000-11000] n=2");
 });

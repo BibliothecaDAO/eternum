@@ -3733,9 +3733,45 @@ const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-e
 function cosmeticsEquipSteps() {
   return [
     firstEntrySteps()[0],
-    { name: "equip-cold", play: equipTimed("equip-cold", true), settleMs: 0, verify: equipShown },
-    { name: "equip-warm", play: equipTimed("equip-warm", false), settleMs: 0, verify: equipShown },
+    { name: "app-seal-code", play: applySealCode, settleMs: 0, verify: sealHeld },
+    { name: "app-equip-cold", play: equipTimed("app-equip-cold", true), settleMs: 0, verify: equipShown },
+    { name: "app-equip-warm", play: equipTimed("app-equip-warm", false), settleMs: 0, verify: equipShown },
   ];
+}
+
+const SEAL_CODE_STATE = `JSON.stringify(document.querySelector("[data-seal-code]")?.dataset.sealCode ?? null)`;
+const SEAL_CODE_FIELD = '[data-seal-code="open"] input';
+
+async function applySealCode({ browser }) {
+  browser.run(["eval", "location.assign('/shop')"]);
+  const state = await readUntil(() => browser.read(SEAL_CODE_STATE), Boolean, SKIN_WAIT_MS);
+  if (state === "held") return { held: true, already: true };
+  if (state !== "open") return { missing: "the Shop shows no Ancient Seal code box" };
+  const codeFile = process.env.PERF_SEAL_CODE_FILE;
+  if (!codeFile) return { missing: "PERF_SEAL_CODE_FILE names no code to apply" };
+  const [code] = JSON.parse(readFileSync(codeFile, "utf8")).codes;
+  browser.run(["fill", SEAL_CODE_FIELD, code]);
+  browser.run([
+    "eval",
+    `window.__playtest?.watch("seal-held", ${JSON.stringify(`document.querySelector('[data-seal-code="held"]') !== null`)})`,
+  ]);
+  const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
+  browser.click(wordAt("SEAL_CODE_WORDS.redeem"));
+  const held =
+    (await readUntil(
+      () => browser.read(SEAL_CODE_STATE),
+      (shown) => shown === "held",
+      EQUIP_WAIT_MS,
+    )) === "held";
+  if (!held) browser.run(["fill", SEAL_CODE_FIELD, ""]);
+  const heldAt = browser.read(`JSON.stringify(window.__playtest?.seenAt("seal-held") ?? null)`);
+  return { held, pressToHeldMs: heldAt === null ? null : heldAt - pressedAt };
+}
+
+function sealHeld({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  if (!played.held) return failed("the applied Ancient Seal code never showed held", played);
+  return completed(played.already ? { already: true } : { pressToHeldMs: played.pressToHeldMs });
 }
 
 const equipTimed =
