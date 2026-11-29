@@ -59,15 +59,18 @@ describe("terrain prop page slot capacity", () => {
       }
     }
 
+    const misfits: string[] = [];
     for (const archetype of TERRAIN_PROP_ARCHETYPE_IDS) {
       const capacity = TERRAIN_PROP_PAGE_SLOT_CAPACITY[archetype];
       const densest = maximum.get(archetype) ?? 0;
-      expect(densest, `${archetype} densest page`).toBeLessThanOrEqual(capacity);
+      if (densest > capacity) misfits.push(`${archetype}: densest page ${densest} over its ${capacity} slots`);
       // Draws are packed, but oversized slots still waste reserved GPU storage; re-measure after placement changes.
       // The table carries 1.5× the maximum over these fixtures and eight climate seed pairs, so this floor
       // trips only after a density retune, not on seed variance.
-      expect(densest, `${archetype} slot headroom`).toBeGreaterThanOrEqual(capacity * 0.4);
+      if (densest < capacity * 0.4)
+        misfits.push(`${archetype}: densest page ${densest} under 40% of its ${capacity} slots`);
     }
+    expect(misfits).toEqual([]);
   }, 60_000);
 
   it("keeps every prop kind within its slot on a page denser than any measured, for every biome and layer", () => {

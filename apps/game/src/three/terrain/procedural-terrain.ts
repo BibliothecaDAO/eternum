@@ -2,8 +2,7 @@ import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { Biome } from "@bibliothecadao/eternum/biome";
 import type { LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
-import { layerOfSurface, type PersonalLayer } from "./layer-biomes";
-import { createLayerFloorMaterial } from "./layer-floor-material";
+import { layerOfSurface } from "./layer-biomes";
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
 import type { GameModeId } from "@/config/game-modes";
 import { TerrainWildlife } from "./terrain-wildlife";
@@ -144,7 +143,6 @@ export class ProceduralTerrain {
   private readonly retiredPageGroups = new Map<string, Group>();
   private readonly presentationGroup = new Group();
   private readonly etherealMaterial = createEtherealTerrainMaterial();
-  private readonly layerFloors = new Map<PersonalLayer, MeshStandardNodeMaterial>();
   private deepFloor: MeshStandardNodeMaterial | null = null;
   private readonly deepFloorUniforms: DeepFloorUniforms;
   private basaltGeometry: BufferGeometry | null = null;
@@ -181,7 +179,7 @@ export class ProceduralTerrain {
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
-    this.fogField = new TerrainFogField();
+    this.fogField = new TerrainFogField(deepFloor);
     if (streaming) this.fogField.enableStreaming();
     this.object3d.name = "procedural-terrain";
     this.presentationGroup.name = "procedural-terrain-pages";
@@ -199,6 +197,7 @@ export class ProceduralTerrain {
     this.materials = createTerrainMaterials(this.biomeMap.texture, this.groundLights);
     setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
+    this.fogField.applyRevealToMaterial(this.materials.layer);
     this.fogField.applyRevealToMaterial(this.materials.water);
     this.fogField.applyRevealToMaterial(this.etherealMaterial);
     this.fogField.applyRevealToMaterial(this.etherealBorders.material);
@@ -545,8 +544,6 @@ export class ProceduralTerrain {
     this.flushAllRetiredPageGroups();
     this.pages.forEach(disposePageGeometry);
     this.pages.clear();
-    for (const material of this.layerFloors.values()) material.dispose();
-    this.layerFloors.clear();
     this.deepFloor?.dispose();
     this.deepFloor = null;
     this.basaltGeometry?.dispose();
@@ -560,9 +557,13 @@ export class ProceduralTerrain {
     this.fogField.dispose();
     this.movementEffects.dispose();
     this.wildlife.dispose();
-    new Set([this.materials.land, this.materials.water, this.etherealMaterial, this.etherealBorders.material]).forEach(
-      (material) => material.dispose(),
-    );
+    new Set([
+      this.materials.land,
+      this.materials.layer,
+      this.materials.water,
+      this.etherealMaterial,
+      this.etherealBorders.material,
+    ]).forEach((material) => material.dispose());
     clearActiveTerrainBiomeMap(this.biomeMap.texture);
     this.biomeMap.dispose();
     this.groundLights.dispose();
@@ -667,23 +668,12 @@ export class ProceduralTerrain {
 
   private surfaceMaterial(code: SurfaceCode): MeshStandardNodeMaterial {
     if (code === 0) return this.etherealMaterial;
-    const layer = layerOfSurface(code);
-    if (layer) return this.layerFloor(layer);
+    if (layerOfSurface(code)) return this.materials.layer;
     if (!this.deepFloor) {
       this.deepFloor = createDeepFloorMaterial(this.deepFloorUniforms);
       this.fogField.applyRevealToMaterial(this.deepFloor);
     }
     return this.deepFloor;
-  }
-
-  private layerFloor(layer: PersonalLayer): MeshStandardNodeMaterial {
-    let material = this.layerFloors.get(layer);
-    if (!material) {
-      material = createLayerFloorMaterial(layer, this.biomeMap.texture);
-      this.fogField.applyRevealToMaterial(material);
-      this.layerFloors.set(layer, material);
-    }
-    return material;
   }
 
   private createPresentedPage(preparedPage: PreparedTerrainPage): PresentedTerrainPage {

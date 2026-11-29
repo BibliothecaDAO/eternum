@@ -6,7 +6,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FLORA_SPECIES, buildFloraSpeciesGeometry, buildFloraSpeciesMesh, getFloraSpeciesMetadata } from "./flora-kit";
-import { LAYER_BIOMES, type LayerBiome } from "./layer-biomes";
+import { EVERY_LAYER_BIOME } from "./layer-biomes";
 import {
   LAYER_PROP_IDS,
   PROCEDURAL_FLORA_IDS,
@@ -184,20 +184,20 @@ describe("hybrid terrain flora catalog", () => {
     }
   });
 
-  it.each(PROCEDURAL_FLORA_IDS)("keeps %s glow within 0 to 1, lit in the Hollow and dark elsewhere", (archetype) => {
-    const layerId = LAYER_PROP_IDS.find((id) => id === archetype);
-    const hollowBiomes = new Set<LayerBiome>(LAYER_BIOMES[2]);
-    const hollow = layerId !== undefined && getLayerPropBiomes(layerId).every((biome) => hollowBiomes.has(biome));
-    const species = FLORA_SPECIES[archetype];
-    for (let seed = 0; seed < species.variants; seed++) {
-      const { glow } = buildFloraSpeciesMesh(archetype, seed);
-      for (const weight of glow) {
+  it.each(PROCEDURAL_FLORA_IDS)("keeps %s glow within 0 to 1, and Surface flora dark", (archetype) => {
+    const surface = !LAYER_PROP_IDS.some((id) => id === archetype);
+    for (let seed = 0; seed < FLORA_SPECIES[archetype].variants; seed++) {
+      for (const weight of buildFloraSpeciesMesh(archetype, seed).glow) {
         expect(weight).toBeGreaterThanOrEqual(0);
         expect(weight).toBeLessThanOrEqual(1);
-        if (!hollow) expect(weight).toBe(0);
+        if (surface) expect(weight).toBe(0);
       }
-      if (hollow) expect(Math.max(...glow)).toBeGreaterThan(0);
     }
+  });
+
+  it.each(EVERY_LAYER_BIOME)("lights %s with at least one glowing species", (biome) => {
+    const species = LAYER_PROP_IDS.filter((id) => getLayerPropBiomes(id).includes(biome));
+    expect(species.some((id) => Math.max(...buildFloraSpeciesMesh(id, 0).glow) > 0)).toBe(true);
   });
 
   it.each(PROCEDURAL_FLORA_IDS)("grows %s variants as different plants, never clones", (archetype) => {

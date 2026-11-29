@@ -2,6 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   addFrond,
+  addFluffyCrown,
   addFrustum,
   addLump,
   addTriangle,
@@ -12,6 +13,7 @@ import {
   type LumpSpec,
   type Vec3,
 } from "./flora-geometry";
+import { LAYER_BIOME_LOOKS } from "./layer-biomes";
 import type { ProceduralFloraId } from "./terrain-prop-catalog";
 
 interface FloraSpeciesDefinition {
@@ -47,10 +49,6 @@ const CYCAD_DARK = linearColour("#28502a");
 const DEAD_TREE_BARK = linearColour("#6e665c");
 const DEAD_TREE_DARK = linearColour("#4a443d");
 
-const BANNER_POLE = linearColour("#2a2e36");
-const BANNER_TOP = linearColour("#d6dbe0");
-const BANNER_TAIL = linearColour("#a4adb6");
-
 const LOG_BARK = linearColour("#5a4330");
 const LOG_HEART = linearColour("#b08a5a");
 
@@ -59,6 +57,7 @@ const FERN_DARK = linearColour("#2f5a2c");
 
 const FROST_LIGHT = linearColour("#e4ecf4");
 const FROST_DARK = linearColour("#a8b6ca");
+const FROST_GLOW = 0.2;
 
 const GLOWCAP_STEM = linearColour("#d8ccae");
 const GLOWCAP_CAP = linearColour("#a87a44");
@@ -85,13 +84,15 @@ const ROOT_DARK = linearColour("#3e2b1e");
 const ROOT_LIGHT = linearColour("#6a4a30");
 const ROOT_KNOT = linearColour("#c08a46");
 
-const SLATE_MAIN = linearColour("#262a33");
-const SLATE_TOP = linearColour("#3a404c");
+const [, ICE_BODY, ICE_TIP] = LAYER_BIOME_LOOKS.frostfall.tones.map(linearColour);
+
+const [MOSS_CORE, MOSS_DARK, MOSS_LIGHT] = LAYER_BIOME_LOOKS["glowcap-grove"].tones.map(linearColour);
+const SPORE = linearColour(LAYER_BIOME_LOOKS["glowcap-grove"].glow);
 
 const WILDFLOWER_STEM = linearColour("#5f8a3c");
 const WILDFLOWER_PETALS: readonly Vec3[] = ["#e8c84a", "#f2f0e4", "#c86ab0"].map(linearColour);
 
-const STANDING_STONE_CLUSTERS: readonly (readonly {
+const CRYSTAL_CLUSTERS: readonly (readonly {
   readonly share: number;
   readonly at: readonly [number, number];
 }[])[] = [
@@ -603,50 +604,58 @@ export const FLORA_SPECIES = {
       return mesh;
     },
   },
-  "standing-stone": {
-    id: "standing-stone",
-    height: 0.9,
+  "ice-crystal": {
+    id: "ice-crystal",
+    height: 0.75,
     variants: 3,
     build(seed: number): FloraMeshData {
       const rng = createRandom(seed * 7727 + 3);
       const mesh = createFloraMesh();
-      for (const { share, at } of STANDING_STONE_CLUSTERS[seed % STANDING_STONE_CLUSTERS.length]) {
-        addStandingMonolith(mesh, rng, { foot: [at[0], 0, at[1]], tall: this.height * share });
+      for (const { share, at } of CRYSTAL_CLUSTERS[seed % CRYSTAL_CLUSTERS.length]) {
+        addIceCrystal(mesh, rng, { foot: [at[0], 0, at[1]], tall: this.height * share });
       }
       return mesh;
     },
   },
-  "drift-banner": {
-    id: "drift-banner",
-    height: 0.7,
+  "moss-bush": {
+    id: "moss-bush",
+    height: 0.65,
     variants: 3,
     build(seed: number): FloraMeshData {
-      const rng = createRandom(seed * 31337 + 101);
+      const rng = createRandom(seed * 92821 + 41);
       const mesh = createFloraMesh();
       const height = this.height;
-      const arm = height * 0.3;
-      addFrustum(mesh, {
-        from: [0, 0, 0],
-        to: [(rng() - 0.5) * height * 0.06, height, 0],
-        fromRadius: height * 0.025,
-        toRadius: height * 0.014,
-        sides: 4,
-        colour: BANNER_POLE,
-        rng,
+      const lumps = Array.from({ length: 2 + (seed % 2) }, (_, index) => {
+        const angle = rng() * Math.PI * 2;
+        const out = index === 0 ? 0 : height * (0.28 + rng() * 0.12);
+        const radius = height * (index === 0 ? 0.5 : 0.36 + rng() * 0.08);
+        return { centre: [Math.cos(angle) * out, radius * 0.75, Math.sin(angle) * out] as Vec3, radius, squash: 0.75 };
       });
-      addFrustum(mesh, {
-        from: [0, height * 0.94, -height * 0.02],
-        to: [0, height * 0.92, arm],
-        fromRadius: height * 0.012,
-        toRadius: height * 0.009,
-        sides: 3,
-        colour: BANNER_POLE,
+      addFluffyCrown(mesh, lumps, {
         rng,
+        leaves: 140,
+        leafSize: 0.26,
+        pointed: 1.4,
+        light: MOSS_LIGHT,
+        dark: MOSS_DARK,
+        core: MOSS_CORE,
+        attach: [0, 0, 0],
+        reach: height,
+        rise: height * 0.4,
       });
-      const strips = 3 + (seed % 2);
-      for (let strip = 0; strip < strips; strip++) {
-        const at = arm * ((strip + 0.5) / strips);
-        addBannerStrip(mesh, rng, height, at, (arm / strips) * 0.62, 0.35 + rng() * 0.4);
+      for (let pod = 0; pod < 2 + (seed % 2); pod++) {
+        const lump = lumps[pod % lumps.length];
+        const angle = rng() * Math.PI * 2;
+        const centre: Vec3 = [
+          lump.centre[0] + Math.cos(angle) * lump.radius * 0.6,
+          lump.centre[1] + lump.radius * lump.squash * 0.75,
+          lump.centre[2] + Math.sin(angle) * lump.radius * 0.6,
+        ];
+        addLump(
+          mesh,
+          { centre, radius: height * 0.055, coarse: true },
+          { rng, roughness: 0.1, light: SPORE, dark: SPORE, foliage: false, glow: 0.8 },
+        );
       }
       return mesh;
     },
@@ -673,8 +682,8 @@ export const FLORA_SPECIES = {
           base[1] * (0.94 + rng() * 0.1),
           base[2] * (0.94 + rng() * 0.1),
         ];
-        addTriangle(mesh, [left, right, tip], colour, [0, 0, 1], { foliage: true });
-        addTriangle(mesh, [right, left, tip], colour, [0, 0, 1], { foliage: true });
+        addTriangle(mesh, [left, right, tip], colour, [0, 0, 1], { foliage: true, glow: FROST_GLOW });
+        addTriangle(mesh, [right, left, tip], colour, [0, 0, 1], { foliage: true, glow: FROST_GLOW });
       }
       return mesh;
     },
@@ -900,73 +909,29 @@ function addFiddlehead(mesh: FloraMeshData, rng: () => number, height: number, a
   }
 }
 
-function addStandingMonolith(
-  mesh: FloraMeshData,
-  rng: () => number,
-  { foot, tall }: { foot: Vec3; tall: number },
-): void {
-  const width = 0.08 + tall * 0.06;
-  const lean: Vec3 = [(rng() - 0.5) * tall * 0.3, 0, (rng() - 0.5) * tall * 0.3];
-  const shoulder: Vec3 = [foot[0] + lean[0] * 0.8, tall * 0.82, foot[2] + lean[2] * 0.8];
+function addIceCrystal(mesh: FloraMeshData, rng: () => number, { foot, tall }: { foot: Vec3; tall: number }): void {
+  const width = 0.05 + tall * 0.07;
+  const lean: Vec3 = [(rng() - 0.5) * tall * 0.5, 0, (rng() - 0.5) * tall * 0.5];
+  const shoulder: Vec3 = [foot[0] + lean[0] * 0.75, tall * 0.74, foot[2] + lean[2] * 0.75];
   addFrustum(mesh, {
     from: [foot[0], -0.02, foot[2]],
     to: shoulder,
     fromRadius: width,
-    toRadius: width * 0.72,
-    sides: 5,
-    colour: SLATE_MAIN,
+    toRadius: width * 0.92,
+    sides: 6,
+    colour: ICE_BODY,
     rng,
-    twist: rng() * 0.4,
-    jag: 0.18,
+    twist: rng() * 0.5,
+    glow: 0.15,
   });
-  const broken = rng() < 0.6;
   addFrustum(mesh, {
     from: shoulder,
-    to: [foot[0] + lean[0] * (broken ? 1.6 : 1), tall * (broken ? 0.94 : 1), foot[2] + lean[2] * (broken ? 1.6 : 1)],
-    fromRadius: width * 0.72,
-    toRadius: width * (broken ? 0.6 : 0.25),
-    sides: 5,
-    colour: SLATE_TOP,
+    to: [foot[0] + lean[0], tall, foot[2] + lean[2]],
+    fromRadius: width * 0.92,
+    toRadius: width * 0.06,
+    sides: 6,
+    colour: ICE_TIP,
     rng,
-    jag: broken ? 0.45 : 0,
+    glow: 0.6,
   });
-}
-
-function addBannerStrip(
-  mesh: FloraMeshData,
-  rng: () => number,
-  height: number,
-  at: number,
-  width: number,
-  drop: number,
-): void {
-  const segments = 3;
-  const rows = Array.from({ length: segments + 1 }, (_, step) => {
-    const t = step / segments;
-    const sway = Math.sin(t * Math.PI + rng() * 0.8) * height * 0.05 * t;
-    const fray = t === 1 ? width * 0.4 * rng() : width * (1 - t * 0.35);
-    const y = height * (0.92 - t * drop);
-    const near: Vec3 = [sway, y, at - fray / 2];
-    const far: Vec3 = [sway, y - rng() * t * height * 0.04, at + fray / 2];
-    return { t, near, far };
-  });
-  for (let step = 0; step < segments; step++) {
-    const upper = rows[step];
-    const lower = rows[step + 1];
-    const colour: Vec3 = [
-      BANNER_TOP[0] + (BANNER_TAIL[0] - BANNER_TOP[0]) * upper.t,
-      BANNER_TOP[1] + (BANNER_TAIL[1] - BANNER_TOP[1]) * upper.t,
-      BANNER_TOP[2] + (BANNER_TAIL[2] - BANNER_TOP[2]) * upper.t,
-    ];
-    const faces: readonly (readonly [Vec3, Vec3, Vec3])[] = [
-      [upper.near, upper.far, lower.far],
-      [upper.near, lower.far, lower.near],
-    ];
-    for (const face of faces) {
-      const w = (corner: Vec3): number => (corner === upper.near || corner === upper.far ? upper.t : lower.t);
-      const weights: readonly [number, number, number] = [w(face[0]), w(face[1]), w(face[2])];
-      addTriangle(mesh, face, colour, weights, { foliage: true });
-      addTriangle(mesh, [face[2], face[1], face[0]], colour, [weights[2], weights[1], weights[0]], { foliage: true });
-    }
-  }
 }
