@@ -68,9 +68,6 @@ const WELL_TIMBER = "#784e2c";
 const WELL_TIMBER_LIGHT = "#96663d";
 const WELL_TIMBER_DARK = "#52331b";
 const WELL_IRON = "#35393e";
-const WELL_SHINGLE = "#3f4c58";
-const WELL_SHINGLE_ALT = "#4b5a68";
-const WELL_SHINGLE_EDGE = "#61717f";
 const WELL_ROPE = "#c2a874";
 const WELL_BRONZE = "#b98a3e";
 const WELL_LANTERN_GLOW_COLOR = "#ffd878";
@@ -212,7 +209,7 @@ export function createWellKit(): GLTF {
   const masonryParts: KitPart[] = [];
   const lanternParts: KitPart[] = [];
   addWellStoneBody(masonryParts);
-  addWellTimberCanopy(masonryParts, lanternParts);
+  addWellOpenWindlassFrame(masonryParts, lanternParts);
   addWellWindlassAndBucket(masonryParts);
 
   const root = new Group();
@@ -221,9 +218,9 @@ export function createWellKit(): GLTF {
   const masonryMesh = new Mesh(combineParts(masonryParts), createProcgenMasonryMaterial());
   masonryMesh.name = "well:masonry";
 
-  const waterGeometry = new CircleGeometry(0.264, 28);
+  const waterGeometry = new CircleGeometry(0.275, 28);
   waterGeometry.rotateX(-Math.PI / 2);
-  waterGeometry.translate(0, 0.276, 0);
+  waterGeometry.translate(0, 0.295, 0);
   const waterMesh = new Mesh(waterGeometry, new WellWaterNodeMaterial());
   waterMesh.name = "well:water";
 
@@ -315,78 +312,59 @@ function addWellStoneBody(parts: KitPart[]): void {
   }
 }
 
-function addWellTimberCanopy(parts: KitPart[], lanternParts: KitPart[]): void {
+function addWellOpenWindlassFrame(parts: KitPart[], lanternParts: KitPart[]): void {
+  const frameZ = -0.14;
   for (const side of [-1, 1]) {
-    const px = side * 0.365;
-    parts.push(piece(new BoxGeometry(0.082, 0.74, 0.082), WELL_TIMBER, px, 0.37, 0));
-    parts.push(piece(new BoxGeometry(0.096, 0.044, 0.096), WELL_IRON, px, 0.39, 0));
-    parts.push(piece(new BoxGeometry(0.096, 0.044, 0.096), WELL_IRON, px, 0.68, 0));
+    const px = side * 0.355;
+    parts.push(piece(new BoxGeometry(0.072, 0.58, 0.072), WELL_TIMBER, px, 0.29, frameZ));
+    parts.push(piece(new BoxGeometry(0.088, 0.038, 0.088), WELL_IRON, px, 0.36, frameZ));
+    parts.push(piece(new BoxGeometry(0.088, 0.038, 0.088), WELL_IRON, px, 0.54, frameZ));
+    parts.push(piece(new BoxGeometry(0.086, 0.032, 0.086), WELL_TIMBER_LIGHT, px, 0.59, frameZ));
+    parts.push(piece(new SphereGeometry(0.03, 8, 6), WELL_BRONZE, px, 0.625, frameZ));
 
-    const brace = new BoxGeometry(0.048, 0.21, 0.052);
-    brace.rotateZ(side * 0.76);
-    parts.push(piece(brace, WELL_TIMBER_DARK, side * 0.28, 0.65, 0));
+    const brace = new BoxGeometry(0.044, 0.16, 0.046);
+    brace.rotateZ(side * 0.68);
+    parts.push(piece(brace, WELL_TIMBER_DARK, side * 0.305, 0.38, frameZ));
   }
 
-  parts.push(piece(new BoxGeometry(0.84, 0.06, 0.082), WELL_TIMBER_DARK, 0, 0.74, 0));
-
-  const slopeAngle = 0.58;
-  const rows = 4;
-  for (const slope of [-1, 1]) {
-    const under = new BoxGeometry(0.92, 0.03, 0.44);
-    under.rotateX(slope * slopeAngle);
-    parts.push(piece(under, WELL_TIMBER_DARK, 0, 0.835, slope * 0.185));
-
-    for (let row = 0; row < rows; row++) {
-      const t = (row + 0.5) / rows;
-      const dist = 0.055 + t * 0.34;
-      const ry = 0.945 - dist * Math.sin(slopeAngle) + 0.015;
-      const rz = slope * dist * Math.cos(slopeAngle);
-      const cols = 6;
-      for (let col = 0; col < cols; col++) {
-        const cx = -0.375 + (col / (cols - 1)) * 0.75 + (row % 2 === 0 ? 0 : 0.025);
-        const shingle = new BoxGeometry(0.125, 0.024, 0.11);
-        shingle.rotateX(slope * slopeAngle);
-        const tone =
-          (row + col) % 3 === 0 ? WELL_SHINGLE_EDGE : (row + col) % 2 === 0 ? WELL_SHINGLE : WELL_SHINGLE_ALT;
-        parts.push(piece(shingle, tone, cx, ry, rz));
-      }
-    }
-
-    for (const side of [-1, 1]) {
-      const barge = new BoxGeometry(0.046, 0.056, 0.48);
-      barge.rotateX(slope * slopeAngle);
-      parts.push(piece(barge, WELL_TIMBER_LIGHT, side * 0.46, 0.855, slope * 0.19));
-    }
-  }
-
-  parts.push(piece(new BoxGeometry(0.98, 0.066, 0.082), WELL_TIMBER_LIGHT, 0, 0.96, 0));
-  parts.push(piece(new BoxGeometry(0.96, 0.024, 0.095), WELL_TIMBER_DARK, 0, 0.925, 0));
-
-  parts.push(piece(new BoxGeometry(0.11, 0.022, 0.022), WELL_IRON, -0.44, 0.64, 0.06));
-  parts.push(piece(new CylinderGeometry(0.012, 0.012, 0.055, 6), WELL_IRON, -0.485, 0.61, 0.06));
-  parts.push(piece(new ConeGeometry(0.046, 0.036, 6), WELL_IRON, -0.485, 0.57, 0.06));
-  parts.push(piece(new CylinderGeometry(0.042, 0.042, 0.016, 6), WELL_IRON, -0.485, 0.485, 0.06));
-  lanternParts.push(piece(new CylinderGeometry(0.034, 0.032, 0.072, 6), WELL_LANTERN_GLOW_COLOR, -0.485, 0.525, 0.06));
+  const lanternX = -0.43;
+  const lanternZ = 0.12;
+  parts.push(piece(new CylinderGeometry(0.022, 0.028, 0.72, 8), WELL_IRON, lanternX, 0.36, lanternZ));
+  parts.push(piece(new CylinderGeometry(0.046, 0.056, 0.045, 8), WELL_STONE_DARK, lanternX, 0.0225, lanternZ));
+  parts.push(piece(new SphereGeometry(0.03, 8, 6), WELL_BRONZE, lanternX, 0.745, lanternZ));
+  parts.push(piece(new BoxGeometry(0.13, 0.022, 0.022), WELL_IRON, lanternX - 0.055, 0.675, lanternZ));
+  parts.push(piece(new CylinderGeometry(0.011, 0.011, 0.055, 6), WELL_IRON, lanternX - 0.105, 0.645, lanternZ));
+  parts.push(piece(new ConeGeometry(0.052, 0.042, 6), WELL_IRON, lanternX - 0.105, 0.605, lanternZ));
+  parts.push(piece(new CylinderGeometry(0.046, 0.046, 0.018, 6), WELL_IRON, lanternX - 0.105, 0.515, lanternZ));
+  lanternParts.push(
+    piece(new CylinderGeometry(0.038, 0.035, 0.078, 6), WELL_LANTERN_GLOW_COLOR, lanternX - 0.105, 0.558, lanternZ),
+  );
 }
 
 function addWellWindlassAndBucket(parts: KitPart[]): void {
-  const axle = new CylinderGeometry(0.026, 0.026, 0.82, 12);
+  const frameZ = -0.14;
+  const axle = new CylinderGeometry(0.025, 0.025, 0.8, 12);
   axle.rotateZ(Math.PI / 2);
-  parts.push(piece(axle, WELL_TIMBER, 0, 0.56, 0));
+  parts.push(piece(axle, WELL_TIMBER, 0, 0.49, frameZ));
 
-  const ropeCoil = new CylinderGeometry(0.05, 0.05, 0.2, 14);
+  const ropeCoil = new CylinderGeometry(0.048, 0.048, 0.18, 14);
   ropeCoil.rotateZ(Math.PI / 2);
-  parts.push(piece(ropeCoil, WELL_ROPE, 0, 0.56, 0));
+  parts.push(piece(ropeCoil, WELL_ROPE, 0, 0.49, frameZ));
 
-  parts.push(piece(new BoxGeometry(0.024, 0.125, 0.024), WELL_IRON, 0.435, 0.515, 0));
+  parts.push(piece(new BoxGeometry(0.024, 0.12, 0.024), WELL_IRON, 0.425, 0.445, frameZ));
   const handle = new CylinderGeometry(0.016, 0.016, 0.1, 10);
   handle.rotateZ(Math.PI / 2);
-  parts.push(piece(handle, WELL_TIMBER_LIGHT, 0.48, 0.46, 0));
+  parts.push(piece(handle, WELL_TIMBER_LIGHT, 0.47, 0.39, frameZ));
 
-  parts.push(piece(new CylinderGeometry(0.012, 0.012, 0.285, 8), WELL_ROPE, 0, 0.42, 0));
+  parts.push(piece(new CylinderGeometry(0.011, 0.011, 0.2, 8), WELL_ROPE, 0, 0.39, frameZ));
 
-  const bx = 0.27;
-  const bz = 0.42;
+  const rimBucketX = 0.25;
+  const rimBucketZ = 0.24;
+  parts.push(piece(new CylinderGeometry(0.058, 0.046, 0.09, 10), WELL_TIMBER_LIGHT, rimBucketX, 0.405, rimBucketZ));
+  parts.push(piece(new CylinderGeometry(0.06, 0.058, 0.012, 10), WELL_IRON, rimBucketX, 0.432, rimBucketZ));
+
+  const bx = 0.29;
+  const bz = 0.43;
   parts.push(piece(new CylinderGeometry(0.068, 0.052, 0.105, 12), WELL_TIMBER, bx, 0.0525, bz));
   parts.push(piece(new CylinderGeometry(0.071, 0.068, 0.014, 12), WELL_IRON, bx, 0.084, bz));
   parts.push(piece(new CylinderGeometry(0.058, 0.055, 0.014, 12), WELL_IRON, bx, 0.026, bz));

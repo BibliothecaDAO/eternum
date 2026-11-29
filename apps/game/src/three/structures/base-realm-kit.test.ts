@@ -133,6 +133,9 @@ describe("Procedural Base Realm kit", () => {
       for (const anchor of anchors) {
         expect(anchor.facing).toBe(0);
         expect(anchor.top[1] - anchor.width * 2).toBeGreaterThan(0.02);
+        if (level === RealmLevels.Kingdom) {
+          expect(anchor.top[2]).toBeGreaterThan(0.78);
+        }
       }
 
       withFlagCloth(gltf);

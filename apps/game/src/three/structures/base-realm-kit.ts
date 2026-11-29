@@ -290,6 +290,7 @@ function buildKingdom(parts: BaseRealmParts): void {
     depth: 0.22,
     wallColor: BASE_PALETTE.limestone,
     capColor: BASE_PALETTE.limestoneLight,
+    goldBandY: 0.44,
   });
 
   addKingdomSpireKeep(parts, {
@@ -312,8 +313,8 @@ function buildKingdom(parts: BaseRealmParts): void {
 
   addWallBanners(parts, {
     slots: [
-      { x: -0.3, y: 0.78, z: 0.13 },
-      { x: 0.3, y: 0.7, z: 0.17 },
+      { x: -0.23, y: 0.58, z: 0.805 },
+      { x: 0.23, y: 0.58, z: 0.805 },
     ],
     width: 0.15,
     railColor: BASE_PALETTE.goldBright,
@@ -339,9 +340,9 @@ function buildEmpire(parts: BaseRealmParts): void {
   });
 
   addImperialCitadelDome(parts);
-  addImperialSpireTurret(parts, -0.44, -0.18, 1.18);
-  addImperialSpireTurret(parts, 0.44, -0.18, 1.18);
-  addImperialSpireTurret(parts, 0, -0.48, 1.3);
+  addImperialSpireTurret(parts, -0.58, -0.14, 1.2);
+  addImperialSpireTurret(parts, 0.58, -0.14, 1.2);
+  addImperialSpireTurret(parts, 0, -0.58, 1.32);
 
   addWallBanners(parts, {
     slots: [
@@ -837,7 +838,17 @@ function addSouthGatehouse(
     parts.masonry.push(piece(new BoxGeometry(0.18, 0.012, 0.016), BASE_PALETTE.iron, 0, barY, faceZ + 0.016));
   }
   if (goldBandY !== undefined) {
-    parts.masonry.push(piece(cutStoneBlock(width + 0.032, 0.028, depth + 0.032), BASE_PALETTE.gold, 0, goldBandY, gz));
+    parts.masonry.push(
+      piece(cutStoneBlock(width + 0.032, 0.028, depth + 0.032), BASE_PALETTE.gold, 0, goldBandY, gz),
+      piece(cutStoneBlock(0.052, 0.068, 0.036), BASE_PALETTE.goldBright, 0, 0.325, faceZ + 0.014),
+    );
+    for (const side of [-1, 1]) {
+      const px = side * (width * 0.28);
+      parts.masonry.push(
+        piece(cutStoneBlock(0.044, height * 0.68, 0.036), capColor, px, height * 0.34, faceZ + 0.008),
+        piece(cutStoneBlock(0.058, 0.032, 0.046), BASE_PALETTE.gold, px, height * 0.68, faceZ + 0.01),
+      );
+    }
   }
   for (const mx of [-0.15, 0, 0.15]) {
     parts.masonry.push(
@@ -1232,29 +1243,29 @@ function addImperialCitadelDome(parts: BaseRealmParts): void {
 }
 
 function addImperialSpireTurret(parts: KitParts, tx: number, tz: number, shaftHeight: number): void {
-  const spireH = 0.42;
+  const spireH = 0.44;
   parts.masonry.push(
-    piece(new CylinderGeometry(0.145, 0.17, shaftHeight, 12), BASE_PALETTE.imperialMarble, tx, shaftHeight / 2, tz),
-    piece(new CylinderGeometry(0.172, 0.176, 0.032, 12), BASE_PALETTE.gold, tx, shaftHeight * 0.56, tz),
-    piece(new CylinderGeometry(0.18, 0.156, 0.084, 12), BASE_PALETTE.imperialLight, tx, shaftHeight + 0.03, tz),
+    piece(new CylinderGeometry(0.125, 0.148, shaftHeight, 12), BASE_PALETTE.imperialMarble, tx, shaftHeight / 2, tz),
+    piece(new CylinderGeometry(0.15, 0.154, 0.032, 12), BASE_PALETTE.gold, tx, shaftHeight * 0.56, tz),
+    piece(new CylinderGeometry(0.158, 0.136, 0.084, 12), BASE_PALETTE.imperialLight, tx, shaftHeight + 0.03, tz),
     piece(
-      new TorusGeometry(0.176, 0.018, 6, 14).rotateX(Math.PI / 2),
+      new TorusGeometry(0.154, 0.017, 6, 14).rotateX(Math.PI / 2),
       BASE_PALETTE.goldBright,
       tx,
       shaftHeight + 0.074,
       tz,
     ),
-    piece(createImperialDomeGeometry(0.16, spireH, 14), BASE_PALETTE.tealDomeShade, tx, shaftHeight + 0.07, tz),
-    piece(new SphereGeometry(0.028, 8, 6), BASE_PALETTE.goldBright, tx, shaftHeight + 0.09 + spireH, tz),
+    piece(createImperialDomeGeometry(0.142, spireH, 14), BASE_PALETTE.tealDomeShade, tx, shaftHeight + 0.07, tz),
+    piece(new SphereGeometry(0.026, 8, 6), BASE_PALETTE.goldBright, tx, shaftHeight + 0.09 + spireH, tz),
   );
   const faceAngle = Math.atan2(tx, tz + 0.8);
   parts.glow.push(
     piece(
-      new BoxGeometry(0.048, 0.14, 0.022),
+      new BoxGeometry(0.044, 0.14, 0.022),
       BASE_PALETTE.windowAmber,
-      tx + Math.sin(faceAngle) * 0.156,
+      tx + Math.sin(faceAngle) * 0.136,
       shaftHeight * 0.72,
-      tz + Math.cos(faceAngle) * 0.156,
+      tz + Math.cos(faceAngle) * 0.136,
       faceAngle,
     ),
   );

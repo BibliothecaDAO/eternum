@@ -63,6 +63,14 @@ describe("procedural Well & Shrine map site kits", () => {
 
     const [masonry, water, lantern] = meshes;
     expect(isProcgenMasonryMaterial(masonry!.material as Material)).toBe(true);
+    const masonryPos = masonry!.geometry.getAttribute("position");
+    let canopyAboveBasin = 0;
+    for (let i = 0; i < masonryPos.count; i++) {
+      if (masonryPos.getY(i) > 0.56 && Math.hypot(masonryPos.getX(i), masonryPos.getZ(i)) < 0.22) {
+        canopyAboveBasin++;
+      }
+    }
+    expect(canopyAboveBasin).toBe(0);
     const waterMaterial = water!.material as Material & {
       isNodeMaterial?: boolean;
       normalNode?: unknown;

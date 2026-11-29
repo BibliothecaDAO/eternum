@@ -644,6 +644,8 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
   const primary = new Color(palette.primary);
   const secondary = new Color(palette.secondary);
   const hot = new Color(palette.hot);
+  const tierScale = Math.min(1, Math.max(0.58, top / 2.2));
+  const bandScale = Math.min(1, Math.max(0.62, top / 2.0));
 
   if (aspect === 1) {
     addHelicalRibbon(builder, {
@@ -654,7 +656,7 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
       yEnd: top * 1.02,
       rStart: 0.66,
       rEnd: 0.42,
-      bandWidth: 0.22,
+      bandWidth: 0.22 * bandScale,
       colorA: secondary,
       colorB: hot,
       spinSpeed: 0.55,
@@ -668,7 +670,7 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
       yEnd: top * 0.96,
       rStart: 0.58,
       rEnd: 0.36,
-      bandWidth: 0.16,
+      bandWidth: 0.16 * bandScale,
       colorA: primary,
       colorB: secondary,
       spinSpeed: 0.42,
@@ -687,8 +689,8 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
     addFlatRing(builder, {
       segments: 24,
       y: top + 0.06,
-      innerR: 0.22,
-      outerR: 0.38,
+      innerR: 0.22 * tierScale,
+      outerR: 0.38 * tierScale,
       color: hot,
       spinSpeed: -0.38,
       seed: 0.45,
@@ -699,7 +701,7 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
       x: 0,
       y: top + 0.04,
       z: 0,
-      size: 0.34,
+      size: 0.34 * tierScale,
       color: hot,
       spinSpeed: 0.15,
       riseSpeed: 0,
@@ -712,10 +714,10 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
         x: Math.cos(a) * r,
         y: top * (0.28 + 0.58 * ((i * 0.37) % 1)),
         z: Math.sin(a) * r,
-        size: 0.045,
+        size: 0.045 * bandScale,
         color: i % 2 === 0 ? hot : primary,
         spinSpeed: 0.3,
-        riseSpeed: 0.14,
+        riseSpeed: 0.14 * tierScale,
         seed: (i * 0.317) % 1,
       });
     }
@@ -729,7 +731,7 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
         yEnd: top * 1.06,
         rStart: 0.64,
         rEnd: 0.44,
-        bandWidth: 0.28,
+        bandWidth: 0.28 * bandScale,
         colorA: primary,
         colorB: secondary,
         spinSpeed: 0.28 * (curtain % 2 === 0 ? 1 : -0.75),
@@ -749,8 +751,8 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
     addFlatRing(builder, {
       segments: 24,
       y: top + 0.04,
-      innerR: 0.36,
-      outerR: 0.46,
+      innerR: 0.36 * tierScale,
+      outerR: 0.46 * tierScale,
       color: hot,
       spinSpeed: 0.32,
       seed: 0.55,
@@ -761,8 +763,8 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
     addFlatRing(builder, {
       segments: 24,
       y: top + 0.06,
-      innerR: 0.34,
-      outerR: 0.44,
+      innerR: 0.34 * tierScale,
+      outerR: 0.44 * tierScale,
       color: secondary,
       spinSpeed: -0.26,
       seed: 0.85,
@@ -777,7 +779,7 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
         x: Math.cos(a) * r,
         y: top * (0.25 + 0.68 * ((i * 0.41) % 1)),
         z: Math.sin(a) * r,
-        size: 0.075,
+        size: 0.075 * bandScale,
         color: i % 2 === 0 ? hot : secondary,
         spinSpeed: 0.22,
         riseSpeed: 0,
@@ -793,7 +795,7 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
       yEnd: top * 0.94,
       rStart: 0.68,
       rEnd: 0.48,
-      bandWidth: 0.26,
+      bandWidth: 0.26 * bandScale,
       colorA: primary,
       colorB: primary,
       spinSpeed: 0.85,
@@ -807,7 +809,7 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
       yEnd: top * 0.88,
       rStart: 0.56,
       rEnd: 0.42,
-      bandWidth: 0.22,
+      bandWidth: 0.22 * bandScale,
       colorA: secondary,
       colorB: secondary,
       spinSpeed: -0.68,
@@ -832,10 +834,10 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
         x: Math.cos(a) * r,
         y: top * (0.3 + 0.6 * ((i * 0.33) % 1)),
         z: Math.sin(a) * r,
-        size: 0.06,
+        size: 0.06 * bandScale,
         color: i % 2 === 0 ? primary : secondary,
         spinSpeed: 0.65,
-        riseSpeed: 0.19,
+        riseSpeed: 0.19 * tierScale,
         seed: (i * 0.43) % 1,
       });
     }
@@ -843,8 +845,8 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
     addFlatRing(builder, {
       segments: 32,
       y: top * 0.56,
-      innerR: 0.62,
-      outerR: 0.73,
+      innerR: 0.58 + 0.04 * tierScale,
+      outerR: 0.68 + 0.05 * tierScale,
       color: primary,
       spinSpeed: 0.42,
       seed: 0.12,
@@ -855,8 +857,8 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
     addFlatRing(builder, {
       segments: 32,
       y: top * 0.6,
-      innerR: 0.66,
-      outerR: 0.76,
+      innerR: 0.61 + 0.05 * tierScale,
+      outerR: 0.71 + 0.05 * tierScale,
       color: secondary,
       spinSpeed: -0.34,
       seed: 0.48,
@@ -867,8 +869,8 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
     addFlatRing(builder, {
       segments: 28,
       y: top * 0.74,
-      innerR: 0.46,
-      outerR: 0.55,
+      innerR: 0.46 * tierScale,
+      outerR: 0.55 * tierScale,
       color: hot,
       spinSpeed: 0.55,
       seed: 0.77,
@@ -898,7 +900,7 @@ function buildAspectAuraGeometry(aspect: AspectId, top: number): BufferGeometry 
         x: pos.x,
         y: pos.y,
         z: pos.z,
-        size: 0.068,
+        size: 0.068 * bandScale,
         color: hot,
         spinSpeed: 0.18,
         riseSpeed: 0,
