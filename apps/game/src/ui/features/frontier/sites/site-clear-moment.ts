@@ -20,15 +20,12 @@ export const playSiteClear = ({
   /** The scene's dust burst at the site (its playBurst chokepoint). */
   burst: () => void;
 }): void => {
-  void AudioManager.getInstance().play("combat.victory");
+  void AudioManager.getInstance().playStinger("combat.victory");
   playHaptic(1);
   burst();
   showClearBanner(clear);
   // The payout's counter holds from now, as its balance arrives with the story.
   if (clear.reward) payHome(clear.reward, at);
-  setTimeout(() => {
-    void AudioManager.getInstance().play("site.clear");
-  }, GUARD_FALLS_MS);
 };
 
 const payHome = ({ resourceId, amount: paid }: NonNullable<SiteClear["reward"]>, from: { x: number; y: number }) => {

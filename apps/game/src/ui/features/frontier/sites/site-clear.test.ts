@@ -9,7 +9,12 @@ const { plays, flights, toasts, game } = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/context/game-context", () => ({ useGame: () => game }));
 vi.mock("@/audio/core/AudioManager", () => ({
-  AudioManager: { getInstance: () => ({ play: (id: string) => (plays.push(id), Promise.resolve(null)) }) },
+  AudioManager: {
+    getInstance: () => ({
+      play: (id: string) => (plays.push(id), Promise.resolve(null)),
+      playStinger: (id: string) => (plays.push(`stinger:${id}`), Promise.resolve()),
+    }),
+  },
 }));
 vi.mock("@/ui/motion/motion-settings", () => ({ playHaptic: () => {}, useReducedMotion: () => true }));
 vi.mock("@/ui/features/event-feed/notify", () => ({ toast: { success: (text: string) => toasts.push(text) } }));
@@ -120,7 +125,7 @@ describe("the site-cleared moment", () => {
           expect.objectContaining({ resourceId: ResourcesIds.Labor, announce: amount, delayMs: 300 }),
         ]);
         vi.advanceTimersByTime(300);
-        expect(plays).toEqual(["combat.victory", "site.clear"]);
+        expect(plays).toEqual(["stinger:combat.victory"]);
         expect(toasts).toEqual([]);
         const restored = reloadSiteFacts(store);
         restored.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
@@ -159,7 +164,7 @@ describe("the site-cleared moment", () => {
       playSiteClear({ clear: { siteId: SITE, kind: "Ruin", reward: null, troopsLost: 0 }, at: { x: 1, y: 1 }, burst });
       vi.advanceTimersByTime(300);
       expect(burst).toHaveBeenCalledOnce();
-      expect(plays).toEqual(["combat.victory", "site.clear"]);
+      expect(plays).toEqual(["stinger:combat.victory"]);
       expect(flights).toEqual([]);
       expect(toasts).toEqual([]);
       expect(requested).toEqual([]);
@@ -182,12 +187,12 @@ describe("the site-cleared moment", () => {
     document.body.append(counter);
     const burst = vi.fn();
     playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, burst });
-    expect(plays).toEqual(["combat.victory"]);
+    expect(plays).toEqual(["stinger:combat.victory"]);
     expect(burst).toHaveBeenCalledTimes(1);
     // The counter holds from the story's arrival.
     expect(flights).toEqual([expect.objectContaining({ count: 11, announce: 550, delayMs: 300 })]);
     vi.advanceTimersByTime(300);
-    expect(plays).toEqual(["combat.victory", "site.clear"]);
+    expect(plays).toEqual(["stinger:combat.victory"]);
     expect(toasts).toEqual([]);
   });
 
