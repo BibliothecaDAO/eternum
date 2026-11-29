@@ -2905,7 +2905,7 @@ export default class WorldmapScene extends WarpTravel {
     const key = ActionPaths.posKey(hexCoords, true);
     const path = actionPaths.get(key);
     const { army, structure } = this.getHexagonEntity(hexCoords);
-    const otherArmy = army !== undefined && !isAddressEqualToAccount(army.owner);
+    const otherArmy = this.isFrontierHud() && army !== undefined && !isAddressEqualToAccount(army.owner);
     const pinned = getLiveWorldmapEntityActions().hoveredHex;
     const order = orderOnTap({
       path,

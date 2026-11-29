@@ -49,7 +49,11 @@ import {
   PICK_EFFECT_WORDS,
   RELIC_WORDS,
 } from "@/ui/design-system/kit/words";
-import { nativeOathConstants as oaths, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeCommandBits,
+  nativeOathConstants as oaths,
+  type GameClientSetup,
+} from "@bibliothecadao/eternum/game-client";
 import { TileOccupier } from "@bibliothecadao/types";
 import { useSelectionCard } from "../frontier-selection-sheet";
 import { campBeside, otherArmyAt } from "../sites/site-fixture";
@@ -269,10 +273,16 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(host.querySelector(".ui-window__foot")!.childNodes).toHaveLength(0);
   });
 
-  it("opens an enemy army read-only on layers where Battle is disabled", () => {
+  it("opens an enemy army read-only when Battle is disabled", () => {
     const { store } = campBeside();
     const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
+    const rules = store.require("SliceRules", { game_id: 1 });
     store.applyFacts([
+      {
+        model: "SliceRules",
+        key: store.wireKeyOf("SliceRules", rules)!,
+        value: { ...rules, command_mask: rules.command_mask & ~BigInt(nativeCommandBits.Battle) },
+      },
       { model: "HomeAspect", key: "0xa701", value: { game_id: 1, home: 7n, aspect: 1 } },
       { model: "HomeAspect", key: "0xa901", value: { game_id: 1, home: 9n, aspect: 2 } },
     ] as never);
