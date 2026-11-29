@@ -149,7 +149,9 @@ async function switchTimed(device, pressedAt, shownAt) {
   const downloads = probe.resources.filter((load) => load.start >= pressedAt && load.start <= shownAt);
   return {
     switchMs: Math.round(shownAt - pressedAt),
-    programsLinked: probe.gpu.reduce((total, frame) => total + (frame?.pipelines ?? 0), 0),
+    programsLinked: probe.gpu
+      .filter((_, index) => probe.frames[index] <= shownAt)
+      .reduce((total, frame) => total + (frame?.pipelines ?? 0), 0),
     blockedMs: round(
       probe.loafs.filter((loaf) => loaf.start <= shownAt).reduce((total, loaf) => total + loaf.durationMs, 0),
     ),
