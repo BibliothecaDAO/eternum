@@ -431,7 +431,6 @@ async function playRun(context) {
         if (result.cancelled) throw result.cancelled;
       }
     };
-    if (game.page) await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: LAB_PAGE_READY_WATCH });
     if (cpuThrottle > 1) await devTools.send("Emulation.setCPUThrottlingRate", { rate: cpuThrottle });
     if (context.network) await emulateNetwork(devTools, context.network);
     record.rpcSends = await recordRpcSends(devTools);
@@ -467,6 +466,7 @@ async function playRun(context) {
     const profileBoot = context.profileSteps.includes("boot");
     if (profileBoot) await startCpuProfile(devTools);
     if (!player) browser.run(["open", record.url]);
+    if (game.page) browser.run(["eval", LAB_PAGE_READY_WATCH]);
     const entered = player ? await enterAsPlayer(browser, owner, timeoutMs, { card: stepsGame.card, game }) : null;
     // A game entered from the home page is entered by the first step, which times that entry; the boot runs to after it.
     const entering = stepsGame.entersFromHome ? steps.slice(0, 1) : [];

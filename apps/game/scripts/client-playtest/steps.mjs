@@ -32,6 +32,7 @@ import {
   compareCensus,
   judgeAfterDoorway,
   LAB_PAGE_READY_SEEN,
+  LAB_PAGE_READY_WATCH,
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
 import { wordAt } from "../words-table.mjs";
@@ -6144,6 +6145,8 @@ async function reloadTheLabPage({ browser }) {
       return null;
     }
   };
+  const reopened = await readUntil(seen, (shown) => shown !== null && shown.timeOrigin !== before, PLAYABLE_WAIT_MS);
+  if (reopened !== null && reopened.timeOrigin !== before) browser.run(["eval", LAB_PAGE_READY_WATCH]);
   const ready = (await readUntil(
     seen,
     (shown) => shown !== null && shown.timeOrigin !== before && shown.readyMs !== null,
