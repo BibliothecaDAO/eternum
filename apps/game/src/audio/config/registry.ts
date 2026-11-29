@@ -669,16 +669,6 @@ const AUDIO_REGISTRY = {
     loop: false,
     volume: 0.8,
   },
-  "event.blitz_gong": {
-    id: "event.blitz_gong",
-    url: "/sound/events/blitz_gong.mp3",
-    category: AudioCategory.UI,
-    priority: 3,
-    poolSize: 1,
-    spatial: false,
-    loop: false,
-    volume: 0.8,
-  },
 
   // === RELIC SOUNDS ===
   "relic.chest": {
