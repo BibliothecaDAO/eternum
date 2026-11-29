@@ -17,7 +17,7 @@ const TROOP_STAMINA_BIOME_BONUS_VALUE = 10; // flat bonus stamina from biome adv
 
 const TROOP_STAMINA_MAX = {
   [ResourcesIds.Knight]: 120,
-  [ResourcesIds.Crossbowman]: 120,
+  [ResourcesIds.Archer]: 120,
   [ResourcesIds.Paladin]: 120,
 };
 
@@ -68,7 +68,7 @@ export const arenaTroopConfig: ConfigPatch = {
       staminaBonusValue: TROOP_STAMINA_BIOME_BONUS_VALUE,
       staminaKnightMax: TROOP_STAMINA_MAX[ResourcesIds.Knight],
       staminaPaladinMax: TROOP_STAMINA_MAX[ResourcesIds.Paladin],
-      staminaCrossbowmanMax: TROOP_STAMINA_MAX[ResourcesIds.Crossbowman],
+      staminaArcherMax: TROOP_STAMINA_MAX[ResourcesIds.Archer],
       staminaAttackReq: TROOP_STAMINA_ATTACK_REQ,
       staminaDefenseReq: TROOP_STAMINA_DEFENSE_REQ,
       staminaExploreWheatCost: TROOP_EXPLORE_WHEAT_COST,

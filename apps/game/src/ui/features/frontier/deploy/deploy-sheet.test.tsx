@@ -280,7 +280,7 @@ describe("the Deploy sheet", () => {
     expect(troopFigures(store, 1)).toEqual(figures);
     const knight = { mark: "blade", reducedDamage: false, guard: true, scout: false } as const;
     expect(troopTraits(TroopType.Knight)).toEqual(knight);
-    expect(troopTraits(TroopType.Crossbowman)).toEqual({
+    expect(troopTraits(TroopType.Archer)).toEqual({
       mark: "bow",
       reducedDamage: false,
       guard: false,

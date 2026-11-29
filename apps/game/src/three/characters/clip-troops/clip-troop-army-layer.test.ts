@@ -67,7 +67,7 @@ describe("the clip troop army layer", () => {
     const loadTemplate = vi.fn(async () => fakeClipTroopTemplate(["idle", "walk", "run"]));
     const layer = new ClipTroopArmyLayer(scene, compilePipelines, { loadTemplate });
 
-    await layer.prewarmTemplates([TroopType.Knight, TroopType.Crossbowman, TroopType.Paladin]);
+    await layer.prewarmTemplates([TroopType.Knight, TroopType.Archer, TroopType.Paladin]);
 
     expect(loadTemplate).toHaveBeenCalledTimes(3);
     expect(compilePipelines).toHaveBeenCalledTimes(3);

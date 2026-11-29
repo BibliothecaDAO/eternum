@@ -573,9 +573,9 @@ export class ProceduralCollisionGymStage implements ProjectileHitQuery {
 function resolveScenarioKind(scenario: ProceduralCollisionGymConfig["scenario"], index: number): ProceduralUnitKind {
   if (isArrowScenario(scenario)) return index === 0 ? "archer" : "knight";
   if (scenario === "foot-vs-mounted") return index === 0 ? "knight" : "paladin";
-  if (scenario === "crowd") return (["knight", "archer", "crossbowman", "dragon"] as const)[index % 4];
+  if (scenario === "crowd") return (["knight", "archer", "arbalest", "dragon"] as const)[index % 4];
   if (scenario === "crossflow") {
-    return (["knight", "archer", "crossbowman", "paladin", "dragon"] as const)[index % 5];
+    return (["knight", "archer", "arbalest", "paladin", "dragon"] as const)[index % 5];
   }
   return "knight";
 }

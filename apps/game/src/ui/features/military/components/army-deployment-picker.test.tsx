@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 describe("the shared deployment picker", () => {
-  it("opens on the troop the structure holds, in a game that raises no crossbowmen", () => {
+  it("opens on the troop the structure holds, in a game that raises no archers", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     // A realm holding only knights, on a board whose recipes raise only knights.
     const { store } = frontierDay();

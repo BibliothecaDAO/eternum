@@ -7,7 +7,7 @@ const rules = {
   stamina_initial: 35,
   stamina_knight_max: 120,
   stamina_paladin_max: 140,
-  stamina_crossbowman_max: 100,
+  stamina_archer_max: 100,
   stamina_gain_per_tick: 20,
 } as unknown as TroopStaminaRules;
 
@@ -136,7 +136,7 @@ describe("stamina under one game's rules", () => {
     expect(
       musterStamina(
         null,
-        { category: TroopType.Crossbowman, tier: TroopTier.T1 },
+        { category: TroopType.Archer, tier: TroopTier.T1 },
         101,
         { ...rules, stamina_initial: 150 },
         0,

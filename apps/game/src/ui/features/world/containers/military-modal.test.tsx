@@ -121,11 +121,11 @@ it("on the desktop shows the form, its Deploy and the armies together, also afte
  * naming a stack. The fixture realm holds 420 Knights T1.
  */
 const raiseOrder =
-  (troops: TroopStack, crossbows = 0) =>
+  (troops: TroopStack, archers = 0) =>
   (store: NativeFactStore) => {
     const game = store.require("GameRegistry", { game_id: 1 });
     store.applyFacts([{ model: "GameRegistry", key: "0x3", value: { ...game, family: GAME_FAMILIES.blitz } }] as never);
-    if (crossbows > 0) {
+    if (archers > 0) {
       const recipe = store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });
       store.applyFacts([
         {
@@ -134,11 +134,11 @@ const raiseOrder =
           value: {
             game_id: 1,
             entity_id: 7,
-            resource_type: ResourcesIds.Crossbowman,
-            balance: String(crossbows * 1e9),
+            resource_type: ResourcesIds.Archer,
+            balance: String(archers * 1e9),
           },
         },
-        { model: "ProductionRecipe", key: "0xcbbd", value: { ...recipe, resource_type: ResourcesIds.Crossbowman } },
+        { model: "ProductionRecipe", key: "0xcbbd", value: { ...recipe, resource_type: ResourcesIds.Archer } },
       ] as never);
     }
     openArmyDeployment({ structureId: 7, isExplorer: true, troops });
@@ -156,9 +156,8 @@ it.each([
 
 it("opens on the stack the order named, not the first one held, when the realm holds two", () => {
   viewport(false);
-  // 420 Knights T1 (the largest stack, the one Next up names) beside 100 Crossbowmen T1.
   const window = open(raiseOrder({ type: TroopType.Knight, tier: TroopTier.T1, count: 420 }, 100));
   expect(window.count("Knight T1")?.value).toBe("420");
-  expect(window.count("Crossbowman T1")).toBeNull();
+  expect(window.count("Archer T1")).toBeNull();
   window.close();
 });

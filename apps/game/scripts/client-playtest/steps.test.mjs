@@ -1398,7 +1398,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
         document.body.insertAdjacentHTML(
           "beforeend",
           `<div data-rail-panel><section data-kit-sheet aria-label="Deploy">
-            <div aria-label="Troop type"><button aria-label="Knights"></button><button aria-label="Crossbowmen"></button><button aria-label="Scouts"></button></div>
+            <div aria-label="Troop type"><button aria-label="Knights"></button><button aria-label="Archers"></button><button aria-label="Scouts"></button></div>
             <div class="size-row"><input type="range" /></div>
             <div class="ui-window__foot"><button data-kind="primary">Deploy</button></div>
           </section></div>`,
@@ -1413,7 +1413,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
     const played = await step.play({ browser, extraScreenshot: () => "deploy.png" });
     expect(clicked).toEqual(["Deploy"]);
     expect(played.deployHud).toEqual({
-      troopCards: ["Knights", "Crossbowmen", "Scouts"],
+      troopCards: ["Knights", "Archers", "Scouts"],
       hasSize: true,
       deployEnabled: true,
       inRightRail: true,

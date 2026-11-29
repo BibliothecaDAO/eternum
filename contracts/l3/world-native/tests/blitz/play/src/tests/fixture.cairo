@@ -68,7 +68,7 @@ pub fn raise(
     let category = match category {
         crate::troops::TroopType::Knight => 0,
         crate::troops::TroopType::Paladin => 1,
-        crate::troops::TroopType::Crossbowman => 2,
+        crate::troops::TroopType::Archer => 2,
     };
     let command = super::Command::CreateExplorer(
         crate::commands::CreateExplorer { slot: 0, structure_id: home.entity_id, category, tier, amount, direction },

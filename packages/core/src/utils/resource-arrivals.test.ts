@@ -72,7 +72,7 @@ describe("resource-arrivals troop summaries", () => {
       makeArrival({
         structureEntityId: 202,
         arrivesAt: 80n,
-        resources: [{ resourceId: ResourcesIds.Crossbowman, amount: 1_000_000_000 }],
+        resources: [{ resourceId: ResourcesIds.Archer, amount: 1_000_000_000 }],
       }),
     ];
 
@@ -110,7 +110,7 @@ describe("resource-arrivals troop summaries", () => {
       }),
       makeArrival({
         arrivesAt: 200n,
-        resources: [{ resourceId: ResourcesIds.CrossbowmanT2, amount: 1_000_000_000 }],
+        resources: [{ resourceId: ResourcesIds.ArcherT2, amount: 1_000_000_000 }],
       }),
       makeArrival({
         arrivesAt: 200n,
@@ -124,7 +124,7 @@ describe("resource-arrivals troop summaries", () => {
 
     expect(summarizeIncomingTroopArrivals(arrivals, 100)["101"]).toMatchObject([
       { troopType: TroopType.Knight, troopTier: TroopTier.T1, arrivesAt: 200n },
-      { troopType: TroopType.Crossbowman, troopTier: TroopTier.T2, arrivesAt: 200n },
+      { troopType: TroopType.Archer, troopTier: TroopTier.T2, arrivesAt: 200n },
       { troopType: TroopType.Paladin, troopTier: TroopTier.T1, arrivesAt: 300n },
     ]);
   });

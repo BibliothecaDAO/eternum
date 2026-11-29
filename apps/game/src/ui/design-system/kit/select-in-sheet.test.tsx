@@ -34,7 +34,7 @@ const ResourceSelect = ({ onChange }: { onChange: (value: string) => void }) => 
     options={[
       { value: "", label: "Select a resource" },
       { value: "labor", label: "Labor" },
-      { value: "crossbowman-t1", label: "Crossbowman T1" },
+      { value: "archer-t1", label: "Archer T1" },
     ]}
     onChange={onChange}
   />
@@ -177,9 +177,9 @@ describe.each(Object.entries(SCREENS))("on a %s", (_, screen) => {
     await surface.open(<ResourceSelect onChange={chosen} />, closed);
 
     const items = await openList();
-    const crossbow = items.find((item) => item.textContent === "Crossbowman T1")!;
-    await tap(crossbow);
-    expect([chosen.mock.calls, closed.mock.calls.length, surface.isOpen()]).toEqual([[["crossbowman-t1"]], 0, true]);
+    const archer = items.find((item) => item.textContent === "Archer T1")!;
+    await tap(archer);
+    expect([chosen.mock.calls, closed.mock.calls.length, surface.isOpen()]).toEqual([[["archer-t1"]], 0, true]);
 
     // The open list holds the keys, so Escape closes the list, not the surface.
     await openList();

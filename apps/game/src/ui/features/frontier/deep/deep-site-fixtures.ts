@@ -46,7 +46,7 @@ const altarRates = {
   glory: deep.buildingPay.ring,
 };
 
-const ownAndAlly = [slot(0, "Kael", 2, "own", "Knight", 1_498, 65), slot(1, "Mira", 2, "ally", "Crossbowman", 800, 35)];
+const ownAndAlly = [slot(0, "Kael", 2, "own", "Knight", 1_498, 65), slot(1, "Mira", 2, "ally", "Archer", 800, 35)];
 const rivals = [slot(1, "Vex", 1, "rival", "Paladin", 1_200, 60), slot(0, "Taro", 1, "rival", "Knight", 800, 40)];
 
 /** The card's states on fixtures of its props: what the lab draws and the test asserts. */
@@ -123,7 +123,7 @@ export const DEEP_SITE_CASES = {
       owner: "Mira",
       aspectId: 2,
       side: "ally",
-      slots: [slot(0, "Mira", 2, "ally", "Crossbowman", 4_000, 100)],
+      slots: [slot(0, "Mira", 2, "ally", "Archer", 4_000, 100)],
       mayAdd: false,
       alliesMayGuard: false,
       gloryWon: undefined,
@@ -140,7 +140,7 @@ export const DEEP_SITE_CASES = {
       owner: "Mira",
       aspectId: 2,
       side: "ally",
-      slots: [slot(0, "Mira", 2, "ally", "Crossbowman", 4_000, 100)],
+      slots: [slot(0, "Mira", 2, "ally", "Archer", 4_000, 100)],
       mayAdd: true,
       alliesMayGuard: true,
       gloryWon: undefined,
@@ -158,7 +158,7 @@ export const DEEP_SITE_CASES = {
       side: "ally",
       slots: [
         slot(3, "Arn", 2, "ally", "Knight", 2_000, 25),
-        slot(2, "Bel", 2, "ally", "Crossbowman", 2_000, 25),
+        slot(2, "Bel", 2, "ally", "Archer", 2_000, 25),
         slot(1, "Mira", 2, "ally", "Paladin", 2_000, 25),
         slot(0, "Kael", 2, "ally", "Knight", 2_000, 25),
       ],
@@ -217,7 +217,7 @@ export const DEEP_SITE_CASES = {
     fight: {
       army: 12_400,
       defender: 1_200,
-      attackerTroops: { category: "Crossbowman", tier: "T1" },
+      attackerTroops: { category: "Archer", tier: "T1" },
       defenderTroops: { category: "Paladin", tier: "T1" },
       result: { troopsLost: 550, guardLeft: 0 },
     },
@@ -236,7 +236,7 @@ export const DEEP_SITE_CASES = {
     ring: 1,
     site: "altar",
     rates: altarRates,
-    guard: { kind: "beast", category: "Crossbowman", troops: 15_000 },
+    guard: { kind: "beast", category: "Archer", troops: 15_000 },
     order: {
       kind: "move",
       prices: [

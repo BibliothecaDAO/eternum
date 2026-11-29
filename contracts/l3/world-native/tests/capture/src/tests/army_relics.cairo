@@ -117,13 +117,13 @@ fn a_ruin_cache_pays_its_fragments_to_the_army_owner_and_leaves_the_relics() {
 }
 
 #[test]
-fn a_crossbow_two_tiles_from_a_ruin_cannot_attack_it() {
+fn a_archer_two_tiles_from_a_ruin_cannot_attack_it() {
     let (d, game_id, _, explorer_id, key, discovery, chest) = relic_game();
     let reward = ArmyRelic { kind: RelicKind::Blade, rank: 1 };
     let site = discover_relic(d, key, discovery, chest, reward, false, START + 280);
     let mut army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
     let ruin = crate::geometry::neighbor(army.coord, 0);
-    army.troops.category = crate::troops::TroopType::Crossbowman;
+    army.troops.category = crate::troops::TroopType::Archer;
     army.coord = crate::geometry::neighbor(army.coord, 3);
     super::resource_commands::set_explorer_fixture(d.games, key, army);
     assert_eq!(crate::geometry::distance(army.coord, ruin), 2);
@@ -147,7 +147,7 @@ fn the_army_that_lands_the_last_hit_takes_the_ruin_and_an_army_stepping_in_after
     let site = discover_relic(d, key, discovery, chest, reward, false, START + 280);
     let mut army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
     let ruin = crate::geometry::neighbor(army.coord, 0);
-    army.troops.category = crate::troops::TroopType::Crossbowman;
+    army.troops.category = crate::troops::TroopType::Archer;
     super::resource_commands::set_explorer_fixture(d.games, key, army);
     let home = ResourceKey { game_id, entity_id: home_id };
     let second = ExplorerKey {

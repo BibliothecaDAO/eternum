@@ -29,7 +29,7 @@ type Choice = Form["groups"][number]["buildings"][number];
 const TROOP_HEADS: Record<MilitaryBuildingGroup, { name: TroopType; painting: ResourcesIds }> = {
   Stable: { name: "Paladin", painting: ResourcesIds.Paladin },
   Barracks: { name: "Knight", painting: ResourcesIds.Knight },
-  Archery: { name: "Crossbowman", painting: ResourcesIds.Crossbowman },
+  Archery: { name: "Archer", painting: ResourcesIds.Archer },
 };
 
 /**

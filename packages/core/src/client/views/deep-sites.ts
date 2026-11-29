@@ -145,7 +145,7 @@ function todaysBeast(store: NativeFactStore, today: DeepDay, site: NativeRows["D
   const current = site.day === BigInt(today.index);
   const beast = today.rules.beasts[site.kind];
   if (!beast) throw new Error(`Site ${site.entity_id} is outside its preset rules`);
-  const category = beast.bow ? TroopType.Crossbowman : TroopType.Knight;
+  const category = beast.bow ? TroopType.Archer : TroopType.Knight;
   if (!current) return { current, guard: undefined, troops: beast.count, category };
   const key = { game_id: site.game_id, structure_id: site.entity_id, slot: 0 };
   if (site.aspect !== 0) return { current, guard: store.get("Guard", key), troops: 0n, category };

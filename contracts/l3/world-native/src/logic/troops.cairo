@@ -813,7 +813,7 @@ pub mod TroopsLogic {
         match value {
             0 => TroopType::Knight,
             1 => TroopType::Paladin,
-            2 => TroopType::Crossbowman,
+            2 => TroopType::Archer,
             _ => panic!("invalid troop type"),
         }
     }

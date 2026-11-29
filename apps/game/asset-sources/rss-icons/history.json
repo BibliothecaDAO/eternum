@@ -311,34 +311,34 @@
       "glyph": null,
       "note": ""
     },
-    "crossbowman-t1": {
+    "archer-t1": {
       "id": 29,
       "source": "apps/game/public/images/resources/29.png",
       "blob": "5b0131a9ed2c3c5be191e9c266a7f9988d1dc547",
       "sha256": "fd8e27da0341a260aea2211200927451690e820aa05503091cda243091109a97",
-      "url": "/lab/rss-icons/history/crossbowman-t1.png",
+      "url": "/lab/rss-icons/history/archer-t1.png",
       "width": 500,
       "height": 500,
       "glyph": null,
       "note": ""
     },
-    "crossbowman-t2": {
+    "archer-t2": {
       "id": 30,
       "source": "apps/game/public/images/resources/30.png",
       "blob": "5b0131a9ed2c3c5be191e9c266a7f9988d1dc547",
       "sha256": "fd8e27da0341a260aea2211200927451690e820aa05503091cda243091109a97",
-      "url": "/lab/rss-icons/history/crossbowman-t2.png",
+      "url": "/lab/rss-icons/history/archer-t2.png",
       "width": 500,
       "height": 500,
       "glyph": null,
       "note": ""
     },
-    "crossbowman-t3": {
+    "archer-t3": {
       "id": 31,
       "source": "apps/game/public/images/resources/31.png",
       "blob": "5b0131a9ed2c3c5be191e9c266a7f9988d1dc547",
       "sha256": "fd8e27da0341a260aea2211200927451690e820aa05503091cda243091109a97",
-      "url": "/lab/rss-icons/history/crossbowman-t3.png",
+      "url": "/lab/rss-icons/history/archer-t3.png",
       "width": 500,
       "height": 500,
       "glyph": null,

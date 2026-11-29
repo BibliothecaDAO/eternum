@@ -54,7 +54,7 @@ export function validateIcons({ icons, meanings, resources, verdicts }) {
     if (icons.find((icon) => icon.id === entry.art)?.source?.kind !== "ivory-relief")
       throw new Error(`UI glyph ${name} must use the approved Ivory relief master through the Facets catalog.`);
   }
-  for (const kind of ["knight", "crossbowman", "paladin"])
+  for (const kind of ["knight", "archer", "paladin"])
     for (const tier of [1, 2, 3])
       if (!paintings.has(`${kind}-t${tier}`)) throw new Error(`Missing soldier portrait: ${kind} T${tier}`);
   for (const level of [0, 1, 2, 3]) {

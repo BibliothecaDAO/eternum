@@ -44,9 +44,9 @@ const PRODUCERS = [
   BuildingType.ResourceKnightT1,
   BuildingType.ResourceKnightT2,
   BuildingType.ResourceKnightT3,
-  BuildingType.ResourceCrossbowmanT1,
-  BuildingType.ResourceCrossbowmanT2,
-  BuildingType.ResourceCrossbowmanT3,
+  BuildingType.ResourceArcherT1,
+  BuildingType.ResourceArcherT2,
+  BuildingType.ResourceArcherT3,
 ];
 
 /**

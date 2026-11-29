@@ -27,7 +27,7 @@ export interface NativePreset {
   gameType: GameType;
   environmentGameType: GameType;
   /** One troop type per biome; empty for a fixed roster, which deals each player one type per realm. */
-  startingTroops: readonly ("Knight" | "Paladin" | "Crossbowman")[];
+  startingTroops: readonly ("Knight" | "Paladin" | "Archer")[];
   realmResources: readonly number[];
   bridgeResources: readonly number[];
   modeRules: number;

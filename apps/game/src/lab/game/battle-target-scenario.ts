@@ -187,7 +187,7 @@ function prepareBattleArmy(game: LabScenario) {
   const rules = store.require("SliceRules", { game_id: 1 });
   const troops = {
     ...army.troops,
-    category: "Crossbowman" as const,
+    category: "Archer" as const,
     count: 1000n * PRECISION,
     battle_cooldown_end: 0,
     stamina: { Inline: { amount: 100n, settled_at: game.startsAt, remainder: 0 } },

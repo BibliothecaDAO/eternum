@@ -306,7 +306,7 @@ describe("nouns", () => {
     expect(buildingName(BuildingType.ResourceKnightT1, false)).toBe("Knight T1");
     for (const type of [BuildingType.RationsDepot, BuildingType.ConscriptionCamp])
       expect(buildingName(type, true)).toBe(BuildingTypeToString[type]);
-    expect(buildingName(BuildingType.ResourceCrossbowmanT1, true)).toBe("Range");
+    expect(buildingName(BuildingType.ResourceArcherT1, true)).toBe("Range");
     expect([true, false].map((frontier) => buildingName(BuildingType.WorkersHut, frontier))).toEqual([
       "Workers Hut",
       "Workers Hut",
@@ -540,16 +540,16 @@ describe("troops", () => {
     expect(Object.fromEntries(TROOP_TYPES.map((troop) => [troop, troopPlural(troop)]))).toEqual({
       [TroopType.Knight]: "Knights",
       [TroopType.Paladin]: "Paladins",
-      [TroopType.Crossbowman]: "Crossbowmen",
+      [TroopType.Archer]: "Archers",
     });
     expect(troopPlural("Dragon")).toBeUndefined();
     expect(Object.fromEntries(TROOP_TYPES.map((troop) => [troop, frontierTroopName(troop)]))).toEqual({
       [TroopType.Knight]: "Knights",
       [TroopType.Paladin]: "Scouts",
-      [TroopType.Crossbowman]: "Crossbows",
+      [TroopType.Archer]: "Archers",
     });
     expect(frontierTroopName("Dragon")).toBeUndefined();
-    expect(resourceName(ResourcesIds.CrossbowmanT2, false)).toBe("Crossbowman T2");
+    expect(resourceName(ResourcesIds.ArcherT2, false)).toBe("Archer T2");
   });
 
   it("numbers every tier by its place in the catalog, and refuses one it does not hold", () => {

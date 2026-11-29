@@ -279,20 +279,20 @@ pnpm --dir apps/game prove:studio --port 4199 --out <fresh-evidence-directory>
 `--base-url https://127.0.0.1:<port>` drives a client already served by you; `--size 1080x1920` films vertical;
 `--game frontier` uses Frontier's light; `--takes battle,explore` rolls only those.
 
-`/lab/game?scenario=battle-target` sends Crossbows through two attacks on a melee beast; `deep-battle-target` faces
+`/lab/game?scenario=battle-target` sends Archers through two attacks on a melee beast; `deep-battle-target` faces
 Knights in a guard slot. Select the army, open the site card and Attack twice. The landing playtest's
 `lab-battle-target` and `lab-deep-battle-target` drive those paths on desktop and phone, compare the exact preview and
 resulting facts with the native-tested `frontier-marks.txt` receipts, and retain screenshots. Site cards show the
 guard's Melee/Ranged mark from its troop fact. These are lab proofs.
 
 Frontier town: open the Realm, tap a free plot and choose Range or Conscription Camp from City, or Rations Depot from
-Kingdom. The Range produces Crossbows for Deploy. Tap the Camp or Depot to buy its next tier: Camp increases all troop
+Kingdom. The Range produces Archers for Deploy. Tap the Camp or Depot to buy its next tier: Camp increases all troop
 buildings’ output; Depot reduces deployment and reinforcement wheat. Each is unique and construction buys its first
 tier. Logistics remains on the Supply Yard. The painted-buildings lab includes every town building.
 
-The landing playtest's `lab-town` opens `/lab/game?scenario=town` on desktop and phone, selects Crossbows in Deploy,
-then deploys 400. It checks the new army, the 200 Crossbows left, and the 280 wheat left after the first Depot tier.
-This is a lab proof; the native command suite proves Range production and both town research ladders.
+The landing playtest's `lab-town` opens `/lab/game?scenario=town` on desktop and phone, selects Archers in Deploy, then
+deploys 400. It checks the new army, the 200 Archers left, and the 280 wheat left after the first Depot tier. This is a
+lab proof; the native command suite proves Range production and both town research ladders.
 
 `/lab/game?scenario=oath-battle-target` repeats the map attack with Power and Giants. A Deep garrison holds no Oaths.
 The landing playtest's `lab-oath-battle-target` checks the preview and the result against `oath-damage.txt` on desktop

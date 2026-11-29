@@ -147,7 +147,7 @@ pub impl StaminaImpl of StaminaTrait {
         let initial_max = match troop_type {
             TroopType::Knight => troop_stamina_config.stamina_knight_max.into(),
             TroopType::Paladin => troop_stamina_config.stamina_paladin_max.into(),
-            TroopType::Crossbowman => troop_stamina_config.stamina_crossbowman_max.into(),
+            TroopType::Archer => troop_stamina_config.stamina_archer_max.into(),
         };
 
         match troop_tier {

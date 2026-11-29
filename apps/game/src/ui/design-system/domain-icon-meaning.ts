@@ -176,7 +176,7 @@ const BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
 
 const FRONTIER_BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.ResourceKnightT1]: "barracks",
-  [BuildingType.ResourceCrossbowmanT1]: "war-hall",
+  [BuildingType.ResourceArcherT1]: "war-hall",
 };
 
 export function buildingMeaning(building: BuildingType, frontier = false): IconMeaning {
@@ -206,7 +206,7 @@ export function beastMeaning(species: FrontierSpecies): IconMeaning {
 
 export function troopMeaning(troops: { category: string; tier: string }): IconMeaning {
   const name = `${troops.category.toLowerCase()}-${troops.tier.toLowerCase()}` as IconMeaning;
-  if (!/^(knight|crossbowman|paladin)-t[123]$/.test(name)) throw new Error(`Unknown troop icon: ${name}`);
+  if (!/^(knight|archer|paladin)-t[123]$/.test(name)) throw new Error(`Unknown troop icon: ${name}`);
   iconDefinition(name);
   return name;
 }

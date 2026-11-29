@@ -22,7 +22,7 @@ export const frontierSeasonOnePreset = {
       stamina: {
         staminaInitial: 180,
         staminaKnightMax: 180,
-        staminaCrossbowmanMax: 180,
+        staminaArcherMax: 180,
         staminaPaladinMax: 180,
         staminaDefenseReq: 0,
       },

@@ -45,8 +45,8 @@ it("gives every Frontier building its own distinct model without changing other 
   expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][BuildingType.RationsDepot]).toBe(
     REALM_SUPPORT_PATHS["rations-depot"],
   );
-  expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][BuildingType.ResourceCrossbowmanT1]).toBe(
-    REALM_SUPPORT_PATHS["crossbow-range"],
+  expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][BuildingType.ResourceArcherT1]).toBe(
+    REALM_SUPPORT_PATHS["archer-range"],
   );
 
   const baseBuildings: Partial<Record<BuildingType, string>> = buildingModelPaths()[BUILDINGS_GROUPS.BUILDINGS];

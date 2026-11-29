@@ -53,7 +53,7 @@ export class StudioStage implements LabStage {
   private combatBridge: WorldmapCombatPresentation | null = null;
   private troops: Record<"attacker" | "defender", StudioTroop> = {
     attacker: { category: TroopType.Knight, tier: TroopTier.T1 },
-    defender: { category: TroopType.Crossbowman, tier: TroopTier.T1 },
+    defender: { category: TroopType.Archer, tier: TroopTier.T1 },
   };
   private cast = new Set<StudioSubject>(STUDIO_SUBJECTS);
   private realmLevel = 0;

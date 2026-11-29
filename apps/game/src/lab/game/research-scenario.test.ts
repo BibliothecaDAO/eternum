@@ -111,7 +111,7 @@ it("answers native Paladin index 1 with Scouts and debits only their stock and w
   expect(facts.find(({ model }) => model === "ArmyProgress")!.value).toMatchObject({ logistics: 0 });
 });
 
-it("deploys Crossbows through the town recipe with the Depot discount", () => {
+it("deploys Archers through the town recipe with the Depot discount", () => {
   const game = townScenario();
   const facts = game.answer(
     command("CreateExplorer", {
@@ -126,9 +126,9 @@ it("deploys Crossbows through the town recipe with the Depot discount", () => {
     game.startsAt,
   );
   expect(facts.find(({ model }) => model === "ExplorerTroops")!.value).toMatchObject({
-    troops: { category: "Crossbowman", tier: "T1", count: whole(400) },
+    troops: { category: "Archer", tier: "T1", count: whole(400) },
   });
-  expect(balance(facts, ResourcesIds.Crossbowman)?.balance).toBe(whole(200));
+  expect(balance(facts, ResourcesIds.Archer)?.balance).toBe(whole(200));
   expect(balance(facts, ResourcesIds.Wheat)?.balance).toBe(whole(280));
   expect(balance(facts, ResourcesIds.Knight)).toBeUndefined();
 });

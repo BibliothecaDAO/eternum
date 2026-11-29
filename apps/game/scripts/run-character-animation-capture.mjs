@@ -10,7 +10,7 @@ const CHARACTER_GYM_PATH = "/lab/characters";
 const DEFAULT_BASE_URL = "https://127.0.0.1:4173";
 const DEFAULT_TIMEOUT_MS = 30_000;
 const POLL_INTERVAL_MS = 250;
-const VALID_KINDS = new Set(["archer", "crossbowman", "horse", "knight", "paladin"]);
+const VALID_KINDS = new Set(["archer", "arbalest", "horse", "knight", "paladin"]);
 const VALID_OVERLAYS = new Set(["clean", "diagnostic"]);
 const VALID_SAMPLING = new Set(["all-frames", "key-phases", "phase-atlas"]);
 const VALID_SEQUENCES = new Set(["archer-shot", "idle-hold", "locomotion-cycle", "melee-attack"]);
@@ -74,7 +74,7 @@ export function resolveCaptureMotionMode(kind, requestedMode) {
     }
     return "mounted";
   }
-  return normalizeCaptureMotionMode(requestedMode || (kind === "crossbowman" ? "walk" : "idle"));
+  return normalizeCaptureMotionMode(requestedMode || (kind === "arbalest" ? "walk" : "idle"));
 }
 
 export function normalizeRootMotionSpeed(value) {

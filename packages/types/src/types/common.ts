@@ -321,7 +321,7 @@ export interface Config {
       staminaBonusValue: number;
       staminaKnightMax: number;
       staminaPaladinMax: number;
-      staminaCrossbowmanMax: number;
+      staminaArcherMax: number;
       staminaAttackReq: number;
       staminaDefenseReq: number;
       staminaExploreWheatCost: number;

@@ -18,21 +18,21 @@
       "family": "Troops",
       "resourceId": 28
     },
-    "crossbowman-t1": {
-      "art": "crossbowman-t1",
-      "label": "Crossbowman · T1",
+    "archer-t1": {
+      "art": "archer-t1",
+      "label": "Archer · T1",
       "family": "Troops",
       "resourceId": 29
     },
-    "crossbowman-t2": {
-      "art": "crossbowman-t2",
-      "label": "Crossbowman · T2",
+    "archer-t2": {
+      "art": "archer-t2",
+      "label": "Archer · T2",
       "family": "Troops",
       "resourceId": 30
     },
-    "crossbowman-t3": {
-      "art": "crossbowman-t3",
-      "label": "Crossbowman · T3",
+    "archer-t3": {
+      "art": "archer-t3",
+      "label": "Archer · T3",
       "family": "Troops",
       "resourceId": 31
     },
@@ -1965,16 +1965,16 @@
       "meaning": "knight-t3"
     },
     "29": {
-      "name": "Crossbowman",
-      "meaning": "crossbowman-t1"
+      "name": "Archer",
+      "meaning": "archer-t1"
     },
     "30": {
-      "name": "CrossbowmanT2",
-      "meaning": "crossbowman-t2"
+      "name": "ArcherT2",
+      "meaning": "archer-t2"
     },
     "31": {
-      "name": "CrossbowmanT3",
-      "meaning": "crossbowman-t3"
+      "name": "ArcherT3",
+      "meaning": "archer-t3"
     },
     "32": {
       "name": "Paladin",

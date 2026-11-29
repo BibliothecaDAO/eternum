@@ -119,9 +119,9 @@ it("opens the Range and Camp at City, the Depot at Kingdom, and keeps each resea
         option,
       ]),
     );
-  expect(options(0).get(BuildingType.ResourceCrossbowmanT1)?.standing).toEqual({ level: 1 });
+  expect(options(0).get(BuildingType.ResourceArcherT1)?.standing).toEqual({ level: 1 });
   expect(options(0).get(BuildingType.ConscriptionCamp)?.standing).toEqual({ level: 1 });
-  expect(options(1).get(BuildingType.ResourceCrossbowmanT1)?.standing).toBe("open");
+  expect(options(1).get(BuildingType.ResourceArcherT1)?.standing).toBe("open");
   expect(options(1).get(BuildingType.ConscriptionCamp)?.standing).toBe("open");
   expect(options(1).get(BuildingType.RationsDepot)?.standing).toEqual({ level: 2 });
   expect(options(2).get(BuildingType.RationsDepot)?.standing).toBe("open");

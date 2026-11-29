@@ -121,7 +121,7 @@ Diagnostic images should include:
 - normalized step width, mirrored knee-outward offset, frontal knee deviation, and left/right toe-out for locomotion;
 - stance/swing state for each hoof;
 - palm orientation, hand/head clearance, socket error, bow/arrow clearance, and weapon-tip data when applicable;
-- hand-to-grip distance for the bow, draw hand, crossbow handles, melee weapon, and shield handle;
+- hand-to-grip distance for the bow, draw hand, arbalest handles, melee weapon, and shield handle;
 - visible issue callouts, using a different colour from informational measurements.
 
 Clean capture remains available because labels are evidence overlays, not part of the art direction.
@@ -211,7 +211,7 @@ Leg segments now construct a complete orthonormal frame: Y follows the solved bo
 forward supplies a stable Z axis. Arm IK remains unchanged.
 
 The exact rerun peaks at 4.82° per frame, 1.56° during stable stance, and 82.13° / 83.18° total rotation, with 0.00243
-maximum stance drift. The 61-frame Archer and Crossbowman walk captures also pass, as does the 39-frame Knight run.
+maximum stance drift. The 61-frame Archer and Arbalest walk captures also pass, as does the 39-frame Knight run.
 Five-angle visual review across 28 labelled atlas images shows stable boots and lower legs from both profiles, rear,
 front, and elevated views without removing the existing swing arc.
 
@@ -230,8 +230,8 @@ The corrected 61-frame moving-root walk measures minimum foot-forward alignment 
 alignment `+0.9525`, while preserving the anti-spin result: `4.82°` maximum one-frame rotation, `1.56°` stable-stance
 rotation, `82.13° / 83.18°` cycle travel, and `0.00243` stance drift. The inspector now labels both toe vectors and
 left/right knee- and foot-forward dots; negative foot or materially bent knee directions are hard failures. Knight walk
-and run, Knight melee, Archer shot, Crossbowman walk, mounted Paladin melee, the five-angle atlas, and the
-seven-scenario collision/Jolt smoke all pass with no browser errors.
+and run, Knight melee, Archer shot, Arbalest walk, mounted Paladin melee, the five-angle atlas, and the seven-scenario
+collision/Jolt smoke all pass with no browser errors.
 
 ### Collision response and projectile handoff
 
@@ -352,9 +352,9 @@ cloth or cape overlap, and weapon-specific sprint carriage; those do not block t
 
 The unchanged 100-foot-unit benchmark also passes after this gait pass: 88.65 observed FPS, 12.4 ms total CPU p95, 3.1
 ms animation CPU p95, 404 draw calls, and 1,794,426 triangles at the fixed 1440×900 reference viewport. Separate
-61-frame moving-root walk captures for the Archer and Crossbowman also pass with no pose, grip, contact, or browser
-errors; visual quarter-cycle review confirms that the free bow carry and constrained two-hand crossbow carry retain
-distinct upper-body silhouettes over the same grounded leg controller.
+61-frame moving-root walk captures for the Archer and Arbalest also pass with no pose, grip, contact, or browser errors;
+visual quarter-cycle review confirms that the free bow carry and constrained two-hand arbalest carry retain distinct
+upper-body silhouettes over the same grounded leg controller.
 
 The locomotion hard gate is now executable rather than prose. A full temporal gait fails promotion if it lacks moving
 root evidence, does not cover approximately one cycle, travels too little, exceeds 0.01 stance drift, has left/right
@@ -364,7 +364,7 @@ or run flight pattern.
 ### Combat and mounted baseline
 
 Evaluation date: 2026-08-22. Configuration: tier 3, seed 1337, WebGL2 fallback, fixed-step capture. Archer, knight, and
-paladin use their complete action sequence. Horse and crossbowman use one walk cycle; the crossbowman evaluation covers
+paladin use their complete action sequence. Horse and arbalest use one walk cycle; the arbalest evaluation covers
 locomotion and carry only because a firing sequence does not yet exist.
 
 Every final atlas and temporal capture passed the automated blank-image, finite-state, phase, joint, socket, bend,
@@ -377,7 +377,7 @@ visual review that automation cannot supply.
 | Knight sword attack   |     4.0 |    3.8 |    3.3 |    4.0 |      4.1 |       3.0 |       4.4 |     3.75 | hold for strike spacing and secondary motion  |
 | Mounted paladin smash |     3.8 |    3.2 |    3.2 |    3.8 |      3.8 |       3.3 |       4.3 |     3.54 | hold for rider/mount force transfer           |
 | Horse walk            |     3.6 |    3.2 |    3.3 |    3.7 |      3.2 |       3.4 |       4.3 |     3.45 | hold for moving-root contact proof and polish |
-| Crossbow walk/carry   |     4.0 |    3.4 |    3.4 |    3.2 |      3.8 |       3.1 |       4.3 |     3.55 | hold; firing animation is absent              |
+| Arbalest walk/carry   |     4.0 |    3.4 |    3.4 |    3.2 |      3.8 |       3.1 |       4.3 |     3.55 | hold; firing animation is absent              |
 
 ### Objective evidence
 
@@ -387,12 +387,12 @@ visual review that automation cannot supply.
 | Knight attack  |     73 |                0.1405 |        0.29151 |      0.00000 |         weapon/head 0.1750 |
 | Paladin attack |     73 |                0.1025 |        0.32660 |      0.04669 |         weapon/head 0.0165 |
 | Horse walk     |     47 |                   n/a |        0.11126 |      0.04669 |      bend alignment 1.0000 |
-| Crossbow walk  |     61 |                0.0000 |        0.09011 |      0.02296 |                        n/a |
+| Arbalest walk  |     61 |                0.0000 |        0.09011 |      0.02296 |                        n/a |
 
 ### Weapon-hold evaluation
 
 Evaluation date: 2026-08-22. This focused pass adds anatomically derived palm sockets, a draw-finger socket, distinct
-bow/draw/power/shield/support finger poses, explicit shield handles, a two-hand crossbow transform, weapon-to-shield
+bow/draw/power/shield/support finger poses, explicit shield handles, a two-hand arbalest transform, weapon-to-shield
 clearance, and two macro grip cameras. The macro views are clean art evidence; diagnostic variants label the wrist,
 solver target, equipment grip, equipment centre/tip, hand-to-grip delta, and relevant clearance.
 
@@ -405,17 +405,17 @@ weapon/offhand gates with no browser errors.
 | Knight · longsword + round shield           |     73 |                  0.0000 |                          0.0519 |
 | Mounted paladin · warhammer + round shield  |     73 |                  0.0000 |                          0.3421 |
 | Archer · longbow + draw-finger nock         |    147 |                  0.0000 |                             n/a |
-| Crossbowman · paired support handles        |     61 |                  0.0000 |                             n/a |
+| Arbalest · paired support handles           |     61 |                  0.0000 |                             n/a |
 | Knight · winter broadaxe + winter targe     |     73 |                  0.0000 |                          0.3095 |
 | Mounted paladin · winter battleaxe + shield |     73 |                  0.0000 |                          0.3537 |
 
-Visual review of the macro atlas confirms that fingers enclose the sword, hammer, axe, bow, crossbow, and shield handles
+Visual review of the macro atlas confirms that fingers enclose the sword, hammer, axe, bow, arbalest, and shield handles
 instead of remaining in the source model's open-hand bind pose. The shield face now sits in front of a visible rear
 handle rather than through the wrist. The archer's nock follows the curled middle-finger chain instead of the palm. The
 heavy-weapon windup was widened after the winter broadaxe exposed five head-intersection frames; the exact rerun is
 clean.
 
-The horse and crossbow stance-drift values come from an in-place treadmill preview: their roots do not translate while
+The horse and arbalest stance-drift values come from an in-place treadmill preview: their roots do not translate while
 the gait advances. They are recorded but are not interpreted as production foot sliding. A moving-root capture is still
 required before locomotion can receive a score above 3.2 for contact and weight. Knight stance drift is meaningful
 because the attack is stationary; it is zero after the weight-transfer repair.
@@ -435,7 +435,7 @@ too abrupt for a score above 3.3/3.2 in timing.
    temporal joint step to 0.10674.
 4. **Unplanted melee base:** adding weight transfer initially moved stance feet by roughly 0.021 per frame. Action
    pelvis motion now solves against the unshifted ankle anchors, producing zero measured stance drift.
-5. **Floating crossbow:** the crossbow sat across the waist while both hands used locomotion poses. A procedural carry
+5. **Floating arbalest:** the arbalest sat across the waist while both hands used locomotion poses. A procedural carry
    layer now keeps both hands on the weapon; final socket divergence is zero and maximum joint step is 0.09011.
 6. **Open and misplaced grips:** props were attached to wrist origins while the source fingers remained open. Shared
    palm/draw sockets, role-specific finger curls, explicit handles, and grip macro views now prove contact across both
@@ -443,7 +443,7 @@ too abrupt for a score above 3.3/3.2 in timing.
 
 ### Remaining priorities
 
-1. Build a complete crossbow acquire, raise, aim, release, recoil, and reload sequence.
+1. Build a complete arbalest acquire, raise, aim, release, recoil, and reload sequence.
 2. Extend moving-root contact proof to horse gaits and mounted units.
 3. Smooth the acceleration profile around the knight and paladin strike peaks without reducing contact readability.
 4. Give the mounted attack more visible horse response and delayed rider recovery.

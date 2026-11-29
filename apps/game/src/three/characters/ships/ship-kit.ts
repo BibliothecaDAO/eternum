@@ -37,7 +37,7 @@ interface MastSpec {
 
 const TAU = Math.PI * 2;
 const PROCEDURAL_SHIP_PREFIX = "procedural:ship:";
-const SHIP_CLASSES: readonly ShipArmyClass[] = ["knight", "crossbowman", "paladin"];
+const SHIP_CLASSES: readonly ShipArmyClass[] = ["knight", "archer", "paladin"];
 
 const STATIONS: ReadonlyArray<readonly [number, number]> = [
   [-2.1, 0.33],
@@ -64,7 +64,7 @@ const MAST_SPECS: Record<ShipTier, readonly MastSpec[]> = {
 
 const ENAMEL_PALETTE: Record<ShipArmyClass, string> = {
   knight: "#1b3669",
-  crossbowman: "#1a5937",
+  archer: "#1a5937",
   paladin: "#d6c89d",
 };
 
@@ -88,7 +88,7 @@ export function proceduralShipPath(army: ShipArmyClass, tier: ShipTier): string 
 
 export function parseProceduralShipPath(path: string): { army: ShipArmyClass; tier: ShipTier } | null {
   if (!path.startsWith(PROCEDURAL_SHIP_PREFIX)) return null;
-  const match = /^procedural:ship:(knight|crossbowman|paladin):t([123])$/.exec(path);
+  const match = /^procedural:ship:(knight|archer|paladin):t([123])$/.exec(path);
   if (!match) return null;
   return { army: match[1] as ShipArmyClass, tier: Number(match[2]) as ShipTier };
 }
@@ -540,7 +540,7 @@ function buildClassEquipment(
   gold: string,
 ): void {
   if (army === "knight") buildArtillery(parts, tier, enamel, gold);
-  else if (army === "crossbowman") buildBallista(parts, tier, enamel, gold);
+  else if (army === "archer") buildBallista(parts, tier, enamel, gold);
   else buildSacredFittings(parts, tier, enamel, gold);
 }
 
@@ -781,7 +781,7 @@ function buildFittingsAndShields(
     if (army === "knight") {
       addBlenderBox(parts, ex, by, 0.9, 0.018, 0.028, 0.19, GOLD_BRIGHT);
       addBlenderBox(parts, ex, by, 0.93, 0.018, 0.13, 0.024, GOLD_BRIGHT);
-    } else if (army === "crossbowman") {
+    } else if (army === "archer") {
       addBlenderBox(parts, ex, by, 0.91, 0.018, 0.024, 0.19, GOLD_BRIGHT);
       addPolylineTube(
         parts,

@@ -337,7 +337,7 @@ describe("a guarded site's card with no army chosen", () => {
           <SiteCardView
             site="Rift"
             name="Brimdeep"
-            beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Crossbowman" }}
+            beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
             army={chosen}
             guard={1_200}
             fight={undefined}
@@ -381,7 +381,7 @@ describe("a guarded site's card with no army chosen", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Crossbowman" }}
+          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
           army={null}
           guard={1_100}
           fight={undefined}
@@ -439,7 +439,7 @@ describe("a guarded site's card for an army out of reach", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Crossbowman" }}
+          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
           army={army}
           guard={1_100}
           fight={undefined}
@@ -459,7 +459,7 @@ describe("a guarded site's card for an army out of reach", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Crossbowman" }}
+          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
           army={army}
           guard={1_100}
           fight={undefined}
@@ -488,7 +488,7 @@ it("titles a single roaming Wraith by its species", () => {
     root.render(
       <SiteCardView
         site="Beasts"
-        beast={{ name: "Wraith", beast: "wraith", combatClass: "Crossbowman" }}
+        beast={{ name: "Wraith", beast: "wraith", combatClass: "Archer" }}
         army={null}
         guard={314}
         fight={undefined}
@@ -506,14 +506,14 @@ it("titles a single roaming Wraith by its species", () => {
 it("shows Melee and Ranged marks on both attacker and defender portraits without a strike-order banner while keeping empty forecast placeholder", () => {
   const cases = [
     {
-      attacker: TroopType.Crossbowman,
+      attacker: TroopType.Archer,
       defender: TroopType.Knight,
       oursMark: COMBAT_MARK_WORDS.bow,
       theirsMark: COMBAT_MARK_WORDS.blade,
     },
     {
       attacker: TroopType.Knight,
-      defender: TroopType.Crossbowman,
+      defender: TroopType.Archer,
       oursMark: COMBAT_MARK_WORDS.blade,
       theirsMark: COMBAT_MARK_WORDS.bow,
     },

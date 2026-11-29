@@ -241,31 +241,31 @@ function createHorseAnnotationFragment(diagnostics: ProceduralUnitPoseDiagnostic
 
 function createEquipmentAnnotationFragment(diagnostics: ProceduralUnitPoseDiagnostics): AnnotationFragment {
   if (diagnostics.bow) return createBowAnnotationFragment(diagnostics);
-  if (diagnostics.crossbow) return createCrossbowAnnotationFragment(diagnostics);
+  if (diagnostics.arbalest) return createArbalestAnnotationFragment(diagnostics);
   if (diagnostics.melee) return createMeleeAnnotationFragment(diagnostics);
   return EMPTY_FRAGMENT;
 }
 
-function createCrossbowAnnotationFragment(diagnostics: ProceduralUnitPoseDiagnostics): AnnotationFragment {
-  const crossbow = diagnostics.crossbow;
-  if (!crossbow) return EMPTY_FRAGMENT;
+function createArbalestAnnotationFragment(diagnostics: ProceduralUnitPoseDiagnostics): AnnotationFragment {
+  const arbalest = diagnostics.arbalest;
+  if (!arbalest) return EMPTY_FRAGMENT;
   return {
     angles: [],
     markers: [
-      marker(13, "crossbow", crossbow.centerWorld, "equipment"),
-      marker(14, "L crossbow grip", crossbow.leftGripWorld, "equipment"),
-      marker(15, "R crossbow grip", crossbow.rightGripWorld, "equipment"),
-      marker(30, "left limb", crossbow.leftLimbWorld, "equipment"),
-      marker(31, "right limb", crossbow.rightLimbWorld, "equipment"),
+      marker(13, "arbalest", arbalest.centerWorld, "equipment"),
+      marker(14, "L arbalest grip", arbalest.leftGripWorld, "equipment"),
+      marker(15, "R arbalest grip", arbalest.rightGripWorld, "equipment"),
+      marker(30, "left limb", arbalest.leftLimbWorld, "equipment"),
+      marker(31, "right limb", arbalest.rightLimbWorld, "equipment"),
     ],
     metrics: [
-      metric("L grip Δ", distance(crossbow.leftGripHandDistance)),
-      metric("R grip Δ", distance(crossbow.rightGripHandDistance)),
-      metric("crossbow span", distance(crossbow.span)),
+      metric("L grip Δ", distance(arbalest.leftGripHandDistance)),
+      metric("R grip Δ", distance(arbalest.rightGripHandDistance)),
+      metric("arbalest span", distance(arbalest.span)),
     ],
     segments: [
-      ...chainSegments([crossbow.leftLimbWorld, crossbow.rightLimbWorld], "equipment"),
-      ...chainSegments([crossbow.centerWorld, crossbow.stockTipWorld], "equipment"),
+      ...chainSegments([arbalest.leftLimbWorld, arbalest.rightLimbWorld], "equipment"),
+      ...chainSegments([arbalest.centerWorld, arbalest.stockTipWorld], "equipment"),
     ],
   };
 }

@@ -4,7 +4,7 @@ import { ProceduralArcherController } from "./archer/procedural-archer-controlle
 import type { ProceduralUnitImpact, ProceduralUnitReactionInput } from "./collision/procedural-impact";
 import type { ProceduralArcherUpperBodyPose } from "./archer/procedural-archer-pose";
 import type { ProceduralArcherShotPhase } from "./archer/procedural-archer-shot-cycle";
-import { resolveProceduralCrossbowCarryPose } from "./crossbow/procedural-crossbow-pose";
+import { resolveProceduralArbalestCarryPose } from "./arbalest/procedural-arbalest-pose";
 import { ProceduralMeleeController, type ProceduralMeleeBearerMotion } from "./melee/procedural-melee-controller";
 import type { ProceduralMeleeUpperBodyPose } from "./melee/procedural-melee-pose";
 import type { ProceduralMeleeAttackPhase } from "./melee/procedural-melee-attack-cycle";
@@ -185,7 +185,7 @@ export class ProceduralUnitRuntime {
         return [this.characterRuntime, config.dragon.tier === 3 ? this.dragonRuntime : this.horseRuntime];
       case "knight":
       case "archer":
-      case "crossbowman":
+      case "arbalest":
         return [this.characterRuntime];
     }
   }
@@ -385,7 +385,7 @@ class HumanoidUnitActor implements ProceduralUnitActor {
   private readonly releaseTarget = new Vector3();
   private readonly meleeContactOrigin = new Vector3();
   private readonly meleeTarget = new Vector3();
-  private crossbowElapsedSeconds = 0;
+  private arbalestElapsedSeconds = 0;
   private rangedReleaseCount = 0;
   private archerPose?: ProceduralArcherUpperBodyPose;
   private meleePose?: ProceduralMeleeUpperBodyPose;
@@ -438,7 +438,7 @@ class HumanoidUnitActor implements ProceduralUnitActor {
 
   public updateConfig(config: ProceduralUnitConfig): void {
     const kindChanged = config.kind !== this.config.kind;
-    if (kindChanged) this.crossbowElapsedSeconds = 0;
+    if (kindChanged) this.arbalestElapsedSeconds = 0;
     this.config = config;
     this.archer.updateConfig(config.archer, config.humanoid.seed);
     this.melee.updateConfig(config.melee, config.humanoid.seed);
@@ -476,14 +476,14 @@ class HumanoidUnitActor implements ProceduralUnitActor {
     this.melee.reset();
     this.archerPose = undefined;
     this.meleePose = undefined;
-    this.crossbowElapsedSeconds = 0;
+    this.arbalestElapsedSeconds = 0;
     this.rangedReleaseCount = 0;
     this.actor.setUpperBodyAction(undefined);
     this.equipment.reset();
     this.actor.reset();
-    if (this.kind === "crossbowman") {
+    if (this.kind === "arbalest") {
       this.actor.setUpperBodyAction(
-        resolveProceduralCrossbowCarryPose(this.crossbowElapsedSeconds, this.config.humanoid.seed),
+        resolveProceduralArbalestCarryPose(this.arbalestElapsedSeconds, this.config.humanoid.seed),
       );
       this.actor.update(0);
       this.updateEquipment();
@@ -562,7 +562,7 @@ class HumanoidUnitActor implements ProceduralUnitActor {
   public getPoseDiagnostics(): ProceduralUnitPoseDiagnostics {
     return resolveProceduralUnitPoseDiagnostics({
       ...(this.kind === "archer" && { bow: this.equipment.getArcherPoseDiagnostics() }),
-      ...(this.kind === "crossbowman" && { crossbow: this.equipment.getCrossbowPoseDiagnostics() }),
+      ...(this.kind === "arbalest" && { arbalest: this.equipment.getArbalestPoseDiagnostics() }),
       humanoid: this.actor.getPoseDiagnostics(),
       kind: this.kind,
       ...(rendersProceduralMelee(this.kind) && { melee: this.equipment.getMeleePoseDiagnostics() }),
@@ -589,10 +589,10 @@ class HumanoidUnitActor implements ProceduralUnitActor {
       this.actor.setUpperBodyAction(this.archerPose.actionWeight > 1e-4 ? this.archerPose : undefined);
       return;
     }
-    if (this.kind === "crossbowman") {
-      this.crossbowElapsedSeconds += Math.min(Math.max(0, deltaSeconds), 0.1);
+    if (this.kind === "arbalest") {
+      this.arbalestElapsedSeconds += Math.min(Math.max(0, deltaSeconds), 0.1);
       this.actor.setUpperBodyAction(
-        resolveProceduralCrossbowCarryPose(this.crossbowElapsedSeconds, this.config.humanoid.seed),
+        resolveProceduralArbalestCarryPose(this.arbalestElapsedSeconds, this.config.humanoid.seed),
       );
       return;
     }
@@ -1419,7 +1419,7 @@ function resolveMountedRiderConfig(config: ProceduralUnitConfig): ProceduralChar
 }
 
 function resolveFootUnitCharacterConfig(config: ProceduralUnitConfig): ProceduralCharacterConfig {
-  const isRanged = config.kind === "archer" || config.kind === "crossbowman";
+  const isRanged = config.kind === "archer" || config.kind === "arbalest";
   const equipmentSwingScale = isRanged ? 0.28 : config.kind === "knight" ? 0.62 : 1;
   return {
     ...config.humanoid,

@@ -19,7 +19,7 @@ describe("procedural unit assembly", () => {
 
   it("keeps fanning one humanoid configuration across every kind without throwing", () => {
     let config = applyProceduralUnitConfigPatch(createDefaultProceduralUnitConfig(), { kind: "knight" });
-    for (const kind of ["archer", "knight", "paladin", "crossbowman", "knight"] as const) {
+    for (const kind of ["archer", "knight", "paladin", "arbalest", "knight"] as const) {
       config = applyProceduralUnitConfigPatch(config, { kind });
       expect(() => prepareProceduralUnitAssembly(config)).not.toThrow();
     }

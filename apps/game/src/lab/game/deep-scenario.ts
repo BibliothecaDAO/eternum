@@ -181,7 +181,7 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
           slot: 0,
           troops: {
             ...army.troops,
-            category: beast.bow ? "Crossbowman" : "Knight",
+            category: beast.bow ? "Archer" : "Knight",
             count: beast.count,
           },
           destroyed_tick: 0,

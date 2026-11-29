@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ProceduralArcherUpperBodyPose } from "./archer/procedural-archer-pose";
-import type { ProceduralCrossbowUpperBodyPose } from "./crossbow/procedural-crossbow-pose";
+import type { ProceduralArbalestUpperBodyPose } from "./arbalest/procedural-arbalest-pose";
 import type { ProceduralMeleeUpperBodyPose } from "./melee/procedural-melee-pose";
 import { resolveProceduralCharacterHandPose } from "./procedural-character-hand-pose";
 
@@ -34,8 +34,8 @@ describe("procedural character hand pose", () => {
     expect(pose.right.curls.index).toBeLessThan(pose.right.curls.middle);
   });
 
-  it("keeps both crossbow hands on their handles", () => {
-    const pose = resolveProceduralCharacterHandPose({ kind: "crossbow" } as ProceduralCrossbowUpperBodyPose);
+  it("keeps both arbalest hands on their handles", () => {
+    const pose = resolveProceduralCharacterHandPose({ kind: "arbalest" } as ProceduralArbalestUpperBodyPose);
 
     expect(pose.left.profile).toBe("support");
     expect(pose.right.profile).toBe("support");

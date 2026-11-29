@@ -69,7 +69,7 @@ describe("procedural unit runtime asset preflight", () => {
   it.each([
     ["knight", 1, ["character"]],
     ["archer", 2, ["character"]],
-    ["crossbowman", 3, ["character"]],
+    ["arbalest", 3, ["character"]],
     ["horse", 1, ["horse"]],
     ["dragon", 3, ["dragon"]],
     ["boat", 1, ["boat"]],

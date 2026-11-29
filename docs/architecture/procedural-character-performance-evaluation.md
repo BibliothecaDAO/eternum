@@ -77,8 +77,8 @@ pairs, dropped pairs, and active LOD settings.
 ## Integrated world gym
 
 Open `/lab/world` to exercise the character and terrain pipelines in one renderer and animation loop. Its default
-profile places 100 mixed Knights, Archers, Crossbowmen, horses, and mounted Paladins in explicit walk mode over a
-centered 196-cell field containing all 16 biomes. The production terrain runtime owns geometry, textured ground, water,
+profile places 100 mixed Knights, Archers, Arbalests, horses, and mounted Paladins in explicit walk mode over a centered
+196-cell field containing all 16 biomes. The production terrain runtime owns geometry, textured ground, water,
 vegetation, and surface sampling; the character benchmark continues to own deterministic routes, collisions, animation
 lanes, and lifecycle controls.
 

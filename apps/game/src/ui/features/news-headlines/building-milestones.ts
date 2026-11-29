@@ -3,7 +3,7 @@ import { BuildingType } from "@bibliothecadao/types";
 type BuildingRow = { structure_id: bigint; category: number };
 const T3_BUILDINGS = new Map<number, string>([
   [BuildingType.ResourceKnightT3, "Barracks"],
-  [BuildingType.ResourceCrossbowmanT3, "Archery Range"],
+  [BuildingType.ResourceArcherT3, "Archery Range"],
   [BuildingType.ResourcePaladinT3, "Stables"],
 ]);
 

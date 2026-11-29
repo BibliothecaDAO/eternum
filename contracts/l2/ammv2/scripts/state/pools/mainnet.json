@@ -244,30 +244,30 @@
       "tokenA": "0x124aeb495b947201f5fac96fd1138e326ad86195b98df6dec9009158a533b49",
       "tokenB": "0x7521799dcef3072af1e2bfa4aa3550fe1776dcc1eb4183de2055dfda54a5e8"
     },
-    "crossbowman": {
+    "archer": {
       "factoryAddress": "0x446f3d4e46eb3fceecdf444403347c09b6fff4606e87e5cc25d18a2474300fc",
       "lpTokenAddress": "0x75f2fd739792ae144b38854856fcf039990f694da47cc9f85458a6b4750656f",
-      "poolId": "crossbowman",
+      "poolId": "archer",
       "resourceId": 29,
-      "resourceKey": "CROSSBOWMAN",
+      "resourceKey": "ARCHER",
       "tokenA": "0x124aeb495b947201f5fac96fd1138e326ad86195b98df6dec9009158a533b49",
       "tokenB": "0x67e4ac00a241be06ba6afc11fa2715ec7da0c42c05a67ef6ecfcfeda725aaa8"
     },
-    "crossbowman-ii": {
+    "archer-ii": {
       "factoryAddress": "0x446f3d4e46eb3fceecdf444403347c09b6fff4606e87e5cc25d18a2474300fc",
       "lpTokenAddress": "0x1dac294b7019b4ac99ac4bdef238e1b61525f54f72c65acab496b7b21b5bdac",
-      "poolId": "crossbowman-ii",
+      "poolId": "archer-ii",
       "resourceId": 30,
-      "resourceKey": "CROSSBOWMAN2",
+      "resourceKey": "ARCHER2",
       "tokenA": "0x124aeb495b947201f5fac96fd1138e326ad86195b98df6dec9009158a533b49",
       "tokenB": "0x65444738984a01c4eb7ab1b5236904c5a2ffdb8825d86919f284fd2d27ebf2e"
     },
-    "crossbowman-iii": {
+    "archer-iii": {
       "factoryAddress": "0x446f3d4e46eb3fceecdf444403347c09b6fff4606e87e5cc25d18a2474300fc",
       "lpTokenAddress": "0x38cfb5fa53a67319e2817b7c62247a204310d764a9edc67d540974b2305d26f",
-      "poolId": "crossbowman-iii",
+      "poolId": "archer-iii",
       "resourceId": 31,
-      "resourceKey": "CROSSBOWMAN3",
+      "resourceKey": "ARCHER3",
       "tokenA": "0x124aeb495b947201f5fac96fd1138e326ad86195b98df6dec9009158a533b49",
       "tokenB": "0x2ebe412fb65e4e81076031024d2a5147d4837a0df43a6734170601992561014"
     },

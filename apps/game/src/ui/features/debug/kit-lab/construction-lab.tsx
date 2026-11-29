@@ -14,7 +14,7 @@ const buildings = [
   BuildingType.Storehouse,
   BuildingType.ResourceFish,
   BuildingType.ResourceKnightT1,
-  BuildingType.ResourceCrossbowmanT1,
+  BuildingType.ResourceArcherT1,
   BuildingType.ResourcePaladinT1,
   BuildingType.ResourceResearch,
   BuildingType.ResourceWood,

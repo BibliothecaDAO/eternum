@@ -12,7 +12,7 @@ import { gltfLoader } from "../utils/utils";
 export type MapLabelKind = "realm" | "camp" | "rift" | "hyperstructure" | "army";
 export type MapLabelRelation = "own" | "ally" | "enemy" | "neutral";
 
-type MapLabelTroopType = "crossbowman" | "knight" | "paladin";
+type MapLabelTroopType = "archer" | "knight" | "paladin";
 
 /** A troop stack: a guard slot, or an army's troops. */
 export interface MapLabelTroops {
@@ -21,7 +21,7 @@ export interface MapLabelTroops {
   count: number;
 }
 
-const TROOP_TYPES: readonly MapLabelTroopType[] = ["crossbowman", "knight", "paladin"];
+const TROOP_TYPES: readonly MapLabelTroopType[] = ["archer", "knight", "paladin"];
 
 /** One labelled thing on the fixture map, with the facts a label or hover card may show. */
 export interface MapLabelEntity {
@@ -182,18 +182,18 @@ type Placement = { slot: number; relation: MapLabelRelation };
  */
 const CAMPS: readonly (Placement & { guard: MapLabelTroops; west?: true })[] = [
   { slot: 20, relation: "neutral", guard: { type: "paladin", tier: 1, count: 500 }, west: true },
-  { slot: 18, relation: "own", guard: { type: "crossbowman", tier: 1, count: 300 } },
-  { slot: 9, relation: "enemy", guard: { type: "crossbowman", tier: 3, count: 400 } },
-  { slot: 12, relation: "enemy", guard: { type: "crossbowman", tier: 2, count: 350 } },
+  { slot: 18, relation: "own", guard: { type: "archer", tier: 1, count: 300 } },
+  { slot: 9, relation: "enemy", guard: { type: "archer", tier: 3, count: 400 } },
+  { slot: 12, relation: "enemy", guard: { type: "archer", tier: 2, count: 350 } },
   { slot: 26, relation: "enemy", guard: { type: "paladin", tier: 1, count: 500 } },
   { slot: 29, relation: "neutral", guard: { type: "paladin", tier: 1, count: 250 } },
-  { slot: 36, relation: "neutral", guard: { type: "crossbowman", tier: 2, count: 1100 } },
+  { slot: 36, relation: "neutral", guard: { type: "archer", tier: 2, count: 1100 } },
   { slot: 41, relation: "ally", guard: { type: "paladin", tier: 1, count: 450 } },
 ];
 /** Rifts: unowned and guarded; a rift yields essence. */
 const RIFTS: readonly (Placement & { guard: MapLabelTroops })[] = [
-  { slot: 3, relation: "neutral", guard: { type: "crossbowman", tier: 2, count: 300 } },
-  { slot: 33, relation: "neutral", guard: { type: "crossbowman", tier: 3, count: 500 } },
+  { slot: 3, relation: "neutral", guard: { type: "archer", tier: 2, count: 300 } },
+  { slot: 33, relation: "neutral", guard: { type: "archer", tier: 3, count: 500 } },
 ];
 /** Two hyperstructures: one an enemy holds behind four guard slots, one unclaimed and open. */
 const HYPERSTRUCTURES: readonly (Placement & { guards: MapLabelTroops[] })[] = [
@@ -201,7 +201,7 @@ const HYPERSTRUCTURES: readonly (Placement & { guards: MapLabelTroops[] })[] = [
     slot: 21,
     relation: "enemy",
     guards: [
-      { type: "crossbowman", tier: 1, count: 900 },
+      { type: "archer", tier: 1, count: 900 },
       { type: "knight", tier: 2, count: 500 },
       { type: "paladin", tier: 3, count: 300 },
       { type: "paladin", tier: 3, count: 300 },
@@ -211,13 +211,13 @@ const HYPERSTRUCTURES: readonly (Placement & { guards: MapLabelTroops[] })[] = [
 ];
 /** Armies beside realms (south-west of them). The viewer's strongest is 2,700 strong (T2 900 or T3 300). */
 const ARMIES: readonly (Placement & { troops: MapLabelTroops; stamina: number })[] = [
-  { slot: 18, relation: "own", troops: { type: "crossbowman", tier: 2, count: 900 }, stamina: 96 },
+  { slot: 18, relation: "own", troops: { type: "archer", tier: 2, count: 900 }, stamina: 96 },
   { slot: 20, relation: "own", troops: { type: "knight", tier: 1, count: 1400 }, stamina: 40 },
   { slot: 10, relation: "own", troops: { type: "paladin", tier: 3, count: 300 }, stamina: 118 },
-  { slot: 11, relation: "enemy", troops: { type: "crossbowman", tier: 3, count: 600 }, stamina: 77 },
+  { slot: 11, relation: "enemy", troops: { type: "archer", tier: 3, count: 600 }, stamina: 77 },
   { slot: 19, relation: "enemy", troops: { type: "knight", tier: 2, count: 950 }, stamina: 120 },
   { slot: 27, relation: "enemy", troops: { type: "paladin", tier: 1, count: 800 }, stamina: 30 },
-  { slot: 28, relation: "ally", troops: { type: "crossbowman", tier: 2, count: 700 }, stamina: 60 },
+  { slot: 28, relation: "ally", troops: { type: "archer", tier: 2, count: 700 }, stamina: 60 },
   { slot: 35, relation: "enemy", troops: { type: "knight", tier: 2, count: 400 }, stamina: 110 },
 ];
 

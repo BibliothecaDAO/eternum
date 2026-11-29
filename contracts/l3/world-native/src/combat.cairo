@@ -59,32 +59,32 @@ pub impl TroopsImpl of TroopsTrait {
             Biome::DeepOcean | Biome::Ocean |
             Biome::Scorched => match self.category {
                 TroopType::Knight => (false, 0),
-                TroopType::Crossbowman => (true, value),
+                TroopType::Archer => (true, value),
                 TroopType::Paladin => (false, value),
             },
             Biome::Beach |
             Biome::Snow => match self.category {
                 TroopType::Knight => (false, value),
-                TroopType::Crossbowman => (true, value),
+                TroopType::Archer => (true, value),
                 TroopType::Paladin => (false, 0),
             },
             Biome::Bare | Biome::Shrubland |
             Biome::Grassland => match self.category {
                 TroopType::Knight => (false, 0),
-                TroopType::Crossbowman => (false, value),
+                TroopType::Archer => (false, value),
                 TroopType::Paladin => (true, value),
             },
             Biome::Tundra | Biome::TemperateDesert |
             Biome::SubtropicalDesert => match self.category {
                 TroopType::Knight => (false, value),
-                TroopType::Crossbowman => (false, 0),
+                TroopType::Archer => (false, 0),
                 TroopType::Paladin => (true, value),
             },
             Biome::Taiga | Biome::TemperateDeciduousForest | Biome::TemperateRainForest |
             Biome::TropicalSeasonalForest |
             Biome::TropicalRainForest => match self.category {
                 TroopType::Knight => (true, value),
-                TroopType::Crossbowman => (false, 0),
+                TroopType::Archer => (false, 0),
                 TroopType::Paladin => (false, value),
             },
         };
@@ -263,7 +263,7 @@ pub impl TroopsImpl of TroopsTrait {
             * ALPHA_BIOME_BONUS_DAMAGE_MULTIPLIER
             / BRAVO_TIER_BONUS
             / TOTAL_NUM_TROOPS.pow(EFFECTIVE_BETA));
-        if ranged && alpha.category == TroopType::Crossbowman {
+        if ranged && alpha.category == TroopType::Archer {
             ALPHA_DAMAGE_DEALT *=
                 Self::_combat_percent_multiplier(if context.defender_is_structure_guard {
                     30
@@ -509,8 +509,8 @@ pub impl TroopsImpl of TroopsTrait {
             crate::oaths::damage_multiplier(
                 context.defender_oaths, context.attacker_oaths, context.attacker_is_structure_guard,
             );
-        let alpha_bow = alpha.category == TroopType::Crossbowman;
-        let bravo_bow = bravo.category == TroopType::Crossbowman;
+        let alpha_bow = alpha.category == TroopType::Archer;
+        let bravo_bow = bravo.category == TroopType::Archer;
         if alpha_bow && !bravo_bow {
             BRAVO_DAMAGE_DEALT *= Self::_surviving_fraction(BRAVO_NUM_TROOPS, ALPHA_DAMAGE_DEALT);
         } else if bravo_bow && !alpha_bow {

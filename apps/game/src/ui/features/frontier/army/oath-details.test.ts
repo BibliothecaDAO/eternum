@@ -14,7 +14,7 @@ import { combatMarkOf } from "../sites/combat-mark";
 import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
 
 const RULES = release.definition.rules;
-const TROOPS = [TroopType.Knight, TroopType.Crossbowman, TroopType.Paladin] as const;
+const TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
 
 const store = new NativeFactStore();
 store.applyFacts([
@@ -136,12 +136,12 @@ describe("an Oath's card", () => {
     );
   });
 
-  it("marks a combat Oath with the army's own class: Blade for Knights and Scouts, Bow for Crossbows", () => {
+  it("marks a combat Oath with the army's own class: Blade for Knights and Scouts, Bow for Archers", () => {
     for (const oath of [oaths.POWER, oaths.SKILL, oaths.TWINS])
       expect(TROOPS.map((category) => card(oath, category).icon)).toEqual(
         TROOPS.map((category) => combatMarkOf(category).icon),
       );
-    expect(combatMarkOf(TroopType.Crossbowman).icon).not.toBe(combatMarkOf(TroopType.Knight).icon);
+    expect(combatMarkOf(TroopType.Archer).icon).not.toBe(combatMarkOf(TroopType.Knight).icon);
   });
 
   it("says in its tooltip exactly what the card says", () => {

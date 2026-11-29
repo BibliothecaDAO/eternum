@@ -18,7 +18,7 @@ export type TroopStaminaRules = NativeRows["SliceRules"]["troop_stamina_config"]
 export const troopStaminaLimits = (rules: TroopStaminaRules, troopType: TroopType, troopTier: TroopTier) => {
   const maxima: Record<TroopType, TroopStaminaRules["stamina_knight_max"]> = {
     [TroopType.Knight]: rules.stamina_knight_max,
-    [TroopType.Crossbowman]: rules.stamina_crossbowman_max,
+    [TroopType.Archer]: rules.stamina_archer_max,
     [TroopType.Paladin]: rules.stamina_paladin_max,
   };
   const maximum = maxima[troopType];

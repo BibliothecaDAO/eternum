@@ -8,7 +8,7 @@ pub fn context(biome: Biome) -> CombatContext {
     CombatContext { timestamp: 1, attacker_biome: biome, defender_biome: biome, ..Default::default() }
 }
 pub const KNIGHT_MAX_STAMINA: u16 = 120;
-pub const CROSSBOWMAN_MAX_STAMINA: u16 = 120;
+pub const ARCHER_MAX_STAMINA: u16 = 120;
 pub const PALADIN_MAX_STAMINA: u16 = 140;
 pub fn damage_config() -> TroopDamageConfig {
     TroopDamageConfig {
@@ -26,7 +26,7 @@ pub fn stamina_config() -> TroopStaminaConfig {
         stamina_bonus_value: 10, // flat bonus stamina from biome advantage
         stamina_knight_max: KNIGHT_MAX_STAMINA,
         stamina_paladin_max: PALADIN_MAX_STAMINA,
-        stamina_crossbowman_max: CROSSBOWMAN_MAX_STAMINA,
+        stamina_archer_max: ARCHER_MAX_STAMINA,
         stamina_attack_req: 50,
         stamina_defense_req: 40,
         stamina_explore_wheat_cost: 780,

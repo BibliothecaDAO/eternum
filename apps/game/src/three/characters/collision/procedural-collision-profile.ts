@@ -22,11 +22,9 @@ export interface ProceduralCollisionProfile {
   tangentialDamping: number;
 }
 
-const FOOT_PROFILES: Readonly<
-  Record<"archer" | "crossbowman" | "knight", Omit<ProceduralCollisionProfile, "proxies">>
-> = {
+const FOOT_PROFILES: Readonly<Record<"archer" | "arbalest" | "knight", Omit<ProceduralCollisionProfile, "proxies">>> = {
   archer: createBodyProfile(0.9, 0.18, 0.04, 0.18, 0.3),
-  crossbowman: createBodyProfile(1, 0.18, 0.035, 0.19, 0.3),
+  arbalest: createBodyProfile(1, 0.18, 0.035, 0.19, 0.3),
   knight: createBodyProfile(1.25, 0.18, 0.03, 0.2, 0.28),
 };
 

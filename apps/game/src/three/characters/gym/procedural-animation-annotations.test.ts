@@ -145,7 +145,7 @@ function createArcherDiagnostics(): ProceduralUnitPoseDiagnostics {
       previewArrowVisible: true,
       upperTipWorld: [-0.7, 2.2, 0],
     },
-    crossbow: null,
+    arbalest: null,
     horse: null,
     humanoid: {
       arms: {

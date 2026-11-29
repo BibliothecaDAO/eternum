@@ -452,7 +452,7 @@ const AmountSection = () => {
         <div className="flex max-w-xl flex-col gap-3">
           <HudTroopAmount name="Paladins" value={value} most={1_800} held={2_000} onChange={setValue} />
           <HudTroopAmount name="Knights" value={500} most={500} held={500} onChange={() => undefined} />
-          <HudTroopAmount name="Crossbowmen" value={0} most={0} held={0} disabled onChange={() => undefined} />
+          <HudTroopAmount name="Archers" value={0} most={0} held={0} disabled onChange={() => undefined} />
         </div>
       }
       today={
@@ -1499,7 +1499,7 @@ const REALM: StructurePlate = {
   name: "Sangsang",
   named: true,
   guards: [
-    { type: "crossbowman", tier: 1, count: 516 },
+    { type: "archer", tier: 1, count: 516 },
     { type: "knight", tier: 2, count: 577 },
     { type: "paladin", tier: 3, count: 638 },
   ],
@@ -1523,7 +1523,7 @@ const CAMP: StructurePlate = {
   name: "Camp",
   place: siteName(7 * 2 ** 32 + 41),
   reward: "640 Labor",
-  guards: [{ type: "crossbowman", tier: 1, count: 250 }],
+  guards: [{ type: "archer", tier: 1, count: 250 }],
   icon: "camp",
 };
 

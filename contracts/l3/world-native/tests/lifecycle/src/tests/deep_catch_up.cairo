@@ -1446,7 +1446,7 @@ fn reset_guard(kind: u8, place: u8, start: u64) -> crate::guards::Guard {
     crate::guards::Guard {
         troops: crate::troops::Troops {
             category: if beast.bow {
-                crate::troops::TroopType::Crossbowman
+                crate::troops::TroopType::Archer
             } else {
                 crate::troops::TroopType::Knight
             },

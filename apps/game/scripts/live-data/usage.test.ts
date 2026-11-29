@@ -80,9 +80,9 @@ describe("naming a transaction by what it wrote", () => {
     [0n, 0x100000000n, "Scout Oaths", 1],
     [0x100000000n, 0x200000000n, "Scout Oaths", 2],
     [0x200000000n, 0x300000000n, "Scout Oaths", 3],
-    [0n, 0x400000000n, "Crossbow Oaths", 1],
-    [0x400000000n, 0x800000000n, "Crossbow Oaths", 2],
-    [0x800000000n, 0xc00000000n, "Crossbow Oaths", 3],
+    [0n, 0x400000000n, "Archer Oaths", 1],
+    [0x400000000n, 0x800000000n, "Archer Oaths", 2],
+    [0x800000000n, 0xc00000000n, "Archer Oaths", 3],
     [0n, 1n, "Farm", 1],
     [1n, 2n, "Farm", 2],
     [0n, 0x1000000000000n, "Lore", 1],
@@ -112,7 +112,7 @@ describe("naming a transaction by what it wrote", () => {
     expect(finding.evidence).toContain("Rations: 1");
     expect(finding.evidence).toContain("Knight Oaths: 1");
     expect(finding.evidence).toContain("Scout Oaths: 1");
-    expect(finding.evidence).toContain("Crossbow Oaths: 1");
+    expect(finding.evidence).toContain("Archer Oaths: 1");
     expect(researchRows.map(({ row }) => row).sort((a, b) => a - b)).toEqual(
       Object.entries(research)
         .filter(([name]) => name.startsWith("ROW_"))

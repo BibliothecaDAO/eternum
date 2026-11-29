@@ -14,7 +14,7 @@ const tierFields: Record<number, readonly [offset: bigint, width: bigint]> = {
   [research.ROW_SUPPLY_YARD]: [27n, 3n],
   [research.ROW_KNIGHT_OATHS]: [30n, 2n],
   [research.ROW_SCOUT_OATHS]: [32n, 2n],
-  [research.ROW_CROSSBOW_OATHS]: [34n, 2n],
+  [research.ROW_ARCHER_OATHS]: [34n, 2n],
   [research.ROW_LORE]: [48n, 2n],
 };
 const field = (learned: bigint, offset: bigint, width: bigint) => Number((learned >> offset) & ((1n << width) - 1n));
@@ -67,7 +67,7 @@ export const researchRowCategory: Readonly<Partial<Record<number, number>>> = {
   [research.ROW_SUPPLY_YARD]: research.SUPPLY_YARD,
   [research.ROW_KNIGHT_OATHS]: research.BARRACKS,
   [research.ROW_SCOUT_OATHS]: research.SCOUTS_LODGE,
-  [research.ROW_CROSSBOW_OATHS]: research.RANGE,
+  [research.ROW_ARCHER_OATHS]: research.RANGE,
 };
 
 export function loreOpensAtLevel(tier: number): number {
@@ -117,7 +117,7 @@ export function buildingMakePicks(learned: bigint, category: number): number {
 
 export const oathResearchRow = {
   [TroopType.Knight]: research.ROW_KNIGHT_OATHS,
-  [TroopType.Crossbowman]: research.ROW_CROSSBOW_OATHS,
+  [TroopType.Archer]: research.ROW_ARCHER_OATHS,
   [TroopType.Paladin]: research.ROW_SCOUT_OATHS,
 } satisfies Record<TroopType, number>;
 

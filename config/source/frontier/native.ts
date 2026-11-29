@@ -48,7 +48,7 @@ const researchRows = [
   { row: research.ROW_SUPPLY_YARD, rank: research.SUPPLY_YARD_LEVEL, tiers: 5 },
   { row: research.ROW_KNIGHT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
   { row: research.ROW_SCOUT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
-  { row: research.ROW_CROSSBOW_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
+  { row: research.ROW_ARCHER_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
 ];
 
 export const frontierPreset = {

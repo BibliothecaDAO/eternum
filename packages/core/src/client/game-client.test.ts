@@ -659,9 +659,7 @@ for (const archived of [false, true]) {
         return {
           camp: researchTier(learned, research.ROW_CONSCRIPTION),
           depot: researchTier(learned, research.ROW_RATIONS),
-          slots: [TroopType.Knight, TroopType.Paladin, TroopType.Crossbowman].map((troop) =>
-            troopOathSlots(learned, troop),
-          ),
+          slots: [TroopType.Knight, TroopType.Paladin, TroopType.Archer].map((troop) => troopOathSlots(learned, troop)),
           titles: retiredTown.buildings.map(
             ({ category }) =>
               buildStoryEventPresentation(

@@ -122,7 +122,7 @@ function createEvaluationResult(): ProceduralAnimationCaptureResult & {
   const frames = [0, 1].map((frameIndex) => ({
     diagnostics: {
       bow: null,
-      crossbow: null,
+      arbalest: null,
       horse: null,
       humanoid: {
         arms: {

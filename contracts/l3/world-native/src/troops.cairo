@@ -12,14 +12,14 @@ pub enum TroopType {
     #[default]
     Knight,
     Paladin,
-    Crossbowman,
+    Archer,
 }
 impl TroopTypeIntoU8 of Into<TroopType, u8> {
     fn into(self: TroopType) -> u8 {
         match self {
             TroopType::Knight => 0,
             TroopType::Paladin => 1,
-            TroopType::Crossbowman => 2,
+            TroopType::Archer => 2,
         }
     }
 }
@@ -177,7 +177,7 @@ pub impl TroopsPacking of starknet::storage_access::StorePacking<Troops, PackedT
         let category = match combat % TIER_SCALE {
             0 => TroopType::Knight,
             1 => TroopType::Paladin,
-            2 => TroopType::Crossbowman,
+            2 => TroopType::Archer,
             _ => panic!("invalid stored troop type"),
         };
         let tier = match combat / TIER_SCALE % TIER_SCALE {
@@ -255,7 +255,7 @@ pub fn troop_resource(category: TroopType, tier: u8) -> u8 {
     (match category {
         TroopType::Knight => 26,
         TroopType::Paladin => 32,
-        TroopType::Crossbowman => 29,
+        TroopType::Archer => 29,
     }) + tier
 }
 /// The realm resource that stocks troops of this category and tier.
@@ -274,7 +274,7 @@ pub fn troop_occupier(troops: Troops) -> u8 {
     let category = match troops.category {
         TroopType::Knight => crate::taxonomy::EXPLORER_KNIGHT_T1_OCCUPIER,
         TroopType::Paladin => crate::taxonomy::EXPLORER_PALADIN_T1_OCCUPIER,
-        TroopType::Crossbowman => crate::taxonomy::EXPLORER_CROSSBOWMAN_T1_OCCUPIER,
+        TroopType::Archer => crate::taxonomy::EXPLORER_ARCHER_T1_OCCUPIER,
     };
     let tier = match troops.tier {
         TroopTier::T1 => 0,
@@ -377,7 +377,7 @@ pub fn frontier_guard(
         lower + step * crate::random::range(seed, 1, (upper - lower) / step + 1)
     };
     let troop = if band || category == crate::taxonomy::RIFT_CATEGORY {
-        TroopType::Crossbowman
+        TroopType::Archer
     } else {
         TroopType::Knight
     };

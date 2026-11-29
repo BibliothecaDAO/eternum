@@ -9,7 +9,7 @@ const rules = {
   stamina_initial: 150,
   stamina_knight_max: 150,
   stamina_paladin_max: 150,
-  stamina_crossbowman_max: 150,
+  stamina_archer_max: 150,
   stamina_gain_per_tick: 1,
 };
 

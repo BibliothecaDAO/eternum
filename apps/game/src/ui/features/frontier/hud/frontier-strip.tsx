@@ -15,7 +15,7 @@ export const useStoreReadings = (
   const stores = useRealmStores(realm, rules);
   const shown: Partial<Record<StoreKind, boolean>> = {
     essence: usePartShown("essence-store"),
-    crossbows: realm !== null && realm.base.level >= nativeResearchConstants.RANGE_LEVEL,
+    archers: realm !== null && realm.base.level >= nativeResearchConstants.RANGE_LEVEL,
     scouts: realm !== null && realm.base.level >= nativeResearchConstants.SCOUTS_LODGE_LEVEL,
   };
   return (kinds ?? STORE_KINDS.filter((kind) => shown[kind] ?? true)).map((kind) => {

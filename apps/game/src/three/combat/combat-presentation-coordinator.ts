@@ -84,7 +84,7 @@ export class CombatPresentationCoordinator {
   }
 
   private spawnPresentation(presentation: CombatPresentation, presentationId: string): void {
-    if (presentation.troopType === TroopType.Crossbowman) {
+    if (presentation.troopType === TroopType.Archer) {
       this.spawnRangedPresentation(presentation, presentationId);
       return;
     }
@@ -117,7 +117,7 @@ export class CombatPresentationCoordinator {
 const WORLD_UP = new Vector3(0, 1, 0);
 
 function supportsPresentation(troopType: TroopType): boolean {
-  return troopType === TroopType.Crossbowman || troopType === TroopType.Knight || troopType === TroopType.Paladin;
+  return troopType === TroopType.Archer || troopType === TroopType.Knight || troopType === TroopType.Paladin;
 }
 
 function resolveTierVolleyCount(tier: TroopTier): number {

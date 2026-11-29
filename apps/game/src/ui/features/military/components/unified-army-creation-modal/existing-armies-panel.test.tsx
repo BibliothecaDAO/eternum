@@ -58,7 +58,7 @@ it("keeps the visible army bar and movement gate fixed until the chain-proven fl
     stamina_initial: 35,
     stamina_knight_max: 120,
     stamina_paladin_max: 140,
-    stamina_crossbowman_max: 100,
+    stamina_archer_max: 100,
   } as never);
   const troops: Troops = {
     category: "Knight",

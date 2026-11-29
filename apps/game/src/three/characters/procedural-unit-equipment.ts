@@ -32,10 +32,10 @@ import type { ProceduralUnitKind } from "./procedural-unit-config";
 import { mergeStaticEquipmentGeometry } from "./merge-static-equipment-geometry";
 
 const LOCAL_Z = new Vector3(0, 0, 1);
-const CROSSBOW_LEFT_GRIP = new Vector3(0.2, 0, 0);
-const CROSSBOW_RIGHT_GRIP = new Vector3(-0.2, 0, 0);
+const ARBALEST_LEFT_GRIP = new Vector3(0.2, 0, 0);
+const ARBALEST_RIGHT_GRIP = new Vector3(-0.2, 0, 0);
 
-export interface ProceduralCrossbowPoseDiagnostics {
+export interface ProceduralArbalestPoseDiagnostics {
   centerWorld: readonly [number, number, number];
   leftGripWorld: readonly [number, number, number];
   leftLimbWorld: readonly [number, number, number];
@@ -52,23 +52,23 @@ export class ProceduralUnitEquipment {
   private readonly resources = acquireEquipmentResources();
   private readonly metalMaterial = new MeshStandardMaterial({ color: 0xaab2c1, metalness: 0.82, roughness: 0.28 });
   private readonly accentMaterial = new MeshStandardMaterial({ color: 0x315f86, metalness: 0.25, roughness: 0.58 });
-  private readonly crossbow: Group;
+  private readonly arbalest: Group;
   private readonly bow: ProceduralBowEquipment;
   private readonly melee: ProceduralMeleeEquipment;
   private readonly scratchColor = new Color();
   private readonly scratchWorldPosition = new Vector3();
   private readonly scratchSecondPosition = new Vector3();
   private readonly scratchWorldQuaternion = new Quaternion();
-  private readonly scratchCrossbowXAxis = new Vector3();
-  private readonly scratchCrossbowYAxis = new Vector3();
-  private readonly scratchCrossbowZAxis = new Vector3();
-  private readonly scratchCrossbowMatrix = new Matrix4();
-  private readonly scratchCrossbowCenter = new Vector3();
-  private readonly scratchCrossbowLeftGrip = new Vector3();
-  private readonly scratchCrossbowLeft = new Vector3();
-  private readonly scratchCrossbowRightGrip = new Vector3();
-  private readonly scratchCrossbowRight = new Vector3();
-  private readonly scratchCrossbowStockTip = new Vector3();
+  private readonly scratchArbalestXAxis = new Vector3();
+  private readonly scratchArbalestYAxis = new Vector3();
+  private readonly scratchArbalestZAxis = new Vector3();
+  private readonly scratchArbalestMatrix = new Matrix4();
+  private readonly scratchArbalestCenter = new Vector3();
+  private readonly scratchArbalestLeftGrip = new Vector3();
+  private readonly scratchArbalestLeft = new Vector3();
+  private readonly scratchArbalestRightGrip = new Vector3();
+  private readonly scratchArbalestRight = new Vector3();
+  private readonly scratchArbalestStockTip = new Vector3();
 
   public constructor(
     private readonly actorRoot: Group,
@@ -79,7 +79,7 @@ export class ProceduralUnitEquipment {
     meleeLibrary: ProceduralMeleeWeaponLibrary,
   ) {
     this.group.name = "procedural-unit-equipment";
-    this.crossbow = createCrossbow(
+    this.arbalest = createArbalest(
       this.resources,
       this.metalMaterial,
       this.accentMaterial,
@@ -87,7 +87,7 @@ export class ProceduralUnitEquipment {
     );
     this.bow = new ProceduralBowEquipment(actorRoot, sockets);
     this.melee = new ProceduralMeleeEquipment(actorRoot, sockets, meleeLibrary);
-    this.group.add(this.crossbow, this.bow.group);
+    this.group.add(this.arbalest, this.bow.group);
     actorRoot.add(this.group);
     this.update(kind, config, meleeConfig);
   }
@@ -100,7 +100,7 @@ export class ProceduralUnitEquipment {
     archerConfig?: ProceduralArcherConfig,
     archerPose?: ProceduralArcherUpperBodyPose,
   ): void {
-    this.crossbow.visible = kind === "crossbowman";
+    this.arbalest.visible = kind === "arbalest";
     this.bow.setVisible(kind === "archer");
     this.melee.update(kind, meleeConfig, config, meleePose);
     this.scratchColor.set(config.primaryColor);
@@ -110,7 +110,7 @@ export class ProceduralUnitEquipment {
     this.accentMaterial.wireframe = config.wireframe;
     if (kind === "horse") return;
 
-    if (kind === "crossbowman") this.updateCrossbowGrip();
+    if (kind === "arbalest") this.updateArbalestGrip();
     if (kind === "archer" && archerConfig && archerPose) this.bow.update(config, archerConfig, archerPose);
   }
 
@@ -138,23 +138,23 @@ export class ProceduralUnitEquipment {
     return this.melee.getPoseDiagnostics();
   }
 
-  public getCrossbowPoseDiagnostics(): ProceduralCrossbowPoseDiagnostics | null {
-    if (!this.crossbow.visible) return null;
-    this.crossbow.updateWorldMatrix(true, true);
-    this.crossbow.getWorldPosition(this.scratchCrossbowCenter);
-    this.crossbow.localToWorld(this.scratchCrossbowLeftGrip.copy(CROSSBOW_LEFT_GRIP));
-    this.crossbow.localToWorld(this.scratchCrossbowLeft.set(-0.36, 0, 0.2));
-    this.crossbow.localToWorld(this.scratchCrossbowRightGrip.copy(CROSSBOW_RIGHT_GRIP));
-    this.crossbow.localToWorld(this.scratchCrossbowRight.set(0.36, 0, 0.2));
-    this.crossbow.localToWorld(this.scratchCrossbowStockTip.set(0, 0, 0.32));
+  public getArbalestPoseDiagnostics(): ProceduralArbalestPoseDiagnostics | null {
+    if (!this.arbalest.visible) return null;
+    this.arbalest.updateWorldMatrix(true, true);
+    this.arbalest.getWorldPosition(this.scratchArbalestCenter);
+    this.arbalest.localToWorld(this.scratchArbalestLeftGrip.copy(ARBALEST_LEFT_GRIP));
+    this.arbalest.localToWorld(this.scratchArbalestLeft.set(-0.36, 0, 0.2));
+    this.arbalest.localToWorld(this.scratchArbalestRightGrip.copy(ARBALEST_RIGHT_GRIP));
+    this.arbalest.localToWorld(this.scratchArbalestRight.set(0.36, 0, 0.2));
+    this.arbalest.localToWorld(this.scratchArbalestStockTip.set(0, 0, 0.32));
     return {
-      centerWorld: toTuple(this.scratchCrossbowCenter),
-      leftGripWorld: toTuple(this.scratchCrossbowLeftGrip),
-      leftLimbWorld: toTuple(this.scratchCrossbowLeft),
-      rightGripWorld: toTuple(this.scratchCrossbowRightGrip),
-      rightLimbWorld: toTuple(this.scratchCrossbowRight),
-      span: round(this.scratchCrossbowLeft.distanceTo(this.scratchCrossbowRight)),
-      stockTipWorld: toTuple(this.scratchCrossbowStockTip),
+      centerWorld: toTuple(this.scratchArbalestCenter),
+      leftGripWorld: toTuple(this.scratchArbalestLeftGrip),
+      leftLimbWorld: toTuple(this.scratchArbalestLeft),
+      rightGripWorld: toTuple(this.scratchArbalestRightGrip),
+      rightLimbWorld: toTuple(this.scratchArbalestRight),
+      span: round(this.scratchArbalestLeft.distanceTo(this.scratchArbalestRight)),
+      stockTipWorld: toTuple(this.scratchArbalestStockTip),
     };
   }
 
@@ -172,7 +172,7 @@ export class ProceduralUnitEquipment {
     releaseEquipmentResources();
   }
 
-  private updateCrossbowGrip(): void {
+  private updateArbalestGrip(): void {
     if (
       !this.sockets.writeSocketWorldTransform("gripRight", this.scratchWorldPosition, this.scratchWorldQuaternion) ||
       !this.sockets.writeSocketWorldTransform("gripLeft", this.scratchSecondPosition, this.scratchWorldQuaternion)
@@ -182,30 +182,30 @@ export class ProceduralUnitEquipment {
     this.actorRoot.updateWorldMatrix(true, true);
     this.actorRoot.worldToLocal(this.scratchWorldPosition);
     this.actorRoot.worldToLocal(this.scratchSecondPosition);
-    this.scratchCrossbowXAxis.copy(this.scratchSecondPosition).sub(this.scratchWorldPosition).normalize();
-    this.scratchCrossbowZAxis
+    this.scratchArbalestXAxis.copy(this.scratchSecondPosition).sub(this.scratchWorldPosition).normalize();
+    this.scratchArbalestZAxis
       .copy(LOCAL_Z)
-      .addScaledVector(this.scratchCrossbowXAxis, -LOCAL_Z.dot(this.scratchCrossbowXAxis));
-    if (this.scratchCrossbowZAxis.lengthSq() < 1e-8) this.scratchCrossbowZAxis.set(0, 0, 1);
-    else this.scratchCrossbowZAxis.normalize();
-    this.scratchCrossbowYAxis.crossVectors(this.scratchCrossbowZAxis, this.scratchCrossbowXAxis).normalize();
-    this.scratchCrossbowMatrix.makeBasis(
-      this.scratchCrossbowXAxis,
-      this.scratchCrossbowYAxis,
-      this.scratchCrossbowZAxis,
+      .addScaledVector(this.scratchArbalestXAxis, -LOCAL_Z.dot(this.scratchArbalestXAxis));
+    if (this.scratchArbalestZAxis.lengthSq() < 1e-8) this.scratchArbalestZAxis.set(0, 0, 1);
+    else this.scratchArbalestZAxis.normalize();
+    this.scratchArbalestYAxis.crossVectors(this.scratchArbalestZAxis, this.scratchArbalestXAxis).normalize();
+    this.scratchArbalestMatrix.makeBasis(
+      this.scratchArbalestXAxis,
+      this.scratchArbalestYAxis,
+      this.scratchArbalestZAxis,
     );
-    this.crossbow.position.copy(this.scratchWorldPosition).add(this.scratchSecondPosition).multiplyScalar(0.5);
-    this.crossbow.quaternion.setFromRotationMatrix(this.scratchCrossbowMatrix);
+    this.arbalest.position.copy(this.scratchWorldPosition).add(this.scratchSecondPosition).multiplyScalar(0.5);
+    this.arbalest.quaternion.setFromRotationMatrix(this.scratchArbalestMatrix);
     const handSpan = this.scratchWorldPosition.distanceTo(this.scratchSecondPosition);
-    const authoredGripSpan = CROSSBOW_LEFT_GRIP.distanceTo(CROSSBOW_RIGHT_GRIP);
-    this.crossbow.scale.setScalar(Math.min(2, Math.max(0.8, handSpan / authoredGripSpan)));
+    const authoredGripSpan = ARBALEST_LEFT_GRIP.distanceTo(ARBALEST_RIGHT_GRIP);
+    this.arbalest.scale.setScalar(Math.min(2, Math.max(0.8, handSpan / authoredGripSpan)));
   }
 }
 
 interface EquipmentResources {
   crossLimb: BoxGeometry;
-  crowdCrossbow: BufferGeometry;
-  crossbowGrip: CylinderGeometry;
+  crowdArbalest: BufferGeometry;
+  arbalestGrip: CylinderGeometry;
   stock: BoxGeometry;
 }
 
@@ -217,24 +217,24 @@ function acquireEquipmentResources(): EquipmentResources {
   if (sharedResources) return sharedResources;
   const resources = {
     crossLimb: new BoxGeometry(0.72, 0.045, 0.055),
-    crossbowGrip: new CylinderGeometry(0.018, 0.024, 0.14, 7),
+    arbalestGrip: new CylinderGeometry(0.018, 0.024, 0.14, 7),
     stock: new BoxGeometry(0.055, 0.72, 0.035),
   };
   sharedResources = {
     ...resources,
-    crowdCrossbow: mergeStaticEquipmentGeometry([
+    crowdArbalest: mergeStaticEquipmentGeometry([
       {
         geometry: resources.stock,
         transform: new Matrix4().makeRotationX(Math.PI / 2).scale(new Vector3(0.8, 0.65, 1.25)),
       },
       { geometry: resources.crossLimb, transform: new Matrix4().makeTranslation(0, 0, 0.2) },
       {
-        geometry: resources.crossbowGrip,
-        transform: new Matrix4().makeTranslation(CROSSBOW_LEFT_GRIP.x, CROSSBOW_LEFT_GRIP.y, CROSSBOW_LEFT_GRIP.z),
+        geometry: resources.arbalestGrip,
+        transform: new Matrix4().makeTranslation(ARBALEST_LEFT_GRIP.x, ARBALEST_LEFT_GRIP.y, ARBALEST_LEFT_GRIP.z),
       },
       {
-        geometry: resources.crossbowGrip,
-        transform: new Matrix4().makeTranslation(CROSSBOW_RIGHT_GRIP.x, CROSSBOW_RIGHT_GRIP.y, CROSSBOW_RIGHT_GRIP.z),
+        geometry: resources.arbalestGrip,
+        transform: new Matrix4().makeTranslation(ARBALEST_RIGHT_GRIP.x, ARBALEST_RIGHT_GRIP.y, ARBALEST_RIGHT_GRIP.z),
       },
     ]),
   };
@@ -248,7 +248,7 @@ function releaseEquipmentResources(): void {
   sharedResources = undefined;
 }
 
-function createCrossbow(
+function createArbalest(
   resources: EquipmentResources,
   metalMaterial: MeshStandardMaterial,
   accentMaterial: MeshStandardMaterial,
@@ -256,20 +256,20 @@ function createCrossbow(
 ): Group {
   const group = new Group();
   if (crowdDetail) {
-    const crossbow = new Mesh(resources.crowdCrossbow, accentMaterial);
-    crossbow.castShadow = true;
-    group.add(crossbow);
+    const arbalest = new Mesh(resources.crowdArbalest, accentMaterial);
+    arbalest.castShadow = true;
+    group.add(arbalest);
     return group;
   }
   const stock = new Mesh(resources.stock, accentMaterial);
   const limb = new Mesh(resources.crossLimb, metalMaterial);
-  const leftGrip = new Mesh(resources.crossbowGrip, accentMaterial);
-  const rightGrip = new Mesh(resources.crossbowGrip, accentMaterial);
+  const leftGrip = new Mesh(resources.arbalestGrip, accentMaterial);
+  const rightGrip = new Mesh(resources.arbalestGrip, accentMaterial);
   stock.scale.set(0.8, 0.65, 1.25);
   stock.rotation.x = Math.PI / 2;
   limb.position.z = 0.2;
-  leftGrip.position.copy(CROSSBOW_LEFT_GRIP);
-  rightGrip.position.copy(CROSSBOW_RIGHT_GRIP);
+  leftGrip.position.copy(ARBALEST_LEFT_GRIP);
+  rightGrip.position.copy(ARBALEST_RIGHT_GRIP);
   stock.castShadow = true;
   limb.castShadow = true;
   leftGrip.castShadow = true;

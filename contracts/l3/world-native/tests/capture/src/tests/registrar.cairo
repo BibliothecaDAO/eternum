@@ -567,7 +567,7 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
                     if count <= depth.beast_weak_upper {
                         crate::troops::TroopType::Knight
                     } else {
-                        crate::troops::TroopType::Crossbowman
+                        crate::troops::TroopType::Archer
                     },
                 );
                 assert_eq!(guard.troops.tier, crate::troops::TroopTier::T1);

@@ -31,7 +31,7 @@ describe("a map plate's facts", () => {
       structure({
         guardArmies: [
           { slot: 2, category: "Paladin", tier: 3, count: 638 },
-          { slot: 0, category: "Crossbowman", tier: 1, count: 516 },
+          { slot: 0, category: "Archer", tier: 1, count: 516 },
           { slot: 1, category: "Knight", tier: 2, count: 0 },
         ],
       }),
@@ -43,7 +43,7 @@ describe("a map plate's facts", () => {
       owner: "Tamsin",
     });
     expect(plate.guards).toEqual([
-      { type: "crossbowman", tier: 1, count: 516 },
+      { type: "archer", tier: 1, count: 516 },
       { type: "paladin", tier: 3, count: 638 },
     ]);
   });
@@ -172,7 +172,7 @@ describe("a map plate's facts", () => {
   });
 
   it("lists guard slots as an attacker meets them, highest slot first", () => {
-    const slot0 = { type: "crossbowman", tier: 1, count: 516 } as const;
+    const slot0 = { type: "archer", tier: 1, count: 516 } as const;
     const slot2 = { type: "paladin", tier: 3, count: 638 } as const;
     expect(attackOrder([slot0, slot2])).toEqual([slot2, slot0]);
   });
@@ -231,7 +231,7 @@ it("carries ranked relic and Oath labels on guarded site plates without a numeri
       structureName: siteName(31),
       structureType: StructureType.Beasts,
       frontierBeast: frontierBeast(1),
-      guardArmies: [{ slot: 0, category: "Crossbowman", tier: 1, count: 5_930 }],
+      guardArmies: [{ slot: 0, category: "Archer", tier: 1, count: 5_930 }],
       owner: { address: 0n, ownerName: "", guildName: "" },
     }),
     0,
@@ -240,7 +240,7 @@ it("carries ranked relic and Oath labels on guarded site plates without a numeri
   expect(wraith.reward).toBe(SITE_OATH.label);
   expect(wraith.holding).toBeUndefined();
   expect(plateRows(wraith).at(-1)).toEqual([
-    { kind: "troops", troops: { type: "crossbowman", tier: null, count: 5_930, beast: wraith.guards![0]!.beast } },
+    { kind: "troops", troops: { type: "archer", tier: null, count: 5_930, beast: wraith.guards![0]!.beast } },
     { kind: "divider" },
     { kind: "label", text: SITE_OATH.label },
   ]);

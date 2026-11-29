@@ -165,7 +165,7 @@ function createReviewRunWithoutPoseEvidence(scenario: KnightAnimationScenario): 
           humanoid: null,
           boat: null,
           bow: null,
-          crossbow: null,
+          arbalest: null,
           horse: null,
           melee: null,
           issues: [],

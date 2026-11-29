@@ -167,7 +167,7 @@ it("formats native battle sides without a legacy row projection, and no dice, as
       winner_id: 10,
       attacker: {
         player: "0x123",
-        category: "Crossbowman",
+        category: "Archer",
         tier: "T2",
         before: "10000000000",
         after: "9000000000",
@@ -233,10 +233,10 @@ it("tells a Frontier army raised or reinforced by its Frontier troop name, one o
       frontierStore,
     ).description;
   const scouts = FRONTIER_TROOP_NAMES[TroopType.Paladin];
-  const crossbows = FRONTIER_TROOP_NAMES[TroopType.Crossbowman];
+  const archers = FRONTIER_TROOP_NAMES[TroopType.Archer];
   expect(told("ExplorerCreateStory", "Paladin", "4535000000000")).toBe(`4,535 ${scouts.many}`);
   expect(told("ExplorerCreateStory", "Paladin", "1000000000")).toBe(`1 ${scouts.one}`);
-  expect(told("ExplorerAddStory", "Crossbowman", "4535000000000")).toBe(`+4,535 ${crossbows.many}`);
+  expect(told("ExplorerAddStory", "Archer", "4535000000000")).toBe(`+4,535 ${archers.many}`);
   expect(
     buildStoryEventPresentation(
       story("ProductionStory", { received_resource_type: ResourcesIds.Paladin, received_amount: "1", cost: [] }),
@@ -838,7 +838,7 @@ it("leads a fight the viewer's army fell in with the army it cost", () => {
         defender_id: 21,
         attacker: {
           player: "0x123",
-          category: "Crossbowman",
+          category: "Archer",
           tier: "T2",
           before: "10000000000",
           after: "9000000000",

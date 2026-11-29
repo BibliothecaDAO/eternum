@@ -91,7 +91,7 @@ describe("procedural animation capture plan", () => {
 
   it("routes non-combat units to one locomotion cycle", () => {
     expect(resolveDefaultAnimationCaptureSequence("horse")).toBe("locomotion-cycle");
-    expect(resolveDefaultAnimationCaptureSequence("crossbowman")).toBe("locomotion-cycle");
+    expect(resolveDefaultAnimationCaptureSequence("arbalest")).toBe("locomotion-cycle");
   });
 
   it("captures every naval broadside phase from five minimum coverage angles", () => {

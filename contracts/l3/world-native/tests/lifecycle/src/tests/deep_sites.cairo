@@ -292,7 +292,7 @@ fn distinct_homes_enter_one_deep_and_move_on_its_fixed_terrain() {
         assert_eq!(
             guard.troops.category,
             if kind == crate::rules::DEEP_ALTAR || kind == crate::rules::DEEP_CORE {
-                crate::troops::TroopType::Crossbowman
+                crate::troops::TroopType::Archer
             } else {
                 crate::troops::TroopType::Knight
             },
@@ -452,8 +452,7 @@ fn a_player_holds_a_second_slot_with_another_troop_type_but_never_mixes_types_in
         d.games,
         key,
         ExplorerTroops {
-            troops: crate::troops::Troops { category: crate::troops::TroopType::Crossbowman, ..knights.troops },
-            ..knights,
+            troops: crate::troops::Troops { category: crate::troops::TroopType::Archer, ..knights.troops }, ..knights,
         },
     );
     refused(d, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START, "slot holds another troop type");

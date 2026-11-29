@@ -48,7 +48,7 @@ const CAMP: StructurePlate = {
   named: false,
   place: siteName(7 * 2 ** 32 + 41),
   reward: "640 Labor",
-  guards: [{ type: "crossbowman", tier: 1, count: 250 }],
+  guards: [{ type: "archer", tier: 1, count: 250 }],
   arrivals: [],
   icon: "camp",
 };

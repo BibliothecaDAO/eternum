@@ -574,9 +574,9 @@ function unitConfig(settings: ModelLabSettings, tier: ShipTier) {
   const kind =
     settings.family === "ships"
       ? "boat"
-      : settings.family === "crossbowman"
+      : settings.family === "archer"
         ? tier === 2
-          ? "crossbowman"
+          ? "arbalest"
           : "archer"
         : settings.family;
   const moving = settings.action !== "idle";

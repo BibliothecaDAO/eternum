@@ -531,7 +531,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     },
   );
 
-  it("adds no attack path two tiles away, not even for a crossbowman army", () => {
+  it("adds no attack path two tiles away, not even for a archer army", () => {
     const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
     const adjacentKeys = new Set(
       getNeighborHexes(oldFeltStart.col, oldFeltStart.row).map((hex) => ActionPaths.posKey(hex)),
@@ -540,7 +540,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       (hex) => !adjacentKeys.has(ActionPaths.posKey(hex)),
     )!;
 
-    components.ExplorerTroops.get(TEST_ENTITY_ID.toString())!.troops.category = TroopType.Crossbowman;
+    components.ExplorerTroops.get(TEST_ENTITY_ID.toString())!.troops.category = TroopType.Archer;
     setNestedMapValue(armyHexes, targetHex.col - TEST_FELT_CENTER, targetHex.row - TEST_FELT_CENTER, {
       owner: 0x999n,
     } as HexEntityInfo);

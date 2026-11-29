@@ -108,7 +108,7 @@ const labStories = (store: NativeFactStore): ProcessedStoryEvent[] => {
         attacker_id: 71,
         defender_id: 72,
         attacker: side("0x5", "Knight", "2000000000000", "1500000000000"),
-        defender: side("0x6", "Crossbowman", "1000000000000", "0"),
+        defender: side("0x6", "Archer", "1000000000000", "0"),
       },
       355_000,
       "0x5",

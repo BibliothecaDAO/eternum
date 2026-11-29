@@ -103,17 +103,17 @@
     "verdict": "beats shipped",
     "reason": "Large red crest and layered shoulder plates survive 24 px reduction. Shipped tiers reuse the same small figure; this silhouette identifies the richest knight."
   },
-  "faceted/crossbowman-t1": {
+  "faceted/archer-t1": {
     "verdict": "beats shipped",
-    "reason": "A visible face under a green hood and a held wooden crossbow replace the weapon-only study. The broad brown weapon and hood remain visible at 24 px."
+    "reason": "A visible face under a green hood and a held wooden archer replace the weapon-only study. The broad brown weapon and hood remain visible at 24 px."
   },
-  "faceted/crossbowman-t2": {
+  "faceted/archer-t2": {
     "verdict": "beats shipped",
-    "reason": "Steel kettle helmet and plated shoulders separate this soldier from the hooded T1. The held crossbow remains clear; small face detail needs 32 px."
+    "reason": "Steel kettle helmet and plated shoulders separate this soldier from the hooded T1. The held archer remains clear; small face detail needs 32 px."
   },
-  "faceted/crossbowman-t3": {
+  "faceted/archer-t3": {
     "verdict": "beats shipped",
-    "reason": "The large green crest, bright crossbow limbs and broad plate distinguish the veteran at 24 px. Shipped tiers have the same thin full-body silhouette."
+    "reason": "The large green crest, bright archer limbs and broad plate distinguish the veteran at 24 px. Shipped tiers have the same thin full-body silhouette."
   },
   "faceted/paladin-t1": {
     "verdict": "equal",
@@ -1122,7 +1122,7 @@
   },
   "faceted/combat-bow": {
     "verdict": "beats shipped",
-    "reason": "Owner approved 2026-11-25: a bow reads as the ranged class at badge size, where the borrowed crossbowman portrait was a second face on a face."
+    "reason": "Owner approved 2026-11-25: a bow reads as the ranged class at badge size, where the borrowed archer portrait was a second face on a face."
   },
   "faceted/bane-world": {
     "verdict": "beats shipped",

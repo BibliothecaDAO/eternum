@@ -55,7 +55,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   writeRealm(store, 0);
 
   const position = new Vector3();
-  let model = ModelType.Crossbowman2;
+  let model = ModelType.Archer2;
   let inFrustum = true;
   const presented: { entityId: number }[][] = [];
   const clipPresented: { entityId: number; motion: string; color: string; shieldEmblem?: TroopShieldEmblem }[][] = [];
@@ -126,7 +126,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   expect(clipPresented.at(-1)).toEqual([]);
 
   useUIStore.setState({ showBlankOverlay: false });
-  model = ModelType.Crossbowman2;
+  model = ModelType.Archer2;
   tick();
   expect(presented.at(-1)).toEqual([]);
 

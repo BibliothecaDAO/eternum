@@ -94,7 +94,7 @@ declare global {
 type BenchmarkExperienceMode = "characters" | "world";
 
 // The humanoid kinds the benchmark mixes: an appearance is offered only if all of them can use it.
-const BENCHMARK_HUMANOID_KINDS = ["knight", "archer", "crossbowman", "paladin"] as const;
+const BENCHMARK_HUMANOID_KINDS = ["knight", "archer", "arbalest", "paladin"] as const;
 const offeredAppearances = listOfferedProceduralCharacterAppearances(BENCHMARK_HUMANOID_KINDS);
 
 export const ProceduralCharacterBenchmarkView = () => <ProceduralCharacterBenchmarkExperience mode="characters" />;
@@ -382,7 +382,7 @@ const BenchmarkControls = ({
       <div className="border border-cyan-300/15 bg-cyan-300/[0.045] p-3 text-sm leading-relaxed text-slate-300">
         {worldGym
           ? "The production terrain and army runtimes now share one renderer and lifecycle. One hundred mixed units walk across sixteen generated biomes while grounding, props, frame cost, collisions, and GPU resources remain observable."
-          : "The production runtime now mixes Archers, Knights, Crossbowmen, horses, and mounted Paladins. One pooled arrow owner and one shared Jolt world keep volleys, gait, rider, crowd, and death costs comparable."}
+          : "The production runtime now mixes Archers, Knights, Arbalests, horses, and mounted Paladins. One pooled arrow owner and one shared Jolt world keep volleys, gait, rider, crowd, and death costs comparable."}
       </div>
       <ControlSection title="Population" icon={<SemanticIcon name="people" />} defaultOpen>
         <button

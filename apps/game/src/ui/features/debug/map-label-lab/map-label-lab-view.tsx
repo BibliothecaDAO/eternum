@@ -370,7 +370,7 @@ const STRUCTURE_TYPES = {
   hyperstructure: StructureType.Hyperstructure,
 } as const;
 
-const CATEGORY = { crossbowman: "Crossbowman", knight: "Knight", paladin: "Paladin" } as const;
+const CATEGORY = { archer: "Archer", knight: "Knight", paladin: "Paladin" } as const;
 /** The lab's kinds that stand for a Frontier world's guarded sites. */
 const LAB_SITE_KINDS: Partial<Record<MapLabelEntity["kind"], SiteKind>> = { camp: "Camp", rift: "Rift" };
 /** The stamina one explore costs in the lab's world, as Frontier's rules set it: a segment of every stamina bar. */

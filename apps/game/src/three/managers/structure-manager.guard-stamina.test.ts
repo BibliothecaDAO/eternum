@@ -646,7 +646,7 @@ describe("a Frontier site's guards on its map plate", () => {
     "tells no stamina on a standing %s's guard, only its count",
     (kind) => {
       expect(guardOnPlate(kind, kind)).toEqual({
-        type: kind === "Rift" ? "crossbowman" : "knight",
+        type: kind === "Rift" ? "archer" : "knight",
         tier: null,
         count: kind === "Beasts" ? 1_000 : 1_100,
       });

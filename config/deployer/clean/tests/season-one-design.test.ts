@@ -65,7 +65,7 @@ const researchNames = {
   logistics: research.ROW_SUPPLY_YARD,
   knightOaths: research.ROW_KNIGHT_OATHS,
   scoutOaths: research.ROW_SCOUT_OATHS,
-  crossbowOaths: research.ROW_CROSSBOW_OATHS,
+  archerOaths: research.ROW_ARCHER_OATHS,
   lore: research.ROW_LORE,
 };
 const buildingPrices = () =>
@@ -124,7 +124,7 @@ function generatedSeasonOne(): Design {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
       workshopLabor: perHour(board.workshop_rate),
       barracksKnights: realmRatePerHour(ResourcesIds.Knight),
-      rangeCrossbows: realmRatePerHour(ResourcesIds.Crossbowman),
+      rangeArchers: realmRatePerHour(ResourcesIds.Archer),
       lodgeScouts: realmRatePerHour(ResourcesIds.Paladin),
       researchStepPercent: percent(board.output_step_bps),
       rationStepWheat: whole(board.ration_step),
@@ -312,7 +312,7 @@ describe("the Season 1 release against the design of record", () => {
       research.ROW_SUPPLY_YARD,
       research.ROW_KNIGHT_OATHS,
       research.ROW_SCOUT_OATHS,
-      research.ROW_CROSSBOW_OATHS,
+      research.ROW_ARCHER_OATHS,
     ]) {
       const steps = definition.structures.research
         .filter((step) => step.row === row)

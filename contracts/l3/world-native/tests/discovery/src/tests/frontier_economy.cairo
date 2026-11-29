@@ -251,7 +251,7 @@ fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
 }
 
 #[test]
-fn range_produces_deployable_crossbows_and_depot_prices_deployment_and_reinforcement_at_each_tier() {
+fn range_produces_deployable_archers_and_depot_prices_deployment_and_reinforcement_at_each_tier() {
     let (d, home) = frontier_realm();
     allow_armies(d, home);
     grant(d, home, crate::resources::ESSENCE, 1000000 * RESOURCE_PRECISION);
@@ -261,7 +261,7 @@ fn range_produces_deployable_crossbows_and_depot_prices_deployment_and_reinforce
     assert!(execute(d, build(home, crate::research::RANGE, WEST), FIXTURE_START + 40));
     super::building_commands::level_up(d, home, FIXTURE_START + 40);
     grant(d, home, crate::resources::LABOR, 100000 * RESOURCE_PRECISION);
-    let crossbows = rate(d, home, 29);
+    let archers = rate(d, home, 29);
     let mut army = 0_u64;
     for tier in 0_u8..6 {
         if tier == 1 {
@@ -297,7 +297,7 @@ fn range_produces_deployable_crossbows_and_depot_prices_deployment_and_reinforce
         }
         assert_eq!(before - stored(d, home, WHEAT), (10 - Into::<u8, u128>::into(tier)) * RESOURCE_PRECISION);
         assert_eq!(
-            stored(d, home, 29), (30 - 5 * (Into::<u8, u128>::into(tier) + 1)) * RESOURCE_PRECISION + 60 * crossbows,
+            stored(d, home, 29), (30 - 5 * (Into::<u8, u128>::into(tier) + 1)) * RESOURCE_PRECISION + 60 * archers,
         );
     }
 }

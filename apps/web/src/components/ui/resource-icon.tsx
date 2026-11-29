@@ -122,9 +122,9 @@ const Components: Record<string, Resource> = Object.freeze({
     name: "Donkey",
   },
   Knight: { component: <img src={`/images/icons/250.png`} />, name: "Knight" },
-  Crossbowman: {
+  Archer: {
     component: <img src={`/images/icons/251.png`} />,
-    name: "Crossbowman",
+    name: "Archer",
   },
   Paladin: {
     component: <img src={`/images/icons/252.png`} />,

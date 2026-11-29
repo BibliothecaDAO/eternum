@@ -10,7 +10,7 @@ const staminaFields = [
   "stamina_bonus_value",
   "stamina_knight_max",
   "stamina_paladin_max",
-  "stamina_crossbowman_max",
+  "stamina_archer_max",
   "stamina_attack_req",
   "stamina_defense_req",
   "stamina_explore_stamina_cost",

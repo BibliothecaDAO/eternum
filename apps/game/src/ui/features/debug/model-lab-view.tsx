@@ -25,14 +25,14 @@ import {
 } from "@/three/debug/model-lab/model-lab-settings";
 import "./model-lab.css";
 
-const CLASSES = ["knight", "crossbowman", "paladin"] as const;
+const CLASSES = ["knight", "archer", "paladin"] as const;
 const EMPTY_STATS: ModelLabStats = { triangles: 0, calls: 0, fps: 0, progress: 0, phase: "Loading", assets: [] };
 const DESIGN_NOTES = {
   knight: [
     "Textured timber, bronze cannon broadsides and detailed rigging across all three tiers.",
     "An open single-mast T1, a naval escort T2 and a royal T3 with two grand sails.",
   ],
-  crossbowman: [
+  archer: [
     "Forest-green hulls and detailed ballistae, progressing to a twin-limb siege bow on T3.",
     "Army markings stay readable alongside player colours and prints.",
   ],
@@ -41,7 +41,7 @@ const DESIGN_NOTES = {
     "T3 carries a sculpted dragon prow above the waterline.",
   ],
 };
-const CLASS_ICONS = { knight: 26, crossbowman: 29, paladin: 32 };
+const CLASS_ICONS = { knight: 26, archer: 29, paladin: 32 };
 
 export function ModelLabView() {
   const [params] = useSearchParams();
@@ -224,7 +224,7 @@ function UnitModelLabView() {
                   onClick={() => change({ army })}
                 >
                   <SemanticIcon name={resourceMeaning(CLASS_ICONS[army])} alt="" />
-                  <span>{army === "crossbowman" ? "Ranged" : army === "paladin" ? "Paladin" : "Knight"}</span>
+                  <span>{army === "archer" ? "Ranged" : army === "paladin" ? "Paladin" : "Knight"}</span>
                 </button>
               ))}
             </div>

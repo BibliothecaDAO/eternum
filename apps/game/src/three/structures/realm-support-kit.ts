@@ -30,7 +30,7 @@ const REALM_SUPPORT_KIT_IDS = [
   "storehouse-2",
   "storehouse-3",
   "rations-depot",
-  "crossbow-range",
+  "archer-range",
   "supply-yard",
   "scouts-lodge",
   "camp",
@@ -45,7 +45,7 @@ export const REALM_SUPPORT_PATHS = {
   "storehouse-2": `${REALM_SUPPORT_KIT_PREFIX}storehouse-2`,
   "storehouse-3": `${REALM_SUPPORT_KIT_PREFIX}storehouse-3`,
   "rations-depot": `${REALM_SUPPORT_KIT_PREFIX}rations-depot`,
-  "crossbow-range": `${REALM_SUPPORT_KIT_PREFIX}crossbow-range`,
+  "archer-range": `${REALM_SUPPORT_KIT_PREFIX}archer-range`,
   "supply-yard": `${REALM_SUPPORT_KIT_PREFIX}supply-yard`,
   "scouts-lodge": `${REALM_SUPPORT_KIT_PREFIX}scouts-lodge`,
   camp: `${REALM_SUPPORT_KIT_PREFIX}camp`,
@@ -63,7 +63,7 @@ const REALM_SUPPORT_LAB_META = {
   "storehouse-2": { label: () => `${buildingName(BuildingType.Storehouse, true)} II`, group: "training" },
   "storehouse-3": { label: () => `${buildingName(BuildingType.Storehouse, true)} III`, group: "training" },
   "rations-depot": { label: () => buildingName(BuildingType.RationsDepot, true), group: "training" },
-  "crossbow-range": { label: () => buildingName(BuildingType.ResourceCrossbowmanT1, true), group: "training" },
+  "archer-range": { label: () => buildingName(BuildingType.ResourceArcherT1, true), group: "training" },
   "supply-yard": { label: () => buildingName(BuildingType.SupplyYard, true), group: "training" },
   "scouts-lodge": { label: () => buildingName(BuildingType.ScoutsLodge, true), group: "training" },
   camp: { label: () => structureName(StructureType.Camp), group: "sites" },
@@ -121,7 +121,7 @@ const BUILDERS = {
   "storehouse-2": buildStorehouseTier2,
   "storehouse-3": buildStorehouseTier3,
   "rations-depot": buildRationsDepot,
-  "crossbow-range": buildCrossbowRange,
+  "archer-range": buildArcherRange,
   "supply-yard": buildSupplyYard,
   "scouts-lodge": buildScoutsLodge,
   camp: buildConscriptionCamp,
@@ -303,7 +303,7 @@ function buildRationsDepot(parts: AnimatedKitParts): void {
   addCornerFieldstones(parts.masonry, 0, -0.04, 0.58, 0.5, 6);
 }
 
-function buildCrossbowRange(parts: AnimatedKitParts): void {
+function buildArcherRange(parts: AnimatedKitParts): void {
   for (const px of [-0.38, 0, 0.38]) {
     parts.masonry.push(piece(new BoxGeometry(0.052, 0.44, 0.052), PALETTE.timber, px, 0.22, -0.44));
     parts.masonry.push(piece(new BoxGeometry(0.052, 0.36, 0.052), PALETTE.timber, px, 0.18, -0.19));
@@ -316,8 +316,8 @@ function buildCrossbowRange(parts: AnimatedKitParts): void {
   parts.masonry.push(piece(upperRoof, PALETTE.slate, 0, 0.475, -0.37));
   parts.masonry.push(piece(new BoxGeometry(0.94, 0.04, 0.045), PALETTE.timberLight, 0, 0.51, -0.46));
   parts.masonry.push(piece(new BoxGeometry(0.76, 0.036, 0.11), PALETTE.timberLight, 0, 0.18, -0.2));
-  addCrossbowProp(parts.masonry, -0.2, 0.21, -0.2);
-  addCrossbowProp(parts.masonry, 0.18, 0.21, -0.2);
+  addBowProp(parts.masonry, -0.2, 0.21, -0.2);
+  addBowProp(parts.masonry, 0.18, 0.21, -0.2);
   addWoodBarrel(parts.masonry, 0.46, -0.16, 0.052, 0.14);
 
   for (const side of [-0.48, 0.48]) {
@@ -562,7 +562,7 @@ function addBakehouseOven(parts: AnimatedKitParts, x: number, y: number, z: numb
   addChimneySmoke(parts.masonry, x + 0.04, y + 0.69, z - 0.04, 0.034);
 }
 
-function addCrossbowProp(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+function addBowProp(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
   parts.push(piece(new BoxGeometry(0.024, 0.024, 0.14), PALETTE.timberDark, x, y, z));
   parts.push(piece(new BoxGeometry(0.14, 0.018, 0.02), PALETTE.iron, x, y + 0.008, z + 0.04));
 }

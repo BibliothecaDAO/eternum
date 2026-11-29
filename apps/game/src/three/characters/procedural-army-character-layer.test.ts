@@ -137,7 +137,7 @@ describe("the Knights' creation budget", () => {
     const archers = [1, 2, 3, 4].map((entityId) => ({
       ...proof.mid,
       entityId,
-      category: TroopType.Crossbowman,
+      category: TroopType.Archer,
       position: new Vector3(entityId * 3, 0, 0),
     }));
     try {
@@ -188,7 +188,7 @@ describe("visible asset request recovery", () => {
 
   it("loads another family's missing skin while the failed one stays unrequested", async () => {
     const proof = recoveryFixture();
-    const other = { ...proof.mid, entityId: 43, category: TroopType.Crossbowman, position: new Vector3(4, 0, 0) };
+    const other = { ...proof.mid, entityId: 43, category: TroopType.Archer, position: new Vector3(4, 0, 0) };
     try {
       proof.layer.sync([proof.mid]);
       await vi.waitFor(() => expect(proof.requests).toHaveLength(1));

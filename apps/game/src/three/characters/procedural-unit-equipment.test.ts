@@ -8,21 +8,21 @@ import { ProceduralMeleeWeaponLibrary } from "./melee/procedural-melee-weapon-li
 import { ProceduralUnitEquipment } from "./procedural-unit-equipment";
 
 describe("procedural unit equipment grips", () => {
-  it("solves both crossbow handles onto their anatomical grip sockets", async () => {
+  it("solves both arbalest handles onto their anatomical grip sockets", async () => {
     const root = new Group();
     const sockets = createGripSockets({ left: new Vector3(0.24, 1.1, 0.3), right: new Vector3(-0.24, 1.1, 0.3) });
     const library = await ProceduralMeleeWeaponLibrary.create();
     const equipment = new ProceduralUnitEquipment(
       root,
       sockets,
-      "crossbowman",
+      "arbalest",
       createDefaultProceduralCharacterConfig(),
       createDefaultProceduralMeleeConfig(),
       library,
     );
 
-    equipment.update("crossbowman", createDefaultProceduralCharacterConfig(), createDefaultProceduralMeleeConfig());
-    const diagnostics = equipment.getCrossbowPoseDiagnostics();
+    equipment.update("arbalest", createDefaultProceduralCharacterConfig(), createDefaultProceduralMeleeConfig());
+    const diagnostics = equipment.getArbalestPoseDiagnostics();
 
     expect(
       new Vector3().fromArray(diagnostics?.leftGripWorld ?? []).distanceTo(new Vector3(0.24, 1.1, 0.3)),

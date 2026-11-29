@@ -79,7 +79,7 @@
       "ROW_SUPPLY_YARD": 5,
       "ROW_KNIGHT_OATHS": 6,
       "ROW_SCOUT_OATHS": 7,
-      "ROW_CROSSBOW_OATHS": 11,
+      "ROW_ARCHER_OATHS": 11,
       "ROW_LORE": 10,
       "LORE_WELLS": 1,
       "LORE_SHRINES": 2,
@@ -10095,7 +10095,7 @@
           "type": "core::integer::u16"
         },
         {
-          "name": "stamina_crossbowman_max",
+          "name": "stamina_archer_max",
           "type": "core::integer::u16"
         },
         {
@@ -10779,7 +10779,7 @@
           "type": "()"
         },
         {
-          "name": "Crossbowman",
+          "name": "Archer",
           "type": "()"
         }
       ]
@@ -10883,5 +10883,5 @@
       ]
     }
   },
-  "identity": "df923518183f86f8fed96cd619a91ec3d241f11f3a6245ddff9b62aa8b106813"
+  "identity": "b94a9493583e911c72d3add41e8eb8fff4e5ebf3675339a2dc3acbe0f4778bcc"
 }

@@ -103,14 +103,14 @@ fn frontier_knights_take_less_damage_in_guard_slots_even_without_stamina() {
 }
 
 #[test]
-fn scouts_deal_three_quarters_damage_on_either_side_while_knights_and_crossbowmen_deal_full_damage() {
+fn scouts_deal_three_quarters_damage_on_either_side_while_knights_and_archers_deal_full_damage() {
     let damage = TroopDamageConfig {
         damage_biome_bonus_num: 0, damage_scaling_factor: 36893488147419103232, ..damage_config(),
     };
     for (attacker, defender, outgoing, incoming) in array![
         (TroopType::Knight, TroopType::Knight, 437_u128, 437_u128), (TroopType::Knight, TroopType::Paladin, 437, 328),
         (TroopType::Paladin, TroopType::Knight, 328, 437), (TroopType::Paladin, TroopType::Paladin, 328, 328),
-        (TroopType::Crossbowman, TroopType::Crossbowman, 437, 437),
+        (TroopType::Archer, TroopType::Archer, 437, 437),
     ] {
         let mut alpha = test_troops(attacker, TroopTier::T1, 1000, 100);
         let mut bravo = test_troops(defender, TroopTier::T1, 1000, 100);
@@ -175,10 +175,9 @@ fn frontier_bows_hit_before_blades_on_every_attack_and_both_bows_fire_together()
     };
     let stamina = TroopStaminaConfig { damage_stamina_refund: false, stamina_attack_req: 30, ..stamina_config() };
     for (a, b, dealt, taken) in array![
-        (TroopType::Crossbowman, TroopType::Knight, 437_u128, 246_u128),
-        (TroopType::Knight, TroopType::Crossbowman, 246, 437), (TroopType::Crossbowman, TroopType::Paladin, 437, 185),
-        (TroopType::Paladin, TroopType::Crossbowman, 185, 437),
-        (TroopType::Crossbowman, TroopType::Crossbowman, 437, 437),
+        (TroopType::Archer, TroopType::Knight, 437_u128, 246_u128), (TroopType::Knight, TroopType::Archer, 246, 437),
+        (TroopType::Archer, TroopType::Paladin, 437, 185), (TroopType::Paladin, TroopType::Archer, 185, 437),
+        (TroopType::Archer, TroopType::Archer, 437, 437),
     ] {
         let mut attacker = test_troops(a, TroopTier::T1, 1000, 100);
         let mut defender = test_troops(b, TroopTier::T1, 1000, 100);
@@ -201,7 +200,7 @@ fn a_blade_killed_by_the_first_shot_never_replies() {
         damage_biome_bonus_num: 0, damage_scaling_factor: 36893488147419103232, ..damage_config(),
     };
     for bow_attacks in array![false, true] {
-        let mut bow = test_troops(TroopType::Crossbowman, TroopTier::T1, 1000, 100);
+        let mut bow = test_troops(TroopType::Archer, TroopTier::T1, 1000, 100);
         let mut blade = test_troops(TroopType::Knight, TroopTier::T1, 1, 100);
         let battle = context(Biome::Underground);
         if bow_attacks {
@@ -229,7 +228,7 @@ fn frontier_bow_exchanges_match_the_browser_receipts_against_a_beast_and_a_knigh
         ..stamina_config(),
     };
     for defender_is_structure_guard in array![false, true] {
-        let mut attacker = test_troops(TroopType::Crossbowman, TroopTier::T1, 1000, 100);
+        let mut attacker = test_troops(TroopType::Archer, TroopTier::T1, 1000, 100);
         let mut defender = test_troops(TroopType::Knight, TroopTier::T1, 1000, 100);
         for attack_number in array![1_u64, 2] {
             let (before_a, before_b, after_a, after_b): (u128, u128, u128, u128) = Serde::deserialize(ref fields)

@@ -24,12 +24,12 @@ import { Element } from "./sheet-element";
  * right-clicked) and as the Military window's create-army form, where the army goes stays today's map selector.
  */
 
-type TroopType = "knight" | "crossbowman" | "paladin";
+type TroopType = "knight" | "archer" | "paladin";
 
 /** A realm's garrison: what each troop and tier holds. */
 const GARRISON: readonly { type: TroopType; name: string; tiers: readonly [number, number, number] }[] = [
   { type: "knight", name: "Knights", tiers: [2_400, 600, 0] },
-  { type: "crossbowman", name: "Crossbowmen", tiers: [1_200, 0, 0] },
+  { type: "archer", name: "Archers", tiers: [1_200, 0, 0] },
   { type: "paladin", name: "Paladins", tiers: [900, 300, 120] },
 ];
 

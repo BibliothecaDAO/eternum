@@ -48,7 +48,7 @@ it("shows the troop class mark and trait strip instead of a duplicated count, be
       <ArmyDetail
         army={{
           ...EARLY_ARMY,
-          category: TroopType.Crossbowman,
+          category: TroopType.Archer,
           stamina: { current: 120, max: 120, perExplore: 20 },
           secondsToFull: 0,
         }}
@@ -57,7 +57,7 @@ it("shows the troop class mark and trait strip instead of a duplicated count, be
   );
   const rangedStrip = host.querySelector("[data-troop-trait-strip]")!;
   expect(rangedStrip.textContent).toContain(COMBAT_MARK_WORDS.bow);
-  for (const pill of TROOP_TRAIT_WORDS.pills(troopTraits(TroopType.Crossbowman), PRESET_TROOP_FIGURES)) {
+  for (const pill of TROOP_TRAIT_WORDS.pills(troopTraits(TroopType.Archer), PRESET_TROOP_FIGURES)) {
     expect(rangedStrip.textContent).toContain(pill);
   }
   expect(rangedStrip.textContent).not.toMatch(/full damage|hits together/i);
@@ -69,7 +69,7 @@ it("shows the troop class mark and trait strip instead of a duplicated count, be
       <ArmyDetail
         army={{
           ...EARLY_ARMY,
-          category: TroopType.Crossbowman,
+          category: TroopType.Archer,
           stamina: { current: 169, max: 348, perExplore: 20 },
           secondsToFull: partialSeconds,
         }}
@@ -83,7 +83,7 @@ it("shows the troop class mark and trait strip instead of a duplicated count, be
       <ArmyDetail
         army={{
           ...EARLY_ARMY,
-          category: TroopType.Crossbowman,
+          category: TroopType.Archer,
           stamina: { current: 348, max: 348, perExplore: 20 },
           secondsToFull: 0,
         }}

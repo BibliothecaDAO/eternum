@@ -163,7 +163,7 @@ it("offers independent Camp and Depot upgrades with their exact next output and 
 });
 
 it("shows only Knight slots at Settlement and each troop's three exact purchases at City", () => {
-  const rows = [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_CROSSBOW_OATHS];
+  const rows = [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_ARCHER_OATHS];
   expect(
     readResearchTree(EARLY_REALM)
       .filter(({ row }) => rows.some((value) => value === row))
@@ -250,7 +250,7 @@ it("gives every research node a concise shortEffect label from one source that f
       [research.ROW_SUPPLY_YARD]: { tier: 5 },
       [research.ROW_KNIGHT_OATHS]: { tier: 3 },
       [research.ROW_SCOUT_OATHS]: { tier: 3 },
-      [research.ROW_CROSSBOW_OATHS]: { tier: 3 },
+      [research.ROW_ARCHER_OATHS]: { tier: 3 },
       [research.ROW_LORE]: { tier: 3 },
     },
   });

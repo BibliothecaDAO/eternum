@@ -76,14 +76,14 @@ export const getTroopResourceId = (troopType: TroopType, troopTier: TroopTier): 
         case TroopTier.T3:
           return ResourcesIds.KnightT3;
       }
-    case TroopType.Crossbowman:
+    case TroopType.Archer:
       switch (troopTier) {
         case TroopTier.T1:
-          return ResourcesIds.Crossbowman;
+          return ResourcesIds.Archer;
         case TroopTier.T2:
-          return ResourcesIds.CrossbowmanT2;
+          return ResourcesIds.ArcherT2;
         case TroopTier.T3:
-          return ResourcesIds.CrossbowmanT3;
+          return ResourcesIds.ArcherT3;
       }
     case TroopType.Paladin:
       switch (troopTier) {

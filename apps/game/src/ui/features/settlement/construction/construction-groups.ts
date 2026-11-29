@@ -92,7 +92,6 @@ function resourceGrid(
   };
 }
 
-/** The troop buildings as one army: a troop type a column (Paladin, Knight, Crossbowman), a tier a row. */
 function militaryGrid(buildings: BuildingType[]): ConstructionGrid {
   const at = (type: MilitaryBuildingGroup, tier: number) =>
     buildings.find((building) => {

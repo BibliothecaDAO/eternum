@@ -2,6 +2,7 @@ import { nativeIdentifiers } from "../../../../contracts/l3/world-native/schema/
 import { CairoCustomEnum, CairoOption } from "starknet";
 import type { DecodedRecord, DecodedWorldEvent } from "../types";
 import type { NativeDecoder } from "./decoder";
+import { normalizeArchivedTroopValues } from "./release-definition";
 import { encodeMembers } from "./serde";
 
 type PresetRecord = Record<string, unknown>;
@@ -55,6 +56,7 @@ function deriveGameRules(emit: EmitRule, definition: DecodedRecord, overrides: D
   const settlement = record(definition.settlement);
   emit("SliceRules", {
     ...rules,
+    troop_stamina_config: normalizeArchivedTroopValues(record(rules.troop_stamina_config)),
     biome_climate_config: overrides.biome_climate,
     map_config: overrides.map ?? rules.map_config,
     map_center_offset: overrides.map_center_offset,

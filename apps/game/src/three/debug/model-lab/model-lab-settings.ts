@@ -46,7 +46,7 @@ export interface ModelLabSettings {
 }
 
 export function readModelLabSettings(params: URLSearchParams): ModelLabSettings {
-  const family = choice(params.get("family"), ["ships", "knight", "crossbowman", "paladin"] as const, "ships");
+  const family = choice(params.get("family"), ["ships", "knight", "archer", "paladin"] as const, "ships");
   const requestedSource = choice(params.get("source"), ["study", "current", "default", "comparison"] as const, "study");
   const source = isSourceOffered(requestedSource, family) ? requestedSource : "current";
   const action = choice(params.get("action"), listModelLabActions(family), "idle");
@@ -54,7 +54,7 @@ export function readModelLabSettings(params: URLSearchParams): ModelLabSettings 
   return {
     family,
     source,
-    army: choice(params.get("army"), ["knight", "crossbowman", "paladin"] as const, "knight"),
+    army: choice(params.get("army"), ["knight", "archer", "paladin"] as const, "knight"),
     tier: params.get("tier") === "2" ? 2 : params.get("tier") === "3" ? 3 : 1,
     compare: source !== "comparison" && params.get("compare") !== "0",
     detail: choice(params.get("detail"), ["hero", "crowd"] as const, "crowd"),

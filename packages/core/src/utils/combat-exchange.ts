@@ -71,7 +71,7 @@ type FirstStrikeSide = "attacker" | "defender" | null;
 export type CombatMark = "blade" | "bow";
 
 export const troopMark = (category: ExchangeTroops["category"]): CombatMark =>
-  category === "Crossbowman" ? "bow" : "blade";
+  category === "Archer" ? "bow" : "blade";
 
 export const dealsScoutDamage = (category: ExchangeTroops["category"]): boolean => category === "Paladin";
 
@@ -268,7 +268,6 @@ const tierBonus = (tier: ExchangeTroops["tier"], damage: TroopDamageConfig): Fix
 type BiomeEdge = readonly [bonus: boolean, applies: boolean];
 const NEUTRAL: BiomeEdge = [false, false];
 
-/** Each biome's edge per troop category, in Knight/Crossbowman/Paladin order: [bonus rather than penalty, applies]. */
 const BIOME_EDGES: Partial<Record<BiomeType, readonly [BiomeEdge, BiomeEdge, BiomeEdge]>> = {
   ...Object.fromEntries(
     [BiomeType.DeepOcean, BiomeType.Ocean, BiomeType.Scorched].map((biome) => [
@@ -302,7 +301,7 @@ const BIOME_EDGES: Partial<Record<BiomeType, readonly [BiomeEdge, BiomeEdge, Bio
   ),
 };
 
-const CATEGORY_INDEX: Record<ExchangeTroops["category"], 0 | 1 | 2> = { Knight: 0, Crossbowman: 1, Paladin: 2 };
+const CATEGORY_INDEX: Record<ExchangeTroops["category"], 0 | 1 | 2> = { Knight: 0, Archer: 1, Paladin: 2 };
 
 const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, damage: TroopDamageConfig): Fixed => {
   const [bonus, applies] = BIOME_EDGES[biome]?.[CATEGORY_INDEX[category]] ?? NEUTRAL;

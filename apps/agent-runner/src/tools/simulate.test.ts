@@ -67,7 +67,7 @@ it("fights a structure's highest occupied guard slot first, as the contract does
   const knights = game.store.require("ExplorerTroops", { game_id: 28, explorer_id: 101 }).troops;
   const guards = [
     { category: "Knight", count: 1000n },
-    { category: "Crossbowman", count: 100n },
+    { category: "Archer", count: 100n },
     { category: "Knight", count: 0n },
     { category: "Knight", count: 0n },
   ];
@@ -83,7 +83,7 @@ it("fights a structure's highest occupied guard slot first, as the contract does
   }
   const result = await createSimulateTool(game).execute("combat", { kind: "combat", attackerId: 101, defenderId: 12 });
   expect(result.content).toEqual([
-    { type: "text", text: expect.stringMatching(/ vs 100 Crossbowman T1 \(stamina \d+\)\n/) },
+    { type: "text", text: expect.stringMatching(/ vs 100 Archer T1 \(stamina \d+\)\n/) },
   ]);
 });
 

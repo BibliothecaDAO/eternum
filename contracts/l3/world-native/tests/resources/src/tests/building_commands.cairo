@@ -600,10 +600,10 @@ fn camp_research_settles_and_raises_every_troop_building_while_rations_is_indepe
     }
     assert_terminal_rejection(d, build_toward(home, crate::research::CONSCRIPTION_CAMP, 5), FIXTURE_START + 160);
     assert_terminal_rejection(d, build_toward(home, crate::research::RATIONS_DEPOT, 5), FIXTURE_START + 160);
-    let crossbows = crate::logic::resources::rule(29).realm_rate;
+    let archers = crate::logic::resources::rule(29).realm_rate;
     let held = balance(d, home, 29);
     assert!(execute(d, build_toward(home, crate::research::RANGE, 5), FIXTURE_START + 160));
-    assert_eq!(rate(d, home, 29), 2 * stepped(crossbows, 2));
+    assert_eq!(rate(d, home, 29), 2 * stepped(archers, 2));
     assert!(
         execute(
             d,
@@ -616,8 +616,8 @@ fn camp_research_settles_and_raises_every_troop_building_while_rations_is_indepe
             FIXTURE_START + 190,
         ),
     );
-    assert_eq!(rate(d, home, 29), stepped(crossbows, 2));
-    assert_eq!(balance(d, home, 29), held + 2 * stepped(crossbows, 2).into() * 30);
+    assert_eq!(rate(d, home, 29), stepped(archers, 2));
+    assert_eq!(balance(d, home, 29), held + 2 * stepped(archers, 2).into() * 30);
 }
 
 #[test]
@@ -701,10 +701,8 @@ fn paladins_buy_three_oath_slots_at_the_scouts_lodge_for_the_exact_price() {
 }
 
 #[test]
-fn crossbowmen_buy_three_oath_slots_at_the_range_for_the_exact_price() {
-    buys_three_oath_slots(
-        crate::research::ROW_CROSSBOW_OATHS, crate::research::RANGE, crate::troops::TroopType::Crossbowman,
-    );
+fn archers_buy_three_oath_slots_at_the_range_for_the_exact_price() {
+    buys_three_oath_slots(crate::research::ROW_ARCHER_OATHS, crate::research::RANGE, crate::troops::TroopType::Archer);
 }
 
 fn buys_three_oath_slots(row: u8, category: u8, troop: crate::troops::TroopType) {
@@ -729,7 +727,7 @@ fn buys_three_oath_slots(row: u8, category: u8, troop: crate::troops::TroopType)
         assert_eq!(before_l - resources.resource_balance(labor), price.labor);
         assert_eq!(crate::research::oath_slots(learned(d, home), troop), tier + 2_u8);
         for other in array![
-            crate::troops::TroopType::Knight, crate::troops::TroopType::Paladin, crate::troops::TroopType::Crossbowman,
+            crate::troops::TroopType::Knight, crate::troops::TroopType::Paladin, crate::troops::TroopType::Archer,
         ] {
             if other != troop {
                 assert_eq!(crate::research::oath_slots(learned(d, home), other), 2);

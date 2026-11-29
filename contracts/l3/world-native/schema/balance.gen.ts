@@ -111,7 +111,7 @@ export const nativeResearchConstants = {
   "ROW_SUPPLY_YARD": 5,
   "ROW_KNIGHT_OATHS": 6,
   "ROW_SCOUT_OATHS": 7,
-  "ROW_CROSSBOW_OATHS": 11,
+  "ROW_ARCHER_OATHS": 11,
   "OATH_SLOTS_BASE": 2,
   "OATH_SLOTS_STEPS": 3,
   "ROW_LORE": 10,

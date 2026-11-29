@@ -36,7 +36,7 @@ export interface CommandRow {
 const UNIT = 10n ** 9n;
 const LABOR = 23;
 const DONKEY = 25;
-const TROOPS = ["Knight", "Crossbowman", "Paladin"];
+const TROOPS = ["Knight", "Archer", "Paladin"];
 const TIERS = ["T1", "T2", "T3"];
 export const researchRows = Object.entries(research)
   .filter(([name]) => name.startsWith("ROW_"))
