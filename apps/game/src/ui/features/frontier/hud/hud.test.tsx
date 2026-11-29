@@ -390,10 +390,11 @@ describe("the army token", () => {
 describe("an open slot whose army is being deployed", () => {
   it("says Deploying… on its Deploy and cannot be pressed until the deploy's outcome", () => {
     const onDeploy = vi.fn();
-    act(() => root.render(<OpenSlotCard number={2} primary filling="Deploying…" onDeploy={onDeploy} />));
+    act(() => root.render(<OpenSlotCard number={2} filling="Deploying…" onDeploy={onDeploy} />));
     const deploy = host.querySelector("button")!;
     expect(host.textContent).toContain("Slot 2 · Open");
     expect(deploy.getAttribute("aria-label")).toBe("Deploy");
+    expect(deploy.dataset.kind).toBe("secondary");
     expect(deploy.getAttribute("aria-busy")).toBe("true");
     expect(deploy.textContent).toBe("Deploying…");
     act(() => deploy.click());

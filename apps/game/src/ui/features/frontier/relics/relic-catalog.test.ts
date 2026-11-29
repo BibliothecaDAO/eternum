@@ -5,7 +5,7 @@ import { nativeOathConstants, nativeRuleConstants as rule } from "@bibliothecada
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
-import { relicCompactStat, relicEffect, relicName, relicSeconds } from "./relic-catalog";
+import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
 
 describe("the relic catalog", () => {
   it("names a relic by its tier and kind", () => {
@@ -44,6 +44,9 @@ describe("the relic catalog", () => {
     expect(relicSeconds({ kind: "Ward", rank: 2 }, { relic_seconds_per_rank: 1_800 })).toBe(3_600);
     expect(relicSeconds({ kind: "Blade", rank: 5 }, { relic_seconds_per_rank: 1_800 })).toBe(9_000);
     expect(relicSeconds({ kind: "Blade", rank: 5 }, { relic_seconds_per_rank: 450 })).toBe(2_250);
+    expect(relicDuration({ kind: "Ward", rank: 2 }, { relic_seconds_per_rank: 1_800 })).toBe("1h");
+    expect(relicDuration({ kind: "Blade", rank: 5 }, { relic_seconds_per_rank: 1_800 })).toBe("2h 30m");
+    expect(relicDuration({ kind: "Blade", rank: 5 }, { relic_seconds_per_rank: 450 })).toBe("38m");
   });
 
   it("covers all five relic kinds in contract order and never names Far-Eye", () => {

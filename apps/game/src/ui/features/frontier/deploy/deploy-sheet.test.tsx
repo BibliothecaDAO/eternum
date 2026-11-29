@@ -6,6 +6,7 @@ import {
   DEPLOY_WORDS,
   NO_OPEN_TILE,
   NO_TROOPS_AT_HOME,
+  TROOP_TRAIT_WORDS,
   UNIT_DETAILS_WORDS,
   wheatForOnly,
 } from "@/ui/design-system/kit/words";
@@ -295,7 +296,10 @@ describe("the Deploy sheet", () => {
       });
       const popover = document.querySelector<HTMLElement>("[data-unit-details-popover]")!;
       expect(popover.textContent).toContain(COMBAT_MARK_WORDS.blade);
-      expect(popover.textContent).toContain(UNIT_DETAILS_WORDS.headline(knight, figures));
+      expect(popover.textContent).toContain(UNIT_DETAILS_WORDS.classUnit(knight.mark));
+      expect(popover.textContent).toContain(UNIT_DETAILS_WORDS.strikeRule[knight.mark]);
+      expect(popover.textContent).toContain(TROOP_TRAIT_WORDS.guardValue(figures));
+      expect(popover.textContent).not.toMatch(/full damage|hits together/i);
     } finally {
       act(() => root.unmount());
       host.remove();

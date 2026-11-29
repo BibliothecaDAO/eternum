@@ -111,6 +111,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.relic-slot__duration {
+  font-size: var(--hud-text-micro);
+  line-height: 1;
+  color: var(--hud-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .relic-slot[data-merge-beat="1"] {
   border-color: rgb(var(--hud-gold));
   animation: relic-merge-lock 350ms ease-out;
@@ -251,6 +258,11 @@
 .relic-ladder__row[data-current="true"] {
   color: rgb(var(--hud-ink));
   font-weight: var(--hud-weight-strong);
+}
+
+.relic-ladder__duration {
+  margin-left: auto;
+  color: var(--hud-muted);
 }
 
 .relic-ladder__hint {

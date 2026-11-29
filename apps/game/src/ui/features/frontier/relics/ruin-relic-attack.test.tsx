@@ -26,6 +26,7 @@ import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 
 import { campBeside, placeSite, SITE, SITE_TILE } from "../sites/site-fixture";
 import { TileCard } from "../sites/tile-card";
+import { relicDuration } from "./relic-catalog";
 import { ruinRelicState } from "./ruin-relic-choice";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
@@ -77,12 +78,24 @@ const ruinCard = (carried: Partial<typeof EMPTY_RELICS> = {}, rewardDelivered = 
 };
 
 it("names the relic the ruin guards in what its clear pays, and previews filling the kind slot", async () => {
-  const { host, attack, button } = ruinCard();
+  const { host, attack, button, store } = ruinCard();
+  const rules = store.require("SliceRules", { game_id: 1 });
+  const expectedDuration = RELIC_WORDS.lasts(relicDuration({ kind: "Blade", rank: 4 }, rules));
   expect(host.querySelector("[data-ruin-relic]")?.getAttribute("aria-label")).toBe("Reward: Epic Blade");
   expect(host.querySelector("[data-relic-effect]")?.textContent).toBe("Damage dealt: 100% → 140%");
+  expect(host.querySelector("[data-relic-duration]")?.textContent).toBe(expectedDuration);
   expect(host.querySelector('[data-relic-outcome="Collected"]')?.textContent).toContain(
     RELIC_WORDS.previewCollected(RELIC_WORDS.kinds.Blade),
   );
+  expect(host.querySelector("[data-relic-outcome-duration]")?.textContent).toBe(expectedDuration);
+  act(() =>
+    store.applyFacts([
+      { model: "SliceRules", key: "0x100", value: { ...rules, relic_seconds_per_rank: 450 } },
+    ] as never),
+  );
+  const scaledDuration = RELIC_WORDS.lasts(relicDuration({ kind: "Blade", rank: 4 }, { relic_seconds_per_rank: 450 }));
+  expect(host.querySelector("[data-relic-duration]")?.textContent).toBe(scaledDuration);
+  expect(host.querySelector("[data-relic-outcome-duration]")?.textContent).toBe(scaledDuration);
   await act(async () => button("Attack")!.click());
   expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
 });
@@ -103,8 +116,12 @@ it("names a ruin's Ancient cache in place of its relic", async () => {
 
 it("previews automatic merge, replace, and discard outcomes without blocking the attack", async () => {
   const { host, attack, button, store } = ruinCard({ blade: 4 });
+  const rules = store.require("SliceRules", { game_id: 1 });
   expect(host.querySelector('[data-relic-outcome="Merged"]')?.textContent).toContain(
     RELIC_WORDS.previewMerged("IV", "V"),
+  );
+  expect(host.querySelector("[data-relic-outcome-duration]")?.textContent).toBe(
+    RELIC_WORDS.lasts(relicDuration({ kind: "Blade", rank: 5 }, rules)),
   );
   act(() =>
     store.applyFacts([
@@ -114,6 +131,9 @@ it("previews automatic merge, replace, and discard outcomes without blocking the
   expect(host.querySelector('[data-relic-outcome="Replaced"]')?.textContent).toContain(
     RELIC_WORDS.previewReplaced("II", "IV"),
   );
+  expect(host.querySelector("[data-relic-outcome-duration]")?.textContent).toBe(
+    RELIC_WORDS.lasts(relicDuration({ kind: "Blade", rank: 4 }, rules)),
+  );
   act(() =>
     store.applyFacts([
       { model: "ArmyRelics", key: "0xb2", value: { game_id: 1, explorer_id: 201, ...EMPTY_RELICS, blade: 5 } },
@@ -122,6 +142,7 @@ it("previews automatic merge, replace, and discard outcomes without blocking the
   expect(host.querySelector('[data-relic-outcome="Discarded"]')?.textContent).toContain(
     RELIC_WORDS.previewDiscarded("V"),
   );
+  expect(host.querySelector("[data-relic-outcome-duration]")).toBeNull();
   await act(async () => button("Attack")!.click());
   expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
 });

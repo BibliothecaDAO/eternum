@@ -11,9 +11,11 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
+import { formatShortDuration } from "@bibliothecadao/types";
 import { campBeside } from "../sites/site-fixture";
 import { sellingFragments } from "../value/fragments-fixture";
 import { ArmyRelicSlots } from "./army-relic-slots";
+import { relicDuration, relicSeconds } from "./relic-catalog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -74,11 +76,22 @@ const draw = (store: ReturnType<typeof armyWithRelics>, ethereal?: number) => {
 };
 
 it("renders the 5-slot dock with Roman tier gems, active summary, and selected action tray", () => {
-  const { host } = draw(armyWithRelics());
+  const store = armyWithRelics();
+  const rules = store.require("SliceRules", { game_id: 1 });
+  const { host } = draw(store);
   expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(RELIC_WORDS.activeCount(1, 5));
   const slots = [...host.querySelectorAll("[data-relic-slot]")].map((node) => node.getAttribute("data-relic-slot"));
   expect(slots).toEqual(["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"]);
   expect(host.querySelector('[data-relic-running="Ward"]')?.textContent).toBe("30m");
+  expect(host.querySelector('[data-relic-carried-duration="Blade"]')?.textContent).toBe(
+    formatShortDuration(relicSeconds({ kind: "Blade", rank: 2 }, rules)),
+  );
+  expect(host.querySelector('[data-relic-carried-duration="Antidote"]')?.textContent).toBe(
+    formatShortDuration(relicSeconds({ kind: "Antidote", rank: 3 }, rules)),
+  );
+  expect(host.querySelector('[data-relic-tray="Blade"]')?.textContent).toContain(
+    RELIC_WORDS.lasts(relicDuration({ kind: "Blade", rank: 2 }, rules)),
+  );
   expect(host.querySelector('[data-relic-slot="Blade"] .ui-tier')?.textContent).toBe("II");
   expect(host.querySelector('[data-relic-slot="Antidote"] .ui-tier')?.textContent).toBe("III");
   expect(host.textContent).not.toMatch(/\bR[1-5]\b/);
@@ -87,7 +100,9 @@ it("renders the 5-slot dock with Roman tier gems, active summary, and selected a
 });
 
 it("activates the selected relic kind with expected_rank and opens the tier ladder tooltip", async () => {
-  const { host, apply } = draw(armyWithRelics());
+  const store = armyWithRelics();
+  const rules = store.require("SliceRules", { game_id: 1 });
+  const { host, apply } = draw(store);
   act(() => host.querySelector<HTMLButtonElement>('[data-relic-slot="Plunder"]')!.click());
   const info = host.querySelector<HTMLButtonElement>(
     `button[aria-label="${RELIC_WORDS.tierInfoLabel(RELIC_WORDS.kinds.Plunder)}"]`,
@@ -96,6 +111,19 @@ it("activates the selected relic kind with expected_rank and opens the tier ladd
   const ladder = host.querySelector('[data-relic-ladder="Plunder"]');
   expect(ladder?.textContent).toContain(RELIC_WORDS.mergeHint);
   expect(ladder?.querySelectorAll(".relic-ladder__row").length).toBe(nativeRuleConstants.ATTRIBUTE_CAP);
+  expect(ladder?.textContent).toContain(relicDuration({ kind: "Plunder", rank: 1 }, rules));
+  expect(ladder?.textContent).toContain(relicDuration({ kind: "Plunder", rank: 5 }, rules));
+  act(() =>
+    store.applyFacts([
+      { model: "SliceRules", key: "0x100", value: { ...rules, relic_seconds_per_rank: 450 } },
+    ] as never),
+  );
+  expect(host.querySelector('[data-relic-tray="Plunder"]')?.textContent).toContain(
+    RELIC_WORDS.lasts(relicDuration({ kind: "Plunder", rank: 1 }, { relic_seconds_per_rank: 450 })),
+  );
+  expect(host.querySelector('[data-relic-ladder="Plunder"]')?.textContent).toContain(
+    relicDuration({ kind: "Plunder", rank: 5 }, { relic_seconds_per_rank: 450 }),
+  );
   const activate = host.querySelector<HTMLButtonElement>(
     `button[aria-label="${RELIC_WORDS.switchOn} Common ${RELIC_WORDS.kinds.Plunder}"]`,
   )!;

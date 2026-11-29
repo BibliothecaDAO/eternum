@@ -1391,14 +1391,8 @@ const LabDock = ({ lab }: { lab: LabState }) => {
             onPick={lab.visiting ? undefined : noop}
           />
         ))}
-        {labSlots(lab).map((slot, index) => (
-          <OpenSlotCard
-            key={slot.number}
-            number={slot.number}
-            primary={index === 0}
-            start={slot.start}
-            onDeploy={noop}
-          />
+        {labSlots(lab).map((slot) => (
+          <OpenSlotCard key={slot.number} number={slot.number} start={slot.start} onDeploy={noop} />
         ))}
         {!lab.visiting && slotRule?.nextLocked && <LockedSlotLine {...slotRule.nextLocked} />}
       </ArmySlotsCard>

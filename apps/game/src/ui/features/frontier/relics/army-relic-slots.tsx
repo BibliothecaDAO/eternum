@@ -22,7 +22,7 @@ import { usePickEffectBase } from "../pick-effect-text";
 import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
 import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
-import { relicCompactStat, relicEffect, relicName, relicSeconds } from "./relic-catalog";
+import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
 
 interface RelicCollectionMoment {
   id: string;
@@ -112,6 +112,7 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
           <RelicSlotButton
             key={slot.kind}
             slot={slot}
+            secondsPerRank={rules?.relic_seconds_per_rank}
             selected={slot.kind === selected.kind}
             mergeBeat={moment?.kind === slot.kind && moment.outcome === "Merged" ? mergeBeat : null}
             onSelect={() => {
@@ -140,6 +141,7 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
         <RelicCollectMoment
           moment={moment}
           mergeBeat={mergeBeat}
+          secondsPerRank={rules?.relic_seconds_per_rank}
           canActivate={relics.byKind.some(
             (slot) => slot.kind === moment.kind && slot.carriedRank === moment.resultRank,
           )}
@@ -164,11 +166,13 @@ export const ArmyRelicSlots = ({ explorerId, ethereal }: { explorerId: number; e
 
 const RelicSlotButton = ({
   slot,
+  secondsPerRank,
   selected,
   mergeBeat,
   onSelect,
 }: {
   slot: ArmyRelicSlot;
+  secondsPerRank: number | undefined;
   selected: boolean;
   mergeBeat: 1 | 2 | 3 | null;
   onSelect: () => void;
@@ -178,6 +182,12 @@ const RelicSlotButton = ({
   const kindLabel = RELIC_WORDS.kinds[slot.kind];
   const label =
     displayRank > 0 ? relicName({ kind: slot.kind, rank: displayRank }) : `${kindLabel} · ${RELIC_WORDS.empty}`;
+  const carriedDuration =
+    !slot.active && slot.carriedRank > 0 && secondsPerRank !== undefined
+      ? formatShortDuration(
+          relicSeconds({ kind: slot.kind, rank: slot.carriedRank }, { relic_seconds_per_rank: secondsPerRank }),
+        )
+      : undefined;
   return (
     <button
       type="button"
@@ -202,10 +212,16 @@ const RelicSlotButton = ({
         </span>
       )}
       <span className="relic-slot__name">{kindLabel}</span>
-      {slot.active && (
+      {slot.active ? (
         <span className="relic-slot__timer" data-relic-running={slot.kind}>
           {formatShortDuration(slot.active.secondsLeft)}
         </span>
+      ) : (
+        carriedDuration && (
+          <span className="relic-slot__duration" data-relic-carried-duration={slot.kind}>
+            {carriedDuration}
+          </span>
+        )
       )}
     </button>
   );
@@ -237,11 +253,8 @@ const RelicActionTray = ({
   const title = displayRank > 0 ? relicName({ kind: slot.kind, rank: displayRank }) : kindLabel;
   const duration =
     slot.carriedRank > 0 && secondsPerRank !== undefined
-      ? formatDuration(
-          relicSeconds({ kind: slot.kind, rank: slot.carriedRank }, { relic_seconds_per_rank: secondsPerRank }),
-          {
-            days: false,
-          },
+      ? RELIC_WORDS.lasts(
+          relicDuration({ kind: slot.kind, rank: slot.carriedRank }, { relic_seconds_per_rank: secondsPerRank }),
         )
       : undefined;
   const detail =
@@ -284,7 +297,9 @@ const RelicActionTray = ({
             >
               i
             </button>
-            {ladderOpen && <RelicTierLadder kind={slot.kind} currentRank={displayRank} />}
+            {ladderOpen && (
+              <RelicTierLadder kind={slot.kind} currentRank={displayRank} secondsPerRank={secondsPerRank} />
+            )}
           </div>
           {slot.carriedRank > 0 && (
             <HudButton
@@ -303,13 +318,26 @@ const RelicActionTray = ({
   );
 };
 
-const RelicTierLadder = ({ kind, currentRank }: { kind: RelicKind; currentRank: number }) => (
+const RelicTierLadder = ({
+  kind,
+  currentRank,
+  secondsPerRank,
+}: {
+  kind: RelicKind;
+  currentRank: number;
+  secondsPerRank: number | undefined;
+}) => (
   <div className="relic-ladder" role="tooltip" data-relic-ladder={kind}>
     <span className="relic-ladder__title">{RELIC_WORDS.tierLadderTitle(RELIC_WORDS.kinds[kind])}</span>
     {RANKS.map((rank) => (
       <div key={rank} className="relic-ladder__row" data-current={rank === currentRank ? "true" : undefined}>
         <HudTier tier={rank} size="line" />
         <span>{relicCompactStat({ kind, rank })}</span>
+        {secondsPerRank !== undefined && (
+          <span className="relic-ladder__duration tabular-nums">
+            {relicDuration({ kind, rank }, { relic_seconds_per_rank: secondsPerRank })}
+          </span>
+        )}
       </div>
     ))}
     <p className="relic-ladder__hint">{RELIC_WORDS.mergeHint}</p>
@@ -319,12 +347,14 @@ const RelicTierLadder = ({ kind, currentRank }: { kind: RelicKind; currentRank: 
 const RelicCollectMoment = ({
   moment,
   mergeBeat,
+  secondsPerRank,
   canActivate,
   switching,
   onActivate,
 }: {
   moment: RelicCollectionMoment;
   mergeBeat: 1 | 2 | 3 | null;
+  secondsPerRank: number | undefined;
   canActivate: boolean;
   switching: boolean;
   onActivate: () => void;
@@ -332,6 +362,12 @@ const RelicCollectMoment = ({
   if (moment.outcome === "Merged") {
     const from = tierNumeral(moment.previousRank as Rank);
     const to = tierNumeral(moment.resultRank as Rank);
+    const duration =
+      secondsPerRank !== undefined
+        ? RELIC_WORDS.lasts(
+            relicDuration({ kind: moment.kind, rank: moment.resultRank }, { relic_seconds_per_rank: secondsPerRank }),
+          )
+        : undefined;
     return (
       <div className="relic-moment" data-relic-collect-badge="Merged" data-merge-beat={mergeBeat ?? 3}>
         <div className="relic-moment__body">
@@ -340,10 +376,15 @@ const RelicCollectMoment = ({
             <span>{RELIC_WORDS.mergedCallout(from, to)}</span>
           </div>
           <span className="relic-moment__jump">
-            {`${relicCompactStat({ kind: moment.kind, rank: moment.previousRank })} → ${relicCompactStat({
-              kind: moment.kind,
-              rank: moment.resultRank,
-            })}`}
+            {[
+              `${relicCompactStat({ kind: moment.kind, rank: moment.previousRank })} → ${relicCompactStat({
+                kind: moment.kind,
+                rank: moment.resultRank,
+              })}`,
+              duration,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </div>
         {canActivate && (

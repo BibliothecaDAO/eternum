@@ -78,6 +78,9 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
       [`${startsOn("Army 2", "150/150", true)}.`, "150", null],
       ["Army 3 starts on 7/150 stamina.", "7", null],
     ]);
+    if (mode === "desktop") {
+      expect(slots.map((slot) => slot.dataset.kind)).toEqual(["secondary", "secondary"]);
+    }
     act(() => slots[1].click());
     expect(useUIStore.getState().pendingMilitaryAction).toMatchObject({ structureId: 7, slot: 2 });
   } finally {
@@ -231,6 +234,9 @@ it.each(["phone", "desktop"] as const)(
         return [row.querySelector('[role="meter"]') !== null, row.querySelector(".frontier-slot__detail")];
       };
       expect(slots.map(start)).toEqual(slots.map(() => [true, null]));
+      if (size === "desktop") {
+        expect(slots.map((slot) => slot.dataset.kind)).toEqual(slots.map(() => "secondary"));
+      }
       expect(
         (slots[0].closest(".frontier-slot") ?? slots[0]).querySelector('[role="meter"]')?.getAttribute("aria-valuenow"),
       ).toBe("150");

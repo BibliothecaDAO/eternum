@@ -182,11 +182,18 @@ describe("UnitDetailsTrigger", () => {
       });
       const card = popover()!;
       const traits = troopTraits(category);
+      const headline = UNIT_DETAILS_WORDS.headline(traits, PRESET_TROOP_FIGURES);
       expect(card.textContent).toContain(COMBAT_MARK_WORDS[traits.mark]);
-      expect(card.textContent).toContain(UNIT_DETAILS_WORDS.headline(traits, PRESET_TROOP_FIGURES));
+      expect(card.textContent).toContain(UNIT_DETAILS_WORDS.classUnit(traits.mark));
+      if (headline) expect(card.textContent).toContain(headline);
       expect(card.textContent).toContain(UNIT_DETAILS_WORDS.strikeRule[traits.mark]);
-      expect(card.textContent).toContain(TROOP_TRAIT_WORDS.damageValue(traits, PRESET_TROOP_FIGURES));
+      if (traits.light) {
+        expect(card.textContent).toContain(TROOP_TRAIT_WORDS.damageValue(PRESET_TROOP_FIGURES));
+      } else {
+        expect(card.textContent).not.toContain(UNIT_DETAILS_WORDS.rows.damage);
+      }
       expect(card.textContent).toContain(buildingName(buildingForTroop(category), true));
+      expect(card.textContent).not.toMatch(/full damage|hits together/i);
       expect(card.textContent).not.toContain("· -");
       expect(card.textContent).not.toContain("—");
       act(() => {
@@ -256,6 +263,7 @@ describe("UnitDetailsTrigger", () => {
       if (subject.role === "enemyGuard") {
         expect(card.textContent).toContain(TROOP_TRAIT_WORDS.guardValue(PRESET_TROOP_FIGURES));
       }
+      expect(card.textContent).not.toMatch(/full damage|hits together/i);
       expect(card.textContent).not.toContain("· -");
       expect(card.textContent).not.toContain("—");
       act(() => {

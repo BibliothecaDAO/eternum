@@ -364,8 +364,6 @@ import {
   ASPECT_REWARD,
   COMBAT_CLASS_WORDS,
   formatOrdinal,
-  FRONTIER_TROOP_NAMES,
-  TroopType,
 } from "@bibliothecadao/types";
 
 /** A step on that scale, common (1) to legendary (5). */
@@ -1321,13 +1319,9 @@ export const DEPLOY_WORDS = {
 } as const;
 export const COMBAT_MARK_WORDS = COMBAT_CLASS_WORDS satisfies Record<CombatMark, string>;
 const lessPercent = (cut: number) => formatPercent(cut / 100);
-const MARK_HEADLINE = {
-  blade: "Full damage",
-  bow: `Strikes first vs ${COMBAT_MARK_WORDS.blade}`,
-} as const satisfies Record<CombatMark, string>;
 const STRIKE_RULE_WORDS = {
-  blade: `Hits together vs ${COMBAT_MARK_WORDS.blade}, after ${COMBAT_MARK_WORDS.bow}`,
-  bow: `Hits together vs ${COMBAT_MARK_WORDS.bow}`,
+  blade: `${COMBAT_MARK_WORDS.bow} strikes first`,
+  bow: `Strikes first vs ${COMBAT_MARK_WORDS.blade}`,
 } as const satisfies Record<CombatMark, string>;
 export interface TroopFigures {
   lightCut: number;
@@ -1342,36 +1336,34 @@ export interface TroopTraits {
   guard: boolean;
   scout: boolean;
 }
-const LIGHT_AGAINST = FRONTIER_TROOP_NAMES[TroopType.Knight].many;
 const scoutRevealLine = (figures: TroopFigures) => `${formatExact(figures.scoutReveal)} stamina reveal`;
-const lightDamageLine = (figures: TroopFigures) => `${lessPercent(figures.lightCut)} less damage vs ${LIGHT_AGAINST}`;
+const lightDamageLine = (figures: TroopFigures) => `${lessPercent(figures.lightCut)} less damage`;
 const guardDeepLine = (figures: TroopFigures) =>
   `${lessPercent(figures.guardCut)} less damage taken guarding in the ${DEEP}`;
-const troopLines = ({ light, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
+const troopLines = ({ mark, light, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
   const result: string[] = [];
+  if (mark === "bow") result.push(STRIKE_RULE_WORDS.bow);
   if (scout) result.push(scoutRevealLine(figures));
-  if (!light) result.push(MARK_HEADLINE.blade);
   if (light) result.push(lightDamageLine(figures));
   if (guard) result.push(guardDeepLine(figures));
   return result;
 };
 export const TROOP_TRAIT_WORDS = {
   lines: troopLines,
-  pills: ({ light, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
+  pills: ({ mark, light, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
     const result: string[] = [];
+    if (mark === "bow") result.push(STRIKE_RULE_WORDS.bow);
     if (scout) result.push(scoutRevealLine(figures));
-    if (!light) result.push(MARK_HEADLINE.blade);
     if (guard) result.push(`${lessPercent(figures.guardCut)} less guarding`);
-    if (light) result.push(`${lessPercent(figures.lightCut)} less vs ${LIGHT_AGAINST}`);
+    if (light) result.push(lightDamageLine(figures));
     return result;
   },
-  damageValue: ({ light }: TroopTraits, figures: TroopFigures) =>
-    light ? lightDamageLine(figures) : MARK_HEADLINE.blade,
+  damageValue: lightDamageLine,
   guardValue: guardDeepLine,
 } as const;
 export const BEAST_MARK_TIPS = {
-  blade: `${COMBAT_MARK_WORDS.blade} · Hits together vs ${COMBAT_MARK_WORDS.blade} · ${COMBAT_MARK_WORDS.bow} strikes first against it`,
-  bow: `${COMBAT_MARK_WORDS.bow} · Strikes first against ${COMBAT_MARK_WORDS.blade} · Hits together vs ${COMBAT_MARK_WORDS.bow}`,
+  blade: `${COMBAT_MARK_WORDS.blade} · ${STRIKE_RULE_WORDS.blade}`,
+  bow: `${COMBAT_MARK_WORDS.bow} · ${STRIKE_RULE_WORDS.bow}`,
 } as const satisfies Record<CombatMark, string>;
 export const UNIT_DETAILS_WORDS = {
   role: {
@@ -1383,10 +1375,9 @@ export const UNIT_DETAILS_WORDS = {
   },
   classUnit: (mark: CombatMark) => `${COMBAT_MARK_WORDS[mark]} unit`,
   classGuard: (mark: CombatMark) => `${COMBAT_MARK_WORDS[mark]} guard`,
-  headline: ({ mark, scout }: TroopTraits, figures: TroopFigures): string =>
-    scout ? scoutRevealLine(figures) : MARK_HEADLINE[mark],
+  headline: ({ scout }: TroopTraits, figures: TroopFigures): string | undefined =>
+    scout ? scoutRevealLine(figures) : undefined,
   strikeRule: STRIKE_RULE_WORDS,
-  beastHeadline: MARK_HEADLINE,
   rows: {
     damage: "Damage",
     guardDeep: `Guarding ${DEEP}`,
@@ -2711,6 +2702,7 @@ export const RELIC_WORDS = {
   activeCount: (active: number, max: number) =>
     `${formatExact(active)} active · up to ${formatExact(max)} at once (1 per kind)`,
   timeLeft: (left: string) => `${left} left`,
+  lasts: (duration: string) => `Lasts ${duration}`,
   replacesRunning: "Replaces active relic",
   guards: (relic: string) => `Reward: ${relic}`,
   reading: "Loading relics…",
