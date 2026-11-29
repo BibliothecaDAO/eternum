@@ -3731,15 +3731,16 @@ const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-e
 
 function cosmeticsEquipSteps() {
   return [
-    { name: "equip-first", play: equipTimed("equip-first"), settleMs: 0, verify: equipShown },
-    { name: "equip-again", play: equipTimed("equip-again"), settleMs: 0, verify: equipShown },
+    firstEntrySteps()[0],
+    { name: "equip-cold", play: equipTimed("equip-cold", true), settleMs: 0, verify: equipShown },
+    { name: "equip-warm", play: equipTimed("equip-warm", false), settleMs: 0, verify: equipShown },
   ];
 }
 
 const equipTimed =
-  (watch) =>
+  (watch, freshPage) =>
   async ({ browser }) => {
-    if (browser.read("JSON.stringify(location.pathname)") !== "/cosmetics") await openTheCosmeticsPage(browser);
+    if (freshPage) browser.run(["eval", "location.assign('/cosmetics')"]);
     const skins = await readUntil(
       () => browser.read(UNWORN_OWNED_SKINS),
       (found) => found.length > 0,
@@ -3748,7 +3749,7 @@ const equipTimed =
     const equip = wordAt("COSMETICS_WORDS.equip");
     for (const skin of skins) {
       browser.run(["click", `[data-skin="${skin}"]`]);
-      if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SHEET_WAIT_MS))) continue;
+      if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SKIN_WAIT_MS))) continue;
       browser.run(["eval", CLEAR_EQUIP_MARKS]);
       browser.run(["eval", `window.__playtest?.watch(${JSON.stringify(watch)}, ${JSON.stringify(wornCard(skin))})`]);
       const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
