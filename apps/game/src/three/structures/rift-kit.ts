@@ -16,10 +16,11 @@ import {
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
+import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
 import { RIFT_DEPTH, riftPoint, riftStation, sampleRiftGround } from "../terrain/terrain-rift";
 
-const SPARK_COUNT = 44;
+const SPARK_COUNT = 64;
 const ROCK_COUNT = 22;
 const SPARK_RISE = RIFT_DEPTH + 0.5;
 const ROCK_SEED = 0x5f3a91;
@@ -88,8 +89,8 @@ function createLipRock(t: number, side: number, random: () => number): BufferGeo
   return rock;
 }
 
-function createRockMaterial(): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({ roughness: 0.88, metalness: 0.02 });
+function createRockMaterial(): FrostedStandardNodeMaterial {
+  const material = new FrostedStandardNodeMaterial({ roughness: 0.88, metalness: 0.02 });
   material.name = "Essence rift lip rock";
   material.flatShading = true;
   const grain = mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5);
@@ -114,7 +115,7 @@ function createRiftSparks(): Mesh {
   for (let index = 0; index < SPARK_COUNT; index += 1) {
     const station = riftStation(-0.85 + random() * 1.7);
     const { x, z } = riftPoint(station, (random() - 0.5) * station.halfWidth);
-    const spark = [random(), 0.012 + random() * 0.022, random()];
+    const spark = [random(), 0.02 + random() * 0.03, random()];
     const base = centers.length / 3;
     for (const [cornerX, cornerY] of [
       [-1, -1],
@@ -161,7 +162,7 @@ function createSparkMaterial(): MeshStandardNodeMaterial {
   const radial = smoothstep(1, 0, corner.length()).pow(2);
   const heat = mix(MAGENTA.mul(1.4), WHITE_HOT, radial);
   material.colorNode = vec3(0);
-  material.emissiveNode = heat.mul(radial).mul(grow).mul(night.mul(0.6).add(1)).mul(2.2);
+  material.emissiveNode = heat.mul(radial).mul(grow).mul(night.mul(0.6).add(1)).mul(3);
   material.opacityNode = radial.mul(grow);
   return material;
 }

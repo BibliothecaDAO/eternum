@@ -1,12 +1,11 @@
 import type Node from "three/src/nodes/core/Node.js";
-import { Fn, If, color, float, mix, mx_noise_float, mx_worley_noise_vec2, smoothstep, struct, vec3 } from "three/tsl";
+import { Fn, If, abs, color, float, fract, mix, mx_noise_float, smoothstep, struct, vec2, vec3 } from "three/tsl";
 
 import { plates } from "./terrain-ground-node";
 
-const RiftLook = struct({ albedo: "vec3", glow: "vec3", shade: "float" });
+const RiftLook = struct({ albedo: "vec3", glow: "vec3" });
 
 const WALL_ROCK = color("#2a1a33");
-const BURNT_EARTH = color("#2e231c");
 const ABYSS = color("#5a12c8");
 const VIOLET = color("#9a3cff");
 const MAGENTA = color("#f06cff");
@@ -23,7 +22,6 @@ export function riftGroundLook(input: RiftGroundInput) {
   return Fn(() => {
     const albedo = input.albedo.toVar();
     const glow = vec3(0).toVar();
-    const shade = float(1).toVar();
     const glowReach = input.rift.y;
     If(glowReach.greaterThan(0), () => {
       const depth = input.rift.x;
@@ -34,25 +32,37 @@ export function riftGroundLook(input: RiftGroundInput) {
       const wall = smoothstep(0.02, 0.35, depth);
       const rock = mix(albedo.mul(0.3), WALL_ROCK, 0.7).mul(grain.mul(0.45).add(0.65));
       albedo.assign(mix(albedo, rock.mul(depth.mul(0.85).oneMinus()), wall));
-      const rising = mix(ABYSS, VIOLET, depth).mul(depth.pow(4)).mul(pulse.mul(0.6).add(0.9));
+      const flow = mx_noise_float(vec2(along.mul(7).sub(input.time.mul(1.2)), input.at.x.add(input.at.y).mul(4)))
+        .mul(0.5)
+        .add(0.5);
+      const surge = smoothstep(
+        0.14,
+        0,
+        abs(
+          along
+            .mul(0.5)
+            .add(0.5)
+            .sub(fract(input.time.mul(0.22)).mul(1.4).sub(0.2)),
+        ),
+      );
+      const rising = mix(ABYSS, VIOLET, depth)
+        .mul(depth.pow(4))
+        .mul(pulse.mul(0.6).add(0.9))
+        .mul(surge.mul(1.5).add(1));
       const coreEdge = mix(float(0.97), float(0.88), breath);
-      const core = smoothstep(coreEdge, 1, depth);
+      const core = smoothstep(coreEdge, 1, depth)
+        .mul(flow.mul(0.8).add(0.6))
+        .add(surge.mul(smoothstep(0.8, 1, depth)));
       const hot = mix(MAGENTA.mul(2.2), WHITE_HOT, smoothstep(0.3, 0.9, core.mul(pulse.mul(0.4).add(0.8))));
       const banks = glowReach.mul(wall.oneMinus());
-      const split = smoothstep(0.2, 0.06, plates(input.at.mul(1.6)));
-      const veins = split.mul(smoothstep(0.2, 0.9, banks)).mul(banks).mul(breath.mul(0.5).add(0.7));
-      const ragged = mx_noise_float(input.at.mul(3.1)).mul(0.5).add(0.5);
-      const scorch = smoothstep(ragged.mul(0.35).add(0.05), ragged.mul(0.35).add(0.4), banks);
-      albedo.assign(mix(albedo, mix(albedo.mul(0.3), BURNT_EARTH, 0.55).mul(grain.mul(0.4).add(0.8)), scorch));
-      const pebble = mx_worley_noise_vec2(input.at.mul(26), 1);
-      const stones = smoothstep(0.32, 0.12, pebble.x).mul(scorch);
-      const gaps = smoothstep(0.06, 0.0, pebble.y.sub(pebble.x)).mul(scorch);
-      albedo.mulAssign(stones.mul(0.6).add(1).mul(gaps.mul(0.45).oneMinus()));
+      const split = smoothstep(0.32, 0.08, plates(input.at.mul(1.6)));
+      const veins = split.mul(smoothstep(0.15, 0.85, banks)).mul(breath.mul(0.5).add(0.7));
+      const scorch = smoothstep(0, 0.7, banks).mul(grain.mul(0.3).add(0.85));
+      albedo.assign(mix(albedo, mix(albedo.mul(0.28), WALL_ROCK.mul(1.4), 0.4), scorch));
       albedo.assign(mix(albedo, WALL_ROCK, veins.mul(0.6)));
-      const spill = VIOLET.mul(banks.pow(14)).mul(breath.mul(0.15).add(0.25));
-      shade.assign(mix(float(1), float(0.25), scorch.max(wall)));
-      glow.assign(rising.mul(1.6).add(hot.mul(core).mul(3)).add(MAGENTA.mul(veins).mul(2)).add(spill));
+      const spill = VIOLET.mul(banks.pow(5)).mul(breath.mul(0.1).add(0.15));
+      glow.assign(rising.mul(1.6).add(hot.mul(core).mul(3)).add(MAGENTA.mul(veins).mul(1.8)).add(spill));
     });
-    return RiftLook(albedo, glow, shade);
+    return RiftLook(albedo, glow);
   })();
 }

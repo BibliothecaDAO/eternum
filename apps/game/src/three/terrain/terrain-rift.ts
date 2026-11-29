@@ -31,7 +31,9 @@ const LIP_HEIGHT = 0.035;
 const LIP_REACH = 0.12;
 const FAULT_STEP = 0.03;
 const FAULT_REACH = 0.4;
-const GLOW_REACH = 0.75;
+const GLOW_REACH = 1.3;
+const GLOW_TIP = 1.4;
+export const RIFT_GLOW_RADIUS = 2.1;
 const FLOOR_SHARE = 0.3;
 const BORDER_FADE = { inner: 0.8, outer: 0.97 };
 const NO_RIFT: RiftGround = { offset: 0, depth: 0, glow: 0, along: 0 };
@@ -48,9 +50,11 @@ const BRANCHES = [
   return { x: start.x, z: start.z, dirX: Math.cos(angle), dirZ: Math.sin(angle), length, t };
 });
 
-export function riftCellKeys(anchors: readonly TerrainSettlementAnchor[]): Set<string> {
-  return new Set(
-    anchors.filter((anchor) => anchor.structureType === StructureType.Rift).map(({ col, row }) => hexCellKey(col, row)),
+export function riftCells(anchors: readonly TerrainSettlementAnchor[]): Map<string, TerrainSettlementAnchor> {
+  return new Map(
+    anchors
+      .filter((anchor) => anchor.structureType === StructureType.Rift)
+      .map((anchor) => [hexCellKey(anchor.col, anchor.row), anchor]),
   );
 }
 
@@ -73,8 +77,8 @@ export function riftPoint(station: RiftStation, across: number): { x: number; z:
 
 export function sampleRiftGround(x: number, z: number): RiftGround {
   const t = (x * DIR_X + z * DIR_Z) / SPAN;
+  if (Math.abs(t) >= GLOW_TIP) return NO_RIFT;
   const border = borderFade(x, z);
-  if (border <= 0 || Math.abs(t) >= 1.25) return NO_RIFT;
   const station = riftStation(Math.max(-1, Math.min(1, t)));
   const across = (x - station.x) * PERP_X + (z - station.z) * PERP_Z;
   const reach = Math.abs(t) > 1 ? 0 : 1;
@@ -84,7 +88,7 @@ export function sampleRiftGround(x: number, z: number): RiftGround {
   const depth = reach * smoothstep(1, FLOOR_SHARE, inside) * Math.min(1, strength * 1.6);
   const lip = LIP_HEIGHT * Math.pow(Math.max(0, 1 - outside / LIP_REACH), 2) * strength;
   const fault = Math.sign(across) * FAULT_STEP * Math.max(0, 1 - outside / FAULT_REACH) * strength;
-  const glow = Math.max(0, 1 - outside / GLOW_REACH) * strength;
+  const glow = Math.max(0, 1 - outside / GLOW_REACH) * Math.pow(Math.max(0, 1 - (t / GLOW_TIP) ** 2), 0.7);
   const branch = branchCarve(x, z) * border;
   const branchDepth = Math.max(0, branch - depth * 3);
   return {

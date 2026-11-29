@@ -14,7 +14,7 @@ import {
 } from "./terrain-coordinates";
 import { TerrainField, type TerrainVisualSample } from "./terrain-field";
 import { hexCellKey } from "./hex-cell-key";
-import { RIFT_SUBDIVISIONS, riftCellKeys, sampleRiftGround, type RiftGround } from "./terrain-rift";
+import { RIFT_GLOW_RADIUS, RIFT_SUBDIVISIONS, riftCells, sampleRiftGround, type RiftGround } from "./terrain-rift";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER, prepareTerrainPropInstances } from "./terrain-props";
 import { prepareTerrainShroudInstances } from "./terrain-shroud";
 import { applySettlementIslands } from "./terrain-settlement-ground";
@@ -120,7 +120,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   const water = createGeometryAccumulator();
   const basalt: number[] = [];
   const borders = createBorderAccumulator();
-  const rifts = riftCellKeys(request.settlementAnchors);
+  const rifts = riftCells(request.settlementAnchors);
   let fogTerrainCells = 0;
 
   for (const cell of canonicalCells(request.cells)) {
@@ -134,7 +134,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
       }
       const stoneAt = spireStoneAt(field.basaltTransition, cell);
       if (isRiftCell(rifts, cell)) appendRiftCellPatch(land, vertexSampler, cell, subdivisions, stoneAt);
-      else appendCellPatch(land, vertexSampler, cell, subdivisions, stoneAt);
+      else appendCellPatch(land, vertexSampler, cell, subdivisions, stoneAt, riftGlowNear(rifts, cell));
       if (shouldAppendWaterCellPatch(field, cell)) appendWaterCellPatch(water, vertexSampler, cell, subdivisions);
       continue;
     }
@@ -301,6 +301,7 @@ function appendWaterVertex(target: GeometryAccumulator, vertex: SampledWaterVert
 type StoneAt = (point: TerrainWorldCoordinate) => number;
 
 const NO_STONE = (): number => 0;
+const NO_RIFT_AT = (): null => null;
 
 const isLayerSurface = (surface: EtherealSurface | undefined): boolean =>
   typeof surface === "number" || surface === "deep";
@@ -315,6 +316,7 @@ function appendCellPatch(
   cell: TerrainCellInput,
   subdivisions: number,
   stoneAt: StoneAt,
+  riftAt: (point: TerrainWorldCoordinate) => RiftGround | null = NO_RIFT_AT,
 ): void {
   const center = terrainHexToWorld(cell.col, cell.row);
   const corners = terrainHexCorners(cell.col, cell.row);
@@ -327,14 +329,32 @@ function appendCellPatch(
       subdivisions,
       (point) => vertexSampler.sample(cell, point),
       stoneAt,
+      riftAt,
     );
   }
 }
 
-const NO_RIFT_AT = (): null => null;
-
-function isRiftCell(rifts: ReadonlySet<string>, cell: TerrainCellInput): boolean {
+function isRiftCell(rifts: ReadonlyMap<string, unknown>, cell: TerrainCellInput): boolean {
   return rifts.has(hexCellKey(cell.col, cell.row)) && !isTerrainWaterBiome(cell.biome);
+}
+
+function riftGlowNear(
+  rifts: ReadonlyMap<string, { col: number; row: number }>,
+  cell: TerrainCellInput,
+): (point: TerrainWorldCoordinate) => RiftGround | null {
+  const center = terrainHexToWorld(cell.col, cell.row);
+  const near = [...rifts.values()]
+    .map(({ col, row }) => terrainHexToWorld(col, row))
+    .filter((rift) => Math.hypot(rift.x - center.x, rift.z - center.z) < RIFT_GLOW_RADIUS);
+  if (near.length === 0) return NO_RIFT_AT;
+  return (point) => {
+    let brightest: RiftGround | null = null;
+    for (const rift of near) {
+      const ground = sampleRiftGround(point.x - rift.x, point.z - rift.z);
+      if (ground.glow > (brightest?.glow ?? 0)) brightest = { ...ground, offset: 0, depth: 0 };
+    }
+    return brightest;
+  };
 }
 
 function appendRiftCellPatch(
@@ -359,11 +379,7 @@ function appendRiftCellPatch(
   }
 }
 
-function carveRiftVertex(
-  point: TerrainWorldCoordinate,
-  center: TerrainWorldCoordinate,
-  base: VertexLook,
-): VertexLook {
+function carveRiftVertex(point: TerrainWorldCoordinate, center: TerrainWorldCoordinate, base: VertexLook): VertexLook {
   const x = point.x - center.x;
   const z = point.z - center.z;
   const offset = sampleRiftGround(x, z).offset;

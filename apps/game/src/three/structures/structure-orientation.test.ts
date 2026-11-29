@@ -66,9 +66,14 @@ describe("orientation follows the models drawn", () => {
     catalog[StructureType.Hyperstructure][0],
     catalog[StructureType.Mine][0],
     FALLEN_REALM_RUIN_PATH,
-    RiftModelPath,
   ])("preserves the existing rotation for %s without a facing model", (path) => {
     expect(resolveStructureRotationY([path], 1.25)).toBe(1.25);
+  });
+
+  it("keeps a rift standing alone unturned, so its sparks and rocks stay on the breach its tile carves", () => {
+    for (let direction = 0; direction < 6; direction++) {
+      expect(resolveStructureRotationY([RiftModelPath], (direction * Math.PI) / 3)).toBe(0);
+    }
   });
 });
 

@@ -10,6 +10,9 @@ const REALM_SUPPORT_SOURCE_FILES = [
 
 const REWARD_TILE_SOURCE_FILES = [
   "src/three/structures/reward-tile-kit.ts",
+  "src/three/structures/rift-kit.ts",
+  "src/three/terrain/terrain-rift.ts",
+  "src/three/terrain/terrain-rift-node.ts",
   "src/three/structures/procgen-masonry-material.ts",
 ];
 

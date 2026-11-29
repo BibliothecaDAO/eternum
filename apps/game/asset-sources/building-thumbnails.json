@@ -61,8 +61,8 @@
   },
   "/images/buildings/construction/essence-rift.png": {
     "model": "procedural:reward-tile:rift",
-    "modelSha256": "7e04b1853ed8ab1eb38a545e1b18cebb7e4255d61259cc476b333e74e45f88ab",
-    "imageSha256": "0b4c972a083f16fb0cad323c3830f4e411f7689c92ec0236f4c0a8014e084662"
+    "modelSha256": "7cfdc028cef5634d05ded0c1771e296fcb497cbbc6dabd5a3bf61a591dd81072",
+    "imageSha256": "b30523bf73c30cb7b76d26a4c6d3f92ea37328276d4ef5f01ad2bdf923f203a9"
   },
   "/images/buildings/construction/stable.png": {
     "model": "/models/new-buildings-opt/stable.glb",

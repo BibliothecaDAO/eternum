@@ -238,7 +238,6 @@ function buildCofferHandlesAndHinges(parts: ColoredPart[]): void {
   }
 }
 
-
 function createOctagonPoints(width: number, depth: number, chamfer: number): Array<[number, number]> {
   const hx = width * 0.5;
   const hz = depth * 0.5;

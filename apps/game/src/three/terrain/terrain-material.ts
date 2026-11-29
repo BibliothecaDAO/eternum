@@ -252,9 +252,7 @@ function createTerrainGroundMaterial(
   const glow = (surface.get("glow") as Node<"vec3">).add(rift.get("glow") as Node<"vec3">);
   const slope = (surface.get("slope") as Node<"vec2">).mul(notBasalt);
   material.colorNode = withSpireStone(drawHexGrid(albedo, grid), (stone) => applyEndgameFrost(stone.colour));
-  const shade = rift.get("shade") as Node<"float">;
-  material.roughnessNode = mix(mix(attribute<"float">("terrainRoughness", "float").clamp(0.7, 1), 0.35, gloss), 1, shade.oneMinus());
-  material.aoNode = shade;
+  material.roughnessNode = mix(attribute<"float">("terrainRoughness", "float").clamp(0.7, 1), 0.35, gloss);
   material.emissiveNode = withSpireStone(glow, (stone) => stone.glow);
   material.outputNode = output.add(vec4(groundLightPool(albedo, groundLights.at(positionWorld)), 0));
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
