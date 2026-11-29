@@ -27,38 +27,6 @@
   align-items: flex-start;
   gap: 2px;
 }
-.deep-tag {
-  border: 1px solid var(--hud-line-strong);
-  border-radius: var(--hud-radius-chip);
-  padding: 1px 6px;
-  font-family: var(--hud-font-display);
-  font-size: var(--hud-text-badge);
-  line-height: 1.15;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: rgb(var(--hud-gold));
-}
-.deep-tag[data-deep-tag="own"] {
-  border-color: color-mix(in srgb, var(--hud-own) 68%, transparent);
-  background: color-mix(in srgb, var(--hud-own) 12%, transparent);
-  color: var(--hud-own);
-}
-.deep-tag[data-deep-tag="ally"] {
-  border-color: color-mix(in srgb, var(--hud-ally) 68%, transparent);
-  background: color-mix(in srgb, var(--hud-ally) 12%, transparent);
-  color: var(--hud-ally);
-}
-.deep-tag[data-deep-tag="rival"] {
-  border-color: color-mix(in srgb, var(--hud-bad) 68%, transparent);
-  background: color-mix(in srgb, var(--hud-bad) 12%, transparent);
-  color: var(--hud-bad);
-}
-.deep-tag[data-deep-tag="held"] {
-  border-color: rgb(var(--hud-gold) / 0.62);
-  background: rgb(var(--hud-gold) / 0.1);
-  color: var(--hud-selected);
-}
 .deep-title__name {
   max-width: 100%;
   overflow: hidden;
@@ -71,8 +39,12 @@
 }
 .deep-title__holder {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: theme(spacing.1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--hud-font);
   font-weight: normal;
   font-size: var(--hud-text-label);
@@ -81,6 +53,19 @@
 .deep-title__holder b {
   color: rgb(var(--hud-ink));
   font-weight: var(--hud-weight-strong);
+}
+.deep-title__side {
+  font-weight: var(--hud-weight-strong);
+  color: var(--hud-selected);
+}
+.deep-title__holder[data-side="own"] .deep-title__side {
+  color: var(--hud-own);
+}
+.deep-title__holder[data-side="ally"] .deep-title__side {
+  color: var(--hud-ally);
+}
+.deep-title__holder[data-side="rival"] .deep-title__side {
+  color: var(--hud-bad);
 }
 .deep-fight__aspect {
   position: absolute;
@@ -178,6 +163,14 @@
   font-weight: var(--hud-weight-strong);
   color: var(--hud-warn);
 }
+.deep-tile-trigger {
+  display: flex;
+  min-width: 0;
+}
+.deep-tile-trigger > .deep-tile {
+  flex: 1 1 auto;
+  width: 100%;
+}
 .deep-tile {
   position: relative;
   display: flex;
@@ -218,6 +211,24 @@
   background: rgb(var(--hud-gold) / 0.05);
   gap: theme(spacing.1);
   color: var(--hud-selected);
+}
+.deep-tile[data-empty="disabled"] {
+  border-color: var(--hud-line);
+  background: color-mix(in srgb, var(--hud-well) 50%, transparent);
+  gap: theme(spacing.1);
+  color: var(--hud-muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.deep-tile__action {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--hud-text-badge);
+  font-weight: var(--hud-weight-strong);
+  line-height: 1.1;
+  color: var(--hud-own);
 }
 .deep-tile__first {
   position: absolute;

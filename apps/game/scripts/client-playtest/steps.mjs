@@ -6114,7 +6114,7 @@ const DEEP_SITE_CARD = `JSON.stringify((() => {
   return {
     name: sheet?.getAttribute("aria-label") ?? null,
     text: sheet?.textContent ?? "",
-    holder: sheet?.querySelector("[data-deep-tag]")?.dataset.deepTag ?? null,
+    holder: sheet?.querySelector("[data-deep-side]")?.dataset.deepSide ?? null,
     guard: sheet?.querySelector("[data-deep-guard]")?.dataset.deepGuard ?? null,
     occupiedSlots: sheet?.querySelectorAll("[data-deep-guards] [data-guard-slot]").length ?? null,
     buttons: [...(sheet?.querySelectorAll("button:not([disabled])") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
