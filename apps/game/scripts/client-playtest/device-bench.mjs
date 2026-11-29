@@ -293,6 +293,7 @@ const labTarget = (baseUrl, scenario) => ({
 export async function runDevicePasses({
   owner,
   record,
+  games,
   cdpUrl,
   baseUrl,
   iterations,
@@ -300,9 +301,10 @@ export async function runDevicePasses({
   distDir,
   labScenarios,
 }) {
-  const targets = labScenarios
+  const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
     : [...(await liveFrontierGames(baseUrl)), labTarget(baseUrl, "deep")];
+  const targets = games ? everyTarget.filter((game) => games.includes(game.name)) : everyTarget;
   for (const game of targets) {
     const founding = game.playItem
       ? await foundARealmIfNone(owner, cdpUrl, baseUrl, game).catch(unlessCancelled)

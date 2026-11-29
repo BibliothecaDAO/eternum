@@ -29,6 +29,19 @@ describe("the benchmark command", () => {
     expect(options.outRoot).toBe("/repo/bench");
   });
 
+  it("times only the device games it is given", () => {
+    const options = readBenchmarkOptions([
+      "--plan",
+      "device",
+      "--games",
+      "frontier-1,lab-deep",
+      "--cdp",
+      "http://phone",
+    ]);
+
+    expect(options).toMatchObject({ games: ["frontier-1", "lab-deep"], cdpUrl: "http://phone", forwarded: [] });
+  });
+
   it("refuses a plan it does not know", () => {
     expect(() => readBenchmarkOptions(["--plan", "everything"])).toThrow(/--plan takes/);
   });
