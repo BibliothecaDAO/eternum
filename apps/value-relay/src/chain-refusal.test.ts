@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { Account, RpcProvider, shortString } from "starknet";
+import { Account, byteArray, RpcProvider, shortString } from "starknet";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import { mapOperatorChainError, REALM_REGISTRATION_REFUSALS } from "./chain-refusal";
 import { creditFriendPack, grantDirectSeal } from "./fragment-credit";
@@ -35,28 +35,42 @@ const realmOptions = {
 function extractFunctionAsserts(source: string, names: readonly string[]): string[] {
   const found: string[] = [];
   for (const name of names) {
-    const start = source.search(new RegExp(`\\bfn\\s+${name}\\s*\\(`));
-    expect(start, `Cairo function ${name} must exist`).toBeGreaterThanOrEqual(0);
-    const open = source.indexOf("{", start);
-    expect(open).toBeGreaterThan(start);
-    let depth = 0;
-    let end = open;
-    for (let index = open; index < source.length; index += 1) {
-      if (source[index] === "{") depth += 1;
-      else if (source[index] === "}") {
-        depth -= 1;
-        if (depth === 0) {
-          end = index;
-          break;
+    const matches = [...source.matchAll(new RegExp(`\\bfn\\s+${name}\\s*\\(`, "g"))];
+    expect(matches.length, `Cairo function ${name} must exist`).toBeGreaterThan(0);
+    for (const fnMatch of matches) {
+      const start = fnMatch.index!;
+      const open = source.indexOf("{", start);
+      expect(open).toBeGreaterThan(start);
+      let depth = 0;
+      let end = open;
+      for (let index = open; index < source.length; index += 1) {
+        if (source[index] === "{") depth += 1;
+        else if (source[index] === "}") {
+          depth -= 1;
+          if (depth === 0) {
+            end = index;
+            break;
+          }
         }
       }
-    }
-    const body = source.slice(open, end + 1);
-    for (const match of body.matchAll(/assert!\([\s\S]*?,\s*"([^"]+)"\s*,?\s*\)/g)) {
-      found.push(match[1]!);
+      const body = source.slice(open, end + 1);
+      for (const match of body.matchAll(/assert!\([\s\S]*?,\s*"([^"]+)"\s*,?\s*\)/g)) {
+        found.push(match[1]!);
+      }
     }
   }
   return found;
+}
+
+function formatCairoByteArrayRevert(reason: string): string {
+  const encoded = byteArray.byteArrayFromString(reason);
+  const felts = [
+    BigInt(encoded.data.length),
+    ...encoded.data.map((word) => BigInt(word)),
+    BigInt(encoded.pending_word),
+    BigInt(encoded.pending_word_len),
+  ].map((felt) => `0x${felt.toString(16)}`);
+  return `Execution failed. Failure reason: [${felts.join(", ")}]`;
 }
 
 function extractConfiguredReasons(source: string): string[] {
@@ -72,14 +86,35 @@ function extractConfiguredReasons(source: string): string[] {
 }
 
 it("stays in exact bidirectional parity with every assert! string in the Cairo admin entrypoints", () => {
-  const logicDir = resolve(import.meta.dirname, "../../../contracts/l3/world-native/src/logic");
+  const srcDir = resolve(import.meta.dirname, "../../../contracts/l3/world-native/src");
+  const logicDir = resolve(srcDir, "logic");
+  const games = readFileSync(resolve(srcDir, "games.cairo"), "utf8");
+  const release = readFileSync(resolve(logicDir, "release.cairo"), "utf8");
+  const game = readFileSync(resolve(logicDir, "game.cairo"), "utf8");
   const entry = readFileSync(resolve(logicDir, "entry.cairo"), "utf8");
   const fragments = readFileSync(resolve(logicDir, "fragments.cairo"), "utf8");
+  const settlementDomain = readFileSync(resolve(logicDir, "settlement_domain.cairo"), "utf8");
   const settlement = readFileSync(resolve(logicDir, "settlement.cairo"), "utf8");
 
   const cairoReasons = [
     ...new Set([
-      ...extractFunctionAsserts(entry, ["assert_ledger_operator", "grant_seal"]),
+      ...extractFunctionAsserts(games, [
+        "grant_seal",
+        "credit_fragments",
+        "credit_pack",
+        "credit_seal",
+        "register_entitlement",
+      ]),
+      ...extractFunctionAsserts(release, ["class_of"]),
+      ...extractFunctionAsserts(game, ["game"]),
+      ...extractFunctionAsserts(entry, [
+        "assert_ledger_operator",
+        "grant_seal",
+        "credit_fragments",
+        "credit_pack",
+        "credit_seal",
+        "catch_up_seal_drip",
+      ]),
       ...extractFunctionAsserts(fragments, [
         "credit",
         "credit_pack",
@@ -87,6 +122,7 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
         "grant_pack_contents",
         "checked_item_sum",
       ]),
+      ...extractFunctionAsserts(settlementDomain, ["register_entitlement"]),
       ...extractFunctionAsserts(settlement, [
         "register_entitlement",
         "owned_open_home",
@@ -97,15 +133,29 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
     ]),
   ].sort();
 
+  expect(cairoReasons).toEqual(
+    expect.arrayContaining([
+      "game does not exist",
+      "game has no release",
+      "game id zero is reserved",
+      "prepare an existing game",
+      "invalid entitlement owner",
+      "invalid seal account",
+      "Realm reserved for another owner",
+    ]),
+  );
+
   const relaySource = readFileSync(resolve(import.meta.dirname, "chain-refusal.ts"), "utf8");
   expect(extractConfiguredReasons(relaySource)).toEqual(cairoReasons);
 
   for (const reason of cairoReasons) {
-    const mapped = mapOperatorChainError(new Error("shard_invoke_reverted", { cause: reason }), realmOptions);
-    if (reason === "only ledger operator") {
-      expect(mapped).toMatchObject({ status: 503, code: "realm_registration_unavailable" });
-    } else {
-      expect([400, 409]).toContain(mapped.status);
+    for (const cause of [reason, formatCairoByteArrayRevert(reason)]) {
+      const mapped = mapOperatorChainError(new Error("shard_invoke_reverted", { cause }), realmOptions);
+      if (reason === "only ledger operator") {
+        expect(mapped).toMatchObject({ status: 503, code: "realm_registration_unavailable" });
+      } else {
+        expect([400, 409]).toContain(mapped.status);
+      }
     }
   }
 });
@@ -171,6 +221,21 @@ it("maps nested RPC revert_error payloads and explicit domain asserts to 4xx", (
   expect(
     mapOperatorChainError(new Error("shard_invoke_reverted", { cause: "item count overflow" }), packOptions),
   ).toMatchObject({ status: 409, code: "item_count_overflow" });
+
+  expect(
+    mapOperatorChainError(new Error("shard_invoke_reverted", { cause: "invalid entitlement owner" }), realmOptions),
+  ).toMatchObject({ status: 400, code: "invalid_realm_entry" });
+
+  expect(
+    mapOperatorChainError(
+      new Error("shard_invoke_reverted", { cause: formatCairoByteArrayRevert("Realm reserved for another owner") }),
+      realmOptions,
+    ),
+  ).toMatchObject({ status: 409, code: "realm_registration_refused" });
+
+  expect(
+    mapOperatorChainError(new Error("shard_invoke_reverted", { cause: "game does not exist" }), sealOptions),
+  ).toMatchObject({ status: 409, code: "game_not_found" });
 });
 
 it("fails safe to 503 for transport, timeout, nonce, operator misconfiguration, and unrecognized reverts", () => {

@@ -1,7 +1,8 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, expect, it, vi } from "vitest";
-import { isDeploymentBlock, rpcAt, rpcBatch, type ClassHashReader } from "./rpc";
+import { byteArray, shortString } from "starknet";
+import { isContractRevert, isDeploymentBlock, rpcAt, rpcBatch, type ClassHashReader } from "./rpc";
 import { SHARD_RPC_MAX_BATCH_CALLS } from "./shard-rpc-limits";
 
 const URL = "https://shard.test/rpc";
@@ -118,4 +119,57 @@ it("learns that a sent transaction landed about two seconds after sending, not t
   } finally {
     node.close();
   }
+});
+
+it("recognizes Cairo reverts across RPC code 40, ShardOperator receipts, and multi-word ByteArrays", () => {
+  const unknownSeason = "Ledger: unknown Frontier season";
+  expect(
+    isContractRevert(
+      new Error("shard_invoke_reverted", {
+        cause: `Execution failed. Failure reason: ('${unknownSeason}').`,
+      }),
+      unknownSeason,
+    ),
+  ).toBe(true);
+
+  const longReason = "Realm reserved for another owner";
+  const encoded = byteArray.byteArrayFromString(longReason);
+  const felts = [
+    `0x${encoded.data.length.toString(16)}`,
+    ...encoded.data.map((word) => `0x${BigInt(word).toString(16)}`),
+    `0x${BigInt(encoded.pending_word).toString(16)}`,
+    `0x${encoded.pending_word_len.toString(16)}`,
+  ];
+  expect(
+    isContractRevert(
+      new Error("shard_invoke_reverted", {
+        cause: `Execution failed. Failure reason: [${felts.join(", ")}]`,
+      }),
+      longReason,
+    ),
+  ).toBe(true);
+
+  const paddedFelts = felts.map((hex) => `0x${hex.slice(2).padStart(64, "0")}`);
+  expect(
+    isContractRevert(
+      { code: 40, message: "Contract error", data: { revert_error: paddedFelts } },
+      longReason,
+    ),
+  ).toBe(true);
+
+  const singleFelt = shortString.encodeShortString("seal already held");
+  expect(
+    isContractRevert(
+      new Error("shard_invoke_reverted", {
+        cause: `Execution failed. Failure reason: [${singleFelt}]`,
+      }),
+      "seal already held",
+    ),
+  ).toBe(true);
+
+  expect(isContractRevert({ code: 41, data: { revert_error: unknownSeason } }, unknownSeason)).toBe(false);
+  expect(isContractRevert(new Error(unknownSeason), unknownSeason)).toBe(false);
+  const cyclic: Record<string, unknown> = { code: 52 };
+  cyclic.cause = cyclic;
+  expect(isContractRevert(cyclic, unknownSeason)).toBe(false);
 });

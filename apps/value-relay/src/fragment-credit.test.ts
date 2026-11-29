@@ -60,9 +60,11 @@ it("returns 503 only on transient outages, maps chain reverts in error.cause to 
     status: 409,
     code: "already_credited",
   });
-  admin.mockReset().mockRejectedValue(
-    new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: ('only ledger operator')." }),
-  );
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: ('only ledger operator')." }),
+    );
   await expect(creditFriendFragments(target("0x123"), credit)).rejects.toMatchObject({
     status: 503,
     code: "fragment_credit_unavailable",

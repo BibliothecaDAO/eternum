@@ -366,7 +366,9 @@ it("resumes the first registration after an NFT transfer and leaves a refused bu
     ) => {
       new CallData(gamesAbi).compile(method, args as never);
       if (args.key.owner === buyer.account && args.entitlement.realm_id === 711)
-        throw new Error("Realm already registered");
+        throw new Error("shard_invoke_reverted", {
+          cause: "Execution failed. Failure reason: ('Realm already registered').",
+        });
       saved.set(args.key.owner, { ...entitlement, realm_id: BigInt(args.entitlement.realm_id) });
     },
   );

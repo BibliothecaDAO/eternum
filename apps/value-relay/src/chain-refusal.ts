@@ -1,4 +1,4 @@
-import { shortString } from "starknet";
+import { isContractRevert } from "@realms-world/value-ledger";
 import { PlayerRequestError } from "./player-request";
 
 interface ChainRefusalRule {
@@ -13,11 +13,6 @@ interface OperatorChainErrorOptions {
   readonly rules?: readonly ChainRefusalRule[];
 }
 
-interface InspectedError {
-  readonly texts: readonly string[];
-  readonly felts: ReadonlySet<bigint>;
-}
-
 const OPERATOR_INFRA_REASONS: readonly string[] = ["only ledger operator"];
 
 const COMMON_CHAIN_REFUSALS: readonly ChainRefusalRule[] = [
@@ -27,6 +22,9 @@ const COMMON_CHAIN_REFUSALS: readonly ChainRefusalRule[] = [
   { reason: "pack credit differs", status: 409, code: "already_credited" },
   { reason: "seal credit differs", status: 409, code: "already_credited" },
   { reason: "game ended", status: 409, code: "game_ended" },
+  { reason: "game does not exist", status: 409, code: "game_not_found" },
+  { reason: "game has no release", status: 409, code: "game_not_found" },
+  { reason: "prepare an existing game", status: 409, code: "game_not_found" },
   { reason: "item count overflow", status: 409, code: "item_count_overflow" },
 ];
 
@@ -37,6 +35,8 @@ const INVALID_INPUT_REASONS: readonly string[] = [
   "invalid pack account",
   "empty seal credit",
   "invalid seal account",
+  "game id zero is reserved",
+  "invalid entitlement owner",
 ];
 
 export const REALM_REGISTRATION_REFUSALS: readonly ChainRefusalRule[] = [
@@ -52,64 +52,19 @@ export const REALM_REGISTRATION_REFUSALS: readonly ChainRefusalRule[] = [
   { reason: "held Realm uses catalogue", status: 409, code: "realm_registration_refused" },
 ];
 
-const HEX_FELT_PATTERN = /\b0x[0-9a-f]{1,64}\b/gi;
-
-function inspectChainError(error: unknown): InspectedError {
-  const texts: string[] = [];
-  const felts = new Set<bigint>();
-  const queue: unknown[] = [error];
-  const visited = new Set<object>();
-
-  while (queue.length > 0) {
-    const current = queue.shift();
-    if (typeof current === "string") {
-      texts.push(current);
-      for (const match of current.matchAll(HEX_FELT_PATTERN)) felts.add(BigInt(match[0]));
-      continue;
-    }
-    if (!current || typeof current !== "object") continue;
-    if (visited.has(current)) continue;
-    visited.add(current);
-
-    if (current instanceof Error) {
-      queue.push(current.message);
-      const cause = (current as Error & { cause?: unknown }).cause;
-      if (cause !== undefined) queue.push(cause);
-    }
-
-    const record = current as Record<string, unknown>;
-    for (const value of Object.values(record)) {
-      if (value !== undefined && value !== null) queue.push(value);
-    }
-  }
-
-  return { texts, felts };
-}
-
-function matchesCairoReason(inspected: InspectedError, reason: string): boolean {
-  const needle = reason.toLowerCase();
-  if (inspected.texts.some((text) => text.toLowerCase().includes(needle))) return true;
-  if (reason.length <= 31) {
-    const encoded = BigInt(shortString.encodeShortString(reason));
-    if (inspected.felts.has(encoded)) return true;
-  }
-  return false;
-}
-
 export function mapOperatorChainError(error: unknown, options: OperatorChainErrorOptions): PlayerRequestError {
   if (error instanceof PlayerRequestError) return error;
-  const inspected = inspectChainError(error);
-  for (const reason of OPERATOR_INFRA_REASONS) {
-    if (matchesCairoReason(inspected, reason)) return new PlayerRequestError(503, options.unavailable);
+  if (OPERATOR_INFRA_REASONS.some((reason) => isContractRevert(error, reason))) {
+    return new PlayerRequestError(503, options.unavailable);
   }
   for (const rule of options.rules ?? []) {
-    if (matchesCairoReason(inspected, rule.reason)) return new PlayerRequestError(rule.status, rule.code);
+    if (isContractRevert(error, rule.reason)) return new PlayerRequestError(rule.status, rule.code);
   }
   for (const rule of COMMON_CHAIN_REFUSALS) {
-    if (matchesCairoReason(inspected, rule.reason)) return new PlayerRequestError(rule.status, rule.code);
+    if (isContractRevert(error, rule.reason)) return new PlayerRequestError(rule.status, rule.code);
   }
-  for (const reason of INVALID_INPUT_REASONS) {
-    if (matchesCairoReason(inspected, reason)) return new PlayerRequestError(400, options.invalid);
+  if (INVALID_INPUT_REASONS.some((reason) => isContractRevert(error, reason))) {
+    return new PlayerRequestError(400, options.invalid);
   }
   return new PlayerRequestError(503, options.unavailable);
 }
