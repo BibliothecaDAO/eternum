@@ -3,16 +3,19 @@ import { describe, expect, it } from "vitest";
 import { planPasses, readBenchmarkOptions } from "./run-perf-benchmark.mjs";
 
 describe("the benchmark command", () => {
-  it("plays every scenario of its plan on the desktop and the phone shape", () => {
+  it("plays every scenario of its plan on the desktop, phone and low-end shapes", () => {
     const options = readBenchmarkOptions(["--plan", "local"], "/repo");
 
     expect(planPasses(options).map(({ name, steps }) => [name, steps])).toEqual([
       ["lab-game-desktop", "lab-perf-session"],
       ["lab-game-phone", "lab-perf-session"],
+      ["lab-game-low-end", "lab-perf-session"],
       ["terrain-lab-desktop", "terrain-lab-perf"],
       ["terrain-lab-phone", "terrain-lab-perf"],
+      ["terrain-lab-low-end", "terrain-lab-perf"],
       ["terrain-lab-dressed-desktop", "terrain-lab-dressed-perf"],
       ["terrain-lab-dressed-phone", "terrain-lab-dressed-perf"],
+      ["terrain-lab-dressed-low-end", "terrain-lab-dressed-perf"],
     ]);
     expect(options).toMatchObject({ iterations: "3", forwarded: [] });
     expect(options.outRoot).toMatch(/\/\.context\/perf-bench$/);

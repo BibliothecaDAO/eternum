@@ -22,6 +22,7 @@ const LONG_SESSION_MINUTES = 180;
 const SHAPES = {
   desktop: ["--viewport", "1920x1080"],
   phone: ["--viewport", "390x844", "--device-scale", "3", "--cpu-throttle", "4"],
+  "low-end": ["--viewport", "360x740", "--device-scale", "2", "--cpu-throttle", "6", "--gpu", "low-power"],
 };
 
 const scenario = (name, steps, playtestArgs = []) => ({ name, steps, playtestArgs });
