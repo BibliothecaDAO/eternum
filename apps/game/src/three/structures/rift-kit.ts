@@ -71,7 +71,9 @@ function createLipRock(t: number, side: number, random: () => number): BufferGeo
   const position = rock.getAttribute("position");
   const jitter = new Map<string, number>();
   for (let vertex = 0; vertex < position.count; vertex += 1) {
-    const key = `${position.getX(vertex).toFixed(3)}:${position.getY(vertex).toFixed(3)}:${position.getZ(vertex).toFixed(3)}`;
+    const key = [position.getX(vertex), position.getY(vertex), position.getZ(vertex)]
+      .map((axis) => Math.round(axis * 1000))
+      .join(":");
     if (!jitter.has(key)) jitter.set(key, 0.72 + random() * 0.5);
     const push = jitter.get(key)!;
     position.setXYZ(vertex, position.getX(vertex) * push, position.getY(vertex) * push, position.getZ(vertex) * push);
