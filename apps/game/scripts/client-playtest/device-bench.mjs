@@ -4,7 +4,7 @@ import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
 import { distribution, flattenScalars, round, spread } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
-import { layerName } from "@bibliothecadao/types";
+import { LAYER_NAMES } from "@bibliothecadao/types";
 
 const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
 const ENTRY_WAIT_MS = 120_000;
@@ -143,16 +143,16 @@ async function switchScene(device, names, scene) {
   return { switchMs: shownAt === null ? null : Math.round(shownAt - pressedAt) };
 }
 
-const LAYER_DEPTHS = [1, 2, 3];
+const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
 
 async function timeEachLayer(device) {
   const layers = {};
-  for (const depth of LAYER_DEPTHS) {
-    const switched = await attempt(() => switchLayer(device, layerName(depth)));
+  for (const layer of LOWER_LAYERS) {
+    const switched = await attempt(() => switchLayer(device, layer));
     if (!switched.switchMs) continue;
-    layers[layerName(depth)] = { ...switched, still: await attempt(() => holdStill(device)) };
+    layers[layer] = { ...switched, still: await attempt(() => holdStill(device)) };
   }
-  if (Object.keys(layers).length > 0) await attempt(() => switchLayer(device, layerName(0)));
+  if (Object.keys(layers).length > 0) await attempt(() => switchLayer(device, SURFACE));
   return layers;
 }
 const PLACE_NOW = `document.querySelector("[data-place-switch]")?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null`;
@@ -239,9 +239,9 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir })
     const mapStill = await attempt(() => holdStill(device));
     const mapStillAgain = await attempt(() => holdStill(device));
     const layers = await timeEachLayer(device);
-    const realm = await attempt(() => switchScene(device, ["Realm"], "hex"));
+    const realm = await attempt(() => switchScene(device, [wordAt("REALM")], "hex"));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
-    const map = await attempt(() => switchScene(device, ["World", "Surface", "Map"], "map"));
+    const map = await attempt(() => switchScene(device, [wordAt("WORLD"), LAYER_NAMES[0]], "map"));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverTime(device, heapMinutes));
     return { cold, mapStill, mapStillAgain, layers, realm, realmStill, map, warm, heap };
