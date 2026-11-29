@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const herald = vi.hoisted(() => ({ confirmedBlock: 8, reads: 0 }));
+const herald = vi.hoisted(() => ({ confirmedBlock: 8 as number | undefined, reads: 0 }));
 vi.stubGlobal("fetch", async (input: string) => {
   if (!input.startsWith("/api/directory")) return new Response(null, { status: 401 });
   herald.reads += 1;
@@ -30,8 +30,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("reads the directory every second while an app action waits for its block, then every 15 s again", async () => {
-  vi.useFakeTimers();
+const mount = async () => {
   useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: true });
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const root = createRoot(document.createElement("div"));
@@ -42,8 +41,15 @@ it("reads the directory every second while an app action waits for its block, th
       </QueryClientProvider>,
     ),
   );
+  await pass(100);
+  return () => act(async () => root.unmount());
+};
+
+it("reads the directory every second while an app action waits for its block, then every 15 s again", async () => {
+  vi.useFakeTimers();
+  herald.confirmedBlock = 8;
+  const unmount = await mount();
   try {
-    await pass(100);
     const first = herald.reads;
     expect(first).toBeGreaterThan(0);
 
@@ -59,6 +65,27 @@ it("reads the directory every second while an app action waits for its block, th
     await pass(1_000);
     expect(herald.reads).toBe(caughtUp + 1);
   } finally {
-    await act(async () => root.unmount());
+    await unmount();
+  }
+});
+
+it("stops reading every second after 15 s when the directory never holds the block, or names no block at all", async () => {
+  vi.useFakeTimers();
+  herald.confirmedBlock = 3;
+  const unmount = await mount();
+  try {
+    await act(async () => page.awaitBlock(500_000));
+    await pass(16_000);
+    const windowEnded = herald.reads;
+    await pass(14_000);
+    expect(herald.reads - windowEnded).toBeLessThanOrEqual(1);
+
+    herald.confirmedBlock = undefined;
+    await act(async () => page.awaitBlock(500_000));
+    const outage = herald.reads;
+    await pass(14_000);
+    expect(herald.reads - outage).toBeLessThanOrEqual(1);
+  } finally {
+    await unmount();
   }
 });
