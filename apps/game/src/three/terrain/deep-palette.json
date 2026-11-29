@@ -1,6 +1,9 @@
 {
-  "slate": "#4c6a96",
-  "cobalt": "#2a4a8c",
+  "obsidian": "#3a3048",
+  "basalt": "#4a3e62",
+  "marble": "#5b4a7a",
+  "road": "#6d5d8a",
+  "fissure": "#ff3f6c",
   "gold": "#f2bc4e",
   "ivory": "#efe6d0"
 }

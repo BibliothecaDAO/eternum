@@ -26,8 +26,8 @@ describe("terrain prop catalog", () => {
   });
 
   it("classifies standing stones as rigid debris and refuses unknown archetypes loudly", () => {
-    expect(getTerrainPropRole("standing-stone")).toBe("rigid");
-    expect(getTerrainPropPlacementLayer("standing-stone")).toBe("debris");
+    expect(getTerrainPropRole("ice-crystal")).toBe("rigid");
+    expect(getTerrainPropPlacementLayer("ice-crystal")).toBe("debris");
     expect(() => getTerrainPropRole("missing-flora" as TerrainPropArchetypeId)).toThrow(
       "Unknown terrain prop archetype: missing-flora",
     );

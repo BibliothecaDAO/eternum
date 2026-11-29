@@ -6,20 +6,24 @@ import {
   float,
   fwidth,
   max,
-  min,
   mix,
+  normalLocal,
   normalWorld,
   positionWorld,
   smoothstep,
+  texture,
+  transformNormalToView,
   uniform,
   vec2,
+  vec3,
 } from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import { applyEndgameFrost } from "../effects/endgame/field";
+import { mapAnimationTime } from "../effects/endgame/state";
 import palette from "./deep-palette.json";
-import { LAYER_DEPTHS } from "./layer-biomes";
 import { cellHash } from "./terrain-cell-hash";
-import { layerFloorAir } from "./terrain-mist-node";
+import { terrainDetailTile } from "./terrain-detail-tile";
+import { DEEP_MIST, layerFloorAir, mistColour } from "./terrain-mist-node";
 
 const SQRT3 = Math.sqrt(3);
 
@@ -60,21 +64,24 @@ const anyRing = (floor: DeepFloorUniforms, each: (radius: Node<"float">) => Node
     .reduce((found, next) => found.max(next));
 
 export function createDeepFloorMaterial(floor: DeepFloorUniforms): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({ roughness: 0.78, metalness: 0 });
+  const material = new MeshStandardNodeMaterial({ roughness: 0.7, metalness: 0 });
   material.name = "terrain-deep-floor";
   const hex = arenaHex(positionWorld.xz.sub(floor.center));
-  const stone = dressedStone(hex, floor);
-  const inlay = ringInlays(hex, floor);
   const top = smoothstep(0.5, 0.9, normalWorld.y);
-  const inlaid = mix(stone, color(DEEP_PALETTE.ivory), inlay.mul(0.85));
-  const ground = mix(stone.mul(0.55), inlaid, top);
-  const air = layerFloorAir(positionWorld.xz, LAYER_DEPTHS.deep);
-  const fade = air.sheets.add(air.haze.mul(0.85)).min(0.9).max(edgeFade(hex, floor)).mul(top);
-  material.colorNode = applyEndgameFrost(mix(ground, air.colour, fade).add(air.flash.mul(top)));
-  const glow = ringGlow(hex, floor);
-  material.emissiveNode = color(DEEP_PALETTE.gold)
-    .mul(inlay.mul(glow).mul(0.8).add(glow.mul(0.05)))
-    .mul(top);
+  const stone = arenaStone(hex, arenaZone(hex, floor));
+  const inlay = ringInlays(hex, floor);
+  const inlaid = mix(stone.colour, color(DEEP_PALETTE.ivory), inlay.mul(0.6));
+  const ground = mix(stone.colour.mul(0.5), inlaid, top);
+  const air = layerFloorAir(positionWorld.xz, DEEP_MIST);
+  const aired = mix(ground, air.colour, air.sheets.add(air.haze.mul(0.85)).min(0.9).mul(top)).add(air.flash.mul(top));
+  const edge = edgeFade(hex, floor);
+  material.colorNode = applyEndgameFrost(aired.mul(edge.oneMinus()));
+  material.roughnessNode = stone.roughness;
+  material.normalNode = transformNormalToView(
+    normalLocal.add(vec3(stone.slope.x.negate(), 0, stone.slope.y.negate()).mul(top)).normalize(),
+  );
+  const light = ringLight(hex, floor, inlay).add(stone.glow).mul(top);
+  material.emissiveNode = mix(light, mistColour(edge.greaterThan(0).select(1, 0), DEEP_MIST), edge);
   return material;
 }
 
@@ -112,38 +119,78 @@ function arenaHex(offset: Node<"vec2">): ArenaHex {
   };
 }
 
-function dressedStone(hex: ArenaHex, floor: DeepFloorUniforms): Node<"vec3"> {
-  const { local } = hex;
-  const edge = max(local.x.abs(), local.dot(vec2(0.5, SQRT3 / 2)).abs(), local.dot(vec2(-0.5, SQRT3 / 2)).abs());
-  const joint = smoothstep(0.035, 0.065, float(SQRT3 / 2).sub(edge));
-  const face = atan(local.y, local.x)
-    .add(Math.PI / 2)
-    .div((2 * Math.PI) / 3)
-    .floor();
-  const seam = min(
-    seamTo(local, vec2(0, 1)),
-    min(seamTo(local, vec2(-SQRT3 / 2, -0.5)), seamTo(local, vec2(SQRT3 / 2, -0.5))),
-  );
-  const cut = smoothstep(0.012, 0.03, seam);
-  const tone = cellHash(vec2(hex.q.add(face.mul(17)), hex.r.add(face.mul(5))), 0x9e3779b9);
-  const grain = hex.offset.x
-    .mul(9.7)
-    .add(hex.offset.y.mul(3.1).sin().mul(1.3))
-    .sin()
-    .mul(hex.offset.y.mul(8.3).sin())
-    .mul(0.04);
-  const rim = smoothstep(floor.rimBeyond, floor.rimBeyond.add(3), hex.distance);
-  const onRing = anyRing(floor, (radius) => hex.distance.equal(radius).select(float(1), float(0)));
-  const field = mix(color(DEEP_PALETTE.slate), color(DEEP_PALETTE.cobalt), rim.mul(0.3));
-  const slab = mix(field, color(DEEP_PALETTE.ivory), onRing.mul(0.14));
-  const lit = slab.mul(tone.mul(0.22).add(0.86).add(grain));
-  return lit.mul(joint.mul(0.55).add(0.45)).mul(cut.mul(0.25).add(0.75));
+type ArenaZone = {
+  worth: Node<"float">;
+  heart: Node<"float">;
+  road: Node<"float">;
+  rim: Node<"float">;
+  band: Node<"float">;
+};
+
+type ArenaStone = { colour: Node<"vec3">; glow: Node<"vec3">; roughness: Node<"float">; slope: Node<"vec2"> };
+
+function arenaZone(hex: ArenaHex, floor: DeepFloorUniforms): ArenaZone {
+  const last = anyRing(floor, (radius) => radius);
+  const crossed = ringRadii(floor)
+    .map((radius) => radius.greaterThan(0).and(hex.distance.greaterThan(radius)).select(float(1), float(0)))
+    .reduce((count, next) => count.add(next));
+  return {
+    worth: smoothstep(last.max(1), 0, hex.norm),
+    heart: smoothstep(floor.ringRadii.x, floor.ringRadii.x.sub(1.5), hex.norm),
+    road: anyRing(floor, (radius) => hex.distance.equal(radius).select(float(1), float(0))),
+    rim: smoothstep(floor.rimBeyond.sub(1), floor.rimBeyond.add(2), hex.distance),
+    band: crossed.mod(2),
+  };
 }
 
-function seamTo(local: Node<"vec2">, ray: Node<"vec2">): Node<"float"> {
-  const along = local.dot(ray);
-  const across = local.x.mul(ray.y).sub(local.y.mul(ray.x)).abs();
-  return along.greaterThan(0).select(across, float(1));
+function arenaStone(hex: ArenaHex, zone: ArenaZone): ArenaStone {
+  const detail = texture(terrainDetailTile(), hex.offset.mul(0.4)).level(float(0));
+  const crack = smoothstep(0.3, 0.06, detail.r);
+  const patch = hex.offset.x.mul(0.31).add(hex.offset.y.mul(0.23).sin().mul(2)).sin().mul(0.5).add(0.5);
+  const seeping = smoothstep(0.5, 0.7, patch.add(zone.rim.mul(0.25)));
+  const tone = cellHash(vec2(hex.q, hex.r), 0x9e3779b9).mul(0.18).add(0.91);
+  const field = mix(color(DEEP_PALETTE.obsidian), color(DEEP_PALETTE.basalt), zone.worth.mul(1.4).min(1));
+  const precious = mix(field, color(DEEP_PALETTE.marble), zone.heart);
+  const banded = precious.mul(zone.band.mul(0.08).add(0.96));
+  const paved = mix(banded, color(DEEP_PALETTE.road), zone.road);
+  const vein = smoothstep(0.975, 0.995, veinField(hex.offset.mul(0.6), detail.g))
+    .mul(zone.worth.pow(2))
+    .mul(zone.road.oneMinus());
+  const joint = tileJoint(hex.local);
+  const cracked = paved.mul(crack.mul(zone.road.oneMinus().mul(0.55).add(0.2)).oneMinus());
+  const colour = mix(cracked.mul(tone), color(DEEP_PALETTE.gold), vein.mul(0.55)).mul(joint.mul(0.65).add(0.35));
+  const seep = mapAnimationTime.mul(0.7).add(hex.q.mul(1.3)).add(hex.r.mul(0.7)).sin().mul(0.35).add(0.65);
+  const glow = color(DEEP_PALETTE.gold)
+    .mul(vein.mul(0.12))
+    .add(
+      color(DEEP_PALETTE.fissure).mul(crack.pow(2).mul(seeping).mul(zone.rim.mul(0.85).add(0.15)).mul(seep).mul(0.7)),
+    );
+  const relief = vec2(detail.b.sub(0.5), detail.a.sub(0.5)).mul(zone.road.mul(-0.6).add(1).mul(0.5));
+  return {
+    colour: colour as unknown as Node<"vec3">,
+    glow: glow as unknown as Node<"vec3">,
+    roughness: mix(float(0.85), float(0.45), zone.worth.max(zone.road.mul(0.6))),
+    slope: relief,
+  };
+}
+
+function veinField(offset: Node<"vec2">, grain: Node<"float">): Node<"float"> {
+  return float(1).sub(offset.x.mul(1.3).add(offset.y.mul(0.9).sin().mul(2.3)).add(grain.mul(2)).sin().abs());
+}
+
+function tileJoint(local: Node<"vec2">): Node<"float"> {
+  const edge = max(local.x.abs(), local.dot(vec2(0.5, SQRT3 / 2)).abs(), local.dot(vec2(-0.5, SQRT3 / 2)).abs());
+  return smoothstep(0.035, 0.075, float(SQRT3 / 2).sub(edge));
+}
+
+function ringLight(hex: ArenaHex, floor: DeepFloorUniforms, inlay: Node<"float">): Node<"vec3"> {
+  const around = atan(hex.offset.y, hex.offset.x);
+  const travel = smoothstep(0.75, 1, around.mul(3).sub(mapAnimationTime.mul(0.8)).add(hex.norm.mul(0.9)).sin());
+  const near = ringGlow(hex, floor);
+  const heart = smoothstep(floor.ringRadii.x, 0, hex.norm);
+  return color(DEEP_PALETTE.gold).mul(
+    inlay.mul(travel.mul(1.4).add(0.9)).add(near.mul(0.06)).add(heart.pow(2).mul(0.14)),
+  ) as unknown as Node<"vec3">;
 }
 
 function inlayLine(distance: Node<"float">, width: number): Node<"float"> {
@@ -160,6 +207,10 @@ function ringInlays(hex: ArenaHex, floor: DeepFloorUniforms): Node<"float"> {
 function ringGlow(hex: ArenaHex, floor: DeepFloorUniforms): Node<"float"> {
   const near = (radius: Node<"float">) => smoothstep(0.5, 0, hex.norm.sub(radius).abs());
   return anyRing(floor, near);
+}
+
+export function deepBeyondEdge(at: Node<"vec2">, floor: DeepFloorUniforms): Node<"float"> {
+  return edgeFade(arenaHex(at.sub(floor.center)), floor);
 }
 
 function edgeFade(hex: ArenaHex, floor: DeepFloorUniforms): Node<"float"> {

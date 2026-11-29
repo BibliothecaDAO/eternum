@@ -282,7 +282,10 @@ from the dock, which must show its own panel, not the spire's card, and offer **
 card, its depths, costs and commitment read, then Enter on Ethereal II: the EnterDepth command signed for that army, and
 the army two regions below, shown in Ethereal II; play it at `--viewport 390x844` too), `--steps lab-layers` (the same
 game: the depth tab's menu lists each unlocked Ethereal depth while Surface is the tab beside it; Ethereal II and
-Surface each at the camera's same spot, then the realm from Ethereal II and back), `--steps lab-merge-loses-training`,
+Surface each at the camera's same spot, then the realm from Ethereal II and back), `--steps lab-layer-looks` (the same
+game with land explored at every depth: each layer's ground and mist at the play camera and four notches closer, entered
+through the list of views; the evidence for a layer's look), `--steps lab-deep-looks` (the shared Deep at the play
+camera, pulled back to where its ground ends and its mist goes on, and close), `--steps lab-merge-loses-training`,
 `--steps lab-merge-keeps-tapped` and `--steps lab-after-battle` (the same game with two of the realm's armies merged
 through **Transfer troops**, under with and without lost Logistics training (the target always survives; lost Logistics
 training must be confirmed once more), or with the owner's army after its fight standing on the camp it cleared: each

@@ -373,7 +373,8 @@ function galleryInstance(archetype: TerrainPropArchetypeId, x: number): TerrainP
 }
 
 function floraGroundColour(ground: MapLifeGround, archetype: TerrainPropArchetypeId): string {
-  if (ground === "biome" && isLayerPropId(archetype)) return LAYER_BIOME_LOOKS[getLayerPropBiomes(archetype)[0]].ground;
+  if (ground === "biome" && isLayerPropId(archetype))
+    return LAYER_BIOME_LOOKS[getLayerPropBiomes(archetype)[0]].tones[1];
   return groundColour(ground, getTerrainPropBiomes(archetype)[0]);
 }
 

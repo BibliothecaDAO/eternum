@@ -3557,9 +3557,55 @@ async function cameraAtRest(browser) {
 /** What the switch that opens the views says: the view shown. */
 const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-switch]')?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null)`;
 
-/** The views a lab realm with Ethereal I and II lists, and the region's rows (Frontier's spacing). */
-const LAB_LAYERS = LAYER_NAMES.slice(1, 3);
+const LAB_LAYERS = LAYER_NAMES.slice(1);
 const REGION_ROWS = 100;
+
+const LAYER_LOOK_STEPS = [
+  { name: "surface-play", settleMs: 3_000, verify: inScene("map") },
+  { name: "surface-close", play: zoomCloser(1), settleMs: 1_500, verify: inScene("map") },
+  ...LAB_LAYERS.flatMap((word, index) => [
+    {
+      name: `${word.toLowerCase()}-play`,
+      play: backOutThen(chooseLayer(word)),
+      settleMs: 3_000,
+      verify: cameraInLayer(index + 1),
+    },
+    { name: `${word.toLowerCase()}-close`, play: zoomCloser(1), settleMs: 1_500, verify: inScene("map") },
+  ]),
+];
+
+const DEEP_LOOK_STEPS = [
+  { name: "deep-play", play: chooseLayer(LAYER_NAMES[3]), settleMs: 3_000, verify: switchSays(LAYER_NAMES[3]) },
+  { name: "deep-edge", play: zoomCloser(-2), settleMs: 2_000, verify: inScene("map") },
+  { name: "deep-close", play: zoomCloser(3), settleMs: 1_500, verify: inScene("map") },
+];
+
+function switchSays(word) {
+  return ({ played, seen }) => {
+    const scene = inScene("map")({ seen });
+    if (scene.status !== "completed") return scene;
+    return played.switchWord === word
+      ? completed(played)
+      : failed(`the switch says ${played.switchWord}, not ${word}`, played);
+  };
+}
+
+const CLOSER_NOTCHES = 4;
+
+function zoomCloser(direction) {
+  return async ({ browser }) => {
+    browser.run(["eval", `void window.__playtest.wheel(${-100 * direction}, ${CLOSER_NOTCHES})`]);
+    await sleep(ZOOM_SETTLE_MS);
+    return { distance: browser.observe().worldmapDistance };
+  };
+}
+
+function backOutThen(play) {
+  return async (context) => {
+    await zoomCloser(-1)(context);
+    return play(context);
+  };
+}
 
 function cameraInLayer(layer) {
   return ({ played, seen }) => {
@@ -6736,6 +6782,8 @@ export const STEP_SETS = {
   "lab-stamina-mist": { game: { ...LAB_SPIRE, lab: "stamina-mist" }, steps: staminaEffectSteps(false) },
   "lab-stamina-wind": { game: { ...LAB_SPIRE, lab: "stamina-wind" }, steps: staminaEffectSteps(true) },
   "lab-layers": { game: LAB_SPIRE, steps: LAB_LAYERS_STEPS },
+  "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
+  "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
   ...Object.fromEntries(
     ETHEREAL_DEPTHS.map((depth) => [
       `lab-ethereal-${depth}`,
