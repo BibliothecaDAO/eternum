@@ -20,9 +20,7 @@ const PLAYTEST = join(SCRIPTS_DIR, "run-client-playtest.mjs");
 const DEFAULT_PORT = 4196;
 const LONG_SESSION_MINUTES = 180;
 
-const SHAPES = {
-  desktop: ["--viewport", "1920x1080"],
-};
+const DESKTOP = ["--viewport", "1920x1080"];
 
 const scenario = (name, steps, playtestArgs = []) => ({ name, steps, playtestArgs });
 
@@ -64,12 +62,8 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
   };
   const plan = option("--plan", null);
   if (!PLANS[plan]) throw new Error(`--plan takes ${Object.keys(PLANS).join(", ")}, not "${plan}"`);
-  const shapes = option("--shapes", Object.keys(SHAPES).join(",")).split(",");
-  const unknownShapes = shapes.filter((shape) => !SHAPES[shape]);
-  if (unknownShapes.length) throw new Error(`--shapes takes ${Object.keys(SHAPES).join(", ")}, not "${unknownShapes}"`);
   return {
     plan,
-    shapes,
     baseUrl: option("--base-url", null),
     iterations: option("--iterations", String(PLANS[plan].iterations)),
     outRoot: resolve(callerDir, option("--out", join(REPO_ROOT, ".context/perf-bench"))),
@@ -80,16 +74,7 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
   };
 }
 
-const OWN_OPTIONS = new Set([
-  "--plan",
-  "--shapes",
-  "--base-url",
-  "--iterations",
-  "--out",
-  "--port",
-  "--cdp",
-  "--heap-minutes",
-]);
+const OWN_OPTIONS = new Set(["--plan", "--base-url", "--iterations", "--out", "--port", "--cdp", "--heap-minutes"]);
 
 function forwardedArguments(argv) {
   const forwarded = [];
@@ -100,10 +85,8 @@ function forwardedArguments(argv) {
   return forwarded;
 }
 
-export function planPasses({ plan, shapes }) {
-  return PLANS[plan].scenarios.flatMap(({ name, steps, playtestArgs }) =>
-    shapes.map((shape) => ({ name: `${name}-${shape}`, scenario: name, shape, steps, playtestArgs })),
-  );
+export function planPasses({ plan }) {
+  return PLANS[plan].scenarios.map(({ name, steps, playtestArgs }) => ({ name, scenario: name, steps, playtestArgs }));
 }
 
 async function main(argv) {
@@ -155,7 +138,7 @@ async function runPass({ owner, pass, baseUrl, benchDir, options }) {
     baseUrl,
     "--out",
     out,
-    ...SHAPES[pass.shape],
+    ...DESKTOP,
     ...pass.playtestArgs,
     ...options.forwarded,
   ]);

@@ -84,7 +84,6 @@ it("states every figure with its median, spread and run count", () => {
   expect(
     formatPassTable({
       name: "lab-game-desktop",
-      shape: "desktop",
       steps: "lab-perf-session",
       exitCode: 0,
       iterations,
@@ -140,7 +139,6 @@ it("times a tab's return: the reconnect, what it replayed, and when it held the 
   expect(
     formatPassTable({
       name: "resume-desktop",
-      shape: "desktop",
       steps: "resume",
       exitCode: 0,
       iterations,
@@ -168,7 +166,6 @@ it("times each phase of an Equip from its completed step, and tables it with the
   expect(
     formatPassTable({
       name: "cosmetics-equip-desktop",
-      shape: "desktop",
       steps: "cosmetics-equip",
       exitCode: 0,
       iterations,

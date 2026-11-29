@@ -322,7 +322,7 @@ export function formatPassTable(pass) {
     );
   const crashes = pass.iterations.flatMap((iteration) => iteration.crashes).length;
   return [
-    `${pass.name} (${pass.shape}, ${pass.steps}, exit ${pass.exitCode}, ${pass.iterations.length} runs, GPU ${pass.iterations[0]?.gpu ?? "unknown"})`,
+    `${pass.name} (${pass.steps}, exit ${pass.exitCode}, ${pass.iterations.length} runs, GPU ${pass.iterations[0]?.gpu ?? "unknown"})`,
     ...rows,
     `  frames bounded by (per run): ${bounds}`,
     `  reloads: ${reloads}, crashes: ${crashes}`,
