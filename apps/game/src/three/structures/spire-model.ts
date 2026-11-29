@@ -1,4 +1,4 @@
-import { AnimationMixer, Box3, Camera, Group, Matrix4, Mesh, Sphere, Vector3 } from "three";
+import { AnimationMixer, Box3, Camera, Group, InstancedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import InstancedModel from "../managers/instanced-model";
 import type { AnimationVisibilityContext } from "../types/animation";
@@ -40,6 +40,7 @@ export class SpireModel extends InstancedModel {
   private readonly orbSize = new Vector3();
   private readonly clipDuration: number;
   private readonly sweptBounds: Sphere[];
+  private readonly activeAttr: InstancedBufferAttribute;
   private seconds = 0;
   private disposed = false;
   readonly labelHeight: number;
@@ -58,10 +59,14 @@ export class SpireModel extends InstancedModel {
     this.sweptBounds = this.measureSweptBounds();
     prepared.evaluator.updateMatrixWorld(true);
     this.labelHeight = new Box3().setFromObject(prepared.evaluator).max.y + 0.25;
+    this.activeAttr = new InstancedBufferAttribute(new Float32Array(placementCapacity).fill(1), 1);
     this.group.name = "Spires";
     this.instancedMeshes.forEach((mesh, index) => {
       mesh.name = prepared.solids[index].name;
       mesh.userData.spirePart = prepared.solids[index].userData.spirePart;
+      if (mesh.geometry.getAttribute("aSpireActive")) {
+        mesh.geometry.setAttribute("aSpireActive", this.activeAttr);
+      }
       mesh.frustumCulled = true;
     });
   }
@@ -93,6 +98,8 @@ export class SpireModel extends InstancedModel {
     }
     placement.matrix.copy(matrix);
     placement.phase = placedModelPhase(matrix.elements[12], matrix.elements[14]);
+    this.activeAttr.setX(index, dormant ? 0 : 1);
+    this.activeAttr.needsUpdate = true;
     if (placement.portal) {
       placement.portal.group.matrixAutoUpdate = false;
       placement.portal.group.matrix.copy(matrix);

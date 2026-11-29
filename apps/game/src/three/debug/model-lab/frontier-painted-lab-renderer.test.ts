@@ -7,7 +7,8 @@ import { OUTPOST_PATHS } from "../../structures/outpost-kit";
 import { isProceduralModelPath, resolveProceduralModel } from "../../structures/procedural-model-resolver";
 import { realmSupportLabEntries } from "../../structures/realm-support-kit";
 import { RUIN_VARIANTS } from "../../structures/ruin-kit";
-import { SPIRE_MODEL_PATH } from "../../structures/spire-kit";
+import { spireModelPath } from "../../structures/spire-kit";
+import { SPIRE_LAYER_VARIANTS, spireLayerLabel } from "../../structures/spire-layer";
 import {
   FRONTIER_LAB_GROUPS,
   frontierLabEntries,
@@ -46,9 +47,12 @@ describe("frontier model lab groups", () => {
       CAMP_KIT_PATHS.freed,
     ]);
     expect(frontierLabEntries("outposts").find((entry) => entry.id === "camp-freed")?.label).toBe(SUPPLY_POST.title);
-    expect(frontierLabEntries("spire").map((entry) => ({ path: entry.path, label: entry.label }))).toEqual([
-      { path: SPIRE_MODEL_PATH, label: SPIRE },
-    ]);
+    expect(frontierLabEntries("spire").map((entry) => ({ path: entry.path, label: entry.label }))).toEqual(
+      SPIRE_LAYER_VARIANTS.map((layer) => ({
+        path: spireModelPath(layer),
+        label: `${SPIRE} · ${spireLayerLabel(layer)}`,
+      })),
+    );
 
     const paintedGroups = new Set<string>(FRONTIER_PAINTED_GROUPS.map(({ group }) => group));
     const landmarkGroups = FRONTIER_LAB_GROUPS.filter(({ group }) => !paintedGroups.has(group));

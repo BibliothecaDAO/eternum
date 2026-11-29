@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 import { TileOccupier } from "@bibliothecadao/types";
-import { Group, PerspectiveCamera, Scene, SphereGeometry } from "three";
+import { Group, Matrix4, PerspectiveCamera, Scene, SphereGeometry } from "three";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { describe, expect, it, vi } from "vitest";
+import { getWorldPositionForHex } from "../utils";
 
-const { placed, createSpireKit } = vi.hoisted(() => ({ placed: [] as boolean[], createSpireKit: vi.fn(() => ({})) }));
+const { placed, placedByLayer, createSpireKit } = vi.hoisted(() => ({
+  placed: [] as boolean[],
+  placedByLayer: [] as Array<{ layer: string; dormant: boolean; x: number; z: number }>,
+  createSpireKit: vi.fn((layer = "surface") => ({ layer })),
+}));
 vi.mock("../structures/spire-kit", () => ({ createSpireKit }));
 vi.mock("@/three/map-layer", () => ({ activeMapLayer: () => false }));
 vi.mock("@/hooks/store/use-ui-store", () => ({ useUIStore: { subscribe: () => () => {} } }));
@@ -14,12 +19,19 @@ vi.mock("@/ui/config", async (importOriginal) => ({
 }));
 vi.mock("../structures/spire-model", () => ({
   SpireModel: class {
+    readonly layer: string;
     group = new Group();
     labelHeight = 2;
     orbGeometry = new SphereGeometry(1);
+    constructor(kit: { layer?: string }) {
+      this.layer = kit?.layer ?? "surface";
+    }
     setOrbScale = () => {};
     getOrbTransform = () => false;
-    placeSpire = (_index: number, _matrix: unknown, dormant: boolean) => void placed.push(dormant);
+    placeSpire = (_index: number, matrix: Matrix4, dormant: boolean) => {
+      placed.push(dormant);
+      placedByLayer.push({ layer: this.layer, dormant, x: matrix.elements[12], z: matrix.elements[14] });
+    };
     setCount = () => {};
     needsUpdate = () => {};
     dispose = () => {};
@@ -101,5 +113,131 @@ describe("spires on the map", () => {
     release.splice(0).forEach((resolve) => resolve());
     await manager.prepare();
     manager.destroy();
+  });
+
+  it("routes Surface, Veil, and Hollow spires to their layer variants without duplicating endgame or creating Deep", async () => {
+    createSpireKit.mockReset();
+    createSpireKit.mockImplementation((layer = "surface") => ({ layer }));
+    placedByLayer.length = 0;
+    const projection = {
+      getTiles: () => [
+        { hexCoords: { col: 1, row: 0 }, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 2, row: 10 }, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 3, row: 20 }, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 4, row: 30 }, occupierType: TileOccupier.Spire },
+      ],
+      subscribeTiles: () => () => {},
+    };
+    const scene = new Scene();
+    const labels = new Group();
+    const manager = new SpireManager(
+      scene,
+      projection as never,
+      labels,
+      undefined,
+      undefined,
+      undefined,
+      null,
+      ({ row }) => Math.floor(row / 10),
+    );
+    await manager.prepare();
+    const requestedLayers = createSpireKit.mock.calls.map(([layer]) => layer);
+    expect([...requestedLayers].sort()).toEqual(["hollow", "surface", "surface", "veil"]);
+
+    const expectPlacedAt = (hex: { col: number; row: number }, expectedLayer: string) => {
+      const world = getWorldPositionForHex(hex);
+      const matches = placedByLayer.filter(
+        (entry) => Math.abs(entry.x - world.x) < 1e-4 && Math.abs(entry.z - world.z) < 1e-4,
+      );
+      expect(matches.length).toBeGreaterThanOrEqual(1);
+      expect(matches.every((entry) => entry.layer === expectedLayer)).toBe(true);
+    };
+    expectPlacedAt({ col: 1, row: 0 }, "surface");
+    expectPlacedAt({ col: 2, row: 10 }, "veil");
+    expectPlacedAt({ col: 3, row: 20 }, "hollow");
+
+    const deepWorld = getWorldPositionForHex({ col: 4, row: 30 });
+    expect(
+      placedByLayer.some((entry) => Math.abs(entry.x - deepWorld.x) < 1e-4 && Math.abs(entry.z - deepWorld.z) < 1e-4),
+    ).toBe(false);
+    expect(labels.children).toHaveLength(3);
+    manager.destroy();
+  });
+
+  it("keeps each endgame source spire on its own layer variant even across mixed depths", async () => {
+    createSpireKit.mockReset();
+    createSpireKit.mockImplementation((layer = "surface") => ({ layer }));
+    placedByLayer.length = 0;
+    const projection = {
+      getTiles: () => [
+        { hexCoords: { col: 1, row: 0 }, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 2, row: 10 }, occupierType: TileOccupier.Spire },
+      ],
+      subscribeTiles: () => () => {},
+    };
+    const manager = new SpireManager(
+      new Scene(),
+      projection as never,
+      new Group(),
+      undefined,
+      undefined,
+      undefined,
+      null,
+      ({ row }) => Math.floor(row / 10),
+    );
+    await manager.prepare();
+    placedByLayer.length = 0;
+    manager.advanceGameEnd(endgameFrame(9), 0.016, new PerspectiveCamera(), null);
+    await manager.prepare();
+    placedByLayer.length = 0;
+    manager.advanceGameEnd(endgameFrame(9.1), 0.016, new PerspectiveCamera(), null);
+
+    const expectEndgamePlaced = (hex: { col: number; row: number }, expectedLayer: string) => {
+      const world = getWorldPositionForHex(hex);
+      const matches = placedByLayer.filter(
+        (entry) => Math.abs(entry.x - world.x) < 1e-4 && Math.abs(entry.z - world.z) < 1e-4,
+      );
+      expect(matches.length).toBeGreaterThanOrEqual(1);
+      expect(matches.every((entry) => entry.layer === expectedLayer)).toBe(true);
+    };
+    expectEndgamePlaced({ col: 1, row: 0 }, "surface");
+    expectEndgamePlaced({ col: 2, row: 10 }, "veil");
+    manager.destroy();
+  });
+
+  it("does not retry a failed endgame spire compile on later frames", async () => {
+    createSpireKit.mockReset();
+    createSpireKit.mockImplementation((layer = "surface") => ({ layer }));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const projection = {
+        getTiles: () => [{ hexCoords: { col: 1, row: 0 }, occupierType: TileOccupier.Spire }],
+        subscribeTiles: () => () => {},
+      };
+      let calls = 0;
+      const compilePipelines = vi.fn(async () => {
+        calls += 1;
+        if (calls >= 2) throw new Error("compile failed");
+      });
+      const manager = new SpireManager(
+        new Scene(),
+        projection as never,
+        new Group(),
+        undefined,
+        undefined,
+        compilePipelines,
+      );
+      await manager.prepare();
+      const afterFirstFail = compilePipelines.mock.calls.length;
+      manager.advanceGameEnd(endgameFrame(9), 0.016, new PerspectiveCamera(), null);
+      await manager.prepare();
+      manager.advanceGameEnd(endgameFrame(9.1), 0.016, new PerspectiveCamera(), null);
+      await manager.prepare();
+      expect(compilePipelines.mock.calls.length).toBe(afterFirstFail);
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      manager.destroy();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
