@@ -1635,7 +1635,6 @@ export const SHOP_WORDS = {
       ? `${formatExact(fragments)} ${FRAGMENTS} · ${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${formatExact(days)}d +${formatExact(bonusPercent)}% daily quests · +${formatExact(dailyDrip)} ${FRAGMENTS}/day`
       : `${formatExact(fragments)} ${FRAGMENTS} · ${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${formatExact(days)}d daily quest boost · +${formatExact(dailyDrip)} ${FRAGMENTS}/day`,
   boostActive: (left: string) => `Quest boost · ${left} left`,
-  itemsHeading: "Items",
   packsHeading: "Value Packs",
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
@@ -1677,7 +1676,6 @@ export const SHOP_WORDS = {
   skinsIncluded: (count: number) =>
     `All ${formatCount(count, `${COSMETICS_WORDS.families["season-1"]} Aspect skin`, `${COSMETICS_WORDS.families["season-1"]} Aspect skins`)}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives this bonus`,
-  getPass: `Get the ${ANCIENT_SEAL}`,
   getting: "Getting…",
   passFailed: `Could not buy ${ANCIENT_SEAL}.`,
   short: (held: number, more: number, cents: number) =>
@@ -1685,6 +1683,17 @@ export const SHOP_WORDS = {
   held: `You have the ${ANCIENT_SEAL}`,
   haveCode: "Have a code?",
   fragmentsLine: (cents: number) => `${formatCount(cents, "cent")} each. Items and the ${ANCIENT_SEAL}.`,
+  getFragmentsShort: "+ Get",
+  getSealShort: "Get Seal",
+  giftShort: "Gift",
+  suppliesHeading: "Match Supplies",
+  instantToBag: "Instant to bag",
+  tabs: {
+    featured: "Featured",
+    supplies: "Supplies",
+    packs: "Packs",
+    seal: "Seal",
+  },
 } as const;
 
 export const FRAGMENTS_PAGE_WORDS = {
