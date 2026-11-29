@@ -10,7 +10,6 @@ import {
   Mesh,
   NumberKeyframeTrack,
   SphereGeometry,
-  TorusGeometry,
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
@@ -312,7 +311,6 @@ export function createSpireKit(layer: SpireLayerVariant = "surface"): GLTF {
   portalGroup.position.y = SPIRE_PORTAL_Y;
   portalGroup.add(buildPortalMesh(style));
   portalGroup.add(buildPortalAuraMesh(style));
-  portalGroup.add(buildPortalRingMesh(style));
   scene.add(portalGroup);
 
   return {
@@ -502,50 +500,6 @@ function ringCentersOrdered(ring: 1 | 2, spacing: number): Array<{ x: number; z:
   return SHAFT_HEX_CELLS.filter((cell) => cell.ring === ring)
     .map((cell) => axialToWorld(cell, spacing))
     .sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
-}
-
-const PORTAL_RING_RADIUS = 0.43;
-const PORTAL_RING_TUBE = 0.011;
-const PORTAL_RING_TILT = 0.38;
-
-function buildPortalRingMesh(style: SpireLayerStyle): Mesh {
-  const geometry = new TorusGeometry(PORTAL_RING_RADIUS, PORTAL_RING_TUBE, 8, 128)
-    .rotateX(Math.PI / 2)
-    .rotateZ(PORTAL_RING_TILT);
-  const mesh = new Mesh(geometry, createPortalRingMaterial(style));
-  mesh.name = "PORTAL / ring of light";
-  mesh.userData.spirePart = "portal";
-  mesh.castShadow = false;
-  return mesh;
-}
-
-function createPortalRingMaterial(style: SpireLayerStyle): MeshBasicNodeMaterial {
-  const material = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-    toneMapped: false,
-    side: DoubleSide,
-  });
-  material.name = "Spire portal ring";
-  const spin = mapAnimationTime.mul(0.7);
-  const turned = vec3(
-    positionLocal.x.mul(cos(spin)).sub(positionLocal.z.mul(sin(spin))),
-    positionLocal.y,
-    positionLocal.x.mul(sin(spin)).add(positionLocal.z.mul(cos(spin))),
-  );
-  material.positionNode = turned;
-  const around = atan(positionLocal.z, positionLocal.x).div(TAU).add(0.5);
-  const head = fract(around.add(mapAnimationTime.mul(0.45)));
-  const glow = pow(head, float(4)).mul(2.4).add(0.28);
-  const head2 = fract(around.add(0.5).add(mapAnimationTime.mul(0.45)));
-  const tint = mix(
-    vec3(...new Color(style.portalRibbonB).toArray()),
-    vec3(...new Color(style.portalRibbonA).toArray()),
-    head,
-  );
-  material.colorNode = tint.mul(glow.add(pow(head2, float(6)).mul(1.2)));
-  return material;
 }
 
 function buildPortalMesh(style: SpireLayerStyle): Mesh {

@@ -52,7 +52,7 @@ describe("procedural dimensional spire kit", () => {
 
       const kit = createSpireKit(layer);
       const meshes = collectMeshes(kit.scene);
-      expect(meshes).toHaveLength(5);
+      expect(meshes).toHaveLength(4);
       expect(meshes.some((mesh) => mesh.userData.spirePart === "outcrop")).toBe(false);
 
       const spire = meshes.find((mesh) => mesh.userData.spirePart === "spire");
@@ -67,10 +67,6 @@ describe("procedural dimensional spire kit", () => {
       expect(spire!.material).toBeInstanceOf(FrostedStandardNodeMaterial);
       const groundLight = meshes.find((mesh) => mesh.userData.spirePart === "ground-light")!;
       expect((groundLight.material as Material).blending).toBe(AdditiveBlending);
-      const ring = meshes.find((mesh) => mesh.name === "PORTAL / ring of light")!;
-      ring.geometry.computeBoundingSphere();
-      expect(ring.geometry.boundingSphere!.radius).toBeGreaterThan(portalCore!.userData.trueSphereRadius);
-      expect((ring.material as Material).blending).toBe(AdditiveBlending);
       expect(portalCore!.userData.trueSphereRadius).toBe(0.3);
 
       for (const mesh of meshes) {
