@@ -1,6 +1,10 @@
 const OVERLAP_TOLERANCE_PX = 2;
 const OVERFLOW_TOLERANCE_PX = 2;
 const VIEWPORT_TOLERANCE_PX = 2;
+const CARD_ROW_TOP_TOLERANCE_PX = 4;
+const CARD_HEIGHT_TOLERANCE_PX = 2;
+const CARD_COL_WIDTH_TOLERANCE_PX = 4;
+const CARD_MIN_HEIGHT_PX = 32;
 
 export const SWEEP_VIEWPORTS = {
   desktop: { key: "desktop", label: "Desktop", width: 1440, height: 900 },
@@ -250,6 +254,78 @@ export function buildPanelAuditExpression(selector) {
       }
     }
 
+    const describeGrid = (element) => {
+      const shelf = element.getAttribute("data-shelf");
+      const cls =
+        element.className && typeof element.className === "string"
+          ? element.className
+              .trim()
+              .split(/\\s+/)
+              .filter((name) => name && name !== "card-grid")[0] || "card-grid"
+          : element.tagName.toLowerCase();
+      return shelf ? cls + "[data-shelf=" + shelf + "]" : cls;
+    };
+
+    const resolveCardElement = (child) => {
+      if (child.tagName === "LI" && child.children.length === 1) {
+        const only = child.firstElementChild;
+        if (isShown(only)) return only;
+      }
+      return child;
+    };
+
+    const isFramedCard = (element) => {
+      if (element.matches("button, a[href], article, li")) return true;
+      if (element.querySelector(":scope > section, :scope > .app-panel")) return false;
+      const itemStyle = getComputedStyle(element);
+      const borderWidth =
+        parseFloat(itemStyle.borderTopWidth || "0") +
+        parseFloat(itemStyle.borderBottomWidth || "0") +
+        parseFloat(itemStyle.borderLeftWidth || "0") +
+        parseFloat(itemStyle.borderRightWidth || "0");
+      const bg = itemStyle.backgroundColor || "";
+      const hasBg = bg !== "" && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)";
+      const hasBgImage = Boolean(itemStyle.backgroundImage && itemStyle.backgroundImage !== "none");
+      return borderWidth > 0 || hasBg || hasBgImage;
+    };
+
+    const cardGrids = [];
+    const gridNodes = [panel, ...panel.querySelectorAll("*")];
+    for (const grid of gridNodes) {
+      if (!isShown(grid)) continue;
+      if (grid.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
+      const gridStyle = getComputedStyle(grid);
+      if (gridStyle.display !== "grid" && gridStyle.display !== "inline-grid") continue;
+      const explicit = grid.classList.contains("card-grid");
+      const shownChildren = [...grid.children].filter(isShown);
+      if (shownChildren.length < 2) continue;
+
+      const items = shownChildren.map((child) => {
+        const card = resolveCardElement(child);
+        const cellRect = toBox(child.getBoundingClientRect());
+        const rect = toBox(card.getBoundingClientRect());
+        return {
+          label: describeElement(card),
+          tag: card.tagName.toLowerCase(),
+          cellTop: cellRect.top,
+          rect,
+          framed: isFramedCard(card),
+        };
+      });
+
+      const isListGrid = grid.tagName === "UL" || grid.tagName === "OL";
+      if (!explicit && !isListGrid) {
+        const framedCardCount = items.filter((item) => item.framed && item.rect.height >= ${CARD_MIN_HEIGHT_PX}).length;
+        if (framedCardCount < 2) continue;
+      }
+
+      cardGrids.push({
+        label: describeGrid(grid),
+        explicit,
+        items: items.map(({ label, tag, cellTop, rect }) => ({ label, tag, cellTop, rect })),
+      });
+    }
+
     return {
       found: true,
       notFound: Boolean(panel.querySelector('[data-state-card="not-found"]')),
@@ -265,6 +341,7 @@ export function buildPanelAuditExpression(selector) {
       },
       controls,
       overflows,
+      cardGrids,
     };
   })())`;
 }
@@ -279,9 +356,13 @@ function areRelated(a, b) {
   return (a.ancestorIds ?? []).includes(b.id) || (b.ancestorIds ?? []).includes(a.id);
 }
 
+function isShellCategory(category) {
+  return category === "shell-page" || category === "shell-modal";
+}
+
 function findControlOverlaps(controls, category) {
   const failures = [];
-  const splitFixedLayers = category === "shell-page" || category === "shell-modal";
+  const splitFixedLayers = isShellCategory(category);
   for (let i = 0; i < controls.length; i += 1) {
     const first = controls[i];
     const boxA = first.visibleRect ?? first.rect;
@@ -326,7 +407,7 @@ function findViewportFailures(snapshot, category) {
       message: `Panel "${panel.label}" overflows right edge of viewport (right=${rect.right}px > ${viewport.width}px)`,
     });
   }
-  if (category === "shell-page" || category === "shell-modal") {
+  if (isShellCategory(category)) {
     if (typeof viewport.scrollWidth === "number" && viewport.scrollWidth > viewport.width + VIEWPORT_TOLERANCE_PX) {
       failures.push({
         kind: "viewport-overflow",
@@ -365,6 +446,63 @@ function findOverflowFailures(overflows) {
   }));
 }
 
+function groupGridRows(items) {
+  const sorted = [...items]
+    .filter((item) => item?.rect && item.rect.width >= 1 && item.rect.height >= 1)
+    .sort((a, b) => (a.cellTop ?? a.rect.top) - (b.cellTop ?? b.rect.top) || a.rect.left - b.rect.left);
+  const rows = [];
+  for (const item of sorted) {
+    const top = item.cellTop ?? item.rect.top;
+    const current = rows[rows.length - 1];
+    if (current && Math.abs(top - current.anchorTop) <= CARD_ROW_TOP_TOLERANCE_PX) {
+      current.items.push(item);
+    } else {
+      rows.push({ anchorTop: top, items: [item] });
+    }
+  }
+  return rows;
+}
+
+function hasEqualColumnWidths(items) {
+  let minWidth = Infinity;
+  let maxWidth = -Infinity;
+  for (const item of items) {
+    if (item.rect.width < minWidth) minWidth = item.rect.width;
+    if (item.rect.width > maxWidth) maxWidth = item.rect.width;
+  }
+  return maxWidth - minWidth <= CARD_COL_WIDTH_TOLERANCE_PX;
+}
+
+function findCardGridHeightFailures(cardGrids) {
+  const failures = [];
+  for (const grid of cardGrids ?? []) {
+    const rows = groupGridRows(grid.items ?? []);
+    rows.forEach((row, index) => {
+      if (row.items.length < 2) return;
+      if (!grid.explicit && !hasEqualColumnWidths(row.items)) return;
+      let shortest = row.items[0];
+      let tallest = row.items[0];
+      for (const item of row.items) {
+        if (item.rect.height < shortest.rect.height) shortest = item;
+        if (item.rect.height > tallest.rect.height) tallest = item;
+      }
+      const diffPx = Math.round((tallest.rect.height - shortest.rect.height) * 10) / 10;
+      if (diffPx > CARD_HEIGHT_TOLERANCE_PX) {
+        failures.push({
+          kind: "card-grid-unequal-height",
+          grid: grid.label,
+          row: index + 1,
+          tallest: tallest.label,
+          shortest: shortest.label,
+          diffPx,
+          message: `Card grid "${grid.label}" row ${index + 1} has unequal heights: "${tallest.label}" (${tallest.rect.height}px) vs "${shortest.label}" (${shortest.rect.height}px, diff ${diffPx}px > ${CARD_HEIGHT_TOLERANCE_PX}px)`,
+        });
+      }
+    });
+  }
+  return failures;
+}
+
 export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) {
   if (!snapshot || !snapshot.found) {
     return {
@@ -382,6 +520,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     ...findControlOverlaps(snapshot.controls ?? [], category),
     ...findOverflowFailures(snapshot.overflows ?? []),
     ...findViewportFailures(snapshot, category),
+    ...findCardGridHeightFailures(snapshot.cardGrids ?? []),
   ];
   return { ok: failures.length === 0, failures };
 }
@@ -423,10 +562,6 @@ function renderViewportCard(item, devBadgeLabel) {
     ${imageHtml}
     ${failuresHtml}
   </div>`;
-}
-
-function isShellCategory(category) {
-  return category === "shell-page" || category === "shell-modal";
 }
 
 function renderPanelGroup(group, devBadgeLabel) {

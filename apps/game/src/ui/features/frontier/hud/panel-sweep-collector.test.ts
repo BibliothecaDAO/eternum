@@ -144,4 +144,41 @@ describe("panel sweep in-browser collector", () => {
     expect(verdict.ok).toBe(false);
     expect(verdict.failures[0].kind).toBe("not-found-page");
   });
+
+  it("collects li > button cards in a card grid and fails on unequal row heights", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
+    document.body.innerHTML = `
+      <div data-surface="shell">
+        <ul class="card-grid cosmetics__cards" data-shelf="locked" style="display: grid;">
+          <li><button type="button" id="card-a">Card A</button></li>
+          <li><button type="button" id="card-b">Card B</button></li>
+        </ul>
+      </div>
+    `;
+    const shell = document.querySelector('[data-surface="shell"]')!;
+    const grid = document.querySelector("ul")!;
+    const [liA, liB] = [...document.querySelectorAll("li")];
+    const cardA = document.querySelector("#card-a")!;
+    const cardB = document.querySelector("#card-b")!;
+
+    setRect(shell, 0, 0, 1440, 900);
+    setRect(grid, 520, 420, 772, 198.2);
+    setRect(liA, 520, 420, 380, 198.2);
+    setRect(liB, 912, 420, 380, 198.2);
+    setRect(cardA, 520, 420, 380, 198.2);
+    setRect(cardB, 912, 420, 380, 175.8);
+
+    const unequal = judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" });
+    expect(unequal.ok).toBe(false);
+    expect(unequal.failures[0]).toMatchObject({
+      kind: "card-grid-unequal-height",
+      grid: "cosmetics__cards[data-shelf=locked]",
+      diffPx: 22.4,
+    });
+
+    setRect(cardB, 912, 420, 380, 198.2);
+    const equal = judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" });
+    expect(equal).toEqual({ ok: true, failures: [] });
+  });
 });

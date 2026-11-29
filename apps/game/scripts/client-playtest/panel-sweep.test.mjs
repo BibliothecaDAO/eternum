@@ -206,6 +206,72 @@ describe("judgePanelGeometry", () => {
     expect(shellFixedDockOk.ok).toBe(true);
   });
 
+  it("fails when a card grid row has cards with unequal heights and passes when heights match", () => {
+    const unequal = judgePanelGeometry(
+      {
+        found: true,
+        viewport: DESKTOP_VIEWPORT,
+        panel: { tag: "div", label: "Cosmetics", rect: box(0, 0, 1440, 1100) },
+        controls: [],
+        overflows: [],
+        cardGrids: [
+          {
+            label: "cosmetics__cards[data-shelf=locked]",
+            explicit: true,
+            items: [
+              { label: "Card A", tag: "button", cellTop: 420, rect: box(520, 420, 380, 198.2) },
+              { label: "Card B", tag: "button", cellTop: 420, rect: box(912, 420, 380, 175.8) },
+              { label: "Card C", tag: "button", cellTop: 630, rect: box(520, 630, 380, 175.8) },
+              { label: "Card D", tag: "button", cellTop: 630, rect: box(912, 630, 380, 198.2) },
+            ],
+          },
+        ],
+      },
+      { category: "shell-page" },
+    );
+    expect(unequal.ok).toBe(false);
+    expect(unequal.failures).toHaveLength(2);
+    expect(unequal.failures[0]).toMatchObject({
+      kind: "card-grid-unequal-height",
+      grid: "cosmetics__cards[data-shelf=locked]",
+      row: 1,
+      tallest: "Card A",
+      shortest: "Card B",
+      diffPx: 22.4,
+    });
+    expect(unequal.failures[1]).toMatchObject({
+      kind: "card-grid-unequal-height",
+      row: 2,
+      tallest: "Card D",
+      shortest: "Card C",
+      diffPx: 22.4,
+    });
+
+    const equal = judgePanelGeometry(
+      {
+        found: true,
+        viewport: DESKTOP_VIEWPORT,
+        panel: { tag: "div", label: "Cosmetics", rect: box(0, 0, 1440, 1100) },
+        controls: [],
+        overflows: [],
+        cardGrids: [
+          {
+            label: "cosmetics__cards[data-shelf=locked]",
+            explicit: true,
+            items: [
+              { label: "Card A", tag: "button", cellTop: 420, rect: box(520, 420, 380, 198.2) },
+              { label: "Card B", tag: "button", cellTop: 420, rect: box(912, 420, 380, 198.2) },
+              { label: "Card C", tag: "button", cellTop: 630, rect: box(520, 630, 380, 198.2) },
+              { label: "Card D", tag: "button", cellTop: 630, rect: box(912, 630, 380, 198.2) },
+            ],
+          },
+        ],
+      },
+      { category: "shell-page" },
+    );
+    expect(equal).toEqual({ ok: true, failures: [] });
+  });
+
   it("fails when the panel never opens or renders the NotFound fallback", () => {
     const missing = judgePanelGeometry({ found: false, viewport: DESKTOP_VIEWPORT });
     expect(missing.ok).toBe(false);
