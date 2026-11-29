@@ -179,6 +179,7 @@ async function switchLayer(device, word) {
 async function heapOverTime(device, minutes) {
   const samples = [];
   for (let minute = 0; minute <= minutes; minute += 1) {
+    await device.tab("HeapProfiler.collectGarbage");
     samples.push({ minute, ...(await memory(device)) });
     if (minute < minutes) await device.sleep(60_000);
   }
@@ -288,7 +289,7 @@ export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heap
       runs.push({
         iteration,
         ...measured,
-        heapMbPerMinute: Array.isArray(measured.heap) ? heapTrend(measured.heap) : null,
+        retainedHeapMbPerMinute: Array.isArray(measured.heap) ? heapTrend(measured.heap) : null,
       });
     }
     const scalars = runs.map(({ heap, ...run }) => flattenScalars(run));
