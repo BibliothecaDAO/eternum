@@ -315,7 +315,7 @@ a.ui-button {
 /* ── Tooltip: the app's one tooltip, and the map's order line in it. Its words are its own: no caller restyles them. ── */
 .ui-tip {
   display: inline-flex;
-  max-width: min(24rem, calc(100vw - 3.5rem));
+  max-width: min(24rem, calc(100vw - 1rem));
   flex-direction: column;
   align-items: center;
   gap: theme(spacing[0.5]);

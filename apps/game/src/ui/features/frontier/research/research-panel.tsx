@@ -537,11 +537,11 @@ export const NodeTile = ({ node, onPick }: { node: TreeNode; onPick: () => void 
       data-node={node.key}
       data-state={node.state}
       className={cn(
-        "relative flex flex-col items-center gap-0.5 rounded-md border px-1 py-1.5 text-center",
+        "relative flex flex-col items-center gap-0.5 rounded-md border px-1 py-1 text-center",
         node.state === "locked" && node.tier > 0 ? "border-hud-divider" : look.frame,
       )}
     >
-      <Icon name={node.icon} size={32} />
+      <Icon name={node.icon} size={24} />
       <span className={cn("break-words text-hud-label leading-tight", look.text)}>{node.name}</span>
       {look.icon && (
         <span className="absolute right-0.5 top-0.5">

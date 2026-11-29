@@ -124,3 +124,26 @@ it("ends a phone's open area on a sheet standing across its middle, and leaves a
   sheet.getBoundingClientRect = () => ({ left: 1500, right: 1900, top: 76, bottom: 900, height: 824 }) as DOMRect;
   expect(openMapArea({ width: 1920, height: 1080 })).toEqual({ left: 0, right: 1920, top: 76, bottom: 770 });
 });
+
+it("clamps hex hover tips inside a narrow phone viewport while leaving map labels over their tiles", () => {
+  const layer = document.createElement("div");
+  layer.style.width = "390px";
+  const tip = (x: number, y: number, width: number) => {
+    const element = label(layer, x, y, width);
+    element.setAttribute("data-label-type", "hex-hover");
+    return element;
+  };
+  const rightEdge = tip(310, 420, 200);
+  const edgeStraddling = tip(410, 470, 232);
+  const leftEdge = tip(40, 420, 200);
+  const centered = tip(195, 420, 200);
+  const offScreen = tip(600, 420, 200);
+  const mapPlateNearEdge = label(layer, 410, 470, 232);
+  keepLabelsBesideHudColumns(layer);
+  expect(rightEdge.style.translate).toBe("-28px 0");
+  expect(edgeStraddling.style.translate).toBe("-144px 0");
+  expect(leftEdge.style.translate).toBe("68px 0");
+  expect(centered.style.translate).toBe("");
+  expect(offScreen.style.translate).toBe("");
+  expect(mapPlateNearEdge.style.translate).toBe("");
+});

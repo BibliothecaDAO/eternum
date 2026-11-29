@@ -73,6 +73,37 @@ export const hudColumnRects = (root: ParentNode = document): DOMRect[] =>
 
 /** No label is wider than twice this, so one anchored farther from a column never reaches under it. */
 const WIDEST_HALF_LABEL_PX = 240;
+const LABEL_VIEWPORT_INSET_PX = 8;
+
+const labelLayerWidth = (labels: HTMLElement): number => {
+  if (labels.clientWidth > 0) return labels.clientWidth;
+  const styled = Number.parseFloat(labels.style.width);
+  return Number.isFinite(styled) && styled > 0 ? styled : 0;
+};
+
+const isAnchoredInsideColumn = (anchor: { x: number; y: number }, columns: DOMRect[]): boolean =>
+  columns.some(
+    (column) =>
+      anchor.y >= column.top && anchor.y <= column.bottom && anchor.x >= column.left && anchor.x <= column.right,
+  );
+
+const isViewportClampedTip = (label: HTMLElement): boolean => label.dataset.labelType === "hex-hover";
+
+const clampHorizontalShiftToViewport = (
+  anchorX: number,
+  shift: number,
+  halfWidth: number,
+  viewportWidth: number,
+): number => {
+  if (viewportWidth <= 0 || halfWidth <= 0) return shift;
+  const left = anchorX + shift - halfWidth;
+  const right = anchorX + shift + halfWidth;
+  if (right <= 0 || left >= viewportWidth) return shift;
+  const minCenter = Math.min(viewportWidth / 2, halfWidth + LABEL_VIEWPORT_INSET_PX);
+  const maxCenter = Math.max(viewportWidth / 2, viewportWidth - halfWidth - LABEL_VIEWPORT_INSET_PX);
+  const clampedCenter = Math.min(Math.max(anchorX + shift, minCenter), maxCenter);
+  return clampedCenter - anchorX;
+};
 
 /**
  * Shifts each world label that reaches under a HUD column back beside it; called after the labels are placed. Every
@@ -81,11 +112,21 @@ const WIDEST_HALF_LABEL_PX = 240;
  */
 export function keepLabelsBesideHudColumns(labels: HTMLElement, root: ParentNode = document): void {
   const columns = hudColumnRects(root);
+  const viewportWidth = labelLayerWidth(labels);
   const shifts: Array<[HTMLElement, string]> = [];
   for (const label of labels.children) {
     if (!(label instanceof HTMLElement)) continue;
     const anchor = labelAnchor(label);
-    const shift = anchor ? clearance(anchor, columns, () => label.offsetWidth / 2) : 0;
+    let measuredHalfWidth: number | undefined;
+    const halfWidth = () => {
+      measuredHalfWidth ??= label.offsetWidth / 2;
+      return measuredHalfWidth;
+    };
+    const columnShift = anchor ? clearance(anchor, columns, halfWidth) : 0;
+    const shift =
+      anchor && viewportWidth > 0 && isViewportClampedTip(label) && !isAnchoredInsideColumn(anchor, columns)
+        ? clampHorizontalShiftToViewport(anchor.x, columnShift, halfWidth(), viewportWidth)
+        : columnShift;
     shifts.push([label, shift ? `${shift}px 0` : ""]);
   }
   for (const [label, translate] of shifts) if (label.style.translate !== translate) label.style.translate = translate;
