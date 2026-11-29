@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
 import { TileOccupier } from "@bibliothecadao/types";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Group, Matrix4, PerspectiveCamera, Scene, SphereGeometry } from "three";
-import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { describe, expect, it, vi } from "vitest";
+import { SPIRE_WORDS } from "@/ui/design-system/kit/words";
+import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
+import { Token } from "../map-plates/map-plate-token";
+import { Plate } from "../map-plates/map-plates";
 import { getWorldPositionForHex } from "../utils";
 
 const { placed, placedByLayer, createSpireKit } = vi.hoisted(() => ({
@@ -46,27 +51,90 @@ import { markWorldInteractive } from "@/game-entry/world-interactive";
 // These spires stand in a game whose first view is up: their models load at once.
 markWorldInteractive();
 
-const tile = (col: number, occupierType: number) => ({ hexCoords: { col, row: 0 }, occupierType });
+const tile = (col: number, occupierType: number, occupierId = col + 800) => ({
+  hexCoords: { col, row: 0 },
+  occupierId,
+  occupierType,
+});
+
+const createPlateScope = () => {
+  const entries = new Map<number, MapPlateInput>();
+  const scope: MapPlateScope & {
+    entries: Map<number, MapPlateInput>;
+    setLabel: ReturnType<typeof vi.fn>;
+    retainOnly: ReturnType<typeof vi.fn>;
+    setHover: ReturnType<typeof vi.fn>;
+    clearHover: ReturnType<typeof vi.fn>;
+    dispose: ReturnType<typeof vi.fn>;
+  } = {
+    entries,
+    setLabel: vi.fn((input: MapPlateInput) => {
+      entries.set(Number(input.entityId), input);
+    }),
+    setPosition: vi.fn(),
+    removeLabel: vi.fn((entityId) => {
+      entries.delete(Number(entityId));
+    }),
+    removeMany: vi.fn((entityIds) => {
+      for (const id of entityIds) entries.delete(Number(id));
+    }),
+    retainOnly: vi.fn((entityIds) => {
+      const keep = new Set([...entityIds].map(Number));
+      for (const id of [...entries.keys()]) {
+        if (!keep.has(id)) entries.delete(id);
+      }
+    }),
+    clear: vi.fn(() => entries.clear()),
+    setHover: vi.fn(),
+    clearHover: vi.fn(),
+    dispose: vi.fn(() => entries.clear()),
+  };
+  return scope;
+};
 
 describe("spires on the map", () => {
-  it("names a working spire over its model and leaves a dormant one unlabelled, as scenery", async () => {
+  it("marks an active spire with the shared site icon token, reveals its title on hover, and leaves a dormant one unmarked", async () => {
+    placed.length = 0;
     const projection = {
-      getTiles: () => [tile(1, TileOccupier.Spire), tile(2, TileOccupier.DormantSpire)],
+      getTiles: () => [tile(1, TileOccupier.Spire, 801), tile(2, TileOccupier.DormantSpire, 802)],
       subscribeTiles: () => () => {},
     };
-    const labels = new Group();
-    const manager = new SpireManager(new Scene(), projection as never, labels);
+    const plates = createPlateScope();
+    const manager = new SpireManager(new Scene(), projection as never, plates);
     await manager.prepare();
     expect(placed.slice(0, 2)).toEqual([false, true]);
-    const names = labels.children.map((label) => (label as CSS2DObject).element.textContent);
-    expect(names).toEqual(["Spire"]);
+    expect([...plates.entries.keys()]).toEqual([801]);
+
+    const entry = plates.entries.get(801)!;
+    const tokenHtml = renderToStaticMarkup(createElement(Token, { plate: entry.plate }));
+    const tokenRoot = document.createElement("div");
+    tokenRoot.innerHTML = tokenHtml;
+    expect(tokenRoot.textContent?.trim()).toBe("");
+    expect(tokenRoot.querySelector('img[data-icon="spire"]')).not.toBeNull();
+
+    const plateHtml = renderToStaticMarkup(createElement(Plate, { plate: entry.plate }));
+    const plateRoot = document.createElement("div");
+    plateRoot.innerHTML = plateHtml;
+    expect(plateRoot.textContent?.trim()).toBe(SPIRE_WORDS.title);
+
+    manager.hover({ col: 1, row: 0 });
+    expect(plates.setHover).toHaveBeenLastCalledWith(801);
+    manager.hover({ col: 2, row: 0 });
+    expect(plates.clearHover).toHaveBeenCalled();
+
+    manager.setModelVisible(false);
+    expect(plates.entries.size).toBe(0);
+    manager.setModelVisible(true);
+    expect([...plates.entries.keys()]).toEqual([801]);
+
     manager.destroy();
+    expect(plates.dispose).toHaveBeenCalledOnce();
   });
 
   it("asks for no spire model in a game with no spire until its end nears, then loads it once", async () => {
     createSpireKit.mockClear();
     const projection = { getTiles: () => [tile(1, TileOccupier.None)], subscribeTiles: () => () => {} };
-    const manager = new SpireManager(new Scene(), projection as never, new Group());
+    const manager = new SpireManager(new Scene(), projection as never);
     await manager.prepare();
     manager.advanceGameEnd(endgameFrame(null), 0.016, new PerspectiveCamera(), null);
     expect(createSpireKit).not.toHaveBeenCalled();
@@ -81,7 +149,7 @@ describe("spires on the map", () => {
   it("loads the veil's model when the game has ended, opened late or before its end neared", async () => {
     createSpireKit.mockClear();
     const projection = { getTiles: () => [], subscribeTiles: () => () => {} };
-    const manager = new SpireManager(new Scene(), projection as never, new Group());
+    const manager = new SpireManager(new Scene(), projection as never);
     manager.advanceGameEnd(endgameFrame(9), 0, new PerspectiveCamera(), null);
     await manager.prepare();
     expect(createSpireKit).toHaveBeenCalledTimes(2);
@@ -103,7 +171,7 @@ describe("spires on the map", () => {
         }),
     );
 
-    const manager = new SpireManager(scene, projection as never, new Group(), undefined, undefined, compilePipelines);
+    const manager = new SpireManager(scene, projection as never, undefined, undefined, compilePipelines);
     await vi.waitFor(() => expect(compilePipelines).toHaveBeenCalledOnce());
     expect(scene.children).toHaveLength(0);
 
@@ -121,24 +189,17 @@ describe("spires on the map", () => {
     placedByLayer.length = 0;
     const projection = {
       getTiles: () => [
-        { hexCoords: { col: 1, row: 0 }, occupierType: TileOccupier.Spire },
-        { hexCoords: { col: 2, row: 10 }, occupierType: TileOccupier.Spire },
-        { hexCoords: { col: 3, row: 20 }, occupierType: TileOccupier.Spire },
-        { hexCoords: { col: 4, row: 30 }, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 1, row: 0 }, occupierId: 901, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 2, row: 10 }, occupierId: 902, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 3, row: 20 }, occupierId: 903, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 4, row: 30 }, occupierId: 904, occupierType: TileOccupier.Spire },
       ],
       subscribeTiles: () => () => {},
     };
     const scene = new Scene();
-    const labels = new Group();
-    const manager = new SpireManager(
-      scene,
-      projection as never,
-      labels,
-      undefined,
-      undefined,
-      undefined,
-      null,
-      ({ row }) => Math.floor(row / 10),
+    const plates = createPlateScope();
+    const manager = new SpireManager(scene, projection as never, plates, undefined, undefined, null, ({ row }) =>
+      Math.floor(row / 10),
     );
     await manager.prepare();
     const requestedLayers = createSpireKit.mock.calls.map(([layer]) => layer);
@@ -160,7 +221,7 @@ describe("spires on the map", () => {
     expect(
       placedByLayer.some((entry) => Math.abs(entry.x - deepWorld.x) < 1e-4 && Math.abs(entry.z - deepWorld.z) < 1e-4),
     ).toBe(false);
-    expect(labels.children).toHaveLength(3);
+    expect([...plates.entries.keys()].sort()).toEqual([901, 902, 903]);
     manager.destroy();
   });
 
@@ -170,15 +231,14 @@ describe("spires on the map", () => {
     placedByLayer.length = 0;
     const projection = {
       getTiles: () => [
-        { hexCoords: { col: 1, row: 0 }, occupierType: TileOccupier.Spire },
-        { hexCoords: { col: 2, row: 10 }, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 1, row: 0 }, occupierId: 901, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 2, row: 10 }, occupierId: 902, occupierType: TileOccupier.Spire },
       ],
       subscribeTiles: () => () => {},
     };
     const manager = new SpireManager(
       new Scene(),
       projection as never,
-      new Group(),
       undefined,
       undefined,
       undefined,
@@ -211,7 +271,7 @@ describe("spires on the map", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const projection = {
-        getTiles: () => [{ hexCoords: { col: 1, row: 0 }, occupierType: TileOccupier.Spire }],
+        getTiles: () => [{ hexCoords: { col: 1, row: 0 }, occupierId: 901, occupierType: TileOccupier.Spire }],
         subscribeTiles: () => () => {},
       };
       let calls = 0;
@@ -219,14 +279,7 @@ describe("spires on the map", () => {
         calls += 1;
         if (calls >= 2) throw new Error("compile failed");
       });
-      const manager = new SpireManager(
-        new Scene(),
-        projection as never,
-        new Group(),
-        undefined,
-        undefined,
-        compilePipelines,
-      );
+      const manager = new SpireManager(new Scene(), projection as never, undefined, undefined, compilePipelines);
       await manager.prepare();
       const afterFirstFail = compilePipelines.mock.calls.length;
       manager.advanceGameEnd(endgameFrame(9), 0.016, new PerspectiveCamera(), null);

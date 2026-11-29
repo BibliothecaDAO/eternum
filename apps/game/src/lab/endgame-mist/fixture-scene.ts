@@ -1,6 +1,6 @@
 import { gameRegistryRow } from "../../../../../packages/core/src/test-support/game-registry";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
-import { Euler, Group, Matrix4, Vector3, type Camera, type Scene } from "three";
+import { Euler, Matrix4, Vector3, type Camera, type Scene } from "three";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { BiomeTypeToId, RealmLevels, TileOccupier, TroopTier, TroopType } from "@bibliothecadao/types";
@@ -122,7 +122,7 @@ export class EndgameFixtureScene {
       this.armies.sync(this.actors);
       await new Promise((resolve) => setTimeout(resolve, 30));
     }
-    this.spires = new SpireManager(scene, this.projection, new Group(), terrain, undefined, compile);
+    this.spires = new SpireManager(scene, this.projection, undefined, terrain, compile);
     // The lab plays the end on demand, as a game in its last minutes: the veil is ready before it is asked for.
     this.spires.prepareGameEnd();
     await this.spires.prepare();

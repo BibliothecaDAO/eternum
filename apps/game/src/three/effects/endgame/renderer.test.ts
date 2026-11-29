@@ -2,7 +2,7 @@ import { gameRegistryRow } from "../../../../../../packages/core/src/test-suppor
 import { GAME_FAMILIES } from "../../../../../../config/source/common/native-preset-modes";
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { Group, InstancedMesh, PerspectiveCamera, Scene } from "three";
+import { InstancedMesh, PerspectiveCamera, Scene } from "three";
 import { ClientConfigManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
@@ -93,7 +93,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
         })),
       );
   });
-  const manager = new SpireManager(scene, projection, new Group(), undefined, undefined, compile);
+  const manager = new SpireManager(scene, projection, undefined, undefined, compile);
   owned.push(() => {
     manager.destroy();
     projection.dispose();

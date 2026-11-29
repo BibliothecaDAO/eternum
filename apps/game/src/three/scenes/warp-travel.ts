@@ -1,5 +1,5 @@
 import type { GameClientSetup as SetupResult } from "@bibliothecadao/eternum/game-client";
-import { Group, Raycaster, Vector2 } from "three";
+import { Raycaster, Vector2 } from "three";
 import type { MapControls } from "three/addons/controls/MapControls.js";
 
 import type { SceneManager } from "../scene-manager";
@@ -53,20 +53,6 @@ export abstract class WarpTravel extends HexagonScene {
       this.resolveWarpTravelLifecycleAdapter(),
     );
     this.applyWarpTravelLifecycleState(nextState);
-  }
-
-  protected attachWarpTravelLabelGroupsToScene(labelGroups: Group[]): void {
-    labelGroups.forEach((group) => {
-      if (!group.parent) {
-        this.scene.add(group);
-      }
-    });
-  }
-
-  protected detachWarpTravelLabelGroupsFromScene(labelGroups: Group[]): void {
-    labelGroups.forEach((group) => {
-      this.scene.remove(group);
-    });
   }
 
   protected isInitialWarpTravelSetupInFlight(): boolean {
