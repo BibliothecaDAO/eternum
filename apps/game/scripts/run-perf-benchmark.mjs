@@ -34,6 +34,7 @@ const PLANS = {
     ],
   },
   device: { iterations: 3, scenarios: [] },
+  "device-layers": { iterations: 3, scenarios: [], labScenarios: ["ethereal-depths", "deep-grown"] },
   "lab-map": { iterations: 3, scenarios: [scenario("lab-game", "lab-perf-session")] },
   dev: {
     iterations: 3,
@@ -97,7 +98,7 @@ async function main(argv) {
   const startedAt = new Date().toISOString();
   const passes = [];
   try {
-    if (options.plan === "device") passes.push(...(await runOnTheDevice({ owner, benchDir, options })));
+    if (options.plan.startsWith("device")) passes.push(...(await runOnTheDevice({ owner, benchDir, options })));
     else passes.push(...(await runPlaytestPasses({ owner, benchDir, options })));
   } finally {
     await owner.releaseAll();
@@ -113,6 +114,7 @@ const runOnTheDevice = async ({ owner, benchDir, options }) =>
     baseUrl: options.baseUrl ?? "https://play.dev-realms.party",
     iterations: Number(options.iterations),
     heapMinutes: options.heapMinutes,
+    labScenarios: PLANS[options.plan].labScenarios ?? null,
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
 
@@ -171,7 +173,7 @@ function writeBenchmark({ benchDir, options, passes, startedAt }) {
   writeFileSync(join(benchDir, "benchmark.json"), `${JSON.stringify(benchmark, null, 2)}\n`);
   const table = [
     `benchmark ${options.plan} on ${benchmark.source.commit} (${startedAt}); values are median [min-max] n=runs`,
-    ...passes.map((pass) => (options.plan === "device" ? formatDevicePass(pass) : formatPassTable(pass))),
+    ...passes.map((pass) => (options.plan.startsWith("device") ? formatDevicePass(pass) : formatPassTable(pass))),
   ].join("\n\n");
   writeFileSync(join(benchDir, "benchmark.txt"), `${table}\n`);
   console.log(`${table}\n\n${benchDir}`);

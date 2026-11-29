@@ -143,7 +143,18 @@ async function switchScene(device, names, scene) {
   return { switchMs: shownAt === null ? null : Math.round(shownAt - pressedAt) };
 }
 
-const DEEP = layerName(3);
+const LAYER_DEPTHS = [1, 2, 3];
+
+async function timeEachLayer(device) {
+  const layers = {};
+  for (const depth of LAYER_DEPTHS) {
+    const switched = await attempt(() => switchLayer(device, layerName(depth)));
+    if (!switched.switchMs) continue;
+    layers[layerName(depth)] = { ...switched, still: await attempt(() => holdStill(device)) };
+  }
+  if (Object.keys(layers).length > 0) await attempt(() => switchLayer(device, layerName(0)));
+  return layers;
+}
 const PLACE_NOW = `document.querySelector("[data-place-switch]")?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null`;
 
 async function switchLayer(device, word) {
@@ -227,16 +238,13 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir })
     const cold = await attempt(() => enterTheGame(device, gameUrl, true));
     const mapStill = await attempt(() => holdStill(device));
     const mapStillAgain = await attempt(() => holdStill(device));
-    const deep = await attempt(() => switchLayer(device, DEEP));
-    const deepStill = deep.switchMs ? await attempt(() => holdStill(device)) : null;
-    const deepStillAgain = deep.switchMs ? await attempt(() => holdStill(device)) : null;
-    if (deep.switchMs) await attempt(() => switchLayer(device, layerName(0)));
+    const layers = await timeEachLayer(device);
     const realm = await attempt(() => switchScene(device, ["Realm"], "hex"));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     const map = await attempt(() => switchScene(device, ["World", "Surface", "Map"], "map"));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverTime(device, heapMinutes));
-    return { cold, mapStill, mapStillAgain, deep, deepStill, deepStillAgain, realm, realmStill, map, warm, heap };
+    return { cold, mapStill, mapStillAgain, layers, realm, realmStill, map, warm, heap };
   } finally {
     await build?.stop();
     await device.close();
@@ -257,10 +265,18 @@ const liveFrontierGames = async (baseUrl) => {
 const heapTrend = (heap) =>
   heap.length > 1 ? round((heap.at(-1).heapMb - heap[0].heapMb) / (heap.at(-1).minute - heap[0].minute)) : null;
 
-export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heapMinutes, distDir }) {
+const labTarget = (baseUrl, scenario) => ({
+  name: `lab-${scenario}`,
+  playItem: null,
+  url: new URL(`/lab/game?scenario=${scenario}`, baseUrl).href,
+});
+
+export async function runDevicePasses({ owner, cdpUrl, baseUrl, iterations, heapMinutes, distDir, labScenarios }) {
   const passes = [];
-  const deepLab = { name: "deep-lab", playItem: null, url: new URL("/lab/game?scenario=deep", baseUrl).href };
-  for (const game of [...(await liveFrontierGames(baseUrl)), deepLab]) {
+  const targets = labScenarios
+    ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
+    : [...(await liveFrontierGames(baseUrl)), labTarget(baseUrl, "deep")];
+  for (const game of targets) {
     const founding = game.playItem
       ? await foundARealmIfNone(owner, cdpUrl, baseUrl, game).catch(unlessCancelled)
       : null;
