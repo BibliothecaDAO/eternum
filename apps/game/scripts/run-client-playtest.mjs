@@ -177,6 +177,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     player,
     ally,
     otherDevice,
+    signedInOnly: argv.includes("--signed-in-only"),
     allyStorageState: allyStorageState ? resolve(callerDir, allyStorageState) : null,
     storageState: storageState ? resolve(callerDir, storageState) : null,
     passkeys: passkeys ? resolve(callerDir, passkeys) : null,
@@ -756,6 +757,7 @@ async function signInAsPlayer({
   runDir,
   url,
   storageState,
+  signedInOnly,
   codeFile = "sign-in-code",
 }) {
   const signIn = await signInIfSignedOut({
@@ -764,7 +766,7 @@ async function signInAsPlayer({
     email: player,
     baseUrl,
     codeFile: join(runDir, codeFile),
-    requireExisting: Boolean(storageState),
+    requireExisting: Boolean(storageState) || signedInOnly,
   });
   browser.run(["open", url]);
   return signIn;

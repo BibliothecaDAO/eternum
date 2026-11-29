@@ -6104,6 +6104,22 @@ async function idleThenHideTheTab({ browser, sessionMs }) {
   return { idleMs, hiddenMs: HIDDEN_TAB_MS };
 }
 
+const firstEntrySteps = () => {
+  const shared = { game: null, aspect: null };
+  return [
+    rehearsalStep({ name: "found-a-realm", play: (context) => foundHostRealm(context, shared) }),
+    { ...FRONTIER_MAP.opening[0], name: "on-map", play: goTo("Map", "map") },
+    rehearsalStep({
+      name: "deploy-and-explore",
+      play: (context) => sendOneOrder(context, REHEARSAL_WORDS.explore),
+      sends: 0,
+    }),
+  ];
+};
+
+const exploreBesideTheArmy = { name: "explore", play: exploreBesideArmy };
+const PLAYER_SESSION_MOVES = [...LIVE_SESSION_MOVES, exploreBesideTheArmy];
+
 const perfSessionSteps = (moves, labScenario = null) => [
   ...entrySteps(labScenario),
   { name: "session", play: playSession(moves, GAME_SESSION_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
@@ -6121,7 +6137,7 @@ const LAB_PAGE_PERF_STEPS = [
 ];
 
 const BACK_WATCH_MS = 60_000;
-const OTHER_DEVICE_MOVES = [{ name: "explore", play: exploreBesideArmy }, panTheMapForTheSession];
+const OTHER_DEVICE_MOVES = [exploreBesideTheArmy, panTheMapForTheSession];
 
 async function leaveTheTab({ browser, devTools }, asleep) {
   browser.run(["tab", "new"]);
@@ -7506,6 +7522,11 @@ export const STEP_SETS = {
   "blitz-still-map": { game: BLITZ, steps: stillMapSteps(BLITZ_MAP) },
   "blitz-still-map-frozen-sun": { game: BLITZ, steps: frozenSunStillMapSteps(BLITZ_MAP), devOverlays: true },
   "perf-session": { game: FRONTIER, steps: perfSessionSteps(LIVE_SESSION_MOVES) },
+  "player-perf-session": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...perfSessionSteps(PLAYER_SESSION_MOVES)],
+  },
   "lab-perf-session": {
     game: { ...LAB_SPIRE, lab: "painted-buildings" },
     steps: perfSessionSteps(GAME_SESSION_MOVES, "painted-buildings"),
