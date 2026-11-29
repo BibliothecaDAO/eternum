@@ -13,13 +13,24 @@ const REWARD_TILE_SOURCE_FILES = [
   "src/three/structures/procgen-masonry-material.ts",
 ];
 
+const RIFT_SOURCE_FILES = [
+  ...REWARD_TILE_SOURCE_FILES,
+  "src/three/structures/rift-kit.ts",
+  "src/three/terrain/terrain-rift.ts",
+  "src/three/terrain/terrain-rift-node.ts",
+];
+
+export function proceduralModelSourceFiles(model) {
+  if (model.startsWith("procedural:realm-support:")) return REALM_SUPPORT_SOURCE_FILES;
+  if (model.startsWith("procedural:reward-tile:rift")) return RIFT_SOURCE_FILES;
+  if (model.startsWith("procedural:reward-tile:")) return REWARD_TILE_SOURCE_FILES;
+  return null;
+}
+
 export function buildingThumbnailModelSha256(model, gameDir) {
-  if (model.startsWith("procedural:realm-support:")) {
-    const combined = Buffer.concat(REALM_SUPPORT_SOURCE_FILES.map((file) => readFileSync(resolve(gameDir, file))));
-    return createHash("sha256").update(combined).digest("hex");
-  }
-  if (model.startsWith("procedural:reward-tile:")) {
-    const combined = Buffer.concat(REWARD_TILE_SOURCE_FILES.map((file) => readFileSync(resolve(gameDir, file))));
+  const sources = proceduralModelSourceFiles(model);
+  if (sources) {
+    const combined = Buffer.concat(sources.map((file) => readFileSync(resolve(gameDir, file))));
     return createHash("sha256").update(combined).digest("hex");
   }
   return createHash("sha256")

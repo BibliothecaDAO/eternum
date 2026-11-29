@@ -6,7 +6,6 @@ import { getGameModeId } from "@/config/game-modes";
  * into the landing page bundle.
  */
 import { ErrorBoundary, WorldLoading } from "@/ui/shared";
-import { TransactionAudioCues } from "@/ui/shared/components/transaction-audio-cues";
 import { useEffect, useLayoutEffect } from "react";
 import { PlaySceneHandoff } from "./game-entry/play-scene-handoff";
 import { markGameEntryMilestone } from "./ui/layouts/game-entry-timeline";
@@ -54,7 +53,6 @@ const ReadyApp = ({ backgroundImage, setupResult, account }: ReadyAppProps) => {
         <StoryEventAudioCues />
         <NewsHeadlineBridge />
         <TransactionListenerBridge />
-        <TransactionAudioCues />
         <World backgroundImage={backgroundImage} />
         <WorldLoading />
       </ErrorBoundary>

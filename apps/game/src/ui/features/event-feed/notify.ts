@@ -2,6 +2,7 @@ import { ActionRefusedError, wasReported } from "@bibliothecadao/types";
 import { extractReadableErrorMessage } from "@/utils/error-message";
 
 import { type FeedNoticeKind, useEventFeedStore } from "./event-feed-store";
+import { playSound } from "@/audio/sound-cues";
 
 interface NoticeOptions {
   description?: string;
@@ -49,11 +50,16 @@ export const toast = Object.assign((title: string, options?: NoticeOptions) => p
    * a notice beside them would tell the one action twice.
    */
   success: (title: string, options?: NoticeOptions) => push("success", title, options),
-  error: (title: string, options?: NoticeOptions) => push("error", title, options),
+  error: (title: string, options?: NoticeOptions) => {
+    playSound("ui.tx_fail");
+    return push("error", title, options);
+  },
   /** An action that failed, as actionFailure reads it: a refusal told as news, a failure as an error. */
   failed: (error: unknown, fallback: string, options?: NoticeOptions) => {
     const { refused, reason } = actionFailure(error, fallback);
-    return refused ? toast.info(reason, options) : toast.error(reason, options);
+    if (!refused) return toast.error(reason, options);
+    playSound("ui.tx_fail");
+    return toast.info(reason, options);
   },
   warning: (title: string, options?: NoticeOptions) => push("warning", title, options),
   dismiss: (id?: string) => useEventFeedStore.getState().dismiss(id),

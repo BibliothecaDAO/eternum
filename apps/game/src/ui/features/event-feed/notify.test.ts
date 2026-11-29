@@ -1,14 +1,26 @@
 import { ActionRefusedError, createSystemCalls } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { playSound } from "@/audio/sound-cues";
 import { useEventFeedStore } from "./event-feed-store";
 import { toast } from "./notify";
+
+vi.mock("@/audio/sound-cues", () => ({ playSound: vi.fn() }));
 
 const notices = () => useEventFeedStore.getState().notices.map(({ kind, title }) => ({ kind, title }));
 
 afterEach(() => {
   useEventFeedStore.getState().dismiss();
   vi.restoreAllMocks();
+  vi.mocked(playSound).mockClear();
+});
+
+it("plays the refusal sound once with every refusal or error notice, and none with news", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  toast.failed(new ActionRefusedError("no"), "fallback");
+  toast.error("boom");
+  toast.info("news");
+  expect(vi.mocked(playSound).mock.calls).toEqual([["ui.tx_fail"], ["ui.tx_fail"]]);
 });
 
 it("tells a refused action's reason as news, and logs nothing: the game simply takes no action yet", () => {

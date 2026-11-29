@@ -186,7 +186,7 @@
       "source": {
         "model": "procedural:reward-tile:chest",
         "inputs": {
-          "apps/game/src/three/structures/reward-tile-kit.ts": "55001fbb0a73b3269c1e7d3be95f7379b2f8bfd998db93228dc0930954629709",
+          "apps/game/src/three/structures/reward-tile-kit.ts": "383a5015a70c1a06fb36ca60c5b1f57637d69fe9f03b1b0d86bce2d5d7a536a2",
           "apps/game/src/three/rewards/chest-presentation.ts": "5c610e109cb44f90415907918c27f2e418f8d79f9a21ea15d5084500e01651a9",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d"
@@ -2570,13 +2570,16 @@
       "family": "Structures",
       "prompt": "prompts/rift.txt",
       "source": {
-        "model": "procedural:reward-tile:rift",
+        "model": "procedural:reward-tile:rift-tile",
         "inputs": {
-          "apps/game/src/three/structures/reward-tile-kit.ts": "55001fbb0a73b3269c1e7d3be95f7379b2f8bfd998db93228dc0930954629709",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d"
+          "apps/game/src/three/structures/reward-tile-kit.ts": "383a5015a70c1a06fb36ca60c5b1f57637d69fe9f03b1b0d86bce2d5d7a536a2",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "ace90605eba691c1f39513cf03e91857170a3ceac388c20a8ab6adb16c50355d",
+          "apps/game/src/three/structures/rift-kit.ts": "47797470df3fc73b8ac49c41f1fc025c218f49e38ce87c842ef029a50f466a48",
+          "apps/game/src/three/terrain/terrain-rift.ts": "071f486dbbfeadd7110fe6e2d7e9aad60602d2ed827d418ade754efda27a0db1",
+          "apps/game/src/three/terrain/terrain-rift-node.ts": "fa63f76368cfa57899df04d2f0e7f015cb1c16bfcf59089aadbfff44ae2526ae",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "3d28265df146219184c87fb81764f5702e7d0deaa35ff2ad56e1f613c01af8ea"
         },
-        "sha256": "a985c9aa07f0a620582ac147398dd58c6b99e0643fc88239a7c70d4b20517b59"
+        "sha256": "96545b8c6c18ac6a867e1575372153e16dd84effb9f0e7e22bfd407e0f3dbba9"
       }
     },
     {

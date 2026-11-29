@@ -126,6 +126,11 @@ export const expeditionDepth = (rules: ExpeditionRules, coord: { y: number }): n
 
 /** An Ethereal layer, I to III: a Frontier depth below the day's surface. */
 export type EtherealLayer = 1 | 2 | 3;
+const LAYER_DEPTHS = { 0: 0, 1: 1, 2: 2, 3: 3 } as const satisfies Record<MapLayer, 0 | EtherealLayer>;
+export const EXPEDITION_LAYERS: readonly (0 | EtherealLayer)[] = Object.values(LAYER_DEPTHS);
+export const ETHEREAL_LAYERS: readonly EtherealLayer[] = EXPEDITION_LAYERS.filter(
+  (depth): depth is EtherealLayer => depth > 0,
+);
 export const DEEP_DEPTH = 3 satisfies EtherealLayer;
 
 /**
@@ -385,7 +390,7 @@ function realmSpires(
   const deepest = reachableDepth(store, realm.game_id, realm.entity_id) ?? 0;
   const epoch = seasonDay(rules, nowSeconds);
   if (epoch === null) return [];
-  return ([1, 2, 3] as const).flatMap((targetDepth) => {
+  return ETHEREAL_LAYERS.flatMap((targetDepth) => {
     const spire = store.get("ExpeditionSpire", {
       game_id: realm.game_id,
       structure_id: realm.entity_id,

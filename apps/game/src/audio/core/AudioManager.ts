@@ -28,6 +28,7 @@ export class AudioManager {
   private loadedAudio: Map<string, AudioBuffer> = new Map();
   private activeSources: Set<AudioBufferSourceNode> = new Set();
   private musicStreams: Set<() => void> = new Set();
+  private musicElements: Set<HTMLAudioElement> = new Set();
   private sourceGainNodes: Map<AudioBufferSourceNode, GainNode> = new Map(); // Track ALL per-play gain nodes for cleanup
   private sourceMetadata: Map<AudioBufferSourceNode, { assetId: string; category: AudioCategory }> = new Map();
   private poolManager: AudioPoolManager | null = null;
@@ -98,6 +99,7 @@ export class AudioManager {
       this.audioContext = new AudioContext();
       this.poolManager = new AudioPoolManager(this.audioContext);
       this.setupAudioGraph();
+      document.addEventListener("visibilitychange", this.applyQuiet);
       await this.resumeContext();
     } catch (error) {
       console.error("Failed to initialize AudioManager:", error);
@@ -120,7 +122,25 @@ export class AudioManager {
     });
   }
 
+  private isQuiet(): boolean {
+    return this.state.muted || document.hidden;
+  }
+
+  private readonly applyQuiet = (): void => {
+    if (!this.audioContext) return;
+    if (this.isQuiet()) {
+      void this.audioContext.suspend();
+      this.musicElements.forEach((element) => element.pause());
+      return;
+    }
+    void this.audioContext.resume();
+    this.musicElements.forEach((element) => {
+      element.play().catch((error: unknown) => console.warn("Music could not resume", error));
+    });
+  };
+
   private async resumeContext(): Promise<void> {
+    if (this.isQuiet()) return;
     if (this.audioContext?.state === "suspended") {
       await this.audioContext.resume();
     }
@@ -455,6 +475,7 @@ export class AudioManager {
       if (released) return;
       released = true;
       this.musicStreams.delete(release);
+      this.musicElements.delete(element);
       element.pause();
       element.removeAttribute("src");
       element.load();
@@ -462,6 +483,7 @@ export class AudioManager {
       gain.disconnect();
     };
     this.musicStreams.add(release);
+    this.musicElements.add(element);
     let ending = false;
     const signalEnding = () => {
       if (ending) return;
@@ -532,6 +554,7 @@ export class AudioManager {
       this.rampGain(this.masterGainNode, muted ? 0 : this.state.masterVolume);
     }
     this.saveState();
+    this.applyQuiet();
   }
 
   getState(): Readonly<AudioState> {
@@ -570,6 +593,7 @@ export class AudioManager {
   }
 
   dispose(): void {
+    document.removeEventListener("visibilitychange", this.applyQuiet);
     this.stopAll();
     this.poolManager?.dispose();
     this.audioContext?.close();

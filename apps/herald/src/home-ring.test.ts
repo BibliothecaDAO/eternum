@@ -414,7 +414,7 @@ describe("home ring", () => {
     const { fold } = frontierWorld();
     const scope = fold.subscriptionScope("1", "0xa", MID_DAY);
     expect(scope.expedition?.day).toBe(0);
-    expect(scope.expedition?.regions).toEqual(new Set(["0:0"]));
+    expect(scope.expedition?.regions).toEqual(new Set(["0:0", "0:1", "0:2", "0:3"]));
     for (const [model, key] of [
       ["ArmySlot", { structure_id: "1", slot: "0" }],
       ["ExpeditionDiscovery", { structure_id: "1" }],
@@ -539,6 +539,49 @@ describe("home ring", () => {
       }
     },
   );
+
+  it("delivers explored Veil and Hollow tiles in snapshots and live diffs with zero armies while hiding other realms", async () => {
+    const { live, native, fold, confirmed } = frontierWorld(async () => []);
+    native.applyReceipt(
+      fold,
+      receipt([
+        rowEvent("TileOpt", ["1", "0", "52", "150"], {
+          data: homeRingTileData({ col: 52, row: 150, biome: 5 }).toString(),
+        }),
+        rowEvent("TileOpt", ["1", "0", "53", "250"], {
+          data: homeRingTileData({ col: 53, row: 250, biome: 6 }).toString(),
+        }),
+        rowEvent("TileOpt", ["1", "0", "152", "150"], {
+          data: homeRingTileData({ col: 152, row: 150, biome: 5 }).toString(),
+        }),
+      ]),
+      9,
+      1,
+    );
+    await live.acceptSubscribedHead({ block_number: 10, timestamp: MID_DAY });
+    const messages = connect(live, "0xa");
+    expect(tilesIn(messages).map(({ value }) => [Number(value.col), Number(value.row)])).toEqual([
+      [52, 150],
+      [53, 250],
+    ]);
+    messages.length = 0;
+    confirmed.block_number = 11;
+    confirmed.transactions = [
+      {
+        transaction: { type: "INVOKE" },
+        receipt: receipt([
+          rowEvent("TileOpt", ["1", "0", "54", "251"], {
+            data: homeRingTileData({ col: 54, row: 251, biome: 4 }).toString(),
+          }),
+          rowEvent("TileOpt", ["1", "0", "154", "251"], {
+            data: homeRingTileData({ col: 154, row: 251, biome: 4 }).toString(),
+          }),
+        ]),
+      },
+    ];
+    await live.acceptSubscribedHead({ block_number: 11, timestamp: MID_DAY });
+    expect(tilesIn(messages).map(({ value }) => [Number(value.col), Number(value.row)])).toEqual([[54, 251]]);
+  });
 
   it("asks again on the next connect after a failed read, without breaking the stream", async () => {
     const view = vi.fn<HomeRingView>().mockRejectedValueOnce(new Error("node down")).mockResolvedValue(RING);
@@ -941,7 +984,9 @@ describe("visited realm subscription", () => {
     expect(snapshot.filter((row) => row.model === "ExplorerTroops")).toHaveLength(1);
     expect(schema.models.some(({ name }) => name === "ActionNonce")).toBe(false);
     expect(tilesIn(messages).some((row) => Number(row.value.col) >= 100)).toBe(false);
-    expect(fold.subscriptionScope("1", "0xa", MID_DAY, "0xbb").expedition?.regions).toEqual(new Set(["0:0"]));
+    expect(fold.subscriptionScope("1", "0xa", MID_DAY, "0xbb").expedition?.regions).toEqual(
+      new Set(["0:0", "0:1", "0:2", "0:3"]),
+    );
     messages.length = 0;
     live.selectActor(session, "0xa");
     const scope = messages.find((message) => message.type === "scope")!;

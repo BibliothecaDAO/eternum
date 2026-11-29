@@ -59,6 +59,14 @@ class FakeAudioBufferSourceNode {
 
 class FakeAudioContext {
   state: AudioContextState = "running";
+  suspended = 0;
+  resumed = 0;
+
+  async suspend() {
+    this.suspended += 1;
+    this.state = "suspended";
+  }
+
   currentTime = 0;
   destination = {};
 
@@ -74,7 +82,10 @@ class FakeAudioContext {
     return new FakeGainNode() as unknown as MediaElementAudioSourceNode;
   }
 
-  async resume() {}
+  async resume() {
+    this.resumed += 1;
+    this.state = "running";
+  }
 
   async close() {}
 
@@ -113,6 +124,7 @@ const createStorage = () => {
 describe("AudioManager mixing", () => {
   beforeEach(() => {
     vi.stubGlobal("AudioContext", FakeAudioContext);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })),
@@ -213,7 +225,11 @@ class FakeAudio {
     return (FakeAudio.starts.shift() ?? (async () => {}))();
   }
 
-  pause() {}
+  paused = false;
+
+  pause() {
+    this.paused = true;
+  }
 
   load() {}
 
@@ -240,6 +256,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 describe("AudioManager music streams", () => {
   beforeEach(async () => {
     vi.stubGlobal("AudioContext", FakeAudioContext);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
     vi.stubGlobal("Audio", FakeAudio);
     vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("localStorage", createStorage());
@@ -341,6 +358,29 @@ describe("AudioManager music streams", () => {
       ["set", music / 2, 2],
       ["ramp", music, 3],
     ]);
+  });
+
+  it("quiets the audio while the page is hidden, and brings the music back when it shows again", async () => {
+    AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
+      fadeInMs: 0,
+      endingMs: 3_000,
+      onEnded: () => {},
+      onFailed: () => {},
+    });
+    await settle();
+    const context = (AudioManager.getInstance() as any).audioContext as FakeAudioContext;
+    const audio = FakeAudio.last!;
+    const played = FakeAudio.played;
+
+    Object.assign(document, { hidden: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(context.suspended).toBe(1);
+    expect(audio.paused).toBe(true);
+
+    Object.assign(document, { hidden: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(context.state).toBe("running");
+    expect(FakeAudio.played).toBe(played + 1);
   });
 
   it("refuses to play a music track as a sound effect", async () => {
