@@ -523,7 +523,6 @@ const GuardTile = ({
         figures,
         oaths: slot.oaths,
         relics: slot.relics,
-        deepLossPerTick: rates?.drain,
         share: DEEP_WORDS.slotShare(slot.share, gloryRate, cadence),
         timeLeft: slot.timeLeft,
         actions,

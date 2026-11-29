@@ -247,7 +247,7 @@ describe("a Deep site's card", () => {
     expect(ownPopover.textContent).toContain(`${formatExact(1_498)} / ${formatExact(9_000)}`);
     expect(ownPopover.textContent).toContain(DEEP_WORDS.slotShare(65, 1.3, "2m"));
     expect(ownPopover.textContent).toContain(expectedTime);
-    expect(ownPopover.textContent).toContain(oathName(oaths.VITRIOL));
+    expect(ownPopover.querySelector(`[data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(oathName(oaths.VITRIOL));
     expect(ownPopover.textContent).toContain(oathName(oaths.PROTECTION));
     expect(ownPopover.textContent).toContain(RELIC_WORDS.kinds.Ward);
     expect(ownPopover.textContent).toContain(relicBoostCompactStat("Ward", 1_500));

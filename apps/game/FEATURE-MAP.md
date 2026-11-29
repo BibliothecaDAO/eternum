@@ -15,8 +15,7 @@ army disappears. `--steps lab-reinforce` records the reinforcement command and r
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.
 
-The ruin card (`/lab/kit/hud/site-ruin`) shows the carried relic awarded on victory. Season 1 ruins award relics and
-exploration has no cash chests.
+The ruin card (`/lab/kit/hud/site-ruin`) previews the relic outcome or the Fragment cache awarded on victory.
 
 Frontier fight cards and Events share **Victory**, **Army lost** and **Guard holds**. Events, the Log and Today name a
 site by its one name, the map label's (and a rename): "clientlane2 vs Ashford · Victory", "Ashford: Victory, lost 84,
@@ -981,7 +980,7 @@ the receipt. The tile carries no model, token or plate; a camp that becomes a su
 enters the cleared tile. The receipt remains after a snapshot reload. Yesterday’s sites leave the current region with
 the new day. A ruin’s reward preview names what will happen to the selected army’s relic. A matching active relic gains
 time, a higher find ends the effect and is carried, and a lower find is lost. The army’s relic tray and Feed report the
-actual clear. **All** alerts also includes the relic result. Lab: `/lab/game?scenario=ruin-fight`.
+actual clear. The **All** alert feed includes the relic result. Lab: `/lab/game?scenario=ruin-fight`.
 
 ## Frontier beast guards
 
@@ -1018,15 +1017,14 @@ build sheet. Research and building gems run from Common I to Legendary V; the mo
 
 ## Army stamina and relics
 
-Select an army to read its stamina. Ruins award relics to its three slots, or, a ruin holding an Ancient cache, its
-Fragments (the ruin's card says "Ancient cache: N Fragments" in place of the relic). A full army chooses which slot the
-next ruin replaces; activating a carried relic consumes it. Open `/lab/game?scenario=relics` to exercise activation and
-replacement. Season 1 removes LORDS refills, the LORDS purse, deposits and manual withdrawals. Existing balances retain
-the season-end sweep. Above the Deep, a held **Stamina Refill** item refills an army straight to full stamina in one tap
-from **Refill** on the army's panel, the phone's picked army's stamina, or the order bar when an order is short; a held
-**Fill Relics** item fills every empty non-active relic slot with Tier I relics from the relic slots strip; and a held
-**Oath Reroll** item (or 40 Fragments) swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`,
-`army-refill-short`, `move-refill`.
+Select an army to read its stamina and relics. Each relic kind has room for one relic, carried or active. Activating a
+carried relic moves it into use. The ruin reward applies automatically according to its kind, tier and the army's
+current relic. Open `/lab/game?scenario=relics` to exercise activation and replacement. Season 1 removes LORDS refills,
+the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the Deep, a held
+**Stamina Refill** item refills an army straight to full stamina in one tap from **Refill** on the army's panel, the
+phone's picked army's stamina, or the order bar when an order is short; a held **Fill Relics** item fills every empty
+non-active relic slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40 Fragments)
+swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`, `move-refill`.
 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
 moment is reached (an army runs out of stamina). Its header shows the player's Fragment balance and **+ Get** (web
@@ -1156,6 +1154,7 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - Select a Deep site to see its garrison slots, troop loss per tick and remaining ticks. An army of the player's Aspect
   is drawn as an ally on the map. At the day turn, an open site card stays in place. Its footer shows the loading and
   settling states while orders are withheld.
+- Select a guard to inspect its Oaths and copied Blade or Ward effect. Garrison drain uses the site's base rate.
 - Select a field army in the Deep to inspect its poison breakdown. It shows the flat troop reductions for Vitriol and an
   active Antidote and the resulting troop loss each tick. Lab: `/lab/game?scenario=oath-vitriol`.
 - With an army selected beside a claimed Deep site, enter a troop count and press **Guard**. Use **Withdraw** to bring
