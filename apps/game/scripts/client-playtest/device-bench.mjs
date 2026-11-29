@@ -1,0 +1,196 @@
+import { readFileSync } from "node:fs";
+
+import { distribution, flattenScalars, round, spread } from "./evidence.mjs";
+
+const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
+const ENTRY_WAIT_MS = 120_000;
+const SCENE_WAIT_MS = 30_000;
+const STILL_MS = 20_000;
+const POLL_MS = 250;
+const MB = 1024 * 1024;
+
+export async function openDeviceTab(cdpUrl) {
+  const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
+  const socket = new WebSocket(webSocketDebuggerUrl.replace("ws://127.0.0.1", `ws://${new URL(cdpUrl).host}`));
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = () => reject(new Error(`Could not reach the device's DevTools at ${cdpUrl}`));
+  });
+  const replies = new Map();
+  let nextId = 0;
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.id) replies.get(message.id)?.(message);
+  };
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      nextId += 1;
+      replies.set(nextId, (reply) =>
+        reply.error ? reject(new Error(`${method}: ${reply.error.message}`)) : resolve(reply.result),
+      );
+      socket.send(JSON.stringify({ id: nextId, method, params, sessionId }));
+    });
+  const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+  const tab = (method, params) => send(method, params, sessionId);
+  for (const domain of ["Page", "Runtime", "Network", "Performance"]) await tab(`${domain}.enable`);
+  await tab("Page.addScriptToEvaluateOnNewDocument", { source: PROBE_SOURCE });
+  const evaluate = async (expression) =>
+    (await tab("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
+  return {
+    tab,
+    evaluate,
+    close: async () => {
+      await send("Target.closeTarget", { targetId }).catch(() => undefined);
+      socket.close();
+    },
+  };
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitFor(device, expression, timeoutMs) {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < timeoutMs) {
+    const value = await device.evaluate(expression).catch(() => null);
+    if (value) return value;
+    await sleep(POLL_MS);
+  }
+  return null;
+}
+
+const ENTERED = `(() => {
+  const entry = (window.__eternumGameEntryTimeline ?? []).find((milestone) => milestone.name === "world-interactive");
+  if (!entry) return null;
+  const loads = performance.getEntriesByType("resource");
+  return {
+    interactiveMs: Math.round(entry.timestamp),
+    syncMs: window.__eternumGameEntryDurations?.["initial-sync"] ?? null,
+    requests: loads.length,
+    wireMb: loads.reduce((total, load) => total + (load.transferSize || 0), 0) / ${MB},
+  };
+})()`;
+
+async function enterTheGame(device, url, cold) {
+  await device.tab("Network.setCacheDisabled", { cacheDisabled: cold });
+  await device.tab("Page.navigate", { url });
+  const entered = await waitFor(device, ENTERED, ENTRY_WAIT_MS);
+  return entered ? { ...entered, wireMb: round(entered.wireMb) } : { interactiveMs: null };
+}
+
+async function holdStill(device) {
+  const from = await device.evaluate("performance.now()");
+  await sleep(STILL_MS);
+  const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${from})`));
+  const intervals = probe.frames.slice(1).map((t, index) => t - probe.frames[index]);
+  const frameMs = distribution(intervals);
+  const longFrames = probe.loafs.filter((loaf) => loaf.start >= from);
+  return {
+    frameMs: { p50: round(frameMs.p50), p95: round(frameMs.p95), p99: round(frameMs.p99) },
+    fps: round(intervals.length / (STILL_MS / 1000)),
+    longFrames: longFrames.length,
+    worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
+    ...(await memory(device)),
+  };
+}
+
+async function memory(device) {
+  const { metrics } = await device.tab("Performance.getMetrics");
+  const metric = (name) => metrics.find((entry) => entry.name === name)?.value ?? null;
+  return { heapMb: round(metric("JSHeapUsedSize") / MB), domNodes: metric("Nodes") };
+}
+
+const pressPlace = (names) => `(() => {
+  const names = ${JSON.stringify(names)};
+  const control = [...document.querySelectorAll("button, [role=tab], a")].find((element) =>
+    names.some((name) => element.textContent.trim().startsWith(name) || element.getAttribute("aria-label")?.startsWith(name)),
+  );
+  if (!control) return null;
+  performance.clearMarks("scene:hex:presentable");
+  performance.clearMarks("scene:map:presentable");
+  const pressedAt = performance.now();
+  control.click();
+  return pressedAt;
+})()`;
+
+const presentedAt = (scene) => `performance.getEntriesByName("scene:${scene}:presentable").at(-1)?.startTime ?? null`;
+
+async function switchScene(device, names, scene) {
+  const pressedAt = await device.evaluate(pressPlace(names));
+  if (pressedAt === null) return { switchMs: null, missing: names[0] };
+  const shownAt = await waitFor(device, presentedAt(scene), SCENE_WAIT_MS);
+  return { switchMs: shownAt === null ? null : Math.round(shownAt - pressedAt) };
+}
+
+async function heapOverTime(device, minutes) {
+  const samples = [];
+  for (let minute = 0; minute <= minutes; minute += 1) {
+    samples.push({ minute, ...(await memory(device)) });
+    if (minute < minutes) await sleep(60_000);
+  }
+  return samples;
+}
+
+export async function measureOnDevice({ cdpUrl, gameUrl, heapMinutes }) {
+  const device = await openDeviceTab(cdpUrl);
+  try {
+    const cold = await enterTheGame(device, gameUrl, true);
+    const mapStill = await holdStill(device);
+    const realm = await switchScene(device, ["Realm"], "hex");
+    const realmStill = realm.switchMs === null ? null : await holdStill(device);
+    const map = await switchScene(device, ["World", "Surface", "Map"], "map");
+    const warm = await enterTheGame(device, gameUrl, false);
+    const heap = await heapOverTime(device, heapMinutes);
+    return { cold, mapStill, realm, realmStill, map, warm, heap };
+  } finally {
+    await device.close();
+  }
+}
+
+const liveFrontierGames = async (baseUrl) => {
+  const { shard } = await (await fetch(new URL("/api/directory", baseUrl))).json();
+  return shard.games
+    .filter((game) => game.mode === "frontier" && game.status === "Live")
+    .map((game) => ({ name: game.name, url: new URL(`/g/${shard.chainId}/${game.game_id}/map`, baseUrl).href }));
+};
+
+const heapTrend = (heap) =>
+  heap.length > 1 ? round((heap.at(-1).heapMb - heap[0].heapMb) / (heap.at(-1).minute - heap[0].minute)) : null;
+
+export async function runDevicePasses({ cdpUrl, baseUrl, iterations, heapMinutes }) {
+  const passes = [];
+  for (const game of await liveFrontierGames(baseUrl)) {
+    const runs = [];
+    for (let iteration = 1; iteration <= iterations; iteration += 1) {
+      const measured = await measureOnDevice({ cdpUrl, gameUrl: game.url, heapMinutes }).catch((error) => ({
+        error: error.message,
+      }));
+      runs.push({ iteration, ...measured, heapMbPerMinute: measured.heap ? heapTrend(measured.heap) : null });
+    }
+    const scalars = runs.map(({ heap, ...run }) => flattenScalars(run));
+    const keys = [...new Set(scalars.flatMap((one) => Object.keys(one)))].sort();
+    passes.push({
+      name: `device-${game.name}`,
+      game,
+      iterations: runs,
+      summary: Object.fromEntries(keys.map((key) => [key, spread(scalars.map((one) => one[key]))])),
+      exitCode: runs.every((run) => !run.error && run.cold?.interactiveMs) ? 0 : 1,
+    });
+  }
+  return passes;
+}
+
+export const formatDevicePass = (pass) =>
+  [
+    `${pass.name} (${pass.iterations.length} runs${
+      pass.iterations.some((run) => run.error)
+        ? `, errors: ${pass.iterations
+            .map((run) => run.error)
+            .filter(Boolean)
+            .join("; ")}`
+        : ""
+    })`,
+    ...Object.entries(pass.summary)
+      .filter(([, value]) => value)
+      .map(([key, value]) => `  ${key}: ${value.median} [${value.min}-${value.max}] n=${value.n}`),
+  ].join("\n");

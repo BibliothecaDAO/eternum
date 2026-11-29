@@ -11,6 +11,7 @@ import {
   summarizePass,
 } from "./client-playtest/perf-report.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
+import { formatDevicePass, runDevicePasses } from "./client-playtest/device-bench.mjs";
 import { allocateRunDirectory } from "./run-client-playtest.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -21,8 +22,30 @@ const LONG_SESSION_MINUTES = 180;
 
 const SHAPES = {
   desktop: ["--viewport", "1920x1080"],
-  phone: ["--viewport", "390x844", "--device-scale", "3", "--cpu-throttle", "4"],
-  "low-end": ["--viewport", "360x740", "--device-scale", "2", "--cpu-throttle", "6", "--gpu", "low-power"],
+  phone: [
+    "--viewport",
+    "390x844",
+    "--device-scale",
+    "3",
+    "--cpu-throttle",
+    "4",
+    "--gpu",
+    "low-power",
+    "--network",
+    "9,170",
+  ],
+  "low-end": [
+    "--viewport",
+    "360x740",
+    "--device-scale",
+    "2",
+    "--cpu-throttle",
+    "6",
+    "--gpu",
+    "low-power",
+    "--network",
+    "9,170",
+  ],
 };
 
 const scenario = (name, steps, playtestArgs = []) => ({ name, steps, playtestArgs });
@@ -36,6 +59,7 @@ const PLANS = {
       scenario("terrain-lab-dressed", "terrain-lab-dressed-perf"),
     ],
   },
+  device: { iterations: 3, scenarios: [] },
   "lab-map": { iterations: 3, scenarios: [scenario("lab-game", "lab-perf-session")] },
   dev: {
     iterations: 3,
@@ -74,11 +98,22 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     iterations: option("--iterations", String(PLANS[plan].iterations)),
     outRoot: resolve(callerDir, option("--out", join(REPO_ROOT, ".context/perf-bench"))),
     port: Number(option("--port", String(DEFAULT_PORT))),
+    cdpUrl: option("--cdp", null),
+    heapMinutes: Number(option("--heap-minutes", "10")),
     forwarded: forwardedArguments(argv),
   };
 }
 
-const OWN_OPTIONS = new Set(["--plan", "--shapes", "--base-url", "--iterations", "--out", "--port"]);
+const OWN_OPTIONS = new Set([
+  "--plan",
+  "--shapes",
+  "--base-url",
+  "--iterations",
+  "--out",
+  "--port",
+  "--cdp",
+  "--heap-minutes",
+]);
 
 function forwardedArguments(argv) {
   const forwarded = [];
@@ -103,16 +138,31 @@ async function main(argv) {
   const startedAt = new Date().toISOString();
   const passes = [];
   try {
-    const baseUrl = options.baseUrl ?? (await startClient({ owner, port: options.port, runDir: benchDir })).baseUrl;
-    for (const pass of planPasses(options)) {
-      owner.throwIfCancelled();
-      passes.push(await runPass({ owner, pass, baseUrl, benchDir, options }));
-    }
+    if (options.plan === "device") passes.push(...(await runOnTheDevice(options)));
+    else passes.push(...(await runPlaytestPasses({ owner, benchDir, options })));
   } finally {
     await owner.releaseAll();
     writeBenchmark({ benchDir, options, passes, startedAt });
   }
   process.exitCode = passes.every((pass) => pass.exitCode === 0) ? 0 : 1;
+}
+
+const runOnTheDevice = (options) =>
+  runDevicePasses({
+    cdpUrl: options.cdpUrl,
+    baseUrl: options.baseUrl ?? "https://play.dev-realms.party",
+    iterations: Number(options.iterations),
+    heapMinutes: options.heapMinutes,
+  });
+
+async function runPlaytestPasses({ owner, benchDir, options }) {
+  const baseUrl = options.baseUrl ?? (await startClient({ owner, port: options.port, runDir: benchDir })).baseUrl;
+  const passes = [];
+  for (const pass of planPasses(options)) {
+    owner.throwIfCancelled();
+    passes.push(await runPass({ owner, pass, baseUrl, benchDir, options }));
+  }
+  return passes;
 }
 
 async function runPass({ owner, pass, baseUrl, benchDir, options }) {
@@ -161,7 +211,7 @@ function writeBenchmark({ benchDir, options, passes, startedAt }) {
   writeFileSync(join(benchDir, "benchmark.json"), `${JSON.stringify(benchmark, null, 2)}\n`);
   const table = [
     `benchmark ${options.plan} on ${benchmark.source.commit} (${startedAt}); values are median [min-max] n=runs`,
-    ...passes.map(formatPassTable),
+    ...passes.map((pass) => (options.plan === "device" ? formatDevicePass(pass) : formatPassTable(pass))),
   ].join("\n\n");
   writeFileSync(join(benchDir, "benchmark.txt"), `${table}\n`);
   console.log(`${table}\n\n${benchDir}`);
