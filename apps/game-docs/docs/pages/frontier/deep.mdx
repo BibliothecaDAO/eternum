@@ -72,9 +72,10 @@ site, split among its surviving guards by troop count.
 - **Guard slots:** a claimed Deep site has {FRONTIER.deep.guardSlots} guard slots. Transfer troops from an adjacent army
   to garrison it. The owner's Aspect can garrison {FRONTIER.deep.alliedSites}. Only the owner can garrison
   {FRONTIER.deep.ownerSites}.
-- **Slot capacity:** each slot holds one player's troops of a single type and tier, up to that player's army cap. A
-  player can use multiple slots with different troop types or tiers. Only the player who supplied a slot can withdraw
-  its troops, into their own adjacent army.
+- **Slot capacity:** each slot holds one player's troops of a single type and tier, up to that player's army cap. Each
+  player can hold at most one guard slot per Deep site (you can reinforce your own slot with more troops of the same
+  type and tier, or withdraw all troops to free the slot). Only the player who supplied a slot can withdraw its troops,
+  into their own adjacent army.
 - **Tick order (drain before pay):** every tick ({FRONTIER.stamina.tickMinutes} minutes), every army in the Deep gains
   +{FRONTIER.stamina.perTick} stamina and loses {FRONTIER.deep.lossPerTick} troops (reduced to
   {FRONTIER.oaths.vitriolLoss} per tick with the Vitriol Oath). Garrison slots lose {FRONTIER.deep.lossPerTick} troops

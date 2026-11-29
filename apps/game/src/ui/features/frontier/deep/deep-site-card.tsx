@@ -160,8 +160,9 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
     if (!mayGuard(site, viewer)) return "ownerOnly";
     if (block === "otherDay" || block === "noTroops") return block;
     if (!selected || !adjacent) return (selected && move) || "noAdjacent";
-    const plan = transferPlan(setup.store, game_id, site, selected);
-    if (!plan || (plan.guard <= 0 && plan.withdraw <= 0)) return "slotsFull";
+    const plan = transferPlan(setup.store, game_id, site, selected, viewer);
+    if (plan.kind !== "ready") return plan.kind;
+    if (plan.guard <= 0 && plan.withdraw <= 0) return "slotsFull";
     const from = { col: selected.armyTile.col, row: selected.armyTile.row };
     const at = { col: site.position.x, row: site.position.y };
     return {
@@ -239,27 +240,39 @@ function slotCap(store: NativeFactStore, game_id: number, home: bigint, tier: Tr
   return configManager.getMaxArmySize(store.require("Structure", { game_id, entity_id: home }).base.level, tier);
 }
 
+type TransferPlan =
+  | { kind: "ready"; slot: number; own: boolean; guard: number; withdraw: number }
+  | { kind: "alreadyGuarding" }
+  | { kind: "slotsFull" };
+
 function transferPlan(
   store: NativeFactStore,
   game_id: number,
   site: Site,
   selected: NonNullable<Selected>,
-): { slot: number; own: boolean; guard: number; withdraw: number } | undefined {
+  viewer: Viewer,
+): TransferPlan {
   const { troops, owner: home } = selected.army;
   const army = Number(troops.count) / RESOURCE_PRECISION;
   const cap = slotCap(store, game_id, home, troops.tier);
   const own = site.garrisons.find(
-    (each) => each.home === home && each.troops.category === troops.category && each.troops.tier === troops.tier,
+    (each) =>
+      each.home === home ||
+      isViewerOwner(store.require("Structure", { game_id, entity_id: each.home }).owner, viewer.address),
   );
+  if (own && (own.home !== home || own.troops.category !== troops.category || own.troops.tier !== troops.tier)) {
+    return { kind: "alreadyGuarding" };
+  }
   const taken = new Set(site.garrisons.map((each) => each.slot));
   const free = Array.from(
     { length: nativeRuleConstants.DEEP_GUARD_SLOTS },
     (_, index) => nativeRuleConstants.DEEP_GUARD_SLOTS - 1 - index,
   ).find((slot) => !taken.has(slot));
   const slot = own?.slot ?? free;
-  if (slot === undefined) return undefined;
+  if (slot === undefined) return { kind: "slotsFull" };
   const held = own ? Number(own.troops.count) / RESOURCE_PRECISION : 0;
   return {
+    kind: "ready",
     slot,
     own: own !== undefined,
     guard: Math.min(army, Math.max(0, cap - held)),

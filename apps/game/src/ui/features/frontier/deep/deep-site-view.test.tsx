@@ -171,9 +171,28 @@ describe("a Deep site's card", () => {
     typeTransfer(500);
     act(() => labels([DEEP_WORDS.withdrawAmount(500)])[0]!.click());
     expect(onWithdraw).toHaveBeenCalledWith(500, 0);
+    expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("data-tip"))).toEqual(
+      Array.from({ length: 2 }, () => DEEP_WORDS.openSlotTip(aspectName(2))),
+    );
+    draw({
+      ...fixture,
+      order: "alreadyGuarding",
+    });
+    expect(note()).toBe(DEEP_WORDS.alreadyGuarding);
+    expect(labels([DEEP_WORDS.guardShort, DEEP_WORDS.withdraw])).toHaveLength(0);
+    expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
+      ["ally", false],
+      ["own", false],
+      ["empty", false],
+      ["empty", false],
+    ]);
     const onNewSlot = vi.fn();
     draw({
       ...fixture,
+      guard: {
+        ...fixture.guard,
+        slots: fixture.guard.slots.filter((slot) => slot.side !== "own"),
+      },
       order: {
         ...fixture.order,
         troops: { category: "Archer", tier: "T1" },
@@ -183,7 +202,7 @@ describe("a Deep site's card", () => {
     });
     expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
       ["ally", false],
-      ["own", false],
+      ["add", true],
       ["add", true],
       ["add", true],
     ]);
@@ -191,6 +210,13 @@ describe("a Deep site's card", () => {
     typeTransfer(400);
     act(() => labels([DEEP_WORDS.guardAmount(400)])[0]!.click());
     expect(onNewSlot).toHaveBeenCalledWith(400, 3);
+    draw({
+      ...fixture,
+      guard: { ...fixture.guard, alliesMayGuard: false, mayAdd: true },
+    });
+    expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("data-tip"))).toEqual(
+      Array.from({ length: 2 }, () => DEEP_WORDS.openOwnerSlotTip),
+    );
   });
 
   it("marks an owned site with zero guards as undefended, shows the empty warning, and labels the CTA Add guard", () => {

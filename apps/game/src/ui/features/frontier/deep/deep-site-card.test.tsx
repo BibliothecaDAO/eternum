@@ -597,3 +597,96 @@ it("shows each garrison's share of the next tick from the troops it keeps after 
     hud.unmount();
   }
 });
+
+it("enforces one guard slot per player on the card while allowing reinforcement of the matching slot", () => {
+  const hud = drawWithUnpaidTick();
+  const precision = BigInt(RESOURCE_PRECISION);
+  try {
+    const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
+    const slot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
+    const army = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+    const existing = site.garrisons[0]!;
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "GarrisonSlot",
+          key: "0xbaaa",
+          value: { game_id: 1, structure_id: site.id, slot, home: army.owner },
+        },
+        {
+          model: "Guard",
+          key: "0xbaab",
+          value: {
+            game_id: 1,
+            structure_id: site.id,
+            slot,
+            destroyed_tick: 0,
+            oaths: 0,
+            troops: {
+              ...existing.troops,
+              category: army.troops.category,
+              tier: army.troops.tier,
+              count: 400n * precision,
+            },
+          },
+        },
+      ]),
+    );
+    hud.render();
+    expect(hud.button(DEEP_WORDS.guardShort)?.disabled).toBe(false);
+    expect(hud.button(DEEP_WORDS.withdraw)?.disabled).toBe(false);
+    expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(0);
+    expect(hud.host.querySelectorAll('[data-empty="empty"]')).toHaveLength(2);
+
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "ExplorerTroops",
+          key: hud.store.wireKeyOf("ExplorerTroops", army)!,
+          value: { ...army, troops: { ...army.troops, category: "Archer" } },
+        },
+      ]),
+    );
+    hud.render();
+    expect(hud.host.querySelector(".ui-window__foot")?.textContent).toBe(DEEP_WORDS.alreadyGuarding);
+    expect(hud.host.querySelector(".ui-window__foot")?.textContent).not.toBe(
+      DEEP_WORDS.slotsFull(nativeRuleConstants.DEEP_GUARD_SLOTS),
+    );
+    expect(hud.button(DEEP_WORDS.guardShort)).toBeUndefined();
+    expect(hud.button(DEEP_WORDS.withdraw)).toBeUndefined();
+    expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(0);
+
+    const homeRow = hud.store.require("Structure", { game_id: 1, entity_id: army.owner });
+    const homeAspectRow = hud.store.require("HomeAspect", { game_id: 1, home: army.owner });
+    const secondHome = 999n;
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "Structure",
+          key: "0xbaac",
+          value: { ...homeRow, entity_id: secondHome },
+        },
+        {
+          model: "HomeAspect",
+          key: "0xbaad",
+          value: { ...homeAspectRow, home: secondHome },
+        },
+        {
+          model: "GarrisonSlot",
+          key: "0xbaaa",
+          value: { game_id: 1, structure_id: site.id, slot, home: secondHome },
+        },
+        {
+          model: "ExplorerTroops",
+          key: hud.store.wireKeyOf("ExplorerTroops", army)!,
+          value: army,
+        },
+      ]),
+    );
+    hud.render();
+    expect(hud.host.querySelector(".ui-window__foot")?.textContent).toBe(DEEP_WORDS.alreadyGuarding);
+    expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(0);
+  } finally {
+    hud.unmount();
+  }
+});
