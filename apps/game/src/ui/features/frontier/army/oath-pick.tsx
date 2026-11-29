@@ -108,6 +108,42 @@ function OathChoice({
   spread: boolean;
 }) {
   const name = oathName(id);
+  const selectedBadge = chosen ? (
+    <span className="oath-choice__selected" aria-hidden="true">
+      {OATH_PICK.selected}
+    </span>
+  ) : null;
+  const swapAction = fresh ? (
+    <span className="oath-choice__new">
+      <HudChip tone="good">{OATH_PICK.fresh}</HudChip>
+    </span>
+  ) : swap ? (
+    <button
+      type="button"
+      className="oath-choice__swap"
+      disabled={swap.disabled}
+      onClick={swap.onSwap}
+      data-reroll-oath={swap.index}
+      data-use-oath-reroll={swap.rerollsHeld > 0 ? "" : undefined}
+      aria-label={
+        swap.rerollsHeld > 0 ? OATH_PICK.swapWithItem(name, swap.rerollsHeld) : OATH_PICK.swapFor(name, REDRAW_PRICE)
+      }
+    >
+      {swap.rerollsHeld > 0 ? (
+        <>
+          <Icon name={shopItemMeaning("OathReroll")} size={16} />
+          <b>{OATH_PICK.rerollItem(swap.rerollsHeld)}</b>
+        </>
+      ) : (
+        <>
+          <Icon name="refresh" size={16} />
+          {spread && <i>{OATH_PICK.swap} ·</i>}
+          <Icon name="fragment" size={16} />
+          <b>{formatShort(REDRAW_COST)}</b>
+        </>
+      )}
+    </button>
+  ) : null;
   return (
     <div
       className="ui-pick oath-choice"
@@ -115,10 +151,13 @@ function OathChoice({
       data-fresh={fresh || undefined}
       style={aspectOf(id)}
     >
-      {chosen && (
-        <span className="oath-choice__selected" aria-hidden="true">
-          {OATH_PICK.selected}
-        </span>
+      {spread ? (
+        <div className="oath-choice__bar">
+          {selectedBadge}
+          {swapAction}
+        </div>
+      ) : (
+        selectedBadge
       )}
       <button
         type="button"
@@ -131,41 +170,7 @@ function OathChoice({
       >
         <OathFace id={id} pickBase={pickBase} />
       </button>
-      {fresh ? (
-        <span className="oath-choice__new">
-          <HudChip tone="good">{OATH_PICK.fresh}</HudChip>
-        </span>
-      ) : (
-        swap && (
-          <button
-            type="button"
-            className="oath-choice__swap"
-            disabled={swap.disabled}
-            onClick={swap.onSwap}
-            data-reroll-oath={swap.index}
-            data-use-oath-reroll={swap.rerollsHeld > 0 ? "" : undefined}
-            aria-label={
-              swap.rerollsHeld > 0
-                ? OATH_PICK.swapWithItem(name, swap.rerollsHeld)
-                : OATH_PICK.swapFor(name, REDRAW_PRICE)
-            }
-          >
-            {swap.rerollsHeld > 0 ? (
-              <>
-                <Icon name={shopItemMeaning("OathReroll")} size={16} />
-                <b>{OATH_PICK.rerollItem(swap.rerollsHeld)}</b>
-              </>
-            ) : (
-              <>
-                <Icon name="refresh" size={16} />
-                {spread && <i>{OATH_PICK.swap} ·</i>}
-                <Icon name="fragment" size={16} />
-                <b>{formatShort(REDRAW_COST)}</b>
-              </>
-            )}
-          </button>
-        )
-      )}
+      {!spread && swapAction}
     </div>
   );
 }
