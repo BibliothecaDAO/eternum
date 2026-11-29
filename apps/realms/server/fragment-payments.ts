@@ -13,6 +13,7 @@ import {
   creditFragmentsOf,
   creditPackOf,
   grantDirectSealOf,
+  permanentRelayRefusalOutcome,
   type DirectSealGrant,
   type FragmentCredit,
   type PackCredit,
@@ -135,6 +136,7 @@ export type PaymentOutcome =
   | "unfulfilled_already_held"
   | "unfulfilled_already_claimed"
   | "unfulfilled_game_ended"
+  | "unfulfilled_refused"
   | "unfulfilled_unquoted"
   | "refunded"
   | "disputed";
@@ -522,14 +524,6 @@ export function atomicFragmentReceiptStatements(
   ];
 }
 
-export async function readRelayErrorCode(response: Response): Promise<string | null> {
-  const body = (await response
-    .clone()
-    .json()
-    .catch(() => null)) as { error?: unknown } | null;
-  return typeof body?.error === "string" ? body.error : null;
-}
-
 const recordPurchase = (
   db: D1Database,
   quote: Quote,
@@ -603,13 +597,16 @@ export async function deliverFragmentCredits(
         .prepare(`UPDATE "fragment_credits" SET "status" = 'delivered' WHERE "receipt" = ?`)
         .bind(credit.receipt)
         .run();
-    } else if (sent?.status === 409 && (await readRelayErrorCode(sent)) === "game_ended") {
-      await world.db.batch([
-        world.db.prepare(`DELETE FROM "fragment_credits" WHERE "receipt" = ?`).bind(credit.receipt),
-        world.db
-          .prepare(`UPDATE "store_receipts" SET "outcome" = 'unfulfilled_game_ended' WHERE "receipt" = ?`)
-          .bind(credit.receipt),
-      ]);
+    } else if (sent) {
+      const outcome = await permanentRelayRefusalOutcome("fragments", sent);
+      if (outcome) {
+        await world.db.batch([
+          world.db.prepare(`DELETE FROM "fragment_credits" WHERE "receipt" = ?`).bind(credit.receipt),
+          world.db
+            .prepare(`UPDATE "store_receipts" SET "outcome" = ? WHERE "receipt" = ?`)
+            .bind(outcome, credit.receipt),
+        ]);
+      }
     }
   }
 }
