@@ -19,6 +19,7 @@ vi.mock("@realms-world/identity", async (original) => ({
 vi.mock("../hooks/use-chat-mentions", () => ({ useChatMentions: () => ({ me: null, choices: [], names: [] }) }));
 
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
+import { HUD_PHONE, HUD_SHEET } from "@/tokens";
 import { layOutChatLists } from "@/hooks/use-stick-to-latest.test-support";
 import { GLOBAL_ROOM } from "../model/chat-rooms";
 import { useRealtimeChatStore } from "../model/store";
@@ -116,6 +117,48 @@ let root: Root;
 let undoLayout: () => void;
 const opened = vi.fn();
 const MESSAGE_ROW_CSS = readFileSync(join(__dirname, "./shared/message-row.css"), "utf8");
+const HUD_SHEET_CSS = readFileSync(join(__dirname, "../../../../design-system/kit/hud-sheet.css"), "utf8");
+
+const resolveTheme = (css: string): string =>
+  css
+    .replace(/theme\(spacing\.(\d+(?:\.\d+)?)\)/g, (_match, step) => `${Number(step) * 4}px`)
+    .replace(/theme\([^)]+\)/g, "0px");
+
+const unwrapCoarseMedia = (css: string): string => {
+  let out = "";
+  let index = 0;
+  while (index < css.length) {
+    const start = css.indexOf("@media (pointer: coarse)", index);
+    if (start === -1) return out + css.slice(index);
+    const open = css.indexOf("{", start);
+    if (open === -1) return out + css.slice(index);
+    out += css.slice(index, start);
+    let depth = 1;
+    let cursor = open + 1;
+    while (cursor < css.length && depth > 0) {
+      if (css[cursor] === "{") depth += 1;
+      else if (css[cursor] === "}") depth -= 1;
+      cursor += 1;
+    }
+    out += css.slice(open + 1, cursor - 1);
+    index = cursor;
+  }
+  return out;
+};
+
+const evalCssPx = (value: string, controlPx: number): number => {
+  const expanded = value.trim().replaceAll("var(--hud-control)", `${controlPx}px`);
+  const calc = /^calc\((.+)\)$/.exec(expanded);
+  const body = (calc ? calc[1] : expanded).trim();
+  const binary = /^(-?\d+(?:\.\d+)?)px\s*([+-])\s*(-?\d+(?:\.\d+)?)px$/.exec(body);
+  if (binary) {
+    const left = Number(binary[1]);
+    const right = Number(binary[3]);
+    return binary[2] === "+" ? left + right : left - right;
+  }
+  const single = /^(-?\d+(?:\.\d+)?)px$/.exec(body);
+  return single ? Number(single[1]) : 0;
+};
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -252,6 +295,36 @@ describe("a room's messages", () => {
     expect(scrolledTo).toEqual([]);
     expect(host.querySelector("form")!.textContent).not.toContain("sent 1,200 knights");
   });
+
+  it.each([
+    ["desktop", false, Number.parseFloat(HUD_SHEET.control)],
+    ["coarse-pointer phone", true, Number.parseFloat(HUD_PHONE.control)],
+  ])(
+    "keeps a row's Reply button inside its own row so consecutive Reply buttons never overlap on %s",
+    (_label, coarse, controlPx) => {
+      const sheet = document.createElement("style");
+      const combined = resolveTheme(`${HUD_SHEET_CSS}\n${MESSAGE_ROW_CSS}`);
+      sheet.textContent = coarse ? unwrapCoarseMedia(combined) : combined;
+      document.head.append(sheet);
+      try {
+        const messageRow = row("m2");
+        const reply = replyButtonIn(messageRow)!;
+        const rowStyle = getComputedStyle(messageRow);
+        const overlayStyle = getComputedStyle(reply.parentElement!);
+        const buttonStyle = getComputedStyle(reply);
+        const replyTop = evalCssPx(overlayStyle.top, controlPx);
+        const replyHeight = evalCssPx(buttonStyle.height, controlPx);
+        const rowHeight = Math.max(
+          evalCssPx(rowStyle.minHeight, controlPx),
+          evalCssPx(rowStyle.paddingTop, controlPx) + evalCssPx(rowStyle.paddingBottom, controlPx) + 20,
+        );
+        expect(replyHeight).toBeGreaterThan(0);
+        expect(replyTop + replyHeight).toBeLessThanOrEqual(rowHeight);
+      } finally {
+        sheet.remove();
+      }
+    },
+  );
 
   it("answers a message swiped right on a phone", () => {
     act(() => {

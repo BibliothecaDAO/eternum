@@ -104,7 +104,7 @@ export const MessageRow = ({
         lit && "bg-hud-hover",
       )}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {quote && (
           <button
             type="button"
