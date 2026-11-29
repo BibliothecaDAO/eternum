@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { installHudSheet } from "@/ui/design-system/kit/hud-sheet-test-support";
 import { OATH_PICK, PICK_EFFECT_WORDS } from "@/ui/design-system/kit/words";
 import { formatShort } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { oathName } from "./oath-details";
 
 import { nativeFragmentConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import type { DockArmy } from "../hud/dock-armies";
@@ -178,12 +182,57 @@ it("marks the swapped card New and its head Used once the pick's one reroll is s
 
 it("discards the pick with no stamina gain or preview", async () => {
   draw();
+  const foot = host.querySelector<HTMLElement>(".oath-pick__foot")!;
+  const buttons = [...foot.querySelectorAll<HTMLButtonElement>(":scope > .ui-button")];
   const discard = host.querySelector<HTMLButtonElement>("[data-oath-discard]")!;
+  expect(buttons).toEqual([discard, swear()]);
+  expect(discard.getAttribute("data-kind")).toBe("secondary");
+  expect(swear().getAttribute("data-kind")).toBe("primary");
   expect(discard.textContent).toBe(OATH_PICK.discard);
   expect(discard.disabled).toBe(false);
   expect(discard.querySelector("img")).toBeNull();
   await act(async () => discard.click());
   expect(state.chooseOath).toHaveBeenCalledWith(expect.objectContaining({ oath: null, replace: null }));
+});
+
+it("pairs compact Discard with a single-line truncatable Swear button across hud-sheet and oath-pick styles, then swaps to Choose another in replace mode", async () => {
+  const hudSheet = installHudSheet();
+  const oathSheet = document.createElement("style");
+  oathSheet.textContent = readFileSync(join(__dirname, "oath-pick.css"), "utf8").replace(/theme\([^)]+\)/g, "8px");
+  document.head.append(oathSheet);
+  try {
+    state.progress.oath_slots = 1;
+    state.progress.oaths = 1 << (oaths.GIANTS - 1);
+    state.progress.oath_pick = oaths.ENLIGHTENMENT - 1 + ((oaths.REFLECTION - 1) << 4) + ((oaths.FOX - 1) << 8);
+    draw();
+    const foot = host.querySelector<HTMLElement>(".oath-pick__foot")!;
+    const discard = foot.querySelector<HTMLButtonElement>("[data-oath-discard]")!;
+    const swearButton = swear();
+    const swearIcon = swearButton.querySelector<HTMLImageElement>("img")!;
+    const swearLabel = swearButton.querySelector<HTMLElement>(".oath-pick__swear-label")!;
+
+    expect(getComputedStyle(foot).flexDirection).toBe("row");
+    expect(getComputedStyle(discard).flexGrow).toBe("0");
+    expect(getComputedStyle(discard).flexShrink).toBe("0");
+    expect(getComputedStyle(discard).minHeight).toBe("44px");
+    expect(getComputedStyle(discard).whiteSpace).toBe("nowrap");
+    expect(getComputedStyle(swearButton).flexGrow).toBe("1");
+    expect(getComputedStyle(swearButton).minWidth).toBe("0px");
+    expect(getComputedStyle(swearButton).whiteSpace).toBe("nowrap");
+    expect(getComputedStyle(swearIcon).flexShrink).toBe("0");
+    expect(getComputedStyle(swearLabel).overflow).toBe("hidden");
+    expect(getComputedStyle(swearLabel).textOverflow).toBe("ellipsis");
+    expect(swearLabel.textContent).toBe(OATH_PICK.swear(oathName(oaths.ENLIGHTENMENT)));
+
+    await act(async () => swearButton.click());
+    const replaceButton = host.querySelector<HTMLButtonElement>(`[data-replace-oath="${oaths.GIANTS}"]`)!;
+    expect(replaceButton.getAttribute("aria-label")).toBe(OATH_PICK.replace(oathName(oaths.GIANTS)));
+    expect(foot.querySelector("[data-oath-discard]")).toBeNull();
+    expect(foot.querySelector("button")?.textContent).toBe(OATH_PICK.another);
+  } finally {
+    oathSheet.remove();
+    hudSheet.remove();
+  }
 });
 
 it("tags 7 to 9 character arrow and word hero badges as compact long while keeping Selected on the chosen card", () => {

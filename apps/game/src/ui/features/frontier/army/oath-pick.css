@@ -286,13 +286,37 @@
 .oath-pick__foot {
   display: flex;
   flex: none;
-  flex-direction: column;
-  gap: theme(spacing.2);
+  flex-direction: row;
+  align-items: center;
+  gap: theme(spacing[2.5]);
   border-top: 1px solid var(--hud-divider);
   padding: theme(spacing.2) theme(spacing[2.5]) theme(spacing[2.5]);
 }
 .oath-pick__foot > .ui-button {
-  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1 1 auto;
+}
+.oath-pick__foot > [data-oath-discard] {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0 theme(spacing[3.5]);
+}
+.oath-pick:not([data-spread]) .oath-pick__foot > [data-oath-discard] {
+  font-size: var(--hud-text-label);
+}
+.oath-pick:not([data-spread]) .oath-pick__foot > [data-oath-swear] {
+  padding: 0 theme(spacing[2.5]);
+  font-size: var(--hud-text-body);
+  letter-spacing: 0.02em;
+}
+.oath-pick__foot > [data-oath-swear] > img {
+  flex: none;
+}
+.oath-pick__swear-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .oath-pick[data-spread] {
@@ -417,8 +441,6 @@
   display: block;
 }
 .oath-pick[data-spread] .oath-pick__foot {
-  flex-direction: row;
-  align-items: center;
   gap: 12px;
   padding: 14px 20px 18px;
 }
@@ -426,6 +448,5 @@
   height: 48px;
 }
 .oath-pick[data-spread] .oath-pick__foot > [data-oath-discard] {
-  flex: 0 0 auto;
   padding: 0 18px;
 }

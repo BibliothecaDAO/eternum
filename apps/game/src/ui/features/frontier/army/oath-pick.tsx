@@ -350,7 +350,7 @@ function ArmyOathPick({
                 data-oath-swear={chosen}
                 onClick={() => (full ? setReplacing(true) : choose(chosen))}
               >
-                {OATH_PICK.swear(oathName(chosen))}
+                <span className="oath-pick__swear-label">{OATH_PICK.swear(oathName(chosen))}</span>
               </HudButton>
             )}
           </>
