@@ -31,6 +31,7 @@ import {
   contextLossErrors,
   compareCensus,
   judgeAfterDoorway,
+  LAB_PAGE_READY_SEEN,
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
 import { wordAt } from "../words-table.mjs";
@@ -5933,6 +5934,197 @@ const DISMISSED_AT_EXPRESSION = `JSON.stringify(
   (window.__eternumGameEntryTimeline ?? []).find((milestone) => milestone.name === "overlay-dismissed")?.timestamp ?? null
 )`;
 
+const GAME_SESSION_MS = 10 * 60_000;
+const LAB_PAGE_SESSION_MS = 3 * 60_000;
+const WATCH_IDLE_MS = 15 * 60_000;
+const WATCH_PLAY_MS = 15 * 60_000;
+const HIDDEN_TAB_MS = 60_000;
+const SESSION_FAILED_MOVES_IN_A_ROW = 3;
+const SESSION_PAN_KEYS = ["KeyD", "KeyS", "KeyA", "KeyD", "KeyS", "KeyD", "KeyS", "KeyD"];
+const SESSION_PAN_KEY_MS = 2_000;
+const LAB_DRAG_MOVES = 12;
+const LAB_WHEEL_NOTCHES = 8;
+const LAB_WHEEL_GAP_MS = 120;
+
+const panTheMapForTheSession = {
+  name: "pan",
+  play: async ({ browser }) => {
+    browser.run(["eval", `void window.__playtest.pan(${JSON.stringify(SESSION_PAN_KEYS)}, ${SESSION_PAN_KEY_MS})`]);
+    await sleep(SESSION_PAN_KEYS.length * SESSION_PAN_KEY_MS + POLL_MS);
+  },
+};
+const zoomTheMapForTheSession = { name: "zoom", play: zoomOutAndIn };
+const travelToOtherRealms = { name: "travel", play: visitOtherRealms };
+const openTheRealmAndComeBack = {
+  name: "realm",
+  play: async (context) => {
+    await goTo("Realm", "hex")(context);
+    await goTo("Map", "map")(context);
+  },
+};
+
+const labCanvasBox = (browser) =>
+  browser.read(`JSON.stringify((() => {
+    const canvas = document.querySelector("[data-debug-route] canvas");
+    canvas.scrollIntoView({ block: "center" });
+    const box = canvas.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width, height: box.height };
+  })())`);
+
+function dragOnTheLabCanvas(browser, button, [across, down]) {
+  const box = labCanvasBox(browser);
+  const at = (share) => [box.x + across * box.width * share, box.y + down * box.height * share].map(Math.round);
+  browser.run(["batch", `mouse move ${at(0).join(" ")}`, `mouse down ${button}`]);
+  for (let move = 1; move <= LAB_DRAG_MOVES; move += 1) {
+    browser.run(["mouse", "move", ...at(move / LAB_DRAG_MOVES).map(String)]);
+  }
+  browser.run(["mouse", "up", button]);
+}
+
+async function turnTheLabWheel(browser, deltaY) {
+  const box = labCanvasBox(browser);
+  browser.run(["mouse", "move", String(Math.round(box.x)), String(Math.round(box.y))]);
+  for (let notch = 0; notch < LAB_WHEEL_NOTCHES; notch += 1) {
+    browser.run(["mouse", "wheel", String(deltaY)]);
+    await sleep(LAB_WHEEL_GAP_MS);
+  }
+}
+
+const panTheLab = {
+  name: "pan",
+  play: ({ browser }) => {
+    dragOnTheLabCanvas(browser, "left", [0.3, 0.15]);
+    dragOnTheLabCanvas(browser, "left", [-0.3, -0.15]);
+  },
+};
+const zoomTheLab = {
+  name: "zoom",
+  play: async ({ browser }) => {
+    await turnTheLabWheel(browser, 100);
+    await sleep(ZOOM_SETTLE_MS);
+    await turnTheLabWheel(browser, -100);
+    await sleep(ZOOM_SETTLE_MS);
+  },
+};
+const orbitTheLab = {
+  name: "orbit",
+  play: ({ browser }) => {
+    dragOnTheLabCanvas(browser, "right", [0.25, 0]);
+    dragOnTheLabCanvas(browser, "right", [-0.25, 0]);
+  },
+};
+const holdTheLabStill = { name: "still", play: holdStill };
+
+const GAME_SESSION_MOVES = [panTheMapForTheSession, zoomTheMapForTheSession, openTheRealmAndComeBack];
+const LIVE_SESSION_MOVES = [
+  panTheMapForTheSession,
+  zoomTheMapForTheSession,
+  travelToOtherRealms,
+  openTheRealmAndComeBack,
+];
+const LAB_PAGE_SESSION_MOVES = [panTheLab, zoomTheLab, orbitTheLab, holdTheLabStill];
+
+function playSession(moves, defaultMs) {
+  return async (context) => {
+    const sessionMs = context.sessionMs ?? defaultMs;
+    const startedAt = Date.now();
+    const played = [];
+    for (let index = 0; Date.now() - startedAt < sessionMs && !isSessionStuck(played); index += 1) {
+      const move = moves[index % moves.length];
+      context.browser.run(["eval", `performance.mark(${JSON.stringify(`session:${move.name}`)})`]);
+      played.push(await playSessionMove(move, context, startedAt));
+    }
+    return { sessionMs, moves: played };
+  };
+}
+
+async function playSessionMove(move, context, startedAt) {
+  const atMs = Date.now() - startedAt;
+  try {
+    await move.play(context);
+    return { name: move.name, atMs, ms: Date.now() - startedAt - atMs };
+  } catch (error) {
+    return { name: move.name, atMs, ms: Date.now() - startedAt - atMs, error: error.message };
+  }
+}
+
+const isSessionStuck = (played) =>
+  played.length >= SESSION_FAILED_MOVES_IN_A_ROW &&
+  played.slice(-SESSION_FAILED_MOVES_IN_A_ROW).every((move) => move.error);
+
+function sessionPlayed(shown) {
+  return (context) => {
+    const { moves } = context.played;
+    const failedMoves = moves.filter((move) => move.error);
+    if (moves.length === 0) return failed("the session played no move");
+    if (isSessionStuck(moves)) return failed(`the session stopped: ${failedMoves.at(-1).error}`, context.played);
+    const scene = shown(context);
+    if (scene.status !== "completed") return scene;
+    return failedMoves.length * 4 > moves.length
+      ? failed(`${failedMoves.length} of ${moves.length} moves threw, first: ${failedMoves[0].error}`, context.played)
+      : completed({ moves: moves.length, failedMoves: failedMoves.length });
+  };
+}
+
+const labPageDrawn = ({ played }) =>
+  played.labPageReady ? completed() : failed("the lab page does not show its terrain drawn");
+
+const isLabPageReady = (browser) => browser.read(LAB_PAGE_READY_SEEN).readyMs !== null;
+
+const withLabPageReady = (play) => async (context) => ({
+  ...(await play(context)),
+  labPageReady: isLabPageReady(context.browser),
+});
+
+async function reloadTheLabPage({ browser }) {
+  const before = browser.observe().timeOrigin;
+  browser.run(["eval", "setTimeout(() => location.reload(), 0)"]);
+  const seen = () => {
+    try {
+      return browser.read(LAB_PAGE_READY_SEEN);
+    } catch {
+      return null;
+    }
+  };
+  const ready = (await readUntil(
+    seen,
+    (shown) => shown !== null && shown.timeOrigin !== before && shown.readyMs !== null,
+    PLAYABLE_WAIT_MS,
+  )) ?? { timeOrigin: before, readyMs: null };
+  return { reloaded: ready.timeOrigin !== before, readyMs: ready.readyMs, labPageReady: ready.readyMs !== null };
+}
+
+async function idleThenHideTheTab({ browser, sessionMs }) {
+  const idleMs = sessionMs ?? WATCH_IDLE_MS;
+  await sleep(Math.max(0, idleMs - HIDDEN_TAB_MS));
+  browser.run(["tab", "new"]);
+  await sleep(HIDDEN_TAB_MS);
+  browser.run(["tab", "close"]);
+  browser.run(["tab", "0"]);
+  return { idleMs, hiddenMs: HIDDEN_TAB_MS };
+}
+
+const perfSessionSteps = (moves, labScenario = null) => [
+  ...entrySteps(labScenario),
+  { name: "session", play: playSession(moves, GAME_SESSION_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
+];
+
+const LAB_PAGE_PERF_STEPS = [
+  { name: "page-still", play: withLabPageReady(holdStill), settleMs: 0, verify: labPageDrawn },
+  { name: "reload-page", play: reloadTheLabPage, settleMs: 0, verify: labPageDrawn },
+  {
+    name: "session",
+    play: withLabPageReady(playSession(LAB_PAGE_SESSION_MOVES, LAB_PAGE_SESSION_MS)),
+    settleMs: 0,
+    verify: sessionPlayed(labPageDrawn),
+  },
+];
+
+const reloadWatchSteps = (moves) => [
+  { name: "idle", play: idleThenHideTheTab, settleMs: 0, verify: inScene("map") },
+  { name: "play", play: playSession(moves, WATCH_PLAY_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
+];
+
 /**
  * The player commands Frontier's preset enables that no lab action step sends, each with why none does. Every other one
  * is measured by the step that declares it (`sends`), on desktop and phone, with baselines; action-coverage.test.ts
@@ -7266,6 +7458,15 @@ export const STEP_SETS = {
   "still-map-frozen-sun": { game: FRONTIER, steps: frozenSunStillMapSteps(FRONTIER_MAP), devOverlays: true },
   "blitz-still-map": { game: BLITZ, steps: stillMapSteps(BLITZ_MAP) },
   "blitz-still-map-frozen-sun": { game: BLITZ, steps: frozenSunStillMapSteps(BLITZ_MAP), devOverlays: true },
+  "perf-session": { game: FRONTIER, steps: perfSessionSteps(LIVE_SESSION_MOVES) },
+  "lab-perf-session": {
+    game: { ...LAB_SPIRE, lab: "painted-buildings" },
+    steps: perfSessionSteps(GAME_SESSION_MOVES, "painted-buildings"),
+  },
+  "terrain-lab-perf": { game: { page: "/lab/terrain?mode=frontier" }, steps: LAB_PAGE_PERF_STEPS },
+  "terrain-lab-dressed-perf": { game: { page: "/lab/terrain?mode=frontier&real=1" }, steps: LAB_PAGE_PERF_STEPS },
+  "reload-watch": { game: FRONTIER, steps: reloadWatchSteps(LIVE_SESSION_MOVES) },
+  "lab-reload-watch": { game: { ...LAB_SPIRE, lab: "painted-buildings" }, steps: reloadWatchSteps(GAME_SESSION_MOVES) },
 };
 
 /**

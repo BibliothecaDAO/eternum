@@ -56,6 +56,12 @@ export function buildLabGameUrl({ baseUrl, scenario, rendererMode, devOverlays =
   return url.toString();
 }
 
+export function buildLabPageUrl({ baseUrl, path, rendererMode }) {
+  const url = new URL(path, baseUrl);
+  url.searchParams.set("rendererMode", rendererMode);
+  return url.toString();
+}
+
 /**
  * A player starts on the home page, signed in by the browser profile, and enters with its call to action. The dev
  * overlays are set there, as for a spectator's link: the page keeps the setting into the game.
@@ -104,6 +110,16 @@ export function deriveBootMetrics({ diagnostics, durations, elapsedMs, entered, 
     webgpuRendererInitMs: readTiming(startupTimings, "webgpu-renderer-init"),
   };
 }
+
+export const hasLabPageFinished = (snapshot) => Number.isFinite(snapshot.labPageReadyMs);
+
+const LAB_PAGE_READY = `document.querySelector('[data-debug-route][data-ready="true"]') !== null`;
+export const LAB_PAGE_READY_WATCH = `(() => {
+  const watch = () => window.__playtest?.watch("lab-page-ready", ${JSON.stringify(LAB_PAGE_READY)});
+  if (window.__playtest) watch();
+  else setTimeout(watch, 0);
+})()`;
+export const LAB_PAGE_READY_SEEN = `JSON.stringify({ timeOrigin: performance.timeOrigin, readyMs: window.__playtest?.seenAt("lab-page-ready") ?? null })`;
 
 export function hasEntryFinished(snapshot) {
   return Boolean(snapshot.milestones?.some((milestone) => milestone.name === "world-interactive"));
@@ -614,6 +630,23 @@ export function summarizePlaytestResults(results) {
   return { byMode, excluded, results };
 }
 
+function entryFailures(result, entryReadyTimeoutMs) {
+  if (result.game?.page) {
+    return isFiniteNumber(result.metrics?.labPageReadyMs) && result.metrics.labPageReadyMs <= entryReadyTimeoutMs
+      ? []
+      : [describeRun(result, `the lab page was not ready within ${entryReadyTimeoutMs}ms`)];
+  }
+  const failures = [];
+  if (!result.diagnostics) failures.push(describeRun(result, "missing renderer diagnostics"));
+  if (!isFiniteNumber(result.metrics?.entryReadyMs) || result.metrics.entryReadyMs > entryReadyTimeoutMs) {
+    failures.push(describeRun(result, `entry-ready exceeded ${entryReadyTimeoutMs}ms`));
+  }
+  if (!isFiniteNumber(result.metrics?.worldInteractiveMs) || result.metrics.worldInteractiveMs > entryReadyTimeoutMs) {
+    failures.push(describeRun(result, `world-interactive exceeded ${entryReadyTimeoutMs}ms`));
+  }
+  return failures;
+}
+
 export function evaluatePlaytestSummary(summary, options = {}) {
   const entryReadyTimeoutMs = options.entryReadyTimeoutMs ?? DEFAULT_TIMEOUT_MS;
   const rendererStallThresholdMs = options.rendererStallThresholdMs ?? RENDERER_STALL_THRESHOLD_MS;
@@ -628,18 +661,7 @@ export function evaluatePlaytestSummary(summary, options = {}) {
         describeRun(result, result.error ? `the run failed: ${result.error}` : "the run did not boot cleanly"),
       );
     }
-    if (!result.diagnostics) {
-      failures.push(describeRun(result, "missing renderer diagnostics"));
-    }
-    if (!isFiniteNumber(result.metrics?.entryReadyMs) || result.metrics.entryReadyMs > entryReadyTimeoutMs) {
-      failures.push(describeRun(result, `entry-ready exceeded ${entryReadyTimeoutMs}ms`));
-    }
-    if (
-      !isFiniteNumber(result.metrics?.worldInteractiveMs) ||
-      result.metrics.worldInteractiveMs > entryReadyTimeoutMs
-    ) {
-      failures.push(describeRun(result, `world-interactive exceeded ${entryReadyTimeoutMs}ms`));
-    }
+    failures.push(...entryFailures(result, entryReadyTimeoutMs));
     if (result.machine?.loadAverageMax > MAX_LOAD_AVERAGE) {
       failures.push(describeRun(result, `load average reached ${result.machine.loadAverageMax}: ${LOAD_REFUSAL_NOTE}`));
     }
@@ -873,7 +895,7 @@ function rankScripts(loafs) {
     .slice(0, 5);
 }
 
-function distribution(values) {
+export function distribution(values) {
   const sorted = values.filter(isFiniteNumber).sort((left, right) => left - right);
   if (sorted.length === 0) return null;
   return {
@@ -885,13 +907,13 @@ function distribution(values) {
   };
 }
 
-function spread(values) {
+export function spread(values) {
   const sorted = values.filter(isFiniteNumber).sort((left, right) => left - right);
   if (sorted.length === 0) return null;
   return { n: sorted.length, median: round(percentile(sorted, 0.5)), min: sorted[0], max: sorted[sorted.length - 1] };
 }
 
-function flattenScalars(value, prefix = "", into = {}) {
+export function flattenScalars(value, prefix = "", into = {}) {
   if (isFiniteNumber(value)) {
     into[prefix] = value;
   } else if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -918,11 +940,11 @@ function percentile(sortedValues, percentileValue) {
   return sortedValues[index];
 }
 
-function sum(values) {
+export function sum(values) {
   return values.reduce((total, value) => total + (isFiniteNumber(value) ? value : 0), 0);
 }
 
-function round(value) {
+export function round(value) {
   return isFiniteNumber(value) ? Math.round(value * 10) / 10 : null;
 }
 
