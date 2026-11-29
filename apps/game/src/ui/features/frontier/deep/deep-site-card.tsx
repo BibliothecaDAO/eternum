@@ -84,9 +84,15 @@ export function useSelectedDeepSite(): Site | null {
   const selected = useUIStore((state) => state.selectedHex);
   const hexes = useMemo(() => (selected ? [selected] : []), [selected]);
   const [tile] = useWorldSpatialTiles(hexes);
-  if (!isMapView || !tile) return null;
+  if (!isMapView || !tile) {
+    lastDeepSites.delete(setup.store);
+    return null;
+  }
   const game_id = configManager.getActiveGameId();
-  if (!setup.store.get("DeepSite", { game_id, entity_id: tile.occupierId })) return null;
+  if (!setup.store.get("DeepSite", { game_id, entity_id: tile.occupierId })) {
+    lastDeepSites.delete(setup.store);
+    return null;
+  }
   const map = readDeepMap(setup.store, now, game_id);
   if ("sites" in map) lastDeepSites.set(setup.store, map.sites);
   if (map.status === "none") lastDeepSites.delete(setup.store);

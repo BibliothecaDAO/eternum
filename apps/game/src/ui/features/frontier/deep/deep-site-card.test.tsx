@@ -193,6 +193,47 @@ describe("the Deep site's live native binding", () => {
     }
   });
 
+  it("keeps a closed card from reopening with the previous holder while the Deep syncs", () => {
+    const hud = draw();
+    const originalUrl = window.location.href;
+    const SelectedCard = () => {
+      const site = useSelectedDeepSite();
+      return site ? <DeepSiteCard site={site} onClose={() => {}} /> : null;
+    };
+    try {
+      const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+      const tile = { col: site.position.x, row: site.position.y };
+      const selectSite = () => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile });
+      spatial.tile = { ...tile, occupierId: Number(site.id) };
+      window.history.replaceState(null, "", "/map");
+      act(selectSite);
+      hud.render(<SelectedCard />);
+      expect(hud.host.querySelector("[data-deep-tag]")?.textContent).toContain(
+        aspectName(catalogAspectId(site.aspect)),
+      );
+
+      act(() => useUIStore.getState().selectOnMap(null));
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBeNull();
+
+      const row = hud.store.require("DeepSite", { game_id: 1, entity_id: site.id });
+      act(() =>
+        hud.store.applyFacts([
+          { model: "DeepSite", key: hud.store.wireKeyOf("DeepSite", row)!, value: { ...row, aspect: 2 } },
+          {
+            model: "DeepDay",
+            key: "0xdee11",
+            value: wire({ game_id: 1, day: BigInt(site.day + 1), size: 1, points: [1, 2, 3, 0] }),
+          },
+        ]),
+      );
+      act(selectSite);
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBeNull();
+    } finally {
+      hud.unmount();
+      window.history.replaceState(null, "", originalUrl);
+    }
+  });
+
   it("reads every site's tick payment and Altar charge from its current rules and facts", () => {
     const scenario = raceScenario();
     scenario.store.applyFacts([
