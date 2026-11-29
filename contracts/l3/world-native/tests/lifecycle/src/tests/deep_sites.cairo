@@ -370,7 +370,7 @@ fn two_allies_garrison_a_claimed_site_and_a_rival_takes_it_slot_by_slot() {
         game_id,
         garrison(first, slot(target, 1), troops(100)),
         FIXTURE_START,
-        "you already garrison this troop type here",
+        "you already garrison a slot here",
     );
     assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (first_home, troops(400)));
     assert_eq!((holder(d, slot(target, 2)), garrisoned(d, slot(target, 2))), (second_home, troops(300)));
@@ -440,14 +440,35 @@ fn a_deep_garrison_cannot_launch_a_guard_attack() {
 }
 
 #[test]
-fn a_player_holds_a_second_slot_with_another_troop_type_but_never_mixes_types_in_one() {
+fn a_player_holds_at_most_one_slot_per_deep_site_and_may_reinforce_or_regarrison_after_withdraw() {
     let (d, game_id) = setup(84);
     let target = site(d, game_id, crate::rules::DEEP_FOUNDATION);
-    let key = deployed(d, game_id, 1, 1000);
+    let owner = player(d, 8400);
+    let key = deployed(owner, game_id, 1, 1000);
     let home = army(d, key).owner;
-    claim(d, key, target, 0);
-    applied(d, game_id, garrison(key, slot(target, 3), troops(400)), FIXTURE_START);
+    claim(owner, key, target, 0);
+    applied(owner, game_id, garrison(key, slot(target, 3), troops(400)), FIXTURE_START);
+    applied(owner, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START);
+    assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (home, troops(500)));
+    refused(
+        owner, game_id, garrison(key, slot(target, 2), troops(100)), FIXTURE_START, "you already garrison a slot here",
+    );
+
     let knights = army(d, key);
+    set_explorer_fixture(
+        d.games,
+        key,
+        ExplorerTroops {
+            troops: crate::troops::Troops { tier: crate::troops::TroopTier::T2, ..knights.troops }, ..knights,
+        },
+    );
+    refused(
+        owner, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START, "slot holds another troop type",
+    );
+    refused(
+        owner, game_id, garrison(key, slot(target, 2), troops(100)), FIXTURE_START, "you already garrison a slot here",
+    );
+
     set_explorer_fixture(
         d.games,
         key,
@@ -455,20 +476,49 @@ fn a_player_holds_a_second_slot_with_another_troop_type_but_never_mixes_types_in
             troops: crate::troops::Troops { category: crate::troops::TroopType::Archer, ..knights.troops }, ..knights,
         },
     );
-    refused(d, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START, "slot holds another troop type");
-    applied(d, game_id, garrison(key, slot(target, 2), troops(400)), FIXTURE_START);
-    assert_eq!((holder(d, slot(target, 3)), holder(d, slot(target, 2))), (home, home));
-    let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
-    let boundary = (FIXTURE_START / interval + 1) * interval;
-    applied(d, game_id, Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'two' }), boundary);
-    let rules = crate::logic::deep_sites::rules();
-    assert_eq!(garrisoned(d, slot(target, 3)), troops(400) - rules.loss_per_tick);
-    assert_eq!(garrisoned(d, slot(target, 2)), troops(400) - rules.loss_per_tick);
-    let pay = crate::logic::deep_sites::rules().building_pay.center;
-    let paid: u128 = Into::<u32, u128>::into(pay) * crate::rules::RESOURCE_PRECISION;
-    assert_eq!(
-        interact_with_state(d.games, || crate::logic::race::member(ResourceKey { game_id, entity_id: home }).glory),
-        paid,
+    refused(
+        owner, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START, "slot holds another troop type",
+    );
+    refused(
+        owner, game_id, garrison(key, slot(target, 2), troops(100)), FIXTURE_START, "you already garrison a slot here",
+    );
+
+    let ally = player(d, 8401);
+    let ally_army = deployed(ally, game_id, 1, 1000);
+    let ally_home = army(d, ally_army).owner;
+    beside(d, ally_army, target, 1);
+    applied(ally, game_id, garrison(ally_army, slot(target, 2), troops(300)), FIXTURE_START);
+    assert_eq!((holder(d, slot(target, 3)), holder(d, slot(target, 2))), (home, ally_home));
+
+    set_explorer_fixture(d.games, key, knights);
+    applied(owner, game_id, withdraw(slot(target, 3), key, troops(500)), FIXTURE_START);
+    assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (0, 0));
+
+    let withdrawn = army(d, key);
+    set_explorer_fixture(
+        d.games,
+        key,
+        ExplorerTroops {
+            troops: crate::troops::Troops { category: crate::troops::TroopType::Archer, ..withdrawn.troops },
+            ..withdrawn,
+        },
+    );
+    applied(owner, game_id, garrison(key, slot(target, 3), troops(400)), FIXTURE_START);
+    assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (home, troops(400)));
+    assert_eq!(holder(d, slot(target, 2)), ally_home);
+
+    let second_home: u64 = 9_084_002;
+    interact_with_state(
+        d.games,
+        || {
+            let state = crate::state::write();
+            let original = state.structures.structures.read((game_id, home));
+            state.structures.structures.write((game_id, second_home), original);
+            state.deep.slots.write((game_id, target.entity_id, 3), second_home);
+        },
+    );
+    refused(
+        owner, game_id, garrison(key, slot(target, 1), troops(100)), FIXTURE_START, "you already garrison a slot here",
     );
 }
 

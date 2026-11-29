@@ -52,10 +52,11 @@ const ArmyPanel = ({
       <ArmyDetail
         army={{ ...army, category: army.troopsFact.category, figures, staminaCosts, stamina: army.stamina }}
       />
+      <ArmyOathSockets explorerId={army.explorerId} />
       <ArmyOathEffects explorerId={army.explorerId} />
       <ArmyRelicSlots explorerId={army.explorerId} ethereal={army.ethereal} />
       {deleting && <ArmyDeleteConfirm army={army} onCancel={() => setDeleting(false)} onDeleted={onClose} />}
-      <HudWindowFoot note={<ArmyOathSockets explorerId={army.explorerId} />}>
+      <HudWindowFoot>
         <span className="army-foot__verbs">
           {refill}
           {spire}

@@ -61,9 +61,6 @@
   gap: theme(spacing.2);
   color: rgb(var(--hud-ink));
 }
-.ui-settings__volume .ui-slider {
-  margin-block: calc((theme(spacing.8) - var(--hud-control)) / 2);
-}
 .ui-settings__volume-value {
   text-align: right;
   font-variant-numeric: tabular-nums;

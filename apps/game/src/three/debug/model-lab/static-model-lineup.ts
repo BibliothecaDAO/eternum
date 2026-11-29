@@ -18,6 +18,7 @@ import {
   riggedBeastHeight,
 } from "../../structures/rigged-beasts";
 import { RewardTileModel } from "../../rewards/reward-tile-model";
+import { isWonderModelPath } from "../../structures/realm-design";
 import { SettlementModel } from "../../structures/settlement-model";
 import { HEX_SIZE, RiftModelPath, isRealmModelPath, isSettlementModelPath } from "../../constants/scene-constants";
 import { bakeLineupTransforms } from "./bake-lineup-transforms";
@@ -240,7 +241,12 @@ export async function mountStaticLineup(
             : part.path === RiftModelPath
               ? new RewardTileModel(gltf, capacity)
               : isSettlementModelPath(part.path)
-                ? new SettlementModel(gltf, capacity, isRealmModelPath(part.path) ? "realm" : "village")
+                ? new SettlementModel(
+                    gltf,
+                    capacity,
+                    isRealmModelPath(part.path) ? "realm" : "village",
+                    isWonderModelPath(part.path),
+                  )
                 : new InstancedModel(gltf, capacity, false, asset.label);
           models.push(model);
           if (model instanceof SettlementModel) {
@@ -248,6 +254,7 @@ export async function mountStaticLineup(
             for (let index = 0; index < capacity; index++) {
               if (model.kind === "realm") model.setOrderAt(index, 1);
               else model.setRelationshipAt(index, "owned");
+              if (model.wonder) model.setWonderEntityAt(index, 1001 + index);
             }
           }
           batch = { model, count: 0, parts: [] };

@@ -29,7 +29,10 @@ export const FrontierTopBar = ({
   onOpenToday,
   ...view
 }: Omit<TopBarViewProps, "clock"> & { rules: ExpeditionRules; onOpenToday: () => void }) => (
-  <TopBarView {...view} clock={<FrontierDayClock rules={rules} compact onOpenToday={onOpenToday} />} />
+  <TopBarView
+    {...view}
+    clock={<FrontierDayClock rules={rules} compact open={Boolean(view.todayCard)} onOpenToday={onOpenToday} />}
+  />
 );
 
 type SeasonGlory = {
@@ -75,8 +78,8 @@ export const TopBarView = ({
         <StockChips {...stocks} />
         {season && <SeasonGloryButton {...season} />}
         <div className="frontier-bar__day">{clock}</div>
+        {menu && <PhoneMenuButton {...menu} />}
       </div>
-      {menu && <PhoneMenuButton {...menu} />}
     </div>
     {realmCard ?? (todayCard && <TodayUnderBar card={todayCard} />) ?? (
       <div data-map-cluster className="frontier-phone-float">
@@ -103,10 +106,10 @@ const PhoneMenuButton = ({ open = false, dot, onOpen }: TopBarMenu) => (
     aria-expanded={open}
     data-hud-menu=""
     data-hud-part=""
-    className="ui-popover frontier-menu-btn pointer-events-auto"
+    className="frontier-menu-btn"
     onClick={onOpen}
   >
-    <Icon name="menu" size={20} loading="eager" decoding="sync" />
+    <Icon name={open ? "close" : "menu"} size={18} loading="eager" decoding="sync" />
     {dot && <span className="frontier-menu-btn__dot" data-dot="" aria-label={dot} />}
   </button>
 );

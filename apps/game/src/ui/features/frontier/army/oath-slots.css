@@ -1,8 +1,13 @@
 .oath-sockets {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: theme(spacing.1);
+}
+.ui-frame__body > .oath-sockets {
+  border-top: 1px solid var(--hud-divider);
+  padding-top: theme(spacing.2);
 }
 .oath-socket {
   display: inline-flex;
@@ -53,6 +58,10 @@
   border-top: 1px solid var(--hud-divider);
   padding: theme(spacing.2) 0 0;
   list-style: none;
+}
+.oath-sockets + .oath-effects {
+  border-top: 0;
+  padding-top: 0;
 }
 .oath-effects__row {
   display: flex;

@@ -1,5 +1,5 @@
 {
-  "release": 30,
+  "release": 31,
   "logic": {
     "season": "0x7e16f6e7e0638b9f59ba2b97b1167ac57a4564925e15ab0aee622a4a0007711",
     "map": "0x35d116e5e3a4ecd7f5bacaa41219fc00cb522436e40f872beab7567981f07bf",
@@ -7,7 +7,7 @@
     "construction": "0x2180bc0d471999177609bab411013712df9e43d884cd74bfa5b34dce68827ea",
     "production": "0x24aef380f803cb27a82b074f0ed4c415a8f2af1a0c0c752936226e1a08feb62",
     "structures": "0x30e8aba34b5db25346978f5efbefc5a30e69a2f73dc737c2608744cd149ed9",
-    "troops": "0x3c07a9bd08709cfd0873f1a6708d2b4ec60f6bbcda3fe1da9efc526e79cfc98",
+    "troops": "0x397938ba100d2ea70a7f79b353d972bbc78fc7ee08444899a9a65563559df71",
     "settlement": "0x390be67623553e46d7e2e9beba82c350b52175c7116f7439cb694e48ed187cb",
     "resources": "0xd955f8b1f8efe79ce2e771d21481968f025d26b60c61c92c8324215f6f9786",
     "economy": "0x40d916a0b1ad937c9a62df9c1e8bd936cc24dc88e364be26af055417321e149",

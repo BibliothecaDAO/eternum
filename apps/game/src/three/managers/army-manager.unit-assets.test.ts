@@ -62,7 +62,13 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   let pace: "walk" | "run" | undefined;
   const prewarmTemplates = vi.fn(async () => {});
   const contentLadder = { armyModels: true, proceduralCharacters: false, clipTroops: true };
-  const armyRecord = {
+  const armyRecord: {
+    entityId: number;
+    category: TroopType;
+    tier: TroopTier;
+    color: string;
+    owningStructureId: number;
+  } = {
     entityId: 42,
     category: TroopType.Knight,
     tier: TroopTier.T1,
@@ -187,6 +193,23 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   model = ModelType.ShipKnight1;
   tick(0.05, false);
   expect(clipPresented.at(-1)).toEqual([]);
+
+  contentLadder.proceduralCharacters = true;
+  writeRealm(store, 0, insight.id);
+  tick(0.05, false);
+  expect(presented.at(-1)).toEqual([
+    expect.objectContaining({ entityId: 42, isNaval: true, primaryColor: ASPECT_HEX[insight.id] }),
+  ]);
+
+  model = ModelType.Archer2;
+  armyRecord.tier = TroopTier.T2;
+  tick(0.05, false);
+  expect(presented.at(-1)).toEqual([
+    expect.objectContaining({ entityId: 42, isNaval: false, primaryColor: ASPECT_HEX[insight.id] }),
+  ]);
+
+  contentLadder.proceduralCharacters = false;
+  armyRecord.tier = TroopTier.T1;
 
   await manager.prewarmExploreModels();
   expect(prewarmTemplates).toHaveBeenCalledTimes(1);

@@ -50,6 +50,8 @@
 }
 .army-foot__verbs {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: theme(spacing.2);
