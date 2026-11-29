@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { bagLengths, dayOf, dayAtIndex, orderLengths, seasonSeconds, totalSeasonDays } from "./days";
+import {
+  bagLengths,
+  dayOf,
+  dayAtIndex,
+  frontierCalendarOf,
+  orderLengths,
+  raceSeasonDaysOf,
+  seasonSeconds,
+  totalSeasonDays,
+} from "./days";
 
 const calendar = {
   seed: 0x5eedn,
@@ -117,4 +126,15 @@ it("computes totalSeasonDays from the actual season window, early end, and rejec
   expect(totalSeasonDays({ ...calendar, dayUnitSeconds: 0 })).toBeNull();
   expect(totalSeasonDays({ ...calendar, endAt: calendar.startMainAt })).toBeNull();
   expect(totalSeasonDays({ ...calendar, scheduledEndAt: calendar.endAt - 1 })).toBeNull();
+});
+
+it("resolves frontier calendars and race season days through the single shared rule", () => {
+  const fourteenDayEnd = dayAtIndex(calendar, 13).end;
+  const fourteenDayCalendar = { ...calendar, scheduledEndAt: fourteenDayEnd, endAt: fourteenDayEnd };
+  expect(frontierCalendarOf("frontier", fourteenDayCalendar)).toEqual(fourteenDayCalendar);
+  expect(frontierCalendarOf("blitz", fourteenDayCalendar)).toBeNull();
+  expect(frontierCalendarOf("frontier", { ...fourteenDayCalendar, dayUnitSeconds: 0 })).toBeNull();
+  expect(raceSeasonDaysOf(frontierCalendarOf("frontier", fourteenDayCalendar), 50)).toBe(14);
+  expect(raceSeasonDaysOf(frontierCalendarOf("blitz", fourteenDayCalendar), 50)).toBe(50);
+  expect(raceSeasonDaysOf(null, 50)).toBe(50);
 });

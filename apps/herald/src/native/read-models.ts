@@ -16,8 +16,9 @@ import {
   dayOf,
   expeditionRealmSite,
   entityHomeNamespace,
+  frontierCalendarOf,
   isRealmCategory,
-  totalSeasonDays,
+  raceSeasonDaysOf,
   type SeasonCalendar,
 } from "@bibliothecadao/eternum/expeditions";
 import {
@@ -341,15 +342,13 @@ export function directoryStatus(game: Row, timestamp: number) {
 const SETTLEMENT_CATEGORIES: readonly number[] = [StructureType.Realm, StructureType.Village];
 
 function gameCalendarOf(game: Row, dayUnitSeconds: number): SeasonCalendar | null {
-  const mode = nativeGameModeOfFamily(number(game.family));
-  if (mode !== "frontier" || dayUnitSeconds <= 0) return null;
-  return {
+  return frontierCalendarOf(nativeGameModeOfFamily(number(game.family)), {
     seed: integer(game.seed),
     scheduledEndAt: number(game.scheduled_end_at),
     endAt: number(game.end_at),
     startMainAt: number(game.start_main_at),
     dayUnitSeconds,
-  };
+  });
 }
 
 function gameDayOf(game: Row, calendar: SeasonCalendar | null, timestamp: number) {
@@ -428,7 +427,7 @@ function aspectRaceOf(facts: DirectoryRows, gameId: unknown, calendar: SeasonCal
   const result = gameRows(facts.raceResults, gameId)[0];
   const winner =
     result && result.winner !== null && result.winner !== undefined ? catalogAspectId(number(result.winner)) : null;
-  const seasonDays = (calendar ? totalSeasonDays(calendar) : null) ?? number(rules.season_days);
+  const seasonDays = raceSeasonDaysOf(calendar, number(rules.season_days));
   return {
     finish_height: raceFinishHeight(number(rules.stage_height)),
     season_days: seasonDays,

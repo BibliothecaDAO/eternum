@@ -117,3 +117,9 @@ export const totalSeasonDays = (calendar: SeasonCalendar): number | null => {
   const last = dayOf(calendar, endAt - 1);
   return last ? last.index + 1 : null;
 };
+
+export const frontierCalendarOf = (mode: string, calendar: SeasonCalendar): SeasonCalendar | null =>
+  mode === "frontier" && calendar.dayUnitSeconds > 0 ? calendar : null;
+
+export const raceSeasonDaysOf = (calendar: SeasonCalendar | null, fallbackSeasonDays: number): number =>
+  (calendar ? totalSeasonDays(calendar) : null) ?? fallbackSeasonDays;
