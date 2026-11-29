@@ -16,7 +16,7 @@ pub fn reveal(
     let result = roll(key, explorer_id, seed, context);
     let guarded = match result {
         crate::discovery::Discovery::Camp | crate::discovery::Discovery::Rift | crate::discovery::Discovery::Ruin(_) |
-        crate::discovery::Discovery::Beasts => true,
+        crate::discovery::Discovery::Beasts | crate::discovery::Discovery::BeastBand => true,
         _ => false,
     };
     if guarded {
@@ -36,14 +36,8 @@ pub fn reveal(
     result
 }
 
-#[cfg(feature: "blitz")]
-pub fn lore_rules(learned: u64) -> crate::expeditions::FrontierDiscoveryRules {
-    panic!("Blitz discovers no sites")
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn lore_rules(learned: u64) -> crate::expeditions::FrontierDiscoveryRules {
-    let mut rules = crate::balance::expeditions::FRONTIER_DISCOVERY;
+pub fn lore_rules(depth: u8, learned: u64) -> crate::expeditions::FrontierDiscoveryRules {
+    let mut rules = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(depth.into());
     let lore = crate::research::tier(learned, crate::research::ROW_LORE);
     if lore < crate::research::LORE_SHRINES {
         rules.shrine_bps = 0;
@@ -61,7 +55,6 @@ fn roll(
     assert!(home != 0, "missing exploring army");
     let home_key = crate::resources::ResourceKey { game_id: key.game_id, entity_id: home };
     let learned = crate::logic::research::require(home_key).learned;
-    let mut rules = lore_rules(learned);
     let counter = crate::expeditions::ExpeditionDiscoveryKey {
         game_id: key.game_id,
         structure_id: home,
@@ -70,6 +63,7 @@ fn roll(
         ),
     };
     let depth = crate::logic::expeditions::depth_at(key.game_id, Coord { alt: key.alt, x: key.col, y: key.row });
+    let mut rules = lore_rules(depth, learned);
     rules
         .empty_reveal_limit =
             crate::oaths::empty_reveal_limit(

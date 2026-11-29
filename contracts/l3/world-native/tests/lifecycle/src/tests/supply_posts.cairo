@@ -35,7 +35,7 @@ fn a_cleared_camp_holds_its_hex_and_reinforces_from_home_on_each_layer_above_the
         army.coord.x += 10;
         set_explorer_fixture(d.games, key, army);
         let destination = crate::geometry::neighbor(army.coord, 0);
-        let discovery = crate::balance::expeditions::FRONTIER_DISCOVERY;
+        let discovery = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
         let find_percent = interact_with_state(
             d.games, || crate::logic::triumphs::effects(home, FIXTURE_START).find_percent,
         );

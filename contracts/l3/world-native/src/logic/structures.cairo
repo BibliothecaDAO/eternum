@@ -737,7 +737,7 @@ pub mod StructuresLogic {
                 .initialize_resources(key, capacity * RESOURCE_PRECISION);
             match discovery {
                 Discovery::Camp => {},
-                Discovery::Rift | Discovery::Beasts => {},
+                Discovery::Rift | Discovery::Beasts | Discovery::BeastBand => {},
                 Discovery::Ruin(reward) => {
                     crate::logic::army_relics::store_ruin(key, reward);
                     let depth = crate::logic::expeditions::depth_at(game_id, coord);
@@ -758,6 +758,7 @@ pub mod StructuresLogic {
                 seed,
                 timestamp,
                 game_context.rules.unbox(),
+                discovery == Discovery::BeastBand,
             );
             id
         }

@@ -312,12 +312,11 @@ describe("native presets", () => {
       FRONTIER_PRESET_ID,
     );
     expect(preset.economy.discovery.unwrap()).toEqual({
-      beasts_bps: 900,
-      camp_bps: 400,
-      rift_bps: 400,
-      ruin_bps: 300,
-      shrine_bps: 300,
-      well_bps: 300,
+      layers: [
+        { herd_bps: 300, band_bps: 300, camp_bps: 300, rift_bps: 300, ruin_bps: 200, shrine_bps: 200, well_bps: 200 },
+        { herd_bps: 300, band_bps: 500, camp_bps: 300, rift_bps: 300, ruin_bps: 300, shrine_bps: 200, well_bps: 200 },
+        { herd_bps: 300, band_bps: 700, camp_bps: 300, rift_bps: 300, ruin_bps: 400, shrine_bps: 200, well_bps: 200 },
+      ],
       empty_reveal_limit: 7,
     });
     expect(preset.rules.map_config.camp_win_probability).toBe(0);
@@ -364,7 +363,7 @@ describe("native presets", () => {
       [1520, 1680, 1720, 1880],
       [3040, 3360, 3440, 3760],
     ]);
-    expect(preset.economy.discovery.unwrap()).toMatchObject({ beasts_bps: 900 });
+    expect(preset.economy.discovery.unwrap()!.layers.map((layer) => layer.band_bps)).toEqual([300, 500, 700]);
   });
 
   test("Frontier armies merge but never recruit guards: troop management on, every guard slot closed", () => {
@@ -769,7 +768,7 @@ test("Frontier discoveries use the approved narrow guard ranges at every depth",
     loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
     FRONTIER_PRESET_ID,
   );
-  expect(preset.economy.discovery.unwrap()).toMatchObject({ ruin_bps: 300 });
+  expect(preset.economy.discovery.unwrap()!.layers.map((layer) => layer.ruin_bps)).toEqual([200, 300, 400]);
   expect(preset.settlement.depths.map((row) => [row.site_guard_lower, row.site_guard_upper])).toEqual([
     [1200, 1400],
     [2400, 2800],
@@ -1019,7 +1018,7 @@ test("the release's discovery must fit one draw under Clear Mist", () => {
   const modules = () => balanceModules(seasonOneReleaseDefinition());
   try {
     expect(modules).not.toThrow();
-    source.discovery = { ...previous!, beastsBps: 4000 };
+    source.discovery = { ...previous!, layers: previous!.layers.map((layer) => ({ ...layer, bandBps: 4000 })) };
     expect(modules).toThrow("Season 1 discovery under Clear Mist exceeds one hundred percent");
   } finally {
     source.discovery = previous;

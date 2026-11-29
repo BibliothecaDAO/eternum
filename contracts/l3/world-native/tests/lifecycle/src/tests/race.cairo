@@ -76,7 +76,7 @@ fn recorded_second_wind_multiplies_mist_tide_and_changes_real_exploration_refill
     );
     let slot = crate::troops::ArmySlotKey { game_id, structure_id: home.entity_id, epoch: 1, slot: 0 };
     let explorer_id = super::army_activity::slot_army(d, slot);
-    let discovery = crate::balance::expeditions::FRONTIER_DISCOVERY;
+    let discovery = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
     for step in 0_u64..3 {
         let root = world_test_support::tests::registrar::discovery_root(
             game_id,
@@ -622,5 +622,7 @@ fn spoils_keeps_a_ruin_relic() {
 }
 
 fn home_discovery(d: Deployment, home: ResourceKey) -> crate::expeditions::FrontierDiscoveryRules {
-    interact_with_state(d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned))
+    interact_with_state(
+        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
+    )
 }

@@ -298,6 +298,7 @@ pub mod MapLogic {
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
+            band: bool,
         ) {
             let base = crate::logic::structures::record(key).base;
             let category = base.category;
@@ -314,7 +315,7 @@ pub mod MapLogic {
                     );
                     crate::troops::ruin_guard(relic, layer, seed, rules, timestamp)
                 } else {
-                    crate::troops::frontier_guard(category, depth, seed, rules, timestamp)
+                    crate::troops::frontier_guard(category, depth, seed, rules, timestamp, band)
                 };
                 array![guard].span()
             };

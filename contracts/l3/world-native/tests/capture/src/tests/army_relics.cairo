@@ -22,7 +22,7 @@ fn relic_game() -> (
     army.troops.count = 5000 * RESOURCE_PRECISION;
     super::resource_commands::set_explorer_fixture(d.games, key, army);
     let discovery = snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned),
+        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
     );
     (d, game_id, home_id, explorer_id, key, discovery, crate::logic::expeditions::depth_rules(0).chest)
 }

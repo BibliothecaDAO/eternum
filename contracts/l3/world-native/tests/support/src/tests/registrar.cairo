@@ -575,7 +575,7 @@ pub fn strong_frontier_army(d: super::Deployment, game_id: u32, key: ExplorerKey
 }
 pub fn home_discovery(d: super::Deployment, home: ResourceKey) -> crate::expeditions::FrontierDiscoveryRules {
     snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned),
+        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
     )
 }
 pub fn assert_on_site_guard_grid(depth: u8, guard: u128) {

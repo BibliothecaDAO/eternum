@@ -378,15 +378,22 @@ function expeditionsModule(definition: PresetDefinition): string {
   const depths: CairoRow[] = definition.settlement.depths.map((depth) => ({ ...depth, chest: { ...depth.chest } }));
   if (depths.length !== 3) throw new Error(`Season 1 has three layers to reveal, found ${depths.length}`);
   depths.forEach(assertDepthPlayable);
-  const discovery = definition.economy.discovery.unwrap() as CairoRow | undefined;
+  const discovery = definition.economy.discovery.unwrap();
   if (!discovery) throw new Error("Season 1 discovers sites: its discovery rules are required");
   const race = definition.economy.race.unwrap() as CairoRow | undefined;
-  assertDiscoveryFits(discovery, Number(race?.clear_mist_percent ?? 100));
+  if (discovery.layers.length !== depths.length) throw new Error("Each expedition layer needs discovery odds");
+  const floor = discovery.empty_reveal_limit;
+  if (!Number.isInteger(floor) || floor < 1 || floor > 255)
+    throw new Error("Season 1 discovery needs an empty-reveal floor of 1 to 255");
+  const discoveryLayers = discovery.layers.map((layer) => {
+    assertDiscoveryFits(layer, Number(race?.clear_mist_percent ?? 100));
+    return { ...layer, empty_reveal_limit: floor };
+  });
   return [
     "use crate::expeditions::{DepthRules, FrontierDiscoveryRules};",
     "use crate::relics::ChestTiers;",
     table("DEPTH_RULES", "DepthRules", depths, { chest: "ChestTiers" }),
-    `pub const FRONTIER_DISCOVERY: FrontierDiscoveryRules = ${struct("FrontierDiscoveryRules", discovery)};`,
+    table("FRONTIER_DISCOVERY", "FrontierDiscoveryRules", discoveryLayers),
   ].join("\n\n");
 }
 
@@ -494,12 +501,10 @@ function assertDepthPlayable(depth: CairoRow, layer: number): void {
 
 function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {
   const bps = (field: string) => Number(rules[field]);
-  const weights = ["beasts_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"].map(bps);
-  const limit = Number(rules.empty_reveal_limit);
+  const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"].map(bps);
   if (weights.some((weight) => !Number.isSafeInteger(weight) || weight < 0 || weight > 10_000))
     throw new Error("Season 1 discovery weights must lie between 0 and 10,000 basis points");
-  if (limit < 1 || limit > 255) throw new Error("Season 1 discovery needs an empty-reveal floor of 1 to 255");
-  if (bps("beasts_bps") + bps("camp_bps") + bps("rift_bps") === 0)
+  if (bps("herd_bps") + bps("band_bps") + bps("camp_bps") + bps("rift_bps") === 0)
     throw new Error("Season 1 discovery floor finds no guarded site");
   const widest = Math.max(bps("shrine_bps") + bps("well_bps"), bps("camp_bps"), bps("rift_bps"));
   const finds = weights.reduce((sum, weight) => sum + weight, 0) + widest;

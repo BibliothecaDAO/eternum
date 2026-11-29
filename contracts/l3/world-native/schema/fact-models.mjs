@@ -171,13 +171,21 @@ export const factWireTypes = [
     type: "struct",
     name: "world_native::expeditions::FrontierDiscoveryRules",
     members: [
-      { name: "beasts_bps", type: "core::integer::u16" },
+      { name: "layers", type: "core::array::Span::<world_native::expeditions::FrontierDiscoveryOdds>" },
+      { name: "empty_reveal_limit", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::expeditions::FrontierDiscoveryOdds",
+    members: [
+      { name: "herd_bps", type: "core::integer::u16" },
+      { name: "band_bps", type: "core::integer::u16" },
       { name: "camp_bps", type: "core::integer::u16" },
       { name: "rift_bps", type: "core::integer::u16" },
       { name: "ruin_bps", type: "core::integer::u16" },
       { name: "shrine_bps", type: "core::integer::u16" },
       { name: "well_bps", type: "core::integer::u16" },
-      { name: "empty_reveal_limit", type: "core::integer::u8" },
     ],
   },
   {

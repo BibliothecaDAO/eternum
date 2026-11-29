@@ -287,7 +287,7 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
     assert_eq!(crate::oaths::well_stamina(crate::oaths::bit(crate::oaths::REFLECTION), 180), 144);
     assert_eq!(crate::oaths::well_stamina(crate::oaths::bit(crate::oaths::GIANTS), 333), 133);
     let discovery = crate::expeditions::FrontierDiscoveryRules {
-        shrine_bps: 0, ..crate::balance::expeditions::FRONTIER_DISCOVERY,
+        shrine_bps: 0, ..(*crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0)),
     };
     for (reflection, left) in array![(false, 10_u64), (true, 10), (true, 100)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
@@ -934,7 +934,7 @@ fn shrine_root(d: super::Deployment, key: crate::troops::ExplorerKey) -> u256 {
     let owner = super::state::GameState { contract_address: d.games }.resolved_explorer(key).unwrap().owner;
     let home = crate::resources::ResourceKey { game_id: key.game_id, entity_id: owner };
     let rules = snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned),
+        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
     );
     super::registrar::discovery_root(
         key.game_id,

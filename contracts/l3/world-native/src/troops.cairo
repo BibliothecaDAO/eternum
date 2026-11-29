@@ -354,16 +354,20 @@ pub fn spend_stamina(
         );
 }
 
-// A family determines its mark; the same draw determines a roaming family and its size.
+#[cfg(not(feature: "blitz"))]
 pub fn frontier_guard(
-    category: u8, depth: crate::expeditions::DepthRules, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
+    category: u8,
+    depth: crate::expeditions::DepthRules,
+    seed: u256,
+    rules: crate::rules::SliceRules,
+    timestamp: u64,
+    band: bool,
 ) -> Troops {
     let (lower, upper): (u128, u128) = if category == crate::taxonomy::RIFT_CATEGORY {
         (depth.rift_guard_lower.into(), depth.rift_guard_upper.into())
     } else {
         (depth.site_guard_lower.into(), depth.site_guard_upper.into())
     };
-    let band = category == crate::taxonomy::BEASTS_CATEGORY && beast_draw_is_band(seed);
     let count = if category == crate::taxonomy::BEASTS_CATEGORY {
         let (lower, upper) = if !band {
             (depth.beast_weak_lower, depth.beast_weak_upper)
@@ -382,11 +386,6 @@ pub fn frontier_guard(
         TroopType::Knight
     };
     discovered_guard(troop, TroopTier::T1, count, rules, timestamp)
-}
-
-pub fn beast_draw_is_band(seed: u256) -> bool {
-    let shares: u128 = (crate::rules::BEAST_HERD_SHARE + crate::rules::BEAST_BAND_SHARE).into();
-    crate::random::range(seed, 2, shares) >= crate::rules::BEAST_HERD_SHARE.into()
 }
 
 pub fn ruin_guard(

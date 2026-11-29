@@ -208,10 +208,12 @@ fn a_band_clear_pays_no_resources() {
 }
 
 fn beast_clear_payout(full: bool, band: bool) {
-    let mut seed = 0_u256;
-    while crate::troops::beast_draw_is_band(seed) != band {
-        seed += 1;
-    }
+    let seed = 0_u256;
+    let discovery = if band {
+        crate::discovery::Discovery::BeastBand
+    } else {
+        crate::discovery::Discovery::Beasts
+    };
     let (d, game_id, key) = setup_frontier_relics();
     let army = strong_frontier_army(d, game_id, key);
     let coord = crate::geometry::neighbor(army.coord, 0);
@@ -219,15 +221,7 @@ fn beast_clear_payout(full: bool, band: bool) {
     start_cheat_caller_address(d.games, d.games);
     let structures = IStructureOperationsDispatcher { contract_address: d.games };
     let id = structures
-        .create_discovery(
-            game_id,
-            army.owner,
-            coord,
-            crate::discovery::Discovery::Beasts,
-            seed,
-            NOW,
-            crate::commands::action_context(context),
-        );
+        .create_discovery(game_id, army.owner, coord, discovery, seed, NOW, crate::commands::action_context(context));
     stop_cheat_caller_address(d.games);
     let site_key = ResourceKey { game_id, entity_id: id };
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
@@ -422,7 +416,7 @@ fn expedition_death_releases_the_slot_with_the_final_battle_bar() {
 #[test]
 fn frontier_floor_counts_seven_player_reveals_across_armies_and_depths_then_resets_at_the_days_end() {
     let discovery = crate::expeditions::FrontierDiscoveryRules {
-        shrine_bps: 0, well_bps: 0, ..crate::balance::expeditions::FRONTIER_DISCOVERY,
+        shrine_bps: 0, well_bps: 0, ..(*crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0)),
     };
     let d = setup();
     let (game_id, home, category) = expedition_home(d);
@@ -539,6 +533,7 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
                 2,
             ),
             (crate::discovery::Discovery::Beasts, crate::taxonomy::BEASTS_CATEGORY, 3),
+            (crate::discovery::Discovery::BeastBand, crate::taxonomy::BEASTS_CATEGORY, 4),
         ] {
             let coord = crate::troops::Coord {
                 alt: false, x: 100 + offset, y: depth_index * SETTLEMENT_SPACING_STEPS + SETTLEMENT_SPACING_STEPS / 2,
@@ -553,7 +548,14 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
             let expected = if let crate::discovery::Discovery::Ruin(relic) = discovery {
                 crate::troops::ruin_guard(relic, depth_index.try_into().unwrap(), seed, context.rules.unbox(), NOW)
             } else {
-                crate::troops::frontier_guard(category, depth, seed, context.rules.unbox(), NOW)
+                crate::troops::frontier_guard(
+                    category,
+                    depth,
+                    seed,
+                    context.rules.unbox(),
+                    NOW,
+                    discovery == crate::discovery::Discovery::BeastBand,
+                )
             };
             assert_eq!(guard.troops, expected);
             if category == crate::taxonomy::BEASTS_CATEGORY {
@@ -595,7 +597,7 @@ fn frontier_discovery_reads_home_knowledge_and_leaves_each_found_shrine_or_well_
     let (game_id, home, _) = expedition_home(d);
     let (key, _) = expedition_armies(d, home);
     let army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
-    let rules = crate::balance::expeditions::FRONTIER_DISCOVERY;
+    let rules = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
     let discovery = crate::discovery::IExpeditionRevealLibraryDispatcher {
         class_hash: super::declare_logic("ConstructionLogic"),
     };

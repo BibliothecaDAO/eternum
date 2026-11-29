@@ -88,9 +88,6 @@ const hasPopulation = () =>
 const realmRatePerHour = (resource: ResourcesIds) =>
   perHour(definition.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate);
 const centre = (lower: number, upper: number) => (lower + upper) / 2;
-const beastShare = (share: number) =>
-  (percent(discovery.beasts_bps) * share) / (rules.BEAST_HERD_SHARE + rules.BEAST_BAND_SHARE);
-
 function generatedSeasonOne(): Design {
   return {
     clock: {
@@ -208,13 +205,15 @@ function generatedSeasonOne(): Design {
       ),
     },
     exploration: {
-      herdPercent: beastShare(rules.BEAST_HERD_SHARE),
-      bandPercent: beastShare(rules.BEAST_BAND_SHARE),
-      campPercent: percent(discovery.camp_bps),
-      riftPercent: percent(discovery.rift_bps),
-      ruinPercent: percent(discovery.ruin_bps),
-      shrinePercent: percent(discovery.shrine_bps),
-      wellPercent: percent(discovery.well_bps),
+      siteOddsPercentByLayer: discovery.layers.map((layer) => ({
+        herd: percent(layer.herd_bps),
+        band: percent(layer.band_bps),
+        camp: percent(layer.camp_bps),
+        rift: percent(layer.rift_bps),
+        ruin: percent(layer.ruin_bps),
+        shrine: percent(layer.shrine_bps),
+        well: percent(layer.well_bps),
+      })),
       emptyRevealsBeforeFind: discovery.empty_reveal_limit,
       spireFoundByReveal: rules.SPIRE_REVEAL_LIMIT,
       revealPayPercentByLayer: layers.map((layer) => layer.reveal_percent),

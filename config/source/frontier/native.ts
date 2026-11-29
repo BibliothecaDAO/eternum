@@ -7,6 +7,7 @@ import { nativeCommandBits } from "../../../contracts/l3/world-native/schema/com
 import type { NativePreset } from "../common/native-preset";
 import { FRONTIER_PRESET_ID } from "../common/native-preset-modes";
 import { FRONTIER_DAY_UNIT_SECONDS } from "./clock";
+import { seasonOneDesign } from "./season-one-design";
 
 /** Every building a Frontier board can raise, by its category id. */
 export const buildingIds = Object.values(BuildingType).filter(
@@ -116,13 +117,16 @@ export const frontierPreset = {
     })),
   ],
   discovery: {
-    beastsBps: 900,
-    campBps: 400,
-    riftBps: 400,
-    ruinBps: 300,
-    shrineBps: 300,
-    wellBps: 300,
-    emptyRevealLimit: 7,
+    layers: seasonOneDesign.exploration.siteOddsPercentByLayer.map((odds) => ({
+      herdBps: odds.herd * 100,
+      bandBps: odds.band * 100,
+      campBps: odds.camp * 100,
+      riftBps: odds.rift * 100,
+      ruinBps: odds.ruin * 100,
+      shrineBps: odds.shrine * 100,
+      wellBps: odds.well * 100,
+    })),
+    emptyRevealLimit: seasonOneDesign.exploration.emptyRevealsBeforeFind,
   },
   labor: { amount: 1000, campaignEssence: 0, goldenAmount: 1000, goldenEssence: 0 },
   // Daily chest prices cannot exceed 50 LORDS per share.

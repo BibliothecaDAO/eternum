@@ -202,7 +202,8 @@ pub trait IExpeditionRules<T> {
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
 pub struct FrontierDiscoveryRules {
-    pub beasts_bps: u16,
+    pub herd_bps: u16,
+    pub band_bps: u16,
     pub camp_bps: u16,
     pub rift_bps: u16,
     pub ruin_bps: u16,

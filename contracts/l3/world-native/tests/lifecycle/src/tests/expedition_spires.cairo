@@ -176,3 +176,31 @@ fn discovered_spires_take_a_real_army_through_each_layer_to_the_shared_deep() {
         assert_eq!(interact_with_state(d.games, || crate::logic::spires::read(spire_key)).unwrap(), found);
     }
 }
+
+#[test]
+fn every_spire_reveal_increases_the_chance_by_250_basis_points() {
+    let coord = Coord { alt: false, x: 2, y: 2 };
+    for n in 1_u8..41 {
+        let previous = crate::spires::ExpeditionSpire { reveals: n - 1, location: None };
+        let limit = Into::<u8, u128>::into(n) * 250;
+        let found = crate::spires::discover_at_roll(previous, coord, limit - 1);
+        assert_eq!(found.reveals, n);
+        assert_eq!(found.location, Some(coord));
+        if n < 40 {
+            assert!(crate::spires::discover_at_roll(previous, coord, limit).location.is_none());
+        }
+    }
+}
+
+#[test]
+fn lore_below_three_does_not_start_the_spire_counter() {
+    let key = ExpeditionSpireKey { game_id: 1, structure_id: 2, epoch: 0, depth: 0 };
+    let coord = Coord { alt: false, x: 2, y: 2 };
+    for tier in 0_u8..3 {
+        let lore = world_test_support::tests::registrar::lore(tier);
+        for seed in 0_u8..40 {
+            assert!(!crate::logic::spires::discover_on_reveal(key, coord, lore, seed.into()));
+        }
+    }
+    assert!(crate::logic::spires::read(key).is_none());
+}

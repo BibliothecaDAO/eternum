@@ -23,6 +23,7 @@ pub mod deep_garrisons;
 pub mod deep_sites;
 pub mod deep_ticks;
 pub mod deposits;
+#[cfg(not(feature: "blitz"))]
 pub mod discovery;
 pub mod economy;
 pub mod entry;
