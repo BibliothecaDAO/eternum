@@ -22,14 +22,16 @@ import { revealedTile, spireScenario } from "./spire-scenario";
 
 export const HELD_SITE = "altar" satisfies (typeof deepSites)[number]["key"];
 
-export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopened" | "base" = "base"): LabScenario => {
+export const deepScenario = (
+  variant: "grown" | "middle" | "settling" | "crowded" | "unopened" | "base" = "base",
+): LabScenario => {
   const scenario = spireScenario();
   const { store } = scenario;
-  const grown = variant === "grown" || variant === "settling";
+  const grown = variant === "grown" || variant === "middle" || variant === "settling";
   const day = grown || variant === "unopened" ? 1 : 0;
   const calendar = readExpeditionRules(store, 1)!;
   const startsAt = day === 0 ? scenario.startsAt : dayAtIndex(calendar, day).start;
-  const size = grown ? 3 : 1;
+  const size = variant === "middle" ? 2 : grown ? 3 : 1;
   const points = grown ? [2, 0, 3, 1] : [0, 1, 2, 3];
   const spacing = store.require("SettlementRules", { game_id: 1 }).spacing;
   const center = deepCenter(spacing);
