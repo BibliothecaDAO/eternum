@@ -65,17 +65,18 @@ export const HudAspectName = ({
   className,
   children,
 }: {
-  aspect: AspectId | null;
+  aspect: AspectId | null | undefined;
   as?: "span" | "strong";
   className?: string;
   children: ReactNode;
 }) => {
   const Tag = as;
+  const resolved = aspect ?? null;
   return (
     <Tag
       className={cn("ui-aspect-name", className)}
-      data-aspect={aspect ?? undefined}
-      style={aspect !== null ? (aspectVariables(aspect) as CSSProperties) : undefined}
+      data-aspect={resolved ?? undefined}
+      style={resolved !== null ? (aspectVariables(resolved) as CSSProperties) : undefined}
     >
       {children}
     </Tag>
@@ -1902,7 +1903,7 @@ type MenuItem =
   | { kind: "rule" }
   | {
       kind?: "item";
-      label: string;
+      label: ReactNode;
       icon?: IconMeaning;
       /** A painting the item brings itself (a building's art), in the icon's place. */
       lead?: ReactNode;

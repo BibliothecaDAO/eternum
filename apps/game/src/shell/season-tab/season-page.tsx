@@ -33,7 +33,7 @@ import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { ASPECT_PAGE_WORDS, DAY, PLAY_WORDS, PRIZE_UNHELD, SEASON_WORDS, WORDS } from "@/ui/design-system/kit/words";
-import { seasonWinner } from "@/ui/features/frontier/board/season-pool";
+import { boardEntryAspect, seasonWinner } from "@/ui/features/frontier/board/season-pool";
 import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 
 import { useLayout } from "../frame/layout";
@@ -396,6 +396,8 @@ const PastSeason = ({ season }: { season: DirectoryGame }) => {
   const here = useLocation();
   const navigate = useNavigate();
   const winner = board.data && seasonWinner(board.data);
+  const winnerAspect =
+    winner && typeof winner === "object" && board.data ? boardEntryAspect(board.data.entries, winner.address) : null;
   const aspectWinner = aspectSeason
     ? aspectRaceStandings(season.aspect_race, season.aspect_members ?? null).winner
     : null;
@@ -421,7 +423,7 @@ const PastSeason = ({ season }: { season: DirectoryGame }) => {
             {typeof winner === "string" ? (
               <span className="text-app-muted">{PRIZE_UNHELD[winner]}</span>
             ) : (
-              <PlayerName account={winner.address} />
+              <PlayerName account={winner.address} aspect={winnerAspect} />
             )}
           </span>
         ) : undefined

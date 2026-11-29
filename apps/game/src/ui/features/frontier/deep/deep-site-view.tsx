@@ -6,6 +6,7 @@ import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { type Price } from "@/ui/design-system/kit/price-faces";
 import {
   AmountInput,
+  HudAspectName,
   HudButton,
   HudChip,
   HudPrice,
@@ -228,7 +229,11 @@ const DeepTitle = ({ site, name, guard }: { site: DeepSiteProps["site"]; name: s
           <AspectMark aspect={guard.aspectId} size={13} decorative />
           <span className="deep-title__side">{DEEP_WORDS.side[guard.side]}</span>
           <span>
-            · <b>{guard.owner}</b> · {aspectName(guard.aspectId)}
+            ·{" "}
+            <HudAspectName as="strong" aspect={guard.aspectId}>
+              {guard.owner}
+            </HudAspectName>{" "}
+            · {aspectName(guard.aspectId)}
           </span>
         </span>
       )}
@@ -537,7 +542,9 @@ const GuardTile = ({
           <BeastMarkBadge category={slot.troops.category} />
         </span>
         <b className="deep-tile__count">{formatExact(slot.count)}</b>
-        <span className="deep-tile__owner">{owner}</span>
+        <HudAspectName aspect={slot.aspectId} className="deep-tile__owner">
+          {owner}
+        </HudAspectName>
         {drain && <span className="deep-tile__drain">{drain}</span>}
         {onReinforce && <span className="deep-tile__action">{DEEP_WORDS.reinforceShort}</span>}
       </span>

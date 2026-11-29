@@ -1,4 +1,5 @@
 import { useGame } from "@/hooks/context/game-context";
+import { playerAspectOf, usePlayerAspects } from "@/hooks/use-player-aspect";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { getActiveGame } from "@/runtime/world/store";
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
@@ -23,15 +24,22 @@ export const GameChatMap = ({ children }: { children: ReactNode }) => {
   const read = usePlaceReader();
   const accountOf = useRealmsAccountOf();
   const aspectOf = useGamePlayerAspect();
+  const playerAspects = usePlayerAspects();
   const registered = usePlayers();
   const players = useMemo(
     () =>
       registered.flatMap((player) =>
         player.name === null
           ? []
-          : [{ name: player.name, portrait: playerPortraitUrl(player.address, player.portrait) }],
+          : [
+              {
+                name: player.name,
+                portrait: playerPortraitUrl(player.address, player.portrait),
+                aspect: playerAspectOf(playerAspects, player.address),
+              },
+            ],
       ),
-    [registered],
+    [registered, playerAspects],
   );
   const selection = useUIStore((state) => state.mapSelection ?? state.setAsidePick);
   const layer = useUIStore((state) => state.mapLayer);

@@ -13,12 +13,16 @@ const profiles: Record<string, { name: string | null; portrait: string | null }>
 vi.mock("@/hooks/use-player-profile", async () => {
   const { readKnownPlayerName } = await import("@/services/identity/player-profiles");
   return {
-    usePlayerProfile: (account: string) => profiles[account],
-    usePlayerName: (account: string) => readKnownPlayerName(account, profiles[account].name),
+    usePlayerProfile: (account: string) => profiles[account] ?? { name: null, portrait: null },
+    usePlayerName: (account: string) =>
+      account === "0xdead"
+        ? { state: "unavailable" as const, text: "—" }
+        : readKnownPlayerName(account, profiles[account].name),
   };
 });
 
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
+import { aspectVariables } from "@/tokens";
 import { LordName, RealmBadge } from "./realm-marks";
 
 const render = (node: ReactNode) => {
@@ -44,6 +48,21 @@ describe("a lord and a realm's Order on the HUD", () => {
     expect(unclaimed.querySelector(".text-hud-muted")).not.toBeNull();
     expect(unclaimed.querySelector("img")).toBeNull();
     expect(render(<LordName account="0xabc" you />).textContent).toBe("You");
+  });
+
+  it("colours a lord's name by their Aspect through aspectVariables for every catalog Aspect", () => {
+    for (const { id } of aspects) {
+      const host = render(<LordName account="0xabc" aspect={id} />);
+      const node = host.querySelector<HTMLElement>(".ui-aspect-name")!;
+      expect(node.textContent).toBe("Aldric");
+      expect(node.getAttribute("data-aspect")).toBe(String(id));
+      expect(node.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(id)["--hud-aspect"]);
+    }
+    const unavailable = render(<LordName account="0xdead" aspect={2} />);
+    const placeholder = unavailable.querySelector<HTMLElement>(".ui-aspect-name")!;
+    expect(placeholder.textContent).toBe("—");
+    expect(placeholder.hasAttribute("data-aspect")).toBe(false);
+    expect(placeholder.className).toContain("text-hud-muted");
   });
 
   it("shows a realm's rank by its castle, with its depth's painting as a badge, no numeral, and none before the first", () => {

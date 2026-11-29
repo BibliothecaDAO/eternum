@@ -11,8 +11,14 @@ import { SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
 import { FrontierAspectPage, seasonBoard } from "./aspect-page";
 
 const context = vi.hoisted(() => ({ store: null as unknown }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: context.store } }) }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRevision: () => 0 }));
+vi.mock("@/hooks/context/game-context", () => ({
+  useOptionalGame: () => null,
+  useGame: () => ({ setup: { store: context.store } }),
+}));
+vi.mock("@/hooks/helpers/use-native-facts", () => ({
+  useNativeRevision: () => 0,
+  useOptionalNativeSelection: (_models: unknown, _select: unknown, fallback: unknown) => fallback,
+}));
 vi.mock("../frontier-home", () => ({ useFrontierRealm: () => null }));
 
 function fixture(finished = false) {

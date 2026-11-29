@@ -1,12 +1,13 @@
+import { playerNamePresentation, usePlayerAspect } from "@/hooks/use-player-aspect";
 import { usePlayerName, usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon } from "@/ui/design-system/icon";
-import { HudPortrait } from "@/ui/design-system/kit/hud-elements";
+import { HudAspectName, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { COSMETICS_WORDS, YOU } from "@/ui/design-system/kit/words";
 import { isWonderPainting, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { layerName, rankName } from "@bibliothecadao/types";
+import { type AspectId, layerName, rankName } from "@bibliothecadao/types";
 
 const DEPTH_ICONS = ["depth-1", "depth-2", "depth-3"] as const;
 
@@ -46,21 +47,26 @@ export const RealmBadge = ({
  */
 export const LordName = ({
   account,
+  aspect,
   you = false,
   portrait = false,
 }: {
   account: string | bigint;
+  aspect?: AspectId | null;
   you?: boolean;
   portrait?: boolean;
 }) => {
   const profile = usePlayerProfile(account);
   const reading = usePlayerName(account)!;
+  const resolvedAspect = usePlayerAspect(account, aspect);
   const name = you ? YOU : reading.text;
-  const muted = !you && !(reading.state === "named" && reading.claimed);
+  const { aspect: shownAspect, muted } = playerNamePresentation(reading, resolvedAspect, you);
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-2">
       {portrait && <HudPortrait src={playerPortraitUrl(account, profile.portrait)} label={name} />}
-      <span className={cn("truncate", muted && "text-hud-muted")}>{name}</span>
+      <HudAspectName aspect={shownAspect} className={cn("truncate", muted && "text-hud-muted")}>
+        {name}
+      </HudAspectName>
     </span>
   );
 };

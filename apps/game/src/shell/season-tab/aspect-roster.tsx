@@ -77,6 +77,7 @@ export const GlobalGloryRoster = ({
           .map((entry) =>
             gloryBoardEntry(
               gloryRowOf(entry.rank, entry.member, entry.member.realm_id === ownRealmId, entry.aspect),
+              entry.aspect,
               () => open(entry.member.owner),
             ),
           )}
@@ -134,14 +135,16 @@ export const AspectRoster = ({
       <AppBoard
         rows={rows}
         entries={roster.data.members.map((member) =>
-          gloryBoardEntry(gloryRowOf(member.rank, member, member.realm_id === ownRealmId), () => open(member.owner)),
+          gloryBoardEntry(gloryRowOf(member.rank, member, member.realm_id === ownRealmId), aspect, () =>
+            open(member.owner),
+          ),
         )}
       />
     </section>
   );
 };
 
-const gloryBoardEntry = (row: GloryRow, onClick?: () => void): AppBoardEntry => ({
+const gloryBoardEntry = (row: GloryRow, aspect: AspectId, onClick?: () => void): AppBoardEntry => ({
   key: row.key,
   own: row.own,
   onClick,
@@ -153,7 +156,7 @@ const gloryBoardEntry = (row: GloryRow, onClick?: () => void): AppBoardEntry => 
   ),
   name: (
     <span className="season-board__identity">
-      <PlayerName account={row.owner} you={row.own} portrait />
+      <PlayerName account={row.owner} aspect={row.aspect ?? aspect} you={row.own} portrait />
       {row.order && (
         <span className="season-board__order" aria-label={row.order.orderName} title={row.order.orderName}>
           <OrderEmblem order={row.order.orderId} size={15} />
