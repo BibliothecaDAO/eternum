@@ -24,7 +24,7 @@ export interface DirectSealGrant {
   id: string;
 }
 
-export interface SealGrant {
+interface SealGrant {
   chainId: string;
   gameId: number;
   realmsId: string;
