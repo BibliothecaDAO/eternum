@@ -207,6 +207,44 @@ it("plays the 3-beat merge upgrade moment when RelicCollected merges a matching 
   expect(host.querySelector('[data-relic-collect-badge="Merged"]')).toBeNull();
 });
 
+it.each([
+  ["Collected", 0, 2, RELIC_WORDS.outcomeCollected],
+  ["ReplacedActive", 3, 4, RELIC_WORDS.outcomeReplacedActive("III", "IV")],
+] as const)("shows the carried relic receipt for %s", (outcome, previousRank, resultRank, receipt) => {
+  const { host } = draw(armyWithRelics());
+  act(() =>
+    acceptGameSyncStoryEvent(
+      {
+        model: "StoryEvent",
+        key: "0x1",
+        value: {
+          game_id: 1,
+          owner: "0x111",
+          entity_id: 201,
+          timestamp: 1_000,
+          tx_hash: "0x99",
+          event_position: { block_number: 5, transaction_hash: "0x99", transaction_index: 0, event_index: 1 },
+          story: {
+            RelicCollected: {
+              explorer_id: 201,
+              site_id: 90,
+              kind: "Blade",
+              found_rank: resultRank,
+              previous_rank: previousRank,
+              result_rank: resultRank,
+              outcome,
+            },
+          },
+        },
+      },
+      { chainId: "0x1", worldAddress: "0x1", gameId: 1 },
+    ),
+  );
+  expect(host.querySelector(`[data-relic-collect-badge="${outcome}"]`)?.textContent).toBe(
+    `${RELIC_WORDS.kinds.Blade} · ${receipt}`,
+  );
+});
+
 it("shows nothing for an army that carries and runs no relic", () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);

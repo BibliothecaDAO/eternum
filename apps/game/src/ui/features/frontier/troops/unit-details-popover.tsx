@@ -13,7 +13,6 @@ import {
   type TroopFigures,
 } from "@/ui/design-system/kit/words";
 import { heldOaths, resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
-import { nativeOathConstants } from "@bibliothecadao/eternum/game-client";
 import { buildingName, formatExact, formatShortDuration, type TroopType } from "@bibliothecadao/types";
 import {
   type CSSProperties,
@@ -265,7 +264,7 @@ const UnitDetailsCard = ({
   const markKey = troopMark(subject.category);
   const mark = combatMarkOf(subject.category);
   const traits = troopTraits(subject.category);
-  const { enemy: isEnemy, guard: isGuard } = ROLE_META[subject.role];
+  const { enemy: isEnemy } = ROLE_META[subject.role];
   const calloutHead = buildCalloutHead(subject, markKey, traits);
   const calloutSub = UNIT_DETAILS_WORDS.strikeRule[markKey];
   const rows = buildDetailRows(subject, traits);
@@ -339,9 +338,7 @@ const UnitDetailsCard = ({
           ))}
         </div>
       )}
-      {oathList !== undefined && (
-        <UnitOathsSection oaths={oathList} isGuard={isGuard} deepLossPerTick={subject.deepPoison?.base} />
-      )}
+      {oathList !== undefined && <UnitOathsSection oaths={oathList} deepLossPerTick={subject.deepPoison?.base} />}
       {subject.relics !== undefined && <UnitRelicsSection relics={subject.relics} />}
       {pinned && subject.actions && (
         <div className="unit-details-popover__actions" data-unit-details-actions="">
@@ -352,15 +349,7 @@ const UnitDetailsCard = ({
   );
 };
 
-const UnitOathsSection = ({
-  oaths,
-  isGuard,
-  deepLossPerTick,
-}: {
-  oaths: readonly number[];
-  isGuard: boolean;
-  deepLossPerTick?: number;
-}) => (
+const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]; deepLossPerTick?: number }) => (
   <div className="unit-details-popover__section" data-unit-oaths="">
     <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.oaths}</span>
     {oaths.length === 0 ? (
@@ -368,15 +357,12 @@ const UnitOathsSection = ({
     ) : (
       <ul className="unit-details-popover__list">
         {oaths.map((id) => {
-          const badge =
-            isGuard && id === nativeOathConstants.VITRIOL && deepLossPerTick === undefined
-              ? undefined
-              : oathStatBadge(id, { deepLossPerTick });
+          const badge = oathStatBadge(id, { deepLossPerTick });
           return (
             <li key={id} className="unit-details-popover__item" data-unit-oath={id}>
               <OrderEmblem order={id} size={16} decorative />
               <span className="unit-details-popover__item-name">{oathName(id)}</span>
-              {badge && <span className="unit-details-popover__item-effect">{`${badge.hero} ${badge.unit}`}</span>}
+              <span className="unit-details-popover__item-effect">{`${badge.hero} ${badge.unit}`}</span>
             </li>
           );
         })}

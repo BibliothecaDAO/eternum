@@ -201,7 +201,7 @@ export const DeepSiteView = ({
         )}
         {rates && guard.kind === "taken" && (
           <p data-deep-day-end className="deep-day-end-warn">
-            <b>{DEEP_WORDS.dayEndLost}</b>
+            {DEEP_WORDS.dayEndPoison} · <b>{DEEP_WORDS.dayEndLost}</b>
           </p>
         )}
       </div>

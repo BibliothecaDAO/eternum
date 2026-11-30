@@ -155,7 +155,9 @@ describe("a Deep site's card", () => {
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(DEEP_WORDS.side.own);
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(`Kael · ${aspectName(2)}`);
     expect(document.querySelector("[data-deep-glory-won]")?.textContent).toBe(DEEP_WORDS.glory(148));
-    expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(DEEP_WORDS.dayEndLost);
+    expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(
+      `${DEEP_WORDS.dayEndPoison} · ${DEEP_WORDS.dayEndLost}`,
+    );
     expect(tiles()).toEqual([
       {
         kind: "ally",
@@ -344,6 +346,16 @@ describe("a Deep site's card", () => {
       SLOT_ADD,
     ]);
     expect(labels([DEEP_WORDS.addGuard])).toHaveLength(1);
+  });
+
+  it("shows the Vitriol reduction on a guard while the site's rates are unknown", () => {
+    draw({ ...DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"], rates: null });
+    const guard = document.querySelector<HTMLElement>('[data-guard-slot][data-side="own"]')!;
+    act(() => guard.click());
+    const badge = oathStatBadge(oaths.VITRIOL, {});
+    expect(document.querySelector(`[data-unit-details-popover] [data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(
+      `${oathName(oaths.VITRIOL)}${badge.hero} ${badge.unit}`,
+    );
   });
 
   it("shows a rival's guards with muted empty tiles, no Glory of the player's, and Attack on the first guard", () => {
