@@ -55,18 +55,3 @@ export function evaluateAnimationCoverage(report) {
     failures,
   };
 }
-
-/** A successful export requires the shared evaluator and every planned image. */
-export function evaluateAnimationReport(report) {
-  const coverage = evaluateAnimationCoverage(report);
-  const reasons = [...coverage.failures];
-  if (report?.evaluation?.automatedHardGatePassed !== true) reasons.push("shared-objective-gate-failed-or-missing");
-  for (const frame of Array.isArray(report?.frames) ? report.frames : []) {
-    if (!Array.isArray(frame?.issues)) reasons.push(`missing-pose-issues:F${frame?.frameIndex}`);
-    else reasons.push(...frame.issues.map((issue) => `F${frame.frameIndex}:${issue}`));
-    for (const view of Array.isArray(frame?.views) ? frame.views : []) {
-      if (view?.imageNonBlank !== true) reasons.push(`blank-view:F${frame.frameIndex}:${view?.id}`);
-    }
-  }
-  return { ok: reasons.length === 0, reasons };
-}

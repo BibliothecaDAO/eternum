@@ -225,7 +225,6 @@
     },
     "config": {
       "entry": [
-        "deployer/clean/cli/create.ts",
         "deployer/clean/cli/deploy-world.ts",
         "utils/utils.ts"
       ]

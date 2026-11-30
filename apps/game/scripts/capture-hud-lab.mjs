@@ -26,7 +26,7 @@ import { hudClearanceProblems, READ_HUD_BOXES } from "../../../scripts/hud-sheet
 
 import { openPageDevTools, touchAtPhoneWidth } from "./client-playtest/browser-session.mjs";
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
-import { runAgentBrowser } from "./run-renderer-scene-smoke.mjs";
+import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const VIEWPORT = [1920, 1080];
 /** The desktop sizes the HUD's layout is held at: the narrowest desktop, a small laptop, a laptop, a full HD screen. */

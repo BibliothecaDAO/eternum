@@ -1,18 +1,12 @@
-import { CallData, type Abi } from "starknet";
 import { expect, it } from "vitest";
 
 import {
   decodeChest,
   chestDrawBlocksLeft,
-  decodeChestBand,
-  decodeChestContent,
-  decodeCredits,
   decodeFrontierSeason,
   decodeLedgerPreset,
   decodeLedgerSlot,
-  decodeMmrPreviews,
   decodeBlitzSeason,
-  decodePlayerResult,
   decodeRegistration,
   decodeSeasonWinner,
   decodeWithdrawalPayment,
@@ -52,8 +46,6 @@ it("reads a slot and a registration in the interface's field order", () => {
     registeredAt: 90,
   });
   expect(() => decodeRegistration(["1", "1", "0"])).toThrow("invalid_ledger_registration");
-  expect(decodeCredits(["2", "0"])).toEqual({ swords: 2, shields: 0 });
-  expect(() => decodeCredits(["2"])).toThrow("shorter than its type");
 });
 
 it("reads a season and a preset in the interface's order, prices and pools exact", () => {
@@ -85,20 +77,6 @@ it("reads a season and a preset in the interface's order, prices and pools exact
     swordPrice: String(500n * WEI),
     shieldPrice: String(450n * WEI),
   });
-});
-
-it("reads a result and what an opened chest delivered, in the interface's order", () => {
-  // PlayerResult: rank, chest_id (2), mmr_before, mmr_after.
-  expect(decodePlayerResult(["3", "41", "0", "1744", "1780"])).toEqual({
-    rank: 3,
-    chestId: 41n,
-    mmrBefore: 1744,
-    mmrAfter: 1780,
-  });
-  // ChestContent (the ChestOpened event's data): kind, cosmetic, lords (2).
-  expect(decodeChestContent(["0", "0x4040d01", "0", "0"])).toEqual({ kind: "cosmetic", attributes: "0x4040d01" });
-  expect(decodeChestContent(["2", "0", "0", "0"])).toEqual({ kind: "shield" });
-  expect(() => decodeChestContent(["9", "0", "0", "0"])).toThrow("Unknown chest kind 9");
 });
 
 it("decodes the Frontier backing and preset calendar once with exact widths and strict bools", () => {
@@ -195,18 +173,6 @@ it("decodes the complete chest shape and rejects absent or malformed records", (
     expect(() => decodeChest(fields)).toThrow();
 });
 
-it("decodes a rank band's token reward as shares of the entry and its odds, at the band's exact width", () => {
-  // metadata, then common, uncommon, rare, epic, legendary, lords, sword, shield, then the token reward's shares.
-  const band = ["0x4040d01", "4000", "2500", "1500", "700", "300", "500", "250", "250", "4"];
-  expect(decodeChestBand(band)).toEqual({ lordsOdds: 500, lordsShares: 4 });
-  expect(decodeChestBand(["0", "5000", "3000", "1000", "500", "0", "0", "250", "250", "0"])).toEqual({
-    lordsOdds: 0,
-    lordsShares: 0,
-  });
-  // The band that carried a fixed amount was one felt wider.
-  for (const fields of [band.slice(1), [...band, "0"]]) expect(() => decodeChestBand(fields)).toThrow();
-});
-
 it("decodes one winner and its full allocated share and rejects incomplete or absent winners", () => {
   expect(decodeSeasonWinner(["0xabc", "7", "1"])).toEqual({ wallet: "0xabc", share: (1n << 128n) + 7n });
   for (const fields of [
@@ -254,47 +220,6 @@ it("calls a header final only when Ethereum has accepted it", async () => {
   expect(await readFinalLedgerHead(block("ACCEPTED_ON_L1"))).toEqual({ number: 9, hash: "0xcd", time: 90 });
   expect(asked).toEqual(["l1_accepted"]);
   await expect(readFinalLedgerHead(block("ACCEPTED_ON_L2"))).rejects.toThrow("ledger_head_unconfirmed");
-});
-
-// preview_mmr's return type (mmr-1), encoded by starknet.js itself: the decoder must read what the library writes.
-const MMR_PREVIEW_ABI: Abi = [
-  {
-    type: "struct",
-    name: "game_ledger::types::MmrPreview",
-    members: [
-      { name: "wallet", type: "core::starknet::contract_address::ContractAddress" },
-      { name: "mmr_before", type: "core::integer::u128" },
-      { name: "mmr_after", type: "core::integer::u128" },
-      { name: "delta", type: "core::integer::i32" },
-    ],
-  },
-  {
-    type: "function",
-    name: "previews",
-    inputs: [{ name: "previews", type: "core::array::Array::<game_ledger::types::MmrPreview>" }],
-    outputs: [],
-    state_mutability: "view",
-  },
-];
-
-it("reads each wallet's rating change from preview_mmr, a loss as a negative number", () => {
-  // The ledger's golden tie deltas: [26, 7, 7, -11].
-  const previews = [
-    { wallet: "0xa1", mmr_before: 1000, mmr_after: 1026, delta: 26 },
-    { wallet: "0xb2", mmr_before: 1000, mmr_after: 1007, delta: 7 },
-    { wallet: "0xc3", mmr_before: 1000, mmr_after: 1007, delta: 7 },
-    { wallet: "0xd4", mmr_before: 1000, mmr_after: 989, delta: -11 },
-  ];
-  const fields = new CallData(MMR_PREVIEW_ABI).compile("previews", { previews }).map(String);
-  expect(decodeMmrPreviews(fields)).toEqual([
-    { wallet: "0xa1", mmrBefore: 1000, mmrAfter: 1026, delta: 26 },
-    { wallet: "0xb2", mmrBefore: 1000, mmrAfter: 1007, delta: 7 },
-    { wallet: "0xc3", mmrBefore: 1000, mmrAfter: 1007, delta: 7 },
-    { wallet: "0xd4", mmrBefore: 1000, mmrAfter: 989, delta: -11 },
-  ]);
-  expect(decodeMmrPreviews(["0"])).toEqual([]);
-  expect(() => decodeMmrPreviews(fields.slice(0, -1))).toThrow("invalid_mmr_preview");
-  expect(() => decodeMmrPreviews(["1", "0xa1", "1000", "1000", String(2n ** 31n)])).toThrow("invalid_ledger_i32");
 });
 
 it("counts a chest's draw down to the block where open_finish may run: the request's block plus 11", () => {

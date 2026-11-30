@@ -12,7 +12,7 @@ import { join } from "node:path";
 export { sleep, waitFor } from "./proof-wait.mjs";
 
 import { holdPageTouch } from "./lib/page-touch.mjs";
-import { runAgentBrowser } from "./run-renderer-scene-smoke.mjs";
+import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 /**
  * A session's commands over `run`, one agent-browser command for the session. A page script returns a plain value (an

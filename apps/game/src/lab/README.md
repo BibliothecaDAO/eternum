@@ -5,9 +5,7 @@ stopped whatever happens, or the server `--base-url` names. Proofs of pages that
 use `scripts/prove-run.mjs`.
 
 App painting comparison: `/lab/kit/app-art` shows Season and Blitz Results beside their existing reference art. Follow
-each page link to see the painting on its real component with local app fixtures. Run
-`pnpm --dir apps/game prove:app-art --port 4199 --out <fresh-dir>` for comparison and page screenshots, loaded-image
-assertions and browser errors; the command owns and closes its server and browser.
+each page link to see the painting on its real component with local app fixtures.
 
 ## Rooms
 
@@ -25,30 +23,27 @@ page by adding its entry there.
 `lab-app.tsx` owns the header, boot state and viewport; pages own their controls and renderer lifecycles. App fixtures
 restore their network and identity overrides when you leave them.
 
-| Room   | Page                                    | Views and address                                                                                                 | Users                                                     |
-| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Kit    | HUD sheet                               | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`                    | Owner; `hud:capture`, `hud:check`                         |
-| Kit    | App sheet                               | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                                    | Owner; `prove:app`, `prove:app-art`                       |
-| Kit    | Icons                                   | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests`               | Owner; `icons:prove`                                      |
-| Kit    | Words                                   | `/lab/kit/words`                                                                                                  | Owner                                                     |
-| Kit    | Motion                                  | `/lab/motion`                                                                                                     | UI                                                        |
-| HUD    | In game                                 | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                                         | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat`   |
-| HUD    | App pages                               | `/lab/app/:screen/*`                                                                                              | Owner; `prove:app`, `prove:shell`, `prove:play`           |
-| Game   | Spire, Realm upgrade, Painted buildings | `/lab/game?scenario=spire`, `realm`, `painted-buildings`: the game itself on a lab chain                          | Owner; `playtest --steps lab-spire`                       |
-| Game   | Day end                                 | `/lab/day-end`                                                                                                    | Owner; `prove:day-end`                                    |
-| Game   | Game end                                | `/lab/endgame`                                                                                                    | `prove:endgame`                                           |
-| Game   | Map labels & sites                      | `/lab/map-labels`                                                                                                 | Owner; lanes                                              |
-| Art    | Terrain                                 | Terrain & buildings `/lab/terrain`, Props `/lab/terrain-props`                                                    | Art; `verify:terrain:gallery`                             |
-| Art    | Models                                  | `/lab/models` and its families (`family=`)                                                                        | Art; owner                                                |
-| Art    | Characters                              | `/lab/characters`                                                                                                 | Art; `capture:character-animation`, `smoke:character-gym` |
-| Art    | Effects                                 | `/lab/world-fx`                                                                                                   | Art                                                       |
-| Art    | Bench                                   | Characters `/lab/character-benchmark`, World `/lab/world`, Chunks `/lab/chunks`, Terrain `/lab/terrain-benchmark` | The runners below                                         |
-| Data   | Balance & data                          | `/lab/data` (`mode`): see Balance & data below                                                                    | Owner; perf, rules                                        |
-| Studio | Set                                     | `/lab/studio`: see Film studio below                                                                              | Reels; `prove:studio`                                     |
-| Studio | Footage                                 | `/lab/footage`: the footage and marketing pages the showcase serves beside the lab                                | Owner                                                     |
-
-`pnpm --dir apps/game prove:lab-load --port <free> --out <fresh-dir>` opens every page twice and records what each
-fetches (the client's own modules, every script, the bytes), when its last script arrived and whether it drew 3D.
+| Room   | Page                                    | Views and address                                                                                                 | Users                                                   |
+| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Kit    | HUD sheet                               | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`                    | Owner; `hud:capture`, `hud:check`                       |
+| Kit    | App sheet                               | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                                    | Owner; `prove:app`                                      |
+| Kit    | Icons                                   | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests`               | Owner; `icons:prove`                                    |
+| Kit    | Words                                   | `/lab/kit/words`                                                                                                  | Owner                                                   |
+| Kit    | Motion                                  | `/lab/motion`                                                                                                     | UI                                                      |
+| HUD    | In game                                 | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                                         | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat` |
+| HUD    | App pages                               | `/lab/app/:screen/*`                                                                                              | Owner; `prove:app`, `prove:shell`, `prove:play`         |
+| Game   | Spire, Realm upgrade, Painted buildings | `/lab/game?scenario=spire`, `realm`, `painted-buildings`: the game itself on a lab chain                          | Owner; `playtest --steps lab-spire`                     |
+| Game   | Day end                                 | `/lab/day-end`                                                                                                    | Owner; `prove:day-end`                                  |
+| Game   | Game end                                | `/lab/endgame`                                                                                                    | `prove:endgame`                                         |
+| Game   | Map labels & sites                      | `/lab/map-labels`                                                                                                 | Owner; lanes                                            |
+| Art    | Terrain                                 | Terrain & buildings `/lab/terrain`, Props `/lab/terrain-props`                                                    | Art                                                     |
+| Art    | Models                                  | `/lab/models` and its families (`family=`)                                                                        | Art; owner                                              |
+| Art    | Characters                              | `/lab/characters`                                                                                                 | Art                                                     |
+| Art    | Effects                                 | `/lab/world-fx`                                                                                                   | Art                                                     |
+| Art    | Bench                                   | Characters `/lab/character-benchmark`, World `/lab/world`, Chunks `/lab/chunks`, Terrain `/lab/terrain-benchmark` | Art; perf                                               |
+| Data   | Balance & data                          | `/lab/data` (`mode`): see Balance & data below                                                                    | Owner; perf, rules                                      |
+| Studio | Set                                     | `/lab/studio`: see Film studio below                                                                              | Reels                                                   |
+| Studio | Footage                                 | `/lab/footage`: the footage and marketing pages the showcase serves beside the lab                                | Owner                                                   |
 
 `/lab/kit/standings` shows the Blitz player list. Open a player, then press Players to return; on desktop the list stays
 beside the card. `pnpm --dir apps/game prove:app <base-url> <out-dir> phone` includes this path. The retired long-format
@@ -90,15 +85,6 @@ From the repository root, start the real client:
 pnpm --dir apps/game dev --host 127.0.0.1 --port 4179
 ```
 
-The existing runners drive controls and write evidence. For example:
-
-```sh
-pnpm --dir apps/game smoke:renderer-debug --base-url https://127.0.0.1:4179 --scenarios baseline,dense,stress
-pnpm --dir apps/game smoke:character-gym --base-url https://127.0.0.1:4179
-pnpm --dir apps/game smoke:character-benchmark --base-url https://127.0.0.1:4179
-pnpm --dir apps/game smoke:procedural-world-gym --base-url https://127.0.0.1:4179
-```
-
 The day end has its proof: the game's rollover turns the day on the lab's clock (the ordinary turn, both clocks at once,
 the block clock past the black's longest hold, a later arrival) on a desktop and a phone, a still at each beat, what the
 rollover did to the map and in which phase, Space's skip, Continue, a drag on the map on the new day, and no page or
@@ -118,10 +104,6 @@ pnpm hud:capture <evidence-dir> https://127.0.0.1:4179 "Button" "Ring badge"
 `--page <path>` captures another lab page's sheet elements the same way (`/lab/kit` by default). Each capture also
 checks that no ring badge is drawn over another badge or a neighbouring ring; the run is incomplete when one is.
 
-Art keeps `verify:terrain:gallery` and `capture:character-animation`. Performance keeps `benchmark:terrain` and
-`benchmark:procedural-characters`. The runner sources document their capture, output and scenario options. Use one
-rendering page at a time and close it after collecting evidence.
-
 The route and cleanup tests cover every tool URL, nested fixture routes, query restoration, capture layout and
 restoration of real network/identity behavior:
 
@@ -135,16 +117,7 @@ In Art → Terrain (`/lab/terrain`), the lab's **Game** switch compares Blitz (s
 with Frontier (Ember lighting, darker mist). Both use the production `ProceduralTerrain` and
 `WorldAtmosphereController`; biomes, props and ground textures remain shipped. The existing Time, Weather, Exploration
 and quality controls still apply. This switch belongs to the dev lab; live games select their presentation from the
-synced game mode.
-
-```sh
-pnpm --dir apps/game verify:terrain:gallery --base-url 'https://127.0.0.1:4194/?mode=blitz' --scenes all-biomes,fog-reveal --timing-policy informational --artifact-dir <fresh-blitz-directory>
-pnpm --dir apps/game verify:terrain:gallery --base-url 'https://127.0.0.1:4194/?mode=frontier' --scenes all-biomes,fog-reveal --timing-policy informational --artifact-dir <fresh-frontier-directory>
-```
-
-Both renderer backends are checked by default. Each capture records the requested world mode and the actual terrain
-snapshot; the gate rejects a mode mismatch. These runs verify presentation and reveal coverage; they do not establish
-performance on a live world. Live proof uses the existing `playtest` command after the dev stack is available.
+synced game mode. Live proof uses the existing `playtest` command after the dev stack is available.
 
 ## Production realms
 
@@ -268,16 +241,6 @@ them all. The set lives in `src/lab/studio/`; nothing in it ships to players.
   (`{level}`) or `strike`; `pose(partial)` reads or moves the camera (`{target, distance, tilt, turn, fov}`, tilt 0
   looks straight down, turn 0 looks north); `places()`, `troops({attacker, defender})`, `time({scale, fixedStep})`,
   `light(name)`, `weather(name)`, `clean(on)`, `reset()`, `status()`.
-
-Start the client, drive the camera with the keys and mouse, replay a path and roll the takes, with one recording, stills
-and a transcript of every check, in a new directory (the port must be free):
-
-```sh
-pnpm --dir apps/game prove:studio --port 4199 --out <fresh-evidence-directory>
-```
-
-`--base-url https://127.0.0.1:<port>` drives a client already served by you; `--size 1080x1920` films vertical;
-`--game frontier` uses Frontier's light; `--takes battle,explore` rolls only those.
 
 `/lab/game?scenario=battle-target` sends Archers through two attacks on a melee beast; `deep-battle-target` faces
 Knights in a guard slot. Select the army, open the site card and Attack twice. The landing playtest's

@@ -7,11 +7,8 @@ import { readLedgerSlot, readLedgerRegistration } from "./blitz-slots";
 import {
   decodeBlitzSeason,
   decodeChest,
-  decodeChestBand,
-  decodeCredits,
   decodeFrontierSeason,
   decodeLedgerPreset,
-  decodePlayerResult,
   decodeRaceReward,
   decodeRaceSeason,
   decodeSeasonWinner,
@@ -64,20 +61,6 @@ describe("committed contract readbacks", () => {
         }),
       ),
     ).toBeNull();
-    expect(decodeCredits(response(ledgerAbi, "get_credits", { swords: 0, shields: 0 }))).toEqual({
-      swords: 0,
-      shields: 0,
-    });
-    expect(
-      decodePlayerResult(
-        response(ledgerAbi, "get_player_result", {
-          rank: 0,
-          chest_id: { low: 0, high: 0 },
-          mmr_before: 0,
-          mmr_after: 0,
-        }),
-      ),
-    ).toEqual({ rank: 0, chestId: 0n, mmrBefore: 0, mmrAfter: 0 });
   });
   it("reads the complete slot using the compiled field order, including high pool limbs", async () => {
     const fields = response(ledgerAbi, "get_slot", {
@@ -249,24 +232,6 @@ describe("committed contract readbacks", () => {
         }),
       ),
     ).toEqual({ seasonId: 3, band: 2, requested: true, finished: false, requester: "17", requestBlock: 20 });
-    expect(
-      decodeChestBand(
-        response(ledgerAbi, "get_chest_band", {
-          metadata: 9,
-          odds: {
-            common: 4000,
-            uncommon: 2500,
-            rare: 1500,
-            epic: 700,
-            legendary: 300,
-            lords: 500,
-            sword: 250,
-            shield: 250,
-          },
-          lords_shares: 4,
-        }),
-      ),
-    ).toEqual({ lordsOdds: 500, lordsShares: 4 });
     expect(
       decodeFrontierSeason(
         response(ledgerAbi, "get_frontier", {

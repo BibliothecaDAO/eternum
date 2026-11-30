@@ -36,10 +36,7 @@ Read [`AGENTS.md`](../AGENTS.md) first. It is the coding and review standard for
 
 - [Workflow responsibilities](./architecture/ai-first-harness-architecture.md)
 - [Herald fold and recovery](../apps/herald/README.md) and [shared native client](../packages/core/readme.md)
-- [Procedural character pipeline](./architecture/procedural-character-pipeline.md): model onboarding and promotion
-- [Motion evaluation](./architecture/animation-evaluation.md),
-  [frame inspector](./architecture/procedural-animation-frame-inspector.md) and
-  [character performance gate](./architecture/procedural-character-performance-evaluation.md)
+- [Motion evaluation](./architecture/animation-evaluation.md)
 - [Native toolchain](../contracts/l3/world-native/TOOLCHAIN.md); final-tree validation:
   `bash contracts/l3/check-native.sh`
 - [AMMv2 contracts and fees](../contracts/l2/ammv2/README.md)
@@ -56,7 +53,6 @@ instructions; consult the component guides above for shipped behavior.
 - [Frontier day share](./plans/frontier-day-share.md): the daily share card, its link and the funnel identity counts
 - [Value-plane decisions](./plans/realms-value-plane-design.md) and
   [open audit dispositions](./plans/value-plane-loop-audit-2026-08-31.md)
-- [Character source pipeline decisions](./architecture/procedural-character-model-generation-pipeline-research.md)
 
 ## Running the docs site locally
 

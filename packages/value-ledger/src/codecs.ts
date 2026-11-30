@@ -1,14 +1,7 @@
-import { constants } from "starknet";
-
 /**
  * GameLedger's structs as the views return them (infra-pr/ledger-interface.txt): felt arrays in the interface's field
  * order; u256 is low then high, bool is 0 or 1. The one decoder of each struct, for the client and the services.
  */
-
-export interface Credits {
-  swords: number;
-  shields: number;
-}
 
 /**
  * A wallet's registration in a slot. `refundable` once the slot's close leaves it unseated; `gameId` the game that
@@ -25,43 +18,6 @@ export interface Registration {
   gameId: number;
   registeredAt: number;
 }
-
-/** A game's result for one wallet: rank 0 until the results are on the ledger. MMR in whole points. */
-export interface PlayerResult {
-  rank: number;
-  chestId: bigint;
-  mmrBefore: number;
-  mmrAfter: number;
-}
-
-/** What an opened chest delivered (the ChestOpened event): a cosmetic, a sword or shield credit, or LORDS. */
-export type ChestContent =
-  | { kind: "cosmetic"; attributes: string }
-  | { kind: "sword" }
-  | { kind: "shield" }
-  | { kind: "lords"; amount: bigint };
-
-/** Reads one felt array at a time, in the interface's order. */
-const fields = (felts: readonly string[]) => {
-  let at = 0;
-  const next = () => {
-    if (at >= felts.length) throw new Error("Ledger answer is shorter than its type");
-    return BigInt(felts[at++]!);
-  };
-  return {
-    number: () => Number(next()),
-    bool: () => next() !== 0n,
-    u128: () => next(),
-    address: () => `0x${next().toString(16)}`,
-    u256: () => {
-      const low = next();
-      return low + (next() << 128n);
-    },
-    skip: (count: number) => {
-      for (let index = 0; index < count; index++) next();
-    },
-  };
-};
 
 /** A registration slot on the ledger: uncapped; its pool is the money not yet allocated to a game or refunded. */
 export interface LedgerSlot {
@@ -90,36 +46,6 @@ export const decodeLedgerSlot = (fields: readonly string[]): LedgerSlot => {
     registeredCount: ledgerInteger(fields[7]!),
     cancelled: ledgerBool(fields[8]!),
   };
-};
-
-/** PlayerResult: rank, chest_id, mmr_before, mmr_after. */
-export const decodePlayerResult = (felts: readonly string[]): PlayerResult => {
-  const read = fields(felts);
-  return {
-    rank: read.number(),
-    chestId: read.u256(),
-    mmrBefore: read.number(),
-    mmrAfter: read.number(),
-  };
-};
-
-/** ChestContent: kind, cosmetic, lords; kind 0 cosmetic, 1 sword credit, 2 shield credit, 3 LORDS settled by the ledger. */
-export const decodeChestContent = (felts: readonly string[]): ChestContent => {
-  const read = fields(felts);
-  const kind = read.number();
-  const cosmetic = read.u128();
-  const lords = read.u256();
-  if (kind === 0) return { kind: "cosmetic", attributes: `0x${cosmetic.toString(16)}` };
-  if (kind === 1) return { kind: "sword" };
-  if (kind === 2) return { kind: "shield" };
-  if (kind === 3) return { kind: "lords", amount: lords };
-  throw new Error(`Unknown chest kind ${kind}`);
-};
-
-/** Credits: swords, shields. */
-export const decodeCredits = (felts: readonly string[]): Credits => {
-  const read = fields(felts);
-  return { swords: read.number(), shields: read.number() };
 };
 
 export const ledgerInteger = (value: string): number => {
@@ -200,16 +126,6 @@ export const CHEST_DRAW_BLOCKS = 11;
 /** Blocks left before a requested chest's draw can be finished at `head`; 0 once open_finish may be sent. */
 export const chestDrawBlocksLeft = (requestBlock: number, head: number): number =>
   Math.max(0, requestBlock + CHEST_DRAW_BLOCKS - head);
-
-/**
- * ChestBandPreset: metadata, odds (common, uncommon, rare, epic, legendary, lords, sword, shield), lords_shares. A rank
- * band's token reward: `lordsShares` entry fees of the chest's season preset, drawn `lordsOdds` times in ten thousand
- * and paid whole or not at all. A band that draws no tokens has neither.
- */
-export const decodeChestBand = (fields: readonly string[]) => {
-  if (fields.length !== 10) throw new Error("invalid_chest_band");
-  return { lordsOdds: ledgerInteger(fields[6]!), lordsShares: ledgerInteger(fields[9]!) };
-};
 
 /** get_season_winner returns the wallet and its allocated u256 share. */
 export const decodeSeasonWinner = (fields: readonly string[]) => {
@@ -324,43 +240,6 @@ export const decodeLedgerPreset = (fields: readonly string[]) => {
     frontierTopN: ledgerInteger(fields[18]!),
     frontierChestBps: ledgerInteger(fields[19]!),
   };
-};
-
-/** A wallet's rating if its game ended in the ranking asked: whole points before and after, and the signed change. */
-export interface MmrPreview {
-  wallet: string;
-  mmrBefore: number;
-  mmrAfter: number;
-  delta: number;
-}
-
-/** MmrPreview array (preview_mmr): its length, then wallet, mmr_before, mmr_after, delta (i32) per wallet, in input order. */
-export const decodeMmrPreviews = (fields: readonly string[]): MmrPreview[] => {
-  const count = ledgerInteger(fields[0] ?? "");
-  if (fields.length !== 1 + 4 * count) throw new Error("invalid_mmr_preview");
-  return Array.from({ length: count }, (_, index) => {
-    const [wallet, before, after, delta] = fields.slice(1 + 4 * index, 5 + 4 * index) as [
-      string,
-      string,
-      string,
-      string,
-    ];
-    return {
-      wallet: `0x${unsigned(wallet).toString(16)}`,
-      mmrBefore: ledgerInteger(before),
-      mmrAfter: ledgerInteger(after),
-      delta: ledgerI32(delta),
-    };
-  });
-};
-
-/** A signed i32 felt: a negative value arrives field-modulus encoded, as the prime minus its magnitude. */
-const ledgerI32 = (value: string): number => {
-  const felt = unsigned(value);
-  if (felt >= constants.PRIME) throw new Error("invalid_ledger_i32");
-  const signed = felt > constants.PRIME / 2n ? felt - constants.PRIME : felt;
-  if (signed < -(2n ** 31n) || signed >= 2n ** 31n) throw new Error("invalid_ledger_i32");
-  return Number(signed);
 };
 
 const unsigned = (value: string) => {

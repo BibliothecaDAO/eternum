@@ -107,14 +107,4 @@ single root and disposes it on teardown. Use `?dev=0` to disable the persisted d
 `/lab/chunks` exercises the shared renderer without authentication. Select Baseline, Dense, or Stress and use Reset
 Camera to return to the fixture's initial view. The route supports the same `rendererMode` query as the game.
 
-With the client running, verify both backends with the maintained smoke command:
-
-```sh
-pnpm --dir apps/game exec node scripts/run-renderer-debug-smoke.mjs --base-url https://127.0.0.1:4179 --scenarios baseline,dense,stress --output /tmp/chunk-native.json
-pnpm --dir apps/game exec node scripts/run-renderer-debug-smoke.mjs --base-url 'https://127.0.0.1:4179/?rendererMode=webgpu-force-webgl' --scenarios baseline,dense,stress --output /tmp/chunk-fallback.json
-```
-
-The check reads rendered pixels through a canvas copy, verifies fixture metrics, and checks backend health and browser
-errors. `readRendererDebugSnapshot` and `evaluateRendererDebugSmokeResult` also support browser-tool runs of this gate.
-
 All development tools share the [lab entry and feature map](../lab/README.md).

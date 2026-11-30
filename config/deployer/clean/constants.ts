@@ -1,9 +1,6 @@
 import type { DeploymentEnvironment, DeploymentEnvironmentId } from "./types";
 import { nativePresetIdFor } from "../../source/native";
 
-export const DEFAULT_MADARA_PRESET_ID = String(nativePresetIdFor("blitz"));
-export const DEFAULT_APPCHAIN_GAME_INDEX_TIMEOUT_MS = 2 * 60 * 1_000;
-export const DEFAULT_APPCHAIN_GAME_INDEX_POLL_MS = 2_000;
 export const BLITZ_REGISTRATION_COUNT_CAP = 96;
 export function presetIdForEnvironment(environment: DeploymentEnvironmentId): number {
   return nativePresetIdFor(DEPLOYMENT_ENVIRONMENTS[environment].gameType);
