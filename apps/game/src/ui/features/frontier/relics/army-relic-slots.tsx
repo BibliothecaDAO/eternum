@@ -80,13 +80,12 @@ export const ArmyRelicSlots = ({
     if (!readOnly && moment) setSelectedKind(moment.kind);
   }, [moment, readOnly]);
 
-  if (!relics) return null;
+  if ((!shown && !readOnly) || !relics) return null;
 
   const emptySlotCount = emptyRelicSlotCount(relics);
   const canFillRelics = !readOnly && canFillArmyRelics(relics, canUseItem, ethereal, fillRelicsHeld);
 
   if (!hasArmyRelics(relics) && !canFillRelics) return null;
-  if (!shown && !readOnly && !canFillRelics) return null;
 
   const fallbackKind =
     relics.byKind.find((slot) => slot.carriedRank > 0)?.kind ??

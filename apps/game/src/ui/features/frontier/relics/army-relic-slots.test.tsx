@@ -3,16 +3,21 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentBlockTimestamp: () => 1_000 }));
+vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
+  useCurrentBlockTimestamp: () => 1_000,
+  useNowSeconds: () => 1_000,
+}));
 
 import { GameProvider } from "@/hooks/context/game-context";
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
+import { configManager, DEEP_DEPTH, readExpeditionRules } from "@bibliothecadao/eternum";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
 import { formatShortDuration } from "@bibliothecadao/types";
 import { OpeningProvider } from "../opening/opening-context";
+import { useOpeningStore } from "../opening/opening-store";
+import { useOpening } from "../opening/use-opening";
 import { campBeside } from "../sites/site-fixture";
 import { sellingFragments } from "../value/fragments-fixture";
 import { ArmyRelicSlots } from "./army-relic-slots";
@@ -260,17 +265,54 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
   expect(sealOnly.host.querySelector("[data-use-fill-relics]")).toBeNull();
 });
 
-it("reveals the Relics row and Fill Relics button under an unopened tutorial provider when AccountItem updates 0 -> 11", async () => {
+it("unlocks relic-slots through useOpening when AccountItem FillRelics updates 0 -> 11 with 0 found relics", async () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
   store.applyFacts([
     ...sellingFragments(store),
+    {
+      model: "RaceRules",
+      key: "0x910",
+      value: {
+        game_id: 1,
+        season_days: 14,
+        stage_height: 100,
+        clear_mist_percent: 100,
+        second_wind_percent: 100,
+        pale_moon_percent: 100,
+        spoils_percent: 100,
+      },
+    },
     {
       model: "ArmyRelics",
       key: "0xa1",
       value: { game_id: 1, explorer_id: 201, blade: 0, ward: 0, plunder: 0, stamina_regen: 0, antidote: 0 },
     },
   ] as never);
+  useOpeningStore.setState({
+    owner: null,
+    loaded: true,
+    status: "signed-out",
+    reached: new Set(),
+    seen: new Set(),
+    unsent: { reached: new Set(), seen: new Set() },
+    onDevice: false,
+    showing: null,
+    confirmed: null,
+  });
+
+  const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
+  const rules = readExpeditionRules(store, 1)!;
+  let lastOpened: unknown;
+  const Harness = () => {
+    const { opened } = useOpening(rules, realm);
+    lastOpened = opened;
+    return (
+      <OpeningProvider opened={opened}>
+        <ArmyRelicSlots explorerId={201} />
+      </OpeningProvider>
+    );
+  };
 
   const useItem = vi.fn(() => Promise.resolve({ transaction_hash: "0x2" }));
   const host = document.createElement("div");
@@ -281,12 +323,12 @@ it("reveals the Relics row and Fill Relics button under an unopened tutorial pro
         value={{ store, systemCalls: { apply_relic: vi.fn(), use_item: useItem } } as unknown as GameClientSetup}
         account={{ address: "0x111", account: { address: "0x111" } } as never}
       >
-        <OpeningProvider opened={new Set()}>
-          <ArmyRelicSlots explorerId={201} />
-        </OpeningProvider>
+        <Harness />
       </GameProvider>,
     ),
   );
+  expect(lastOpened).toBeInstanceOf(Set);
+  expect((lastOpened as Set<string>).has("relic")).toBe(false);
   expect(host.querySelector("[data-army-relics]")).toBeNull();
 
   act(() => {
@@ -299,6 +341,7 @@ it("reveals the Relics row and Fill Relics button under an unopened tutorial pro
     ] as never);
   });
 
+  expect((lastOpened as Set<string>).has("relic")).toBe(true);
   expect(host.querySelector("[data-army-relics]")).not.toBeNull();
   const fillButton = host.querySelector<HTMLButtonElement>("[data-use-fill-relics]");
   expect(fillButton?.textContent).toBe(RELIC_WORDS.fillEmpty(5, 11));
