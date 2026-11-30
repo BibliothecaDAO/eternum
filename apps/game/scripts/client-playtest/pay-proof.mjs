@@ -16,6 +16,7 @@ const DELIVERY_WAIT_MS = 600_000;
 const POLL_MS = 2_000;
 const FRAGMENTS = 100;
 const PROOF_WALLET = "Proof wallet";
+const PRIVY_WALLET_BUTTON = "#privy-modal-content button";
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -128,6 +129,8 @@ const walletScript = (wallets) => `(() => {
 
 async function answerWalletRequests(browser, wallets, deadline, stages) {
   while (Date.now() < deadline) {
+    if (stages.marks.walletChosen === undefined && clickContaining(browser, PRIVY_WALLET_BUTTON, PROOF_WALLET))
+      stages.mark("walletChosen");
     const asked = browser.read(`window.__proofWallet?.take() ?? "[]"`) ?? [];
     for (const request of asked) {
       stages.mark("walletAsked");
@@ -240,10 +243,6 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
   const key = symbol.toLowerCase();
   const stages = stageClock();
   if (!click(browser, `[data-external-pay="${key}"]`)) return { failed: `no button pays in ${symbol}`, before };
-  if (!(await until(() => clickContaining(browser, "button", PROOF_WALLET), Date.now() + WAIT_MS)))
-    return { failed: "Privy offered no Proof wallet to connect", before, stages: stages.marks };
-  stages.mark("walletChosen");
-  extraScreenshot("privy-wallet-chosen");
   const sent = await answerWalletRequests(browser, wallets, Date.now() + WAIT_MS, stages);
   if (!sent) return { failed: "the checkout asked the wallet for nothing", before, stages: stages.marks };
   if (sent.error) return { failed: sent.error, sent, before, stages: stages.marks };
