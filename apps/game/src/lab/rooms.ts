@@ -384,7 +384,14 @@ export const ROOMS: LabRoom[] = [
     pages: [
       {
         title: "Biomes",
-        views: [view("Biomes", "/lab/biomes", "biomes", load(() => import("./biomes/biomes-lab-view"), "BiomesLabView"))],
+        views: [
+          view(
+            "Biomes",
+            "/lab/biomes",
+            "biomes",
+            load(() => import("./biomes/biomes-lab-view"), "BiomesLabView"),
+          ),
+        ],
       },
       {
         title: "Terrain",
