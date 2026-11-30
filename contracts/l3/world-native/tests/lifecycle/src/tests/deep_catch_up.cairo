@@ -1910,7 +1910,7 @@ fn settlement_waits_until_the_deep_catch_up_writes_the_race_result() {
     );
     set_entries(d, game_id, 0, 230);
     set_paid(d, game_id, end / TICK - 40);
-    let mut plays = 0;
+    let mut plays: u32 = 0;
     loop {
         let cost = measured(owner, game_id, Command::MarkGameSettled(()), end);
         assert_eq!(cost.refusal, "");
