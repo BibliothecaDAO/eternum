@@ -263,6 +263,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
               most: plan.guard,
               slot: plan.slot,
               read: (slot) => readTransfer(false, slot),
+              onRelics: () => pickArmy(armyId),
               onSwear: () => pickArmy(armyId),
               onSend: (amount, slot, expectation) =>
                 applyTransfer(

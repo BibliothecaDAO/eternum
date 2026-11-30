@@ -1,3 +1,4 @@
+import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { deepLossForArmy, emptyTransferLoadout, oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
@@ -93,10 +94,18 @@ const heldSlot = {
   },
 } as const;
 
-export function deepTransferFixture(mode: "guard" | "reinforce" | "withdraw"): DeepTransfer {
+const LAST_GUARD_COUNT = 500;
+
+export function deepTransferFixture(
+  mode: "guard" | "reinforce" | "withdraw",
+  lastGuard?: "bare" | "loaded",
+): DeepTransfer {
   const withdrawing = mode === "withdraw";
-  const source = withdrawing ? heldSlot : army;
-  const target = withdrawing ? army : mode === "guard" ? openSlot : heldSlot;
+  const held = lastGuard
+    ? { ...heldSlot, count: LAST_GUARD_COUNT, loadout: lastGuard === "bare" ? emptyTransferLoadout : heldSlot.loadout }
+    : heldSlot;
+  const source = withdrawing ? held : army;
+  const target = withdrawing ? army : mode === "guard" ? openSlot : held;
   return {
     slot: mode === "guard" ? 3 : 0,
     most: source.count,
@@ -107,10 +116,14 @@ export function deepTransferFixture(mode: "guard" | "reinforce" | "withdraw"): D
       known: true,
       taken: false,
       waiting: false,
-      lastGuard: false,
+      lastGuard: lastGuard !== undefined,
       armyLabel: "1,200 Knights",
     }),
-    onSend: async () => "0x1",
+    onRelics: noop,
+    onSend: async () => {
+      if (lastGuard === "bare") throw new ActionNotAppliedError("transfer loadout changed");
+      return "0x1";
+    },
   };
 }
 
@@ -314,6 +327,63 @@ export const DEEP_SITE_CASES = {
         { of: "wheat", amount: 20 },
       ],
       onMove: noop,
+    },
+  },
+  "Hyperstructure archive, one bare guard, Reinforce can be refused": {
+    ...base,
+    site: "foundation",
+    rates: { ...rates, height: deep.buildingPay.center },
+    guard: {
+      kind: "taken",
+      owner: "Kael",
+      aspectId: 2,
+      side: "own",
+      slots: [slot(0, "Kael", 2, "own", "Knight", LAST_GUARD_COUNT, 100)],
+      mayAdd: true,
+      alliesMayGuard: true,
+      gloryWon: 148,
+    },
+    order: {
+      kind: "guard",
+      reinforce: true,
+      troops: knights,
+      guard: deepTransferFixture("reinforce", "bare"),
+      withdraw: deepTransferFixture("withdraw", "bare"),
+    },
+  },
+  "Hyperstructure archive, last guard with Oaths, Withdraw": {
+    ...base,
+    site: "foundation",
+    rates: { ...rates, height: deep.buildingPay.center },
+    guard: {
+      kind: "taken",
+      owner: "Kael",
+      aspectId: 2,
+      side: "own",
+      slots: [
+        slot(
+          0,
+          "Kael",
+          2,
+          "own",
+          "Knight",
+          LAST_GUARD_COUNT,
+          100,
+          9_000,
+          heldSlot.loadout.oaths,
+          ownAndAlly[0]!.relics,
+        ),
+      ],
+      mayAdd: true,
+      alliesMayGuard: true,
+      gloryWon: 148,
+    },
+    order: {
+      kind: "guard",
+      reinforce: true,
+      troops: knights,
+      guard: deepTransferFixture("reinforce", "loaded"),
+      withdraw: deepTransferFixture("withdraw", "loaded"),
     },
   },
 } as const satisfies Record<string, DeepSiteProps>;

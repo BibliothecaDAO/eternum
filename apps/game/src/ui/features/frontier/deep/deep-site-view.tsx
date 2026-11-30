@@ -21,6 +21,7 @@ import {
   CANCEL,
   CLOSE,
   OATH_PICK,
+  RELIC_WORDS,
   TRANSFER_TROOPS,
   DEEP_WORDS,
   MOVE,
@@ -139,6 +140,7 @@ export type DeepTransfer = {
     expectation: ReturnType<typeof troopTransferOutcome>["expectation"],
   ) => Promise<string | null>;
   onSwear?: () => void;
+  onRelics?: () => void;
 };
 
 export type DeepOrder =
@@ -756,10 +758,11 @@ const TransferPicker = ({
     : undefined;
 
   const reinforceLine = reinforce && sourceEnds ? reinforceNotice(target.loadout, ends, lastGuard) : null;
+  const guardRelics = !withdrawing && !reinforce && sourceEnds ? activateFirst(source.loadout) : undefined;
   const guardNotice =
     !withdrawing && !reinforce
       ? sourceEnds
-        ? activateFirst(source.loadout)
+        ? guardRelics
         : hasSlotLoadout(source.loadout)
           ? DEEP_WORDS.onlyTroops
           : undefined
@@ -862,7 +865,15 @@ const TransferPicker = ({
           <TransferLoadoutRow tone="good" loadout={outcome.enters} />
           <TransferLoadoutRow tone="bad" loadout={ends} />
           {reinforceLine && <HudNotice {...reinforceLine} />}
-          {guardNotice && <HudNotice tone="warn" line={guardNotice} />}
+          {guardNotice && (
+            <HudNotice
+              tone="warn"
+              line={guardNotice}
+              fix={
+                guardRelics && transfer.onRelics ? { label: RELIC_WORDS.title, onClick: transfer.onRelics } : undefined
+              }
+            />
+          )}
         </>
       )}
       <HudWindowFoot>

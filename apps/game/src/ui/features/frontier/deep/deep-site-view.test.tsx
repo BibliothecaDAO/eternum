@@ -501,6 +501,23 @@ describe("a Deep site's card", () => {
     expect(labels([(taken ? DEEP_WORDS.reinforceAmount : DEEP_WORDS.guardAmount)(1)])[0]?.disabled).toBe(true);
   });
 
+  it("opens the army's panel from the whole Guard activation hint", () => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
+    const guard = deepTransferFixture("guard");
+    const onRelics = vi.fn();
+    draw({ ...fixture, order: { ...fixture.order, guard: { ...guard, onRelics } } });
+    act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
+    const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(range, String(guard.most));
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(text()).toContain(DEEP_WORDS.enters);
+    expect(text()).toContain(TRANSFER_TROOPS.ends);
+    act(() => labels([RELIC_WORDS.title])[0]!.click());
+    expect(onRelics).toHaveBeenCalledOnce();
+  });
+
   it("marks an owned site with zero guards as undefended, shows the empty warning, and labels the CTA Add guard", () => {
     draw(DEEP_SITE_CASES["Hyperstructure archive held and undefended"]);
     expect(cueChip().textContent).toBe(DEEP_WORDS.tag.heart);
