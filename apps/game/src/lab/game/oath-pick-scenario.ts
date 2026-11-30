@@ -1,5 +1,13 @@
 import { seasonOneResearchPrices } from "./season-one-research";
-import { armyEtherealLayer, chooseOath, DEEP_DEPTH, heldOaths, oathCards, rerollOath } from "@bibliothecadao/eternum";
+import {
+  armyEtherealLayer,
+  chooseOath,
+  DEEP_DEPTH,
+  heldOaths,
+  oathCards,
+  rerollOath,
+  supportsPerSlotOathReroll,
+} from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
   nativeOathConstants as oaths,
@@ -113,11 +121,12 @@ function answerReroll(command: LabCommand, chain: NativeFactStore, player: strin
   const unseen = [...heldOaths(current.oaths), ...oathCards(expected!)];
   const oath = Array.from({ length: 16 }, (_, at) => at + 1).find((id) => !unseen.includes(id));
   if (oath === undefined) throw new Error("No Oath left to reroll");
+  const perSlot = supportsPerSlotOathReroll(chain.get("GameRelease", { game_id: 1 })?.release_id);
   return [
     {
       model: "ArmyProgress",
       key: chain.wireKeyOf("ArmyProgress", current)!,
-      value: wire(rerollOath(current, expected!, index!, oath)),
+      value: wire(rerollOath(current, expected!, index!, oath, perSlot)),
     },
     fragmentsSpent(chain, player, BigInt(nativeFragmentConstants.ITEM_PRICE_OATH_REROLL)),
   ];

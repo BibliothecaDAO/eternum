@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   fragments: 100 as number | null,
   rerollsHeld: 0,
   canReroll: true,
+  releaseId: 33,
   signer: { address: "0x111" },
   progress: {
     game_id: 1,
@@ -57,7 +58,14 @@ vi.mock("@/hooks/context/game-context", () => ({
 }));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeFacts: () => ({
-    store: { get: (model: string) => (model === "ArmyProgress" ? state.progress : undefined) },
+    store: {
+      get: (model: string) =>
+        model === "ArmyProgress"
+          ? state.progress
+          : model === "GameRelease"
+            ? { game_id: 1, release_id: state.releaseId, created_release_id: state.releaseId }
+            : undefined,
+    },
   }),
 }));
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
@@ -95,6 +103,7 @@ beforeEach(() => {
   state.fragments = 100;
   state.rerollsHeld = 0;
   state.canReroll = true;
+  state.releaseId = 33;
   state.progress.oath_slots = 2;
   state.progress.oaths = 0;
   state.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
@@ -166,13 +175,31 @@ it("asks which held Oath the card replaces when every slot is held, and swears i
   });
 });
 
-it("marks each rerolled slot New independently while leaving other slots rerollable, and marks the head Used once all 3 slots are rerolled", async () => {
+it("marks the swapped card New and its head Used on release 33 once the pick's one reroll is spent", async () => {
+  state.releaseId = 33;
   draw();
   await act(async () => host.querySelector<HTMLButtonElement>('[data-reroll-oath="0"]')!.click());
   expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 0 }));
   state.progress.oath_pick = oaths.GIANTS - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED;
   draw();
-  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.swapsShort);
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.rerollUsed);
+  expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
+  expect(cards().map((card) => card.querySelector(".oath-choice__new")?.textContent ?? null)).toEqual([
+    OATH_PICK.fresh,
+    null,
+    null,
+  ]);
+  expect(swear().textContent).toBe("Swear Giants");
+});
+
+it("marks each rerolled slot New independently on release 34 while leaving other slots rerollable, and marks the head Used once all 3 slots are rerolled", async () => {
+  state.releaseId = 34;
+  draw();
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-reroll-oath="0"]')!.click());
+  expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 0 }));
+  state.progress.oath_pick = oaths.GIANTS - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED;
+  draw();
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.swapsPerSlotShort);
   expect([...host.querySelectorAll<HTMLButtonElement>("[data-reroll-oath]")].map((b) => b.dataset.rerollOath)).toEqual([
     "1",
     "2",
@@ -209,7 +236,7 @@ it("marks each rerolled slot New independently while leaving other slots rerolla
     (oaths.REROLLED << 1) +
     (oaths.REROLLED << 2);
   draw();
-  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.rerollUsed);
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.rerollsUsed);
   expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
   expect(cards().map((card) => card.querySelector(".oath-choice__new")?.textContent ?? null)).toEqual([
     OATH_PICK.fresh,
@@ -317,8 +344,10 @@ it("places Selected and Swap in a dedicated top bar above the card pick button o
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
+  state.releaseId = 34;
   draw();
   expect(host.querySelector("[data-oath-pick]")?.hasAttribute("data-spread")).toBe(true);
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.swapsPerSlot);
   for (const card of cards()) {
     const [bar, pick] = [...card.children];
     expect(bar?.className).toBe("oath-choice__bar");
