@@ -1160,9 +1160,7 @@ fn crowd_the_gate(d: Deployment, game_id: u32, gate: crate::troops::Coord, livin
     let (gq, gr) = crate::deep::to_axial(gate, spacing);
     let occupant = crate::map::occupancy_bits(
         crate::map::TileOccupancy {
-            entity_id: living.explorer_id,
-            category: crate::taxonomy::EXPLORER_KNIGHT_T1_OCCUPIER,
-            is_structure: false,
+            entity_id: living.explorer_id, category: crate::taxonomy::EXPLORER_KNIGHT_T1_OCCUPIER, is_structure: false,
         },
     );
     interact_with_state(

@@ -563,9 +563,9 @@ describe("a game's rule rows follow its release", () => {
       expect(() => archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: next } })).toThrow(
         "Release 34 changes the game clock of release 33",
       );
-    expect(archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: { ...rules, extra: 1 } } })).toEqual(
-      [outgoing],
-    );
+    expect(
+      archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: { ...rules, extra: 1 } } }),
+    ).toEqual([outgoing]);
   });
 
   it("holds a rule definition for every release from the oldest archived one through the current release", () => {

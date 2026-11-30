@@ -676,9 +676,8 @@ fn holds_a_mine(d: Deployment, game_id: u32, sites: u8) -> bool {
     let mut found = false;
     for index in 0..sites {
         let site = site_at(d, game_id, index);
-        if interact_with_state(d.games, || crate::logic::deep_sites::site(site).unwrap().kind) == crate::rules::DEEP_MINE {
-            found = true;
-        }
+        let kind = interact_with_state(d.games, || crate::logic::deep_sites::site(site).unwrap().kind);
+        found = found || kind == crate::rules::DEEP_MINE;
     }
     found
 }
