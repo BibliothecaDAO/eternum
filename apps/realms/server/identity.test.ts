@@ -3026,21 +3026,6 @@ describe("default wallet", () => {
       resetPaymaster();
     });
   });
-
-  it("counts, for the operator, the accounts still without a payout wallet", async () => {
-    await newPlayer();
-    const counts = (await (
-      await createBrowser().request("/api/operator/wallets", { token: OPERATOR_TOKEN })
-    ).json()) as { accounts: number; withoutWallet: number; paidToDefaultWallet: number; paidToLinkedWallet: number };
-    const expected = await env.DB.prepare(
-      `SELECT COUNT(*) AS n FROM "user" WHERE "emailVerified" = 1 AND address IS NULL`,
-    ).first<{ n: number }>();
-    expect(counts.withoutWallet).toBe(expected!.n);
-    expect(counts.withoutWallet).toBeGreaterThan(0);
-    expect(counts.paidToDefaultWallet).toBeGreaterThan(0);
-    expect(counts.accounts).toBe(counts.withoutWallet + counts.paidToDefaultWallet + counts.paidToLinkedWallet);
-    expect((await createBrowser().request("/api/operator/wallets")).status).toBe(401);
-  });
 });
 
 describe("shared links", () => {

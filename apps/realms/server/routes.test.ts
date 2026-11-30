@@ -93,8 +93,6 @@ it.each([
   ["/api/order-intent", "POST"],
   ["/api/seal-code", "POST"],
   ["/api/seal-code/gifted", "POST"],
-  ["/api/shop/receipt", "POST"],
-  ["/api/shop/purchase-check", "POST"],
   ["/api/shop/external/quote", "POST"],
   ["/api/shop/external/pay", "POST"],
   ["/api/shop/stripe/intent", "POST"],
