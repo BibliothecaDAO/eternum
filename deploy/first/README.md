@@ -23,7 +23,7 @@ public cold-admin address, and setup refuses a saved `admin` anywhere else.
 
 Setup does not ask for AVNU's paymaster key. To let the identity Worker sponsor default wallets' recovery steps, add it
 to the environment's `inputs.json` as `avnuPaymasterApiKey`, then run setup's apply
-(`pnpm run setup <environment> <private directory> --apply`): its Worker secrets step installs it as the identity
+(`pnpm run setup <environment> <private directory> --apply`) or a Cloudflare publish: either installs it as the identity
 Worker's `AVNU_PAYMASTER_API_KEY`. Without the key, wallets still send and receive, and recovery is refused.
 
 Both setup's apply and `deploy:cloudflare` install the identity Worker's payment-rail RPC secrets (`EVM_RPC_URL` and
@@ -35,16 +35,19 @@ overrides for API-keyed endpoints).
 
 Setup does not ask for the APNs key either. To push alerts to the iOS app, add the App Store team's APNs signing key to
 `inputs.json` as `apnsTeamId` (the Apple Team ID), `apnsKeyId` (the key's ID) and `apnsPrivateKey` (the downloaded
-`AuthKey_<key id>.p8` file's whole PEM text), then run setup's apply: it installs them as the identity Worker's
-`APNS_TEAM_ID`, `APNS_KEY_ID` and `APNS_PRIVATE_KEY`. One set alone is refused. Without them the iOS app's devices are
-refused at registration and browsers still get Web Push.
+`AuthKey_<key id>.p8` file's whole PEM text), then run setup's apply or a Cloudflare publish: either installs them as
+the identity Worker's `APNS_TEAM_ID`, `APNS_KEY_ID` and `APNS_PRIVATE_KEY`. One set alone is refused. Without them the
+iOS app's devices are refused at registration and browsers still get Web Push.
 
-Setup asks for no other sign-in provider either. Once the owner's OAuth app for Google, Apple or X exists, add its pair
-to `inputs.json` (`googleClientId` and `googleClientSecret`, `appleClientId` and `appleClientSecret`, `twitterClientId`
-and `twitterClientSecret`; Apple's secret is the JWT `pnpm --dir apps/realms apple-client-secret` signs, good for six
-months) and run setup's apply: it installs them as the identity Worker's `<PROVIDER>_CLIENT_ID` and
-`<PROVIDER>_CLIENT_SECRET`, and the sign-in sheet offers that provider. Each app's redirect URL is
-`<origin>/api/auth/callback/<provider>`. A pair half set or blank is refused.
+Setup asks for no other sign-in provider either. Once the owner's OAuth app for Google or X exists, add its pair to
+`inputs.json` (`googleClientId` and `googleClientSecret`, `twitterClientId` and `twitterClientSecret`). For Apple add
+`appleClientId` (the Services ID), `appleTeamId`, `appleKeyId` and `applePrivateKey` (the Sign in with Apple
+`AuthKey_<key id>.p8` file's whole PEM text): Apple takes a token signed with that key, good for at most six months, so
+setup and every Cloudflare publish sign one, keep it in `secrets.json`, and sign the next once fewer than 90 days
+remain; each publish prints when the current one expires. Setup's apply and each Cloudflare publish install them as the
+identity Worker's `<PROVIDER>_CLIENT_ID` and `<PROVIDER>_CLIENT_SECRET`, and the sign-in sheet offers that provider.
+Each app's redirect URL is `<origin>/api/auth/callback/<provider>`. A pair half set or blank, a provider name the
+identity Worker does not know (X's is `twitter`), and a hand-made `appleClientSecret` are refused.
 
 The first account step prints one deployer address to fund with about **250 STRK**, then stops. Run the same apply
 command after funding it. The command deploys that account, transfers 30 STRK to the relay and 1 STRK to the monitor,

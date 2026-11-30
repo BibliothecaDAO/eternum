@@ -46,6 +46,7 @@ function makePlatform(environment: keyof typeof environments, inputs: Inputs = b
   temporary.push(base);
   mkdirSync(join(base, "repository"));
   const store = new PrivateStore(join(base, "private"), join(base, "repository"), true);
+  store.write("secrets.json", secrets);
   const value = new Platform(environments[environment], inputs, store, true);
   value.accountId = async () => "test-account";
   return value;
@@ -105,6 +106,8 @@ test("deploy:cloudflare syncs EVM_RPC_URL and SOLANA_RPC_URL to identity via std
   await deployWorkers(value, revision, [identityWorker]);
   expect(uploaded).toEqual([
     {
+      DISCORD_CLIENT_ID: baseInputs.discordClientId,
+      DISCORD_CLIENT_SECRET: baseInputs.discordClientSecret,
       EVM_RPC_URL: environments.dev.paymentRpcs.evm,
       SOLANA_RPC_URL: environments.dev.paymentRpcs.solana,
     },
@@ -117,6 +120,42 @@ test("deploy:cloudflare syncs EVM_RPC_URL and SOLANA_RPC_URL to identity via std
 
   await deployWorkers(value, revision, [identityWorker]);
   expect(uploaded).toHaveLength(1);
+});
+
+test("deploy:cloudflare installs a sign-in pair, the APNs key and the paymaster key the owner added, without setup", async () => {
+  const added = {
+    ...baseInputs,
+    googleClientId: "fake-google-id",
+    googleClientSecret: "fake-google-secret",
+    apnsTeamId: "TEAM123456",
+    apnsKeyId: "KEY1234567",
+    apnsPrivateKey: "fake-apns-key",
+    avnuPaymasterApiKey: "fake-avnu-key",
+  };
+  const value = makePlatform("dev", added);
+  const uploaded: Record<string, string> = {};
+  value.secretNames = async () => Object.keys(uploaded);
+  value.deployedVersion = async (worker) => ({ id: worker.id, revision });
+  value.wrangler = async (_worker, args, body) => {
+    if (args[0] === "secret" && args[1] === "bulk") Object.assign(uploaded, JSON.parse(body!));
+    return "";
+  };
+  globalThis.fetch = mock(async (url: string | URL) =>
+    String(url).endsWith("/api/shop/payment-methods")
+      ? Response.json({ starknet: true, evm: { chainId: 11155111 }, solana: { cluster: "devnet" }, stripe: null })
+      : Response.json({ environment: "staging", version: "identity" }),
+  ) as unknown as typeof fetch;
+
+  await deployWorkers(value, revision, [identityWorker]);
+
+  expect(uploaded).toMatchObject({
+    GOOGLE_CLIENT_ID: "fake-google-id",
+    GOOGLE_CLIENT_SECRET: "fake-google-secret",
+    APNS_TEAM_ID: "TEAM123456",
+    APNS_KEY_ID: "KEY1234567",
+    APNS_PRIVATE_KEY: "fake-apns-key",
+    AVNU_PAYMASTER_API_KEY: "fake-avnu-key",
+  });
 });
 
 test("inputs.json overrides take precedence over environment defaults and non-HTTPS or empty values are refused without leaking them", () => {

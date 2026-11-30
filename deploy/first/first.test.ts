@@ -518,11 +518,16 @@ test("Google, Apple and X sign-in reach the identity Worker only as a pair the o
       .sort(),
   ).toEqual(["DISCORD_CLIENT_ID", "GOOGLE_CLIENT_ID"]);
   for (const half of [
-    { ...input, appleClientId: "party.realms.signin" },
     { ...input, twitterClientSecret: "fake-x-secret" },
     { ...input, googleClientId: " ", googleClientSecret: "fake-google-secret" },
   ])
     expect(() => validateInputs(half, environments.dev)).toThrow("or neither");
+  expect(() => validateInputs({ ...input, appleClientId: "party.realms.signin" }, environments.dev)).toThrow(
+    "or none of them",
+  );
+  expect(() =>
+    validateInputs({ ...input, xClientId: "id", xClientSecret: "secret" } as Inputs, environments.dev),
+  ).toThrow('no sign-in provider "x"');
 });
 
 test("the identity Worker gets AVNU's paymaster key only when inputs.json holds one, and setup never asks for it", () => {
