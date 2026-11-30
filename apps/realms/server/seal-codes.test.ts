@@ -494,3 +494,81 @@ it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Her
     .first<{ n: number }>();
   expect(Number(mintedCount?.n)).toBe(0);
 });
+
+it("treats permanent 409/400 Seal refusals as satisfied, delivers to remaining games, and clears seal_grants", async () => {
+  const otherGame: NamedGame = { chainId: "0x1", gameId: 8 };
+  const thirdGame: NamedGame = { chainId: "0x1", gameId: 9 };
+  const { grantSeal, redeem, world, queued } = await sealCodes([GAME, otherGame, thirdGame]);
+
+  grantSeal
+    .mockResolvedValueOnce(Response.json({ error: "seal_already_held" }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json({}));
+
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([200, { held: true }]);
+  expect(grantSeal.mock.calls).toEqual([
+    [GAME, PLAYER],
+    [otherGame, PLAYER],
+    [thirdGame, PLAYER],
+  ]);
+  expect(await queued()).toEqual([]);
+
+  await deliverQueuedSealGrants(world);
+  expect(grantSeal).toHaveBeenCalledTimes(3);
+
+  const fourthGame: NamedGame = { chainId: "0x1", gameId: 10 };
+  const second = await sealCodes([GAME, otherGame, thirdGame, fourthGame]);
+  second.grantSeal
+    .mockResolvedValueOnce(Response.json({ error: "game_not_found" }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json({ error: "settlement_closed" }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json({ error: "invalid_realm_entry" }, { status: 400 }))
+    .mockResolvedValueOnce(Response.json({}));
+  expect(await second.redeem(PLAYER, "CHARM234")).toEqual([200, { held: true }]);
+  expect(second.grantSeal).toHaveBeenCalledTimes(4);
+  expect(await second.queued()).toEqual([]);
+});
+
+it("delivers healthy sibling games even when another game fails transiently, and keeps seal_grants queued for retryable errors", async () => {
+  const otherGame: NamedGame = { chainId: "0x1", gameId: 8 };
+  for (const failure of [
+    () => Promise.resolve(Response.json({ error: "seal_grant_unavailable" }, { status: 503 })),
+    () => Promise.resolve(Response.json({ error: "shard_chain_differs" }, { status: 409 })),
+    () => Promise.resolve(Response.json({ error: "account_unavailable" }, { status: 404 })),
+    () => Promise.resolve(Response.json({ error: "unauthorized" }, { status: 401 })),
+    () => Promise.reject(new Error("network down")),
+  ]) {
+    const { grantSeal, redeem, world, queued } = await sealCodes([GAME, otherGame]);
+    grantSeal.mockImplementationOnce(failure).mockResolvedValueOnce(Response.json({}));
+
+    expect(await redeem(PLAYER, "CHARM234")).toEqual([200, { held: true }]);
+    expect(grantSeal.mock.calls).toEqual([
+      [GAME, PLAYER],
+      [otherGame, PLAYER],
+    ]);
+    expect(await queued()).toEqual([{ owner: PLAYER }]);
+
+    grantSeal.mockResolvedValue(Response.json({}));
+    await deliverQueuedSealGrants(world);
+    expect(await queued()).toEqual([]);
+  }
+});
+
+it("keeps an account-wide Seal code held when the player already holds a Seal in their current game, without burning a second code", async () => {
+  const { db, grantSeal, redeem, queued } = await sealCodes([GAME]);
+  grantSeal.mockResolvedValue(Response.json({ error: "seal_already_held" }, { status: 409 }));
+
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([200, { held: true }]);
+  expect(await holdsSeal(db, PLAYER)).toBe(true);
+  expect(await queued()).toEqual([]);
+
+  expect(await redeem(PLAYER, "BRAVE234")).toEqual([200, { held: true }]);
+  expect(
+    await db
+      .prepare('SELECT "owner" FROM "seal_codes" WHERE "code_hash" = ?')
+      .bind(await sealCodeHash("BRAVE234"))
+      .first<{ owner: string | null }>(),
+  ).toEqual({ owner: null });
+  expect(await redeem("0xb2", "BRAVE234")).toEqual([200, { held: true }]);
+  expect(await holdsSeal(db, "0xb2")).toBe(true);
+  expect(await queued()).toEqual([]);
+});

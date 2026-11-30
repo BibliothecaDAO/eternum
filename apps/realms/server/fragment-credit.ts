@@ -59,17 +59,26 @@ type PermanentRelayOutcome =
   | "unfulfilled_already_held"
   | "unfulfilled_refused";
 
-export async function permanentRelayRefusalOutcome(
-  kind: "fragments" | "pack" | "seal",
-  response: Response,
-): Promise<PermanentRelayOutcome | null> {
+async function readRelayRefusalCode(response: Response): Promise<string | null> {
   if (response.status !== 400 && response.status !== 409) return null;
   const body = (await response
     .clone()
     .json()
     .catch(() => null)) as { error?: unknown } | null;
-  const code = typeof body?.error === "string" ? body.error : null;
-  if (code === "shard_chain_differs") return null;
+  return typeof body?.error === "string" ? body.error : "";
+}
+
+export async function isPermanentRelayRefusal(response: Response): Promise<boolean> {
+  const code = await readRelayRefusalCode(response);
+  return code !== null && code !== "shard_chain_differs";
+}
+
+export async function permanentRelayRefusalOutcome(
+  kind: "fragments" | "pack" | "seal",
+  response: Response,
+): Promise<PermanentRelayOutcome | null> {
+  const code = await readRelayRefusalCode(response);
+  if (code === null || code === "shard_chain_differs") return null;
   if (code === "game_ended") return "unfulfilled_game_ended";
   if (kind === "pack" && code === "pack_already_claimed") return "unfulfilled_already_claimed";
   if (kind === "seal" && code === "seal_already_held") return "unfulfilled_already_held";

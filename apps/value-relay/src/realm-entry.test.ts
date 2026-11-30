@@ -155,7 +155,7 @@ it("grants a Seal redeemed after entry without touching the home's source", asyn
   expect(await registerHomeSource(target, redeemed)).toEqual({});
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
 });
-it("asks for a retry when identity cannot say or the Seal RPC is down, maps Seal reverts to 409, and registers nothing", async () => {
+it("asks for a retry when identity cannot say or the Seal RPC is down, maps non-idempotent Seal reverts to 409, and treats concurrent seal_already_held as idempotent success", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE;
   io.seal.mockRejectedValue(new Error("down"));
   await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
@@ -173,10 +173,27 @@ it("asks for a retry when identity cannot say or the Seal RPC is down, maps Seal
     new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('game ended')." }),
   );
   await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "game_ended" });
-  io.admin.mockRejectedValue(
+  io.admin.mockReset();
+  io.admin
+    .mockRejectedValueOnce(
+      new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('seal already held')." }),
+    )
+    .mockResolvedValueOnce(undefined);
+  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
+  expect(io.admin.mock.calls).toEqual([
+    ["grant_seal", { game_id: 7, account: "0x123" }],
+    [
+      "register_entitlement",
+      {
+        key: { game_id: 7, owner: "0x123" },
+        entitlement: { realm_id: 711, metadata_1: 0, metadata_2: 0, metadata_3: 0, pass_kind: 2 },
+      },
+    ],
+  ]);
+  io.admin.mockRejectedValueOnce(
     new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('seal already held')." }),
   );
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "seal_already_held" });
+  expect(await registerHomeSource(target, { ...claim, realmId: null, sealOnly: true })).toEqual({});
   io.seal.mockResolvedValue(false);
   io.admin.mockRejectedValue(new Error("shard_receipt_unavailable"));
   await expect(registerHomeSource(target, claim)).rejects.toMatchObject({

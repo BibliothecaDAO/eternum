@@ -290,14 +290,25 @@ export function createShareStore(db: D1Database) {
     const unpaid = await db
       .prepare(
         `SELECT "id", "sharer" AS "realmsId", "chain_id" AS "chainId", "game_id" AS "gameId", "amount"
-         FROM "share_payouts" WHERE "paid_at" IS NULL ORDER BY "created_at", "id"`,
+         FROM "share_payouts" WHERE "paid_at" IS NULL AND "refused_at" IS NULL ORDER BY "created_at", "id"`,
       )
       .all<SharePayout>();
     return unpaid.results.filter((payout) => open.has(`${payout.chainId}:${payout.gameId}`));
   };
 
   const markPaid = (id: string, now: number) =>
-    db.prepare('UPDATE "share_payouts" SET "paid_at" = ? WHERE "id" = ? AND "paid_at" IS NULL').bind(now, id).run();
+    db
+      .prepare('UPDATE "share_payouts" SET "paid_at" = ? WHERE "id" = ? AND "paid_at" IS NULL AND "refused_at" IS NULL')
+      .bind(now, id)
+      .run();
+
+  const markRefused = (id: string, now: number) =>
+    db
+      .prepare(
+        'UPDATE "share_payouts" SET "refused_at" = ? WHERE "id" = ? AND "paid_at" IS NULL AND "refused_at" IS NULL',
+      )
+      .bind(now, id)
+      .run();
 
   const markActivated = (friends: readonly string[], now: number) =>
     friends.length === 0
@@ -418,6 +429,7 @@ export function createShareStore(db: D1Database) {
     recordFriendPayout,
     unpaidPayouts,
     markPaid,
+    markRefused,
     markActivated,
     tallyOf,
     invitedFriends,
