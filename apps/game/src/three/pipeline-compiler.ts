@@ -28,7 +28,7 @@ export interface PipelineCompilingRenderer {
   getMRT?(): unknown;
   setMRT?(mrt: unknown): void;
   shadowMap?: { enabled: boolean };
-  backend?: { isWebGPUBackend?: boolean; parallel?: unknown };
+  backend?: { isWebGPUBackend?: boolean; parallel?: unknown; [property: string]: unknown };
 }
 
 type CompileObjectAsync = (object: Object3D, camera: Camera, targetScene: Scene) => Promise<void>;
