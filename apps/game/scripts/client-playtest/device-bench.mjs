@@ -205,6 +205,18 @@ async function switchLayer(device, word) {
   return switchTimed(device, pressedAt, shownAt);
 }
 
+async function programsAroundEntry(device, interactiveAt) {
+  const { pipelineLabels } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
+  const before = pipelineLabels.filter(([t]) => t < interactiveAt);
+  const after = pipelineLabels.filter(([t]) => t >= interactiveAt);
+  const kindsBefore = new Set(before.map(([, kind]) => kind));
+  return {
+    beforeReady: before.length,
+    afterReady: after.length,
+    afterReadyOfAKindBuiltBefore: after.filter(([, kind]) => kindsBefore.has(kind)).length,
+  };
+}
+
 async function saveStill(device, dir, name) {
   const { data } = await device.tab("Page.captureScreenshot", { format: "png" });
   mkdirSync(dir, { recursive: true });
@@ -275,6 +287,9 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir, s
   try {
     const cold = await attempt(() => enterTheGame(device, gameUrl, true));
     const mapStill = await attempt(() => holdStill(device));
+    const entryPrograms = cold.interactiveMs
+      ? await attempt(() => programsAroundEntry(device, cold.interactiveMs))
+      : null;
     await keepStill("map");
     const mapStillAgain = await attempt(() => holdStill(device));
     const layers = await timeEachLayer(device, keepStill);
@@ -284,7 +299,7 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir, s
     const map = await attempt(() => switchScene(device, [wordAt("WORLD"), LAYER_NAMES[0]], "map"));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverTime(device, heapMinutes));
-    return { cold, mapStill, mapStillAgain, layers, realm, realmStill, map, warm, heap };
+    return { cold, mapStill, entryPrograms, mapStillAgain, layers, realm, realmStill, map, warm, heap };
   } finally {
     await build?.stop();
     await device.close();
