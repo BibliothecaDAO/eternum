@@ -94,17 +94,6 @@ export const BEAST_MOTION_PROFILES = {
     deathDuration: 1.0,
     height: 1.15,
   },
-  troll: {
-    archetype: "brute",
-    swayAmp: 0.034,
-    wingAmp: 0,
-    tailAmp: 0,
-    hoverAmp: 0,
-    attackDuration: 0.88,
-    hitDuration: 0.55,
-    deathDuration: 1.08,
-    height: 1.15,
-  },
   ettin: {
     archetype: "brute",
     swayAmp: 0.036,

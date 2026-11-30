@@ -2085,7 +2085,7 @@ export class StructureManager {
 
   public triggerBeastCombat(
     entityId: ID,
-    options: { targetPosition: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void> },
+    options: { targetPosition: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void>; struck?: boolean },
   ): Promise<void> {
     const rigged = this.riggedBeasts?.triggerCombat(entityId, options);
     if (rigged) return rigged;

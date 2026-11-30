@@ -98,7 +98,7 @@ describe("WorldmapCombatPresentation", () => {
     h.runtime.replayIndexed(battle(1, 2, 2));
 
     expect(h.combatPresentation.replayIndexed).toHaveBeenCalledTimes(1);
-    expect(onStructureCombat).toHaveBeenCalledWith(2, expect.objectContaining({ defeated: false }));
+    expect(onStructureCombat).toHaveBeenCalledWith(2, expect.objectContaining({ defeated: false, struck: true }));
 
     h.runtime.replayIndexed(battle(1, 2, 1));
     expect(onStructureCombat).toHaveBeenLastCalledWith(2, expect.objectContaining({ defeated: true }));
@@ -169,7 +169,7 @@ describe("WorldmapCombatPresentation", () => {
     const beastPos = getWorldPositionForHex({ col: 3, row: 4 });
     const armyPos = getWorldPositionForHex({ col: 1, row: 1 });
     expect(playCombatClips).toHaveBeenCalledWith(2, 1, beastPos, armyPos, undefined);
-    expect(onStructureCombat).toHaveBeenCalledWith(2, { targetPosition: armyPos, defeated: false });
+    expect(onStructureCombat).toHaveBeenCalledWith(2, { targetPosition: armyPos, defeated: false, struck: false });
     expect(h.combatPresentation.replayIndexed).not.toHaveBeenCalled();
   });
 });
