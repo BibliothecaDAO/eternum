@@ -843,7 +843,7 @@ describe("quest reward storage overflow", () => {
     store.applyFacts([
       {
         model: "BoardRules",
-        key: "1",
+        key: "0xe001",
         value: {
           game_id: 1,
           demolition_refund_bps: 0,
@@ -860,7 +860,7 @@ describe("quest reward storage overflow", () => {
       },
       {
         model: "StructureBuildings",
-        key: "1:7",
+        key: "0xe002",
         value: {
           game_id: 1,
           entity_id: 7,
@@ -872,17 +872,17 @@ describe("quest reward storage overflow", () => {
       },
       {
         model: "ResourceWeight",
-        key: "1:7",
+        key: "0xe003",
         value: { game_id: 1, entity_id: 7, capacity: (1n << 128n) - 1n, weight: 0n },
       },
       {
         model: "ResourceBalance",
-        key: "1:7:labor",
+        key: "0xe004",
         value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: laborBalance },
       },
       {
         model: "ResourceBalance",
-        key: "1:7:essence",
+        key: "0xe005",
         value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Essence, balance: 5000n * precision },
       },
     ] as never);
