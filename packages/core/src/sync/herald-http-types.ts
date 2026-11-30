@@ -51,12 +51,29 @@ export interface HeraldPlayerQuest {
   labor: number;
 }
 
+export interface HeraldAspectBane {
+  kind: "world" | "team";
+  world_kind?: number;
+  source?: AspectId;
+  percent?: number;
+  lifted: boolean;
+}
+
+export interface HeraldAspectTriumphDay {
+  stage: TriumphStage;
+  day: number;
+}
+
 export interface HeraldAspectRace {
   finish_height: number;
   season_days: number;
   heights: Record<AspectId, number>;
   triumph_percents: Record<TriumphStage, number>;
   winner?: AspectId | null;
+  altar_threshold?: number;
+  altars?: Record<AspectId, number>;
+  triumph_days?: Record<AspectId, HeraldAspectTriumphDay[]>;
+  active_banes?: Record<AspectId, HeraldAspectBane | null>;
 }
 
 /** The requesting player's standing in one game: everything the entry screens read before the player joins. */

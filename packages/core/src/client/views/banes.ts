@@ -20,6 +20,24 @@ const QUIET_DAYS = frontierSeasonOnePreset.banes.quietDays;
 export const UNROLLED_WORLD_DAY = "UNROLLED_WORLD_DAY";
 const ANY_WORLD_BANE: readonly number[] = worldBanes.map((bane) => bane.id);
 
+type WorldBaneKind = (typeof worldBanes)[number]["id"];
+type WorldBaneRulePercents = {
+  readonly beast_percent: number;
+  readonly stamina_percent: number;
+  readonly production_percent: number;
+};
+
+const WORLD_BANE_RULE_PERCENT = {
+  [nativeBaneConstants.BLOOD_MOON]: (rules: WorldBaneRulePercents) => rules.beast_percent,
+  [nativeBaneConstants.MIST_TIDE]: (rules: WorldBaneRulePercents) => rules.stamina_percent,
+  [nativeBaneConstants.ASH_FALL]: (rules: WorldBaneRulePercents) => rules.production_percent,
+} as const satisfies Record<WorldBaneKind, (rules: WorldBaneRulePercents) => number>;
+
+export function worldBanePercent(rules: WorldBaneRulePercents, kind: number): number | undefined {
+  if (!(kind in WORLD_BANE_RULE_PERCENT)) return undefined;
+  return WORLD_BANE_RULE_PERCENT[kind as WorldBaneKind](rules);
+}
+
 export type BaneWindow = { kinds: readonly number[]; start: number; end: number };
 
 type BaneIdentity = { type: "world"; kind: number; quest: number } | { type: "team"; source: number; quest: number };
@@ -38,14 +56,25 @@ export function readBaneDay(
   home: number | bigint,
   today: { index: number; start: number },
 ): NativeFactResult<{ bane: BaneDay | null }> {
+  const ruleReading = readOptionalSeasonRow(store, "BaneRules", { game_id: gameId });
+  if (!ruleReading.known) return ruleReading;
+  if (!ruleReading.known.row) return { known: { bane: null } };
+  const membership = store.get("HomeAspect", { game_id: gameId, home });
+  if (!membership) return { unknown: "MISSING_HOME_ASPECT" };
+  return readAspectBaneDay(store, gameId, membership.aspect, today);
+}
+
+export function readAspectBaneDay(
+  store: NativeFactStore,
+  gameId: number,
+  aspect: number,
+  today: { index: number; start: number },
+): NativeFactResult<{ bane: BaneDay | null }> {
   const day = today.index;
   const ruleReading = readOptionalSeasonRow(store, "BaneRules", { game_id: gameId });
   if (!ruleReading.known) return ruleReading;
   const rules = ruleReading.known.row;
   if (!rules) return { known: { bane: null } };
-  const membership = store.get("HomeAspect", { game_id: gameId, home });
-  if (!membership) return { unknown: "MISSING_HOME_ASPECT" };
-  const aspect = membership.aspect;
   const identity = readBaneIdentity(store, gameId, aspect, day);
   if (!identity.known) return identity;
   if (!identity.known.bane) return { known: { bane: null } };

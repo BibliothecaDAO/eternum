@@ -13,7 +13,7 @@ import {
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
-import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import { Icon } from "@/ui/design-system/icon";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import {
   HudButton,
@@ -40,6 +40,13 @@ import {
 } from "@/ui/design-system/kit/words";
 import { LordName } from "../board/realm-marks";
 import { RefusedVerb } from "../refused-verb";
+import { AspectStatusCard, TriumphTooltip } from "./aspect-status-card";
+import {
+  TRIUMPH_ICONS,
+  triumphTimingLine,
+  type AspectStatusBadge,
+  type AspectTriumphChip,
+} from "./aspect-status-model";
 
 export interface SeasonAspect {
   aspectId: AspectId;
@@ -49,6 +56,10 @@ export interface SeasonAspect {
   pool: number;
   members: number;
   own: boolean;
+  altar?: { charge: number; threshold: number } | null;
+  baneState?: "known" | "unknown";
+  badges?: readonly AspectStatusBadge[];
+  triumphs?: readonly AspectTriumphChip[];
 }
 
 export interface SeasonStanding {
@@ -63,6 +74,7 @@ export interface SeasonStanding {
   share: number;
   stage: number;
   triumphs: readonly { stage: keyof typeof ASPECT_PAGE_WORDS.triumph; day: number | null }[];
+  triumphDetails?: readonly AspectTriumphChip[];
   altar: { charge: number; threshold: number } | null;
 }
 
@@ -85,13 +97,7 @@ export interface SeasonLeaderboardProps {
 }
 
 const COLS = "2rem 1.25rem minmax(0, 1fr) 4rem";
-const COLS_WIDE = "2.25rem 1.5rem minmax(0, 1fr) minmax(0, 9rem) 4.5rem";
-const TRIUMPH_ICONS: Record<keyof typeof ASPECT_PAGE_WORDS.triumph, IconMeaning> = {
-  1: "eye",
-  2: "cloud-lightning",
-  3: "moon",
-  4: "chest",
-};
+const COLS_WIDE = "2.25rem 1.5rem minmax(0, 1fr) minmax(0, 7.5rem) 4.5rem";
 
 export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
   const [tab, setTab] = useState<AspectId | 0>(0);
@@ -118,8 +124,14 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
             {props.result.winner === null ? ASPECT_PAGE_WORDS.noFinisher : ASPECT_PAGE_WORDS.won(props.result.winner)}
           </span>
         )}
-        <AspectStrip race={props.race} finishHeight={props.finishHeight} stages={props.stages} phone={phone} />
-        <div className="season-board__main">
+        <div className="season-board__bento" data-has-standing={standing ? "" : undefined}>
+          <AspectLedger
+            race={props.race}
+            finishHeight={props.finishHeight}
+            stages={props.stages}
+            phone={phone}
+            onSelectAspect={(aspectId) => setTab((current) => (current === aspectId ? 0 : aspectId))}
+          />
           <section className="season-board__glory" aria-label={SEASON_WORDS.gloryLeaderboard}>
             <div className="season-board__tabs">
               <HudTabs<AspectId | 0>
@@ -161,53 +173,42 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
   );
 };
 
-const AspectStrip = ({
+const AspectLedger = ({
   race,
   finishHeight,
   stages,
   phone,
+  onSelectAspect,
 }: {
   race: readonly SeasonAspect[];
   finishHeight: number;
   stages: number;
   phone: boolean;
+  onSelectAspect: (aspectId: AspectId) => void;
 }) => (
-  <ol className="season-board__aspects">
+  <ol className="season-board__aspects" aria-label={ASPECT_PAGE_WORDS.race}>
     {race.map((aspect) => (
-      <li
-        key={aspect.aspectId}
-        className="season-aspect"
-        data-own={aspect.own || undefined}
-        data-height={aspect.height}
-        style={aspectVariables(aspect.aspectId) as CSSProperties}
-      >
-        <span className="season-aspect__head">
-          <span className="season-aspect__rank">{WORDS.place(aspect.rank)}</span>
-          <AspectMark aspect={aspect.aspectId} size={20} decorative />
-          <span className="season-aspect__name">{aspectName(aspect.aspectId)}</span>
-          <span className="season-aspect__height">
-            <b>{formatExact(aspect.height)}</b>/{formatShort(finishHeight)}
-          </span>
-        </span>
-        <span className="season-aspect__stages" aria-label={ASPECT_PAGE_WORDS.stage(aspect.stage, stages)}>
-          {Array.from({ length: stages }, (_, index) => (
-            <i
-              key={index}
-              data-done={index < aspect.stage - 1 || undefined}
-              data-now={index === aspect.stage - 1 || undefined}
-            />
-          ))}
-        </span>
-        <span className="season-aspect__foot">
-          <span className="season-aspect__pool" aria-label={WORDS.pool(aspect.pool)}>
-            <Icon name="lords" size={16} />
-            {phone ? formatShort(aspect.pool) : WORDS.pool(aspect.pool)}
-          </span>
-          <span className="season-aspect__members">
-            <Icon name="people" size={16} />
-            {formatExact(aspect.members)}
-          </span>
-        </span>
+      <li key={aspect.aspectId} className="season-board__aspect-item">
+        <AspectStatusCard
+          surface="hud"
+          phone={phone}
+          onSelect={phone ? undefined : () => onSelectAspect(aspect.aspectId)}
+          card={{
+            aspectId: aspect.aspectId,
+            rank: aspect.rank,
+            height: aspect.height,
+            finishHeight,
+            stage: aspect.stage,
+            stages,
+            members: aspect.members,
+            pool: aspect.pool,
+            own: aspect.own,
+            altar: aspect.altar ?? null,
+            baneState: aspect.baneState,
+            badges: aspect.badges ?? [],
+            triumphs: aspect.triumphs ?? [],
+          }}
+        />
       </li>
     ))}
   </ol>
@@ -293,72 +294,103 @@ const Standing = ({
   invite?: ReactNode;
   goToDeep?: SeasonLeaderboardProps["goToDeep"];
   stages: number;
-}) => (
-  <aside
-    data-season-standing
-    data-glory={standing.glory}
-    className="season-standing"
-    aria-label={SEASON_WORDS.yourStanding}
-    style={aspectVariables(standing.aspectId) as CSSProperties}
-  >
-    <span className="season-standing__label">{SEASON_WORDS.yourStanding}</span>
-    <span className="season-standing__who">
-      <AspectMark aspect={standing.aspectId} size={36} decorative />
-      <span className="flex min-w-0 flex-col">
-        <b className="season-standing__realm">{standing.realm}</b>
-        <span className="season-standing__aspect">
-          {WORDS.aspectPlace(aspectName(standing.aspectId), standing.aspectRank)}
-          {standing.order && (
-            <span className="inline-flex items-center gap-1">
-              <OrderEmblem order={standing.order.orderId} size={14} />
-              {standing.order.orderName}
+}) => {
+  const [openStage, setOpenStage] = useState<number | null>(null);
+  const detailsByStage = new Map((standing.triumphDetails ?? []).map((item) => [item.stage, item]));
+  return (
+    <aside
+      data-season-standing
+      data-glory={standing.glory}
+      className="season-standing"
+      aria-label={SEASON_WORDS.yourStanding}
+      style={aspectVariables(standing.aspectId) as CSSProperties}
+    >
+      <span className="season-standing__label">{SEASON_WORDS.yourStanding}</span>
+      <span className="season-standing__who">
+        <AspectMark aspect={standing.aspectId} size={36} decorative />
+        <span className="flex min-w-0 flex-col">
+          <b className="season-standing__realm">{standing.realm}</b>
+          <span className="season-standing__aspect">
+            {WORDS.aspectPlace(aspectName(standing.aspectId), standing.aspectRank)}
+            {standing.order && (
+              <span className="inline-flex items-center gap-1">
+                <OrderEmblem order={standing.order.orderId} size={14} />
+                {standing.order.orderName}
+              </span>
+            )}
+          </span>
+        </span>
+      </span>
+      <span className="season-standing__tiles">
+        <span className="season-standing__tile">
+          <b>
+            <Icon name="crown" size={18} />
+            {formatExact(standing.glory)}
+          </b>
+          {standing.gloryRank !== null && <span>{WORDS.yourGlory(standing.gloryRank)}</span>}
+          <span data-tone={standing.shares ? "good" : undefined}>{WORDS.qualifies}</span>
+        </span>
+        <span className="season-standing__tile">
+          <b>
+            <Icon name="lords" size={18} />
+            {formatShort(standing.pool)}
+          </b>
+          <span>{WORDS.aspectPool(aspectName(standing.aspectId))}</span>
+          <span data-tone="good">{WORDS.yourShare(standing.share)}</span>
+        </span>
+      </span>
+      <span className="season-standing__label">{WORDS.triumphs(standing.stage, stages)}</span>
+      <span className="season-standing__triumphs">
+        {standing.triumphs.map(({ stage, day }, index) => {
+          const detail = detailsByStage.get(stage);
+          const timing = detail ? triumphTimingLine(detail) : null;
+          const label = [ASPECT_PAGE_WORDS.triumph[stage], detail?.rule, timing].filter(Boolean).join(" · ");
+          const open = openStage === stage;
+          const edge = index === 0 ? "start" : index === standing.triumphs.length - 1 ? "end" : "center";
+          return (
+            <span key={stage} className="season-triumph-wrap" data-open={open || undefined}>
+              <button
+                type="button"
+                className="season-triumph"
+                data-won={day !== null || undefined}
+                data-triumph-status={detail?.status}
+                data-state={detail?.status === "unknown" ? "unknown" : undefined}
+                aria-label={label}
+                aria-expanded={open}
+                onClick={() => setOpenStage((cur) => (cur === stage ? null : stage))}
+                onBlur={() => setOpenStage((cur) => (cur === stage ? null : cur))}
+              >
+                <Icon name={TRIUMPH_ICONS[stage]} size={18} />
+                <span>{ASPECT_PAGE_WORDS.triumph[stage]}</span>
+              </button>
+              <TriumphTooltip
+                title={ASPECT_PAGE_WORDS.triumph[stage]}
+                heightLabel={detail ? SEASON_WORDS.stageAtHeight(detail.height) : undefined}
+                rule={detail?.rule}
+                timing={timing}
+                status={detail?.status}
+                edge={edge}
+              />
             </span>
-          )}
+          );
+        })}
+      </span>
+      {standing.altar && (
+        <span className="season-standing__altar" data-charge={standing.altar.charge}>
+          <span className="season-standing__altar-line">
+            <span>{WORDS.altar}</span>
+            <b>{WORDS.altarCharge(standing.altar.charge, standing.altar.threshold)}</b>
+          </span>
+          <HudMeter label={WORDS.altar} share={standing.altar.charge / standing.altar.threshold} />
         </span>
+      )}
+      <span className="season-standing__actions">
+        {goToDeep && <GoToDeep goToDeep={goToDeep} />}
+        {invite}
       </span>
-    </span>
-    <span className="season-standing__tiles">
-      <span className="season-standing__tile">
-        <b>
-          <Icon name="crown" size={18} />
-          {formatExact(standing.glory)}
-        </b>
-        {standing.gloryRank !== null && <span>{WORDS.yourGlory(standing.gloryRank)}</span>}
-        <span data-tone={standing.shares ? "good" : undefined}>{WORDS.qualifies}</span>
-      </span>
-      <span className="season-standing__tile">
-        <b>
-          <Icon name="lords" size={18} />
-          {formatShort(standing.pool)}
-        </b>
-        <span>{WORDS.aspectPool(aspectName(standing.aspectId))}</span>
-        <span data-tone="good">{WORDS.yourShare(standing.share)}</span>
-      </span>
-    </span>
-    <span className="season-standing__label">{WORDS.triumphs(standing.stage, stages)}</span>
-    <span className="season-standing__triumphs">
-      {standing.triumphs.map(({ stage, day }) => (
-        <span key={stage} className="season-triumph" data-won={day !== null || undefined}>
-          <Icon name={TRIUMPH_ICONS[stage]} size={18} />
-          {ASPECT_PAGE_WORDS.triumph[stage]}
-        </span>
-      ))}
-    </span>
-    {standing.altar && (
-      <span className="season-standing__altar" data-charge={standing.altar.charge}>
-        <span className="season-standing__altar-line">
-          <span>{WORDS.altar}</span>
-          <b>{WORDS.altarCharge(standing.altar.charge, standing.altar.threshold)}</b>
-        </span>
-        <HudMeter label={WORDS.altar} share={standing.altar.charge / standing.altar.threshold} />
-      </span>
-    )}
-    <span className="season-standing__actions">
-      {goToDeep && <GoToDeep goToDeep={goToDeep} />}
-      {invite}
-    </span>
-  </aside>
-);
+    </aside>
+  );
+};
 
 const GoToDeep = ({
   goToDeep,

@@ -125,7 +125,7 @@ export const RACE_TRIUMPHS: readonly { stage: TriumphStage; name: string }[] = A
 );
 
 export const stageTriumphsOf = (
-  race: HeraldAspectRace,
+  race: Pick<HeraldAspectRace, "finish_height" | "triumph_percents">,
 ): { stage: TriumphStage; name: string; height: number; rule: string | null }[] => {
   const stageHeight = raceStageHeight(race.finish_height);
   return RACE_TRIUMPHS.map(({ stage, name }) => {

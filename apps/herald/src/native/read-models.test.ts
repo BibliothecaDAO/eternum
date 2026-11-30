@@ -25,6 +25,7 @@ import {
   structureValue,
   explorerValue,
   manifest,
+  chainRowsAfterSeeding,
   seedDerivedRows,
   gameRegistryEvent,
   receipt,
@@ -54,7 +55,7 @@ function world() {
   state.native.applyReceipt(
     state.fold,
     receipt(
-      seedDerivedRows(state.fold, state.decoder, [
+      chainRowsAfterSeeding(state.fold, state.decoder, [
         gameEvent(),
         gameEvent("2"),
         rulesEvent(),
@@ -319,7 +320,7 @@ describe("native directory", () => {
 
   it("publishes each expedition's day unit and seed, and null for Blitz", () => {
     const { fold, native, decoder } = world();
-    const derived = seedDerivedRows(fold, decoder, [
+    const derived = chainRowsAfterSeeding(fold, decoder, [
       gameEvent("1", "0", "0", "frontier"),
       gameEvent("2", "0", "0", "frontier"),
       gameEvent("3", "0", "0", "blitz"),
@@ -363,7 +364,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt([
-        ...seedDerivedRows(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")]),
+        ...chainRowsAfterSeeding(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")]),
         structure("7", "1", "0x111"),
         structure("6", "9", "0x0"),
         rowEvent("ExpeditionSite", ["1", "6"], site),
@@ -466,7 +467,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           rowEvent("AspectRules", ["1"], { orders }),
           rowEvent("AspectMembers", ["1", "1"], { members: 3n }),
           rowEvent("AspectMembers", ["1", "3"], { members: 1n }),
@@ -492,7 +493,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           rowEvent("RaceRules", ["1"], {
             season_days: 30n,
             stage_height: 2000n,
@@ -561,6 +562,34 @@ describe("native directory", () => {
     expect(fold.directoryRevision()).not.toBe(raceRevision);
     expect(race(1)?.season_days).toBe(28);
     expect(buildNativeDirectory(input).games.find(({ game_id }) => game_id === 2)!.quest_bonus_percent).toBeNull();
+
+    const altarRevision = fold.directoryRevision();
+    native.applyReceipt(
+      fold,
+      receipt(
+        chainRowsAfterSeeding(fold, decoder, [
+          rowEvent("DeepRules", ["1"], {
+            ring_spacing: 5n,
+            growth: [1n, 2n],
+            edge_rings: 1n,
+            beasts: [{ count: 100n, bow: false }],
+            loss_per_tick: 10n,
+            core_per_tick: 10n,
+            mine_per_tick: 10n,
+            building_pay: { center: 10n, ring: 5n },
+            altar_threshold: 1000n,
+          }),
+          rowEvent("AltarBar", ["1", "1"], { charge: 320n }),
+          rowEvent("TriumphDay", ["1", "1", "2"], { day: 0n }),
+        ]),
+      ),
+      14,
+      0,
+    );
+    expect(fold.directoryRevision()).not.toBe(altarRevision);
+    expect(race(1)?.altar_threshold).toBe(1000);
+    expect(race(1)?.altars).toEqual({ 1: 320, 2: 0, 3: 0, 4: 0 });
+    expect(race(1)?.triumph_days?.[1]).toEqual([{ stage: 2, day: 0 }]);
   });
 
   it("derives Frontier aspect_race.season_days from the game's actual calendar rather than static RaceRules.season_days", () => {
@@ -582,7 +611,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           gameRegistryEvent({
             game_id: 1,
             name: "0x" + Buffer.from("testnet-1795971480").toString("hex"),
@@ -630,7 +659,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           gameEvent("1", "0", "0", "frontier", "Frontier"),
           rulesEvent("1", "3600"),
           rowEvent("QuestRules", ["1"], {
@@ -703,7 +732,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           gameEvent("1", "0", "0", "frontier", "Frontier"),
           rulesEvent("1", "5"),
           rowEvent("QuestRules", ["1"], {
@@ -765,7 +794,7 @@ describe("native directory", () => {
     const { fold, native, decoder } = world();
     native.applyReceipt(
       fold,
-      receipt(seedDerivedRows(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")])),
+      receipt(chainRowsAfterSeeding(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")])),
       11,
       0,
     );
@@ -921,7 +950,7 @@ it.each(["Frontier", "check-frontier-abc"])(
     state.native.applyReceipt(
       state.fold,
       receipt(
-        seedDerivedRows(state.fold, state.decoder, [
+        chainRowsAfterSeeding(state.fold, state.decoder, [
           rowEvent(
             "SliceRules",
             ["1"],
@@ -989,7 +1018,7 @@ describe("the player directory over HTTP", () => {
     const { fold, native, decoder } = world();
     native.applyReceipt(
       fold,
-      receipt(seedDerivedRows(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")])),
+      receipt(chainRowsAfterSeeding(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")])),
       11,
       0,
     );

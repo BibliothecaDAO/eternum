@@ -83,9 +83,11 @@ export const PlayPage = () => {
               {facts.board.results.length > 0 && <UnseenResultsPanel items={facts.board.results} />}
               {leadFrontier && leadRace !== null && (
                 <AspectRacePreview
+                  game={leadFrontier}
                   race={leadRace}
                   members={leadFrontier.aspect_members ?? null}
                   ownAspect={playerAspect}
+                  now={facts.now}
                 />
               )}
               {hasActiveRealm && leadFrontier && <TodayQuestPanel game={leadFrontier} now={facts.now} />}
@@ -156,16 +158,21 @@ const SourceGaps = ({ gaps }: { gaps: readonly SourceGap[] }) =>
   );
 
 const AspectRacePreview = ({
+  game,
   race,
   members,
   ownAspect,
+  now,
 }: {
+  game: DirectoryGame;
   race: HeraldAspectRace;
   members: Readonly<Record<AspectId, number>> | null;
   ownAspect: AspectId | null;
+  now: number;
 }) => {
   const { finishHeight, byAspect } = aspectRaceStandings(race, members);
   const triumphs = stageTriumphsOf(race);
+  const day = directoryDay(game, now);
   return (
     <AppPanel
       title={ASPECT_PAGE_WORDS.race}
@@ -181,6 +188,9 @@ const AspectRacePreview = ({
         finishHeight={finishHeight}
         ownAspect={ownAspect}
         triumphs={triumphs}
+        race={race}
+        dayIndex={day.day !== undefined ? day.day - 1 : null}
+        secondsLeft={day.secondsLeft}
         compact
       />
     </AppPanel>
