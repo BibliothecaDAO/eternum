@@ -193,8 +193,8 @@ const TransferAmount = ({
     fullMerge && tapped.stamina && picked.stamina
       ? Math.min(tapped.stamina.current, picked.stamina.current, tapped.stamina.max)
       : undefined;
-  const valid =
-    source.known && target.known && !target.waiting && sent > 0 && (!fullMerge || staminaAfter !== undefined);
+  const waitingArmy = source.waiting ? picked : target.waiting ? tapped : null;
+  const valid = source.known && target.known && !waitingArmy && sent > 0 && (!fullMerge || staminaAfter !== undefined);
   const question = TRANSFER_TROOPS.mergeQuestion(sent, tapped.label);
   const verb = fullMerge ? TRANSFER_TROOPS.merge(tapped.label) : TRANSFER_TROOPS.move(sent, tapped.label);
   const isConfirming = confirmed !== null && (confirmed.signature === snapshot || sending);
@@ -293,11 +293,11 @@ const TransferAmount = ({
         <Icon name="transfer" size={28} />
         <ArmySide army={tapped} after={target.count + sent} leaves={false} staminaAfter={staminaAfter} />
       </div>
-      {target.waiting ? (
+      {waitingArmy ? (
         <HudNotice
           tone="warn"
           line={TRANSFER_TROOPS.oathReady}
-          fix={{ label: OATH_PICK.title, onClick: () => pickArmy(tapped.explorerId) }}
+          fix={{ label: OATH_PICK.title, onClick: () => pickArmy(waitingArmy.explorerId) }}
         />
       ) : (
         <>

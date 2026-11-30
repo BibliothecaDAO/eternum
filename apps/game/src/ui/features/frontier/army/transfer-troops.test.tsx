@@ -21,7 +21,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { getDirectionBetweenAdjacentHexes, getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
-import { CANCEL, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { CANCEL, OATH_PICK, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 import { transferArmies, transferTrainedArmies } from "./transfer-fixture";
 import { TransferTroopsSheet, useSelectedTransfer } from "./transfer-troops";
 
@@ -172,6 +172,34 @@ it("moves keyboard focus into merge confirmation and back on Cancel", () => {
   expect(host.querySelector('[role="alertdialog"]')).toBeNull();
   expect(document.activeElement).toBe(button(label));
   expect(swap).not.toHaveBeenCalled();
+});
+
+it.each([201, 202])("blocks the merge and opens the pending Oath pick on army %i", async (explorer_id) => {
+  const store = transferTrainedArmies();
+  const progress = store.require("ArmyProgress", { game_id: 1, explorer_id });
+  store.applyFacts([
+    {
+      model: "ArmyProgress",
+      key: store.wireKeyOf("ArmyProgress", progress)!,
+      value: { ...progress, oath_pick: 1 },
+    },
+  ]);
+  const { swap, close } = render(store);
+  const merge = button(TRANSFER_TROOPS.merge("1,500 Knights"))!;
+  expect(merge.disabled).toBe(true);
+  expect(host.textContent).toContain(TRANSFER_TROOPS.oathReady);
+  await act(async () => merge.click());
+  expect(confirmButton()).toBeUndefined();
+  expect(swap).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  const originalUrl = window.location.href;
+  try {
+    window.history.replaceState(null, "", "/g/0xa1/1/map");
+    act(() => button(OATH_PICK.title)!.click());
+    expect(useUIStore.getState().mapSelection).toEqual({ kind: "army", entityId: explorer_id, tile: null });
+  } finally {
+    window.history.replaceState(null, "", originalUrl);
+  }
 });
 
 it("confirms the loss of stronger Logistics in a 500 into 1,500 merge", async () => {
