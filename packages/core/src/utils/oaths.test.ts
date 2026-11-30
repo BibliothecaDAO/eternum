@@ -2,7 +2,7 @@ import { orders, TroopTier, TroopType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeOathConstants as oaths } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { chooseOath, oathCards, oathRerollIndex, rerollOath } from "./oaths";
+import { chooseOath, isOathCardSwapped, isOathSlotRerolled, oathCards, oathRerollIndex, rerollOath } from "./oaths";
 
 const pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
 const progress: NativeRows["ArmyProgress"] = {
@@ -52,24 +52,67 @@ describe("Oath picks", () => {
     expect(() => chooseOath(progress, pick, oaths.GIANTS, null)).toThrow("not offered");
     expect(() => chooseOath(progress, pick, oaths.FOX, oaths.POWER)).toThrow("Empty");
   });
-  it("redraws one card of a pick once, to an Oath neither held nor shown, and the redrawn card can be taken", () => {
+  it("redraws each card once, flagging it one bit above the Release 33 mark that spends the whole offer", () => {
     const bit = (oath: number) => 1 << (oath - 1);
-    const rerolled = rerollOath(progress, pick, 1, oaths.SKILL);
-    expect(rerolled.oath_pick).toBe(
-      oaths.POWER - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED,
+    const afterSlot1 = rerollOath(progress, pick, 1, oaths.SKILL);
+    expect(afterSlot1.oath_pick).toBe(
+      oaths.POWER - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + (oaths.REROLLED << 2),
     );
-    expect(oathCards(rerolled.oath_pick)).toEqual([oaths.POWER, oaths.SKILL, oaths.RAGE]);
-    expect(oathRerollIndex(pick, 0, oaths.RAGE)).toBe(2);
-    expect(oathRerollIndex(rerolled.oath_pick, 0, oaths.SKILL)).toBeNull();
-    expect(oathRerollIndex(rerolled.oath_pick, 0, oaths.RAGE)).toBeNull();
-    expect(() => rerollOath(rerolled, rerolled.oath_pick, 2, oaths.GIANTS)).toThrow("not rerollable");
+    expect(oathCards(afterSlot1.oath_pick)).toEqual([oaths.POWER, oaths.SKILL, oaths.RAGE]);
+    expect([0, 1, 2].map((index) => isOathSlotRerolled(afterSlot1.oath_pick, index))).toEqual([false, true, false]);
+    expect([0, 1, 2].map((index) => isOathCardSwapped(afterSlot1.oath_pick, index))).toEqual([false, true, false]);
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.POWER)).toBe(0);
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.SKILL)).toBeNull();
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.RAGE)).toBe(2);
+    expect(() => rerollOath(afterSlot1, afterSlot1.oath_pick, 1, oaths.GIANTS)).toThrow("not rerollable");
+
+    const afterSlot0 = rerollOath(afterSlot1, afterSlot1.oath_pick, 0, oaths.GIANTS);
+    expect(afterSlot0.oath_pick).toBe(
+      oaths.GIANTS -
+        1 +
+        ((oaths.SKILL - 1) << 4) +
+        ((oaths.RAGE - 1) << 8) +
+        (oaths.REROLLED << 1) +
+        (oaths.REROLLED << 2),
+    );
+    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.GIANTS)).toBeNull();
+    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.RAGE)).toBe(2);
+
+    const afterAll = rerollOath(afterSlot0, afterSlot0.oath_pick, 2, oaths.TITANS);
+    expect(afterAll.oath_pick).toBe(
+      oaths.GIANTS - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.TITANS - 1) << 8) + oaths.REROLLED * 14,
+    );
+    expect(oathCards(afterAll.oath_pick)).toEqual([oaths.GIANTS, oaths.SKILL, oaths.TITANS]);
+    expect([oaths.GIANTS, oaths.SKILL, oaths.TITANS].map((id) => oathRerollIndex(afterAll.oath_pick, 0, id))).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(() => rerollOath(afterAll, afterAll.oath_pick, 2, oaths.FURY)).toThrow("not rerollable");
+
+    const rerolledUnderReleaseThirtyThree = pick + oaths.REROLLED;
+    expect([0, 1, 2].map((index) => isOathSlotRerolled(rerolledUnderReleaseThirtyThree, index))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(
+      [oaths.POWER, oaths.FOX, oaths.RAGE].map((id) => oathRerollIndex(rerolledUnderReleaseThirtyThree, 0, id)),
+    ).toEqual([null, null, null]);
+    expect([0, 1, 2].map((index) => isOathCardSwapped(rerolledUnderReleaseThirtyThree, index))).toEqual([
+      false,
+      false,
+      false,
+    ]);
+
     expect(() => rerollOath(progress, pick, 0, oaths.FOX)).toThrow("not drawable");
     expect(() => rerollOath({ ...progress, oaths: bit(oaths.SKILL) }, pick, 0, oaths.SKILL)).toThrow("not drawable");
-    expect(() => rerollOath(progress, rerolled.oath_pick, 0, oaths.GIANTS)).toThrow("changed");
+    expect(() => rerollOath(progress, afterSlot1.oath_pick, 0, oaths.GIANTS)).toThrow("changed");
     const allButShown = 65535 ^ bit(oaths.POWER) ^ bit(oaths.FOX) ^ bit(oaths.RAGE);
     expect(oathRerollIndex(pick, allButShown, oaths.POWER)).toBeNull();
-    expect(chooseOath(rerolled, rerolled.oath_pick, oaths.SKILL, null).oaths).toBe(bit(oaths.SKILL));
-    expect(() => oathCards(oaths.REROLLED * 2)).toThrow("Invalid");
+    expect(chooseOath(afterAll, afterAll.oath_pick, oaths.SKILL, null).oaths).toBe(bit(oaths.SKILL));
+    expect(oathCards(65535)).toHaveLength(1);
+    expect(() => oathCards(oaths.REROLLED << 4)).toThrow("Invalid");
   });
 });
 

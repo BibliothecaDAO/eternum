@@ -85,6 +85,9 @@ pub mod SeasonLogic {
             assert!(
                 crate::game::status_at(game, context.timestamp) == crate::game::GameStatus::Ended, "game has not ended",
             );
+            if crate::logic::race::result(game_id).is_none() {
+                return (1);
+            }
             game.settled = true;
             crate::logic::game::write_game(game_id, game);
             (0)

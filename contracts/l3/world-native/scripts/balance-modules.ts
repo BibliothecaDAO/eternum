@@ -68,15 +68,13 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
 }
 
 export function writeRelease(frontier: PresetDefinition, blitz: PresetDefinition): void {
+  const incoming = releaseDefinitionText(NATIVE_RELEASES.frontier.release, frontier);
+  archiveCurrentRelease(JSON.parse(incoming));
   writeBalanceModules(balanceModules(frontier), blitzBalanceModules(blitz));
-  archiveCurrentRelease(NATIVE_RELEASES.frontier.release);
-  writeFileSync(
-    new URL("schema/release-definition.json", world),
-    releaseDefinitionText(NATIVE_RELEASES.frontier.release, frontier),
-  );
+  writeFileSync(new URL("schema/release-definition.json", world), incoming);
 }
 
-function archiveCurrentRelease(incoming: number): void {
+function archiveCurrentRelease(incoming: Parameters<typeof archiveOutgoingRelease>[2]): void {
   const archivePath = new URL("../../../../apps/herald/src/native/release-definitions.json", import.meta.url);
   const archive = JSON.parse(readFileSync(archivePath, "utf8"));
   const outgoing = JSON.parse(readFileSync(new URL("schema/release-definition.json", world), "utf8"));

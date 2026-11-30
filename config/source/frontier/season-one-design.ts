@@ -133,7 +133,7 @@ export const seasonOneDesign = {
     spireFoundByReveal: 40,
     revealPayPercentByLayer: [5, 5, 5],
     revealCapByLayer: [500, 750, 1000],
-    campLaborPercentByLayer: [62.5, 62.5, 62.5],
+    campLaborPercentByLayer: [70, 70, 70],
     riftEssencePercentByLayer: [150, 150, 150],
   },
   beasts: {

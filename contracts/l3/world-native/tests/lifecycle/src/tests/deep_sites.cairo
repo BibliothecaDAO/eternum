@@ -1150,3 +1150,81 @@ fn multiple_armies_count_once_and_two_homes_of_an_owner_count_twice() {
         },
     );
 }
+
+fn deep_tick(d: Deployment, key: ExplorerKey) -> Option<u64> {
+    interact_with_state(d.games, || crate::state::read().deep.army_ticks.read((key.game_id, key.explorer_id)))
+}
+
+fn crowd_the_gate(d: Deployment, game_id: u32, gate: crate::troops::Coord, living: ExplorerKey) -> u32 {
+    let spacing = crate::logic::settlement::spacing();
+    let (gq, gr) = crate::deep::to_axial(gate, spacing);
+    let occupant = crate::map::occupancy_bits(
+        crate::map::TileOccupancy {
+            entity_id: living.explorer_id, category: crate::taxonomy::EXPLORER_KNIGHT_T1_OCCUPIER, is_structure: false,
+        },
+    );
+    interact_with_state(
+        d.games,
+        || {
+            let mut crowded: u32 = 0;
+            let mut dq: i32 = -2;
+            while dq <= 2 {
+                let mut dr: i32 = -2;
+                while dr <= 2 {
+                    let tile = crate::deep::to_coord(gq + dq, gr + dr, spacing);
+                    if crate::deep::axial_distance(dq, dr) <= 2
+                        && crate::logic::deep::on_map(game_id, tile)
+                        && crate::logic::map::occupancy(crate::geometry::tile_key(game_id, tile)).is_none() {
+                        crate::state::write().map.occupancy.write((game_id, tile.alt, tile.x, tile.y), occupant);
+                        crowded += 1;
+                    }
+                    dr += 1;
+                }
+                dq += 1;
+            }
+            crowded
+        },
+    )
+}
+
+fn arrival_for_aspect_one(d: Deployment, game_id: u32, now: u64) -> (crate::troops::Coord, u128) {
+    let context = crate::commands::ExecutionContext { timestamp: now, ..crate::tests::context(d.games, game_id) };
+    interact_with_state(
+        d.games,
+        || {
+            let day = crate::state::read().deep.latest_day.read(game_id).unwrap();
+            let record = crate::logic::deep_sites::day_record(game_id, day).unwrap();
+            let point = crate::deep::point_of(record.arrangement, record.mirror, 1);
+            let before = core::testing::get_available_gas();
+            let tile = crate::logic::deep::arrival_at(game_id, record.size, point, context);
+            (tile, before - core::testing::get_available_gas())
+        },
+    )
+}
+
+#[test]
+fn an_arrival_passes_live_armies_around_the_gate_without_settling_them_and_reaps_a_dead_one() {
+    let (d, game_id) = setup(204);
+    let loss = crate::logic::deep_sites::rules().loss_per_tick;
+    let dying = deployed(d, game_id, 1, 3 * loss / crate::rules::RESOURCE_PRECISION);
+    let gate = gate(d, game_id, 1);
+    assert_eq!(army(d, dying).coord, gate);
+    let living = deployed(player(d, 20401), game_id, 1, 500);
+    assert!(crowd_the_gate(d, game_id, gate, living) > 6);
+    let last = deep_tick(d, living).unwrap();
+    assert_eq!(deep_tick(d, dying), Some(last));
+    let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
+    let living_record = army(d, living);
+    let (tile, gas) = arrival_for_aspect_one(d, game_id, (last + 2) * interval);
+    println!("crowded Deep arrival: {} gas", gas);
+    let (tq, tr) = crate::deep::to_axial(tile, crate::logic::settlement::spacing());
+    let (gq, gr) = crate::deep::to_axial(gate, crate::logic::settlement::spacing());
+    assert!(crate::deep::axial_distance(tq - gq, tr - gr) > 2);
+    assert_eq!(deep_tick(d, living), Some(last));
+    assert_eq!(deep_tick(d, dying), Some(last));
+    assert_eq!(army(d, living), living_record);
+    let (reaped, _) = arrival_for_aspect_one(d, game_id, (last + 3) * interval);
+    assert_eq!(reaped, gate);
+    assert!(interact_with_state(d.games, || crate::logic::troops::explorer(dying)).is_none());
+    assert_eq!(deep_tick(d, living), Some(last));
+}

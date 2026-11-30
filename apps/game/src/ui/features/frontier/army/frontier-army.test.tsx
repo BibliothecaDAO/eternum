@@ -299,6 +299,13 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
   });
   show(offer + oaths.REROLLED, price, undefined);
   expect(redraws()).toHaveLength(0);
+  show(offer + (oaths.REROLLED << 3), price, undefined);
+  expect(redraws().map((redraw) => [redraw.dataset.rerollOath, redraw.disabled])).toEqual([
+    ["0", false],
+    ["1", false],
+  ]);
+  show(offer + (oaths.REROLLED << 1) + (oaths.REROLLED << 2) + (oaths.REROLLED << 3), price, undefined);
+  expect(redraws()).toHaveLength(0);
   show(offer, price - 1, undefined);
   expect(redraws().map((redraw) => redraw.disabled)).toEqual([true, true, true]);
   show(offer, null, undefined);

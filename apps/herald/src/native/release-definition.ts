@@ -97,10 +97,21 @@ export function normalizeArchivedTroopValues<T>(value: T): T {
   return (changed ? result : value) as T;
 }
 
-export function archiveOutgoingRelease(archive: readonly ReleaseFile[], outgoing: ReleaseFile, incoming: number) {
-  if (outgoing.release > incoming) throw new Error(`Release ${incoming} cannot follow release ${outgoing.release}`);
-  if (outgoing.release === incoming || archive.some(({ release }) => release === outgoing.release)) return archive;
+export function archiveOutgoingRelease(archive: readonly ReleaseFile[], outgoing: ReleaseFile, incoming: ReleaseFile) {
+  if (outgoing.release > incoming.release)
+    throw new Error(`Release ${incoming.release} cannot follow release ${outgoing.release}`);
+  if (gameClock(outgoing) !== gameClock(incoming))
+    throw new Error(
+      `Release ${incoming.release} changes the game clock of release ${outgoing.release} (tick_config, day_unit_seconds, mode_rules), which a live game cannot follow`,
+    );
+  if (outgoing.release === incoming.release || archive.some(({ release }) => release === outgoing.release))
+    return archive;
   return [...archive, outgoing].sort((left, right) => left.release - right.release);
+}
+
+function gameClock({ definition }: ReleaseFile): string {
+  const { tick_config, day_unit_seconds, mode_rules } = (definition as { rules: Record<string, unknown> }).rules;
+  return JSON.stringify({ tick_config, day_unit_seconds, mode_rules });
 }
 
 export function releaseDefinition(definitions: ReleaseDefinitions, release: number): DecodedRecord {

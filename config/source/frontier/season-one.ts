@@ -3,6 +3,7 @@ import { nativeResearchConstants as research } from "../../../contracts/l3/world
 import type { NativePreset } from "../common/native-preset";
 import { FRONTIER_S1_PRESET_ID } from "../common/native-preset-modes";
 import { frontierPreset } from "./native";
+import { seasonOneDesign } from "./season-one-design";
 
 const layerRuinOdds = [
   { common: 6000, uncommon: 3000, rare: 1000, epic: 0, legendary: 0 },
@@ -72,6 +73,7 @@ export const frontierSeasonOnePreset = {
   orderAspects,
   depths: frontierPreset.depths.slice(0, layerRuinOdds.length).map((depth, index) => ({
     ...depth,
+    campLaborBps: seasonOneDesign.exploration.campLaborPercentByLayer[index]! * 100,
     siteGuardLower: 1170 * 2 ** index,
     siteGuardUpper: 1430 * 2 ** index,
     riftGuardLower: 1350 * 2 ** index,

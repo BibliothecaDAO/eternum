@@ -256,6 +256,15 @@ fn card_scale(index: u8) -> u16 {
     }
 }
 
+fn rerolled_flag(index: u8) -> u16 {
+    match index {
+        0 => REROLLED * 2,
+        1 => REROLLED * 4,
+        2 => REROLLED * 8,
+        _ => panic!("missing oath card"),
+    }
+}
+
 pub fn card(pick: u16, index: u8) -> u8 {
     assert!(pick != 0, "missing oath card");
     (pick / card_scale(index) % 16 + 1).try_into().unwrap()
@@ -302,13 +311,14 @@ pub fn reroll(progress: ArmyProgress, command: RerollOath, seed: u256) -> ArmyPr
     let pick = progress.oath_pick;
     assert!(pick != 0 && pick == command.expected_pick, "oath pick changed");
     let scale = card_scale(command.index);
-    assert!(pick < REROLLED, "oath pick already rerolled");
+    let rerolled = rerolled_flag(command.index);
+    assert!((pick & (REROLLED | rerolled)) == 0, "oath card already rerolled");
     let shown = bit(card(pick, 0)) | bit(card(pick, 1)) | bit(card(pick, 2));
     let choices = 65535 ^ (progress.oaths | shown);
     assert!(choices != 0, "no oath left to reroll");
     let old: u16 = (card(pick, command.index) - 1).into();
     let new: u16 = (draw_one(choices, seed, command.index) - 1).into();
-    ArmyProgress { oath_pick: pick - old * scale + new * scale + REROLLED, ..progress }
+    ArmyProgress { oath_pick: pick - old * scale + new * scale + rerolled, ..progress }
 }
 
 pub fn choose(progress: ArmyProgress, command: ChooseOath) -> ArmyProgress {

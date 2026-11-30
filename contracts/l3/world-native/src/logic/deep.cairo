@@ -147,7 +147,7 @@ pub fn clear_expired_occupant(game_id: u32, coord: Coord, context: ExecutionCont
     if crate::logic::army_days::require(key) != today {
         crate::logic::combat::combat_troops(game_id)
             .expire_explorer(key, explorer, crate::commands::action_context(context));
-    } else {
+    } else if crate::logic::deep_armies::is_dead(key, explorer, context) {
         let _ = crate::logic::troops::command_explorer(key, None, context.timestamp, context);
     }
 }

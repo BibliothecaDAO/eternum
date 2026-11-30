@@ -505,6 +505,12 @@ function clientBarracksPrice(fold: WorldFold) {
   return manager.getBuildingCosts(BuildingType.ResourceKnightT1, true);
 }
 
+const clockRules = {
+  tick_config: { armies_tick_in_seconds: 120, delivery_tick_in_seconds: 180 },
+  day_unit_seconds: 14400,
+  mode_rules: 262305,
+};
+
 const ruleRows = (fold: WorldFold) =>
   ["BuildingRule", "ResearchPrice", "UpgradeRecipe", "SliceRules"].map((model) => fold.gameRows(model, "1"));
 
@@ -535,13 +541,31 @@ describe("a game's rule rows follow its release", () => {
   });
 
   it("archives the outgoing release once when a new one is cut, and refuses a release older than the archive's", () => {
-    const archive = [21, 22].map((release) => ({ release, definition: { release } }));
-    const outgoing = { release: 23, definition: { release: 23 } };
-    const cut = archiveOutgoingRelease(archive, outgoing, 24);
+    const file = (release: number) => ({ release, definition: { rules: clockRules } });
+    const archive = [21, 22].map(file);
+    const outgoing = file(23);
+    const cut = archiveOutgoingRelease(archive, outgoing, file(24));
     expect(cut.map(({ release }) => release)).toEqual([21, 22, 23]);
-    expect(archiveOutgoingRelease(cut, outgoing, 24)).toBe(cut);
-    expect(archiveOutgoingRelease(archive, outgoing, 23)).toBe(archive);
-    expect(() => archiveOutgoingRelease(archive, outgoing, 22)).toThrow("Release 22 cannot follow release 23");
+    expect(archiveOutgoingRelease(cut, outgoing, file(24))).toBe(cut);
+    expect(archiveOutgoingRelease(archive, outgoing, file(23))).toBe(archive);
+    expect(() => archiveOutgoingRelease(archive, outgoing, file(22))).toThrow("Release 22 cannot follow release 23");
+  });
+
+  it("refuses a release that changes the game clock a live game runs on", () => {
+    const rules = clockRules;
+    const outgoing = { release: 33, definition: { rules } };
+    const changed = [
+      { ...rules, tick_config: { ...rules.tick_config, armies_tick_in_seconds: 60 } },
+      { ...rules, day_unit_seconds: 7200 },
+      { ...rules, mode_rules: rules.mode_rules + 1 },
+    ];
+    for (const next of changed)
+      expect(() => archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: next } })).toThrow(
+        "Release 34 changes the game clock of release 33",
+      );
+    expect(
+      archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: { ...rules, extra: 1 } } }),
+    ).toEqual([outgoing]);
   });
 
   it("holds a rule definition for every release from the oldest archived one through the current release", () => {

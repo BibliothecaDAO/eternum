@@ -672,6 +672,38 @@ fn a_garrison_refused_while_the_deep_catches_up_still_advances_its_cursor() {
     assert_eq!(paid(d, game_id), START / TICK + cap(guard_count(every_site_at_the_empire_cap())));
 }
 
+fn holds_a_mine(d: Deployment, game_id: u32, sites: u8) -> bool {
+    let mut found = false;
+    for index in 0..sites {
+        let site = site_at(d, game_id, index);
+        let kind = interact_with_state(d.games, || crate::logic::deep_sites::site(site).unwrap().kind);
+        found = found || kind == crate::rules::DEEP_MINE;
+    }
+    found
+}
+
+#[test]
+fn a_mine_holder_spending_labor_between_partial_walks_does_not_halt_the_catch_up() {
+    let shape = one_guard_on_every_site();
+    let (d, game_id, _, owner, homes) = held_deep(14, full_race(), shape);
+    assert!(holds_a_mine(d, game_id, shape.sites));
+    let home = ResourceKey { game_id, entity_id: *homes.at(0) };
+    let now = START + 3 * cap(guard_count(shape)) * TICK;
+    let first = measured(owner, game_id, nudge(home.entity_id), now);
+    assert_eq!(first.refusal, "");
+    assert!(first.paid_ticks < now / TICK);
+    let spent_at = now + TICK / 2;
+    world_test_support::tests::frontier_economy::settle(d, home, crate::resources::LABOR, spent_at);
+    let labor = interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR));
+    assert!(labor > 0);
+    world_test_support::tests::frontier_economy::spend(d, home, crate::resources::LABOR, labor, spent_at);
+    let next = measured(owner, game_id, nudge(home.entity_id), spent_at);
+    assert_eq!(next.refusal, "");
+    assert!(next.paid_ticks > first.paid_ticks);
+    play_until_caught_up(owner, game_id, home.entity_id, spent_at);
+    assert_eq!(paid(d, game_id), spent_at / TICK);
+}
+
 fn assert_gap_matches_timed_plays(cuts: u64) {
     let shape = one_guard_on_every_site();
     let whole = walked(21, shape, full_race(), 150, 1);
@@ -1863,4 +1895,36 @@ fn final_day_catch_up_finishes_after_the_last_tick_without_a_growth_roll() {
     let digest = turn_digest(d, game_id, guards, homes);
     measured(owner, game_id, nudge(home), end + TICK);
     assert_eq!(turn_digest(d, game_id, guards, homes), digest);
+}
+
+#[test]
+fn settlement_waits_until_the_deep_catch_up_writes_the_race_result() {
+    let (d, game_id, _, owner, _) = held_deep_in(22, every_site_at_the_empire_cap());
+    let end = day_start(d, game_id, 1) - TICK;
+    interact_with_state(
+        d.games,
+        || {
+            let game = crate::logic::game::game(game_id);
+            crate::logic::game::write_game(game_id, crate::game::GameRegistry { end_at: end, ..game });
+        },
+    );
+    set_entries(d, game_id, 0, 230);
+    set_paid(d, game_id, end / TICK - 40);
+    let mut plays: u32 = 0;
+    loop {
+        let cost = measured(owner, game_id, Command::MarkGameSettled(()), end);
+        assert_eq!(cost.refusal, "");
+        plays += 1;
+        let (settled, result) = interact_with_state(
+            d.games, || (crate::logic::game::game(game_id).settled, crate::logic::race::result(game_id)),
+        );
+        if settled {
+            assert_eq!(result.unwrap().ended_at, end);
+            assert_eq!(cost.paid_ticks, end / TICK);
+            break;
+        }
+        assert!(result.is_none());
+        assert!(cost.paid_ticks < end / TICK);
+    }
+    assert!(plays > 1);
 }

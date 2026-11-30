@@ -1034,9 +1034,9 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
         row.rift_essence_bps,
       ]),
     ).toEqual([
-      [5, 500, 6250, 15000],
-      [5, 750, 6250, 15000],
-      [5, 1000, 6250, 15000],
+      [5, 500, 7000, 15000],
+      [5, 750, 7000, 15000],
+      [5, 1000, 7000, 15000],
     ]);
     const scouts = built.resources.production.find(({ resource_type }) => resource_type === 32)!.recipe;
     expect(scouts.simple_inputs).toEqual([{ resource_type: 35, amount: 2_000_000_000n }]);

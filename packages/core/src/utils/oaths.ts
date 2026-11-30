@@ -15,9 +15,21 @@ export function heldOaths(mask: number): number[] {
   return Array.from({ length: 16 }, (_, index) => index + 1).filter((id) => holdsOath(mask, id));
 }
 
+const OATH_PICK_SLOTS = 3;
+const oathSlotRerollBit = (index: number) => oathRules.REROLLED << (index + 1);
+
+export function isOathCardSwapped(pick: number, index: number): boolean {
+  return (pick & oathSlotRerollBit(index)) !== 0;
+}
+
+export function isOathSlotRerolled(pick: number, index: number): boolean {
+  return (pick & oathRules.REROLLED) !== 0 || isOathCardSwapped(pick, index);
+}
+
 export function oathCards(pick: number): number[] {
   if (pick === 0) return [];
-  if (!Number.isInteger(pick) || pick < 0 || pick >= oathRules.REROLLED * 2) throw new Error("Invalid Oath pick");
+  if (!Number.isInteger(pick) || pick < 0 || pick >= oathRules.REROLLED << (OATH_PICK_SLOTS + 1))
+    throw new Error("Invalid Oath pick");
   return [...new Set([0, 1, 2].map((index) => oathCard(pick, index)))];
 }
 
@@ -27,16 +39,17 @@ export function oathRerollIndex(pick: number, oaths: number, oath: number): numb
   const index = [0, 1, 2].find((at) => oathCard(pick, at) === oath);
   if (index === undefined) throw new Error("Oath not offered");
   const left = 16 - heldOaths(oaths).length - oathCards(pick).length;
-  return left > 0 && pick < oathRules.REROLLED ? index : null;
+  return left > 0 && !isOathSlotRerolled(pick, index) ? index : null;
 }
 
 export function rerollOath(progress: NativeRows["ArmyProgress"], expected: number, index: number, oath: number) {
   if (expected === 0 || progress.oath_pick !== expected) throw new Error("Oath pick changed");
+  if (!Number.isInteger(index) || index < 0 || index >= OATH_PICK_SLOTS) throw new Error("Card not rerollable");
   if (oathRerollIndex(expected, progress.oaths, oathCard(expected, index)) !== index)
     throw new Error("Card not rerollable");
   if (holdsOath(progress.oaths, oath) || oathCards(expected).includes(oath)) throw new Error("Oath not drawable");
   const scale = 1 << (index * 4);
-  const pick = expected - (oathCard(expected, index) - 1) * scale + (oath - 1) * scale + oathRules.REROLLED;
+  const pick = expected - (oathCard(expected, index) - 1) * scale + (oath - 1) * scale + oathSlotRerollBit(index);
   return { ...progress, oath_pick: pick };
 }
 
