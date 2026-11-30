@@ -9,7 +9,7 @@ import { createSlotDirtyRange, flushSlotDirtyRange, markSlotDirty } from "../uti
 import { env } from "../../../env";
 import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
 import {
-  ARMY_PACE_SPEED,
+  ARMY_MOVEMENT_SPEED,
   buildArmyModelAssetPath,
   isClipTroopModelType,
   TROOP_TO_MODEL,
@@ -48,6 +48,7 @@ import { resolveRenderableBaseModel } from "./army-model-render-policy";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
 import { worldYawBetween, worldYawFromDirection, type HorizontalPoint } from "../utils/unit-facing";
+import { armyGroundSpeedOf } from "../characters/clip-troops/clip-troop-army-layer";
 
 const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 
@@ -128,7 +129,6 @@ export class ArmyModel {
 
   // Configuration constants
   private readonly SCALE_TRANSITION_SPEED = 5.0;
-  private readonly MOVEMENT_SPEED = 3.75;
   private readonly ROTATION_SPEED = 5.0;
   private readonly zeroScale = new Vector3(0, 0, 0);
   private readonly normalScale = new Vector3(1, 1, 1);
@@ -1067,6 +1067,7 @@ export class ArmyModel {
         finalTangent: null,
         currentSpeedMultiplier: 1.0,
         pace,
+        groundSpeed: armyGroundSpeedOf(category, tier, isShipModel(this.getAssignedModelType(entityId)), pace),
         elapsedTime: 0,
         arrivalSlamTimer: 0,
         isArrivalSlamming: false,
@@ -1258,7 +1259,7 @@ export class ArmyModel {
       (targetMultiplier - splineData.currentSpeedMultiplier) *
       Math.min(1, ArmyModel.SPEED_MULTIPLIER_LERP_RATE * deltaTime);
 
-    const currentSpeed = this.MOVEMENT_SPEED * splineData.currentSpeedMultiplier * ARMY_PACE_SPEED[splineData.pace];
+    const currentSpeed = splineData.groundSpeed * splineData.currentSpeedMultiplier;
 
     // Advance journey progress with terrain-adjusted speed
     const progressResult = resolveJourneyProgressUpdate({
@@ -1423,7 +1424,7 @@ export class ArmyModel {
     const movementProgressStep = resolveMovementProgressUpdate({
       progress: movement.progress,
       distance,
-      movementSpeed: this.MOVEMENT_SPEED,
+      movementSpeed: ARMY_MOVEMENT_SPEED,
       deltaTime,
     });
     movement.progress = movementProgressStep.nextProgress;
@@ -1595,6 +1596,12 @@ export class ArmyModel {
   public getEntityPace(entityId: number): ArmyPace | undefined {
     if (!this.movingInstances.has(entityId)) return undefined;
     return this.splineMovingInstances.get(entityId)?.pace ?? "walk";
+  }
+
+  public getEntityGroundSpeed(entityId: number): number | undefined {
+    if (!this.movingInstances.has(entityId)) return undefined;
+    const spline = this.splineMovingInstances.get(entityId);
+    return spline ? spline.groundSpeed * spline.currentSpeedMultiplier : undefined;
   }
 
   /**

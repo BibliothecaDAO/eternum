@@ -96,6 +96,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
       getInstanceData: () => ({ position }),
       getAssignedModelType: () => model,
       getEntityPace: () => pace,
+      getEntityGroundSpeed: () => (pace ? 2 : undefined),
       updateMovements: vi.fn(),
       flushInstanceUploads: vi.fn(),
     },

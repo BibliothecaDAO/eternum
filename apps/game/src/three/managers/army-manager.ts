@@ -39,6 +39,7 @@ import {
   ARMY_PLATE_HEIGHT,
   isClipTroopModelType,
   isShipModel,
+  ORDER_PACE,
   TROOP_TO_SHIP_MODEL,
 } from "@/three/constants/army-constants";
 import { type ArmyInstanceData, type ArmyPace, ModelType } from "@/three/types/army";
@@ -1825,7 +1826,7 @@ export class ArmyManager {
       worldPath,
       armyCategory: armyData.category,
       armyTier: armyData.tier,
-      pace: orderedRoute?.pace ?? "walk",
+      pace: orderedRoute?.pace ?? ORDER_PACE.move,
     };
   }
 
@@ -2282,6 +2283,7 @@ export class ArmyManager {
         color: heraldry.clothColor,
         entityId,
         motion: "idle",
+        groundSpeed: 0,
         position: instance.position,
         shieldEmblem: heraldry.shieldEmblem,
       };
@@ -2291,6 +2293,7 @@ export class ArmyManager {
     presentation.color = heraldry.clothColor;
     presentation.shieldEmblem = heraldry.shieldEmblem;
     presentation.motion = this.armyModel.getEntityPace(entityId) ?? "idle";
+    presentation.groundSpeed = this.armyModel.getEntityGroundSpeed(entityId) ?? 0;
     presentation.position = instance.position;
     presentation.rotation = instance.rotation;
     this.desiredClipTroopEntityIds.add(entityId);

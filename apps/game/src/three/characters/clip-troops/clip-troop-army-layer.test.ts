@@ -1,7 +1,8 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
-import { type Color, Euler, Scene, Vector3 } from "three";
+import { AnimationClip, type Color, Euler, NumberKeyframeTrack, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
+  armyGroundSpeedOf,
   ClipTroopArmyLayer,
   resolveClipTroopModel,
   type ClipTroopArmyPresentation,
@@ -9,6 +10,7 @@ import {
 } from "./clip-troop-army-layer";
 import { OWNER_CLOTH_COLOR } from "../../materials/tripo-model-material";
 import type { PipelineCompiler } from "../../pipeline-compiler";
+import { ARMY_MOVEMENT_SPEED, ARMY_PACE_SPEED, STRIDE_CADENCE } from "../../constants/army-constants";
 import { worldYawBetween } from "../../utils/unit-facing";
 import { fakeClipTroopTemplate } from "./clip-troop-fixtures";
 import { T1_CLIP_TROOP_MODELS } from "./clip-troop-models";
@@ -19,6 +21,7 @@ const army = (entityId: number, motion: ClipTroopMotion = "idle", x = 0): ClipTr
   category: TroopType.Knight,
   color: "#22aa44",
   motion,
+  groundSpeed: 0,
   position: new Vector3(x, 0, 0),
 });
 
@@ -43,6 +46,51 @@ describe("which armies play clips", () => {
       expect(resolveClipTroopModel(category, TroopTier.T2, false)).toBeUndefined();
       expect(resolveClipTroopModel(category, TroopTier.T3, false)).toBeUndefined();
     }
+  });
+});
+
+describe("how fast an army crosses the map", () => {
+  it("moves a foot troop at its clip's stride times one cadence, and a horse or any other army at the map's pace", () => {
+    for (const category of [TroopType.Knight, TroopType.Archer]) {
+      const strides = T1_CLIP_TROOP_MODELS[category].strideSpeeds!;
+      for (const pace of ["walk", "run"] as const) {
+        expect(armyGroundSpeedOf(category, TroopTier.T1, false, pace)).toBeCloseTo(strides[pace] * STRIDE_CADENCE);
+      }
+      expect(armyGroundSpeedOf(category, TroopTier.T2, false, "run")).toBe(ARMY_MOVEMENT_SPEED * ARMY_PACE_SPEED.run);
+      expect(armyGroundSpeedOf(category, TroopTier.T1, true, "walk")).toBe(ARMY_MOVEMENT_SPEED * ARMY_PACE_SPEED.walk);
+    }
+    expect(armyGroundSpeedOf(TroopType.Paladin, TroopTier.T1, false, "run")).toBe(
+      ARMY_MOVEMENT_SPEED * ARMY_PACE_SPEED.run,
+    );
+  });
+
+  it("plays a foot troop's walk and run at its ground speed over its stride, so its feet keep to the ground", async () => {
+    const strides = T1_CLIP_TROOP_MODELS[TroopType.Knight].strideSpeeds!;
+    const stepping = (name: string) =>
+      new AnimationClip(name, 1, [new NumberKeyframeTrack("body.position[x]", [0, 1], [0, 1])]);
+    const scene = new Scene();
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => ({
+        ...fakeClipTroopTemplate([]),
+        clips: [stepping("idle"), stepping("walk"), stepping("run")],
+      }),
+    });
+    const moving = (motion: ClipTroopMotion, groundSpeed: number) => [{ ...army(1, motion), groundSpeed }];
+    const bodyX = () => drawnClip(scene, 1)!.getObjectByName("body")!.position.x;
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync(moving("idle", 0));
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    const stepAfterQuarterSecond = (motion: ClipTroopMotion, groundSpeed: number) => {
+      layer.sync(moving("idle", 0));
+      layer.update(1);
+      layer.sync(moving(motion, groundSpeed));
+      layer.update(0.25);
+      return bodyX();
+    };
+    expect(stepAfterQuarterSecond("walk", strides.walk * 2)).toBeCloseTo(0.5, 1);
+    expect(stepAfterQuarterSecond("run", strides.run * 1.5)).toBeCloseTo(0.375, 1);
   });
 });
 
@@ -200,6 +248,29 @@ describe("the clip troop army layer", () => {
     await Promise.resolve();
     for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
     await expect(fight.played).resolves.toBeUndefined();
+  });
+
+  it("plays one of the troop's attack clips, picked at random, on each strike", async () => {
+    const scene = new Scene();
+    const rolls = [0, 0.5, 0.9];
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "walk", "attack", "attack_2", "attack_3", "hit"]),
+      random: () => rolls.shift() ?? 0,
+    });
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync([army(1)]);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    const bodyX = () => Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x);
+    const struck: number[] = [];
+    for (let strike = 0; strike < 3; strike += 1) {
+      layer.strike(1, new Vector3(4, 0, 0));
+      layer.update(0.3);
+      struck.push(bodyX());
+      layer.update(1.5);
+    }
+    expect(struck).toEqual([3, 4, 5]);
   });
 
   it("faces both attacker and defender toward each other in battle, holds battle facing while idle, and resumes walking heading on the next move", async () => {

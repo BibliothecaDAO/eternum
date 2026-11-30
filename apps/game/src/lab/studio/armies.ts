@@ -172,6 +172,7 @@ export class StudioArmies {
           entityId: army.entityId,
           category: army.category,
           motion: this.model.getEntityPace(army.entityId) ?? "idle",
+          groundSpeed: this.model.getEntityGroundSpeed(army.entityId) ?? 0,
           position: instance.position,
           rotation: instance.rotation,
           color: army.color,

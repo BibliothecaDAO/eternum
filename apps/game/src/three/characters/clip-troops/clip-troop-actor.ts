@@ -123,9 +123,14 @@ export class ClipTroopActor {
     const next = this.actions.get(clip) ?? this.actions.get(RESTING_CLIP);
     if (!next || next === this.playing) return;
     this.settleOneShot();
+    next.timeScale = 1;
     next.reset().play();
     if (this.playing) this.playing.crossFadeTo(next, CROSSFADE_SECONDS, false);
     this.playing = next;
+  }
+
+  setPlaybackRate(rate: number): void {
+    if (this.playing) this.playing.timeScale = rate;
   }
 
   fall(): void {

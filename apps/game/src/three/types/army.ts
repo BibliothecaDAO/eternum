@@ -30,6 +30,7 @@ export interface SplineMovementData {
   // Terrain speed
   currentSpeedMultiplier: number;
   pace: ArmyPace;
+  groundSpeed: number;
   // Rhythmic bob + arrival slam
   elapsedTime: number;
   arrivalSlamTimer: number;

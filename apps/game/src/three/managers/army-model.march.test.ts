@@ -4,6 +4,7 @@ import { Euler, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { ArmyModel } from "./army-model";
+import { armyGroundSpeedOf } from "../characters/clip-troops/clip-troop-army-layer";
 import { worldYawBetween } from "../utils/unit-facing";
 
 vi.mock("@/ui/config", async (importOriginal) => ({ ...(await importOriginal<object>()), FELT_CENTER: () => 0 }));
@@ -57,18 +58,19 @@ describe("a marching army", () => {
     expect(model.getInstanceData(ARMY)!.position.y).toBe(GROUND);
   });
 
-  it("reaches the tile it runs to in two thirds of a walk's time", () => {
+  it("reaches the tile it runs to in the time its ground speeds give a walk and a run", () => {
     const framesAt = (pace: "walk" | "run") => {
       const model = placedArmy();
       model.startMovement(ARMY, [tile(0), tile(1), tile(2), tile(3)], 0, TroopType.Knight, TroopTier.T1, pace);
       return marchHeights(model).length;
     };
+    const speed = (pace: "walk" | "run") => armyGroundSpeedOf(TroopType.Knight, TroopTier.T1, false, pace);
 
     const [walk, run] = [framesAt("walk"), framesAt("run")];
 
     expect(run).toBeLessThan(walk);
-    expect(run / walk).toBeGreaterThan(0.6);
-    expect(run / walk).toBeLessThan(0.8);
+    expect(run / walk).toBeGreaterThanOrEqual(speed("walk") / speed("run") - 0.02);
+    expect(run / walk).toBeLessThan(speed("walk") / speed("run") + 0.15);
   });
 
   it("faces its movement direction on every frame from anticipation through settlement across hex directions", () => {
