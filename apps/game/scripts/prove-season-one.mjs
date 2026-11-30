@@ -36,7 +36,7 @@ const ENTRY_STEPS = [
   ["aspect-kept", "[data-order]"],
   ["realm-side", "[data-realm-side-warning]"],
 ];
-const FRAGMENTS_URL = "/lab/app/fragments/shop?chain=0x5245414c4d53&game=1&next=%2F&capture=1";
+const FRAGMENTS_URL = "/lab/app/fragments/shop?capture=1";
 const PAGES = [
   ...VIEWS.flatMap(({ name, path, cases, shown }) =>
     cases.map((each) => ({ file: `${name}-${each}`, url: `${path}?case=${each}`, shown })),
@@ -144,8 +144,8 @@ const PAGES = [
         {
           file: "fragments-pay",
           url: FRAGMENTS_URL,
-          press: { after: "[data-fragment-packs]", button: "Pay $10.00" },
-          shown: "[data-pay-tokens]",
+          press: { after: "[data-fragment-packs]", selector: '[data-buy-fragments="1000"]' },
+          shown: "[data-shop-checkout-drawer]",
         },
       ]
     : []),
