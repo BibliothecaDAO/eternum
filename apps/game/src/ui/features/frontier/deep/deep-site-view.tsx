@@ -60,6 +60,8 @@ import {
   reinforceNotice,
   TransferLoadoutRow,
   transferRefusal,
+  transferChange,
+  type TransferReview,
   handleTransferFailure,
   isTransferOutcomeRefusal,
 } from "../troop-transfer-review";
@@ -704,7 +706,7 @@ const TransferPicker = ({
   onCancel: () => void;
 }) => {
   const [amount, setAmount] = useState(() => (transfer.most > 0 ? 1 : 0));
-  const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<TransferReview | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const body = useRef<HTMLDivElement>(null);
@@ -719,7 +721,7 @@ const TransferPicker = ({
   const signature = (value: ReturnType<DeepTransfer["read"]>) =>
     JSON.stringify({ sent, ...value }, (key, entry) => (key === "secondsLeft" ? undefined : entry));
   const review = signature(state);
-  const confirming = confirmation !== null && (confirmation === review || sending);
+  const confirming = confirmation !== null && (confirmation.signature === review || sending);
   const noTroops =
     source.count === 0
       ? withdrawing
@@ -766,11 +768,11 @@ const TransferPicker = ({
   }, [review, confirming, refusal]);
   useEffect(() => {
     if (amount > most) setAmount(most);
-    if (confirmation !== null && confirmation !== review && !sending) {
+    if (confirmation !== null && confirmation.signature !== review && !sending) {
       setConfirmation(null);
-      setRefusal(TRANSFER_TROOPS.changed);
+      setRefusal(transferChange(confirmation.outcome, state, confirmation.sent, withdrawing));
     }
-  }, [amount, confirmation, most, review, sending]);
+  }, [amount, confirmation, most, review, sending, state, withdrawing]);
   const choose = (next: number) => {
     setAmount(next);
     setRefusal(null);
@@ -778,22 +780,13 @@ const TransferPicker = ({
   const press = async () => {
     if (!known || sending || waiting || sent <= 0 || noTroops) return;
     const fresh = transfer.read(picking.slot);
-    const next = troopTransferOutcome(fresh.source, fresh.target, sent);
     if (fresh.most < sent || !fresh.known || signature(fresh) !== review) {
-      const reason =
-        !sourceEnds && next.expectation.expected_source_ends
-          ? "transfer source now ends"
-          : !withdrawing && outcome.expectation.expected_target_empty !== next.expectation.expected_target_empty
-            ? next.expectation.expected_target_empty
-              ? "transfer slot is now empty"
-              : "transfer slot now holds troops"
-            : "";
-      setRefusal(transferRefusal(reason, fresh.source.count, withdrawing) ?? TRANSFER_TROOPS.changed);
+      setRefusal(transferChange(outcome, fresh, sent, withdrawing));
       setConfirmation(null);
       return;
     }
     if (hasTransferLoadout(ends) && !confirming) {
-      setConfirmation(review);
+      setConfirmation({ signature: review, outcome, sent });
       return;
     }
     setSending(true);
@@ -804,7 +797,10 @@ const TransferPicker = ({
       const notice = isTransferOutcomeRefusal(error)
         ? transferRefusal(error, sent, withdrawing, withdrawing ? armyLabel : undefined)
         : undefined;
-      setRefusal(notice ?? null);
+      const latest = notice ? transfer.read(picking.slot) : undefined;
+      setRefusal(
+        latest && signature(latest) !== review ? transferChange(outcome, latest, sent, withdrawing) : (notice ?? null),
+      );
       if (!notice) handleTransferFailure(error, DEEP_WORDS.orderFailed, onCancel);
     } finally {
       setSending(false);

@@ -633,16 +633,18 @@ it("confirms loss of held Oaths even with equal capacity", async () => {
   );
 });
 
-it.each(["outcome", "refused", "unanswered"])("handles a %s field transfer send", async (status) => {
+it.each(["outcome", "source ends", "refused", "unanswered"])("handles a %s field transfer send", async (status) => {
   const { swap, close } = render(transferTrainedArmies());
   const failed = vi.spyOn(toast, "failed").mockReturnValue("failure");
   const warning = vi.spyOn(toast, "warning").mockReturnValue("warning");
   const error =
     status === "outcome"
       ? new ActionNotAppliedError("transfer loadout changed")
-      : status === "refused"
-        ? new ActionRefusedError("Wallet declined")
-        : new Error("Timed out");
+      : status === "source ends"
+        ? new ActionNotAppliedError("transfer source now ends")
+        : status === "refused"
+          ? new ActionRefusedError("Wallet declined")
+          : new Error("Timed out");
   swap.mockRejectedValueOnce(error);
   slide(100);
   const verb = TRANSFER_TROOPS.move(100, "1,500 Knights");
@@ -657,6 +659,51 @@ it.each(["outcome", "refused", "unanswered"])("handles a %s field transfer send"
     expect(button(verb)?.disabled).toBe(false);
   }
   expect(host.textContent?.includes(TRANSFER_TROOPS.changed)).toBe(status === "outcome");
+  if (status === "source ends") expect(host.textContent).toContain(TRANSFER_TROOPS.sourceNowEnds(100));
   if (status === "refused") expect(failed).toHaveBeenCalledWith(error, TRANSFER_TROOPS.failed);
   else expect(failed).not.toHaveBeenCalled();
+});
+
+it.each(["press", "receipt"])("explains a field tick taking 100 after 1,150 of 1,200 chosen at %s", async (when) => {
+  const store = twoArmies();
+  const count = (troops: number) => {
+    const before = store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+    store.applyFacts([
+      {
+        model: "ExplorerTroops",
+        key: "0x74",
+        value: JSON.parse(
+          JSON.stringify({ ...before, troops: { ...before.troops, count: BigInt(troops) * PRECISION } }, (_, part) =>
+            typeof part === "bigint" ? part.toString() : part,
+          ),
+        ),
+      },
+    ]);
+  };
+  count(1200);
+  const { swap } = render(store);
+  slide(1150);
+  swap.mockImplementationOnce(async () => {
+    count(1100);
+    throw new ActionNotAppliedError("insufficient source troops");
+  });
+  const press = button(TRANSFER_TROOPS.move(1150, "300 Knights"))!;
+  await act(async () => {
+    if (when === "press") count(1100);
+    press.click();
+  });
+  expect(host.textContent).toContain(TRANSFER_TROOPS.sourceNowEnds(1100));
+  expect(amount()).toBe("1,100");
+  expect(swap).toHaveBeenCalledTimes(when === "press" ? 0 : 1);
+});
+
+it("names an army that runs out of troops while the merge confirmation is open", async () => {
+  const store = transferTrainedArmies();
+  const { swap } = render(store);
+  await act(async () => button(TRANSFER_TROOPS.merge("1,500 Knights"))!.click());
+  expect(confirmButton()).toBeDefined();
+  act(() => store.applyFacts([{ model: "ExplorerTroops", key: "0x92", value: null }]));
+  expect(confirmButton()).toBeUndefined();
+  expect(host.textContent).toContain(TRANSFER_TROOPS.noTroops("1,500 Knights", true));
+  expect(swap).not.toHaveBeenCalled();
 });

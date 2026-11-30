@@ -7,6 +7,8 @@ import {
   emptyTransferLoadout,
   hasTransferLoadout,
   heldOaths,
+  troopTransferOutcome,
+  type TransferBody,
   type TransferLoadout,
   type TransferRelicEffect,
 } from "@bibliothecadao/eternum";
@@ -132,3 +134,29 @@ export const plainTransferBody = (kind: "army" | "slot", count: number) => ({
   count,
   loadout: emptyTransferLoadout,
 });
+
+export type TransferReview = {
+  signature: string;
+  sent: number;
+  outcome: ReturnType<typeof troopTransferOutcome>;
+};
+
+type TransferRead = { source: TransferBody; target: TransferBody; most: number; armyLabel: string };
+
+export function transferChange(
+  reviewed: TransferReview["outcome"],
+  fresh: TransferRead,
+  sent: number,
+  withdrawing: boolean,
+) {
+  if (fresh.source.count === 0)
+    return TRANSFER_TROOPS.noTroops(withdrawing ? TRANSFER_TROOPS.slot : TRANSFER_TROOPS.army, true);
+  if (fresh.target.kind === "army" && fresh.target.count === 0) return TRANSFER_TROOPS.noTroops(fresh.armyLabel, true);
+  const previous = reviewed.expectation;
+  const next = troopTransferOutcome(fresh.source, fresh.target, Math.min(sent, fresh.most)).expectation;
+  if (!withdrawing && !previous.expected_source_ends && next.expected_source_ends)
+    return TRANSFER_TROOPS.sourceNowEnds(fresh.source.count);
+  if (fresh.target.kind === "slot" && previous.expected_target_empty !== next.expected_target_empty)
+    return next.expected_target_empty ? TRANSFER_TROOPS.slotNowEmpty : TRANSFER_TROOPS.slotNowHeld;
+  return TRANSFER_TROOPS.changed;
+}

@@ -390,7 +390,7 @@ describe("a Deep site's card", () => {
     },
   );
 
-  it.each(["outcome", "refused", "unanswered"])("handles a %s Deep transfer send", async (status) => {
+  it.each(["outcome", "source ends", "refused", "unanswered"])("handles a %s Deep transfer send", async (status) => {
     const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
     const guard = deepTransferFixture("guard");
     const failed = vi.spyOn(toast, "failed").mockReturnValue("failure");
@@ -398,9 +398,11 @@ describe("a Deep site's card", () => {
     const error =
       status === "outcome"
         ? new ActionNotAppliedError("transfer loadout changed")
-        : status === "refused"
-          ? new ActionRefusedError("Wallet declined")
-          : new Error("Timed out");
+        : status === "source ends"
+          ? new ActionNotAppliedError("transfer source now ends")
+          : status === "refused"
+            ? new ActionRefusedError("Wallet declined")
+            : new Error("Timed out");
     const send = vi.fn().mockRejectedValue(error);
     draw({ ...fixture, order: { ...fixture.order, guard: { ...guard, onSend: send } } });
     act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
@@ -413,6 +415,7 @@ describe("a Deep site's card", () => {
       expect(labels([DEEP_WORDS.guardAmount(1)])[0]?.disabled).toBe(false);
     }
     expect(text().includes(TRANSFER_TROOPS.changed)).toBe(status === "outcome");
+    if (status === "source ends") expect(text()).toContain(TRANSFER_TROOPS.sourceNowEnds(1));
     if (status === "refused") expect(failed).toHaveBeenCalledWith(error, DEEP_WORDS.orderFailed);
     else expect(failed).not.toHaveBeenCalled();
     failed.mockRestore();
@@ -432,6 +435,56 @@ describe("a Deep site's card", () => {
     expect(send).not.toHaveBeenCalled();
     expect(text()).toContain(TRANSFER_TROOPS.slotNowHeld);
     expect(labels([DEEP_WORDS.reinforceAmount(1)])[0]?.disabled).toBe(false);
+  });
+
+  it.each(["press", "receipt"])("explains a Deep tick taking 100 after 1,150 of 1,200 chosen at %s", async (when) => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
+    const guard = deepTransferFixture("guard");
+    let current = guard.read(3);
+    const loseTroops = () => {
+      current = { ...current, most: 1100, source: { ...current.source, count: 1100 } };
+    };
+    const send = vi.fn(async () => {
+      loseTroops();
+      throw new ActionNotAppliedError("insufficient source troops");
+    });
+    const props = { ...fixture, order: { ...fixture.order, guard: { ...guard, read: () => current, onSend: send } } };
+    draw(props);
+    act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
+    const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(range, "1150");
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    if (when === "press") loseTroops();
+    await act(async () => labels([DEEP_WORDS.guardAmount(1150)])[0]!.click());
+    expect(text()).toContain(TRANSFER_TROOPS.sourceNowEnds(1100));
+    expect(send).toHaveBeenCalledTimes(when === "press" ? 0 : 1);
+  });
+
+  it("names the slot that emptied while Reinforce confirmation was open", () => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"];
+    const guard = deepTransferFixture("reinforce");
+    let current = guard.read(0);
+    const send = vi.fn();
+    const props = { ...fixture, order: { ...fixture.order, guard: { ...guard, read: () => current, onSend: send } } };
+    draw(props);
+    act(() => labels([DEEP_WORDS.reinforceShort]).at(-1)!.click());
+    const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        range,
+        String(current.source.count),
+      );
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => labels([DEEP_WORDS.reinforceAmount(current.source.count)])[0]!.click());
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+    current = { ...current, target: { ...current.target, count: 0, loadout: emptyTransferLoadout } };
+    draw(props);
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(text()).toContain(TRANSFER_TROOPS.slotNowEmpty);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("marks an owned site with zero guards as undefended, shows the empty warning, and labels the CTA Add guard", () => {

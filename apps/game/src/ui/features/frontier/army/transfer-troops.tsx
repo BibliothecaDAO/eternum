@@ -15,7 +15,13 @@ import {
   HudWindowFoot,
 } from "@/ui/design-system/kit/hud-elements";
 import { CANCEL, CLOSE, OATH_PICK, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
-import { configManager, hasTransferLoadout, multiplyByPrecision, troopTransferOutcome } from "@bibliothecadao/eternum";
+import {
+  configManager,
+  getBlockTimestamp,
+  hasTransferLoadout,
+  multiplyByPrecision,
+  troopTransferOutcome,
+} from "@bibliothecadao/eternum";
 import { currentArmy, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   formatAmount,
@@ -35,6 +41,8 @@ import {
   readArmyTransferLoadout,
   TransferLoadoutRow,
   transferRefusal,
+  transferChange,
+  type TransferReview,
   handleTransferFailure,
   isTransferOutcomeRefusal,
 } from "../troop-transfer-review";
@@ -141,11 +149,11 @@ const TransferAmount = ({
   const sending = useInFlight("army", picked.explorerId) !== undefined;
   const cap = configManager.getMaxArmySize(realm.base.level, tapped.troopsFact.tier as TroopTier);
 
-  const read = () => {
+  const read = (clock = now) => {
     const body = (id: number) => {
       const row = store.get("ExplorerTroops", { game_id, explorer_id: id });
-      const count = row ? Number(currentArmy(store, row, now).troops.count) / RESOURCE_PRECISION : 0;
-      const loadout = count > 0 ? readArmyTransferLoadout(store, game_id, id, now) : null;
+      const count = row ? Number(currentArmy(store, row, clock).troops.count) / RESOURCE_PRECISION : 0;
+      const loadout = count > 0 ? readArmyTransferLoadout(store, game_id, id, clock) : null;
       const epoch = store.subscriptionScope().known?.expedition?.day;
       const slot =
         row && "Slot" in row.troops.stamina && epoch !== undefined && epoch >= 0
@@ -162,12 +170,12 @@ const TransferAmount = ({
     const source = body(picked.explorerId);
     const target = body(tapped.explorerId);
     const most = Math.min(source.count, Math.max(0, cap - target.count));
-    return { source, target, most };
+    return { source, target, most, armyLabel: tapped.label };
   };
   const state = read();
   const { source, target, most } = state;
   const [amount, setAmount] = useState(most);
-  const [confirmed, setConfirmed] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<TransferReview | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const sent = Math.min(amount, most);
@@ -188,34 +196,28 @@ const TransferAmount = ({
     source.known && target.known && !target.waiting && sent > 0 && (!fullMerge || staminaAfter !== undefined);
   const question = TRANSFER_TROOPS.mergeQuestion(sent, tapped.label);
   const verb = fullMerge ? TRANSFER_TROOPS.merge(tapped.label) : TRANSFER_TROOPS.move(sent, tapped.label);
-  const isConfirming = confirmed !== null && (confirmed === snapshot || sending);
+  const isConfirming = confirmed !== null && (confirmed.signature === snapshot || sending);
   useEffect(() => {
     bodyRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [snapshot, isConfirming, refusal]);
   useEffect(() => {
     if (amount > most) setAmount(most);
-    if (confirmed !== null && confirmed !== snapshot && !sending) {
+    if (confirmed !== null && confirmed.signature !== snapshot && !sending) {
       setConfirmed(null);
-      setRefusal(TRANSFER_TROOPS.changed);
+      setRefusal(transferChange(confirmed.outcome, state, confirmed.sent, false));
     }
-  }, [amount, confirmed, most, sending, snapshot]);
+  }, [amount, confirmed, most, sending, snapshot, state]);
 
   const press = async () => {
     if (!account || !valid || sending) return;
-    const fresh = read();
-    const freshOutcome = troopTransferOutcome(fresh.source, fresh.target, sent);
+    const fresh = read(getBlockTimestamp().currentDefaultTick);
     if (fresh.most < sent || snapshotOf(fresh) !== snapshot) {
       setConfirmed(null);
-      setRefusal(
-        transferRefusal(
-          !fullMerge && freshOutcome.expectation.expected_source_ends ? "transfer source now ends" : "",
-          fresh.source.count,
-        ) ?? TRANSFER_TROOPS.changed,
-      );
+      setRefusal(transferChange(outcome, fresh, sent, false));
       return;
     }
     if (hasTransferLoadout(outcome.ends) && !isConfirming) {
-      setConfirmed(snapshot);
+      setConfirmed({ signature: snapshot, outcome, sent });
       return;
     }
     const { tile: from } = fresh.source;
@@ -241,7 +243,10 @@ const TransferAmount = ({
     } catch (error) {
       setConfirmed(null);
       const notice = isTransferOutcomeRefusal(error) ? transferRefusal(error, sent, false, tapped.label) : undefined;
-      setRefusal(notice ?? null);
+      const latest = notice ? read(getBlockTimestamp().currentDefaultTick) : undefined;
+      setRefusal(
+        latest && snapshotOf(latest) !== snapshot ? transferChange(outcome, latest, sent, false) : (notice ?? null),
+      );
       if (!notice) handleTransferFailure(error, TRANSFER_TROOPS.failed, onClose);
     }
   };
