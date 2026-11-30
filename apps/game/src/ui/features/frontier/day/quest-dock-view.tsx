@@ -1,11 +1,13 @@
 import "./quest-dock.css";
 
+import { useEffect, useState } from "react";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudLoading, HudMeter } from "@/ui/design-system/kit/hud-elements";
-import { DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import { CANCEL, DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import type { QuestRewardOverflow } from "@bibliothecadao/eternum";
 import { type AspectId, formatAmount, type QuestLine, questLine, ResourcesIds } from "@bibliothecadao/types";
 
 import { EmissaryCard, EmissaryOk } from "../tutorial/aspect-emissary-dock";
@@ -19,7 +21,8 @@ export interface DayQuestFace extends QuestLine {
 export interface DayQuestReading {
   progress: number;
   target: number;
-  reward: { labor: number; essence: number };
+  reward: { labor: number; essence: number; fragments?: number };
+  overflow?: QuestRewardOverflow;
   state: "running" | "done" | "collected" | "again";
 }
 
@@ -58,6 +61,24 @@ export const QuestDockView = ({
   const personalDone = reading !== null && reading.state !== "running";
   const baneLifted = bane !== null && bane.broken;
   const meterTone = personalDone ? "good" : bane ? "bad" : undefined;
+  const collectable = reading !== null && (reading.state === "done" || reading.state === "again");
+  const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
+  const [confirming, setConfirming] = useState(false);
+  const confirmOpen = confirming && overflow !== null && !collecting;
+  useEffect(() => {
+    if (overflow === null || collecting) setConfirming(false);
+  }, [overflow, collecting]);
+  const handleCollect = () => {
+    if (overflow !== null) {
+      setConfirming(true);
+      return;
+    }
+    onCollect();
+  };
+  const confirmCollect = () => {
+    setConfirming(false);
+    onCollect();
+  };
   return (
     <EmissaryCard
       aspectId={bane ? undefined : speaker}
@@ -86,17 +107,21 @@ export const QuestDockView = ({
             tone={meterTone}
             label={WORDS.count(reading.progress, reading.target, quest.unit)}
           />
+          {overflow && <OverflowWarning overflow={overflow} />}
           <span className="quest-dock__foot">
             <Amount resource={ResourcesIds.Labor} amount={reading.reward.labor} />
             <Amount resource={ResourcesIds.Essence} amount={reading.reward.essence} />
-            <span className="flex-1" />
+            {reading.reward.fragments ? <FragmentAmount amount={reading.reward.fragments} /> : null}
             <End
               state={reading.state}
               bane={bane !== null}
               lifted={baneLifted}
               size={layout === "phone" ? "sm" : "md"}
               collecting={collecting}
-              onCollect={onCollect}
+              confirming={confirmOpen}
+              onCollect={handleCollect}
+              onConfirm={confirmCollect}
+              onCancel={() => setConfirming(false)}
             />
           </span>
         </>
@@ -157,6 +182,15 @@ const QuestLine = ({ quest, reading, named }: { quest: DayQuestFace; reading: Da
   );
 };
 
+const hasStorageOverflow = (overflow: QuestRewardOverflow) => overflow.labor > 0 || overflow.essence > 0;
+
+const OverflowWarning = ({ overflow }: { overflow: QuestRewardOverflow }) => (
+  <span role="alert" data-quest-cap-warning="" className="quest-dock__warning">
+    <Icon name="warning" size={16} />
+    <span>{WORDS.storageOverflow(overflow)}</span>
+  </span>
+);
+
 const Amount = ({ resource, amount }: { resource: ResourcesIds; amount: number }) => (
   <span
     data-reward={ResourcesIds[resource]}
@@ -166,6 +200,17 @@ const Amount = ({ resource, amount }: { resource: ResourcesIds; amount: number }
   >
     <Icon name={resourceMeaning(resource)} size={18} />
     {formatAmount(amount)}
+  </span>
+);
+
+const FragmentAmount = ({ amount }: { amount: number }) => (
+  <span
+    data-reward="Fragments"
+    role="img"
+    aria-label={WORDS.fragmentReward(amount)}
+    className="quest-dock__reward quest-dock__reward--fragments"
+  >
+    <Icon name="fragment" size={18} />+{formatAmount(amount)}
   </span>
 );
 
@@ -184,14 +229,20 @@ const End = ({
   lifted,
   size,
   collecting,
+  confirming,
   onCollect,
+  onConfirm,
+  onCancel,
 }: {
   state: DayQuestReading["state"];
   bane: boolean;
   lifted: boolean;
   size: "sm" | "md";
   collecting: boolean;
+  confirming: boolean;
   onCollect: () => void;
+  onConfirm: () => void;
+  onCancel: () => void;
 }) => {
   if (state === "running") return lifted ? <LiftedStamp /> : null;
   if (state === "collected")
@@ -204,6 +255,23 @@ const End = ({
           {bane ? (lifted ? WORDS.yourPart : WORDS.yourPartDone) : WORDS.collected}
         </span>
         {bane && lifted && <LiftedStamp />}
+      </span>
+    );
+  if (confirming)
+    return (
+      <span className="quest-dock__stamps">
+        <HudButton kind="secondary" size={size} onClick={onCancel}>
+          {CANCEL}
+        </HudButton>
+        <HudButton
+          kind="primary"
+          size={size}
+          icon="reward"
+          busy={collecting ? WORDS.collecting : undefined}
+          onClick={onConfirm}
+        >
+          {WORDS.collectAnyway}
+        </HudButton>
       </span>
     );
   return (

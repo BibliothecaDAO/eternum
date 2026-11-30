@@ -1067,6 +1067,16 @@ export const DAY_BANNER_WORDS = {
   twiceIfBroken: "2× reward if broken",
   twiceUnlocked: "2× reward unlocked",
   rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
+  fragmentReward: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)}`,
+  questFragmentDrip: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)} / quest`,
+  collectAnyway: "Collect anyway",
+  storageOverflow: ({ labor, essence }: { labor: number; essence: number }) => {
+    const lost = [
+      labor > 0 ? `${formatAmount(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
+      essence > 0 ? `${formatAmount(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
+    ].filter((part): part is string => part !== null);
+    return `Storage full: ${lost.join(" and ")} will be lost`;
+  },
   summary: (objective: string, progress: number, target: number, labor: number) =>
     `${objective} · ${formatExact(progress)} of ${formatExact(target)} · +${formatExact(labor)} ${LABOR}`,
   triumphRule: {

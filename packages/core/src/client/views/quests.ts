@@ -1,7 +1,17 @@
 import { SCOPE_INPUT_MODELS } from "../../sync/model-manifest";
-import { type FRAGMENT_SPEND_COMMANDS, questCatalog, RESOURCE_PRECISION, StructureType } from "@bibliothecadao/types";
-import { nativeQuestConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  type FRAGMENT_SPEND_COMMANDS,
+  questCatalog,
+  RESOURCE_PRECISION,
+  ResourcesIds,
+  StructureType,
+} from "@bibliothecadao/types";
+import {
+  nativeFragmentConstants,
+  nativeQuestConstants,
+} from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { RESOURCE_PRODUCTION_MODELS, ResourceManager } from "../../managers/resource-manager";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
 import { dayOf } from "../../utils/days";
 import { isCommandEnabled, spendsFragments } from "../../utils/mode-rules";
@@ -20,6 +30,8 @@ export const DAILY_QUEST_MODELS = [
   "SettledRealm",
   "QuestBoost",
 ] as const;
+
+export const QUEST_DOCK_MODELS = [...DAILY_QUEST_MODELS, ...RESOURCE_PRODUCTION_MODELS] as const;
 
 export const questBonusPercent = (rules: Pick<NativeRows["QuestRules"], "bonus_percent">): number =>
   Number(rules.bonus_percent) - 100;
@@ -53,7 +65,11 @@ function questCalendar(store: NativeFactStore, gameId: number, home: number, tim
 }
 
 type QuestAt = NonNullable<ReturnType<typeof questCalendar>>;
-type Reward = { labor: bigint; essence: bigint };
+type Reward = { labor: bigint; essence: bigint; fragments: number };
+export interface QuestRewardOverflow {
+  labor: number;
+  essence: number;
+}
 interface QuestReading {
   quest: (typeof questCatalog)[number];
   bane: BaneDay | null;
@@ -75,13 +91,17 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
   if (!quest) throw new Error(`Missing quest ${kind}`);
   const facts = readQuestFacts(store, at, bane);
   if (!facts.known) return facts;
-  const { progress, receipts, bonus } = facts.known;
+  const { progress, receipts, bonus, fragments } = facts.known;
   const level = progress.completed_level || at.structure.base.level + 1;
   const won = bane?.type === "world" && bane.endedAt !== 0 && bane.endedAt <= at.timestamp;
   const grants = (receipts.ordinary ? 0 : 1) + (won && !receipts.bonus ? 1 : 0);
   const state =
     progress.completed_level === 0 ? "running" : !receipts.ordinary ? "done" : grants > 0 ? "again" : "collected";
-  const reward = grants === 0 ? receivedReward(receipts) : questReward(at.rules, level, bonus, grants);
+  const rewardFragments = state === "again" ? 0 : fragments;
+  const reward =
+    grants === 0
+      ? receivedReward(receipts, rewardFragments)
+      : questReward(at.rules, level, bonus, grants, rewardFragments);
   return {
     known: {
       quest,
@@ -119,10 +139,13 @@ function readQuestFacts(store: NativeFactStore, at: QuestAt, bane: BaneDay | nul
   if (!extra.known) return extra;
   const bonus = readLaborBonus(store, game_id, home, at.structure.owner, at.timestamp);
   if (!bonus.known) return bonus;
+  const fragments = readDailyQuestFragmentDrip(store, game_id, at.structure.owner, at.timestamp);
+  if (!fragments.known) return fragments;
   return {
     known: {
       progress: progress.known,
       bonus: bonus.known.source !== null,
+      fragments: fragments.known.amount,
       receipts: { ordinary: ordinary.known.row, bonus: extra.known.row },
     },
   };
@@ -231,23 +254,68 @@ function presentOrKnownAbsent(
   return absence.known ? { known: { present: false } } : { unknown: absence.unknown };
 }
 
+export function readDailyQuestFragmentDrip(
+  store: NativeFactStore,
+  gameId: number,
+  account: bigint,
+  timestamp: number,
+): NativeFactResult<{ amount: number }> {
+  const seal = readSeasonPass(store, gameId, account);
+  if (!seal.known) return seal;
+  const boost = readQuestBoost(store, gameId, account, timestamp);
+  if (!boost.known) return boost;
+  const amount =
+    (seal.known.present ? nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS : 0) +
+    (boost.known.present ? nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS : 0);
+  return { known: { amount } };
+}
+
+export function questRewardOverflow(
+  store: NativeFactStore,
+  gameId: number,
+  home: number,
+  reward: Pick<Reward, "labor" | "essence">,
+  timestamp: number,
+): QuestRewardOverflow {
+  const manager = new ResourceManager(store, home, gameId);
+  return {
+    labor: resourceOverflow(manager, ResourcesIds.Labor, reward.labor, timestamp),
+    essence: resourceOverflow(manager, ResourcesIds.Essence, reward.essence, timestamp),
+  };
+}
+
+function resourceOverflow(manager: ResourceManager, resource: ResourcesIds, amount: bigint, timestamp: number): number {
+  if (amount <= 0n) return 0;
+  const limit = manager.storeLimit(resource);
+  if (limit === undefined) return 0;
+  const held = manager.balanceWithProduction(timestamp, resource);
+  if (!held) return 0;
+  const balance = BigInt(Math.floor(held.balance));
+  const room = limit > balance ? limit - balance : 0n;
+  if (amount <= room) return 0;
+  return Number((amount - room) / BigInt(RESOURCE_PRECISION));
+}
+
 function questReward(
   rules: { labor: bigint; essence: bigint; bonus_percent: number },
   level: number,
   bonus: boolean,
   grants: number,
+  fragments: number,
 ): Reward {
   const multiplier = 1n << BigInt(level - 1);
   const percent = BigInt(bonus ? rules.bonus_percent : 100);
   return {
     labor: ((rules.labor * multiplier * percent) / 100n) * BigInt(grants) * BigInt(RESOURCE_PRECISION),
     essence: rules.essence * multiplier * BigInt(grants) * BigInt(RESOURCE_PRECISION),
+    fragments,
   };
 }
 
-function receivedReward(receipts: QuestReading["receipts"]): Reward {
+function receivedReward(receipts: QuestReading["receipts"], fragments: number): Reward {
   return {
     labor: (receipts.ordinary?.amount ?? 0n) + (receipts.bonus?.amount ?? 0n),
     essence: (receipts.ordinary?.essence ?? 0n) + (receipts.bonus?.essence ?? 0n),
+    fragments,
   };
 }

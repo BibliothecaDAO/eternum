@@ -14,6 +14,7 @@ import {
   questCatalog,
   questLine,
   RESOURCE_PRECISION,
+  ResourcesIds,
   worldBanes,
 } from "@bibliothecadao/types";
 import { nativeBaneConstants, nativeQuestConstants, safeInteger } from "@bibliothecadao/eternum/game-client";
@@ -23,7 +24,7 @@ import { useBaneToday } from "./bane-face";
 import { questSpeaker, QuestDock } from "./quest-dock";
 import { DailyQuestChip } from "../hud/daily-quest-chip";
 import { resolveAspectEmissary } from "../tutorial/aspect-emissaries";
-import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
+import { CANCEL, DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
 import { HUD_QUERIES } from "@/tokens";
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
@@ -532,5 +533,59 @@ describe("bane collection", () => {
     );
     expect(questSpeaker(undefined, null)).toBe(1);
     expect(questSpeaker(reading, null)).toBe(1);
+  });
+
+  it("displays Seal + Welcome Pack Fragments and requires two-tap confirmation when Labor is at storage cap", async () => {
+    const game = fixture();
+    const laborEntry = [...game.store.entries("ResourceBalance")].find(
+      ([, row]) => row.entity_id === 7n && row.resource_type === ResourcesIds.Labor,
+    )!;
+    game.store.applyFacts([
+      { model: "Seal", key: "1:seal", value: { game_id: 1, account: game.scenario.player, granted_at: 100 } },
+      { model: "QuestBoost", key: "1:boost", value: { game_id: 1, account: game.scenario.player, expires_at: 999 } },
+      {
+        model: "ResourceBalance",
+        key: laborEntry[0],
+        value: { ...laborEntry[1], balance: 5000n * BigInt(RESOURCE_PRECISION) },
+      },
+    ] as never);
+    game.draw();
+
+    expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward(40));
+    expect(host.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
+      DAY_BANNER_WORDS.storageOverflow({ labor: 1500, essence: 0 }),
+    );
+
+    await act(async () => collect()!.click());
+    expect(game.submit).not.toHaveBeenCalled();
+    expect([...host.querySelectorAll("button")].find((b) => b.textContent === CANCEL)).toBeDefined();
+    const confirm = () =>
+      [...host.querySelectorAll("button")].find((b) => b.textContent === DAY_BANNER_WORDS.collectAnyway);
+    expect(confirm()).toBeDefined();
+
+    act(() =>
+      game.store.applyFacts([
+        {
+          model: "ResourceBalance",
+          key: laborEntry[0],
+          value: { ...laborEntry[1], balance: 1000n * BigInt(RESOURCE_PRECISION) },
+        },
+      ] as never),
+    );
+    expect(host.querySelector("[data-quest-cap-warning]")).toBeNull();
+    expect(confirm()).toBeUndefined();
+
+    act(() =>
+      game.store.applyFacts([
+        {
+          model: "ResourceBalance",
+          key: laborEntry[0],
+          value: { ...laborEntry[1], balance: 5000n * BigInt(RESOURCE_PRECISION) },
+        },
+      ] as never),
+    );
+    await act(async () => collect()!.click());
+    await act(async () => confirm()!.click());
+    expect(game.submit).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,7 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import type { readExpeditionRules } from "@bibliothecadao/eternum";
+import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { DAILY_QUEST_MODELS, readDailyQuestFragmentDrip, type readExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 
 import { dayBounds, dayClock, seasonDay } from "../hud/day-clock";
@@ -27,6 +28,7 @@ export const FrontierToday = ({
 }) => {
   const { setup } = useGame();
   const now = useNowSeconds();
+  useNativeRevision(DAILY_QUEST_MODELS);
   const player = realm ? `0x${BigInt(realm.owner).toString(16)}` : null;
   const clock = dayClock(rules, now);
   const season = seasonDay(rules, now);
@@ -37,6 +39,8 @@ export const FrontierToday = ({
   const recap = useDayShare(realm, yesterday, playedYesterday);
   const weekShown = usePartShown("today");
   const glory = useGloryHeld(realm);
+  const questFragments =
+    own && realm ? readDailyQuestFragmentDrip(setup.store, realm.game_id, BigInt(realm.owner), now).known?.amount : 0;
   return (
     <>
       <TodaySheet
@@ -48,6 +52,7 @@ export const FrontierToday = ({
             ? readQuestWeek(setup.store, realm.game_id, realm.entity_id, today - 1)
             : undefined
         }
+        questFragments={questFragments}
         gains={{ essence: played.totals.essence, labor: played.totals.labor, glory }}
         onRecap={recap.onShare}
         onClose={onClose}

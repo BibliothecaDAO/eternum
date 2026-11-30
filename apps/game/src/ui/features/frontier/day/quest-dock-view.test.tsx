@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
+import { CANCEL, DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
 import { aspectName, questCatalog, questLine } from "@bibliothecadao/types";
 
 import { QUEST_DOCK_CASES } from "./quest-dock-fixtures";
@@ -23,7 +23,7 @@ afterEach(() => {
 
 const draw = (props: QuestDockProps) => act(() => root.render(<QuestDockView {...props} />));
 const text = () => host.textContent ?? "";
-const reward = (resource: "Labor" | "Essence") =>
+const reward = (resource: "Labor" | "Essence" | "Fragments") =>
   host.querySelector(`[data-reward="${resource}"]`)?.getAttribute("aria-label");
 const button = (name: string) => [...host.querySelectorAll("button")].find((each) => each.textContent?.includes(name));
 
@@ -141,5 +141,58 @@ describe("the quest dock", () => {
       expect(DAY_BANNER_WORDS.count(0, 1, entry.unit)).toBe(`0 of 1 ${entry.unit.one}`);
       expect(DAY_BANNER_WORDS.count(3, 12, entry.unit)).toBe(`3 of 12 ${entry.unit.many}`);
     }
+  });
+
+  it("shows earned daily-quest Fragments only when positive, matching Seal and Welcome Pack drip", () => {
+    draw(QUEST_DOCK_CASES["Quest done, Collect waits"]);
+    expect(reward("Fragments")).toBeUndefined();
+
+    draw(QUEST_DOCK_CASES["Quest done, storage full"]);
+    expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward(40));
+    expect(host.querySelector('[data-reward="Fragments"]')?.textContent).toBe("+40");
+    expect(host.querySelector('[data-reward="Fragments"] [data-icon]')?.getAttribute("data-icon")).toBe("fragment");
+  });
+
+  it("warns before collecting at storage cap and guards Collect with a two-tap confirmation", () => {
+    const onCollect = vi.fn();
+    draw({ ...QUEST_DOCK_CASES["Quest done, storage full"], onCollect });
+    const warning = host.querySelector('[data-quest-cap-warning][role="alert"]');
+    expect(warning?.textContent).toContain(DAY_BANNER_WORDS.storageOverflow({ labor: 1_500, essence: 0 }));
+
+    act(() => button(DAY_BANNER_WORDS.collect)!.click());
+    expect(onCollect).not.toHaveBeenCalled();
+    expect(button(CANCEL)).toBeDefined();
+    expect(button(DAY_BANNER_WORDS.collectAnyway)).toBeDefined();
+
+    act(() => button(CANCEL)!.click());
+    expect(onCollect).not.toHaveBeenCalled();
+    expect(button(DAY_BANNER_WORDS.collect)).toBeDefined();
+    expect(button(DAY_BANNER_WORDS.collectAnyway)).toBeUndefined();
+
+    act(() => button(DAY_BANNER_WORDS.collect)!.click());
+    act(() => button(DAY_BANNER_WORDS.collectAnyway)!.click());
+    expect(onCollect).toHaveBeenCalledTimes(1);
+
+    draw({
+      ...QUEST_DOCK_CASES["Quest done, storage full"],
+      reading: {
+        ...QUEST_DOCK_CASES["Quest done, storage full"].reading,
+        overflow: { labor: 1_500, essence: 500 },
+      },
+      onCollect,
+    });
+    expect(host.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
+      DAY_BANNER_WORDS.storageOverflow({ labor: 1_500, essence: 500 }),
+    );
+
+    draw({
+      ...QUEST_DOCK_CASES["Quest done, storage full"],
+      reading: {
+        ...QUEST_DOCK_CASES["Quest done, storage full"].reading,
+        state: "running",
+      },
+      onCollect,
+    });
+    expect(host.querySelector("[data-quest-cap-warning]")).toBeNull();
   });
 });

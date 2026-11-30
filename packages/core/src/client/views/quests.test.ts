@@ -3,14 +3,27 @@ import { readFileSync } from "node:fs";
 import { readBaneDay, readBaneEffects } from "./banes";
 import { describe, expect, it } from "vitest";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
-import { FRAGMENT_SPEND_COMMANDS, RESOURCE_PRECISION, worldBanes } from "@bibliothecadao/types";
-import { nativeBaneConstants, nativeQuestConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
+import { FRAGMENT_SPEND_COMMANDS, RESOURCE_PRECISION, ResourcesIds, worldBanes } from "@bibliothecadao/types";
+import {
+  nativeBaneConstants,
+  nativeFragmentConstants,
+  nativeQuestConstants,
+  nativeResearchConstants,
+} from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { dayAtIndex } from "../../utils/days";
+import { setBuildingCount } from "../../utils/packed-data";
 import { NativeFactStore } from "../native-fact-store";
-import { fragmentCommandSold, fragmentsSold, readDailyQuest, visibleFragmentsBalance } from "./quests";
+import {
+  fragmentCommandSold,
+  fragmentsSold,
+  questRewardOverflow,
+  readDailyQuest,
+  readDailyQuestFragmentDrip,
+  visibleFragmentsBalance,
+} from "./quests";
 
 const BONUS_SOURCES = {
   seals: { model: "Seal", key: "1:0x111", value: { game_id: 1, account: "0x111", granted_at: 100 } },
@@ -631,4 +644,157 @@ it("always exposes positive held Fragments while hiding zero or unknown balances
   expect(visibleFragmentsBalance(15, true)).toBe(15);
   expect(visibleFragmentsBalance(0, true)).toBe(0);
   expect(visibleFragmentsBalance(null, true)).toBeNull();
+});
+
+function chainFragmentDripConstants(): string[] {
+  const source = readFileSync(
+    new URL("../../../../../contracts/l3/world-native/src/logic/quests.cairo", import.meta.url),
+    "utf8",
+  );
+  const body = source.match(/pub fn grant_daily_fragment_drip\([^]*?\n}\n/)![0];
+  return [...body.matchAll(/amount \+= crate::fragments::(\w+)/g)].map((match) => match[1]!).sort();
+}
+
+describe("daily quest fragment drip", () => {
+  it("matches every fragment drip source Cairo's grant_daily_fragment_drip pays, and no other", () => {
+    expect(chainFragmentDripConstants()).toEqual(["SEAL_DAILY_QUEST_FRAGMENTS", "WELCOME_PACK_DAILY_QUEST_FRAGMENTS"]);
+  });
+
+  it("computes 0, +20 Seal, +20 Welcome Pack, +40 stacked, and ignores expired Welcome Pack", () => {
+    const { store, read } = fixture();
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({ known: { amount: 0 } });
+    expect(read()?.reading.known?.reward.fragments).toBe(0);
+
+    store.applyFacts([BONUS_SOURCES.seals]);
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({
+      known: { amount: nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS },
+    });
+    expect(read()?.reading.known?.reward.fragments).toBe(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS);
+
+    store.applyFacts([BONUS_SOURCES.quest_boosts]);
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({
+      known: {
+        amount:
+          nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS +
+          nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
+      },
+    });
+    expect(read()?.reading.known?.reward.fragments).toBe(
+      nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS + nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
+    );
+
+    store.applyFacts([{ model: "Seal", key: "1:0x111", value: null }]);
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({
+      known: { amount: nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS },
+    });
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 200)).toEqual({ known: { amount: 0 } });
+    expect(readDailyQuest(store, 1, 7, 200)?.reading.known?.reward.fragments).toBe(0);
+  });
+
+  it("omits fragment drip on the second Bane collection because Cairo grants fragments only on the ordinary claim", () => {
+    const { store, read, finish, win, receipt, startsAt } = worldQuestFixture();
+    store.applyFacts([
+      { model: "Seal", key: "1:0x111", value: { game_id: 1, account: "0x111", granted_at: 100 } },
+      { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: startsAt + 500 } },
+    ]);
+    finish();
+    expect(read()?.reading.known?.reward.fragments).toBe(
+      nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS + nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
+    );
+    receipt("LaborGrant", 1500, 1500);
+    win();
+    expect(read()?.reading.known).toMatchObject({
+      state: "again",
+      reward: { fragments: 0 },
+    });
+  });
+});
+
+describe("quest reward storage overflow", () => {
+  const precision = BigInt(RESOURCE_PRECISION);
+  const reward = (labor: number, essence = 1500) => ({
+    labor: BigInt(labor) * precision,
+    essence: BigInt(essence) * precision,
+  });
+
+  function cappedFixture(laborBalance: bigint, storerooms = 0) {
+    const { store } = fixture();
+    const counts = setBuildingCount(nativeResearchConstants.STOREROOM, [0n, 0n, 0n], storerooms);
+    store.applyFacts([
+      {
+        model: "BoardRules",
+        key: "1",
+        value: {
+          game_id: 1,
+          demolition_refund_bps: 0,
+          storage_step_bps: 5000,
+          settlement_resource_cap: 5000,
+          city_resource_cap: 10000,
+          kingdom_resource_cap: 20000,
+          empire_resource_cap: 40000,
+          troop_store_deploys: 3,
+        },
+      },
+      {
+        model: "StructureBuildings",
+        key: "1:7",
+        value: {
+          game_id: 1,
+          entity_id: 7,
+          packed_counts_1: counts[0]!,
+          packed_counts_2: counts[1]!,
+          packed_counts_3: counts[2]!,
+          population: { current: 0, max: 0 },
+        },
+      },
+      {
+        model: "ResourceWeight",
+        key: "1:7",
+        value: { game_id: 1, entity_id: 7, capacity: (1n << 128n) - 1n, weight: 0n },
+      },
+      {
+        model: "ResourceBalance",
+        key: "1:7:labor",
+        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: laborBalance },
+      },
+      {
+        model: "ResourceBalance",
+        key: "1:7:essence",
+        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Essence, balance: 5000n * precision },
+      },
+    ] as never);
+    return store;
+  }
+
+  it("reports exact lost labor at cap, partial overflow, and zero when room or storerooms fit the reward", () => {
+    expect(questRewardOverflow(cappedFixture(5000n * precision), 1, 7, reward(1500), 100)).toEqual({
+      labor: 1500,
+      essence: 0,
+    });
+    expect(questRewardOverflow(cappedFixture(4200n * precision), 1, 7, reward(1500), 100)).toEqual({
+      labor: 700,
+      essence: 0,
+    });
+    expect(questRewardOverflow(cappedFixture(500n * precision), 1, 7, reward(1500), 100)).toEqual({
+      labor: 0,
+      essence: 0,
+    });
+    expect(questRewardOverflow(cappedFixture(5000n * precision, 1), 1, 7, reward(1500), 100)).toEqual({
+      labor: 0,
+      essence: 0,
+    });
+  });
+
+  it("ignores sub-unit dust and handles double Bane rewards or missing board rules safely", () => {
+    expect(questRewardOverflow(cappedFixture(3500n * precision + 400_000_000n), 1, 7, reward(1500), 100)).toEqual({
+      labor: 0,
+      essence: 0,
+    });
+    expect(questRewardOverflow(cappedFixture(3000n * precision), 1, 7, reward(3000), 100)).toEqual({
+      labor: 1000,
+      essence: 0,
+    });
+    const { store } = fixture();
+    expect(questRewardOverflow(store, 1, 7, reward(1500), 100)).toEqual({ labor: 0, essence: 0 });
+  });
 });
