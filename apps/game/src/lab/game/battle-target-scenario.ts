@@ -4,7 +4,7 @@ import { deepSites, StructureType, TileOccupier } from "@bibliothecadao/types";
 import { readDeepMap, nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepScenario, HELD_SITE } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
-import { type LabFact, type LabScenario, wire } from "./lab-chain";
+import { labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "./lab-chain";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
 const PRECISION = 1_000_000_000n;
@@ -277,15 +277,15 @@ function exchange(
             value: wire({ ...combat, last_target: target }),
           },
         ]),
-    battleEventFact({
+    labBattleEvent({
       attackerId: explorerId,
       defenderId: siteId,
       attackerOwner: army.owner,
       defenderOwner: defenderStructure.entity_id,
       winnerId: defenderAfter === 0n ? army.owner : defenderStructure.entity_id,
       coord: { x: defenderTile.col, y: defenderTile.row },
-      attacker: battleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
-      defender: battleSide(defenderStructure.owner, guard.troops, guard.troops.count, defenderAfter! * PRECISION),
+      attacker: labBattleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
+      defender: labBattleSide(defenderStructure.owner, guard.troops, guard.troops.count, defenderAfter! * PRECISION),
       timestamp: now,
     }),
   ];
@@ -335,51 +335,16 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
             value: wire({ ...combat, last_target: defenderId }),
           },
         ]),
-    battleEventFact({
+    labBattleEvent({
       attackerId: explorerId,
       defenderId,
       attackerOwner: army.owner,
       defenderOwner: defender.owner,
       winnerId: defenderAfter === 0n ? army.owner : defender.owner,
       coord: { x: defenderTile.col, y: defenderTile.row },
-      attacker: battleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
-      defender: battleSide(defenderHome.owner, defender.troops, defender.troops.count, defenderAfter! * PRECISION),
+      attacker: labBattleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
+      defender: labBattleSide(defenderHome.owner, defender.troops, defender.troops.count, defenderAfter! * PRECISION),
       timestamp: now,
     }),
   ];
-}
-
-function battleSide(owner: string, troops: { category: string; tier: string }, before: bigint, after: bigint) {
-  return { player: owner, category: troops.category, tier: troops.tier, before, after, roll: 50 };
-}
-
-function battleEventFact(event: {
-  attackerId: bigint;
-  defenderId: bigint;
-  attackerOwner: bigint;
-  defenderOwner: bigint;
-  winnerId: bigint;
-  coord: { x: number; y: number };
-  attacker: ReturnType<typeof battleSide>;
-  defender: ReturnType<typeof battleSide>;
-  timestamp: number;
-}): LabFact {
-  return {
-    model: "BattleEvent",
-    key: `battle:${event.attackerId}:${event.defenderId}:${event.timestamp}`,
-    value: wire({
-      version: 1,
-      game_id: 1,
-      attacker_id: event.attackerId,
-      defender_id: event.defenderId,
-      attacker_owner: event.attackerOwner,
-      defender_owner: event.defenderOwner,
-      winner_id: event.winnerId,
-      coord: event.coord,
-      max_reward: [],
-      attacker: event.attacker,
-      defender: event.defender,
-      timestamp: event.timestamp,
-    }),
-  };
 }

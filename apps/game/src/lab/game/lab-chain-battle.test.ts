@@ -6,6 +6,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { battleTargetScenario, deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "./battle-target-scenario";
 import { installLabChain, LAB_GAME } from "./lab-chain";
 import { ruinFightScenario } from "./ruin-fight-scenario";
 
@@ -78,4 +79,34 @@ it("sends a ruin fight through the lab account with its payout events separate f
     vi.useRealTimers();
     vi.restoreAllMocks();
   }
+});
+
+it("emits BattleEvent rows from battleTargetScenario and deepArmyBattleScenario", () => {
+  const siteScenario = battleTargetScenario();
+  const siteAnswer = siteScenario.answer(
+    { kind: "BattleGuard", fields: { attacker_id: String(SPIRE_ARMY), defender_id: String(SITE) }, span: [] },
+    siteScenario.store,
+    siteScenario.startsAt,
+  );
+  expect(siteAnswer.find(({ model }) => model === "BattleEvent")?.value).toMatchObject({
+    version: 1,
+    game_id: 1,
+    attacker_id: String(SPIRE_ARMY),
+    defender_id: String(SITE),
+    max_reward: [],
+  });
+
+  const armyScenario = deepArmyBattleScenario();
+  const armyAnswer = armyScenario.answer(
+    { kind: "Battle", fields: { attacker_id: String(SPIRE_ARMY), defender_id: String(RIVAL_DEEP_ARMY) }, span: [] },
+    armyScenario.store,
+    armyScenario.startsAt,
+  );
+  expect(armyAnswer.find(({ model }) => model === "BattleEvent")?.value).toMatchObject({
+    version: 1,
+    game_id: 1,
+    attacker_id: String(SPIRE_ARMY),
+    defender_id: String(RIVAL_DEEP_ARMY),
+    max_reward: [],
+  });
 });

@@ -58,6 +58,7 @@ const managerWithForeignArmy = () => {
     resolveFoodBlocked: () => false,
     armyModel: {
       getEntitySlot: () => 0,
+      getInstanceData: () => undefined,
       isEntityMoving: () => moving,
       getEntityWorldPosition: () => (moving ? new Vector3(10.5, 0, 10) : undefined),
       startMovement: vi.fn(() => {

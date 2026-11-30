@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { StructureType, TileOccupier, orderAspect } from "@bibliothecadao/types";
-import { Matrix4, Object3D, Vector3 } from "three";
+import { Matrix4, Object3D, Quaternion, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import rowFixture from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
@@ -14,6 +14,7 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import type { StructurePlate } from "../map-plates/map-plate-model";
 import { CameraView } from "../scenes/camera-view";
+import { worldYawBetween } from "../utils/unit-facing";
 import {
   SITE_LANDMARK_MODEL_INDEX,
   SUPPLY_POST_MODEL_INDEX,
@@ -213,6 +214,8 @@ describe("Frontier camp and supply post models", () => {
       structureInstanceSlots: new Map(),
       structureInstanceFreeSlots: new Map(),
       structureModelDrawCounts: new Map(),
+      staticBeasts: new Map(),
+      staticBeastCombatYaw: new Map(),
       dummy,
       scratchPosition: new Vector3(),
       resolveVisibleStructureRotationY: () => 0,
@@ -374,6 +377,72 @@ describe("Frontier camp and supply post models", () => {
 
     expect(unmount).toHaveBeenCalledTimes(1);
     expect(unmount).toHaveBeenCalledWith(SITE);
+  });
+
+  it("turns a static camp beast toward its attacker and keeps that battle yaw across a guard refresh while the camp stays camera-facing", () => {
+    const campModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
+    const trollModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
+    const manager = Object.assign(
+      bindManager(
+        new Map([
+          [
+            StructureType.Camp,
+            new Map([
+              [SITE_LANDMARK_MODEL_INDEX, campModel],
+              [frontierBeastModelIndex("troll"), trollModel],
+            ]),
+          ],
+        ]),
+      ),
+      {
+        activeStructureAttachmentEntities: new Set<number>(),
+        shouldDiscardVisibleStructurePass: () => false,
+        hasCosmeticSkin: () => false,
+        beastLayerOf: () => 0,
+        applyPendingModelBounds: vi.fn(),
+        finalizeVisibleStructurePass: vi.fn(),
+        riggedBeasts: { mount: vi.fn(), unmount: vi.fn(), triggerCombat: () => false },
+      },
+    ) as unknown as {
+      commitVisibleStructureDiff(
+        snapshot: Record<string, never>,
+        diff: { visibleIds: number[]; leaving: number[]; entering: unknown[] },
+      ): boolean;
+      triggerBeastCombat(entityId: number, options: { targetPosition: Vector3; defeated: boolean }): void;
+    };
+
+    const guardedCamp = {
+      entityId: SITE,
+      structureName: "Troll Camp",
+      hexCoords: { col: 0, row: 0 },
+      stage: 0,
+      level: 0,
+      isMine: false,
+      isAlly: false,
+      owner: { address: 0n, ownerName: "", guildName: "" },
+      structureType: StructureType.Camp,
+      hasWonder: false,
+      frontierBeast: { beast: "troll" as const, name: "Troll", scale: 1.25, idle: { motion: "breath" as const } },
+    };
+
+    const yawOf = (matrix: Matrix4) => {
+      const rotation = new Quaternion();
+      matrix.decompose(new Vector3(), rotation, new Vector3());
+      const forward = new Vector3(0, 0, 1).applyQuaternion(rotation);
+      return Math.atan2(forward.x, forward.z);
+    };
+
+    const attackerPos = new Vector3(-3, 0, 0);
+    manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [], entering: [guardedCamp] });
+    const beastPos = new Vector3().setFromMatrixPosition(trollModel.matrices.at(-1)!);
+    manager.triggerBeastCombat(SITE, { targetPosition: attackerPos, defeated: false });
+
+    const expectedYaw = worldYawBetween(beastPos, attackerPos);
+    expect(yawOf(trollModel.matrices.at(-1)!)).toBeCloseTo(expectedYaw, 3);
+
+    manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [SITE], entering: [guardedCamp] });
+    expect(yawOf(trollModel.matrices.at(-1)!)).toBeCloseTo(expectedYaw, 3);
+    expect(yawOf(campModel.matrices.at(-1)!)).toBeCloseTo(0, 3);
   });
 
   it("swaps an occupied camp and standing beast guard live to the freed camp flying its holder's Order banner in their Aspect to every viewer", async () => {

@@ -6,7 +6,7 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import { getNeighborHexes, StructureType } from "@bibliothecadao/types";
 
 import { siteAt } from "./after-battle-scenario";
-import { LAB_LINKED_WALLET, type LabFact, type LabScenario, wire } from "./lab-chain";
+import { LAB_LINKED_WALLET, labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "./lab-chain";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
 const PRECISION = 1_000_000_000n;
@@ -123,14 +123,6 @@ const clearTheRuin = (chain: NativeFactStore, explorerId: bigint, player: string
   const before = army.troops.count;
   const after = before - TROOPS_LOST * PRECISION;
   const reward = null;
-  const side = (owner: string, troops: typeof army.troops, from: bigint, to: bigint) => ({
-    player: owner,
-    category: troops.category,
-    tier: troops.tier,
-    before: from,
-    after: to,
-    roll: 50,
-  });
   return [
     {
       model: "Structure",
@@ -215,23 +207,17 @@ const clearTheRuin = (chain: NativeFactStore, explorerId: bigint, player: string
         timestamp: now,
       }),
     },
-    {
-      model: "BattleEvent",
+    labBattleEvent({
       key: "battle",
-      value: wire({
-        version: 1,
-        game_id: 1,
-        attacker_id: explorerId,
-        defender_id: SITE,
-        attacker_owner: HOME,
-        defender_owner: 0,
-        winner_id: HOME,
-        coord: { x: site.col, y: site.row },
-        max_reward: [],
-        attacker: side(player, army.troops, before, after),
-        defender: side("0x0", guard.troops, guard.troops.count, 0n),
-        timestamp: now,
-      }),
-    },
+      attackerId: explorerId,
+      defenderId: SITE,
+      attackerOwner: HOME,
+      defenderOwner: 0,
+      winnerId: HOME,
+      coord: { x: site.col, y: site.row },
+      attacker: labBattleSide(player, army.troops, before, after),
+      defender: labBattleSide("0x0", guard.troops, guard.troops.count, 0n),
+      timestamp: now,
+    }),
   ];
 };

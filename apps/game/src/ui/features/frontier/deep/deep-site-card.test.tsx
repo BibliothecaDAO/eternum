@@ -571,7 +571,11 @@ it("previews the Deep garrison's opening and repeated exchange before sending ea
       );
       expect(answer.filter(({ model }) => model === "ArmyCombat")).toHaveLength(before === 1000 ? 1 : 0);
       act(() =>
-        hud.store.applyFacts(answer.map((fact) => ({ ...fact, value: fact.value === null ? null : wire(fact.value) }))),
+        hud.store.applyFacts(
+          answer
+            .filter(({ model }) => model !== "BattleEvent")
+            .map((fact) => ({ ...fact, value: fact.value === null ? null : wire(fact.value) })),
+        ),
       );
       hud.render();
       expect(hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 }).troops.count).toBe(
