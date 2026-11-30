@@ -36,12 +36,12 @@ import {
   vec3,
 } from "three/tsl";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import brandPalette from "@/brand/palette.json";
 import InstancedModel from "../managers/instanced-model";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { isTripoModelMaterial } from "../materials/tripo-model-material";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { DEEP_PALETTE } from "../terrain/deep-floor-material";
+import { MIST_LOOKS } from "../terrain/terrain-mist-node";
 import { createInstancedMeshWithSharedMatrices } from "../utils/create-instanced-mesh";
 import { MaterialPool } from "../utils/material-pool";
 import { FRONTIER_BEASTS, STATIC_FRONTIER_BEAST_SPECIES, type FrontierSpecies } from "./frontier-beast";
@@ -57,12 +57,10 @@ type LayerRamp = {
   readonly embers: number;
 };
 
-const MIST_MATERIAL = brandPalette.games.frontier.materials[1];
-
 const BEAST_LAYER_RAMPS = {
   0: { low: "#7a4c28", mid: "#d9924c", hot: "#fff1d0", rim: 0.08, embers: 0 },
-  1: { low: "#1a5c72", mid: "#5fd2e6", hot: "#e8fdff", rim: 0.9, embers: 0.55 },
-  2: { low: MIST_MATERIAL.shade.hex, mid: MIST_MATERIAL.light.hex, hot: "#f5ebff", rim: 1.05, embers: 0.72 },
+  1: { low: MIST_LOOKS.veil.top, mid: MIST_LOOKS.veil.light, hot: MIST_LOOKS.veil.rim, rim: 0.9, embers: 0.55 },
+  2: { low: MIST_LOOKS.hollow.top, mid: MIST_LOOKS.hollow.light, hot: MIST_LOOKS.hollow.rim, rim: 1.05, embers: 0.72 },
   3: { low: "#8f5414", mid: DEEP_PALETTE.gold, hot: "#fff6d6", rim: 1.15, embers: 0.82 },
 } as const satisfies Record<BeastLayer, LayerRamp>;
 
