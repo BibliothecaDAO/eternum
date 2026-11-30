@@ -270,6 +270,85 @@ describe("judgePanelGeometry", () => {
       { category: "shell-page" },
     );
     expect(equal).toEqual({ ok: true, failures: [] });
+
+    const crossRowMismatch = judgePanelGeometry(
+      {
+        found: true,
+        viewport: { width: 430, height: 932, scrollWidth: 430 },
+        panel: { tag: "div", label: "Cosmetics", rect: box(0, 0, 430, 932) },
+        controls: [],
+        overflows: [],
+        cardGrids: [
+          {
+            label: "cosmetics__cards[data-shelf=locked]",
+            explicit: true,
+            items: [
+              { label: "Season 1", tag: "button", cellTop: 420, rect: box(16, 420, 190, 182) },
+              { label: "Golden Devcon", tag: "button", cellTop: 420, rect: box(216, 420, 190, 182) },
+              { label: "Devcon", tag: "button", cellTop: 612, rect: box(16, 612, 190, 160) },
+              { label: "Wonder", tag: "button", cellTop: 612, rect: box(216, 612, 190, 160) },
+            ],
+          },
+        ],
+      },
+      { category: "shell-page" },
+    );
+    expect(crossRowMismatch.ok).toBe(false);
+    expect(crossRowMismatch.failures).toEqual([
+      expect.objectContaining({
+        kind: "card-grid-unequal-height",
+        grid: "cosmetics__cards[data-shelf=locked]",
+        tallest: "Season 1",
+        shortest: "Devcon",
+        diffPx: 22,
+      }),
+    ]);
+
+    const realmMismatch = judgePanelGeometry({
+      found: true,
+      viewport: { width: 430, height: 932, scrollWidth: 430 },
+      panel: { tag: "section", label: "Realm", rect: box(8, 60, 414, 240) },
+      controls: [],
+      overflows: [],
+      cardGrids: [
+        {
+          label: "frontier-realm-card__cells",
+          explicit: true,
+          items: [
+            { label: "Essence", tag: "button", cellTop: 120, rect: box(16, 120, 78, 76) },
+            { label: "LORDS", tag: "span", cellTop: 120, rect: box(328, 120, 78, 78.3) },
+          ],
+        },
+      ],
+    });
+    expect(realmMismatch.ok).toBe(false);
+    expect(realmMismatch.failures[0]).toMatchObject({
+      kind: "card-grid-unequal-height",
+      grid: "frontier-realm-card__cells",
+      diffPx: 2.3,
+    });
+
+    const singleColumnStack = judgePanelGeometry(
+      {
+        found: true,
+        viewport: { width: 390, height: 844, scrollWidth: 390 },
+        panel: { tag: "div", label: "Shop", rect: box(0, 0, 390, 844) },
+        controls: [],
+        overflows: [],
+        cardGrids: [
+          {
+            label: "shop-packs-grid",
+            explicit: true,
+            items: [
+              { label: "Pack A", tag: "li", cellTop: 120, rect: box(16, 120, 358, 96) },
+              { label: "Pack B", tag: "li", cellTop: 228, rect: box(16, 228, 358, 72) },
+            ],
+          },
+        ],
+      },
+      { category: "shell-page" },
+    );
+    expect(singleColumnStack).toEqual({ ok: true, failures: [] });
   });
 
   it("fails on B4 Oath slot column collapse and bottom tab bar spill, and passes when slots sit on one row above the tab bar", () => {

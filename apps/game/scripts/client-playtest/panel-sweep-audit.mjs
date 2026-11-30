@@ -4,7 +4,7 @@ const BUTTON_CLIP_TOLERANCE_PX = 1;
 const VIEWPORT_TOLERANCE_PX = 2;
 const STRIP_ROW_TOLERANCE_PX = 4;
 const CARD_ROW_TOP_TOLERANCE_PX = 4;
-const CARD_HEIGHT_TOLERANCE_PX = 2;
+const CARD_HEIGHT_TOLERANCE_PX = 1.5;
 const CARD_COL_WIDTH_TOLERANCE_PX = 4;
 const CARD_MIN_HEIGHT_PX = 32;
 const TABLET_DEAD_VOID_MAX_PX = 180;
@@ -359,9 +359,13 @@ export function buildPanelAuditExpression(selector) {
     };
 
     const resolveCardElement = (child) => {
-      if (child.tagName === "LI" && child.children.length === 1) {
-        const only = child.firstElementChild;
-        if (isShown(only)) return only;
+      if (child.tagName === "LI") {
+        const flowChildren = [...child.children].filter((el) => {
+          if (!isShown(el)) return false;
+          const position = getComputedStyle(el).position;
+          return position !== "absolute" && position !== "fixed";
+        });
+        if (flowChildren.length === 1) return flowChildren[0];
       }
       return child;
     };
@@ -629,20 +633,30 @@ function hasEqualColumnWidths(items) {
   return maxWidth - minWidth <= CARD_COL_WIDTH_TOLERANCE_PX;
 }
 
+function measureHeightSpread(items) {
+  let shortest = items[0];
+  let tallest = items[0];
+  for (const item of items) {
+    if (item.rect.height < shortest.rect.height) shortest = item;
+    if (item.rect.height > tallest.rect.height) tallest = item;
+  }
+  const diffPx = Math.round((tallest.rect.height - shortest.rect.height) * 10) / 10;
+  return { shortest, tallest, diffPx };
+}
+
+function shouldCompareRowsAcrossGrid(grid, rows) {
+  return grid.explicit && rows.length >= 2 && rows.some((row) => row.items.length >= 2);
+}
+
 function findCardGridHeightFailures(cardGrids) {
   const failures = [];
   for (const grid of cardGrids ?? []) {
     const rows = groupGridRows(grid.items ?? []);
+    const beforeCount = failures.length;
     rows.forEach((row, index) => {
       if (row.items.length < 2) return;
       if (!grid.explicit && !hasEqualColumnWidths(row.items)) return;
-      let shortest = row.items[0];
-      let tallest = row.items[0];
-      for (const item of row.items) {
-        if (item.rect.height < shortest.rect.height) shortest = item;
-        if (item.rect.height > tallest.rect.height) tallest = item;
-      }
-      const diffPx = Math.round((tallest.rect.height - shortest.rect.height) * 10) / 10;
+      const { shortest, tallest, diffPx } = measureHeightSpread(row.items);
       if (diffPx > CARD_HEIGHT_TOLERANCE_PX) {
         failures.push({
           kind: "card-grid-unequal-height",
@@ -655,6 +669,22 @@ function findCardGridHeightFailures(cardGrids) {
         });
       }
     });
+    if (failures.length === beforeCount && shouldCompareRowsAcrossGrid(grid, rows)) {
+      const allItems = rows.flatMap((row) => row.items);
+      if (hasEqualColumnWidths(allItems)) {
+        const { shortest, tallest, diffPx } = measureHeightSpread(allItems);
+        if (diffPx > CARD_HEIGHT_TOLERANCE_PX) {
+          failures.push({
+            kind: "card-grid-unequal-height",
+            grid: grid.label,
+            tallest: tallest.label,
+            shortest: shortest.label,
+            diffPx,
+            message: `Card grid "${grid.label}" rows have unequal heights: "${tallest.label}" (${tallest.rect.height}px) vs "${shortest.label}" (${shortest.rect.height}px, diff ${diffPx}px > ${CARD_HEIGHT_TOLERANCE_PX}px)`,
+          });
+        }
+      }
+    }
   }
   return failures;
 }

@@ -1,5 +1,6 @@
 .card-grid {
   display: grid;
+  grid-auto-rows: 1fr;
   align-items: stretch;
   list-style: none;
 }
