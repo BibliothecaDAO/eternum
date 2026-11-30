@@ -181,17 +181,6 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
 };
 
 /**
- * The chain's own state, keyed as its Herald serves each row: the snapshot, the scope and every answer agree. The chain
- * holds every row, so a row it lacks is absent (a realm with no wheat production makes none), as the client's store
- * knows once Herald's snapshot is complete.
- */
-
-/**
- * The tab's directory and guardian, and the lab shard's own reads (its manifest, games, history and ranks): the lab
- * shard alone, with the one Frontier game on it, ending a month into the season. Any other read the shard is asked
- * fails as an offline shard's.
- */
-/**
  * The player's row of the lab shard's directory, as Herald derives it from the chain: registered, and settled once the
  * chain holds a structure of theirs, each listed.
  */
