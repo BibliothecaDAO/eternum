@@ -16,7 +16,9 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import { beginModelPreparation } from "./model-preparation";
 import { incrementWorldmapRenderCounter, recordWorldmapRenderDuration } from "./perf/worldmap-render-diagnostics";
 
-export type PipelineCompiler = (object: Object3D, targetScene: Scene) => Promise<void>;
+export type PipelineCompiler = ((object: Object3D, targetScene: Scene) => Promise<void>) & {
+  blocksFrames?: () => boolean;
+};
 
 export interface PipelineCompilingRenderer {
   compileAsync?(object: Object3D, camera: Camera, targetScene?: Scene | null): Promise<unknown>;
@@ -26,6 +28,7 @@ export interface PipelineCompilingRenderer {
   getMRT?(): unknown;
   setMRT?(mrt: unknown): void;
   shadowMap?: { enabled: boolean };
+  backend?: { isWebGPUBackend?: boolean; parallel?: unknown };
 }
 
 type CompileObjectAsync = (object: Object3D, camera: Camera, targetScene: Scene) => Promise<void>;
@@ -41,7 +44,7 @@ export function createPipelineCompiler(input: {
   compileObjectAsync?: CompileObjectAsync;
 }): PipelineCompiler {
   let warnedMissingCompile = false;
-  return async (object, targetScene) => {
+  const compile = async (object: Object3D, targetScene: Scene): Promise<void> => {
     const renderer = input.getRenderer();
     if (!renderer?.compileAsync && !input.compileObjectAsync) {
       if (!warnedMissingCompile && import.meta.env?.DEV) {
@@ -68,7 +71,11 @@ export function createPipelineCompiler(input: {
       endPreparation();
     }
   };
+  return Object.assign(compile, { blocksFrames: () => compileBlocksFrames(input.getRenderer()) });
 }
+
+const compileBlocksFrames = (renderer: PipelineCompilingRenderer | undefined): boolean =>
+  Boolean(renderer?.backend) && !renderer?.backend?.isWebGPUBackend && !renderer?.backend?.parallel;
 
 async function compileMainPass(
   renderer: PipelineCompilingRenderer | undefined,

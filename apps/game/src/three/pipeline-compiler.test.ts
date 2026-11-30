@@ -60,6 +60,18 @@ describe("createPipelineCompiler", () => {
     expect(compileAsync).toHaveBeenCalledWith(object, camera, scene);
   });
 
+  it("says a compile blocks frames only on a WebGL backend without parallel shader compile", () => {
+    const blocksFramesOn = (backend: { isWebGPUBackend?: boolean; parallel?: unknown }) =>
+      createPipelineCompiler({
+        getRenderer: () => ({ compileAsync: async () => undefined, backend }),
+        getCamera: () => new PerspectiveCamera(),
+      }).blocksFrames?.();
+
+    expect(blocksFramesOn({ isWebGPUBackend: false, parallel: null })).toBe(true);
+    expect(blocksFramesOn({ isWebGPUBackend: false, parallel: { COMPLETION_STATUS_KHR: 0x91b1 } })).toBe(false);
+    expect(blocksFramesOn({ isWebGPUBackend: true })).toBe(false);
+  });
+
   it("resolves without a renderer that cannot precompile", async () => {
     const compile = createPipelineCompiler({ getRenderer: () => undefined, getCamera: () => new PerspectiveCamera() });
     await expect(compile(new Group(), new Scene())).resolves.toBeUndefined();

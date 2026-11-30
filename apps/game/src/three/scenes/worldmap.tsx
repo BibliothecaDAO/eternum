@@ -8088,7 +8088,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private scheduleExploreAssetPrewarm(): void {
     afterWorldInteractive(() => {
-      if (this.explorePrewarmCancelled) return;
+      if (this.explorePrewarmCancelled || this.compilePipelines.blocksFrames?.()) return;
       this.explorePrewarmHandle = window.setTimeout(() => {
         this.explorePrewarmHandle = null;
         void this.runExploreAssetPrewarm();
