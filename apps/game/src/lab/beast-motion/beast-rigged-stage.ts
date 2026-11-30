@@ -103,6 +103,15 @@ const RIGGED_BEASTS: readonly RiggedBeast[] = [
     fall: 2.87,
     aura: { school: "shade", bone: "mixamorigSpine2" },
   },
+  {
+    file: "orc",
+    name: "Orc",
+    // The orc model stands 0.57 tall; 1.7 brings it to the brute's height on the stage.
+    scale: 1.7,
+    // The mace head reaches the ground in front of its right side at frame 29 of the 30 fps clip.
+    attack: { kind: "blow", at: 0.97, point: [0.329, 0.077, 0.374] },
+    fall: 1.47,
+  },
 ];
 
 export const RIGGED_BEAST_COUNT = RIGGED_BEASTS.length;
