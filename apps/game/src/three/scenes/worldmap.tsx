@@ -8928,11 +8928,7 @@ export default class WorldmapScene extends WarpTravel {
         () => this.publishSelectedHexOnScreen(),
       ),
     );
-    this.storeSubscriptions.push(
-      useChainTimeStore.subscribe((next, previous) => {
-        if (next.executionFloorMs !== previous.executionFloorMs) this.followSelectedArmyReach();
-      }),
-    );
+    this.storeSubscriptions.push(useChainTimeStore.subscribe(() => this.followSelectedArmyReach()));
     this.storeSubscriptions.push(
       useUIStore.subscribe(
         (state) => state.isSpectating,

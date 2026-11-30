@@ -31,13 +31,7 @@ afterEach(() => {
   setBlockTimestampSource(null);
   setChainProvenTimestampSource(null);
   useAccountStore.setState({ account: null });
-  useChainTimeStore.setState({
-    lastHeartbeat: null,
-    executionFloorMs: null,
-    anchorTimestampMs: null,
-    anchorPerfMs: null,
-    nowMs: null,
-  });
+  useChainTimeStore.setState({ nowMs: null });
   overrideSpectateIntent(false);
   setOpenGameSeats({ chainId: "", gameId: 0 }, []);
 });

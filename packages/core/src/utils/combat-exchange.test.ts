@@ -258,6 +258,22 @@ it("stops a forecast at the cooldown after this attack", () => {
   });
 });
 
+it("lets an army without a cooldown strike again in the second its last attack ran, and only a lagging clock refuses", () => {
+  const { rules, cases } = readFixture();
+  const recorded = cases.find(
+    (c) => c.expected.defenderLoss < c.defender.count && c.expected.attackerLoss < c.attacker.count,
+  )!;
+  const instant = { ...rules, cooldownSeconds: 0 };
+  const first = resolveExchange(recorded.attacker, recorded.defender, recorded.context, instant);
+  if (!first.ok) throw new Error(first.refusal);
+  const rested = { ...first.attacker, stamina: recorded.attacker.stamina };
+  const lagging = { ...recorded.context, timestamp: recorded.context.timestamp - 2 };
+
+  expect(first.attacker.battle_cooldown_end).toBe(recorded.context.timestamp);
+  expect(resolveExchange(rested, first.defender, recorded.context, instant).ok).toBe(true);
+  expect(resolveExchange(rested, first.defender, lagging, instant)).toEqual({ ok: false, refusal: "cooldown" });
+});
+
 it("applies the 85% Archer and 70% Scout damage multipliers while Knights deal full damage", () => {
   const { rules, cases } = readFixture();
   const base = cases[0]!;

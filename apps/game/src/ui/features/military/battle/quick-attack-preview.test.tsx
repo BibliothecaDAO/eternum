@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/audio/unit-command-audio", () => ({ playUnitCommandSound: () => {} }));
 vi.mock("@/hooks/use-player-profile", () => ({ usePlayerDisplayName: () => "a player" }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentDefaultTick: () => 360,
-  useNowSeconds: () => 360,
-  useBlockTimestamp: () => ({ currentArmiesTick: 3, armiesTickTimeRemaining: 60 }),
-}));
 
 import { GameProvider } from "@/hooks/context/game-context";
+import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
+import { bindChainTime } from "@/sync/chain-time-binding";
+import { createGameSyncObserver } from "@/sync/game-sync-observer";
+import { ATTACK_REFUSAL_WORDS } from "@/ui/design-system/kit/words";
+import { setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { campBeside, otherArmyAt, placeSite, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
@@ -28,18 +28,30 @@ const attacker = { type: ActorType.Explorer, id: ARMY, hex: { x: 41, y: 12 }, al
 const target = { type: ActorType.Explorer, id: ENEMY, hex: { x: 42, y: 12 }, alt: false };
 /** The camp beside the army, its guard the structure's: the preview's structure path. */
 const camp = { type: ActorType.Structure, id: SITE, hex: { x: SITE_TILE.col, y: SITE_TILE.row }, alt: false };
+const CONFIRMED_SECOND = 360;
+const heads = createGameSyncObserver({ reportProgress: () => undefined, onSetupCompleted: () => undefined });
+const headAt = (timestamp: number, preconfirmed: boolean) =>
+  heads.onHead?.({ block: timestamp, preconfirmed, timestamp });
+
+beforeEach(() => {
+  useChainTimeStore.setState({ nowMs: null });
+  bindChainTime();
+  headAt(CONFIRMED_SECOND, false);
+});
 
 afterEach(() => {
   useUIStore.getState().selectOnMap(null);
   usePopoverStore.getState().close();
   vi.unstubAllGlobals();
+  setBlockTimestampSource(null);
+  setChainProvenTimestampSource(null);
 });
 
 /**
  * The attack's preview over the map, the player's army selected with another tile's card open (a click elsewhere keeps
  * the army): the preview reads where the attacker stands from the attacker, never from the map's selected tile.
  */
-const preview = (armyStamina: bigint, aimAt: typeof target = target) => {
+const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCooldownEnd?: number) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store } = campBeside("Camp", true, armyStamina);
   placeSite(store);
@@ -65,6 +77,16 @@ const preview = (armyStamina: bigint, aimAt: typeof target = target) => {
       value: { game_id: 1, col: target.hex.x, row: target.hex.y, alt: false, data: grassland },
     },
   ] as never);
+  if (battleCooldownEnd !== undefined) {
+    const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
+    store.applyFacts([
+      {
+        model: "ExplorerTroops",
+        key: "0x74",
+        value: { ...army, troops: { ...army.troops, battle_cooldown_end: battleCooldownEnd } },
+      },
+    ] as never);
+  }
   const attack = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
   useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: { col: 30, row: 5 } });
   usePopoverStore.getState().openSurface({
@@ -112,6 +134,22 @@ describe("Blitz's attack preview for the selected army", () => {
       expect.stringMatching(/^Your forces [\d,]+ → [\d,]+, −[\d,]+ · \d+% lost$/),
       expect.stringMatching(/^Active guard [\d,]+ → [\d,]+, −[\d,]+ · \d+% lost$/),
     ]);
+    expect(attackButton().disabled).toBe(true);
+  });
+
+  it("strikes again at once after an attack in a pre-confirmed block while the confirmed head is two seconds behind", () => {
+    const attackSecond = CONFIRMED_SECOND + 2;
+    headAt(attackSecond, true);
+    const { host, attackButton } = preview(100n, target, attackSecond);
+
+    expect(host.querySelector("[role=alert]")?.textContent ?? "").not.toContain(ATTACK_REFUSAL_WORDS.cooldown);
+    expect(attackButton().disabled).toBe(false);
+  });
+
+  it("holds the army on cooldown until the newest head reaches its cooldown's end", () => {
+    const { host, attackButton } = preview(100n, target, CONFIRMED_SECOND + 30);
+
+    expect(host.querySelector("[role=alert]")?.textContent).toMatch(new RegExp(`^${ATTACK_REFUSAL_WORDS.cooldown} · `));
     expect(attackButton().disabled).toBe(true);
   });
 

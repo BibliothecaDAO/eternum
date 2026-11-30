@@ -8,17 +8,12 @@ type TimestampSource = () => number;
  * heads; until one is known there is no chain time, and a reader fails by name instead of guessing a wall clock.
  */
 let timestampSource: TimestampSource | null = null;
-/** The newest confirmed head's time. Null until one is known. */
 let chainProvenTimestampSource: (() => number | null) | null = null;
 
 export const setBlockTimestampSource = (source: TimestampSource | null) => {
   timestampSource = source ? () => Math.floor(source()) : null;
 };
 
-/**
- * Production and stamina figures and action gates use the same chain-proven time. A transaction executes at or
- * after the newest confirmed head; the running estimate may lead it and cannot justify a balance.
- */
 export const setChainProvenTimestampSource = (source: (() => number | null) | null) => {
   chainProvenTimestampSource = source;
 };

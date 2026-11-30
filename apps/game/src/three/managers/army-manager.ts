@@ -333,9 +333,7 @@ export class ArmyManager {
     // Identity names arrive after the armies spawned: every label re-reads its owner through the one resolver.
     this.unsubscribePlayers = this.store && watchPlayerNames(() => this.refreshOwnerNames());
 
-    this.unsubscribeChainTime = useChainTimeStore.subscribe((next, previous) =>
-      this.handleChainTimeAdvanceSafely(next.executionFloorMs !== previous.executionFloorMs),
-    );
+    this.unsubscribeChainTime = useChainTimeStore.subscribe(() => this.handleChainTimeAdvanceSafely());
   }
 
   private subscribeToExplorerTroopsPresentation(): void {
@@ -543,16 +541,16 @@ export class ArmyManager {
     );
   }
 
-  private handleChainTimeAdvanceSafely(floorAdvanced: boolean): void {
+  private handleChainTimeAdvanceSafely(): void {
     try {
-      this.handleChainTimeAdvance(floorAdvanced);
+      this.handleChainTimeAdvance();
     } catch (error) {
       console.error("[ArmyManager] Failed to apply a chain-time update", error);
     }
   }
 
-  private handleChainTimeAdvance(floorAdvanced: boolean): void {
-    if (floorAdvanced) this.recomputeStaminaForAllArmies(getBlockTimestamp().currentDefaultTick);
+  private handleChainTimeAdvance(): void {
+    this.recomputeStaminaForAllArmies(getBlockTimestamp().currentDefaultTick);
     this.recomputeBattleTimersForAllArmies();
   }
 
