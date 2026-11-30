@@ -646,18 +646,30 @@ it("always exposes positive held Fragments while hiding zero or unknown balances
   expect(visibleFragmentsBalance(null, true)).toBeNull();
 });
 
-function chainFragmentDripConstants(): string[] {
+function chainFragmentDripBody(): string {
   const source = readFileSync(
     new URL("../../../../../contracts/l3/world-native/src/logic/quests.cairo", import.meta.url),
     "utf8",
   );
-  const body = source.match(/pub fn grant_daily_fragment_drip\([^]*?\n}\n/)![0];
-  return [...body.matchAll(/amount \+= crate::fragments::(\w+)/g)].map((match) => match[1]!).sort();
+  return source.match(/pub fn grant_daily_fragment_drip\([^]*?\n}\n/)![0];
+}
+
+function chainFragmentDripConstants(): string[] {
+  return [...new Set([...chainFragmentDripBody().matchAll(/crate::fragments::(\w+)/g)].map((m) => m[1]!))].sort();
+}
+
+function chainFragmentDripReads(): string[] {
+  return [...new Set([...chainFragmentDripBody().matchAll(/\.(\w+)\.read\(/g)].map((m) => m[1]!))].sort();
 }
 
 describe("daily quest fragment drip", () => {
-  it("matches every fragment drip source Cairo's grant_daily_fragment_drip pays, and no other", () => {
-    expect(chainFragmentDripConstants()).toEqual(["SEAL_DAILY_QUEST_FRAGMENTS", "WELCOME_PACK_DAILY_QUEST_FRAGMENTS"]);
+  it("matches every storage read and fragment constant Cairo's grant_daily_fragment_drip uses, and no other", () => {
+    expect(chainFragmentDripReads()).toEqual(["quest_boosts", "quest_drip_grants", "seals", "welcome_drip_claims"]);
+    expect(chainFragmentDripConstants()).toEqual([
+      "SEAL_DAILY_QUEST_FRAGMENTS",
+      "WELCOME_PACK_BOOST_SECONDS",
+      "WELCOME_PACK_DAILY_QUEST_FRAGMENTS",
+    ]);
   });
 
   it("computes 0, +20 Seal, +20 Welcome Pack, +40 stacked, and ignores expired Welcome Pack", () => {
@@ -689,6 +701,106 @@ describe("daily quest fragment drip", () => {
     });
     expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 200)).toEqual({ known: { amount: 0 } });
     expect(readDailyQuest(store, 1, 7, 200)?.reading.known?.reward.fragments).toBe(0);
+  });
+
+  it("stops counting Welcome Pack drip after 5 claims inside the boost window even while the boost is still active", () => {
+    const { store } = fixture();
+    const dayUnit = 4 * 3_600;
+    const startMainAt = 1_000_000;
+    const endAt = startMainAt + 21 * 20 * dayUnit;
+    const calendar = { seed: 5n, startMainAt, scheduledEndAt: endAt, endAt, dayUnitSeconds: dayUnit };
+    store.applyFacts([
+      { model: "SliceRules", key: "1", value: { ...release.definition.rules, game_id: 1, day_unit_seconds: dayUnit } },
+      {
+        model: "GameRegistry",
+        key: "1",
+        value: gameRegistryRow({
+          start_main_at: String(startMainAt),
+          scheduled_end_at: String(endAt),
+          end_at: String(endAt),
+          seed: "5",
+        }),
+      },
+      BONUS_SOURCES.seals,
+    ]);
+    const day2Start = dayAtIndex(calendar, 2).start;
+    const boostStart = day2Start + 60;
+    const boostExpires = boostStart + nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS;
+    store.applyFacts([
+      { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: boostExpires } },
+      {
+        model: "LaborGrant",
+        key: "1:7:0",
+        value: { game_id: 1, home: 7, day: 0, account: "0x111", amount: 1n, essence: 1n },
+      },
+      {
+        model: "LaborGrant",
+        key: "1:7:1",
+        value: { game_id: 1, home: 7, day: 1, account: "0x111", amount: 1n, essence: 1n },
+      },
+    ]);
+    for (const day of [2, 3, 4, 5]) {
+      store.applyFacts([
+        {
+          model: "LaborGrant",
+          key: `1:7:${day}`,
+          value: { game_id: 1, home: 7, day, account: "0x111", amount: 1n, essence: 1n },
+        },
+      ]);
+    }
+    const day6 = dayAtIndex(calendar, 6).start + 10;
+    expect(day6).toBeLessThan(boostExpires);
+    expect(readDailyQuest(store, 1, 7, day6)?.reading.known?.reward.fragments).toBe(
+      nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS + nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
+    );
+
+    store.applyFacts([
+      {
+        model: "LaborGrant",
+        key: "1:7:6",
+        value: { game_id: 1, home: 7, day: 6, account: "0x111", amount: 1n, essence: 1n },
+      },
+    ]);
+    const day7 = dayAtIndex(calendar, 7).start + 10;
+    expect(day7).toBeLessThan(boostExpires);
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, day7)).toEqual({
+      known: { amount: nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS },
+    });
+    expect(readDailyQuest(store, 1, 7, day7)?.reading.known?.reward.fragments).toBe(
+      nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS,
+    );
+  });
+
+  it("omits fragments once collected or when another home already claimed the day's drip", () => {
+    const { store, read, progress } = fixture();
+    progress(15, 1);
+    store.applyFacts([
+      BONUS_SOURCES.seals,
+      BONUS_SOURCES.quest_boosts,
+      {
+        model: "LaborGrant",
+        key: "1:8:0",
+        value: { game_id: 1, home: 8, day: 0, account: "0x111", amount: 1n, essence: 1n },
+      },
+    ]);
+    expect(read()?.reading.known).toMatchObject({ state: "done", reward: { fragments: 0 } });
+
+    store.applyFacts([
+      { model: "LaborGrant", key: "1:8:0", value: null },
+      {
+        model: "LaborGrant",
+        key: "1:7:0",
+        value: {
+          game_id: 1,
+          home: 7,
+          day: 0,
+          account: "0x111",
+          amount: 1_500_000_000_000n,
+          essence: 1_500_000_000_000n,
+        },
+      },
+    ]);
+    expect(read()?.reading.known).toMatchObject({ state: "collected", reward: { fragments: 0 } });
   });
 
   it("omits fragment drip on the second Bane collection because Cairo grants fragments only on the ordinary claim", () => {
