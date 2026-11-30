@@ -35,6 +35,7 @@ import {
   LAB_PAGE_READY_WATCH,
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
+import { payProofStep } from "./pay-proof.mjs";
 import { wordAt } from "../words-table.mjs";
 import {
   nativeOathConstants as oathRules,
@@ -7124,6 +7125,16 @@ export const STEP_SETS = {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: s1TestnetSteps(),
+  },
+  "s1-pay-evm": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [payProofStep({ rail: "evm", symbol: "ETH" })],
+  },
+  "s1-pay-sol": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [payProofStep({ rail: "solana", symbol: "SOL" })],
   },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },

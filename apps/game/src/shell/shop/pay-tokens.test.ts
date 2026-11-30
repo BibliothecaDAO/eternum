@@ -13,7 +13,14 @@ vi.mock("@/ui/modules/identity/wallet-send", () => ({ defaultWalletFeeOf: fee })
 import { MAINNET_TOKENS, splitLordsPayment, type MainnetToken } from "@realms-world/chain";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 
-import { PAY_TOKEN_ICONS, paymentIn, payTokensFor, quoteSplitOf, type FragmentQuote } from "./pay-tokens";
+import {
+  estimatedCostIn,
+  PAY_TOKEN_ICONS,
+  paymentIn,
+  payTokensFor,
+  quoteSplitOf,
+  type FragmentQuote,
+} from "./pay-tokens";
 
 const WEI = 10n ** 18n;
 const PAYER = "0x4a1";
@@ -52,7 +59,7 @@ it("draws every token the shop takes with an icon the app ships", () => {
 });
 
 it("offers every token on production's LORDS, and only the quote's own token elsewhere", () => {
-  expect(payTokensFor(quote()).map(({ symbol }) => symbol)).toEqual(["LORDS", "ETH", "STRK", "USDC"]);
+  expect(payTokensFor(quote()).map(({ symbol }) => symbol)).toEqual(["LORDS", "ETH", "STRK", "SURVIVOR", "USDC"]);
   expect(payTokensFor(quote("0x10e5"))).toEqual([{ ...MAINNET_TOKENS.lords, key: "lords", address: "0x10e5" }]);
 });
 
@@ -140,4 +147,27 @@ it("refuses a quote split whose treasuryWei and veLordsWei do not sum to lordsWe
     veLordsWei: String(100n * WEI),
   };
   expect(() => quoteSplitOf(broken)).toThrow();
+});
+
+it("estimates every token's cost from one price read, with the swap's slippage room, before any swap is built", () => {
+  const tokens = payTokensFor(quote());
+  const usd = Object.fromEntries(
+    tokens.map(({ address, key }) => [address, { lords: 0.004, eth: 2_000, strk: 0.2, survivor: 0.05, usdc: 1 }[key]]),
+  );
+  const costs = Object.fromEntries(tokens.map((token) => [token.key, estimatedCostIn(token, quote(), usd)]));
+  expect(costs).toEqual({
+    lords: 2_750n * WEI,
+    eth: 5_555_000_000_000_000n,
+    strk: 55_550_000_000_000_000_000n,
+    survivor: 222_200_000_000_000_000_000n,
+    usdc: 11_110_000n,
+  });
+  expect(purchase).not.toHaveBeenCalled();
+});
+
+it("prices a quote whose LORDS address is written without its leading zero, as production's book writes it", () => {
+  const production = quote(`0x${BigInt(MAINNET_TOKENS.lords.address).toString(16)}`);
+  const eth = payTokensFor(production).find(({ key }) => key === "eth")!;
+  const usd = { [MAINNET_TOKENS.lords.address]: 0.004, [MAINNET_TOKENS.eth.address]: 2_000 };
+  expect(estimatedCostIn(eth, production, usd)).toBe(5_555_000_000_000_000n);
 });

@@ -1,5 +1,5 @@
 import type { FragmentPrice } from "@realms-world/identity";
-import { avnuLordsPurchase, MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
+import { avnuLordsPurchase, avnuUsdPrices, MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import type { Call } from "starknet";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -11,10 +11,13 @@ export const PAY_TOKEN_ICONS = {
   lords: "lords",
   eth: "brand-eth",
   strk: "strk",
+  survivor: "brand-survivor",
   usdc: "brand-usdc",
 } as const satisfies Record<MainnetToken, IconMeaning>;
 
 const SLIPPAGE = 0.01;
+const SLIPPAGE_PERCENT = BigInt(Math.round(SLIPPAGE * 100));
+const USD_SCALE = 1e9;
 const FEE_ROOM_PER_FEE_PRICED = 2n;
 
 export type FragmentQuote = NonNullable<FragmentPrice["quote"]>;
@@ -32,7 +35,7 @@ export interface PayToken {
   decimals: number;
 }
 
-export interface TokenPayment {
+interface TokenPayment {
   token: PayToken;
   cost: bigint;
   most: bigint;
@@ -91,5 +94,23 @@ export const paymentIn = async (
     lordsBought: lordsWei + fee,
   };
 };
+
+export const readPayTokenPrices = (tokens: readonly PayToken[]) => avnuUsdPrices(tokens.map(({ address }) => address));
+
+export const estimatedCostIn = (token: PayToken, quote: FragmentQuote, usd: Record<string, number>): bigint => {
+  const lordsWei = BigInt(quote.lordsWei);
+  if (token.key === "lords") return lordsWei;
+  const lordsUsd = scaledUsd(usdAt(usd, quote.token));
+  const tokenUsd = scaledUsd(usdAt(usd, token.address));
+  if (lordsUsd === 0n || tokenUsd === 0n) throw new Error(`No price for ${token.symbol}`);
+  const numerator = lordsWei * lordsUsd * (100n + SLIPPAGE_PERCENT) * 10n ** BigInt(token.decimals);
+  const denominator = 100n * tokenUsd * 10n ** BigInt(MAINNET_TOKENS.lords.decimals);
+  return (numerator + denominator - 1n) / denominator;
+};
+
+const usdAt = (usd: Record<string, number>, address: string) =>
+  Object.entries(usd).find(([priced]) => BigInt(priced) === BigInt(address))?.[1];
+
+const scaledUsd = (usd: number | undefined) => BigInt(Math.round((usd ?? 0) * USD_SCALE));
 
 const isMainnetLords = (address: string) => BigInt(address) === BigInt(MAINNET_TOKENS.lords.address);

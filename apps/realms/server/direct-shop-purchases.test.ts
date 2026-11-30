@@ -149,6 +149,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     creditPack,
     grantDirectSeal,
     readEntitlements,
+    readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
     now: () => NOW,
   };
 
@@ -171,6 +172,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
       timestamp: NOW + 5,
     }),
     readSolanaBlockhash: async () => "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
+    isEvmClaimable: async () => true,
     creditFragments,
     creditPack,
     grantDirectSeal,
@@ -226,7 +228,13 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, replaces a
   const switchToUsdc = await handleExternalQuote(
     new Request("https://realms.test/api/shop/external/quote", {
       method: "POST",
-      body: JSON.stringify({ chain: "0x1", game: 7, rail: "evm", target: { kind: "pack", packId: "Welcome" } }),
+      body: JSON.stringify({
+        chain: "0x1",
+        game: 7,
+        rail: "evm",
+        token: "usdc",
+        target: { kind: "pack", packId: "Welcome" },
+      }),
     }),
     signedIn(OWNER),
     externalWorld,
@@ -307,6 +315,7 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
         chain: "0x1",
         game: 7,
         rail: "evm",
+        token: "usdc",
         target: { kind: "pack", packId: "FillRelics10" },
       }),
     }),
@@ -317,11 +326,11 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
   const evmQuote = (await evmQuoteResp.json()) as {
     cents: number;
     target: unknown;
-    quote: { id: string; usdcUnits: string };
+    quote: { id: string; units: string };
   };
   expect(evmQuote.cents).toBe(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10);
   expect(evmQuote.target).toEqual({ kind: "pack", packId: "FillRelics10" });
-  expect(evmQuote.quote.usdcUnits).toBe(String(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10 * 10_000));
+  expect(evmQuote.quote.units).toBe(String(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10 * 10_000));
 
   const evmPay = await handleExternalPay(
     new Request("https://realms.test/api/shop/external/pay", {
@@ -343,6 +352,7 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
         chain: "0x1",
         game: 7,
         rail: "solana",
+        token: "usdc",
         target: { kind: "seal" },
       }),
     }),
@@ -814,7 +824,13 @@ it("lets a player repurchase a once-only Welcome Pack after a pending Stripe pay
   const retryUsdc = await handleExternalQuote(
     new Request("https://realms.test/api/shop/external/quote", {
       method: "POST",
-      body: JSON.stringify({ chain: "0x1", game: 7, rail: "evm", target: { kind: "pack", packId: "Welcome" } }),
+      body: JSON.stringify({
+        chain: "0x1",
+        game: 7,
+        rail: "evm",
+        token: "usdc",
+        target: { kind: "pack", packId: "Welcome" },
+      }),
     }),
     signedIn(OWNER),
     externalWorld,

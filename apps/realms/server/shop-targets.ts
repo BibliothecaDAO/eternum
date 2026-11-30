@@ -102,7 +102,7 @@ export const parseDirectTargetQuery = (params: URLSearchParams): ResolvedDirectP
 export const targetOfRow = (row: {
   targetKind: DirectShopTargetKind;
   packId: string | null;
-  cents?: number;
+  cents?: number | null;
   fragments: number;
 }): DirectShopTarget => {
   if (row.targetKind === "seal") return { kind: "seal" };

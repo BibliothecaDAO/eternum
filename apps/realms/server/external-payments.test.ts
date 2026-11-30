@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { evmPaymentRail, solanaPaymentRail } from "@realms-world/chain";
+import { EVM_NATIVE_TOKEN, evmPaymentRail, SOLANA_NATIVE_TOKEN, solanaPaymentRail } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import type { FragmentCredit } from "./fragment-credit";
@@ -10,9 +10,9 @@ import {
   settleExternalPayments,
   type ExternalPaymentWorld,
 } from "./external-payments";
-import { evmQuoteCalldataSuffix, type EvmTransferVerification } from "./evm-usdc";
+import { evmQuoteCalldataSuffix, type EvmTransferVerification } from "./evm-payments";
 import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
-import type { SolanaTransferVerification } from "./solana-usdc";
+import type { SolanaTransferVerification } from "./solana-payments";
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -52,6 +52,7 @@ const harness = async (
       .bind(realmsId)
       .run();
   }
+  const prices = { ethUsd: 2_000n * 10n ** 8n, solUsd: { price: 100n * 10n ** 8n, exponent: -8 } };
   const evmAnswers = new Map<string, EvmTransferVerification>();
   const solAnswers = new Map<string, SolanaTransferVerification>();
   const credits: FragmentCredit[] = [];
@@ -64,6 +65,10 @@ const harness = async (
     verifyEvm: async ({ txHash }) => evmAnswers.get(txHash) ?? { status: "pending" },
     verifySolana: async ({ signature }) => solAnswers.get(signature) ?? { status: "pending" },
     readSolanaBlockhash: async () => SOL_BLOCKHASH,
+    isEvmClaimable: async () => true,
+    readEthUsd: async () => prices.ethUsd,
+    readSolUsd: async () => prices.solUsd,
+    drawEthTag: () => 123_456_789n,
     creditFragments: async (credit) => {
       if (!relayUp) return new Response(null, { status: 503 });
       credits.push(credit);
@@ -73,7 +78,10 @@ const harness = async (
   };
   const quote = async (body: Record<string, unknown>, realmsId = OWNER) => {
     const response = await handleExternalQuote(
-      new Request("https://realms.test/api/shop/external/quote", { method: "POST", body: JSON.stringify(body) }),
+      new Request("https://realms.test/api/shop/external/quote", {
+        method: "POST",
+        body: JSON.stringify({ token: "usdc", ...body }),
+      }),
       signedIn(realmsId),
       world,
     );
@@ -100,6 +108,7 @@ const harness = async (
   };
   return {
     world,
+    prices,
     credits,
     evmAnswers,
     solAnswers,
@@ -183,13 +192,13 @@ it("quotes, settles, and idempotently credits EVM mainnet USDC with receipt evm:
   const { quote, pay, status, evmAnswers, credits, relay, world } = await harness();
   const [qStatus, qBody] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", networkChainId: 1 });
   expect(qStatus).toBe(200);
-  const offer = qBody.quote as { id: string; usdcUnits: string; treasury: string; token: string; chainId: number };
+  const offer = qBody.quote as { id: string; units: string; treasury: string; token: string; chainId: number };
   expect(offer).toMatchObject({
     rail: "evm",
     chainId: 1,
     token: EVM_RAIL.usdc,
     treasury: EVM_RAIL.treasury,
-    usdcUnits: "10000000",
+    units: "10000000",
     memo: evmQuoteCalldataSuffix(offer.id),
     recentBlockhash: null,
   });
@@ -218,13 +227,13 @@ it("quotes, settles, and idempotently credits Solana mainnet USDC with memo quot
   const { quote, pay, status, solAnswers, credits } = await harness();
   const [qStatus, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
   expect(qStatus).toBe(200);
-  const offer = qBody.quote as { id: string; memo: string; usdcUnits: string; treasury: string; token: string };
+  const offer = qBody.quote as { id: string; memo: string; units: string; treasury: string; token: string };
   expect(offer).toMatchObject({
     rail: "solana",
     chainId: null,
     token: SOL_RAIL.usdc,
     treasury: SOL_RAIL.treasury,
-    usdcUnits: "5000000",
+    units: "5000000",
     memo: offer.id,
     recentBlockhash: SOL_BLOCKHASH,
   });
@@ -247,12 +256,12 @@ it("lists unfulfilled external USDC payments in operator refunds and clears them
   solAnswers.set(SOL_SIG, {
     status: "confirmed",
     payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
-    paidUnits: 5_000_000n,
-    timestamp: offer.expiresAt + 10,
+    paidUnits: 4_000_000n,
+    timestamp: NOW + 10,
   });
   expect(await pay(offer.id, SOL_SIG)).toEqual([
     409,
-    { error: "refund_due", refund: { token: SOL_RAIL.usdc, wei: "5000000" } },
+    { error: "refund_due", refund: { token: SOL_RAIL.usdc, wei: "4000000" } },
   ]);
   const listed = (await (await handleShopRefunds(world.db)).json()) as {
     refunds: { rail: string; transactionHash: string; reason: string; wei: string }[];
@@ -261,8 +270,8 @@ it("lists unfulfilled external USDC payments in operator refunds and clears them
     expect.objectContaining({
       rail: "solana",
       transactionHash: SOL_SIG,
-      reason: "unfulfilled_expired",
-      wei: "5000000",
+      reason: "unfulfilled_underpaid",
+      wei: "4000000",
     }),
   ]);
   const refundSig = "4VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
@@ -361,10 +370,12 @@ it("preserves Safe/AA unquoted USDC transfers for operator refund without wiping
     { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
   ]);
   expect(credits).toEqual([]);
-  const refunds = (await (await handleShopRefunds(world.db)).json()) as {
-    refunds: { rail: string; transactionHash: string; reason: string; payer: string; wei: string }[];
+  const listed = (await (await handleShopRefunds(world.db)).json()) as {
+    refunds: unknown[];
+    reviews: { rail: string; transactionHash: string; reason: string; payer: string; wei: string }[];
   };
-  expect(refunds.refunds).toEqual([
+  expect(listed.refunds).toEqual([]);
+  expect(listed.reviews).toEqual([
     expect.objectContaining({
       rail: "evm",
       transactionHash: EVM_HASH,
@@ -375,11 +386,40 @@ it("preserves Safe/AA unquoted USDC transfers for operator refund without wiping
   ]);
 });
 
+it("refuses an unquoted transfer made outside its quote's window, and lists it for no refund", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = qBody.quote as { id: string };
+  evmAnswers.set(EVM_HASH, {
+    status: "unquoted",
+    payer: "0x3333333333333333333333333333333333333333",
+    paidUnits: 5_000_000n,
+    timestamp: NOW - 86_400,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([409, { error: "payment_refused" }]);
+  expect(credits).toEqual([]);
+  expect(await (await handleShopRefunds(world.db)).json()).toEqual({ refunds: [], reviews: [] });
+});
+
+it("claims no transaction the chain has not shown for the quote, and says the quote expired once it has", async () => {
+  const { world, quote, pay, status } = await harness();
+  const [, evmBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const evmOffer = evmBody.quote as { id: string; expiresAt: number };
+  world.isEvmClaimable = async () => false;
+  expect(await pay(evmOffer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  expect(await status(EVM_HASH)).toEqual([404, { error: "unknown_payment" }]);
+  const [, solBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
+  expect(await pay((solBody.quote as { id: string }).id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
+  expect(await status(SOL_SIG)).toEqual([404, { error: "unknown_payment" }]);
+  world.now = () => evmOffer.expiresAt + 1;
+  expect(await pay(evmOffer.id, EVM_HASH)).toEqual([410, { error: "quote_expired" }]);
+});
+
 it("enforces the daily Fragment cap atomically when two external settlements race", async () => {
   const { world, quote, pay, evmAnswers, credits } = await harness();
   await seedSettledFragments(world.db, OWNER, 9_000, NOW);
   const [, q1] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
-  const [, q2] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
+  const [, q2] = await quote({ chain: "0x1", game: 8, fragments: 1_000, rail: "evm" });
   const hash1 = `0x${"aa".repeat(32)}`;
   const hash2 = `0x${"bb".repeat(32)}`;
   evmAnswers.set(hash1, {
@@ -435,12 +475,12 @@ it("lets the real quote owner reclaim their tx hash if another account front-ran
   expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
 });
 
-it("accepts a confirmed-not-finalized Solana transfer past quote expiry and delivers or queues unfulfilled_expired once finalized", async () => {
-  const { world, quote, pay, status, solAnswers, credits } = await harness();
-  const [, inTimeBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
-  const inTimeOffer = inTimeBody.quote as { id: string; expiresAt: number };
-  const [, lateBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
-  const lateOffer = lateBody.quote as { id: string; expiresAt: number };
+it("accepts a confirmed-not-finalized Solana transfer past quote expiry and judges it by the price when it lands", async () => {
+  const { world, prices, quote, pay, status, solAnswers, credits } = await harness();
+  const [, inTimeBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana", token: "sol" });
+  const inTimeOffer = inTimeBody.quote as { id: string; expiresAt: number; units: string };
+  const [, lateBody] = await quote({ chain: "0x1", game: 8, fragments: 500, rail: "solana", token: "sol" });
+  const lateOffer = lateBody.quote as { id: string; expiresAt: number; units: string };
   const lateSig = "3VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
 
   world.now = () => inTimeOffer.expiresAt + 10;
@@ -453,22 +493,23 @@ it("accepts a confirmed-not-finalized Solana transfer past quote expiry and deli
   solAnswers.set(SOL_SIG, {
     status: "confirmed",
     payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
-    paidUnits: 5_000_000n,
+    paidUnits: BigInt(inTimeOffer.units),
     timestamp: inTimeOffer.expiresAt - 2,
   });
   solAnswers.set(lateSig, {
     status: "confirmed",
     payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
-    paidUnits: 5_000_000n,
+    paidUnits: BigInt(lateOffer.units),
     timestamp: lateOffer.expiresAt + 5,
   });
+  prices.solUsd = { price: 94n * 10n ** 8n, exponent: -8 };
   await settleExternalPayments(world);
 
   expect(await status(SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
   expect(await status(lateSig)).toEqual([
     409,
-    { error: "refund_due", refund: { token: SOL_RAIL.usdc, wei: "5000000" } },
+    { error: "refund_due", refund: { token: SOLANA_NATIVE_TOKEN, wei: lateOffer.units } },
   ]);
   const refunds = (await (await handleShopRefunds(world.db)).json()) as {
     refunds: { rail: string; transactionHash: string; reason: string; wei: string }[];
@@ -478,7 +519,146 @@ it("accepts a confirmed-not-finalized Solana transfer past quote expiry and deli
       rail: "solana",
       transactionHash: lateSig,
       reason: "unfulfilled_expired",
-      wei: "5000000",
+      wei: lateOffer.units,
     }),
   ]);
+});
+
+it("credits a late payment whose token moved no more than 5% since its quote", async () => {
+  const { world, prices, quote, pay, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "eth" });
+  const offer = qBody.quote as { id: string; expiresAt: number; units: string };
+  prices.ethUsd = 1_910n * 10n ** 8n;
+  world.now = () => offer.expiresAt + 600;
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: BigInt(offer.units),
+    timestamp: offer.expiresAt + 300,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
+});
+
+it("quotes native ETH from the feed's price, tied to its quote by the amount's last 9 digits, with no calldata memo", async () => {
+  const { quote } = await harness();
+  const [status, body] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", token: "eth" });
+  expect(status).toBe(200);
+  expect(body.quote).toMatchObject({
+    rail: "evm",
+    chainId: 1,
+    token: EVM_NATIVE_TOKEN,
+    symbol: "ETH",
+    decimals: 18,
+    treasury: EVM_RAIL.treasury,
+    units: "5000001123456789",
+    memo: null,
+  });
+});
+
+it("quotes native SOL from the feed's price in lamports, with the quote id as its memo", async () => {
+  const { quote, pay, solAnswers, credits, world } = await harness();
+  const [status, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana", token: "sol" });
+  const offer = body.quote as { id: string; units: string };
+  expect(status).toBe(200);
+  expect(offer).toMatchObject({
+    token: SOLANA_NATIVE_TOKEN,
+    symbol: "SOL",
+    decimals: 9,
+    units: "50000000",
+    memo: offer.id,
+  });
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: 50_000_000n,
+    timestamp: NOW + 5,
+  });
+  expect(await pay(offer.id, SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
+  const product = await world.db
+    .prepare(`SELECT "product" FROM "store_receipts" WHERE "receipt" = ?`)
+    .bind(`sol:${SOL_SIG}`)
+    .first<string>("product");
+  expect(product).toBe("solana_sol");
+});
+
+it("keeps one quote per checkout: asked again it is the same until it expires or the price moves past 5%", async () => {
+  const { world, prices, quote } = await harness();
+  const ask = async () =>
+    (await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "eth" }))[1].quote as {
+      id: string;
+      expiresAt: number;
+    };
+  const first = await ask();
+  prices.ethUsd = 2_090n * 10n ** 8n;
+  expect((await ask()).id).toBe(first.id);
+  prices.ethUsd = 2_120n * 10n ** 8n;
+  const moved = await ask();
+  expect(moved.id).not.toBe(first.id);
+  world.now = () => moved.expiresAt + 1;
+  expect((await ask()).id).not.toBe(moved.id);
+  expect(first.expiresAt).toBe(NOW + 180);
+});
+
+it("refuses a token the rail does not take and answers no quote while the price cannot be read", async () => {
+  const { world, quote } = await harness();
+  expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "sol" })).toEqual([
+    400,
+    { error: "unsupported_token" },
+  ]);
+  world.readEthUsd = () => Promise.reject(new Error("eth_usd_feed_stale"));
+  const quiet = console.error;
+  console.error = () => undefined;
+  try {
+    expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "eth" })).toEqual([
+      503,
+      { error: "price_unavailable" },
+    ]);
+  } finally {
+    console.error = quiet;
+  }
+});
+
+it("answers a late payment as delivering while its price cannot be read, and credits it on a later minute", async () => {
+  const { world, quote, pay, status, solAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana", token: "sol" });
+  const offer = body.quote as { id: string; expiresAt: number; units: string };
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: BigInt(offer.units),
+    timestamp: offer.expiresAt + 30,
+  });
+  const readSolUsd = world.readSolUsd!;
+  world.readSolUsd = () => Promise.reject(new Error("sol_usd_feed_stale"));
+  const quiet = console.warn;
+  console.warn = () => undefined;
+  try {
+    expect(await pay(offer.id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
+  } finally {
+    console.warn = quiet;
+  }
+  world.readSolUsd = readSolUsd;
+  await settleExternalPayments(world);
+  expect(await status(SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
+});
+
+it("refunds a payment landed more than an hour past its quote's expiry, whatever the price", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = body.quote as { id: string; expiresAt: number };
+  world.now = () => offer.expiresAt + 7_200;
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt + 3_601,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(credits).toEqual([]);
 });

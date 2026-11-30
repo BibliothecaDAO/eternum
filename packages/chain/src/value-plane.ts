@@ -1,7 +1,9 @@
+import type { ExternalPayTokenKey } from "./tokens";
 import devAddresses from "../../../contracts/common/addresses/dev.json";
 import productionAddresses from "../../../contracts/common/addresses/production.json";
 import { ChainId } from "./chains";
 import { LORDS } from "./contracts";
+import { EXTERNAL_PAY_TOKENS, RAIL_PAY_TOKENS } from "./tokens";
 
 export type ValuePlaneContract =
   | "ledger"
@@ -52,24 +54,60 @@ export const SOLANA_MEMO_PROGRAM_IDS = [
   "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo",
 ] as const;
 
+export const EVM_NATIVE_TOKEN = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
+export const SOLANA_NATIVE_TOKEN =
+  "So11111111111111111111111111111111111111112";
+
+export interface ExternalPayToken {
+  readonly key: ExternalPayTokenKey;
+  readonly symbol: string;
+  readonly decimals: number;
+  readonly address: string;
+}
+
 export interface EvmPaymentRail {
   readonly chainId: AllowedEvmPaymentChainId;
   readonly usdc: string;
   readonly treasury: string;
+  readonly ethUsdFeed: string;
+  readonly tokens: readonly ExternalPayToken[];
 }
 
 export interface SolanaPaymentRail {
   readonly cluster: AllowedSolanaPaymentCluster;
   readonly usdc: string;
   readonly treasury: string;
+  readonly solUsdFeed: string;
+  readonly tokens: readonly ExternalPayToken[];
 }
+
+const payTokensOf = (
+  rail: keyof typeof RAIL_PAY_TOKENS,
+  usdc: string,
+  native: string,
+): ExternalPayToken[] =>
+  RAIL_PAY_TOKENS[rail].map((key) => ({
+    key,
+    ...EXTERNAL_PAY_TOKENS[key],
+    address: key === "usdc" ? usdc : native,
+  }));
 
 type AddressBook = Partial<Record<ValuePlaneContract, string>> & {
   l2Chain: string;
   /** The block the ledger was deployed in, written with its address by setup. */
   ledgerDeploymentBlock?: number;
-  evm?: { chainId?: number; usdc?: string; treasury?: string };
-  solana?: { cluster?: string; usdc?: string; treasury?: string };
+  evm?: {
+    chainId?: number;
+    usdc?: string;
+    treasury?: string;
+    ethUsdFeed?: string;
+  };
+  solana?: {
+    cluster?: string;
+    usdc?: string;
+    treasury?: string;
+    solUsdFeed?: string;
+  };
 };
 
 /** Dev and production share mainnet, but never select contracts by network. */
@@ -238,10 +276,21 @@ export const evmPaymentRail = (
       `contracts/common/addresses/${path} has an invalid evm.treasury address`,
     );
   }
+  if (
+    !rail.ethUsdFeed ||
+    !EVM_ADDRESS_PATTERN.test(rail.ethUsdFeed) ||
+    BigInt(rail.ethUsdFeed) === 0n
+  ) {
+    throw new Error(
+      `contracts/common/addresses/${path} has an invalid evm.ethUsdFeed address`,
+    );
+  }
   return {
     chainId: expectedChainId,
     usdc: rail.usdc,
     treasury: rail.treasury,
+    ethUsdFeed: rail.ethUsdFeed,
+    tokens: payTokensOf("evm", rail.usdc, EVM_NATIVE_TOKEN),
   };
 };
 
@@ -266,9 +315,16 @@ export const solanaPaymentRail = (
       `contracts/common/addresses/${path} has an invalid solana.treasury address`,
     );
   }
+  if (!rail.solUsdFeed || !SOLANA_ADDRESS_PATTERN.test(rail.solUsdFeed)) {
+    throw new Error(
+      `contracts/common/addresses/${path} has an invalid solana.solUsdFeed address`,
+    );
+  }
   return {
     cluster: expectedCluster,
     usdc: rail.usdc,
     treasury: rail.treasury,
+    solUsdFeed: rail.solUsdFeed,
+    tokens: payTokensOf("solana", rail.usdc, SOLANA_NATIVE_TOKEN),
   };
 };

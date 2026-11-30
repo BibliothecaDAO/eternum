@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { OfferedPayToken } from "@realms-world/identity";
 import { isTestnetSolanaPaymentCluster, type AllowedSolanaPaymentCluster } from "@realms-world/chain";
 
 import { identityClient } from "@/hooks/context/identity-session";
@@ -6,25 +7,22 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
+import { EXTERNAL_PAY_TOKEN_ICONS, ExternalPayTokens } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type SentPayment, type ShopGameRef } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
-import {
-  deriveAssociatedTokenAddress,
-  discoverSolanaWallets,
-  sendSolanaUsdcTransfer,
-  type SolanaStandardWallet,
-} from "./solana-usdc";
+import { discoverSolanaWallets, sendSolanaPayment, type SolanaStandardWallet } from "./solana-wallet";
 
 interface SolanaCheckoutProps {
   readonly game: ShopGameRef;
   readonly cluster: AllowedSolanaPaymentCluster;
+  readonly tokens: readonly OfferedPayToken[];
   readonly fragments: number;
   readonly target?: DirectPurchaseTarget;
   readonly onPaid: (payment: SentPayment) => void;
   readonly onCancel: () => void;
 }
 
-const SolanaCheckout = ({ game, cluster, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
+const SolanaCheckout = ({ game, cluster, tokens, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
   const [wallets, setWallets] = useState<SolanaStandardWallet[] | null>(null);
   const [chosenName, setChosenName] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
@@ -43,6 +41,7 @@ const SolanaCheckout = ({ game, cluster, fragments, target, onPaid, onCancel }: 
   }, []);
 
   const selected = wallets?.find(({ name }) => name === chosenName) ?? wallets?.[0] ?? null;
+  const [token, setToken] = useState<OfferedPayToken>(tokens[0]!);
   const summary = purchaseSummary(fragments, target);
   const refusal = shopRefusalOf(error);
 
@@ -56,20 +55,16 @@ const SolanaCheckout = ({ game, cluster, fragments, target, onPaid, onCancel }: 
       if (!account) throw new Error("No Solana account connected");
       const { quote } = await identityClient.quoteExternalPayment(
         target
-          ? { chainId: game.chainId, gameId: game.gameId, target, rail: "solana" }
-          : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "solana" },
+          ? { chainId: game.chainId, gameId: game.gameId, target, rail: "solana", token: token.key }
+          : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "solana", token: token.key },
       );
       if (!quote.memo || !quote.recentBlockhash) {
         throw new Error("Solana quote missing memo or recentBlockhash");
       }
-      const sourceAta = deriveAssociatedTokenAddress(account.address, quote.token);
-      const destinationAta = deriveAssociatedTokenAddress(quote.treasury, quote.token);
-      const signature = await sendSolanaUsdcTransfer(selected, account, {
-        cluster,
-        sourceAta,
-        mint: quote.token,
-        destinationAta,
-        amount: BigInt(quote.usdcUnits),
+      const signature = await sendSolanaPayment(selected, account, cluster, {
+        token: quote.token,
+        treasury: quote.treasury,
+        amount: BigInt(quote.units),
         quoteId: quote.memo,
         recentBlockhash: quote.recentBlockhash,
       });
@@ -89,7 +84,7 @@ const SolanaCheckout = ({ game, cluster, fragments, target, onPaid, onCancel }: 
   };
 
   return (
-    <AppPanel icon="brand-usdc" title={FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster))}>
+    <AppPanel icon="brand-sol" title={FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster))}>
       <div className="flex flex-col gap-3" data-solana-checkout>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
         {wallets !== null && wallets.length === 0 && (
@@ -114,13 +109,15 @@ const SolanaCheckout = ({ game, cluster, fragments, target, onPaid, onCancel }: 
             </div>
           </div>
         )}
+        <ExternalPayTokens tokens={tokens} chosen={token} disabled={stage !== "idle"} onChoose={setToken} />
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
         {error !== null && !refusal && <ServiceFailure service="season" error={error} retry={() => void pay()} />}
         <div className="flex flex-wrap gap-2">
           <AppButton
             kind="primary"
             size="lg"
-            icon="brand-usdc"
+            icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
+            data-external-pay={token.key}
             disabled={!selected || stage !== "idle"}
             busy={
               stage === "sending"
@@ -131,7 +128,7 @@ const SolanaCheckout = ({ game, cluster, fragments, target, onPaid, onCancel }: 
             }
             onClick={() => void pay()}
           >
-            {FRAGMENTS_PAGE_WORDS.usdcPay(summary.cents)}
+            {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
           </AppButton>
           <AppButton kind="quiet" disabled={stage !== "idle"} onClick={onCancel}>
             {FRAGMENTS_PAGE_WORDS.cancelCheckout}

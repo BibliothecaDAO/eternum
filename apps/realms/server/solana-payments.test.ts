@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { solanaPaymentRail, SPL_MEMO_PROGRAM_ID } from "@realms-world/chain";
+import { SOLANA_NATIVE_TOKEN, solanaPaymentRail, SPL_MEMO_PROGRAM_ID } from "@realms-world/chain";
 
 import {
   normalizeSolanaSignature,
   readSolanaRecentBlockhash,
-  readSolanaUsdcTransfer,
-  verifySolanaUsdcTransaction,
+  lamportsFor,
+  readSolanaTransfer,
+  readSolUsd,
+  verifySolanaTransaction,
   type SolanaTransactionResult,
-} from "./solana-usdc";
+} from "./solana-payments";
 
 const RAIL = solanaPaymentRail("production");
 const PAYER = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
@@ -65,8 +67,8 @@ describe("Solana mainnet USDC verification", () => {
         },
       });
       expect(
-        verifySolanaUsdcTransaction(tx, {
-          usdc: rail.usdc,
+        verifySolanaTransaction(tx, {
+          token: rail.usdc,
           treasury: rail.treasury,
           quoteId: QUOTE_ID,
         }),
@@ -81,15 +83,15 @@ describe("Solana mainnet USDC verification", () => {
 
   it("refuses transactions with missing memo, wrong memo, wrong mint, or execution error", () => {
     expect(
-      verifySolanaUsdcTransaction(buildSolanaTx(), {
-        usdc: RAIL.usdc,
+      verifySolanaTransaction(buildSolanaTx(), {
+        token: RAIL.usdc,
         treasury: RAIL.treasury,
         quoteId: "other-quote",
       }),
     ).toEqual({ status: "reverted" });
 
     expect(
-      verifySolanaUsdcTransaction(
+      verifySolanaTransaction(
         buildSolanaTx({
           meta: {
             err: { InstructionError: [0, "Custom"] },
@@ -97,12 +99,12 @@ describe("Solana mainnet USDC verification", () => {
             postTokenBalances: [],
           },
         }),
-        { usdc: RAIL.usdc, treasury: RAIL.treasury, quoteId: QUOTE_ID },
+        { token: RAIL.usdc, treasury: RAIL.treasury, quoteId: QUOTE_ID },
       ),
     ).toEqual({ status: "reverted" });
 
     expect(
-      verifySolanaUsdcTransaction(
+      verifySolanaTransaction(
         buildSolanaTx({
           meta: {
             err: null,
@@ -117,7 +119,7 @@ describe("Solana mainnet USDC verification", () => {
             ],
           },
         }),
-        { usdc: RAIL.usdc, treasury: RAIL.treasury, quoteId: QUOTE_ID },
+        { token: RAIL.usdc, treasury: RAIL.treasury, quoteId: QUOTE_ID },
       ),
     ).toEqual({ status: "reverted" });
   });
@@ -137,9 +139,9 @@ describe("Solana mainnet USDC verification", () => {
       return Response.json({ jsonrpc: "2.0", id: 1, result: { value: [null] } });
     };
     expect(
-      await readSolanaUsdcTransfer({
+      await readSolanaTransfer({
         rpcUrl: "https://sol.example",
-        usdc: RAIL.usdc,
+        token: RAIL.usdc,
         treasury: RAIL.treasury,
         quoteId: QUOTE_ID,
         signature: SIGNATURE,
@@ -160,9 +162,9 @@ describe("Solana mainnet USDC verification", () => {
         });
       };
       expect(
-        await readSolanaUsdcTransfer({
+        await readSolanaTransfer({
           rpcUrl: "https://sol.example",
-          usdc: RAIL.usdc,
+          token: RAIL.usdc,
           treasury: RAIL.treasury,
           quoteId: QUOTE_ID,
           signature: SIGNATURE,
@@ -181,9 +183,9 @@ describe("Solana mainnet USDC verification", () => {
       });
     };
     expect(
-      await readSolanaUsdcTransfer({
+      await readSolanaTransfer({
         rpcUrl: "https://sol.example",
-        usdc: RAIL.usdc,
+        token: RAIL.usdc,
         treasury: RAIL.treasury,
         quoteId: QUOTE_ID,
         signature: SIGNATURE,
@@ -194,9 +196,9 @@ describe("Solana mainnet USDC verification", () => {
     const redirectFetch: typeof fetch = async () =>
       new Response(null, { status: 307, headers: { location: "https://evil.example" } });
     await expect(
-      readSolanaUsdcTransfer({
+      readSolanaTransfer({
         rpcUrl: "https://sol.example",
-        usdc: RAIL.usdc,
+        token: RAIL.usdc,
         treasury: RAIL.treasury,
         quoteId: QUOTE_ID,
         signature: SIGNATURE,
@@ -206,9 +208,9 @@ describe("Solana mainnet USDC verification", () => {
 
     const failingFetch: typeof fetch = async () => new Response("bad", { status: 503 });
     await expect(
-      readSolanaUsdcTransfer({
+      readSolanaTransfer({
         rpcUrl: "https://sol.example",
-        usdc: RAIL.usdc,
+        token: RAIL.usdc,
         treasury: RAIL.treasury,
         quoteId: QUOTE_ID,
         signature: SIGNATURE,
@@ -227,6 +229,52 @@ describe("Solana mainnet USDC verification", () => {
     await expect(readSolanaRecentBlockhash("https://sol.example", blockhashFetch)).resolves.toBe(blockhash);
     await expect(readSolanaRecentBlockhash("https://sol.example", redirectFetch)).rejects.toThrow(
       "solana_rpc_redirect_refused",
+    );
+  });
+
+  it("confirms native SOL by the treasury's lamport gain in a transaction carrying the quote's memo", () => {
+    const native = buildSolanaTx({
+      meta: { err: null, preBalances: [900_000_000, 5_000], postBalances: [849_995_000, 50_005_000] },
+      transaction: {
+        message: {
+          accountKeys: [{ pubkey: PAYER, signer: true }, { pubkey: RAIL.treasury }],
+          instructions: [{ program: "spl-memo", programId: SPL_MEMO_PROGRAM_ID, parsed: QUOTE_ID }],
+        },
+      },
+    });
+    const expected = { token: SOLANA_NATIVE_TOKEN, treasury: RAIL.treasury, quoteId: QUOTE_ID };
+    expect(verifySolanaTransaction(native, expected)).toEqual({
+      status: "confirmed",
+      payer: PAYER,
+      paidUnits: 50_000_000n,
+      timestamp: 1_234,
+    });
+    expect(verifySolanaTransaction(native, { ...expected, quoteId: "another-quote" })).toEqual({ status: "reverted" });
+    expect(verifySolanaTransaction(buildSolanaTx(), expected)).toEqual({ status: "reverted" });
+  });
+
+  it("prices dollars in lamports from the Pyth SOL/USD push feed, refusing another feed or a stale price", async () => {
+    expect(lamportsFor(500, { price: 100n * 10n ** 8n, exponent: -8 })).toBe(50_000_000n);
+    const recorded =
+      "IvEjY51+9M1gMUcENA3t3zcf1CRyFI8kjp0abRpesqw6zYt/1dayQwHvDYtv2izrpB2hXUCV0do5Kg0vjtDGx7wPTPrIwoC1bb0VeqkBAAAA8wUbAAAAAAD4////t0ENawAAAAC2QQ1rAAAAABZBa6oBAAAAkTMiAAAAAAATyFocAAAAAAA=";
+    const publishedAt = 1_796_030_903;
+    const feed =
+      (owner: string, data: string): typeof fetch =>
+      async (_input, init) => {
+        const { method, params } = JSON.parse(String(init?.body)) as { method: string; params: [string] };
+        expect([method, params[0]]).toEqual(["getAccountInfo", RAIL.solUsdFeed]);
+        return Response.json({ jsonrpc: "2.0", id: 1, result: { value: { owner, data: [data, "base64"] } } });
+      };
+    const read = (owner: string, now: number, data = recorded) =>
+      readSolUsd({ rpcUrl: "https://sol.example", feed: RAIL.solUsdFeed, now, fetchImpl: feed(owner, data) });
+    const pyth = "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ";
+    expect(await read(pyth, publishedAt + 60)).toEqual({ price: 7_138_317_757n, exponent: -8 });
+    await expect(read(pyth, publishedAt + 7_201)).rejects.toThrow("sol_usd_feed_stale");
+    await expect(read(PAYER, publishedAt + 60)).rejects.toThrow("sol_usd_feed_not_pyth");
+    const otherFeed = Uint8Array.from(atob(recorded), (char) => char.charCodeAt(0));
+    otherFeed[41] = 0;
+    await expect(read(pyth, publishedAt + 60, btoa(String.fromCharCode(...otherFeed)))).rejects.toThrow(
+      "sol_usd_feed_wrong_feed",
     );
   });
 });

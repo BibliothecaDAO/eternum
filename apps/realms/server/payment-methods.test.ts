@@ -35,8 +35,20 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
   expect(text).not.toContain("whsec_never_expose");
   expect(JSON.parse(text)).toEqual({
     starknet: true,
-    evm: { chainId: evmPaymentRail("production").chainId },
-    solana: { cluster: solanaPaymentRail("production").cluster },
+    evm: {
+      chainId: evmPaymentRail("production").chainId,
+      tokens: [
+        { key: "usdc", symbol: "USDC", decimals: 6 },
+        { key: "eth", symbol: "ETH", decimals: 18 },
+      ],
+    },
+    solana: {
+      cluster: solanaPaymentRail("production").cluster,
+      tokens: [
+        { key: "usdc", symbol: "USDC", decimals: 6 },
+        { key: "sol", symbol: "SOL", decimals: 9 },
+      ],
+    },
     stripe: { publishableKey: "pk_live_public" },
   });
 
@@ -51,8 +63,20 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
   expect(staging.status).toBe(200);
   expect(await staging.json()).toEqual({
     starknet: true,
-    evm: { chainId: evmPaymentRail("staging").chainId },
-    solana: { cluster: solanaPaymentRail("staging").cluster },
+    evm: {
+      chainId: evmPaymentRail("staging").chainId,
+      tokens: [
+        { key: "usdc", symbol: "USDC", decimals: 6 },
+        { key: "eth", symbol: "ETH", decimals: 18 },
+      ],
+    },
+    solana: {
+      cluster: solanaPaymentRail("staging").cluster,
+      tokens: [
+        { key: "usdc", symbol: "USDC", decimals: 6 },
+        { key: "sol", symbol: "SOL", decimals: 9 },
+      ],
+    },
     stripe: null,
   });
 });

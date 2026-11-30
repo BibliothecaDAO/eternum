@@ -1,4 +1,5 @@
 import {
+  SOLANA_NATIVE_TOKEN,
   SPL_ASSOCIATED_TOKEN_PROGRAM_ID,
   SPL_MEMO_PROGRAM_ID,
   SPL_TOKEN_PROGRAM_ID,
@@ -12,6 +13,8 @@ export const SOLANA_WALLET_CHAINS: Record<AllowedSolanaPaymentCluster, string> =
 };
 
 const SOLANA_USDC_DECIMALS = 6;
+const SYSTEM_PROGRAM_ID = "11111111111111111111111111111111";
+const SYSTEM_TRANSFER_TAG = 2;
 const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const BASE58_LOOKUP = new Map([...BASE58_ALPHABET].map((char, index) => [char, BigInt(index)]));
 const SPL_TRANSFER_CHECKED_TAG = 12;
@@ -279,34 +282,54 @@ interface RawInstruction {
   readonly data: Uint8Array;
 }
 
-export const buildSolanaUsdcTransferTransaction = ({
-  payer,
-  sourceAta,
-  mint,
-  destinationAta,
-  amount,
-  quoteId,
-  recentBlockhash,
-}: {
+const encodeSystemTransferData = (lamports: bigint): Uint8Array => {
+  if (lamports <= 0n || lamports > MAX_U64) throw new Error(`Invalid SOL amount: ${lamports}`);
+  const out = new Uint8Array(12);
+  out[0] = SYSTEM_TRANSFER_TAG;
+  let remaining = lamports;
+  for (let i = 0; i < 8; i += 1) {
+    out[4 + i] = Number(remaining & 0xffn);
+    remaining >>= 8n;
+  }
+  return out;
+};
+
+const transferInstructionOf = (payment: SolanaPayment): RawInstruction => {
+  if (payment.token === SOLANA_NATIVE_TOKEN) {
+    return {
+      programId: SYSTEM_PROGRAM_ID,
+      keys: [
+        { address: payment.payer, isSigner: true, isWritable: true },
+        { address: payment.treasury, isSigner: false, isWritable: true },
+      ],
+      data: encodeSystemTransferData(payment.amount),
+    };
+  }
+  return {
+    programId: SPL_TOKEN_PROGRAM_ID,
+    keys: [
+      { address: deriveAssociatedTokenAddress(payment.payer, payment.token), isSigner: false, isWritable: true },
+      { address: payment.token, isSigner: false, isWritable: false },
+      { address: deriveAssociatedTokenAddress(payment.treasury, payment.token), isSigner: false, isWritable: true },
+      { address: payment.payer, isSigner: true, isWritable: false },
+    ],
+    data: encodeSplTransferCheckedData(payment.amount, SOLANA_USDC_DECIMALS),
+  };
+};
+
+interface SolanaPayment {
   readonly payer: string;
-  readonly sourceAta: string;
-  readonly mint: string;
-  readonly destinationAta: string;
+  readonly token: string;
+  readonly treasury: string;
   readonly amount: bigint;
   readonly quoteId: string;
   readonly recentBlockhash: string;
-}): Uint8Array => {
+}
+
+export const buildSolanaPaymentTransaction = (payment: SolanaPayment): Uint8Array => {
+  const { payer, quoteId, recentBlockhash } = payment;
   const instructions: RawInstruction[] = [
-    {
-      programId: SPL_TOKEN_PROGRAM_ID,
-      keys: [
-        { address: sourceAta, isSigner: false, isWritable: true },
-        { address: mint, isSigner: false, isWritable: false },
-        { address: destinationAta, isSigner: false, isWritable: true },
-        { address: payer, isSigner: true, isWritable: false },
-      ],
-      data: encodeSplTransferCheckedData(amount, SOLANA_USDC_DECIMALS),
-    },
+    transferInstructionOf(payment),
     {
       programId: SPL_MEMO_PROGRAM_ID,
       keys: [{ address: payer, isSigner: true, isWritable: false }],
@@ -397,26 +420,16 @@ export const discoverSolanaWallets = (target: Window = window, waitMs = 150): Pr
     }, waitMs);
   });
 
-export const sendSolanaUsdcTransfer = async (
+export const sendSolanaPayment = async (
   wallet: SolanaStandardWallet,
   account: SolanaWalletAccount,
-  params: {
-    readonly cluster: AllowedSolanaPaymentCluster;
-    readonly sourceAta: string;
-    readonly mint: string;
-    readonly destinationAta: string;
-    readonly amount: bigint;
-    readonly quoteId: string;
-    readonly recentBlockhash: string;
-  },
+  cluster: AllowedSolanaPaymentCluster,
+  payment: Omit<SolanaPayment, "payer">,
 ): Promise<string> => {
-  const transaction = buildSolanaUsdcTransferTransaction({
-    payer: account.address,
-    ...params,
-  });
+  const transaction = buildSolanaPaymentTransaction({ payer: account.address, ...payment });
   const signAndSend = wallet.features["solana:signAndSendTransaction"]?.signAndSendTransaction;
   if (!signAndSend) throw new Error("Solana wallet cannot sign and send transactions");
-  const results = await signAndSend({ transaction, account, chain: SOLANA_WALLET_CHAINS[params.cluster] });
+  const results = await signAndSend({ transaction, account, chain: SOLANA_WALLET_CHAINS[cluster] });
   const signature = results[0]?.signature;
   if (!signature || signature.length === 0) throw new Error("Solana wallet did not return a signature");
   return encodeBase58(signature);

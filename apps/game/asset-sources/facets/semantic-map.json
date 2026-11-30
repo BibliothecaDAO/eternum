@@ -1435,6 +1435,16 @@
     "label": "USDC",
     "family": "Brands"
   },
+  "brand-sol": {
+    "token": "brand-sol",
+    "label": "SOL",
+    "family": "Brands"
+  },
+  "brand-survivor": {
+    "token": "brand-survivor",
+    "label": "SURVIVOR",
+    "family": "Brands"
+  },
   "brand-google": {
     "token": "brand-google",
     "label": "Google",

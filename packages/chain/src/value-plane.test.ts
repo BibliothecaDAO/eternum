@@ -7,6 +7,7 @@ import { LORDS, StakingAddresses, StakingContracts } from "./contracts";
 import {
   assertAllowedEvmPaymentChain,
   environmentL2,
+  EVM_NATIVE_TOKEN,
   evmPaymentRail,
   isAllowedEvmPaymentChain,
   isAllowedSolanaPaymentCluster,
@@ -15,6 +16,7 @@ import {
   isTestnetSolanaPaymentCluster,
   ledgerDeploymentBlock,
   raceRewardsBeside,
+  SOLANA_NATIVE_TOKEN,
   solanaPaymentRail,
   valuePlaneAddress,
 } from "./value-plane";
@@ -127,11 +129,36 @@ describe("multi-rail payment addresses", () => {
       chainId: 1,
       usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
       treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
+      ethUsdFeed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+      tokens: [
+        {
+          key: "usdc",
+          symbol: "USDC",
+          decimals: 6,
+          address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        },
+        { key: "eth", symbol: "ETH", decimals: 18, address: EVM_NATIVE_TOKEN },
+      ],
     });
     expect(solanaPaymentRail("production")).toEqual({
       cluster: "mainnet-beta",
       usdc: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       treasury: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ",
+      solUsdFeed: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+      tokens: [
+        {
+          key: "usdc",
+          symbol: "USDC",
+          decimals: 6,
+          address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        },
+        {
+          key: "sol",
+          symbol: "SOL",
+          decimals: 9,
+          address: SOLANA_NATIVE_TOKEN,
+        },
+      ],
     });
 
     expect(valuePlaneAddress("treasury", "staging")).toBe(
@@ -141,11 +168,36 @@ describe("multi-rail payment addresses", () => {
       chainId: 11155111,
       usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
       treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
+      ethUsdFeed: "0x694AA1769357215DE4FAC081bf1f309aDC325306",
+      tokens: [
+        {
+          key: "usdc",
+          symbol: "USDC",
+          decimals: 6,
+          address: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+        },
+        { key: "eth", symbol: "ETH", decimals: 18, address: EVM_NATIVE_TOKEN },
+      ],
     });
     expect(solanaPaymentRail("staging")).toEqual({
       cluster: "devnet",
       usdc: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
       treasury: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ",
+      solUsdFeed: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+      tokens: [
+        {
+          key: "usdc",
+          symbol: "USDC",
+          decimals: 6,
+          address: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+        },
+        {
+          key: "sol",
+          symbol: "SOL",
+          decimals: 9,
+          address: SOLANA_NATIVE_TOKEN,
+        },
+      ],
     });
   });
 

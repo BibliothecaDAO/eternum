@@ -329,8 +329,20 @@ describe("decoded identity boundary", () => {
   it("reads payment methods, external USDC quotes/payments, and Stripe payment intents", async () => {
     const methods = {
       starknet: true,
-      evm: { chainId: 1 as const },
-      solana: { cluster: "mainnet-beta" as const },
+      evm: {
+        chainId: 1 as const,
+        tokens: [
+          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
+          { key: "eth" as const, symbol: "ETH", decimals: 18 },
+        ],
+      },
+      solana: {
+        cluster: "mainnet-beta" as const,
+        tokens: [
+          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
+          { key: "sol" as const, symbol: "SOL", decimals: 9 },
+        ],
+      },
       stripe: { publishableKey: "pk_test_123" },
     };
     const externalQuote = {
@@ -341,8 +353,10 @@ describe("decoded identity boundary", () => {
         rail: "evm" as const,
         chainId: 1,
         token: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        symbol: "USDC",
+        decimals: 6,
         treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
-        usdcUnits: "5000000",
+        units: "5000000",
         memo: "11111111222243338444555555555555",
         recentBlockhash: null,
         expiresAt: 1_600,
@@ -365,7 +379,14 @@ describe("decoded identity boundary", () => {
     const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
     expect(await client.shopPaymentMethods()).toEqual(methods);
     expect(
-      await client.quoteExternalPayment({ chainId: "0x1", gameId: 7, fragments: 500, rail: "evm", networkChainId: 1 }),
+      await client.quoteExternalPayment({
+        chainId: "0x1",
+        gameId: 7,
+        fragments: 500,
+        rail: "evm",
+        token: "usdc",
+        networkChainId: 1,
+      }),
     ).toEqual(externalQuote);
     expect(await client.payExternalPayment("q-ext", "0x" + "aa".repeat(32))).toEqual({ state: "delivering" });
     expect(await client.externalPayment("0x" + "aa".repeat(32))).toEqual({ state: "delivered", fragments: 500 });
@@ -376,8 +397,20 @@ describe("decoded identity boundary", () => {
   it("decodes staging testnet payment methods and rejects unsupported EVM chains or Solana clusters", async () => {
     const stagingMethods = {
       starknet: true,
-      evm: { chainId: 11155111 as const },
-      solana: { cluster: "devnet" as const },
+      evm: {
+        chainId: 11155111 as const,
+        tokens: [
+          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
+          { key: "eth" as const, symbol: "ETH", decimals: 18 },
+        ],
+      },
+      solana: {
+        cluster: "devnet" as const,
+        tokens: [
+          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
+          { key: "sol" as const, symbol: "SOL", decimals: 9 },
+        ],
+      },
       stripe: null,
     };
     const fetch = vi

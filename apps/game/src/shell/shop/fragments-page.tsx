@@ -80,7 +80,7 @@ const RAIL_ICONS = {
   stripe: "fragment",
   starknet: "lords",
   evm: "brand-eth",
-  solana: "brand-usdc",
+  solana: "brand-sol",
 } as const satisfies Record<PaymentRailKey, IconMeaning>;
 
 type Paying =
@@ -525,6 +525,7 @@ const ActiveRailStep = ({
         <EvmCheckout
           game={game}
           chainId={methods.evm.chainId}
+          tokens={methods.evm.tokens}
           fragments={paying.fragments}
           target={paying.target}
           onPaid={onPaid}
@@ -539,6 +540,7 @@ const ActiveRailStep = ({
         <SolanaCheckout
           game={game}
           cluster={methods.solana.cluster}
+          tokens={methods.solana.tokens}
           fragments={paying.fragments}
           target={paying.target}
           onPaid={onPaid}

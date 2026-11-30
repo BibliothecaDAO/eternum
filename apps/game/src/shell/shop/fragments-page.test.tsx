@@ -9,11 +9,21 @@ vi.mock("@/runtime/distribution-channel", () => ({
   distributionChannel: () => appChannel.current,
   allowsWebCheckout: () => appChannel.current === "web",
 }));
+const { EVM_TOKENS, SOL_TOKENS } = vi.hoisted(() => ({
+  EVM_TOKENS: [
+    { key: "usdc", symbol: "USDC", decimals: 6 },
+    { key: "eth", symbol: "ETH", decimals: 18 },
+  ] as const,
+  SOL_TOKENS: [
+    { key: "usdc", symbol: "USDC", decimals: 6 },
+    { key: "sol", symbol: "SOL", decimals: 9 },
+  ] as const,
+}));
 const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
-    evm: null as { chainId: 1 | 11155111 } | null,
-    solana: null as { cluster: "mainnet-beta" | "devnet" } | null,
+    evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS } | null,
+    solana: null as { cluster: "mainnet-beta" | "devnet"; tokens: typeof SOL_TOKENS } | null,
     stripe: null as { publishableKey: string } | null,
   },
 }));
@@ -306,7 +316,9 @@ it("puts a sent payment on its quote again after the answer was lost, and after 
 it("lists every mainnet payment token when the environment uses mainnet LORDS", async () => {
   l2.lords = MAINNET_TOKENS.lords.address;
   const page = await mount();
-  expect(page.textContent).toContain("Pay with LORDS · ETH · STRK · USDC");
+  expect(page.textContent).toContain(
+    FRAGMENTS_PAGE_WORDS.payWithTokens(Object.values(MAINNET_TOKENS).map(({ symbol }) => symbol)),
+  );
 });
 
 it("offers to read the account's wallet again when its read failed, rather than waiting on it", async () => {
@@ -447,8 +459,8 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111 },
-    solana: { cluster: "devnet" },
+    evm: { chainId: 11155111, tokens: EVM_TOKENS },
+    solana: { cluster: "devnet", tokens: SOL_TOKENS },
     stripe: null,
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
@@ -551,8 +563,8 @@ it("displays the S1 Founder badge and hides all web checkout rails inside Google
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 1 },
-    solana: { cluster: "mainnet-beta" },
+    evm: { chainId: 1, tokens: EVM_TOKENS },
+    solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS },
     stripe: { publishableKey: "pk_test_1" },
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
@@ -717,8 +729,8 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111 },
-    solana: { cluster: "devnet" },
+    evm: { chainId: 11155111, tokens: EVM_TOKENS },
+    solana: { cluster: "devnet", tokens: SOL_TOKENS },
     stripe: { publishableKey: "pk_test_1" },
   };
   directoryGames.games = [
@@ -807,7 +819,7 @@ it("locks drawer Escape, backdrop, and header close while a payment rail is acti
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111 },
+    evm: { chainId: 11155111, tokens: EVM_TOKENS },
     solana: null,
     stripe: null,
   };
