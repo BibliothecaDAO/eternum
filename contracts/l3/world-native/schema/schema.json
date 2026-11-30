@@ -3629,6 +3629,12 @@
           "type": "core::integer::u16",
           "id": "0x6f61746873",
           "feltLength": 1
+        },
+        {
+          "name": "antidote",
+          "type": "world_native::army_relics::ArmyRelicEffect",
+          "id": "0x616e7469646f7465",
+          "feltLength": 2
         }
       ],
       "keyLength": 3,
@@ -3647,7 +3653,8 @@
         "fields": {
           "troops": "troops",
           "destroyedAt": "destroyed_tick",
-          "oaths": "oaths"
+          "oaths": "oaths",
+          "antidote": "antidote"
         }
       }
     },
@@ -8409,6 +8416,10 @@
         {
           "name": "oaths",
           "type": "core::integer::u16"
+        },
+        {
+          "name": "antidote",
+          "type": "world_native::army_relics::ArmyRelicEffect"
         }
       ]
     },
@@ -10553,7 +10564,7 @@
         },
         {
           "name": "Transfer",
-          "type": "world_native::troop_management::TransferTroops"
+          "type": "world_native::troop_management::TransferTroopsCommand"
         }
       ]
     },
@@ -10612,6 +10623,36 @@
         {
           "name": "amount",
           "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::troop_management::TransferTroopsCommand": {
+      "type": "struct",
+      "name": "world_native::troop_management::TransferTroopsCommand",
+      "members": [
+        {
+          "name": "source",
+          "type": "world_native::troop_management::Army"
+        },
+        {
+          "name": "target",
+          "type": "world_native::troop_management::Army"
+        },
+        {
+          "name": "amount",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "expected_source_ends",
+          "type": "core::bool"
+        },
+        {
+          "name": "expected_target_empty",
+          "type": "core::bool"
+        },
+        {
+          "name": "expected_loadout",
+          "type": "core::felt252"
         }
       ]
     },
@@ -10932,5 +10973,5 @@
       ]
     }
   },
-  "identity": "9c65a148e9954e3a14b671dbdd54edd9b6e47c1507bbdfe41ce0dcba9dac82f0"
+  "identity": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05"
 }
