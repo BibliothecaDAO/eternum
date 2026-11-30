@@ -551,7 +551,7 @@ describe("bane collection", () => {
     ] as never);
     game.draw();
 
-    expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward(40));
+    expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward({ min: 40, max: 40 }));
     expect(host.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
       DAY_BANNER_WORDS.storageOverflow({ labor: 1500, essence: 0 }),
     );

@@ -40,7 +40,7 @@ export const FrontierToday = ({
   const weekShown = usePartShown("today");
   const glory = useGloryHeld(realm);
   const questFragments =
-    own && realm ? readDailyQuestFragmentDrip(setup.store, realm.game_id, BigInt(realm.owner), now).known?.amount : 0;
+    own && realm ? readDailyQuestFragmentDrip(setup.store, realm.game_id, BigInt(realm.owner), now).known : undefined;
   return (
     <>
       <TodaySheet

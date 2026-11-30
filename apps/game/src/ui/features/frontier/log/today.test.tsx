@@ -140,19 +140,19 @@ describe("Today", () => {
   });
 
   it("shows daily quest Fragments drip when active and hides it at zero", () => {
-    const withWeek = render({ week: WEEK, questFragments: 40 });
+    const withWeek = render({ week: WEEK, questFragments: { min: 40, max: 40 } });
     expect(withWeek.host.querySelector("[data-today-quest-fragments]")?.textContent).toBe(
-      DAY_BANNER_WORDS.questFragmentDrip(40),
+      DAY_BANNER_WORDS.questFragmentDrip({ min: 40, max: 40 }),
     );
     withWeek.unmount();
 
-    const withoutWeek = render({ questFragments: 20 });
+    const withoutWeek = render({ questFragments: { min: 20, max: 40 } });
     expect(withoutWeek.host.querySelector("[data-today-quest-fragments]")?.textContent).toBe(
-      DAY_BANNER_WORDS.questFragmentDrip(20),
+      DAY_BANNER_WORDS.questFragmentDrip({ min: 20, max: 40 }),
     );
     withoutWeek.unmount();
 
-    const none = render({ week: WEEK, questFragments: 0 });
+    const none = render({ week: WEEK, questFragments: { min: 0, max: 0 } });
     expect(none.host.querySelector("[data-today-quest-fragments]")).toBeNull();
     none.unmount();
   });

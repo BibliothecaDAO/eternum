@@ -67,7 +67,12 @@ function questCalendar(store: NativeFactStore, gameId: number, home: number, tim
 }
 
 type QuestAt = NonNullable<ReturnType<typeof questCalendar>>;
-type Reward = { labor: bigint; essence: bigint; fragments: number };
+export interface QuestFragmentDrip {
+  min: number;
+  max: number;
+}
+const NO_FRAGMENT_DRIP: QuestFragmentDrip = { min: 0, max: 0 };
+type Reward = { labor: bigint; essence: bigint; fragments: QuestFragmentDrip };
 export interface QuestRewardOverflow {
   labor: number;
   essence: number;
@@ -102,7 +107,13 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
   const reward =
     grants === 0
       ? receivedReward(receipts)
-      : questReward(at.rules, level, bonus, grants, state === "running" || state === "done" ? fragments : 0);
+      : questReward(
+          at.rules,
+          level,
+          bonus,
+          grants,
+          state === "running" || state === "done" ? fragments : NO_FRAGMENT_DRIP,
+        );
   return {
     known: {
       quest,
@@ -141,14 +152,14 @@ function readQuestFacts(store: NativeFactStore, at: QuestAt, bane: BaneDay | nul
   const bonus = readLaborBonus(store, game_id, home, at.structure.owner, at.timestamp);
   if (!bonus.known) return bonus;
   const fragments = ordinary.known.row
-    ? { known: { amount: 0 } }
+    ? { known: NO_FRAGMENT_DRIP }
     : readDailyQuestFragmentDrip(store, game_id, at.structure.owner, at.timestamp, at.day.index);
   if (!fragments.known) return fragments;
   return {
     known: {
       progress: progress.known,
       bonus: bonus.known.source !== null,
-      fragments: fragments.known.amount,
+      fragments: fragments.known,
       receipts: { ordinary: ordinary.known.row, bonus: extra.known.row },
     },
   };
@@ -288,22 +299,35 @@ function readClaimedQuestDays(
   return { known: { days } };
 }
 
-function welcomeClaimsUsed(
+function readSealRow(
   store: NativeFactStore,
   gameId: number,
+  account: bigint,
+): NativeFactResult<{ grantedAt: bigint | null }> {
+  const key = { game_id: gameId, account };
+  const row = store.get("Seal", key);
+  if (row) return { known: { grantedAt: row.granted_at } };
+  const absence = store.absenceKnown("Seal", key);
+  return absence.known ? { known: { grantedAt: null } } : { unknown: absence.unknown };
+}
+
+function welcomeClaimBounds(
+  calendar: SeasonCalendar,
   claimedDays: ReadonlySet<number>,
-  boostExpiresAt: bigint,
-): number {
-  if (claimedDays.size === 0) return 0;
-  const boostEnd = Number(boostExpiresAt);
-  const boostStart = boostEnd - nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS;
-  const calendar = seasonCalendar(store, gameId);
-  let claims = 0;
+  boostStart: number,
+  boostEnd: number,
+  excludeDay?: number,
+): { min: number; max: number } {
+  let min = 0;
+  let max = 0;
   for (const claimedDay of claimedDays) {
+    if (claimedDay === excludeDay) continue;
     const bounds = dayAtIndex(calendar, claimedDay);
-    if (bounds.end > boostStart && bounds.start < boostEnd) claims += 1;
+    if (bounds.end <= boostStart || bounds.start >= boostEnd) continue;
+    max += 1;
+    if (bounds.start >= boostStart && bounds.end <= boostEnd) min += 1;
   }
-  return claims;
+  return { min, max };
 }
 
 export function readDailyQuestFragmentDrip(
@@ -312,23 +336,33 @@ export function readDailyQuestFragmentDrip(
   account: bigint,
   timestamp: number,
   day?: number,
-): NativeFactResult<{ amount: number }> {
-  const seal = readSeasonPass(store, gameId, account);
+): NativeFactResult<QuestFragmentDrip> {
+  const seal = readSealRow(store, gameId, account);
   if (!seal.known) return seal;
   const boost = readQuestBoostRow(store, gameId, account);
   if (!boost.known) return boost;
+  const sealPresent = seal.known.grantedAt !== null;
   const boostActive = boost.known.expiresAt !== null && BigInt(timestamp) < boost.known.expiresAt;
-  if (!seal.known.present && !boostActive) return { known: { amount: 0 } };
+  if (!sealPresent && !boostActive) return { known: NO_FRAGMENT_DRIP };
   const claimed = readClaimedQuestDays(store, gameId, account);
   if (!claimed.known) return claimed;
-  if (day !== undefined && claimed.known.days.has(day)) return { known: { amount: 0 } };
-  const welcomeActive =
-    boostActive &&
-    welcomeClaimsUsed(store, gameId, claimed.known.days, boost.known.expiresAt!) < MAX_WELCOME_DRIP_CLAIMS;
-  const amount =
-    (seal.known.present ? nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS : 0) +
-    (welcomeActive ? nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS : 0);
-  return { known: { amount } };
+  const claimedToday = day !== undefined && claimed.known.days.has(day);
+  const calendar = boostActive || claimedToday ? seasonCalendar(store, gameId) : undefined;
+  const dayStart = claimedToday ? dayAtIndex(calendar!, day!).start : undefined;
+  const sealDrip = nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS;
+  const sealMin = sealPresent && !claimedToday ? sealDrip : 0;
+  const sealMax = sealPresent && (!claimedToday || Number(seal.known.grantedAt!) > dayStart!) ? sealDrip : 0;
+  let welcomeMin = 0;
+  let welcomeMax = 0;
+  if (boostActive) {
+    const boostEnd = Number(boost.known.expiresAt!);
+    const boostStart = boostEnd - nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS;
+    const used = welcomeClaimBounds(calendar!, claimed.known.days, boostStart, boostEnd, day);
+    const welcomeDrip = nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS;
+    if (!claimedToday && used.max < MAX_WELCOME_DRIP_CLAIMS) welcomeMin = welcomeDrip;
+    if ((!claimedToday || boostStart > dayStart!) && used.min < MAX_WELCOME_DRIP_CLAIMS) welcomeMax = welcomeDrip;
+  }
+  return { known: { min: sealMin + welcomeMin, max: sealMax + welcomeMax } };
 }
 
 export function questRewardOverflow(
@@ -362,7 +396,7 @@ function questReward(
   level: number,
   bonus: boolean,
   grants: number,
-  fragments: number,
+  fragments: QuestFragmentDrip,
 ): Reward {
   const multiplier = 1n << BigInt(level - 1);
   const percent = BigInt(bonus ? rules.bonus_percent : 100);
@@ -377,6 +411,6 @@ function receivedReward(receipts: QuestReading["receipts"]): Reward {
   return {
     labor: (receipts.ordinary?.amount ?? 0n) + (receipts.bonus?.amount ?? 0n),
     essence: (receipts.ordinary?.essence ?? 0n) + (receipts.bonus?.essence ?? 0n),
-    fragments: 0,
+    fragments: NO_FRAGMENT_DRIP,
   };
 }

@@ -44,7 +44,7 @@ export const QUEST_DOCK_CASES = {
     reading: {
       progress: 2,
       target: 2,
-      reward: { labor: 1_500, essence: 1_500, fragments: 40 },
+      reward: { labor: 1_500, essence: 1_500, fragments: { min: 40, max: 40 } },
       overflow: { labor: 1_500, essence: 0 },
       state: "done",
     },

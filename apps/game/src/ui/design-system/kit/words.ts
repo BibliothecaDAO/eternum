@@ -1067,8 +1067,19 @@ export const DAY_BANNER_WORDS = {
   twiceIfBroken: "2× reward if broken",
   twiceUnlocked: "2× reward unlocked",
   rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
-  fragmentReward: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)}`,
-  questFragmentDrip: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)} / quest`,
+  fragmentReward: ({ min, max }: { min: number; max: number }) =>
+    min === max
+      ? `+${formatCount(max, FRAGMENT, FRAGMENTS)}`
+      : min > 0
+        ? `+${formatExact(min)}–${formatCount(max, FRAGMENT, FRAGMENTS)}`
+        : `Up to +${formatCount(max, FRAGMENT, FRAGMENTS)}`,
+  fragmentRewardShort: ({ min, max }: { min: number; max: number }) =>
+    min === max
+      ? `+${formatExact(max)}`
+      : min > 0
+        ? `+${formatExact(min)}–${formatExact(max)}`
+        : `Up to +${formatExact(max)}`,
+  questFragmentDrip: (drip: { min: number; max: number }) => `${DAY_BANNER_WORDS.fragmentReward(drip)} / quest`,
   collectAnyway: "Collect anyway",
   storageOverflow: ({ labor, essence }: { labor: number; essence: number }) => {
     const lost = [

@@ -674,37 +674,31 @@ describe("daily quest fragment drip", () => {
 
   it("computes 0, +20 Seal, +20 Welcome Pack, +40 stacked, and ignores expired Welcome Pack", () => {
     const { store, read } = fixture();
-    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({ known: { amount: 0 } });
-    expect(read()?.reading.known?.reward.fragments).toBe(0);
+    const seal = nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS;
+    const welcome = nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS;
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({ known: { min: 0, max: 0 } });
+    expect(read()?.reading.known?.reward.fragments).toEqual({ min: 0, max: 0 });
 
     store.applyFacts([BONUS_SOURCES.seals]);
-    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({
-      known: { amount: nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS },
-    });
-    expect(read()?.reading.known?.reward.fragments).toBe(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS);
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({ known: { min: seal, max: seal } });
+    expect(read()?.reading.known?.reward.fragments).toEqual({ min: seal, max: seal });
 
     store.applyFacts([BONUS_SOURCES.quest_boosts]);
     expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({
-      known: {
-        amount:
-          nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS +
-          nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
-      },
+      known: { min: seal + welcome, max: seal + welcome },
     });
-    expect(read()?.reading.known?.reward.fragments).toBe(
-      nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS + nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
-    );
+    expect(read()?.reading.known?.reward.fragments).toEqual({ min: seal + welcome, max: seal + welcome });
 
     store.applyFacts([{ model: "Seal", key: "1:0x111", value: null }]);
-    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({
-      known: { amount: nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS },
-    });
-    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 200)).toEqual({ known: { amount: 0 } });
-    expect(readDailyQuest(store, 1, 7, 200)?.reading.known?.reward.fragments).toBe(0);
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 100)).toEqual({ known: { min: welcome, max: welcome } });
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, 200)).toEqual({ known: { min: 0, max: 0 } });
+    expect(readDailyQuest(store, 1, 7, 200)?.reading.known?.reward.fragments).toEqual({ min: 0, max: 0 });
   });
 
-  it("stops counting Welcome Pack drip after 5 claims inside the boost window even while the boost is still active", () => {
+  it("distinguishes exact Welcome Pack exhaustion after 5 full boost days from the purchase-day boundary", () => {
     const { store } = fixture();
+    const seal = nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS;
+    const welcome = nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS;
     const dayUnit = 4 * 3_600;
     const startMainAt = 1_000_000;
     const endAt = startMainAt + 21 * 20 * dayUnit;
@@ -750,9 +744,10 @@ describe("daily quest fragment drip", () => {
     }
     const day6 = dayAtIndex(calendar, 6).start + 10;
     expect(day6).toBeLessThan(boostExpires);
-    expect(readDailyQuest(store, 1, 7, day6)?.reading.known?.reward.fragments).toBe(
-      nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS + nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
-    );
+    expect(readDailyQuest(store, 1, 7, day6)?.reading.known?.reward.fragments).toEqual({
+      min: seal + welcome,
+      max: seal + welcome,
+    });
 
     store.applyFacts([
       {
@@ -764,11 +759,24 @@ describe("daily quest fragment drip", () => {
     const day7 = dayAtIndex(calendar, 7).start + 10;
     expect(day7).toBeLessThan(boostExpires);
     expect(readDailyQuestFragmentDrip(store, 1, 0x111n, day7)).toEqual({
-      known: { amount: nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS },
+      known: { min: seal, max: seal + welcome },
     });
-    expect(readDailyQuest(store, 1, 7, day7)?.reading.known?.reward.fragments).toBe(
-      nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS,
-    );
+    expect(readDailyQuest(store, 1, 7, day7)?.reading.known?.reward.fragments).toEqual({
+      min: seal,
+      max: seal + welcome,
+    });
+
+    store.applyFacts([
+      {
+        model: "LaborGrant",
+        key: "1:7:7",
+        value: { game_id: 1, home: 7, day: 7, account: "0x111", amount: 1n, essence: 1n },
+      },
+    ]);
+    const day8 = dayAtIndex(calendar, 8).start + 10;
+    expect(day8).toBeLessThan(boostExpires);
+    expect(readDailyQuestFragmentDrip(store, 1, 0x111n, day8)).toEqual({ known: { min: seal, max: seal } });
+    expect(readDailyQuest(store, 1, 7, day8)?.reading.known?.reward.fragments).toEqual({ min: seal, max: seal });
   });
 
   it("omits fragments once collected or when another home already claimed the day's drip", () => {
@@ -783,7 +791,7 @@ describe("daily quest fragment drip", () => {
         value: { game_id: 1, home: 8, day: 0, account: "0x111", amount: 1n, essence: 1n },
       },
     ]);
-    expect(read()?.reading.known).toMatchObject({ state: "done", reward: { fragments: 0 } });
+    expect(read()?.reading.known).toMatchObject({ state: "done", reward: { fragments: { min: 0, max: 0 } } });
 
     store.applyFacts([
       { model: "LaborGrant", key: "1:8:0", value: null },
@@ -800,24 +808,24 @@ describe("daily quest fragment drip", () => {
         },
       },
     ]);
-    expect(read()?.reading.known).toMatchObject({ state: "collected", reward: { fragments: 0 } });
+    expect(read()?.reading.known).toMatchObject({ state: "collected", reward: { fragments: { min: 0, max: 0 } } });
   });
 
   it("omits fragment drip on the second Bane collection because Cairo grants fragments only on the ordinary claim", () => {
     const { store, read, finish, win, receipt, startsAt } = worldQuestFixture();
+    const seal = nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS;
+    const welcome = nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS;
     store.applyFacts([
       { model: "Seal", key: "1:0x111", value: { game_id: 1, account: "0x111", granted_at: 100 } },
       { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: startsAt + 500 } },
     ]);
     finish();
-    expect(read()?.reading.known?.reward.fragments).toBe(
-      nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS + nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
-    );
+    expect(read()?.reading.known?.reward.fragments).toEqual({ min: seal + welcome, max: seal + welcome });
     receipt("LaborGrant", 1500, 1500);
     win();
     expect(read()?.reading.known).toMatchObject({
       state: "again",
-      reward: { fragments: 0 },
+      reward: { fragments: { min: 0, max: 0 } },
     });
   });
 });

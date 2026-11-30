@@ -143,14 +143,28 @@ describe("the quest dock", () => {
     }
   });
 
-  it("shows earned daily-quest Fragments only when positive, matching Seal and Welcome Pack drip", () => {
+  it("shows earned daily-quest Fragments only when positive, including bounded ranges when Welcome Pack cap straddles a day", () => {
     draw(QUEST_DOCK_CASES["Quest done, Collect waits"]);
     expect(reward("Fragments")).toBeUndefined();
 
     draw(QUEST_DOCK_CASES["Quest done, storage full"]);
-    expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward(40));
-    expect(host.querySelector('[data-reward="Fragments"]')?.textContent).toBe("+40");
+    expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward({ min: 40, max: 40 }));
+    expect(host.querySelector('[data-reward="Fragments"]')?.textContent).toBe(
+      DAY_BANNER_WORDS.fragmentRewardShort({ min: 40, max: 40 }),
+    );
     expect(host.querySelector('[data-reward="Fragments"] [data-icon]')?.getAttribute("data-icon")).toBe("fragment");
+
+    draw({
+      ...QUEST_DOCK_CASES["Quest done, storage full"],
+      reading: {
+        ...QUEST_DOCK_CASES["Quest done, storage full"].reading,
+        reward: { labor: 1_500, essence: 1_500, fragments: { min: 20, max: 40 } },
+      },
+    });
+    expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward({ min: 20, max: 40 }));
+    expect(host.querySelector('[data-reward="Fragments"]')?.textContent).toBe(
+      DAY_BANNER_WORDS.fragmentRewardShort({ min: 20, max: 40 }),
+    );
   });
 
   it("warns before collecting at storage cap and guards Collect with a two-tap confirmation", () => {

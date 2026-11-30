@@ -7,7 +7,7 @@ import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudLoading, HudMeter } from "@/ui/design-system/kit/hud-elements";
 import { CANCEL, DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
-import type { QuestRewardOverflow } from "@bibliothecadao/eternum";
+import type { QuestFragmentDrip, QuestRewardOverflow } from "@bibliothecadao/eternum";
 import { type AspectId, formatAmount, type QuestLine, questLine, ResourcesIds } from "@bibliothecadao/types";
 
 import { EmissaryCard, EmissaryOk } from "../tutorial/aspect-emissary-dock";
@@ -21,7 +21,7 @@ export interface DayQuestFace extends QuestLine {
 export interface DayQuestReading {
   progress: number;
   target: number;
-  reward: { labor: number; essence: number; fragments?: number };
+  reward: { labor: number; essence: number; fragments?: QuestFragmentDrip };
   overflow?: QuestRewardOverflow;
   state: "running" | "done" | "collected" | "again";
 }
@@ -111,7 +111,9 @@ export const QuestDockView = ({
           <span className="quest-dock__foot">
             <Amount resource={ResourcesIds.Labor} amount={reading.reward.labor} />
             <Amount resource={ResourcesIds.Essence} amount={reading.reward.essence} />
-            {reading.reward.fragments ? <FragmentAmount amount={reading.reward.fragments} /> : null}
+            {reading.reward.fragments && reading.reward.fragments.max > 0 ? (
+              <FragmentAmount drip={reading.reward.fragments} />
+            ) : null}
             <End
               state={reading.state}
               bane={bane !== null}
@@ -203,14 +205,15 @@ const Amount = ({ resource, amount }: { resource: ResourcesIds; amount: number }
   </span>
 );
 
-const FragmentAmount = ({ amount }: { amount: number }) => (
+const FragmentAmount = ({ drip }: { drip: QuestFragmentDrip }) => (
   <span
     data-reward="Fragments"
     role="img"
-    aria-label={WORDS.fragmentReward(amount)}
+    aria-label={WORDS.fragmentReward(drip)}
     className="quest-dock__reward quest-dock__reward--fragments"
   >
-    <Icon name="fragment" size={18} />+{formatAmount(amount)}
+    <Icon name="fragment" size={18} />
+    {WORDS.fragmentRewardShort(drip)}
   </span>
 );
 
