@@ -15,7 +15,9 @@ function Artwork({ meaning, version, size }: { meaning: string; version: Version
   if (version === "current") return <Icon name={meaning as IconMeaning} size={size} />;
   const previous = history.entries[meaning as keyof typeof history.entries];
   const url =
-    version === "before" ? `/lab/rss-icons/before/${size > 32 ? 128 : 64}/${meaning}.webp` : `/lab${previous.url}`;
+    version === "before"
+      ? `/lab/rss-icons/before/${size > 32 ? 128 : 64}/${meaning}.webp`
+      : previous.url && `/lab${previous.url}`;
   return url ? (
     <img
       src={url}
