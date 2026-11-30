@@ -1,4 +1,6 @@
 import { type PlayerNames, usePlayerNames } from "@/hooks/use-player-profile";
+import { playerAspectOf, readPlayerAspects } from "@/hooks/use-player-aspect";
+import type { AspectId } from "@bibliothecadao/types";
 import { fetchHeraldGameHistory, requireShard, storyParticipants } from "@bibliothecadao/eternum/game-client";
 import { storyPayloadId } from "@/utils/native-id";
 import { buildStoryEventPresentation, configManager, hasStoryPresentation } from "@bibliothecadao/eternum";
@@ -242,6 +244,7 @@ export interface StoryRead {
   story?: string;
   owner?: string;
   entityId?: number;
+  aspect?: AspectId;
   /**
    * The read must hold every story through the block the store's facts were last read at (the connection store's
    * snapshotBlock). An answer behind that block is read again once a newer snapshot or confirmed head than the one it
@@ -254,11 +257,27 @@ export interface StoryRead {
  * Whether a story belongs to a read, by the same rule Herald's history applies: a player read keeps every story naming
  * them, an entity read every story naming it.
  */
-const matchesRead = (event: StoryEventData, scopeKey: string, read: StoryRead): boolean =>
+const matchesRead = (
+  event: StoryEventData,
+  scopeKey: string,
+  read: StoryRead,
+  members: ReadonlySet<bigint> | undefined,
+  playerAspects: ReadonlyMap<bigint, AspectId>,
+): boolean =>
   event.scopeKey === scopeKey &&
   (!read.story || event.story === read.story) &&
   (!read.owner || namesPlayer(event, BigInt(read.owner))) &&
-  (read.entityId === undefined || event.entities.includes(String(read.entityId)));
+  (read.entityId === undefined || event.entities.includes(String(read.entityId))) &&
+  (read.aspect === undefined ||
+    [event.owner, ...event.participants].some(
+      (address) =>
+        address !== null && (members?.has(BigInt(address)) || playerAspectOf(playerAspects, address) === read.aspect),
+    ));
+
+const NO_PLAYER_ASPECTS: ReadonlyMap<bigint, AspectId> = new Map();
+
+const memberSet = (key: string): ReadonlySet<bigint> | undefined =>
+  key === "-" ? undefined : new Set(key === "" ? [] : key.split(",").map(BigInt));
 
 const namesPlayer = (event: StoryEventData, player: bigint): boolean =>
   [event.owner, ...event.participants].some((address) => address !== null && BigInt(address) === player);
@@ -291,6 +310,7 @@ interface StoryReadPage {
   stories: StoryEventData[];
   completeThroughBlock: number | null;
   askedUnder: RecoverySignals;
+  members?: string[];
 }
 
 /** What can let history behind the snapshot catch up: a newer snapshot to cover, or a newer confirmed head Herald
@@ -331,7 +351,7 @@ const owesAttempt = (query: UseQueryResult<StoryReadPage>, handshake: number): b
 const fetchStoryRead = async (
   shard: ReturnType<typeof requireShard>,
   scope: StoryEventScope,
-  { limit, story, owner, entityId }: StoryRead,
+  { limit, story, owner, entityId, aspect }: StoryRead,
 ): Promise<StoryReadPage> => {
   const askedUnder = currentRecoverySignals();
   const askedAtHandshake = useConnectionStore.getState().lastGlobalHandshake;
@@ -340,6 +360,7 @@ const fetchStoryRead = async (
     ...(story ? (EVENT_MODELS.has(story) ? { model: story } : { model: "StoryEvent", story }) : {}),
     owner,
     entityId,
+    aspect,
   }).catch((cause: unknown) => {
     throw new StoryReadFailed(askedAtHandshake, cause);
   });
@@ -347,7 +368,7 @@ const fetchStoryRead = async (
     const story = historyStoryEvent(event, scope);
     return story ? [story] : [];
   });
-  return { stories, completeThroughBlock: page.complete_through_block, askedUnder };
+  return { stories, completeThroughBlock: page.complete_through_block, askedUnder, members: page.owners };
 };
 
 /**
@@ -418,7 +439,7 @@ export const useStoryReads = (reads: StoryRead[]) => {
   const stableReads = useMemo((): StoryRead[] => JSON.parse(readsByValue), [readsByValue]);
   const queryKeys = useMemo(
     () =>
-      stableReads.map(({ limit, story, owner, entityId }) => [
+      stableReads.map(({ limit, story, owner, entityId, aspect }) => [
         "heraldStoryEvents",
         shard.url,
         scopeKey,
@@ -426,6 +447,7 @@ export const useStoryReads = (reads: StoryRead[]) => {
         story,
         owner,
         entityId,
+        aspect,
       ]),
     [stableReads, shard.url, scopeKey],
   );
@@ -474,10 +496,16 @@ export const useStoryReads = (reads: StoryRead[]) => {
     });
   }, [catchUpKey, current, stableReads]);
 
-  const delivered = useMemo(
-    () => stableReads.map((read) => streamed.filter((event) => matchesRead(event, scopeKey, read))),
-    [streamed, scopeKey, stableReads],
-  );
+  const membersKey = queries.map((query) => query.data?.members?.join() ?? "-").join("|");
+  const readMembers = useMemo(() => membersKey.split("|").map(memberSet), [membersKey]);
+  const delivered = useMemo(() => {
+    const playerAspects = stableReads.some((read) => read.aspect !== undefined)
+      ? readPlayerAspects(store, scope.gameId)
+      : NO_PLAYER_ASPECTS;
+    return stableReads.map((read, index) =>
+      streamed.filter((event) => matchesRead(event, scopeKey, read, readMembers[index], playerAspects)),
+    );
+  }, [streamed, scopeKey, stableReads, readMembers, store, scope.gameId]);
   // Each read's key follows the same filter, so a new delivery is the one thing that changes what it keeps.
   useEffect(() => {
     stableReads.forEach((read, index) => {

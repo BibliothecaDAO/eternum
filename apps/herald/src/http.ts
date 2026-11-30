@@ -124,15 +124,21 @@ const paginationValue = (
   return value;
 };
 
-const historyQuery = (url: URL, gameId: string): HistoryQuery => ({
+const historyQuery = (url: URL, gameId: string, aspectOwners: string[] | undefined): HistoryQuery => ({
   entityId: url.searchParams.get("entity_id") ?? undefined,
   gameId,
   limit: paginationValue(url, "limit", HISTORY_PAGE_DEFAULT),
   model: url.searchParams.get("model") ?? undefined,
   story: url.searchParams.get("story") ?? undefined,
   offset: paginationValue(url, "offset", 0),
-  owner: url.searchParams.has("owner") ? url.searchParams.getAll("owner") : undefined,
+  owner: aspectOwners ?? (url.searchParams.has("owner") ? url.searchParams.getAll("owner") : undefined),
 });
+
+const historyAspect = (url: URL): number => {
+  const aspect = Number(url.searchParams.get("aspect"));
+  if (!aspects.some(({ id }) => id === aspect)) throw new Error(`Herald history aspect must be one of the Aspects`);
+  return aspect;
+};
 
 export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: Request) => Promise<Response>) => {
   const readModels = state.readModels ?? { directory: buildNativeDirectory };
@@ -342,7 +348,12 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     if (route.name === "history") {
       if (!state.history) return jsonResponse({ error: "history_unavailable" }, 503);
       try {
-        return jsonResponse(await state.history.queryEvents(historyQuery(url, route.params[0])));
+        const gameId = route.params[0];
+        const owners = url.searchParams.has("aspect")
+          ? (roster(gameId, historyAspect(url)) ?? []).map((member) => member.owner)
+          : undefined;
+        const page = await state.history.queryEvents(historyQuery(url, gameId, owners));
+        return jsonResponse(owners === undefined ? page : { ...page, owners });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         return jsonResponse({ error: message }, 400);

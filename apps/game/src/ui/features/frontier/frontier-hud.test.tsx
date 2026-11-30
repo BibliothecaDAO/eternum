@@ -77,11 +77,11 @@ const { LabGame } = await import("@/testing/frontier/lab-game");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { overrideSpectateIntent } = await import("@/utils/spectator-session");
 const { FrontierAspectPage } = await import("./aspect/aspect-page");
-const { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS } = await import("@/ui/design-system/kit/words");
+const { ASPECT_PAGE_WORDS, EVENTS_WORDS, SEASON_BOARD_WORDS } = await import("@/ui/design-system/kit/words");
 const { setActiveGame } = await import("@/runtime/world");
 const SEASON_PAGE = `section[aria-label="${SEASON_BOARD_WORDS.title}"]`;
 const { FrontierHud } = await import("./frontier-hud");
-const { BuildingType, BUILDINGS_CENTER } = await import("@bibliothecadao/types");
+const { aspects, BuildingType, BUILDINGS_CENTER } = await import("@bibliothecadao/types");
 const { buildingName } = await import("./build/building-names");
 
 /** The frame's width, as the layout reads it: a desktop from 1024 px, told to the layout when it changes. */
@@ -191,16 +191,20 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   try {
     await renderHud();
+    await act(async () =>
+      shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+    );
     const page = () => document.querySelector('[data-page] section[aria-label="Feed"]');
     expect(page()).toBeNull();
     await fromMenu("Feed");
     expect(page()).not.toBeNull();
     const lenses = [...page()!.querySelectorAll('[aria-label="Show"] button')];
-    expect(lenses.map((button) => [button.textContent, button.getAttribute("aria-pressed")])).toEqual([
-      ["All", "true"],
-      ["Important", "false"],
-      ["Mine", "false"],
-    ]);
+    expect(
+      lenses.map((button) => [
+        button.getAttribute("aria-label") ?? button.textContent,
+        button.getAttribute("aria-pressed"),
+      ]),
+    ).toEqual([[EVENTS_WORDS.feedAll, "true"], ...aspects.map(({ name }) => [name, "false"])]);
     await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
     expect(page()).toBeNull();
   } finally {

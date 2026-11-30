@@ -45,7 +45,6 @@ export interface HistoryQuery {
   model?: string;
   story?: string;
   offset: number;
-  /** One player, or several: a story matches when any of them took part. */
   owner?: string | readonly string[];
 }
 
@@ -399,7 +398,7 @@ export class HistoryStore {
     };
     if (query.model) addFilter("model = $value", query.model);
     if (query.story) addFilter("value->'story' ? $value", query.story);
-    if (query.owner?.length) {
+    if (query.owner !== undefined) {
       const owners = [query.owner].flat().map(normalizeFelt);
       addFilter("(owner = ANY($value::text[]) OR participants && $value::text[])", owners);
     }

@@ -98,6 +98,7 @@ export const fetchHeraldGameHistory = async (
     story?: string;
     offset?: number;
     owner?: string | readonly string[];
+    aspect?: number;
   } = {},
 ): Promise<HeraldHistoryPage> => {
   if (!Number.isSafeInteger(gameId) || gameId <= 0) {
@@ -110,6 +111,7 @@ export const fetchHeraldGameHistory = async (
   if (input.story) url.searchParams.set("story", input.story);
   if (input.offset !== undefined) url.searchParams.set("offset", String(input.offset));
   for (const owner of [input.owner ?? []].flat()) url.searchParams.append("owner", owner);
+  if (input.aspect !== undefined) url.searchParams.set("aspect", String(input.aspect));
   return fetchHeraldJson(url.toString(), `Herald history for ${shard.url} game ${gameId}`);
 };
 

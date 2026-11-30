@@ -741,16 +741,9 @@ export const EVENTS_WORDS = {
     important: "Your battles, captures, and lost armies",
     all: "Everything players do in the world",
   },
-  /**
-   * Frontier's Feed: All, its default, then Important, anyone's notable stories, then Mine (owner, 27 October: "All /
-   * Important (battles but not just mine), then mine").
-   */
-  feedLenses: { all: "All", important: "Important", mine: "Mine" },
-  feedLensTips: {
-    all: "Everything players do in the world",
-    important: "All players' battles, captures, and clears",
-    mine: "Everything you do",
-  },
+  feedAll: "All",
+  feedAllTip: "Everything players do in the world",
+  feedAspectTip: (aspect: string) => `Everything ${aspect} players do`,
   failed: "Could not load events.",
 } as const;
 export const SETTINGS_WORDS = {

@@ -1,29 +1,22 @@
 import { HudNotice, HudPage } from "@/ui/design-system/kit/hud-elements";
 import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
 import { type FeedLens } from "@/ui/features/event-feed/event-stories";
-import { FEED_LENSES, LensSwitch } from "@/ui/features/event-feed/events-filter-switch";
+import { FeedLensSwitch } from "@/ui/features/event-feed/events-filter-switch";
 import { FeedLine, FeedRuleLine } from "@/ui/features/event-feed/feed-line";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { useFeedStories } from "@/ui/features/event-feed/quick-feed";
+import { useRacesAspects } from "@/ui/features/frontier/aspect/races-aspects";
 import { useState } from "react";
 
-/**
- * Frontier's one feed, in the desktop's rail and as the phone's Feed page (the owner, 22 October: "the world history is
- * more interesting than just the events"; 26 October: "Rename mobile log to feed as well btw it should be the same"):
- * the world's history live (All, first and the default), who did what on every line, the player's own rows in gold in
- * every lens; Important, anyone's notable stories; Mine, the player's own (owner, 27 October: "All / Important (battles
- * but not just mine), then mine ? and when a row is mine should put the row in yellow"). It fills its place as any other panel does and scrolls
- * inside; its × closes it (owner, 26 October: "I should also be able to close the feed so I see nothing on the right
- * panel sometimes ? and feed height can be the same as the other panels").
- */
 export const FrontierFeed = ({ onClose }: { onClose: () => void }) => {
   const [lens, setLens] = useState<FeedLens>("all");
+  const racesAspects = useRacesAspects();
   return (
     <HudPage
       label={EVENTS_WORDS.feed}
       icon="chronicles"
-      cue={<LensSwitch lens={lens} onLens={setLens} words={FEED_LENSES} />}
+      cue={racesAspects ? <FeedLensSwitch lens={lens} onLens={setLens} /> : undefined}
       onClose={onClose}
       bodyClassName="overflow-x-hidden scrollbar-thin"
     >

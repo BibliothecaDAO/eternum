@@ -2,16 +2,30 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { defaultScheduler, notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
+import type { HeraldHistoryEvent, HeraldHistoryPage } from "@bibliothecadao/eternum/game-sync";
+import type { AspectId } from "@bibliothecadao/types";
 
 const history = vi.hoisted(() =>
-  vi.fn(async () => ({ items: [] as HeraldHistoryEvent[], complete_through_block: 0, limit: 1, offset: 0, total: 0 })),
+  vi.fn(
+    async (): Promise<HeraldHistoryPage> => ({
+      items: [] as HeraldHistoryEvent[],
+      complete_through_block: 0,
+      limit: 1,
+      offset: 0,
+      total: 0,
+    }),
+  ),
 );
 
 vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: {} } }) }));
 // Names are not what these reads are about: no player has one, and none ever lands.
 const NAMES = vi.hoisted(() => ({ text: () => "", reading: () => ({ state: "waiting" as const, text: "…" }) }));
 vi.mock("@/hooks/use-player-profile", () => ({ usePlayerNames: () => NAMES }));
+const PLAYER_ASPECTS = vi.hoisted(() => new Map<bigint, AspectId>());
+vi.mock("@/hooks/use-player-aspect", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-player-aspect")>()),
+  readPlayerAspects: () => PLAYER_ASPECTS,
+}));
 vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
   fetchHeraldGameHistory: history,
@@ -177,6 +191,51 @@ const PlayerFightsAndStructureCaptures = () => (
     ))}
   </ol>
 );
+
+const AspectFights = () => (
+  <ol>
+    {useStoryReads([{ limit: 10, aspect: 2 }]).data.map((event) => (
+      <li key={event.id}>{`${event.story}@${event.position.block}`}</li>
+    ))}
+  </ol>
+);
+
+describe("an Aspect's story read", () => {
+  it("keeps a streamed story naming a member of Herald's roster, wherever they are, or one the game's facts place in the Aspect since", async () => {
+    history.mockResolvedValue({
+      items: [],
+      complete_through_block: 0,
+      limit: 10,
+      offset: 0,
+      total: 0,
+      owners: ["0xc"],
+    });
+    PLAYER_ASPECTS.set(0xdn, 2).set(0xen, 1);
+    const log = document.createElement("div");
+    const logRoot = createRoot(log);
+    await act(async () =>
+      logRoot.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <AspectFights />
+        </QueryClientProvider>,
+      ),
+    );
+    expect(history).toHaveBeenLastCalledWith(expect.anything(), 1, expect.objectContaining({ aspect: 2 }));
+    await act(async () => {
+      battleStreamed(1, "0x0c", "0x0b");
+      battleStreamed(2, "0x0d", "0x0b");
+      battleStreamed(3, "0x0a", "0x0c");
+      battleStreamed(4, "0x0e", "0x0b");
+    });
+    expect([...log.querySelectorAll("li")].map((item) => item.textContent)).toEqual([
+      "BattleEvent@3",
+      "BattleEvent@2",
+      "BattleEvent@1",
+    ]);
+    PLAYER_ASPECTS.clear();
+    act(() => logRoot.unmount());
+  });
+});
 
 describe("several story reads", () => {
   it("keep each its own newest, so what one leaves out never takes another's room, all newest on the chain first", async () => {

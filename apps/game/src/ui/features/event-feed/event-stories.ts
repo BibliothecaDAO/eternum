@@ -1,6 +1,7 @@
 import type { ProcessedStoryEvent, StoryRead } from "@/hooks/store/use-story-events-store";
 import { feltEquals } from "@bibliothecadao/eternum/game-client";
 import { logicalStoryIdentity } from "@bibliothecadao/notifications";
+import type { AspectId } from "@bibliothecadao/types";
 
 /**
  * The two lenses on the game's stories, one meaning in every mode and on every surface (Blitz's Events and Log,
@@ -123,39 +124,12 @@ export const eventsReads = (filter: EventsFilter, address: string | null): Story
   return address === null ? [] : IMPORTANT_STORIES.map((story) => ({ limit: READ_LIMIT, story, owner: address }));
 };
 
-/**
- * Frontier's Feed's three lenses (owner, 27 October: "All / Important (battles but not just mine), then mine"): All,
- * the world's history; Important, the notable stories of anyone; Mine, every story that names the player. Blitz's
- * Events and Log keep their two (EventsFilter).
- */
-export type FeedLens = "all" | "important" | "mine";
+export type FeedLens = "all" | AspectId;
 
-const NOTABLE_STORIES = ["BattleEvent", "RaidEvent", "StructureCapturedStory", "SitePayout"] as const;
-
-const isNotable = (event: ProcessedStoryEvent) => (NOTABLE_STORIES as readonly string[]).includes(event.story);
-
-/** How many stories each of the Feed's narrower reads holds, newest first. */
 const FEED_READ_LIMIT = 100;
 
-/** The history reads a Feed lens needs: the world's newest stories, each notable kind's, or the player's own. */
-export const feedReads = (lens: FeedLens, address: string | null): StoryRead[] => {
-  if (lens === "all") return [{ limit: WORLD_STORIES }];
-  if (lens === "important") return NOTABLE_STORIES.map((story) => ({ limit: FEED_READ_LIMIT, story }));
-  return address === null ? [] : [{ limit: FEED_READ_LIMIT, owner: address }];
-};
+export const feedReads = (lens: FeedLens): StoryRead[] =>
+  lens === "all" ? [{ limit: WORLD_STORIES }] : [{ limit: FEED_READ_LIMIT, aspect: lens }];
 
-/**
- * What a Feed lens shows, newest first, each action once (a won attack told by the site it cleared or the structure it
- * took): All every story; Important the notable ones; Mine the stories that name the player.
- */
-export const selectFeedStories = (
-  stories: ProcessedStoryEvent[],
-  lens: FeedLens,
-  address: string | null,
-): ProcessedStoryEvent[] => {
-  const newestFirst = (kept: ProcessedStoryEvent[]) =>
-    kept.toSorted((left, right) => right.timestampMs - left.timestampMs);
-  if (lens === "all") return oneStoryPerAction(stories);
-  if (lens === "important") return oneStoryPerAction(newestFirst(stories.filter(isNotable)));
-  return oneStoryPerAction(newestFirst(stories.filter((event) => involvesPlayer(event, address))));
-};
+export const selectFeedStories = (stories: ProcessedStoryEvent[], lens: FeedLens): ProcessedStoryEvent[] =>
+  oneStoryPerAction(lens === "all" ? stories : stories.toSorted((left, right) => right.timestampMs - left.timestampMs));
