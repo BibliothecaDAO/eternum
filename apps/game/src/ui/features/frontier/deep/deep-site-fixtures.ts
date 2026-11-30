@@ -82,9 +82,9 @@ const army = {
   },
 } as const;
 
-const openSlot = { kind: "slot", count: 0, loadout: emptyTransferLoadout } as const;
+const openSlot = { kind: "deep-slot", count: 0, loadout: emptyTransferLoadout } as const;
 const heldSlot = {
-  kind: "slot",
+  kind: "deep-slot",
   count: 1_498,
   loadout: {
     ...emptyTransferLoadout,

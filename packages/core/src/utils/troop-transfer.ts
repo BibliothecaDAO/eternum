@@ -14,7 +14,7 @@ export type TransferLoadout = {
   oathSlots?: number;
 };
 
-export type TransferBody = { kind: "army" | "slot"; count: number; loadout: TransferLoadout };
+export type TransferBody = { kind: "army" | "deep-slot"; count: number; loadout: TransferLoadout };
 
 export const emptyTransferLoadout: TransferLoadout = { oaths: 0, active: [], unused: [] };
 
@@ -45,7 +45,7 @@ function transferLoadoutCommitment(source: TransferBody, target: TransferBody): 
   const words = loadoutWords(source);
   if (source.kind === "army" && target.kind === "army") {
     for (const body of [source, target]) words.push(body.loadout.logistics ?? 0, body.loadout.oathSlots ?? 0);
-  } else if (target.kind === "slot" && target.count > 0) {
+  } else if (target.kind === "deep-slot" && target.count > 0) {
     words.push(...loadoutWords(target));
   }
   return hash.computePoseidonHashOnElements(words);
@@ -54,7 +54,7 @@ function transferLoadoutCommitment(source: TransferBody, target: TransferBody): 
 export function troopTransferOutcome(source: TransferBody, target: TransferBody, amount: number) {
   const sourceEnds = source.count > 0 && amount === source.count;
   const targetEmpty = target.count === 0;
-  const seatsLoadout = sourceEnds && source.kind === "army" && target.kind === "slot" && targetEmpty;
+  const seatsLoadout = sourceEnds && source.kind === "army" && target.kind === "deep-slot" && targetEmpty;
   const sourceLoadout = source.loadout;
   const enters: TransferLoadout = seatsLoadout
     ? {

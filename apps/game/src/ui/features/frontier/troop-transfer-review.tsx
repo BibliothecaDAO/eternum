@@ -129,7 +129,7 @@ export function handleTransferFailure(error: unknown, failed: string, close: () 
 export const isTransferOutcomeRefusal = (error: unknown) =>
   error instanceof ActionNotAppliedError || error instanceof ActionRefusedError;
 
-export const plainTransferBody = (kind: "army" | "slot", count: number) => ({
+export const plainTransferBody = (kind: "army" | "deep-slot", count: number) => ({
   kind,
   count,
   loadout: emptyTransferLoadout,
@@ -156,7 +156,7 @@ export function transferChange(
   const next = troopTransferOutcome(fresh.source, fresh.target, Math.min(sent, fresh.most)).expectation;
   if (!withdrawing && !previous.expected_source_ends && next.expected_source_ends)
     return TRANSFER_TROOPS.sourceNowEnds(fresh.source.count);
-  if (fresh.target.kind === "slot" && previous.expected_target_empty !== next.expected_target_empty)
+  if (fresh.target.kind === "deep-slot" && previous.expected_target_empty !== next.expected_target_empty)
     return next.expected_target_empty ? TRANSFER_TROOPS.slotNowEmpty : TRANSFER_TROOPS.slotNowHeld;
   return TRANSFER_TROOPS.changed;
 }

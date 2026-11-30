@@ -210,7 +210,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       const army = { ...plainTransferBody("army", count), ...loadout };
       const holder = currentSite?.garrisons.find((each) => each.slot === targetSlot);
       const own = holder?.home === selected.army.owner;
-      const slot = plainTransferBody("slot", Number(holder?.troops.count ?? 0n) / RESOURCE_PRECISION);
+      const slot = plainTransferBody("deep-slot", Number(holder?.troops.count ?? 0n) / RESOURCE_PRECISION);
       if (holder) {
         slot.loadout = {
           ...slot.loadout,

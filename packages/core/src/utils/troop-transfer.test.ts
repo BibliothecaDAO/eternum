@@ -24,7 +24,7 @@ const armyLoadout = {
 const slotLoadout = { oaths: 4, active: [ward], unused: [] };
 const receiver = { oaths: 8, active: [antidote], unused: [], logistics: 3, oathSlots: 2 };
 const body = (kind: number, count: number, loadout: TransferLoadout): TransferBody => ({
-  kind: kind === 0 ? "army" : "slot",
+  kind: kind === 0 ? "army" : "deep-slot",
   count,
   loadout,
 });
