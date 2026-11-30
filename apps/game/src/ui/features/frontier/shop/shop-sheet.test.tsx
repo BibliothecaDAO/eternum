@@ -30,15 +30,23 @@ import {
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../value/fragments-fixture";
+import { IdentityRequestError } from "@realms-world/identity";
+import { identityClient } from "@/hooks/context/identity-session";
 import { GameProvider } from "@/hooks/context/game-context";
 import { SEASON_ONE_REALM_SKINS } from "@/shell/shop/season-one-skins";
 import { shopPackMeaning, WELCOME_PACK_HERO_URL } from "@/ui/design-system/domain-icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
 import { transferArmies } from "../army/transfer-fixture";
-import { REPEATABLE_SHOP_PACKS, welcomePackSummary } from "../value/shop-items";
-import { ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
+import { REPEATABLE_SHOP_PACKS, useAccountItemCount, welcomePackSummary } from "../value/shop-items";
+import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
 import { ANCIENT_SEAL, formatDollars } from "@bibliothecadao/types";
-import { FRAGMENTS_PAGE_WORDS, INVITE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import {
+  FRAGMENTS_PAGE_WORDS,
+  INVITE_WORDS,
+  SEAL_CODE_WORDS,
+  SHOP_WORDS,
+  TRY_AGAIN,
+} from "@/ui/design-system/kit/words";
 
 const PLAYER = "0x111";
 
@@ -541,6 +549,103 @@ describe("the shop", () => {
       expect(text()).not.toContain("$");
     },
   );
+
+  it("maps 409 shop relay refusals cleanly on in-game gift code entry without raw codes or retry", async () => {
+    const redeemSpy = vi
+      .spyOn(identityClient, "redeemSealCode")
+      .mockRejectedValueOnce(new IdentityRequestError(409, "seal_already_held"))
+      .mockRejectedValueOnce(new IdentityRequestError(409, "game_ended"))
+      .mockRejectedValueOnce(new IdentityRequestError(409, "game_not_found"))
+      .mockRejectedValueOnce(new IdentityRequestError(409, "already_credited"));
+
+    act(() =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ShopCodeField />
+        </QueryClientProvider>,
+      ),
+    );
+    const input = host.querySelector<HTMLInputElement>("input")!;
+    const submit = host.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+
+    for (const code of ["seal_already_held", "game_ended", "game_not_found", "already_credited"] as const) {
+      act(() => {
+        setter.call(input, "ABCD1234");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => submit.click());
+      await vi.waitFor(() => expect(text()).toContain(SHOP_WORDS.refused[code]));
+      expect(text()).not.toContain(code);
+      expect(text()).not.toContain(TRY_AGAIN);
+      expect(host.querySelector('[data-shop="code"] button[type="button"]')).toBeNull();
+    }
+    expect(redeemSpy).toHaveBeenCalledTimes(4);
+    expect(submit.textContent).toBe(SEAL_CODE_WORDS.redeem);
+  });
+
+  it("updates Oath Reroll, Stamina Refill, and Fill Relics bag counts immediately after spend from NativeFactStore", () => {
+    const store = transferArmies();
+    const itemFact = (kind: (typeof SHOP_ITEM_KINDS)[number], key: string, count: number) => ({
+      model: "AccountItem",
+      key,
+      value: { game_id: 1, account: PLAYER, item_kind: kind, count },
+    });
+    store.applyFacts([
+      itemFact("StaminaRefill", "0x17e0", 2),
+      itemFact("OathReroll", "0x17e1", 1),
+      itemFact("FillRelics", "0x17e2", 3),
+      ...sellingFragments(store, true),
+    ] as never);
+
+    const BagProbe = () => (
+      <div
+        data-bag-probe={`${useAccountItemCount("StaminaRefill")},${useAccountItemCount("OathReroll")},${useAccountItemCount("FillRelics")}`}
+      />
+    );
+
+    act(() =>
+      root.render(
+        <MemoryRouter initialEntries={["/g/0x1/1/map"]}>
+          <QueryClientProvider client={new QueryClient()}>
+            <GameProvider value={{ store, systemCalls: {} } as never} account={{ address: PLAYER } as never}>
+              <Routes>
+                <Route
+                  path="/g/:chain/:game/:scene"
+                  element={
+                    <>
+                      <BagProbe />
+                      <ShopSheet realm={store.require("Structure", { game_id: 1, entity_id: 7 })} onClose={() => {}} />
+                    </>
+                  }
+                />
+              </Routes>
+            </GameProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    );
+
+    selectTab("supplies");
+    expect(host.querySelector("[data-bag-probe]")?.getAttribute("data-bag-probe")).toBe("2,1,3");
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.bagCount(2));
+    expect(host.querySelector('[data-shop-item="OathReroll"]')?.textContent).toContain(SHOP_WORDS.bagCount(1));
+    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.bagCount(3));
+
+    act(() =>
+      store.applyFacts([
+        itemFact("StaminaRefill", "0x17e0", 1),
+        itemFact("OathReroll", "0x17e1", 0),
+        itemFact("FillRelics", "0x17e2", 2),
+      ] as never),
+    );
+
+    expect(host.querySelector("[data-bag-probe]")?.getAttribute("data-bag-probe")).toBe("1,0,2");
+    expect(host.querySelector("[data-shop-bag]")?.textContent).toContain(SHOP_WORDS.bagCount(0));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.bagCount(1));
+    expect(host.querySelector('[data-shop-item="OathReroll"]')?.textContent).not.toContain(SHOP_WORDS.bagCount(1));
+    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.bagCount(2));
+  });
 });
 
 type ContainerRule = CSSGroupingRule & { conditionText: string; containerQuery: string };

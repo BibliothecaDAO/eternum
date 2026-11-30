@@ -1,10 +1,11 @@
+import type { ShopRelayRefusal } from "@realms-world/identity";
 import { isContractRevert } from "@realms-world/value-ledger";
 import { PlayerRequestError } from "./player-request";
 
-interface ChainRefusalRule {
+interface ChainRefusalRule<Code extends string = string> {
   readonly reason: string;
   readonly status: 400 | 409;
-  readonly code: string;
+  readonly code: Code;
 }
 
 interface OperatorChainErrorOptions {
@@ -15,7 +16,7 @@ interface OperatorChainErrorOptions {
 
 const OPERATOR_INFRA_REASONS: readonly string[] = ["only ledger operator"];
 
-const COMMON_CHAIN_REFUSALS: readonly ChainRefusalRule[] = [
+const COMMON_CHAIN_REFUSALS: readonly ChainRefusalRule<ShopRelayRefusal>[] = [
   { reason: "seal already held", status: 409, code: "seal_already_held" },
   { reason: "pack already claimed", status: 409, code: "pack_already_claimed" },
   { reason: "fragment credit differs", status: 409, code: "already_credited" },

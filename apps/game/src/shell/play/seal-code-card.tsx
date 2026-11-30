@@ -114,7 +114,7 @@ const SealHeading = ({ held }: { held: boolean }) => (
 
 const RedeemForm = ({ owner, initialCode }: { owner: string | null; initialCode: string }) => {
   const [code, setCode] = useState(initialCode);
-  const { redeem, refusal } = useRedeemSealCode(owner);
+  const { redeem, refusalLine } = useRedeemSealCode(owner);
   const { reset } = redeem;
   useEffect(() => {
     if (initialCode !== "") {
@@ -137,7 +137,7 @@ const RedeemForm = ({ owner, initialCode }: { owner: string | null; initialCode:
             autoComplete="off"
             spellCheck={false}
             value={code}
-            error={refusal && SEAL_CODE_WORDS.refused[refusal]}
+            error={refusalLine}
             onChange={(event) => {
               setCode(event.target.value);
               reset();
@@ -153,7 +153,7 @@ const RedeemForm = ({ owner, initialCode }: { owner: string | null; initialCode:
           {SEAL_CODE_WORDS.redeem}
         </AppButton>
       </span>
-      {redeem.isError && !refusal && (
+      {redeem.isError && !refusalLine && (
         <ServiceFailure service="season" error={redeem.error} retry={() => redeem.mutate(code)} />
       )}
     </form>

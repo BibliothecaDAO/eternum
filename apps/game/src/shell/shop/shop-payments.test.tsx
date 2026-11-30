@@ -2,11 +2,11 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isTestnetEvmPaymentChain, isTestnetSolanaPaymentCluster } from "@realms-world/chain";
-import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
+import { IdentityRequestError, SHOP_RELAY_REFUSALS, type ShopPaymentMethods } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
 import EvmCheckout from "./evm-checkout";
 import {
@@ -17,7 +17,7 @@ import {
   evmHexChainId,
   type Eip1193Provider,
 } from "./evm-usdc";
-import { availableRails, followPayment } from "./fragment-payment";
+import { availableRails, followPayment, shopRefusalOf } from "./fragment-payment";
 import SolanaCheckout from "./solana-checkout";
 import {
   buildSolanaUsdcTransferTransaction,
@@ -778,5 +778,32 @@ describe("rail-aware payment delivery polling", () => {
     expect(stripeGet).toHaveBeenCalledWith("pi_123");
     expect(starknetGet).not.toHaveBeenCalled();
     expect(starknetPay).not.toHaveBeenCalled();
+  });
+
+  it("maps every 409 shop relay refusal code in SHOP_RELAY_REFUSALS to SHOP_WORDS copy without raw codes or retry prompts", async () => {
+    for (const code of SHOP_RELAY_REFUSALS) {
+      const error = new IdentityRequestError(409, code);
+      expect(shopRefusalOf(error), `missing refusal mapping for ${code}`).toBe(code);
+      const copy = SHOP_WORDS.refused[code];
+      expect(FRAGMENTS_PAGE_WORDS.refused[code]).toBe(copy);
+      expect(copy).not.toContain(code);
+      expect(copy.toLowerCase()).not.toContain("try again");
+    }
+
+    for (const code of ["already_credited", "game_ended", "game_not_found", "item_count_overflow"] as const) {
+      vi.spyOn(identityClient, "createStripeIntent").mockRejectedValueOnce(new IdentityRequestError(409, code));
+      const stripeHost = await render(
+        <StripeCheckout
+          game={GAME}
+          fragments={500}
+          publishableKey="pk_live_from_server"
+          onPaid={() => {}}
+          onCancel={() => {}}
+        />,
+      );
+      await vi.waitFor(() => expect(stripeHost.textContent).toContain(SHOP_WORDS.refused[code]));
+      expect(stripeHost.textContent).not.toContain(code);
+      expect(stripeHost.textContent).not.toContain(TRY_AGAIN);
+    }
   });
 });
