@@ -47,7 +47,7 @@ vi.mock("../hooks/use-chat-mentions", () => ({ useChatMentions: () => ({ me: nul
 const { GLOBAL_CHAT_CHANNEL_ID, StructureType, TileOccupier } = await import("@bibliothecadao/types");
 const { getBlockTimestamp, getEntityName } = await import("@bibliothecadao/eternum");
 const { layOutChatLists } = await import("@/hooks/use-stick-to-latest.test-support");
-const { LabGame } = await import("@/ui/features/debug/kit-lab/lab-game");
+const { LabGame } = await import("@/testing/frontier/lab-game");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { readStructureMeaning } = await import("@/ui/design-system/domain-icon-meaning");
 const { useGameChat } = await import("@/ui/features/world/containers/hud-chat-window");

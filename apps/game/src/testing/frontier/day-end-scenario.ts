@@ -14,7 +14,7 @@ import { dayClock } from "@/ui/features/frontier/hud/day-clock";
 import { madePicks } from "@/ui/features/frontier/production/store-makers";
 import type { MadeResource } from "@/ui/features/frontier/stores";
 
-import { type LabFact, type LabScenario, wire } from "./lab-chain";
+import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { armyProgress, spireScenario } from "./spire-scenario";
 import { UNLIMITED_OUTPUT } from "./starting-home-facts";
 

@@ -1,4 +1,4 @@
-import { deepSitesInLab } from "@/lab/game/deep-test-read";
+import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,11 +6,11 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { wire } from "@/lab/game/lab-chain";
-import { deepBattleTargetScenario } from "@/lab/game/battle-target-scenario";
-import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
-import { raceScenario } from "@/lab/game/race-scenario";
-import { baneScenario } from "@/lab/game/bane-scenario";
+import { wire } from "@/testing/frontier/facts";
+import { deepBattleTargetScenario } from "@/testing/frontier/battle-target-scenario";
+import { deepScenario, HELD_SITE } from "@/testing/frontier/deep-scenario";
+import { raceScenario } from "@/testing/frontier/race-scenario";
+import { baneScenario } from "@/testing/frontier/bane-scenario";
 import {
   configManager,
   expeditionDayEndsAt,

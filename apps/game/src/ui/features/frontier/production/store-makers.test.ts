@@ -5,7 +5,7 @@ import { frontierSeasonOnePreset } from "../../../../../../../config/source/fron
 const { dayAtIndex, dayOf, readExpeditionRules, ResourceManager } = await import("@bibliothecadao/eternum");
 const { nativeBaneConstants } = await import("@bibliothecadao/eternum/game-client");
 const { BuildingType, ResourcesIds } = await import("@bibliothecadao/types");
-const { dayEndScenario } = await import("@/lab/game/day-end-scenario");
+const { dayEndScenario } = await import("@/testing/frontier/day-end-scenario");
 const { buildingsMake, storeMakerLines } = await import("./store-makers");
 const { readBuildOptions } = await import("../build/build-options");
 const { readRealmStore } = await import("../realm-stores");

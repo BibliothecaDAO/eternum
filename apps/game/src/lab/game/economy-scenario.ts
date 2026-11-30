@@ -5,9 +5,9 @@ import { RESOURCE_PRECISION, ResourcesIds, TileOccupier } from "@bibliothecadao/
 import { nativeArrivalConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { blitzPreset } from "../../../../../config/source/blitz/native";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
-import { type LabCommand, type LabFact, type LabScenario, wire } from "./lab-chain";
-import { realmScenario } from "./realm-scenario";
-import { balancesPaid, besideOnOpenLand } from "./spire-scenario";
+import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { realmScenario } from "../../testing/frontier/realm-scenario";
+import { balancesPaid, besideOnOpenLand } from "../../testing/frontier/spire-scenario";
 
 const PRECISION = BigInt(RESOURCE_PRECISION);
 const HOME = 7n;

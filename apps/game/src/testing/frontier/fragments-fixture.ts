@@ -1,8 +1,8 @@
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
-import { fragmentSpendsClosed, fragmentSpendsOpen } from "@/lab/game/shop-scenario";
-import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
+import { fragmentSpendsClosed, fragmentSpendsOpen } from "@/testing/frontier/shop-scenario";
+import { nativeReleaseConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
 export const sellingFragments = (
   store: NativeFactStore,

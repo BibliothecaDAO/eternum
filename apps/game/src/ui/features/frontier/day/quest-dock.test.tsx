@@ -2,8 +2,8 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
-import { chainOf } from "@/lab/game/lab-chain";
-import { questScenario } from "@/lab/game/quest-scenario";
+import { chainOf } from "@/testing/frontier/facts";
+import { questScenario } from "@/testing/frontier/quest-scenario";
 import { dayAtIndex, readDailyQuest, readExpeditionRules, realmAspect } from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import {

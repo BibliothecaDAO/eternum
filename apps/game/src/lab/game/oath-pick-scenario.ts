@@ -1,4 +1,4 @@
-import { seasonOneResearchPrices } from "./season-one-research";
+import { seasonOneResearchPrices } from "../../testing/frontier/season-one-research";
 import { armyEtherealLayer, chooseOath, DEEP_DEPTH, heldOaths, oathCards, rerollOath } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
@@ -10,9 +10,9 @@ import type { TroopType } from "@bibliothecadao/types";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { currentArmy, currentResourceWeight, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { spireScenario } from "./spire-scenario";
-import { wire, type LabCommand, type LabFact, type LabScenario } from "./lab-chain";
-import { fragmentsSpent, holdFragments } from "./shop-scenario";
+import { spireScenario } from "../../testing/frontier/spire-scenario";
+import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { fragmentsSpent, holdFragments } from "../../testing/frontier/shop-scenario";
 
 const FRAGMENTS_HELD = 100n;
 

@@ -57,3 +57,21 @@ describe("no production module imports three/debug", () => {
     expect(await hits(source, path)).toEqual([]);
   });
 });
+
+describe("no production module imports testing", () => {
+  it.each([
+    ["an alias import in a feature screen", `import { deepScenario } from "@/testing/frontier/deep-scenario";`, "ui/features/frontier/aspect/zz-guard.tsx"],
+    ["a relative import from the app", `import { LAB_GAME } from "./testing/frontier/facts";`, "zz-guard.ts"],
+    ["a dynamic import in three", `export const load = () => import("../testing/terrain/local-terrain-lab");`, "three/zz-guard.ts"],
+  ])("refuses %s", async (_, source, path) => {
+    expect(await hits(source, path)).toEqual(["Production modules cannot import testing: its fixtures serve tests and labs alone."]);
+  });
+
+  it.each([
+    ["a unit test", "ui/features/frontier/zz-guard.test.tsx"],
+    ["a lab", "lab/game/zz-guard.ts"],
+    ["the testing folder itself", "testing/frontier/zz-guard.ts"],
+  ])("allows %s", async (_, path) => {
+    expect(await hits(`import { LAB_GAME } from "@/testing/frontier/facts";`, path)).toEqual([]);
+  });
+});

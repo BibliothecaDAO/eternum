@@ -97,7 +97,7 @@ const HUD_INSIDE = {
     "Standings",
     "/lab/kit/standings",
     "kit/standings",
-    load(() => import("../ui/features/debug/kit-lab/standings-lab"), "StandingsLab"),
+    load(() => import("../testing/frontier/standings-lab"), "StandingsLab"),
   ),
   areaD: view(
     "Area D",

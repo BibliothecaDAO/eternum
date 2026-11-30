@@ -15,9 +15,9 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
-import { type LabCommand, type LabFact, type LabScenario, wire } from "./lab-chain";
+import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { raisedArmyLimit } from "./merge-scenario";
-import { balancesPaid, spireScenario } from "./spire-scenario";
+import { balancesPaid, spireScenario } from "../../testing/frontier/spire-scenario";
 
 /**
  * The spire's game with realm 7's 1,498 knights standing beside the realm's home today, under a raised army limit

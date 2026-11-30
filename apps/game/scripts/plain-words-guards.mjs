@@ -83,6 +83,7 @@ const IGNORED_FILES = [
   "**/*.spec.{ts,tsx}",
   "**/*fixture*.{ts,tsx}",
   "apps/game/src/lab/**",
+  "apps/game/src/testing/**",
   "apps/game/src/ui/features/debug/**",
   "apps/game/src/three/debug/**",
   "apps/game/src/three/**/verification/**",

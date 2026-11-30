@@ -15,7 +15,7 @@ import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-
 import { GameProvider } from "@/hooks/context/game-context";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
-import { sellingFragments } from "../value/fragments-fixture";
+import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { ArmyRefill, canUseStaminaRefill } from "./army-refill";
 import { transferArmies } from "./transfer-fixture";
 

@@ -1,7 +1,7 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { expect, it } from "vitest";
-import { chainOf } from "./lab-chain";
-import { upkeepScenario } from "./upkeep-scenario";
+import { chainOf } from "@/testing/frontier/facts";
+import { upkeepScenario } from "../../testing/frontier/upkeep-scenario";
 
 const ARMY = { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) };
 

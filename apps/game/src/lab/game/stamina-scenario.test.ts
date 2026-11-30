@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import { resolveExplorerTroops, staminaAt, affordableAt } from "@bibliothecadao/eternum/troop-stamina";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { chainOf } from "./lab-chain";
-import { staminaScenario } from "./stamina-scenario";
+import { chainOf } from "@/testing/frontier/facts";
+import { staminaScenario } from "../../testing/frontier/stamina-scenario";
 
 it.each([false, true])("shows the effect-adjusted bar and exact time until affordable (wind=%s)", (wind) => {
   const scenario = staminaScenario(wind);

@@ -37,7 +37,7 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useNowSeconds: () => 350,
 }));
 
-import { wire } from "@/lab/game/lab-chain";
+import { wire } from "@/testing/frontier/facts";
 import { GameProvider } from "@/hooks/context/game-context";
 import { inFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";

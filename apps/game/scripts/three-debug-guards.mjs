@@ -1,10 +1,20 @@
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const THREE_DEBUG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../src/three/debug");
-const THREE_DEBUG_SPECIFIER = /(?:^|\/)three\/debug(?:\/|$)/;
-const MESSAGE =
-  "Production modules cannot import three/debug: keep debug renderers and fixtures inside debug or lab modules.";
+const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
+const FENCES = [
+  {
+    root: resolve(SRC, "three/debug"),
+    specifier: /(?:^|\/)three\/debug(?:\/|$)/,
+    message:
+      "Production modules cannot import three/debug: keep debug renderers and fixtures inside debug or lab modules.",
+  },
+  {
+    root: resolve(SRC, "testing"),
+    specifier: /^@\/testing(?:\/|$)/,
+    message: "Production modules cannot import testing: its fixtures serve tests and labs alone.",
+  },
+];
 
 const literalValue = (node) => {
   if (node?.type === "Literal" && typeof node.value === "string") return node.value;
@@ -12,11 +22,10 @@ const literalValue = (node) => {
   return undefined;
 };
 
-const targetsThreeDebug = (specifier, filename) => {
-  if (THREE_DEBUG_SPECIFIER.test(specifier)) return true;
+const crossesFence = (fence, specifier, filename) => {
+  if (fence.specifier.test(specifier)) return true;
   if (!specifier.startsWith(".")) return false;
-  const target = resolve(dirname(filename), specifier);
-  const rel = relative(THREE_DEBUG_ROOT, target);
+  const rel = relative(fence.root, resolve(dirname(filename), specifier));
   return rel === "" || (!rel.startsWith("..") && !rel.startsWith("/"));
 };
 
@@ -25,7 +34,8 @@ const noThreeDebug = {
   create: (context) => {
     const check = (node, source) => {
       const specifier = literalValue(source);
-      if (specifier && targetsThreeDebug(specifier, context.filename)) context.report({ node, message: MESSAGE });
+      const fence = specifier && FENCES.find((entry) => crossesFence(entry, specifier, context.filename));
+      if (fence) context.report({ node, message: fence.message });
     };
     return {
       ImportDeclaration(node) {
@@ -51,6 +61,7 @@ export const threeDebugGuardConfigs = [
       "apps/game/src/three/debug/**",
       "apps/game/src/ui/features/debug/**",
       "apps/game/src/lab/**",
+      "apps/game/src/testing/**",
       "**/*.test.{ts,tsx}",
     ],
     plugins: { "three-debug": { rules: { "no-prod-import": noThreeDebug } } },

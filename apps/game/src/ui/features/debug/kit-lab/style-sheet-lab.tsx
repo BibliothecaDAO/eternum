@@ -90,7 +90,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { lazy, Suspense, type ReactNode, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { eventStories, installFixtureGame, PLAYER } from "./fixture-game";
+import { eventStories, installFixtureGame, PLAYER } from "../../../../testing/frontier/fixture-game";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 
 const LAB_DEEP_SITE = deepSites.find(({ key }) => key === "altar")!.name;

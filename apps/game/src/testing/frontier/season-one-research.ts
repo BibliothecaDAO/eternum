@@ -1,7 +1,7 @@
 import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
-import { wire } from "./lab-chain";
+import { wire } from "@/testing/frontier/facts";
 
 export function seasonOneResearchPrices(store: NativeFactStore) {
   return frontierSeasonOnePreset.research.map(({ row, tier, essenceCost, laborCost }) => ({

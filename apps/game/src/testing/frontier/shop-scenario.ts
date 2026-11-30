@@ -9,7 +9,7 @@ import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
-import { wire, type LabCommand, type LabFact, type LabScenario } from "./lab-chain";
+import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { seedArmyRelics } from "./relics-scenario";
 import { armySpent, spireScenario } from "./spire-scenario";
 

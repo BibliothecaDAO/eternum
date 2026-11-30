@@ -2,7 +2,8 @@
 import { expect, it, vi } from "vitest";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { installLabChain, LAB_GAME } from "./lab-chain";
+import { LAB_GAME } from "@/testing/frontier/facts";
+import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
 import { LAB_CHAIN_ID } from "./lab-shard";
 

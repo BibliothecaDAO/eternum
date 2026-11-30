@@ -1,7 +1,7 @@
 import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
-import { seasonOneResearchPrices } from "./season-one-research";
+import { seasonOneResearchPrices } from "../../testing/frontier/season-one-research";
 import { researchScenario } from "./research-scenario";
-import { wire, type LabScenario } from "./lab-chain";
+import { wire, type LabScenario } from "@/testing/frontier/facts";
 
 export function oathSlotsScenario(): LabScenario {
   const game = researchScenario();

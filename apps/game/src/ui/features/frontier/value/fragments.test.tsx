@@ -7,7 +7,7 @@ import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
 import { GameProvider } from "@/hooks/context/game-context";
 import { transferArmies } from "../army/transfer-fixture";
 import { useFragmentCommandEnabled, useFragmentsHeld, useFragmentsSold } from "./fragments";
-import { sellingFragments } from "./fragments-fixture";
+import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 
 const PLAYER = "0x111";
 

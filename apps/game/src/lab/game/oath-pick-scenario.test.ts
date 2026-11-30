@@ -4,7 +4,7 @@ import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { chainOf } from "./lab-chain";
+import { chainOf } from "@/testing/frontier/facts";
 import { LAB_SCENARIOS } from "./lab-games";
 
 it("settles the lab's old Deep rate before the Oath response, matching the native choice", () => {

@@ -6,8 +6,13 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { battleTargetScenario, deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "./battle-target-scenario";
-import { installLabChain, LAB_GAME } from "./lab-chain";
+import {
+  battleTargetScenario,
+  deepArmyBattleScenario,
+  RIVAL_DEEP_ARMY,
+} from "@/testing/frontier/battle-target-scenario";
+import { LAB_GAME } from "@/testing/frontier/facts";
+import { installLabChain } from "./lab-chain";
 import { ruinFightScenario } from "./ruin-fight-scenario";
 
 it("sends a ruin fight through the lab account with its payout events separate from persistent facts", async () => {

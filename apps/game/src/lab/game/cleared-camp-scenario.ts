@@ -3,9 +3,9 @@ import { expeditionSpireTile, readExpeditionRules } from "@bibliothecadao/eternu
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { getHexDistance, getHexesWithinRadius } from "@bibliothecadao/types";
 
-import { clearedCampAt } from "./after-battle-scenario";
-import { type LabScenario, wire } from "./lab-chain";
-import { armyDay, armyProgress, spireScenario } from "./spire-scenario";
+import { clearedCampAt } from "../../testing/frontier/after-battle-scenario";
+import { type LabScenario, wire } from "@/testing/frontier/facts";
+import { armyDay, armyProgress, spireScenario } from "../../testing/frontier/spire-scenario";
 
 /** The realm's second army, standing on a camp it cleared. */
 const SECOND_ARMY = 203;

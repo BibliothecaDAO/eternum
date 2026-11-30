@@ -1,4 +1,4 @@
-import { installLabGame } from "@/ui/features/debug/kit-lab/fixture-game";
+import { installLabGame } from "@/testing/frontier/fixture-game";
 import { SPIRE_ARMY, SPIRE_DAY_NOW, applySpireDiscovery, spireDay } from "@/ui/features/frontier/spire-fixture";
 import { entityHomeNamespace, expeditionRealmSite, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
@@ -13,7 +13,7 @@ import { nativeResearchConstants, type NativeFactStore, type NativeRows } from "
 
 import { nativeTilePackingConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { frontierSeasonOnePreset as frontierPreset } from "../../../../../config/source/frontier/season-one";
-import { LAB_GAME_ENDS_AT, type LabFact, type LabScenario, wire } from "./lab-chain";
+import { LAB_GAME_ENDS_AT, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 
 /** A revealed tile's packed data: its biome alone. */
 const tileData = (biome: BiomeType) => BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE);

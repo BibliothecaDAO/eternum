@@ -1,7 +1,7 @@
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import { nativeBaneConstants, nativeRaceConstants } from "@bibliothecadao/eternum/game-client";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { chainOf, wire, type LabFact, type LabScenario } from "./lab-chain";
+import { chainOf, wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { upkeepScenario } from "./upkeep-scenario";
 import { raceRules } from "./race-scenario";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";

@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
-import { rowsOf } from "./lab-chain";
+import { rowsOf } from "@/testing/frontier/facts";
 import { readSiteCard } from "@/ui/features/frontier/sites/site-card-plan";
 
 import { ruinFarScenario, ruinFightScenario } from "./ruin-fight-scenario";

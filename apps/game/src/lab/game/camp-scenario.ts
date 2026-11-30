@@ -1,9 +1,9 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { StructureType } from "@bibliothecadao/types";
 
-import { siteAt } from "./after-battle-scenario";
-import type { LabScenario } from "./lab-chain";
-import { besideOnOpenLand, spireScenario } from "./spire-scenario";
+import { siteAt } from "../../testing/frontier/after-battle-scenario";
+import type { LabScenario } from "@/testing/frontier/facts";
+import { besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-scenario";
 
 const PRECISION = 1_000_000_000n;
 /** A camp's guard, as the site fixture stands one (campBeside): 1,100 of the army's troop. */

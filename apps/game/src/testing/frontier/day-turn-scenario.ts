@@ -5,7 +5,7 @@ import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import { BiomeType, BiomeTypeToId, getHexesWithinRadius } from "@bibliothecadao/types";
 
 import { nativeTilePackingConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { type LabFact, type LabScenario, rowsOf } from "./lab-chain";
+import { type LabFact, type LabScenario, rowsOf } from "@/testing/frontier/facts";
 import { spireScenario } from "./spire-scenario";
 
 /** The day that ends: day 2 on the card, as on prod when its leading player's summary showed 1 reveal for 35. */

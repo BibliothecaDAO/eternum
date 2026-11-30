@@ -1,7 +1,7 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
-import { createLocalTerrainLabRequest } from "@/three/debug/local-terrain-lab";
+import { createLocalTerrainLabRequest } from "@/testing/terrain/local-terrain-lab";
 import { TerrainField } from "@/three/terrain/terrain-field";
 import { getTerrainPropPlacementLayer } from "@/three/terrain/terrain-prop-catalog";
 import { prepareTerrainPropInstances } from "@/three/terrain/terrain-props";

@@ -17,9 +17,9 @@ import { type GameClient, readBuildingTiles } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { BuildingType } from "@bibliothecadao/types";
 
-import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../debug/kit-lab/blitz-build-fixture";
-import { PLAYER } from "../../debug/kit-lab/fixture-game";
-import { installLabGame } from "../../debug/kit-lab/fixture-game";
+import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../../../testing/frontier/blitz-build-fixture";
+import { PLAYER } from "../../../../testing/frontier/fixture-game";
+import { installLabGame } from "../../../../testing/frontier/fixture-game";
 import { PlotConstructionPicker } from "./plot-construction-picker";
 
 afterEach(() => disposeGameSyncSession());

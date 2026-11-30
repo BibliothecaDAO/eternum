@@ -29,7 +29,7 @@ import {
   SHOP_PACK_IDS,
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
-import { sellingFragments } from "../value/fragments-fixture";
+import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { IdentityRequestError } from "@realms-world/identity";
 import { identityClient } from "@/hooks/context/identity-session";
 import { GameProvider } from "@/hooks/context/game-context";

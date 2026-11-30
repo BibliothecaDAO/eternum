@@ -6,7 +6,7 @@ import { armyRelicRank, type ArmyRelicLoadout } from "@bibliothecadao/eternum";
 import { StructureType } from "@bibliothecadao/types";
 
 import { siteAt } from "./after-battle-scenario";
-import { type LabCommand, type LabFact, type LabScenario, wire } from "./lab-chain";
+import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
 const PRECISION = 1_000_000_000n;

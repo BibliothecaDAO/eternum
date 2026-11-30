@@ -1,8 +1,8 @@
 import { readExpeditionRules } from "@bibliothecadao/eternum";
 import { BiomeType, getHexesWithinRadius, TileOccupier } from "@bibliothecadao/types";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { spireScenario, revealedTile } from "./spire-scenario";
-import { wire, type LabFact, type LabScenario } from "./lab-chain";
+import { spireScenario, revealedTile } from "../../testing/frontier/spire-scenario";
+import { wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 
 /** Frontier's real Spire flow with all depths researched and previously explored land at each arrival. */
 export function etherealDepthsScenario(): LabScenario {
