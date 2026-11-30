@@ -7,6 +7,8 @@ const CARD_ROW_TOP_TOLERANCE_PX = 4;
 const CARD_HEIGHT_TOLERANCE_PX = 2;
 const CARD_COL_WIDTH_TOLERANCE_PX = 4;
 const CARD_MIN_HEIGHT_PX = 32;
+const TABLET_DEAD_VOID_MAX_PX = 180;
+const TABLET_TOP_DROP_MIN_WIDTH_SHARE = 0.75;
 
 export const SWEEP_VIEWPORTS = {
   desktop: { key: "desktop", label: "Desktop", width: 1440, height: 900, form: "desktop" },
@@ -416,6 +418,65 @@ export function buildPanelAuditExpression(selector) {
       });
     }
 
+    const hudForm = panel.closest("[data-hud-form]")?.getAttribute("data-hud-form") ?? null;
+    let tabletLayout = null;
+    if (hudForm === "tablet") {
+      const body = panel.querySelector(".ui-frame__body");
+      const bodyRect = body && isShown(body) ? toBox(body.getBoundingClientRect()) : null;
+      let maxEmptyGapPx = 0;
+      if (body && bodyRect && body.scrollHeight <= body.clientHeight + ${OVERFLOW_TOLERANCE_PX}) {
+        const contentItems = [
+          ...body.querySelectorAll(
+            ".research-node, .research-bar, .research-bar-idle, .ui-table-row, .season-aspect, .season-triumph, .season-standing__tile, .season-standing__actions, .menu-tile, .today-sheet__quest, .day-gains__gain, button, p, li"
+          ),
+        ]
+          .filter((el) => isShown(el) && !el.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)}))
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return { top: r.top, bottom: r.bottom };
+          })
+          .filter((r) => r.bottom > bodyRect.top && r.top < bodyRect.bottom)
+          .sort((a, b) => a.top - b.top);
+        const merged = [];
+        for (const band of contentItems) {
+          const prev = merged.at(-1);
+          if (!prev || band.top > prev.bottom) merged.push({ top: band.top, bottom: band.bottom });
+          else prev.bottom = Math.max(prev.bottom, band.bottom);
+        }
+        for (let i = 1; i < merged.length; i += 1) {
+          maxEmptyGapPx = Math.max(maxEmptyGapPx, Math.round(merged[i].top - merged[i - 1].bottom));
+        }
+        const lowest = merged.at(-1);
+        if (lowest) {
+          maxEmptyGapPx = Math.max(maxEmptyGapPx, Math.round(bodyRect.bottom - lowest.bottom));
+        }
+      }
+      const menuTileRows = (() => {
+        const tiles = [...panel.querySelectorAll(".menu-tile")].filter(isShown);
+        if (tiles.length < 2) return [];
+        const rows = [];
+        for (const tile of tiles) {
+          const top = Math.round(tile.getBoundingClientRect().top);
+          const row = rows.find((entry) => Math.abs(entry.top - top) <= 8);
+          if (row) row.count += 1;
+          else rows.push({ top, count: 1 });
+        }
+        return rows.sort((a, b) => a.top - b.top).map((entry) => entry.count);
+      })();
+      const hudRoot = panel.closest("[data-hud-form]");
+      const hiddenMapChrome = [...(hudRoot?.querySelectorAll("[data-map-band], [data-map-cluster]") ?? [])].some(
+        (el) => getComputedStyle(el).display === "none",
+      );
+      tabletLayout = {
+        hudForm,
+        isChat: Boolean(panel.matches("[data-chat-pane]") || panel.querySelector("[data-chat-pane]")),
+        inTopBarDrop: Boolean(panel.closest(".frontier-phone-today")),
+        hiddenMapChrome,
+        maxEmptyGapPx,
+        menuTileRows,
+      };
+    }
+
     return {
       found: true,
       notFound: Boolean(panel.querySelector('[data-state-card="not-found"]')),
@@ -432,6 +493,7 @@ export function buildPanelAuditExpression(selector) {
       controls,
       overflows,
       cardGrids,
+      tabletLayout,
       strips,
       tabBar,
       clippedControls,
@@ -597,6 +659,46 @@ function findCardGridHeightFailures(cardGrids) {
   return failures;
 }
 
+function findTabletLayoutFailures(snapshot, category) {
+  const layout = snapshot.tabletLayout;
+  if (!layout || layout.hudForm !== "tablet" || isShellCategory(category)) return [];
+  const failures = [];
+  if (!layout.isChat && typeof layout.maxEmptyGapPx === "number" && layout.maxEmptyGapPx > TABLET_DEAD_VOID_MAX_PX) {
+    failures.push({
+      kind: "tablet-dead-void",
+      gapPx: layout.maxEmptyGapPx,
+      message: `Tablet panel "${snapshot.panel?.label ?? "panel"}" leaves ${layout.maxEmptyGapPx}px of empty vertical void (max ${TABLET_DEAD_VOID_MAX_PX}px)`,
+    });
+  }
+  if (layout.inTopBarDrop && snapshot.panel?.rect && snapshot.viewport?.width) {
+    const share = snapshot.panel.rect.width / snapshot.viewport.width;
+    if (share < TABLET_TOP_DROP_MIN_WIDTH_SHARE) {
+      failures.push({
+        kind: "tablet-undersized-popover",
+        widthShare: Math.round(share * 100) / 100,
+        message: `Tablet panel "${snapshot.panel.label}" renders at ${snapshot.panel.rect.width}px (${Math.round(share * 100)}% of ${snapshot.viewport.width}px tablet width; min ${Math.round(TABLET_TOP_DROP_MIN_WIDTH_SHARE * 100)}%)`,
+      });
+    }
+  }
+  const rows = layout.menuTileRows ?? [];
+  if (rows.length > 1 && rows[rows.length - 1] < rows[0]) {
+    failures.push({
+      kind: "tablet-uneven-menu",
+      rows,
+      message: `Tablet menu leaves an uneven trailing row (${rows.join(" + ")} tiles)`,
+    });
+  }
+  if (layout.hiddenMapChrome && snapshot.panel?.rect && snapshot.viewport?.height) {
+    if (snapshot.panel.rect.height < snapshot.viewport.height * 0.8) {
+      failures.push({
+        kind: "tablet-hidden-map-band",
+        message: `Tablet panel "${snapshot.panel.label}" hides map chrome while leaving the map visible above it`,
+      });
+    }
+  }
+  return failures;
+}
+
 function findStripWrapFailures(strips) {
   const failures = [];
   for (const strip of strips ?? []) {
@@ -726,6 +828,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     ...findOverflowFailures(snapshot.overflows ?? []),
     ...findViewportFailures(snapshot, category),
     ...findCardGridHeightFailures(snapshot.cardGrids ?? []),
+    ...findTabletLayoutFailures(snapshot, category),
     ...findStripWrapFailures(snapshot.strips ?? []),
     ...findTabBarOverlapFailures(snapshot, category),
     ...findClippedControlFailures(snapshot.clippedControls ?? []),

@@ -43,7 +43,7 @@
     "label": "Season",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "section[aria-label='Season']",
+    "selector": "section[aria-label^='Season']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Season" },
     "dev": { "action": "open-place", "target": "Season" }
   },

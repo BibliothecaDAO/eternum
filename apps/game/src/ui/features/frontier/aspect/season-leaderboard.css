@@ -371,3 +371,25 @@
   font-variant-numeric: tabular-nums;
   font-weight: var(--hud-weight-strong);
 }
+[data-hud-form="tablet"] .season-aspect {
+  padding: theme(spacing[1.5]) theme(spacing.2);
+}
+[data-hud-form="tablet"] .season-aspect__head {
+  gap: theme(spacing.1);
+}
+[data-hud-form="tablet"] .season-aspect__height,
+[data-hud-form="tablet"] .season-aspect__height b {
+  font-size: var(--hud-text-badge);
+}
+[data-hud-form="tablet"] .season-board__main {
+  grid-template-columns: minmax(0, 1.25fr) minmax(17.5rem, 19.5rem);
+}
+[data-hud-form="tablet"] .season-standing {
+  gap: theme(spacing[2.5]);
+}
+[data-hud-form="tablet"] .season-standing__actions {
+  margin-top: theme(spacing.1);
+}
+[data-hud-form="tablet"] .season-board__rows {
+  max-height: min(calc(var(--hud-control) * 9.75), 42dvh);
+}
