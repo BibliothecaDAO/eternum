@@ -133,7 +133,11 @@ const Hold = ({
         </AppButton>,
       );
     case "waiting":
-      return <WaitingHold startsAt={game?.clock?.start_settling_at ?? game?.clock?.start_main_at} />;
+      return (
+        <WaitingHold
+          startsAt={view.blocker.for === "settlement" ? game?.clock?.start_settling_at : game?.clock?.start_main_at}
+        />
+      );
     case "retry":
       return view.blocker.openRealm && onOpenRealm
         ? hold(

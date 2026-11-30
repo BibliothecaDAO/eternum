@@ -158,7 +158,7 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
               <DoorwayScreen
                 view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
                 realm={null}
-                game={{ mode: "frontier", clock: { start_main_at: startsAt } }}
+                game={{ mode: "frontier", clock: { start_settling_at: startsAt } }}
                 onRetry={() => {}}
                 onSignIn={() => {}}
               />
@@ -186,29 +186,46 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
   }
 });
 
-it("counts down to start_settling_at rather than start_main_at on a waiting doorway", async () => {
+it("counts down to start_settling_at on entry and start_main_at on play-route boot", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const now = Math.floor(Date.now() / 1000);
   const settlingAt = now + 2 * 3600 + 30 * 60;
   const mainAt = now + 10 * 3600;
+  const game = { mode: "frontier" as const, clock: { start_settling_at: settlingAt, start_main_at: mainAt } };
   const container = document.createElement("div");
   const root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={["/enter/0xa/4"]}>
-        <DoorwayScreen
-          view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
-          realm={null}
-          game={{ mode: "frontier", clock: { start_settling_at: settlingAt, start_main_at: mainAt } }}
-          onRetry={() => {}}
-          onSignIn={() => {}}
-        />
-      </MemoryRouter>,
-    ),
-  );
   try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/enter/0xa/4"]}>
+          <DoorwayScreen
+            view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
+            realm={null}
+            game={game}
+            onRetry={() => {}}
+            onSignIn={() => {}}
+          />
+        </MemoryRouter>,
+      ),
+    );
     expect(container.textContent).toContain("Starts 2h");
     expect(container.textContent).not.toContain("10h");
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/g/0xa/4/map"]}>
+          <DoorwayScreen
+            view={doorwayView({ source: "boot", phase: "await_account", audience: "player", waiting: true })}
+            realm={null}
+            game={game}
+            onRetry={() => {}}
+            onSignIn={() => {}}
+          />
+        </MemoryRouter>,
+      ),
+    );
+    expect(container.textContent).toContain("Starts 10h");
+    expect(container.textContent).not.toContain("Starts 2h");
   } finally {
     await act(async () => root.unmount());
   }
