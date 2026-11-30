@@ -42,6 +42,17 @@ describe("Ekubo LORDS price", () => {
     );
     expect(asked[0]!.init?.redirect).toBe("manual");
   });
+
+  it("prices a large amount Ekubo splits across routes by its total, as only a swap needs one route", async () => {
+    const split = lordsForUsdc.splits[0]!;
+    const halves = {
+      ...lordsForUsdc,
+      splits: [0, 1].map(() => ({ ...split, amount_specified: "-500000" })),
+    };
+    expect(await ekuboLordsWeiFor(100, answering(halves).get)).toBe(
+      272_351_834_878_586_029_200n,
+    );
+  });
 });
 
 describe("Ekubo LORDS purchase", () => {
@@ -102,12 +113,24 @@ describe("Ekubo LORDS purchase", () => {
     ).toBe(STRK_IN);
   });
 
-  it("refuses split routes, another amount, a route that does not join the tokens, and a quote that pays nothing", async () => {
+  it("refuses a split answer for a swap, which builds one route", async () => {
+    const halves = {
+      ...strkForLords,
+      splits: [0, 1].map(() => ({
+        ...strkForLords.splits[0],
+        amount_specified: "-150000000000000000000",
+      })),
+    };
+    await expect(
+      ekuboLordsPurchase(
+        { sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n },
+        answering(halves).get,
+      ),
+    ).rejects.toThrow("no single route");
+  });
+
+  it("refuses another amount, a route that does not join the tokens, and a quote that pays nothing", async () => {
     const refused = [
-      {
-        ...strkForLords,
-        splits: [strkForLords.splits[0], strkForLords.splits[0]],
-      },
       withSplit((split) => ({
         ...split,
         amount_specified: "-299000000000000000000",
@@ -133,7 +156,7 @@ describe("Ekubo LORDS purchase", () => {
           { sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n },
           answering(answer).get,
         ),
-      ).rejects.toThrow("no single route");
+      ).rejects.toThrow("no quote buys");
   });
 
   it("refuses an error status and a redirect", async () => {

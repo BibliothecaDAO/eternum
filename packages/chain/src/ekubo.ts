@@ -56,11 +56,11 @@ export const ekuboLordsCost = async (
   lordsWei: bigint,
   get: typeof fetch = fetch,
 ): Promise<bigint> =>
-  (
+  singleRouteOf(
     await ekuboExactOut(
       { output: LORDS_ADDRESS, amountOut: lordsWei, input: sellToken },
       get,
-    )
+    ),
   ).amountIn;
 
 export const ekuboLordsPurchase = async (
@@ -71,13 +71,15 @@ export const ekuboLordsPurchase = async (
   maxSellAmount: bigint;
   calls: EkuboCall[];
 }> => {
-  const route = await ekuboExactOut(
-    {
-      output: LORDS_ADDRESS,
-      amountOut: purchase.lordsWei,
-      input: purchase.sellToken,
-    },
-    get,
+  const route = singleRouteOf(
+    await ekuboExactOut(
+      {
+        output: LORDS_ADDRESS,
+        amountOut: purchase.lordsWei,
+        input: purchase.sellToken,
+      },
+      get,
+    ),
   );
   const maxSellAmount = withSlippage(route.amountIn, purchase.slippageBps);
   return {
@@ -134,10 +136,15 @@ const routeNode = (pool: PoolKey) => [
   "0x0",
 ];
 
+interface ExactOutQuote {
+  routes: readonly (readonly PoolKey[])[];
+  amountIn: bigint;
+}
+
 async function ekuboExactOut(
   swap: { output: string; amountOut: bigint; input: string },
   get: typeof fetch,
-): Promise<EkuboRoute> {
+): Promise<ExactOutQuote> {
   if (swap.amountOut <= 0n || swap.amountOut > U128)
     throw new Error("Ekubo: the amount asked is out of range");
   const answer = await readJsonWithin(
@@ -145,31 +152,49 @@ async function ekuboExactOut(
     get,
     `${QUOTER_URL}/${STARKNET_MAINNET}/-${swap.amountOut}/${swap.output}/${swap.input}`,
   );
-  const route = singleRouteOf(answer, swap);
-  if (route === null)
-    throw new Error("Ekubo: no single route buys the amount asked");
-  return route;
+  const quote = exactOutQuoteOf(answer, swap);
+  if (quote === null) throw new Error("Ekubo: no quote buys the amount asked");
+  return quote;
 }
 
-const singleRouteOf = (
+const singleRouteOf = (quote: ExactOutQuote): EkuboRoute => {
+  const [pools] = quote.routes;
+  if (quote.routes.length !== 1 || !pools)
+    throw new Error("Ekubo: no single route buys the amount asked");
+  return { pools, amountIn: quote.amountIn };
+};
+
+const exactOutQuoteOf = (
   answer: unknown,
   swap: { output: string; amountOut: bigint; input: string },
-) => {
+): ExactOutQuote | null => {
   const { splits, total_calculated: total } = (answer ?? {}) as {
     splits?: unknown;
     total_calculated?: unknown;
   };
-  if (!Array.isArray(splits) || splits.length !== 1) return null;
-  const [split] = splits as { amount_specified?: unknown; route?: unknown }[];
-  const pools = Array.isArray(split!.route) ? split!.route.map(poolOf) : [];
+  if (!Array.isArray(splits) || splits.length === 0) return null;
+  const routes = (
+    splits as { amount_specified?: unknown; route?: unknown }[]
+  ).map((split) => ({
+    specified: integer(split.amount_specified),
+    pools: Array.isArray(split.route) ? split.route.map(poolOf) : [],
+  }));
+  const specified = routes.reduce(
+    (sum, { specified }) => sum + (specified ?? 0n),
+    0n,
+  );
+  const isExactOut =
+    specified === -swap.amountOut &&
+    routes.every(({ specified }) => specified !== null && specified < 0n);
+  const isConnected = routes.every(
+    ({ pools }) =>
+      pools.length > 0 &&
+      pools.every((pool) => pool !== null) &&
+      joins(pools as PoolKey[], swap),
+  );
   const amountIn = integer(total);
-  const isExactOut = integer(split!.amount_specified) === -swap.amountOut;
-  const isConnected =
-    pools.length > 0 &&
-    pools.every((pool) => pool !== null) &&
-    joins(pools as PoolKey[], swap);
   return isExactOut && isConnected && amountIn !== null && amountIn < 0n
-    ? { pools: pools as PoolKey[], amountIn: -amountIn }
+    ? { routes: routes.map(({ pools }) => pools as PoolKey[]), amountIn: -amountIn }
     : null;
 };
 

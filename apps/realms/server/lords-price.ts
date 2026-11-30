@@ -1,10 +1,8 @@
 import { ekuboLordsWeiFor } from "@realms-world/chain";
 import { roundUpLords } from "@bibliothecadao/types";
 
-/** The market's cost of an amount in LORDS wei, from Ekubo; throws when it cannot quote. */
 export type LordsQuoteReader = (cents: number) => Promise<bigint>;
 
-/** Ekubo, the one market source. */
 export const ekuboQuote: LordsQuoteReader = (cents) => ekuboLordsWeiFor(cents);
 
 /**
