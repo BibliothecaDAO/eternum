@@ -341,7 +341,11 @@ describe("a Deep site's card", () => {
   it.each([
     { eligible: false, lastGuard: true, lines: [DEEP_WORDS.bareSlot] },
     { eligible: true, lastGuard: false, lines: [DEEP_WORDS.bareSlot, DEEP_WORDS.emptyFirst] },
-    { eligible: true, lastGuard: true, lines: [DEEP_WORDS.bareSlot, DEEP_WORDS.emptyFirst, DEEP_WORDS.undefendedBetween] },
+    {
+      eligible: true,
+      lastGuard: true,
+      lines: [DEEP_WORDS.bareSlot, DEEP_WORDS.emptyFirst, DEEP_WORDS.undefendedBetween],
+    },
   ])(
     "gives the bare-slot Reinforce notice (transferable losses: $eligible, last guard: $lastGuard)",
     ({ eligible, lastGuard, lines }) => {
@@ -369,7 +373,10 @@ describe("a Deep site's card", () => {
       act(() => labels([DEEP_WORDS.reinforceShort]).at(-1)!.click());
       const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
       act(() => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(range, String(view.source.count));
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          range,
+          String(view.source.count),
+        );
         range.dispatchEvent(new Event("input", { bubbles: true }));
       });
       const textFor = (scope: ParentNode) => scope.querySelector(".ui-notice")?.textContent;
