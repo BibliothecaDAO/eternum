@@ -32,6 +32,7 @@ import { BIOMES_BY_ID, BIOME_MAP_SIZE, groundNumber } from "./terrain-biome-map"
 import { TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
+import { GROUND_EMBER, GROUND_WIND } from "./terrain-dressing";
 import { terrainBiomeTones, type TerrainGround } from "./terrain-palette";
 
 const GroundSurface = struct({ albedo: "vec3", slope: "vec2", gloss: "float", glow: "vec3" });
@@ -46,9 +47,6 @@ export interface GroundSurfaceInput {
   climate: Node<"vec3">;
   time: Node<"float">;
 }
-
-export const GROUND_WIND = { x: 0.8, z: 0.6 } as const;
-export const GROUND_EMBER = [2.8, 0.75, 0.12] as const;
 
 const INNER_DISC = 0.3;
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
