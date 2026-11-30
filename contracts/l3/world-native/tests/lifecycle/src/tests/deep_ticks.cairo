@@ -2,7 +2,7 @@ use snforge_std::{interact_with_state, spy_events};
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
-use world_test_support::tests::resource_commands::execute_in_game;
+use world_test_support::tests::resource_commands::{execute_in_game, size_army};
 use crate::commands::Command;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
@@ -522,6 +522,7 @@ fn a_reinforcement_keeps_the_slots_loadout_and_a_whole_donor_loses_its_own() {
     applied(d, game_id, Command::ChooseOath(waiting_oath(d, first, crate::oaths::VITRIOL)), FIXTURE_START);
     let held = seize(d, first, target, 0);
     let reinforcement = other_army(d, game_id, home);
+    size_army(d, reinforcement, 500);
     beside(d, reinforcement, target, 0);
     applied(d, game_id, Command::ChooseOath(waiting_oath(d, reinforcement, crate::oaths::POWER)), FIXTURE_START);
     gift_relic(d, reinforcement, 970112, RelicKind::Ward, 3, true);
