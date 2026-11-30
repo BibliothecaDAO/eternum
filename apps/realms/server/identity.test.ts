@@ -881,7 +881,7 @@ describe("identity Worker", () => {
 
   it("offers every configured provider, in the sign-in sheet's order", async () => {
     expect(await (await createBrowser().request("/api/auth/providers")).json()).toEqual({
-      providers: ["google", "apple", "discord", "twitter"],
+      providers: ["discord", "google", "apple", "twitter"],
     });
   });
 

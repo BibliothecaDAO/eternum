@@ -131,18 +131,6 @@
   gap: 0.65rem;
 }
 
-.signin-providers__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-}
-
-.signin-providers__grid .app-button {
-  min-width: 0;
-  padding: 0 0.75rem;
-  font-size: var(--app-text-label);
-}
-
 .signin-divider {
   display: flex;
   align-items: center;
@@ -239,14 +227,5 @@
   .signin-stage__card {
     max-width: 24rem;
     margin: 0 auto;
-  }
-
-  .signin-providers__grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.625rem;
-  }
-
-  .signin-providers__grid .app-button {
-    font-size: var(--app-text-control);
   }
 }

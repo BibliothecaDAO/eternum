@@ -298,8 +298,8 @@ describe("decoded identity boundary", () => {
     const answering = (providers: string[]) =>
       createIdentityClient({ apiUrl: "/api", fetch: async () => Response.json({ providers }) });
     expect(await answering(["twitter", "discord", "google"]).availableSignInProviders()).toEqual([
-      "google",
       "discord",
+      "google",
       "twitter",
     ]);
     expect(await answering([]).availableSignInProviders()).toEqual([]);

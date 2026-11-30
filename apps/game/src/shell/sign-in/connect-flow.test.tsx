@@ -563,6 +563,7 @@ describe("Connect with a provider", () => {
         await view.ask();
         await act(async () => {});
         expect(providerButtons().map((button) => button.textContent)).toEqual(buttons);
+        expect(providerButtons().map((button) => button.dataset.kind)).toEqual(buttons.map(() => "secondary"));
         expect(view.query('input[type="email"]')).not.toBeNull();
         // Most visitors from a flyer are new: the one sheet says their first sign-in is their sign-up, whichever way in.
         expect(document.body.textContent).toContain(SIGN_IN_WORDS.firstSignIn);
