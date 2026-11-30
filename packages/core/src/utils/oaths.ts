@@ -18,8 +18,12 @@ export function heldOaths(mask: number): number[] {
 const OATH_PICK_SLOTS = 3;
 const oathSlotRerollBit = (index: number) => oathRules.REROLLED << (index + 1);
 
+export function isOathCardSwapped(pick: number, index: number): boolean {
+  return (pick & oathSlotRerollBit(index)) !== 0;
+}
+
 export function isOathSlotRerolled(pick: number, index: number): boolean {
-  return (pick & (oathRules.REROLLED | oathSlotRerollBit(index))) !== 0;
+  return (pick & oathRules.REROLLED) !== 0 || isOathCardSwapped(pick, index);
 }
 
 export function oathCards(pick: number): number[] {

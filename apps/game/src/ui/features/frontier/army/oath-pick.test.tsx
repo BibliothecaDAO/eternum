@@ -166,14 +166,12 @@ it("asks which held Oath the card replaces when every slot is held, and swears i
   });
 });
 
-it("reads an offer rerolled under Release 33 as spent: every card New, no Swap, the head Used", () => {
+it("reads an offer rerolled under Release 33 as spent: no Swap and the head Used, with no card marked New", () => {
   state.progress.oath_pick = oaths.GIANTS - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED;
   draw();
   expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.rerollsUsed);
   expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
-  expect(cards().map((card) => card.querySelector(".oath-choice__new")?.textContent ?? null)).toEqual(
-    Array(3).fill(OATH_PICK.fresh),
-  );
+  expect(cards().map((card) => card.querySelector(".oath-choice__new"))).toEqual([null, null, null]);
   expect(swear().textContent).toBe("Swear Giants");
 });
 

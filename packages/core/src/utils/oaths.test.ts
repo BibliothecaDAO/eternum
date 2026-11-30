@@ -2,7 +2,7 @@ import { orders, TroopTier, TroopType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeOathConstants as oaths } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { chooseOath, isOathSlotRerolled, oathCards, oathRerollIndex, rerollOath } from "./oaths";
+import { chooseOath, isOathCardSwapped, isOathSlotRerolled, oathCards, oathRerollIndex, rerollOath } from "./oaths";
 
 const pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
 const progress: NativeRows["ArmyProgress"] = {
@@ -60,6 +60,7 @@ describe("Oath picks", () => {
     );
     expect(oathCards(afterSlot1.oath_pick)).toEqual([oaths.POWER, oaths.SKILL, oaths.RAGE]);
     expect([0, 1, 2].map((index) => isOathSlotRerolled(afterSlot1.oath_pick, index))).toEqual([false, true, false]);
+    expect([0, 1, 2].map((index) => isOathCardSwapped(afterSlot1.oath_pick, index))).toEqual([false, true, false]);
     expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.POWER)).toBe(0);
     expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.SKILL)).toBeNull();
     expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.RAGE)).toBe(2);
@@ -98,6 +99,11 @@ describe("Oath picks", () => {
     expect(
       [oaths.POWER, oaths.FOX, oaths.RAGE].map((id) => oathRerollIndex(rerolledUnderReleaseThirtyThree, 0, id)),
     ).toEqual([null, null, null]);
+    expect([0, 1, 2].map((index) => isOathCardSwapped(rerolledUnderReleaseThirtyThree, index))).toEqual([
+      false,
+      false,
+      false,
+    ]);
 
     expect(() => rerollOath(progress, pick, 0, oaths.FOX)).toThrow("not drawable");
     expect(() => rerollOath({ ...progress, oaths: bit(oaths.SKILL) }, pick, 0, oaths.SKILL)).toThrow("not drawable");

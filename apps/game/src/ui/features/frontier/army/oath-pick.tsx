@@ -6,7 +6,14 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
 import { useDockArmies, type DockArmy } from "../hud/dock-armies";
 import type { Account } from "starknet";
-import { DEEP_DEPTH, heldOaths, isOathSlotRerolled, oathCards, oathRerollIndex } from "@bibliothecadao/eternum";
+import {
+  DEEP_DEPTH,
+  heldOaths,
+  isOathCardSwapped,
+  isOathSlotRerolled,
+  oathCards,
+  oathRerollIndex,
+} from "@bibliothecadao/eternum";
 import { nativeFragmentConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -323,7 +330,7 @@ function ArmyOathPick({
                   id={id}
                   pickBase={baseFor(id)}
                   chosen={id === chosen}
-                  fresh={isOathSlotRerolled(progress.oath_pick, index)}
+                  fresh={isOathCardSwapped(progress.oath_pick, index)}
                   disabled={busy}
                   onChoose={() => {
                     playSound("oath.choose");

@@ -636,7 +636,7 @@ opens when the army is picked. Choose a card and Swear it with the gold button; 
 replaces, or Discard the pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each
 card has one Swap: it replaces that card with an Oath neither held nor shown, for the Fragments its own button shows
 (none in the Deep), and marks only that card New while the others keep their Swap; the head reads Rerolls used once all
-three are spent. An offer swapped under Release 33 reads as spent. The playtest swaps the first card before it chooses.
+three are spent. An offer swapped under Release 33 reads as spent, with no card marked New. The playtest swaps the first card before it chooses.
 `lab-actions-oath-pick` and `lab-actions-oath-replace` play `/lab/game?scenario=oath-pick` and `oath-replace` on desktop
 and phone, recording the signed choice and resulting held Oath. Each path opens Delete, checks the Oath loss warning,
 cancels to retain the army, then confirms and checks the army and Oath record disappear. The freed slot retains its
