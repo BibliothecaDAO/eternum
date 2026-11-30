@@ -5,7 +5,11 @@ import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentBlockTimestamp: () => 1_000,
+  useCurrentDefaultTick: () => 1_000,
+  useCoarseCurrentDefaultTick: () => 1_000,
   useNowSeconds: () => 1_000,
+  useCoarseNowSeconds: () => 1_000,
+  useNowMs: () => 1_000_000,
 }));
 
 import { GameProvider } from "@/hooks/context/game-context";
