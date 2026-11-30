@@ -468,6 +468,28 @@ describe("a Deep site's card", () => {
     warning.mockRestore();
   });
 
+  it.each([false, true])("names a slot ownership refusal with refreshed facts (%s)", async (refreshed) => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
+    const guard = deepTransferFixture("guard");
+    const open = guard.read(3);
+    let current = open;
+    const send = vi.fn(async () => {
+      if (refreshed) current = { ...open, known: false, taken: true, target: { ...open.target, count: 300 } };
+      throw new ActionNotAppliedError("slot belongs to another player");
+    });
+    const failed = vi.spyOn(toast, "failed").mockReturnValue("failure");
+    try {
+      draw({ ...fixture, order: { ...fixture.order, guard: { ...guard, read: () => current, onSend: send } } });
+      act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
+      await act(async () => labels([DEEP_WORDS.guardAmount(1)])[0]!.click());
+      expect(send).toHaveBeenCalledOnce();
+      expect(text()).toContain(refreshed ? DEEP_WORDS.slotTaken : TRANSFER_TROOPS.slotNowHeld);
+      expect(failed).not.toHaveBeenCalled();
+    } finally {
+      failed.mockRestore();
+    }
+  });
+
   it("refuses a newly held slot before signing and keeps the amount in the picker", async () => {
     const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
     const guard = deepTransferFixture("guard");

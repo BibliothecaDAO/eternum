@@ -104,7 +104,8 @@ export function transferRefusal(reason: unknown, count: number, withdraw = false
   const message = reason instanceof Error ? reason.message : String(reason);
   if (!withdraw && message.includes("transfer source now ends")) return TRANSFER_TROOPS.sourceNowEnds(count);
   if (message.includes("transfer slot is now empty")) return TRANSFER_TROOPS.slotNowEmpty;
-  if (message.includes("transfer slot now holds troops")) return TRANSFER_TROOPS.slotNowHeld;
+  if (message.includes("transfer slot now holds troops") || message.includes("slot belongs to another player"))
+    return TRANSFER_TROOPS.slotNowHeld;
   if (recipient && message.includes("target explorer is dead")) return TRANSFER_TROOPS.noTroops(recipient, true);
   if (message.includes("transfer source has no troops"))
     return TRANSFER_TROOPS.noTroops(withdraw ? TRANSFER_TROOPS.slot : TRANSFER_TROOPS.army, true);
