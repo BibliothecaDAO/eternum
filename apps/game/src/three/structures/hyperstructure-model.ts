@@ -1,5 +1,6 @@
 import { Color, Euler, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import InstancedModel from "../managers/instanced-model";
+import { giveInstanceColours } from "../utils/create-instanced-mesh";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import {
   HYPERSTRUCTURE_BASE_HEIGHT,
@@ -66,7 +67,7 @@ export class HyperstructureModel extends InstancedModel {
       this.instancedMeshes[index].name = part.name;
       const [kind, family, course] = part.name.split(":");
       const masonry = (part as Mesh).material === (kit.scene.children[0] as Mesh).material;
-      if (masonry) this.instancedMeshes[index].setColorAt(0, this.masonryTint);
+      if (masonry) giveInstanceColours(this.instancedMeshes[index]);
       if (["core", "orb", "spear:satellite", "activation"].includes(part.name)) {
         const mesh = this.instancedMeshes[index];
         mesh.geometry.setAttribute("hyperstructurePower", this.power.instances);

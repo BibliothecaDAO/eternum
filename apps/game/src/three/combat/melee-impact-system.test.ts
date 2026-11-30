@@ -35,4 +35,20 @@ describe("melee impact system", () => {
     expect(slashes.instanceMatrix.version).toBeGreaterThan(idle);
     system.dispose();
   });
+
+  it("carries its instance colours before the first impact, so the first hit draws with the pipeline compiled at entry", () => {
+    const system = new MeleeImpactSystem(4);
+    const meshes = ["melee-slash-arcs", "melee-contact-rings"].map(
+      (name) => system.group.getObjectByName(name) as InstancedMesh,
+    );
+    const colours = meshes.map((mesh) => mesh.instanceColor);
+
+    system.spawn({ direction: new Vector3(1, 0, 0), target: new Vector3(0, 0, 0), tier: TroopTier.T3 });
+    system.update(1 / 60);
+
+    expect(colours.every((colour) => colour !== null)).toBe(true);
+    expect(meshes.map((mesh) => mesh.instanceColor)).toEqual(colours);
+    expect(meshes[0].instanceColor).toBe(colours[0]);
+    system.dispose();
+  });
 });

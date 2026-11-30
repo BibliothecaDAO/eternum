@@ -68,8 +68,8 @@ export class MeleeImpactSystem {
 
   public constructor(private readonly capacity = 128) {
     this.group.name = "melee-impact-system";
-    this.slashMesh = createInstancedMesh(this.slashGeometry, this.slashMaterial, capacity);
-    this.impactMesh = createInstancedMesh(this.impactGeometry, this.impactMaterial, capacity);
+    this.slashMesh = createInstancedMesh(this.slashGeometry, this.slashMaterial, capacity, { coloured: true });
+    this.impactMesh = createInstancedMesh(this.impactGeometry, this.impactMaterial, capacity, { coloured: true });
     this.slashMesh.name = "melee-slash-arcs";
     this.impactMesh.name = "melee-contact-rings";
     this.slashMesh.frustumCulled = false;

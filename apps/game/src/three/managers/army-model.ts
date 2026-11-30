@@ -3,18 +3,7 @@ import { gltfLoader } from "@/three/utils/utils";
 import { FELT_CENTER } from "@/ui/config";
 import { bakeShipWorldScale } from "@/three/characters/ships/ship-design";
 import { BiomeType, TroopTier, TroopType } from "@bibliothecadao/types";
-import {
-  Color,
-  Euler,
-  Group,
-  InstancedBufferAttribute,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  Object3D,
-  Scene,
-  Vector3,
-} from "three";
+import { Color, Euler, Group, InstancedMesh, Matrix4, Mesh, Object3D, Scene, Vector3 } from "three";
 import { incrementWorldmapRenderCounter } from "../perf/worldmap-render-diagnostics";
 import { createSlotDirtyRange, flushSlotDirtyRange, markSlotDirty } from "../utils/instance-update-ranges";
 import { env } from "../../../env";
@@ -392,17 +381,15 @@ export class ArmyModel {
 
   private createInstancedMesh(mesh: Mesh, meshIndex: number): InstancedMesh {
     const pooledMaterial = createPooledInstancedMaterial(mesh.material);
-    const instancedMesh = createInstancedMesh(mesh.geometry, pooledMaterial.material, this.ARMY_INSTANCE_CAPACITY);
+    const instancedMesh = createInstancedMesh(mesh.geometry, pooledMaterial.material, this.ARMY_INSTANCE_CAPACITY, {
+      coloured: pooledMaterial.usesInstanceColor,
+    });
 
     instancedMesh.frustumCulled = true;
     instancedMesh.userData.gameEndFrost = true;
     instancedMesh.castShadow = true;
     instancedMesh.instanceMatrix.needsUpdate = true;
     instancedMesh.renderOrder = 10 + meshIndex;
-    if (pooledMaterial.usesInstanceColor) {
-      instancedMesh.instanceColor = new InstancedBufferAttribute(new Float32Array(this.ARMY_INSTANCE_CAPACITY * 3), 3);
-      instancedMesh.instanceColor.needsUpdate = true;
-    }
 
     instancedMesh.count = 0;
     return instancedMesh;
