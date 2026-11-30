@@ -29,6 +29,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { realmsIdOf } from "./realms-id";
 import { routeIdentityRequest } from "./routes";
 import { sealCodeHashes } from "./public-codes";
+import type { ValueOperatorPort } from "./fragment-credit";
 import type { User } from "better-auth";
 import { accountDeletion } from "./account-deletion";
 import { accountKey } from "./player-accounts";
@@ -101,7 +102,17 @@ const memoryBucket = () => {
   };
 };
 const shareCards = memoryBucket();
-const relay = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({}));
+const relay = vi.fn(async (_operation: keyof ValueOperatorPort, _input: unknown) => Response.json({}));
+const relayAnswer = async (response: Response) => {
+  const body = (await response.json()) as { error?: string };
+  return response.ok ? { entry: body } : { error: { status: response.status, code: body.error ?? "" } };
+};
+const valueOperator: ValueOperatorPort = {
+  creditFragments: async (credit) => relayAnswer(await relay("creditFragments", credit)),
+  creditPack: async (credit) => relayAnswer(await relay("creditPack", credit)),
+  grantDirectSeal: async (grant) => relayAnswer(await relay("grantDirectSeal", grant)),
+  grantSeal: async (grant) => relayAnswer(await relay("grantSeal", grant)),
+};
 let env: IdentityEnv;
 const notifierCalls: [string, string][] = [];
 const notifiers = {
@@ -250,7 +261,7 @@ beforeAll(async () => {
           : Response.json({ chains: [] }),
       ),
     },
-    VALUE_RELAY: { fetch: relay },
+    VALUE_RELAY: valueOperator,
     DIRECTORY_RATE_LIMIT: { limit: async () => ({ success: true }) },
     PUBLIC_RATE_LIMIT: { limit: async () => ({ success: true }) },
     CODE_RATE_LIMIT: { limit: async ({ key }) => ({ success: countCodeTry(key) <= 3 }) },
@@ -3352,8 +3363,8 @@ describe("shared links", () => {
   const minuteCron = () => settleShareInvites(shareWorldOf(env, fetchShard));
   const fragmentCredits = () =>
     relay.mock.calls
-      .filter(([url]) => String(url).endsWith("/api/value/operator/fragments"))
-      .map(([, init]) => JSON.parse(String(init!.body)) as Record<string, unknown>);
+      .filter(([operation]) => operation === "creditFragments")
+      .map(([, credit]) => credit as Record<string, unknown>);
 
   it("makes a player's own invite to the Aspect its Herald names in the open Season game, and none for a player with no Aspect", async () => {
     const sharer = await player("own-inviter");

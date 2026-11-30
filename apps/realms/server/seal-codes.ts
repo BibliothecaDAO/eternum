@@ -12,7 +12,7 @@ import {
   sealCodeHashes,
   type SealCodeHashes,
 } from "./public-codes";
-import { isPermanentRelayRefusal } from "./fragment-credit";
+import { grantSealOf, isPermanentRelayRefusal } from "./fragment-credit";
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import { accountKey, playerAccounts } from "./player-accounts";
@@ -56,13 +56,7 @@ export const sealCodeWorldOf = (
   hashKey: sealCodeKeysOf(env).hashKey,
   allowsAttempt: async (owner) => (await env.CODE_RATE_LIMIT.limit({ key: `seal-code:${owner}` })).success,
   enteredGames: enteredGamesOf(env, fetchShard, () => Math.floor(Date.now() / 1000)),
-  grantSeal: (game, realmsId) =>
-    env.VALUE_RELAY.fetch("https://value-relay/api/value/operator/seal", {
-      method: "POST",
-      redirect: "manual",
-      headers: { authorization: `Bearer ${env.OPERATOR_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify({ ...game, realmsId }),
-    }),
+  grantSeal: (game, realmsId) => grantSealOf(env)({ ...game, realmsId }),
 });
 
 export async function deliverQueuedSealGrants(world: SealCodeWorld): Promise<void> {

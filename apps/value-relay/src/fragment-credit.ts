@@ -28,6 +28,12 @@ export const PackCredit = Schema.Struct({
 });
 export type PackCredit = typeof PackCredit.Type;
 
+export const SealGrant = Schema.Struct({
+  chainId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
+  gameId: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 0xffffffff }))),
+  realmsId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
+});
+
 export const DirectSealGrant = Schema.Struct({
   chainId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
   gameId: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 0xffffffff }))),

@@ -62,7 +62,7 @@ export interface IdentityEnv extends Schema.Schema.Type<typeof IdentityVars> {
   GUARDIAN: Guardian;
   /** The launch Worker, reached by service binding only. */
   LAUNCH: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
-  VALUE_RELAY: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+  VALUE_RELAY: import("./fragment-credit").ValueOperatorPort;
   RATING_READER: DurableObjectNamespace<import("./rating-reader").RatingReader>;
   PUBLIC_RATE_LIMIT: RateLimit;
   /** 100 viewers behind one NAT: four polls and two history reads each per minute. */

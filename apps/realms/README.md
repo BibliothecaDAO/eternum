@@ -71,7 +71,7 @@ report and the minute cron settle every join.
 An Aspect invite pays its sharer in the friend's game: `FRIEND_FRAGMENTS` for each activated friend, with no cap (in
 `packages/types/src/constants/shop.ts`). A friend on the sharer's mailbox, or on one an already paid friend has,
 activates but pays nothing (one person counts once). Each payout is a `share_payouts` row whose id is the credit's id on
-chain; settlement sends unpaid rows to the relay's `/api/value/operator/fragments`, which calls `credit_fragments`, and
+chain; settlement sends unpaid rows to the relay's `ValueOperator.creditFragments`, which calls `credit_fragments`, and
 marks a row paid once the relay accepts it. A refused or lost delivery is retried on the next settle, and the chain pays
 an id once. A visit from the sharer's own browsers is never counted. A friend who opens the link in one browser (X's
 in-app browser) and signs up in another is not the link's: the browser id is the only tie.

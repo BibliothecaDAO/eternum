@@ -14,12 +14,17 @@ vi.mock("./environment", async (original) => ({
 import { Effect } from "effect";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ValuePlaneAddressMissingError } from "@realms-world/chain";
-import worker, { ValueRelay } from "./worker";
+import worker, { ValueOperator, ValueRelay } from "./worker";
 import { RelayFailure } from "./ports";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 
 vi.mock("cloudflare:workers", () => ({
-  WorkerEntrypoint: class {},
+  WorkerEntrypoint: class {
+    constructor(
+      public ctx: unknown,
+      public env: unknown,
+    ) {}
+  },
   DurableObject: class {
     constructor(
       public ctx: unknown,
@@ -598,111 +603,67 @@ const operatorEnv = (relay: Record<string, unknown>) => ({
   RELAY: { idFromName: (id: string) => id, get: () => relay },
   IDENTITY: { accountForRealmsId: vi.fn(async () => "0x3") },
 });
-const operatorSend = (env: unknown, path: string, payload: unknown, token = "test") =>
-  worker.fetch(
-    new Request(`https://app.test/api/value/operator/${path}`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    }),
-    env as never,
-  );
+const operatorOf = (relay: Record<string, unknown>) =>
+  new ValueOperator({} as ExecutionContext, operatorEnv(relay) as never);
 
-it("authenticates a Seal grant and derives its account without accepting a source override", async () => {
+it("answers no operator credit on the public route: credits arrive only through the service binding", async () => {
+  for (const path of ["seal", "direct-seal", "fragments", "pack"]) {
+    const response = await worker.fetch(
+      new Request(`https://app.test/api/value/operator/${path}`, {
+        method: "POST",
+        headers: { authorization: "Bearer test", "content-type": "application/json" },
+        body: JSON.stringify({ chainId: "0x1", gameId: 7, realmsId: "0x2", id: "friend:1", amount: 1 }),
+      }),
+      operatorEnv({}) as never,
+    );
+    expect(response.status).toBe(404);
+  }
+});
+
+it("grants a Seal by its derived account without accepting a source override", async () => {
   const register = vi.fn(async () => ({ entry: {} }));
-  const env = operatorEnv({ realmEntry: register });
+  const operator = operatorOf({ realmEntry: register });
   const body = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
-  expect((await operatorSend(env, "seal", body, "wrong")).status).toBe(401);
-  expect((await operatorSend(env, "seal", { ...body, account: "0x9" })).status).toBe(400);
-  expect((await operatorSend(env, "seal", { ...body, realmId: 711 })).status).toBe(400);
+  const invalid = { error: { status: 400, code: "invalid_realm_entry" } };
+  expect(await operator.grantSeal({ ...body, account: "0x9" })).toEqual(invalid);
+  expect(await operator.grantSeal({ ...body, realmId: 711 })).toEqual(invalid);
   expect(register).not.toHaveBeenCalled();
-  const result = await operatorSend(env, "seal", body);
-  expect([result.status, await result.json()]).toEqual([200, {}]);
+  expect(await operator.grantSeal(body)).toEqual({ entry: {} });
   expect(register).toHaveBeenCalledExactlyOnceWith({ ...body, account: "0x3", realmId: null, sealOnly: true });
 });
 
-it("authenticates a friend's Fragment credit and passes its id through unchanged", async () => {
+it("credits a friend's Fragments and passes its id through unchanged", async () => {
   const credit = vi.fn(async () => ({ entry: { id: "0x77" } }));
-  const env = operatorEnv({ creditFragments: credit });
+  const operator = operatorOf({ creditFragments: credit });
   const body = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "friend:0x1:7:0xabc", amount: 100 };
-  expect((await operatorSend(env, "fragments", body, "wrong")).status).toBe(401);
-  expect((await operatorSend(env, "fragments", { ...body, account: "0x9" })).status).toBe(400);
-  expect((await operatorSend(env, "fragments", { ...body, amount: 0 })).status).toBe(400);
-  expect((await operatorSend(env, "fragments", { ...body, id: "" })).status).toBe(400);
+  const invalid = { error: { status: 400, code: "invalid_fragment_credit" } };
+  expect(await operator.creditFragments({ ...body, account: "0x9" })).toEqual(invalid);
+  expect(await operator.creditFragments({ ...body, amount: 0 })).toEqual(invalid);
+  expect(await operator.creditFragments({ ...body, id: "" })).toEqual(invalid);
   expect(credit).not.toHaveBeenCalled();
-  const result = await operatorSend(env, "fragments", body);
-  expect([result.status, await result.json()]).toEqual([200, { id: "0x77" }]);
+  expect(await operator.creditFragments(body)).toEqual({ entry: { id: "0x77" } });
   expect(credit).toHaveBeenCalledExactlyOnceWith(body);
 });
 
-it("returns 409 chain-refusal codes on /direct-seal, /pack, /fragments, and /seal and 503 only on service outage", async () => {
-  const directSeal = vi
-    .fn()
-    .mockResolvedValueOnce({ error: { status: 409, code: "seal_already_held" } })
-    .mockResolvedValueOnce({ error: { status: 503, code: "seal_grant_unavailable" } });
-  const pack = vi
-    .fn()
-    .mockResolvedValueOnce({ error: { status: 409, code: "pack_already_claimed" } })
-    .mockResolvedValueOnce({ error: { status: 409, code: "already_credited" } })
-    .mockResolvedValueOnce({ error: { status: 503, code: "pack_credit_unavailable" } });
-  const fragments = vi.fn().mockResolvedValueOnce({ error: { status: 409, code: "already_credited" } });
-  const realmEntry = vi.fn().mockResolvedValueOnce({ error: { status: 409, code: "game_ended" } });
-  const env = operatorEnv({ grantDirectSeal: directSeal, creditPack: pack, creditFragments: fragments, realmEntry });
-
-  const sealRes = await operatorSend(env, "direct-seal", {
-    chainId: "0x1",
-    gameId: 7,
-    realmsId: "0x2",
-    id: "stripe:pi_seal_2",
+it("answers chain refusals with their codes, and a relay that cannot be reached as unavailable", async () => {
+  const refusal = (status: number, code: string) => ({ error: { status, code } });
+  const operator = operatorOf({
+    grantDirectSeal: vi.fn().mockResolvedValueOnce(refusal(409, "seal_already_held")),
+    creditPack: vi.fn().mockResolvedValueOnce(refusal(409, "pack_already_claimed")),
+    creditFragments: vi.fn().mockRejectedValueOnce(new Error("durable object reset")),
+    realmEntry: vi.fn().mockResolvedValueOnce(refusal(409, "game_ended")),
   });
-  expect([sealRes.status, await sealRes.json()]).toEqual([409, { error: "seal_already_held" }]);
-
-  const sealOutage = await operatorSend(env, "direct-seal", {
-    chainId: "0x1",
-    gameId: 7,
-    realmsId: "0x2",
-    id: "stripe:pi_seal_3",
-  });
-  expect([sealOutage.status, await sealOutage.json()]).toEqual([503, { error: "seal_grant_unavailable" }]);
-
-  const packDup = await operatorSend(env, "pack", {
-    chainId: "0x1",
-    gameId: 7,
-    realmsId: "0x2",
-    id: "stripe:pi_pack_2",
-    packId: "Welcome",
-  });
-  expect([packDup.status, await packDup.json()]).toEqual([409, { error: "pack_already_claimed" }]);
-
-  const packConflict = await operatorSend(env, "pack", {
-    chainId: "0x1",
-    gameId: 7,
-    realmsId: "0x2",
-    id: "stripe:pi_pack_2",
-    packId: "Expedition",
-  });
-  expect([packConflict.status, await packConflict.json()]).toEqual([409, { error: "already_credited" }]);
-
-  const packOutage = await operatorSend(env, "pack", {
-    chainId: "0x1",
-    gameId: 7,
-    realmsId: "0x2",
-    id: "stripe:pi_pack_3",
-    packId: "Expedition",
-  });
-  expect([packOutage.status, await packOutage.json()]).toEqual([503, { error: "pack_credit_unavailable" }]);
-
-  const fragConflict = await operatorSend(env, "fragments", {
-    chainId: "0x1",
-    gameId: 7,
-    realmsId: "0x2",
-    id: "lords:0xabc",
-    amount: 100,
-  });
-  expect([fragConflict.status, await fragConflict.json()]).toEqual([409, { error: "already_credited" }]);
-
-  const heldSealEnded = await operatorSend(env, "seal", { chainId: "0x1", gameId: 7, realmsId: "0x2" });
-  expect([heldSealEnded.status, await heldSealEnded.json()]).toEqual([409, { error: "game_ended" }]);
+  const owner = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
+  expect(await operator.grantDirectSeal({ ...owner, id: "stripe:pi_seal_2" })).toEqual(
+    refusal(409, "seal_already_held"),
+  );
+  expect(await operator.creditPack({ ...owner, id: "stripe:pi_pack_2", packId: "Welcome" })).toEqual(
+    refusal(409, "pack_already_claimed"),
+  );
+  expect(await operator.creditFragments({ ...owner, id: "lords:0xabc", amount: 100 })).toEqual(
+    refusal(503, "value_service_unavailable"),
+  );
+  expect(await operator.grantSeal(owner)).toEqual(refusal(409, "game_ended"));
 });
 
 it.each([[[]], [[{ job: "pay race rewards", game: 7, code: "race_unfunded", cause: "race_unfunded" }]], [undefined]])(
