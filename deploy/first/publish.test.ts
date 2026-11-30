@@ -395,7 +395,12 @@ test("an identity input the owner left half set stops the publish before any Wor
   mkdirSync(join(base, "repository"));
   const store = new PrivateStore(join(base, "private"), join(base, "repository"), true);
   store.write("secrets.json", { operator: "operator-test" } as Secrets);
-  const value = new Platform(environments.dev, { ...input, apnsTeamId: "TEAM123456", apnsKeyId: "KEY1234567" }, store, true);
+  const value = new Platform(
+    environments.dev,
+    { ...input, apnsTeamId: "TEAM123456", apnsKeyId: "KEY1234567" },
+    store,
+    true,
+  );
   value.accountId = async () => "test-account";
   const calls = commands();
   const order = deployOrder(value);
