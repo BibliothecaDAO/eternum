@@ -7,6 +7,7 @@ use world_test_support::tests::resource_commands::execute_in_game;
 use crate::commands::Command;
 use crate::guards::GuardKey;
 use crate::resources::ResourceKey;
+use crate::troop_management::{ManageTroops, TransferTroopsCommand};
 use crate::troops::ExplorerKey;
 use super::army_activity::player;
 use super::deep_sites::{applied, beside, deployed, fight, garrison, slot, withdraw, wound_beast};
@@ -655,7 +656,7 @@ fn a_command_by_a_player_outside_the_deep_advances_its_cursor() {
 }
 
 #[test]
-fn a_garrison_refused_while_the_deep_catches_up_still_advances_its_cursor() {
+fn deep_catch_up_takes_priority_over_a_stale_slot_review_and_still_advances_the_cursor() {
     let (d, game_id, _, _, _) = held_deep(13, full_race(), every_site_at_the_empire_cap());
     let stranger = player(d, 1399);
     let army = deployed(stranger, game_id, 1, 10);
@@ -666,7 +667,15 @@ fn a_garrison_refused_while_the_deep_catches_up_still_advances_its_cursor() {
         d.games, || crate::state::write().deep.army_ticks.write((game_id, army.explorer_id), Some(now / TICK)),
     );
     let mut events = spy_events();
-    let command = garrison(d, army, slot(target, 3), 10 * crate::rules::RESOURCE_PRECISION);
+    let Command::ManageTroops(ManageTroops::Transfer(reviewed)) = garrison(
+        d, army, slot(target, 3), 10 * crate::rules::RESOURCE_PRECISION,
+    ) else {
+        panic!("expected transfer");
+    };
+    assert!(!reviewed.expected_target_empty);
+    let command = Command::ManageTroops(
+        ManageTroops::Transfer(TransferTroopsCommand { expected_target_empty: true, ..reviewed }),
+    );
     assert!(!execute_in_game(stranger, game_id, command, now));
     let refusal = world_test_support::tests::play_fixture::rejection(ref events, d.games);
     assert_eq!(refusal.reason, "The Deep is catching up, try again in a moment");

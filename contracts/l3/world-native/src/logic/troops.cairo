@@ -526,6 +526,7 @@ pub mod TroopsLogic {
             };
             let source_ends = source.troops.count == command.amount;
             let target_empty = target.troops.count == 0;
+            self.assert_deep_transfer(game_id, command, source.home, source.troops, target.home, game_context);
             if source_ends != command.expected_source_ends {
                 if source_ends {
                     panic!("transfer source now ends");
@@ -538,7 +539,6 @@ pub mod TroopsLogic {
                 }
                 panic!("transfer slot now holds troops");
             }
-            self.assert_deep_transfer(game_id, command, source.home, source.troops, target.home, game_context);
             if !target_empty {
                 crate::troop_management::assert_matching(source.troops, target.troops);
             }
