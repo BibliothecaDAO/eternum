@@ -3,7 +3,7 @@ import { MAX_ARMY_SIZE, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 import { useBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 
 import { LoadingAnimation } from "@/ui/design-system/molecules/loading-animation";
-import { HudButton, HudTroopAmount, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
+import { HudButton, HudNotice, HudTroopAmount, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 
 import {
   configManager,
@@ -29,6 +29,7 @@ import {
   ID,
   RELICS,
   ResourcesIds,
+  StructureType,
   TroopTier,
   TroopType,
 } from "@bibliothecadao/types";
@@ -161,6 +162,9 @@ export const TransferTroopsContainer = ({
       ? { game_id: configManager.getActiveGameId(), entity_id: targetExplorerTroops.owner }
       : undefined,
   );
+  const usesDeepSlot =
+    (actorTypes.selected === ActorType.Structure && selectedStructure?.base.category === StructureType.DeepSite) ||
+    (actorTypes.target === ActorType.Structure && targetStructure?.base.category === StructureType.DeepSite);
   const isSelectedLoading =
     actorTypes.selected === ActorType.Structure
       ? selectedStructure === undefined
@@ -654,7 +658,7 @@ export const TransferTroopsContainer = ({
   // Handle transfer
   const handleTransfer = async () => {
     if (!selectedHex || !targetEntityId) return;
-    if (isTransferBlocked) return;
+    if (isTransferBlocked || usesDeepSlot) return;
 
     const direction = getDirectionBetweenAdjacentHexes(
       { col: selectedHex.x, row: selectedHex.y },
@@ -960,6 +964,8 @@ export const TransferTroopsContainer = ({
             : undefined;
     return { tier: troop.tier as TroopTier, category: troop.category as TroopType, count };
   }, [targetExplorerTroops?.troops]);
+
+  if (usesDeepSlot) return <HudNotice tone="warn" line={TRANSFER_TROOPS.deepSite} />;
 
   return (
     <div className="flex flex-col space-y-4">

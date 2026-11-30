@@ -17,6 +17,7 @@ import { StructureType } from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
+import { TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
 
 const PRECISION = 1_000_000_000n;
@@ -214,4 +215,17 @@ describe("a destination already at its deployment cap", () => {
     expect(view.send().disabled).toBe(false);
     view.unmount();
   });
+});
+
+it("leaves Deep slots to the Deep site sheet", () => {
+  const view = reinforce({}, undefined, (store) => {
+    const site = store.require("Structure", { game_id: 1, entity_id: HYPERSTRUCTURE });
+    store.applyFacts([
+      set("0x900", "Structure", { ...site, base: { ...site.base, category: StructureType.DeepSite } }),
+    ] as never);
+  });
+  expect(view.text()).toContain(TRANSFER_TROOPS.deepSite);
+  expect(view.transfer()).toBeUndefined();
+  expect(view.systemCalls.explorer_guard_swap).not.toHaveBeenCalled();
+  view.unmount();
 });
