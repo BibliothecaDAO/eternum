@@ -211,8 +211,36 @@ describe("terrain dressed ground", () => {
     expect(terrain.object3d.getObjectByName("terrain-dressed-pools")).toBeUndefined();
     expect(terrain.object3d.getObjectByName("terrain-dressed-blades")).toBeUndefined();
 
-    const preparedFromAsync = await terrain.preparePageAsync(pageRequest(cells));
-    expect(preparedFromAsync.dressedGround).toBeNull();
+    const dispatchedRequests: TerrainPageRequest[] = [];
+    vi.stubGlobal(
+      "Worker",
+      class {
+        private readonly listeners = new Map<string, Set<(event: MessageEvent) => void>>();
+        addEventListener(type: string, listener: (event: MessageEvent) => void) {
+          const group = this.listeners.get(type) ?? new Set();
+          group.add(listener);
+          this.listeners.set(type, group);
+        }
+        removeEventListener(type: string, listener: (event: MessageEvent) => void) {
+          this.listeners.get(type)?.delete(listener);
+        }
+        postMessage(message: { id: number; kind: "terrain-page"; request: TerrainPageRequest }) {
+          dispatchedRequests.push(message.request);
+          const page = prepareTerrainPage(message.request);
+          const event = { data: { id: message.id, kind: "terrain-page", page } } as MessageEvent;
+          this.listeners.get("message")?.forEach((listener) => listener(event));
+        }
+        terminate() {}
+      },
+    );
+    try {
+      const preparedFromAsync = await terrain.preparePageAsync(pageRequest(cells));
+      expect(dispatchedRequests).toHaveLength(1);
+      expect(dispatchedRequests[0]?.dressedGround).toBe(false);
+      expect(preparedFromAsync.dressedGround).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
 
     terrain.present([dressedPage]);
     const dressedObjects: string[] = [];
