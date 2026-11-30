@@ -11,10 +11,11 @@ import { advanceLoadingProgress, resetLoadingProgress } from "@/game-entry/loadi
 import { FirstFrame } from "@/shell/first-frame";
 import type { DirectoryGame } from "@/shell/herald";
 import { AGE_LOCKUP } from "@/ui/design-system/icon-meaning";
+import { clockLine } from "@/ui/design-system/kit/clock-chip";
+import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
 
 import { DoorwayScreen } from "./doorway-screen";
 import { doorwayView } from "./doorway-view";
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   resetLoadingProgress();
@@ -158,7 +159,7 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
               <DoorwayScreen
                 view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
                 realm={null}
-                game={{ mode: "frontier", clock: { start_main_at: startsAt } }}
+                game={{ mode: "frontier", clock: { start_settling_at: startsAt } }}
                 onRetry={() => {}}
                 onSignIn={() => {}}
               />
@@ -183,5 +184,53 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
     expect(container.querySelector("[data-play-home]")?.textContent).toBe("Play home");
   } finally {
     await act(async () => root.unmount());
+  }
+});
+
+it("counts down to start_settling_at on entry and start_main_at on play-route boot", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const now = 1_800_000_000;
+  const settlingAt = now + 2 * 3600 + 30 * 60;
+  const mainAt = now + 10 * 3600;
+  const game = { mode: "frontier" as const, clock: { start_settling_at: settlingAt, start_main_at: mainAt } };
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now * 1000);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/enter/0xa/4"]}>
+          <DoorwayScreen
+            view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
+            realm={null}
+            game={game}
+            onRetry={() => {}}
+            onSignIn={() => {}}
+          />
+        </MemoryRouter>,
+      ),
+    );
+    expect(container.textContent).toContain(clockLine("starts", settlingAt, now));
+    expect(container.textContent).not.toContain(clockLine("starts", mainAt, now));
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/g/0xa/4/map"]}>
+          <DoorwayScreen
+            view={doorwayView({ source: "boot", phase: "await_account", audience: "player", waiting: true })}
+            realm={null}
+            game={game}
+            onRetry={() => {}}
+            onSignIn={() => {}}
+          />
+        </MemoryRouter>,
+      ),
+    );
+    expect(container.textContent).toContain(clockLine("starts", mainAt, now));
+    expect(container.textContent).not.toContain(clockLine("starts", settlingAt, now));
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
   }
 });

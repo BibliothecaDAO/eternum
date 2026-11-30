@@ -12,7 +12,7 @@ describe("the doorway", () => {
     expect(track(entry("loading"))).toBe("account:running realm:waiting map:waiting play:waiting");
     expect(track(entry("settlement"))).toBe("account:done realm:running map:waiting play:waiting");
     expect(track(entry("settlement-waiting"))).toBe("account:done realm:running map:waiting play:waiting");
-    expect(entry("settlement-waiting").blocker).toEqual({ kind: "waiting" });
+    expect(entry("settlement-waiting").blocker).toEqual({ kind: "waiting", for: "settlement" });
     expect(track(entry("ready"))).toBe("account:done realm:done map:running play:waiting");
   });
 
@@ -120,6 +120,7 @@ describe("the doorway", () => {
   it("holds the boot doorway with a waiting blocker when the game has not started yet, yielding to ended or refused", () => {
     expect(doorwayView({ source: "boot", phase: "select_world", audience: "player", waiting: true }).blocker).toEqual({
       kind: "waiting",
+      for: "main",
     });
     expect(
       doorwayView({ source: "boot", phase: "select_world", audience: "player", ended: true, waiting: true }).blocker,

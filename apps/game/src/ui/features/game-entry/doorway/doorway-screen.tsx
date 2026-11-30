@@ -132,8 +132,12 @@ const Hold = ({
           {WORDS.signIn}
         </AppButton>,
       );
-    case "waiting":
-      return <WaitingHold startsAt={game?.clock?.start_main_at} />;
+    case "waiting": {
+      const settlingAt = game?.clock?.start_settling_at;
+      const startsAt =
+        view.blocker.for === "settlement" && settlingAt && settlingAt > 0 ? settlingAt : game?.clock?.start_main_at;
+      return <WaitingHold startsAt={startsAt} />;
+    }
     case "retry":
       return view.blocker.openRealm && onOpenRealm
         ? hold(

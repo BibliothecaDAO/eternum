@@ -68,9 +68,11 @@ async function readRelayRefusalCode(response: Response): Promise<string | null> 
   return typeof body?.error === "string" ? body.error : "";
 }
 
+const TRANSIENT_RELAY_REFUSALS = new Set(["shard_chain_differs", "settlement_not_open"]);
+
 export async function isPermanentRelayRefusal(response: Response): Promise<boolean> {
   const code = await readRelayRefusalCode(response);
-  return code !== null && code !== "shard_chain_differs";
+  return code !== null && !TRANSIENT_RELAY_REFUSALS.has(code);
 }
 
 export async function permanentRelayRefusalOutcome(
@@ -78,7 +80,7 @@ export async function permanentRelayRefusalOutcome(
   response: Response,
 ): Promise<PermanentRelayOutcome | null> {
   const code = await readRelayRefusalCode(response);
-  if (code === null || code === "shard_chain_differs") return null;
+  if (code === null || TRANSIENT_RELAY_REFUSALS.has(code)) return null;
   if (code === "game_ended") return "unfulfilled_game_ended";
   if (kind === "pack" && code === "pack_already_claimed") return "unfulfilled_already_claimed";
   if (kind === "seal" && code === "seal_already_held") return "unfulfilled_already_held";

@@ -24,11 +24,12 @@ vi.mock("./shard-snapshot", async (original) => ({
   ...(await original<typeof import("./shard-snapshot")>()),
   readConfirmedSnapshot: io.snapshot,
 }));
+let headTimestamp = 500;
 vi.mock("./shard-rpc", async (original) => ({
   ...(await original<typeof import("./shard-rpc")>()),
   ShardReader: class {
     async header() {
-      return { timestamp: 500 };
+      return { timestamp: headTimestamp };
     }
   },
 }));
@@ -59,13 +60,16 @@ let entryRule: number;
 let settledHome: bigint;
 let release: number;
 let seals: Record<string, unknown>[];
+let gameRegistry: Record<string, unknown>;
 beforeEach(() => {
   vi.resetAllMocks();
+  headTimestamp = 500;
   registered = undefined;
   entryRule = 1;
   settledHome = 0n;
   release = 8;
   seals = [];
+  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
   io.seal.mockResolvedValue(false);
   io.account.mockResolvedValue("0x123");
   io.wallet.mockResolvedValue("0x456");
@@ -74,7 +78,7 @@ beforeEach(() => {
     models: [
       {
         model: "GameRegistry",
-        rows: [{ value: { start_settling_at: 100, end_at: 1000, settled: false } }],
+        rows: [{ value: gameRegistry }],
       },
       { model: "SliceRules", rows: [{ value: { entry_rule: entryRule, day_unit_seconds: 86400 } }] },
       { model: "GameRelease", rows: [{ value: { release_id: release } }] },
@@ -422,4 +426,66 @@ it("takes the shared entry without a Realm number through the HTTP route and reg
   expect([response.status, await response.json()]).toEqual([200, {}]);
   expect(deps.register).toHaveBeenCalledExactlyOnceWith(shared);
   expect(io.admin).not.toHaveBeenCalled();
+});
+
+it("honors dev_mode_on before start_settling_at, refuses non-dev pre-open with settlement_not_open, and refuses settled or ended games with settlement_closed", async () => {
+  headTimestamp = 50;
+  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
+  const notOpen = await handleRealmEntryRequest(request({ gameId: 7, realmId: 711 }), route());
+  expect([notOpen.status, await notOpen.json()]).toEqual([409, { error: "settlement_not_open" }]);
+  expect(io.admin).not.toHaveBeenCalled();
+
+  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: true };
+  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
+  expect(io.admin).toHaveBeenCalledTimes(1);
+
+  registered = undefined;
+  headTimestamp = 1000;
+  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: true };
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_closed" });
+
+  headTimestamp = 500;
+  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: true, dev_mode_on: true };
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_closed" });
+});
+
+it("decodes live Herald hex-encoded GameRegistry timestamps and flags accurately", async () => {
+  headTimestamp = 1796027100;
+  gameRegistry = {
+    game_id: "0x3",
+    settled: false,
+    dev_mode_on: true,
+    start_settling_at: "0x6b0d3318",
+    end_at: "0x6b0f5f80",
+  };
+  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
+
+  registered = undefined;
+  gameRegistry = {
+    game_id: "0x3",
+    settled: "0x0",
+    dev_mode_on: "0x1",
+    start_settling_at: "0x6b0d3318",
+    end_at: "0x6b0f5f80",
+  };
+  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
+
+  registered = undefined;
+  gameRegistry = {
+    game_id: "0x3",
+    settled: "0x0",
+    dev_mode_on: "0x0",
+    start_settling_at: "0x6b0d3318",
+    end_at: "0x6b0f5f80",
+  };
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_not_open" });
+
+  gameRegistry = {
+    game_id: "0x3",
+    settled: "0x1",
+    dev_mode_on: "0x1",
+    start_settling_at: "0x6b0d3318",
+    end_at: "0x6b0f5f80",
+  };
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_closed" });
 });
