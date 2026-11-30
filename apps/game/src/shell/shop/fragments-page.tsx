@@ -483,4 +483,3 @@ const SealShowcase = ({
     </div>
   );
 };
-

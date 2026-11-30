@@ -1,7 +1,7 @@
 import "@/ui/design-system/kit/app-sheet.css";
 import "./fragments-page.css";
 
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
@@ -121,7 +121,8 @@ export function useShopCheckout({
   onDismiss?: () => void;
 }): ShopCheckoutController {
   const queryClient = useQueryClient();
-  const confirmedBlock = useDirectory().data?.confirmedBlock ?? 0;
+  const confirmedBlock = useRef(0);
+  confirmedBlock.current = useDirectory().data?.confirmedBlock ?? 0;
   const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const [selection, setSelection] = useState<CheckoutSelection | null>(initialSelection);
   const [paying, setPaying] = useState<Paying | null>(null);
@@ -215,8 +216,8 @@ export function useShopCheckout({
     forgetPayment(account);
     setSentSettled(true);
     void invalidateLordsBalance(queryClient);
-    awaitDirectoryBlock(confirmedBlock + 1);
-  }, [account, queryClient, awaitDirectoryBlock, confirmedBlock]);
+    awaitDirectoryBlock(confirmedBlock.current + 1);
+  }, [account, queryClient, awaitDirectoryBlock]);
 
   return {
     selection,

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import type { MainnetToken } from "./tokens";
 import {
   EKUBO_ROUTER,
   ekuboLordsCost,
@@ -11,7 +12,7 @@ import {
 } from "./ekubo";
 import lordsForUsdc from "./fixtures/ekubo-lords-usdc-quote.json";
 import strkForLords from "./fixtures/ekubo-strk-lords-quote.json";
-import { MAINNET_TOKENS, type MainnetToken } from "./tokens";
+import { MAINNET_TOKENS } from "./tokens";
 
 const STRK = MAINNET_TOKENS.strk.address;
 const QUOTER = "https://prod-api-quoter.ekubo.org/23448594291968334";
@@ -210,7 +211,9 @@ describe("every token the shop swaps to LORDS", () => {
         "clear_minimum",
         "clear",
       ]);
-      expect(bought.calls[0]!.contractAddress).toBe(MAINNET_TOKENS[key].address);
+      expect(bought.calls[0]!.contractAddress).toBe(
+        MAINNET_TOKENS[key].address,
+      );
     },
   );
 });
