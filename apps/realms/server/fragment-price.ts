@@ -6,7 +6,7 @@ import { json } from "./http";
 import { quoteLords, type LordsQuoteReader } from "./lords-price";
 import { fragmentsReservedOn, type LordsPayee } from "./fragment-payments";
 import { authorizeShop, namedGame, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
-import { QUOTE_SECONDS, reusableQuote } from "./shop-quote";
+import { QUOTE_SECONDS } from "./shop-quote";
 import { directTargetConflict, parseDirectTargetQuery, type ResolvedDirectPurchase } from "./shop-targets";
 
 const WEI_PER_LORDS = 10n ** 18n;
@@ -71,35 +71,8 @@ export async function handleFragmentPrice(
   };
   if (lords === null) return json({ ...base, quote: null });
   const current = BigInt(lords) * WEI_PER_LORDS;
-  const open = await openQuoteFor(world, seat.owner, game!, parsed);
-  const reused = reusableQuote(open, (quote) => BigInt(quote.lordsWei), current, world.now());
-  return json({ ...base, quote: reused ?? (await recordQuote(world, seat.owner, game!, parsed, current)) });
+  return json({ ...base, quote: await recordQuote(world, seat.owner, game!, parsed, current) });
 }
-
-const openQuoteFor = (world: FragmentPriceWorld, owner: string, game: NamedGame, purchase: ResolvedDirectPurchase) =>
-  world.db
-    .prepare(
-      `SELECT "id", "lords_wei" AS "lordsWei", "token", "treasury", "treasury_wei" AS "treasuryWei", "ve_lords" AS "veLords",
-       "ve_lords_wei" AS "veLordsWei", "expires_at" AS "expiresAt" FROM "fragment_quotes"
-       WHERE "owner" = ? AND "chain_id" = ? AND "game_id" = ? AND "fragments" = ? AND "target_kind" = ? AND "pack_id" IS ?
-       AND "cents" = ? AND "token" = ? AND "treasury" = ? AND "ve_lords" = ?
-       AND "transaction_hash" IS NULL AND "refused" = 0 AND "expires_at" >= ?
-       ORDER BY "created_at" DESC LIMIT 1`,
-    )
-    .bind(
-      owner,
-      game.chainId,
-      game.gameId,
-      purchase.fragments,
-      purchase.targetKind,
-      purchase.packId,
-      purchase.cents,
-      world.payee.token,
-      world.payee.treasury,
-      world.payee.veLords,
-      world.now(),
-    )
-    .first<LordsQuote>();
 
 async function recordQuote(
   world: FragmentPriceWorld,

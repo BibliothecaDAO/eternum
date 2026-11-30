@@ -386,6 +386,26 @@ it("preserves Safe/AA unquoted USDC transfers for operator refund without wiping
   ]);
 });
 
+it("keeps for review an unquoted transfer a multisig landed after its quote expired, within the hour", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = qBody.quote as { id: string; expiresAt: number };
+  world.now = () => offer.expiresAt + 300;
+  evmAnswers.set(EVM_HASH, {
+    status: "unquoted",
+    payer: "0x3333333333333333333333333333333333333333",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt + 120,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(credits).toEqual([]);
+  const listed = (await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[]; reviews: unknown[] };
+  expect([listed.refunds.length, listed.reviews.length]).toEqual([0, 1]);
+});
+
 it("refuses an unquoted transfer made outside its quote's window, and lists it for no refund", async () => {
   const { world, quote, pay, evmAnswers, credits } = await harness();
   const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
@@ -583,22 +603,31 @@ it("quotes native SOL from the feed's price in lamports, with the quote id as it
   expect(product).toBe("solana_sol");
 });
 
-it("keeps one quote per checkout: asked again it is the same until it expires or the price moves past 5%", async () => {
-  const { world, prices, quote } = await harness();
+it("gives every checkout its own quote, so two checkouts paid for the same purchase are both credited", async () => {
+  const { quote, pay, evmAnswers, credits } = await harness();
   const ask = async () =>
     (await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "eth" }))[1].quote as {
       id: string;
+      units: string;
       expiresAt: number;
     };
-  const first = await ask();
-  prices.ethUsd = 2_090n * 10n ** 8n;
-  expect((await ask()).id).toBe(first.id);
-  prices.ethUsd = 2_120n * 10n ** 8n;
-  const moved = await ask();
-  expect(moved.id).not.toBe(first.id);
-  world.now = () => moved.expiresAt + 1;
-  expect((await ask()).id).not.toBe(moved.id);
-  expect(first.expiresAt).toBe(NOW + 180);
+  const phone = await ask();
+  const desktop = await ask();
+  expect([phone.id === desktop.id, phone.expiresAt]).toEqual([false, NOW + 180]);
+  const second = `0x${"ef".repeat(32)}`;
+  for (const [hash, offer] of [
+    [EVM_HASH, phone],
+    [second, desktop],
+  ] as const) {
+    evmAnswers.set(hash, {
+      status: "confirmed",
+      payer: "0x1111111111111111111111111111111111111111",
+      paidUnits: BigInt(offer.units),
+      timestamp: NOW + 10,
+    });
+    expect(await pay(offer.id, hash)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  }
+  expect(credits).toHaveLength(2);
 });
 
 it("refuses a token the rail does not take and answers no quote while the price cannot be read", async () => {

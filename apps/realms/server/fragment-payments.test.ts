@@ -148,15 +148,10 @@ const shop = async () => {
     return [response.status, await response.json()];
   };
   const settle = (receipt: SettledReceipt["receipt"], timestamp = NOW) => ({ receipt, timestamp });
-  const quoteAgain = async (fragments: number) => {
-    market.lordsPerDollar += 10;
-    return quote(fragments);
-  };
   return {
     db,
     world,
     market,
-    quoteAgain,
     receipts,
     credits,
     quote,
@@ -190,16 +185,11 @@ it("quotes Fragments as a 95/5 treasury and veLords LORDS split, held for three 
   });
 });
 
-it("answers the same quote again until it expires or the market moves it past 5%", async () => {
-  const { quote, market, world } = await shop();
-  const [, { quote: first }] = await quote(1_000);
-  market.lordsPerDollar = 52;
-  expect((await quote(1_000))[1].quote.id).toBe(first.id);
-  market.lordsPerDollar = 53;
-  const [, { quote: moved }] = await quote(1_000);
-  expect([moved.id === first.id, moved.lordsWei]).toEqual([false, (530n * WEI_PER_LORDS).toString()]);
-  world.now = () => moved.expiresAt + 1;
-  expect((await quote(1_000))[1].quote.id).not.toBe(moved.id);
+it("gives every checkout its own quote", async () => {
+  const { quote } = await shop();
+  const [, { quote: phone }] = await quote(1_000);
+  const [, { quote: desktop }] = await quote(1_000);
+  expect(phone.id).not.toBe(desktop.id);
 });
 
 it("credits a payment landed after its quote expired while the market moved it no more than 5%", async () => {
@@ -286,9 +276,9 @@ it("refuses a payment that reverted or that no wallet of the account sent, and t
 });
 
 it("owes a refund for less than the quote or a payment after it expired, and the operator's list names it", async () => {
-  const { db, quote, quoteAgain, pay, receipts, credits, settle, market } = await shop();
+  const { db, quote, pay, receipts, credits, settle, market } = await shop();
   const [, { quote: short }] = await quote(100);
-  const [, { quote: late }] = await quoteAgain(100);
+  const [, { quote: late }] = await quote(100);
   receipts.set("0x6", settle(paying(BigInt(short.lordsWei) - 1n)));
   receipts.set("0x7", settle(paying(BigInt(late.lordsWei)), late.expiresAt + 1));
   market.lordsPerDollar += 10;
@@ -309,9 +299,9 @@ it("owes a refund for less than the quote or a payment after it expired, and the
 });
 
 it("answers an expired quote with nothing paid, and gives up on a payment never seen an hour past its expiry", async () => {
-  const { quote, quoteAgain, pay, world } = await shop();
+  const { quote, pay, world } = await shop();
   const [, { quote: offer }] = await quote(100);
-  const [, { quote: other }] = await quoteAgain(100);
+  const [, { quote: other }] = await quote(100);
   expect(await pay(other.id, "0x9")).toEqual([202, { state: "delivering" }]);
   world.now = () => NOW + 601;
   expect(await pay(offer.id, "0x8")).toEqual([410, { error: "quote_expired" }]);
@@ -356,9 +346,9 @@ it("delivers a transfer whose block opened before the quote was made", async () 
 });
 
 it("takes a refund off the operator's list once its transfer is recorded, the same one twice and no other", async () => {
-  const { db, quote, quoteAgain, pay, receipts, settle } = await shop();
+  const { db, quote, pay, receipts, settle } = await shop();
   const [, { quote: short }] = await quote(100);
-  const [, { quote: paid }] = await quoteAgain(100);
+  const [, { quote: paid }] = await quote(100);
   receipts.set("0x21", settle(paying(BigInt(short.lordsWei) - 1n)));
   receipts.set("0x22", settle(paying(BigInt(paid.lordsWei))));
   await pay(short.id, "0x21");
@@ -396,10 +386,10 @@ it("takes a refund off the operator's list once its transfer is recorded, the sa
 });
 
 it("counts a quote against the day it was made, however late its payment is reported", async () => {
-  const { db, quote, quoteAgain, pay, receipts, settle, world } = await shop();
+  const { db, quote, pay, receipts, settle, world } = await shop();
   await seedSettledFragments(db, OWNER, 9_000, NOW);
   const [, { quote: first }] = await quote(1_000);
-  const [, { quote: second }] = await quoteAgain(1_000);
+  const [, { quote: second }] = await quote(1_000);
   receipts.set("0xf1", settle(paying(BigInt(first.lordsWei)), NOW + 10));
   receipts.set("0xf2", settle(paying(BigInt(second.lordsWei)), NOW + 10));
   world.now = () => NOW + 40_000;
@@ -422,9 +412,9 @@ it("sells at most 10,000 Fragments an account a day", async () => {
 });
 
 it("keeps a quote and its payment to the account that asked, and a transaction to one quote", async () => {
-  const { quote, quoteAgain, pay, status, receipts, settle } = await shop();
+  const { quote, pay, status, receipts, settle } = await shop();
   const [, { quote: mine }] = await quote(100);
-  const [, { quote: second }] = await quoteAgain(100);
+  const [, { quote: second }] = await quote(100);
   receipts.set("0xb", settle(paying(BigInt(mine.lordsWei))));
   expect(await pay(mine.id, "0xb", OTHER)).toEqual([404, { error: "unknown_quote" }]);
   await pay(mine.id, "0xb");
@@ -460,9 +450,9 @@ it("accepts a pending L2 LORDS transaction past quote expiry and records unfulfi
 });
 
 it("refunds a LORDS payment made before its quote, or more than an hour past its expiry", async () => {
-  const { quote, quoteAgain, pay, receipts, credits, settle, world } = await shop();
+  const { quote, pay, receipts, credits, settle, world } = await shop();
   const [, { quote: early }] = await quote(100);
-  const [, { quote: late }] = await quoteAgain(100);
+  const [, { quote: late }] = await quote(100);
   receipts.set("0x81", settle(paying(BigInt(early.lordsWei)), NOW - 61));
   receipts.set("0x82", settle(paying(BigInt(late.lordsWei)), late.expiresAt + 3_601));
   expect(await pay(early.id, "0x81")).toEqual([

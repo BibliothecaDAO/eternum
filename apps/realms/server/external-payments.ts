@@ -46,10 +46,9 @@ import {
 } from "./fragment-payments";
 import { json, readBody } from "./http";
 import {
-  isInQuoteWindow,
+  isInPaymentWindow,
   isPaidInQuoteTime,
   QUOTE_SECONDS,
-  reusableQuote,
   UNSEEN_PAYMENT_SECONDS,
   type TokenUnitsReader,
 } from "./shop-quote";
@@ -388,10 +387,7 @@ interface ExternalQuoteRequest {
 }
 
 async function quoteExternalPurchase(world: ExternalPaymentWorld, asked: ExternalQuoteRequest) {
-  const open = await openQuoteFor(world.db, asked, world.now());
-  const quote =
-    reusableQuote(open, (row) => BigInt(row.units), asked.current, world.now()) ??
-    (await recordExternalQuote(world, asked));
+  const quote = await recordExternalQuote(world, asked);
   return {
     fragments: asked.purchase.responseFragments,
     cents: asked.purchase.cents,
@@ -416,30 +412,6 @@ const memoOf = (quote: Pick<ExternalQuoteRow, "id" | "rail" | "token">): string 
   if (quote.rail === "solana") return quote.id;
   return isNativeEth(quote.token) ? null : evmQuoteCalldataSuffix(quote.id);
 };
-
-const openQuoteFor = (db: D1Database, asked: ExternalQuoteRequest, now: number) =>
-  db
-    .prepare(
-      `SELECT ${COLUMNS} FROM "external_payment_quotes"
-       WHERE "owner" = ? AND "chain_id" = ? AND "game_id" = ? AND "fragments" = ? AND "target_kind" = ?
-       AND "pack_id" IS ? AND "rail" = ? AND "token" = ? AND "treasury" = ? AND "cents" = ?
-       AND "tx_hash" IS NULL AND "refused" = 0 AND "expires_at" >= ?
-       ORDER BY "created_at" DESC LIMIT 1`,
-    )
-    .bind(
-      asked.owner,
-      asked.game.chainId,
-      asked.game.gameId,
-      asked.purchase.fragments,
-      asked.purchase.targetKind,
-      asked.purchase.packId,
-      asked.rail,
-      asked.token.address,
-      asked.config.treasury,
-      asked.purchase.cents,
-      now,
-    )
-    .first<ExternalQuoteRow>();
 
 async function recordExternalQuote(
   world: ExternalPaymentWorld,
@@ -518,7 +490,7 @@ async function confirmExternalPayment(world: ExternalPaymentWorld, quote: Extern
     return { ...quote, refused: 1 };
   }
   if (verification.status === "unquoted") {
-    if (!isInQuoteWindow(verification.timestamp, quote)) {
+    if (!isInPaymentWindow(verification.timestamp, quote)) {
       await refuse(world.db, quote.id);
       return { ...quote, refused: 1 };
     }
