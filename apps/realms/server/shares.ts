@@ -25,7 +25,7 @@ export interface ShareWorld {
 }
 
 export const shareWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN">,
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY">,
   fetchShard: typeof fetch,
 ): ShareWorld => ({
   db: env.DB,
