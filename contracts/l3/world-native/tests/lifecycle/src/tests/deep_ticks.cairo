@@ -8,7 +8,9 @@ use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
 use crate::troops::ExplorerKey;
 use super::army_activity::{army, player};
-use super::deep_sites::{applied, beside, deployed, descend, garrison, garrisoned, holder, seize, site};
+use super::deep_sites::{
+    applied, beside, claim, deployed, descend, garrison, garrisoned, holder, seize, site, slot, withdraw,
+};
 
 fn finish_height() -> u32 {
     crate::balance::race::RACE_RULES.stage_height * crate::race::STAGE_COUNT.into()
@@ -335,7 +337,6 @@ fn a_vitriol_army_garrisons_with_its_oath_and_loses_fifty_fewer_troops_per_tick(
 #[test]
 fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_back() {
     use crate::army_relics::{ArmyRelic, ArmyRelicEffectKey, RelicKind};
-    use super::deep_sites::{claim, slot, withdraw};
 
     let (d, game_id) = setup(110);
     let donor = deployed(d, game_id, 1, 400);
@@ -355,10 +356,9 @@ fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_ba
             crate::logic::army_relics::activate(donor, blade.kind, 2, FIXTURE_START, 1800);
         },
     );
-    let inspect = || interact_with_state(d.games, || crate::logic::guards::guard(held));
 
     applied(d, game_id, garrison(d, donor, held, RESOURCE_PRECISION), FIXTURE_START);
-    let bare = inspect();
+    let bare = guard_at(d, held);
     assert_eq!(bare.oaths, 0);
     assert_eq!(bare.troops.boosts, Default::default());
     assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(blade)).is_some());
@@ -366,7 +366,7 @@ fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_ba
     applied(d, game_id, withdraw(d, held, donor, RESOURCE_PRECISION), FIXTURE_START);
     let all = army(d, donor).troops.count;
     applied(d, game_id, garrison(d, donor, held, all), FIXTURE_START);
-    let seated = inspect();
+    let seated = guard_at(d, held);
     assert_eq!(seated.oaths, vitriol);
     assert_eq!(seated.troops.boosts.incr_damage_dealt_percent_num, 2000);
     assert_eq!(seated.troops.boosts.incr_damage_dealt_end_at, (FIXTURE_START + 3600).try_into().unwrap());
@@ -377,13 +377,17 @@ fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_ba
     beside(d, receiver, target, 0);
     applied(d, game_id, withdraw(d, held, receiver, RESOURCE_PRECISION), FIXTURE_START);
     assert_eq!(guard_oaths(d, held), vitriol);
-    assert_eq!(inspect().troops.boosts, seated.troops.boosts);
+    assert_eq!(guard_at(d, held).troops.boosts, seated.troops.boosts);
     applied(d, game_id, withdraw(d, held, receiver, all - RESOURCE_PRECISION), FIXTURE_START);
     assert_eq!(guard_oaths(d, held), 0);
-    assert_eq!(inspect().troops.boosts, Default::default());
+    assert_eq!(guard_at(d, held).troops.boosts, Default::default());
     assert_eq!(interact_with_state(d.games, || crate::logic::progression::require(receiver).oaths), 0);
     let receiver_blade = ArmyRelicEffectKey { explorer_id: receiver.explorer_id, ..blade };
     assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(receiver_blade)).is_none());
+}
+
+fn guard_at(d: Deployment, held: crate::guards::GuardKey) -> crate::guards::Guard {
+    interact_with_state(d.games, || crate::logic::guards::guard(held))
 }
 
 fn guard_oaths(d: Deployment, held: crate::guards::GuardKey) -> u16 {

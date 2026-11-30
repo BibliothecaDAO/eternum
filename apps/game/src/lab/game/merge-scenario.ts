@@ -68,15 +68,12 @@ export const raisedArmyLimit = (store: NativeFactStore): LabFact => {
 /** ManageTroops::Transfer (troop_management.cairo's fifth variant). */
 const TRANSFER = 4n;
 
-/**
- * A ManageTroops Transfer between two explorers, as its span reads: [command, Transfer, Explorer, source, Explorer,
- * target, amount]; null for any other troop command.
- */
 const readTransfer = (command: LabCommand) => {
   if (command.kind !== "ManageTroops") return null;
-  const [, variant, sourceVariant, source, targetVariant, target, amount] = command.span.map(BigInt);
+  const [, variant, sourceVariant, source, targetVariant, target, amount, sourceEnds, targetEmpty] =
+    command.span.map(BigInt);
   if (variant !== TRANSFER || sourceVariant !== 0n || targetVariant !== 0n) return null;
-  return { source, target, amount };
+  return { source, target, amount, sourceEnds, targetEmpty };
 };
 
 /**
@@ -87,10 +84,11 @@ const answerTransfer = (command: LabCommand, chain: NativeFactStore): LabFact[] 
   const transfer = readTransfer(command);
   if (!transfer) return null;
   const army = (id: bigint) => [...chain.entries("ExplorerTroops")].find(([, row]) => row.explorer_id === id)!;
-  const { source, target, amount } = transfer;
+  const { source, target, amount, sourceEnds, targetEmpty } = transfer;
   const [sourceKey, from] = army(source);
   const [targetKey, to] = army(target);
   const left = from.troops.count - amount;
+  if (sourceEnds !== (left === 0n ? 1n : 0n) || targetEmpty !== 0n) throw new Error("Transfer outcome changed");
   const holding = {
     model: "ExplorerTroops",
     key: targetKey,

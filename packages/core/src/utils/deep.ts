@@ -1,5 +1,11 @@
 import { holdsOath, oathDeepLossPerTick } from "./oaths";
-import { antidoteTroopsPerTick, deepLossForArmy } from "./army-relics";
+import {
+  antidoteTroopsPerTick,
+  deepLossForArmy,
+  troopsAfterDeepTicks,
+  antidoteRankAtTick,
+  type ArmyRelicEffect,
+} from "./army-relics";
 import { deepCenter, deepMapRadius, deepMapSize, isDeepTile, isOnDeepMap } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { readExpeditionRules } from "./expeditions";
@@ -90,30 +96,22 @@ export function currentArmy(
   if (interval <= 0 || rules.loss_per_tick <= 0n) throw new Error("Invalid Deep tick rules");
   const now = timestamp ?? getBlockTimestamp().currentDefaultTick;
   const tick = BigInt(Math.floor(Math.min(now, end) / interval));
-  const elapsed = tick > deep.last_tick ? tick - deep.last_tick : 0n;
   const progress = store.get("ArmyProgress", key);
   if (!progress) throw new Error("Deep attrition requires its rules and army progress");
-  const oathLoss = oathDeepLossPerTick(progress.oaths, rules.loss_per_tick);
   const active = store.get("ArmyRelicEffect", {
     game_id: key.game_id,
     explorer_id: key.explorer_id,
     kind: "Antidote",
   });
-  const intervalBig = BigInt(interval);
-  let loss: bigint;
-  if (elapsed === 0n) {
-    loss = 0n;
-  } else if (active && active.rank > 0 && active.expires_at > deep.last_tick * intervalBig) {
-    const expiryTick = active.expires_at / intervalBig;
-    const protectedUntil = tick < expiryTick ? tick : expiryTick;
-    const protectedTicks = protectedUntil > deep.last_tick ? protectedUntil - deep.last_tick : 0n;
-    const unprotectedTicks = elapsed - protectedTicks;
-    loss =
-      protectedTicks * deepLossForArmy(progress.oaths, rules.loss_per_tick, active.rank) + unprotectedTicks * oathLoss;
-  } else {
-    loss = elapsed * oathLoss;
-  }
-  const count = loss >= source.troops.count ? 0n : source.troops.count - loss;
+  const count = troopsAfterDeepTicks(
+    source.troops.count,
+    progress.oaths,
+    rules.loss_per_tick,
+    active,
+    deep.last_tick,
+    tick,
+    BigInt(interval),
+  );
   return { ...source, troops: { ...source.troops, count } };
 }
 
@@ -178,7 +176,7 @@ export function armyDeepPoisonBreakdown(
 }
 
 type DeepShare = { home: bigint; troops: bigint };
-type GarrisonShare = DeepShare & { lossPerTick: bigint };
+type GarrisonShare = DeepShare & { oaths: number; baseLoss: bigint; antidote?: ArmyRelicEffect };
 
 type DeepPayoutContext = {
   calendar: NonNullable<ReturnType<typeof readExpeditionRules>>;
@@ -191,7 +189,13 @@ type DeepPayoutContext = {
 
 type ActiveDeepSite = {
   day: number;
-  garrisons: readonly { slot: number; home: bigint; oaths: number; troops: { count: bigint } }[];
+  garrisons: readonly {
+    slot: number;
+    home: bigint;
+    oaths: number;
+    troops: { count: bigint };
+    antidote?: ArmyRelicEffect;
+  }[];
 };
 
 export function activeDeepSitePayPerMinute(
@@ -211,12 +215,14 @@ export function activeDeepSitePayPerMinute(
   if (nextTick > context.endTick || nextTick > siteDayEndTick(context, BigInt(site.day))) return 0n;
   const sorted = [...site.garrisons]
     .sort((left, right) => left.slot - right.slot)
-    .map(({ home, troops, oaths }) => ({
+    .map(({ home, troops, oaths, antidote }) => ({
       home,
       troops: troops.count,
-      lossPerTick: deepLossForArmy(oaths, rules.loss_per_tick, 0),
+      oaths,
+      baseLoss: rules.loss_per_tick,
+      antidote,
     }));
-  const surviving = drainGarrisonStep(sorted);
+  const surviving = drainGarrisonStep(sorted, nextTick, context.interval);
   if (!surviving.some((share) => share.home === home)) return 0n;
   const perTick = homeShareOfTick(amountPerTick, surviving, home);
   return (perTick * 60n) / context.interval;
@@ -330,7 +336,9 @@ function readSiteGarrisons(
       garrisons.push({
         home,
         troops: guard.troops.count,
-        lossPerTick: deepLossForArmy(guard.oaths, baseLossPerTick, 0),
+        oaths: guard.oaths,
+        baseLoss: baseLossPerTick,
+        antidote: guard.antidote,
       });
     }
   }
@@ -352,48 +360,24 @@ function projectSitePayout(
   const dayEndTick = siteDayEndTick(context, site.day);
   const siteLast = context.last < dayEndTick ? context.last : dayEndTick;
   if (siteLast <= context.cursor) return 0n;
-  const ticks = siteLast - context.cursor;
-  if (garrisons.every(({ lossPerTick }) => lossPerTick === 0n)) {
-    return homeShareOfTick(amountPerTick, garrisons, home) * ticks;
-  }
-  let survivingTicks = 0n;
-  let hasOtherOwner = false;
-  for (const { home: guardHome, troops, lossPerTick } of garrisons) {
-    if (guardHome !== home) {
-      hasOtherOwner = true;
-      continue;
-    }
-    const survives = lossPerTick === 0n ? ticks : (troops - 1n) / lossPerTick;
-    if (survives > survivingTicks) survivingTicks = survives;
-  }
-  const payableTicks = ticks < survivingTicks ? ticks : survivingTicks;
-  if (!hasOtherOwner) return payableTicks * amountPerTick;
-  return sumSplitPayouts(garrisons, home, amountPerTick, payableTicks);
-}
-
-function drainGarrisonStep(garrisons: readonly GarrisonShare[]): GarrisonShare[] {
-  const alive: GarrisonShare[] = [];
-  for (const garrison of garrisons) {
-    if (garrison.troops > garrison.lossPerTick) {
-      alive.push({ ...garrison, troops: garrison.troops - garrison.lossPerTick });
-    }
-  }
-  return alive;
-}
-
-function sumSplitPayouts(
-  garrisons: readonly GarrisonShare[],
-  home: bigint,
-  amountPerTick: bigint,
-  payableTicks: bigint,
-): bigint {
   let alive = garrisons;
   let owed = 0n;
-  for (let step = 0n; step < payableTicks; step++) {
-    alive = drainGarrisonStep(alive);
+  for (let tick = context.cursor + 1n; tick <= siteLast; tick++) {
+    alive = drainGarrisonStep(alive, tick, context.interval);
+    if (!alive.some((share) => share.home === home)) break;
     owed += homeShareOfTick(amountPerTick, alive, home);
   }
   return owed;
+}
+
+function drainGarrisonStep(garrisons: readonly GarrisonShare[], tick: bigint, interval: bigint): GarrisonShare[] {
+  const alive: GarrisonShare[] = [];
+  for (const garrison of garrisons) {
+    const { troops, oaths, baseLoss, antidote } = garrison;
+    const loss = deepLossForArmy(oaths, baseLoss, antidoteRankAtTick(antidote, tick, interval));
+    if (troops > loss) alive.push({ ...garrison, troops: troops - loss });
+  }
+  return alive;
 }
 
 function homeShareOfTick(amount: bigint, shares: readonly DeepShare[], home: bigint): bigint {

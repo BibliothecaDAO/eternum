@@ -1859,6 +1859,7 @@ export const HudConfirm = ({
   verb,
   cancel = "Cancel",
   tone,
+  busy,
   onConfirm,
   onCancel,
 }: {
@@ -1867,6 +1868,7 @@ export const HudConfirm = ({
   verb: string;
   cancel?: string;
   tone?: "bad";
+  busy?: string;
   /** The send; one that returns its promise holds the verb until it settles, as every HudButton does. */
   onConfirm: () => unknown;
   onCancel: () => void;
@@ -1880,7 +1882,7 @@ export const HudConfirm = ({
       <HudButton kind="quiet" onClick={onCancel}>
         {cancel}
       </HudButton>
-      <HudButton kind={tone === "bad" ? "danger" : "primary"} onClick={onConfirm}>
+      <HudButton kind={tone === "bad" ? "danger" : "primary"} busy={busy} onClick={onConfirm}>
         {verb}
       </HudButton>
     </footer>

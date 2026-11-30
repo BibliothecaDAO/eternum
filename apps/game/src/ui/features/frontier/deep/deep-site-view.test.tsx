@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aspectName, DEEP_BEASTS, formatDuration, formatExact } from "@bibliothecadao/types";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { emptyTransferLoadout } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
@@ -20,9 +21,10 @@ import {
   SLOT_EMPTY,
   UNDEFENDED,
   UNIT_DETAILS_WORDS,
+  TRANSFER_TROOPS,
   YOU,
 } from "@/ui/design-system/kit/words";
-import { DEEP_SITE_CASES } from "./deep-site-fixtures";
+import { DEEP_SITE_CASES, deepTransferFixture } from "./deep-site-fixtures";
 import { DeepSiteView, type DeepSide, type DeepSiteProps } from "./deep-site-view";
 
 let host: HTMLDivElement;
@@ -140,7 +142,7 @@ describe("a Deep site's card", () => {
     );
   });
 
-  it("shows own slot with Reinforce, disables other empty Add slots with one-slot reason, inspects Oaths/relics, and uses non-donkey icon with single confirm button", () => {
+  it("shows own slot with Reinforce, disables other empty Add slots with one-slot reason, inspects Oaths/relics, and confirms a destructive transfer", async () => {
     const onGuard = vi.fn();
     const onWithdraw = vi.fn();
     const fixture = DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"];
@@ -222,8 +224,7 @@ describe("a Deep site's card", () => {
         input.dispatchEvent(new Event("input", { bubbles: true }));
       });
     };
-    const confirmButton = () =>
-      [...document.querySelectorAll<HTMLButtonElement>("[data-deep-transfer] button")].at(-1)!;
+    const confirmButton = () => [...document.querySelectorAll<HTMLButtonElement>(".ui-window__foot button")].at(-1)!;
     act(() => footButtons[0]!.click());
     expect(document.querySelector("[data-deep-transfer='guard']")).not.toBeNull();
     expect(document.querySelector("[data-deep-foot]")).toBeNull();
@@ -237,11 +238,19 @@ describe("a Deep site's card", () => {
     expect(confirmButton().disabled).toBe(false);
     expect(confirmButton().textContent).toBe(DEEP_WORDS.reinforceAmount(1));
     expect(confirmButton().querySelector("img")?.getAttribute("src")).toBe(iconUrl("defend"));
-    expect(text()).not.toContain(DEEP_WORDS.reinforceAll);
+    expect(text()).not.toContain(DEEP_WORDS.armyEnds);
     typeTransfer(1_200);
-    expect(text()).toContain(DEEP_WORDS.reinforceAll);
+    expect(text()).toContain(DEEP_WORDS.armyEnds);
     act(() => labels([DEEP_WORDS.reinforceAmount(1_200)])[0]!.click());
-    expect(onGuard).toHaveBeenCalledWith(1_200, undefined);
+    expect(document.querySelector("[role=alertdialog]")?.getAttribute("aria-label")).toBe(
+      DEEP_WORDS.reinforceQuestion(1200),
+    );
+    await act(async () => labels([DEEP_WORDS.reinforceAmount(1200)])[0]!.click());
+    expect(onGuard).toHaveBeenCalledWith(
+      1200,
+      0,
+      expect.objectContaining({ expected_source_ends: true, expected_target_empty: false }),
+    );
 
     act(() => ownTile.click());
     const ownPopover = document.querySelector("[data-unit-details-popover]")!;
@@ -263,8 +272,12 @@ describe("a Deep site's card", () => {
     expect(document.querySelector("[data-unit-details-popover]")).toBeNull();
     expect(document.querySelector("[data-deep-transfer='withdraw']")).not.toBeNull();
     typeTransfer(500);
-    act(() => labels([DEEP_WORDS.withdrawAmount(500)])[0]!.click());
-    expect(onWithdraw).toHaveBeenCalledWith(500, 0);
+    await act(async () => labels([DEEP_WORDS.withdrawAmount(500)])[0]!.click());
+    expect(onWithdraw).toHaveBeenCalledWith(
+      500,
+      0,
+      expect.objectContaining({ expected_source_ends: false, expected_target_empty: false }),
+    );
 
     draw({
       ...fixture,
@@ -290,7 +303,7 @@ describe("a Deep site's card", () => {
         ...fixture.order,
         reinforce: false,
         troops: { category: "Archer", tier: "T1" },
-        guard: { most: 1_200, onSend: onNewSlot },
+        guard: { ...deepTransferFixture("guard"), onSend: onNewSlot },
         withdraw: undefined,
       },
     });
@@ -302,10 +315,14 @@ describe("a Deep site's card", () => {
     ]);
     act(() => document.querySelector<HTMLButtonElement>('[data-empty="add"]')!.click());
     typeTransfer(1_200);
-    expect(text()).toContain(DEEP_WORDS.guardAll);
+    expect(text()).toContain(DEEP_WORDS.armyEnds);
     typeTransfer(400);
-    act(() => labels([DEEP_WORDS.guardAmount(400)])[0]!.click());
-    expect(onNewSlot).toHaveBeenCalledWith(400, 3);
+    await act(async () => labels([DEEP_WORDS.guardAmount(400)])[0]!.click());
+    expect(onNewSlot).toHaveBeenCalledWith(
+      400,
+      3,
+      expect.objectContaining({ expected_source_ends: false, expected_target_empty: true }),
+    );
     draw({
       ...fixture,
       guard: {
@@ -319,6 +336,56 @@ describe("a Deep site's card", () => {
     expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("data-tip"))).toEqual(
       Array.from({ length: 3 }, () => DEEP_WORDS.openOwnerSlotTip),
     );
+  });
+
+  it.each([false, true])("gives the bare-slot withdrawal advice only for transferable losses (%s)", (eligible) => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"];
+    const guard = deepTransferFixture("reinforce");
+    const view = guard.read(0);
+    const loadout = eligible
+      ? view.source.loadout
+      : { ...emptyTransferLoadout, unused: [{ kind: "Plunder" as const, rank: 2 }] };
+    draw({
+      ...fixture,
+      order: {
+        ...fixture.order,
+        guard: {
+          ...guard,
+          read: () => ({
+            ...view,
+            source: { ...view.source, loadout },
+            target: { ...view.target, loadout: emptyTransferLoadout },
+            lastGuard: true,
+          }),
+        },
+      },
+    });
+    act(() => labels([DEEP_WORDS.reinforceShort]).at(-1)!.click());
+    const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(range, String(view.source.count));
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const textFor = (scope: ParentNode) => scope.querySelector(".ui-notice")?.textContent;
+    const expected = eligible ? [DEEP_WORDS.bareSlot, DEEP_WORDS.emptyFirst].join(" ") : DEEP_WORDS.bareSlot;
+    expect(textFor(document.querySelector("[data-deep-transfer]")!)).toBe(expected);
+    act(() => labels([DEEP_WORDS.reinforceAmount(view.source.count)])[0]!.click());
+    expect(textFor(document.querySelector("[role=alertdialog]")!)).toBe(expected);
+  });
+
+  it("refuses a newly held slot before signing and keeps the amount in the picker", async () => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
+    const guard = deepTransferFixture("guard");
+    let current = guard.read(3);
+    const send = vi.fn();
+    draw({ ...fixture, order: { ...fixture.order, guard: { ...guard, read: () => current, onSend: send } } });
+    act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
+    const press = labels([DEEP_WORDS.guardAmount(1)])[0]!;
+    current = { ...current, target: { ...current.target, count: 300 } };
+    await act(async () => press.click());
+    expect(send).not.toHaveBeenCalled();
+    expect(text()).toContain(TRANSFER_TROOPS.slotNowHeld);
+    expect(labels([DEEP_WORDS.reinforceAmount(1)])[0]?.disabled).toBe(false);
   });
 
   it("marks an owned site with zero guards as undefended, shows the empty warning, and labels the CTA Add guard", () => {

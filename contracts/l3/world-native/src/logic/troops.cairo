@@ -542,6 +542,10 @@ pub mod TroopsLogic {
             if !target_empty {
                 crate::troop_management::assert_matching(source.troops, target.troops);
             }
+            assert!(
+                command.expected_loadout == crate::logic::transfer_loadout::commitment(game_id, command, timestamp),
+                "transfer loadout changed",
+            );
             let seat_loadout = target_is_site && target_empty && source_ends;
             let copy_loadout = !target_is_explorer && (!target_is_site || seat_loadout);
             let (source_oaths, source_blade, source_ward) = if copy_loadout {

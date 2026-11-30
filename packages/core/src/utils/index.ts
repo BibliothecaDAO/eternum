@@ -44,3 +44,5 @@ export * from "./frontier-beast-band";
 
 export * from "./ruins";
 export * from "./oaths";
+
+export * from "./troop-transfer";

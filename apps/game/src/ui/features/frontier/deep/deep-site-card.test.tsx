@@ -116,7 +116,7 @@ const draw = (now?: number, scenario = deepScenario()) => {
   };
   const transfer = async (open: string, amount: number) => {
     typeTransfer(open, amount);
-    const confirm = [...host.querySelectorAll<HTMLButtonElement>("[data-deep-transfer] button")].at(-1)!;
+    const confirm = [...host.querySelectorAll<HTMLButtonElement>(".ui-window__foot button")].at(-1)!;
     await act(async () => confirm.click());
   };
   return {
@@ -788,7 +788,7 @@ it("reads guard Oaths and active combat relics from the native fact store and re
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "250");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    const confirm = [...hud.host.querySelectorAll<HTMLButtonElement>("[data-deep-transfer] button")].at(-1)!;
+    const confirm = [...hud.host.querySelectorAll<HTMLButtonElement>(".ui-window__foot button")].at(-1)!;
     expect(confirm.textContent).toBe(DEEP_WORDS.reinforceAmount(250));
     expect(confirm.querySelector("img")?.getAttribute("src")).toBe(iconUrl("defend"));
     await act(async () => confirm.click());

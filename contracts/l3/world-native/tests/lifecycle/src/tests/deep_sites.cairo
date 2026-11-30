@@ -1,3 +1,4 @@
+use snforge_std::fs::{FileTrait, read_txt};
 use snforge_std::{interact_with_state, spy_events};
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePointerWriteAccess};
 use world_test_support::tests::Deployment;
@@ -81,23 +82,16 @@ pub fn deployed(d: Deployment, game_id: u32, aspect: u8, count: u128) -> Explore
 }
 
 pub fn transfer(d: Deployment, game_id: u32, source: u64, target: u64, count: u128) {
-    applied(
-        d,
-        game_id,
-        Command::ManageTroops(
-            crate::troop_management::ManageTroops::Transfer(
-                crate::troop_management::TransferTroopsCommand {
-                    source: crate::troop_management::Army::Explorer(source),
-                    target: crate::troop_management::Army::Explorer(target),
-                    amount: count * crate::rules::RESOURCE_PRECISION,
-                    expected_source_ends: army(d, ExplorerKey { game_id, explorer_id: source }).troops.count == count
-                        * crate::rules::RESOURCE_PRECISION,
-                    expected_target_empty: false,
-                },
-            ),
-        ),
-        FIXTURE_START,
-    );
+    let command = crate::troop_management::TransferTroopsCommand {
+        source: crate::troop_management::Army::Explorer(source),
+        target: crate::troop_management::Army::Explorer(target),
+        amount: count * crate::rules::RESOURCE_PRECISION,
+        expected_source_ends: army(d, ExplorerKey { game_id, explorer_id: source }).troops.count == count
+            * crate::rules::RESOURCE_PRECISION,
+        expected_target_empty: false,
+        expected_loadout: 0,
+    };
+    applied(d, game_id, transfer_command(d, game_id, command), FIXTURE_START);
 }
 
 pub fn descend(d: Deployment, key: ExplorerKey, now: u64) {
@@ -196,31 +190,40 @@ fn guard_slot(key: GuardKey) -> Army {
 }
 
 pub fn garrison(d: Deployment, key: ExplorerKey, target: GuardKey, amount: u128) -> Command {
-    Command::ManageTroops(
-        ManageTroops::Transfer(
-            TransferTroopsCommand {
-                source: Army::Explorer(key.explorer_id),
-                target: guard_slot(target),
-                amount,
-                expected_source_ends: army(d, key).troops.count == amount,
-                expected_target_empty: garrisoned(d, target) == 0,
-            },
-        ),
+    transfer_command(
+        d,
+        key.game_id,
+        TransferTroopsCommand {
+            source: Army::Explorer(key.explorer_id),
+            target: guard_slot(target),
+            amount,
+            expected_source_ends: army(d, key).troops.count == amount,
+            expected_target_empty: garrisoned(d, target) == 0,
+            expected_loadout: 0,
+        },
     )
 }
 
 pub fn withdraw(d: Deployment, source: GuardKey, key: ExplorerKey, amount: u128) -> Command {
-    Command::ManageTroops(
-        ManageTroops::Transfer(
-            TransferTroopsCommand {
-                source: guard_slot(source),
-                target: Army::Explorer(key.explorer_id),
-                amount,
-                expected_source_ends: garrisoned(d, source) == amount,
-                expected_target_empty: false,
-            },
-        ),
+    transfer_command(
+        d,
+        key.game_id,
+        TransferTroopsCommand {
+            source: guard_slot(source),
+            target: Army::Explorer(key.explorer_id),
+            amount,
+            expected_source_ends: garrisoned(d, source) == amount,
+            expected_target_empty: false,
+            expected_loadout: 0,
+        },
     )
+}
+
+fn transfer_command(d: Deployment, game_id: u32, command: TransferTroopsCommand) -> Command {
+    let expected_loadout = interact_with_state(
+        d.games, || crate::logic::transfer_loadout::commitment(game_id, command, FIXTURE_START),
+    );
+    Command::ManageTroops(ManageTroops::Transfer(TransferTroopsCommand { expected_loadout, ..command }))
 }
 
 pub fn holder(d: Deployment, key: GuardKey) -> u64 {
@@ -466,6 +469,12 @@ fn deep_transfer_refuses_a_changed_source_or_slot_without_moving_troops() {
     claim(d, key, target, 0);
     let guard = slot(target, 0);
     let held = army(d, key).troops.count;
+    let vector = read_txt(@FileTrait::new("../fixtures/troop-transfer.txt"));
+    let expected = *vector.at(vector.len() - 1);
+    let Command::ManageTroops(ManageTroops::Transfer(accepted)) = garrison(d, key, guard, held) else {
+        panic!("expected transfer");
+    };
+    assert_eq!(accepted.expected_loadout, expected);
     let command = |amount, expected_source_ends, expected_target_empty| {
         Command::ManageTroops(
             ManageTroops::Transfer(
@@ -475,12 +484,14 @@ fn deep_transfer_refuses_a_changed_source_or_slot_without_moving_troops() {
                     amount,
                     expected_source_ends,
                     expected_target_empty,
+                    expected_loadout: 0,
                 },
             ),
         )
     };
     refused(d, game_id, command(held, false, true), FIXTURE_START, "transfer source now ends");
     refused(d, game_id, command(troops(1), false, false), FIXTURE_START, "transfer slot is now empty");
+    refused(d, game_id, command(held, true, true), FIXTURE_START, "transfer loadout changed");
     assert_eq!(army(d, key).troops.count, held);
     assert_eq!(garrisoned(d, guard), 0);
     let partial = command(troops(1), false, true);

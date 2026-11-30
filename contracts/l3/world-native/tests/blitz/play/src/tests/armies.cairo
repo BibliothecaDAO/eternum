@@ -139,6 +139,7 @@ fn an_army_gives_troops_to_the_guard_of_its_realm() {
                 amount: troops(40),
                 expected_source_ends: false,
                 expected_target_empty: true,
+                expected_loadout: 0,
             },
         ),
     );

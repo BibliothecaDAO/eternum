@@ -82,6 +82,7 @@ pub fn transfer(source: Army, target: Army, amount: u128) -> Command {
                 amount: amount * RESOURCE_PRECISION,
                 expected_source_ends: false,
                 expected_target_empty: false,
+                expected_loadout: 0,
             },
         ),
     )

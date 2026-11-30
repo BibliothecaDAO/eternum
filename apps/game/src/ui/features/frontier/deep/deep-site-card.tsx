@@ -16,6 +16,8 @@ import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 import { toast } from "@/ui/features/event-feed/notify";
 import {
   armyOaths,
+  getBlockTimestamp,
+  antidoteRankAtTick,
   configManager,
   deepLossForArmy,
   isViewerOwner,
@@ -23,11 +25,13 @@ import {
   oathAttackStamina,
 } from "@bibliothecadao/eternum";
 import {
+  currentArmy,
   deepAlliesGarrison,
   deepTroopsLife,
   homeAspect,
   isBesideDeepSite,
   readDeepMap,
+  readDeepSite,
   safeInteger,
   nativeRuleConstants,
   viewerAspects,
@@ -48,12 +52,15 @@ import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import { useApproachTile } from "../sites/approach";
 import { readDeepSiteFight } from "../sites/site-card-plan";
 import { STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
+import { usePickArmy } from "../army/army-opens";
+import { plainTransferBody, readArmyTransferLoadout } from "../troop-transfer-review";
 import { useSelectedOwnArmy } from "../sites/selected-army";
 import { readDeepOrderBlock } from "./deep-order-block";
 import { readDeepSitePays } from "./deep-site-faces";
 import {
   DeepSiteView,
   type DeepBlock,
+  type DeepTransfer,
   type DeepGarrisonSlot,
   type DeepGuard,
   type DeepOrder,
@@ -72,6 +79,7 @@ const MODELS = [
   "DeepTick",
   "GarrisonSlot",
   "ArmyRelicEffect",
+  "ArmyRelics",
   "AltarBar",
   "RaceRules",
   "BaneRules",
@@ -108,6 +116,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
   const { setup, account } = useGame();
   const selected = useSelectedOwnArmy();
   const address = useAccountAddress();
+  const pickArmy = usePickArmy();
   const names = usePlayerNames();
   const now = useCurrentDefaultTick();
   useNativeRevision(MODELS);
@@ -187,29 +196,83 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
     if (plan.guard <= 0 && plan.withdraw <= 0) return "slotsFull";
     const from = { col: selected.armyTile.col, row: selected.armyTile.row };
     const at = { col: site.position.x, row: site.position.y };
+    const armyId = userId!;
+    const readTransfer: (withdrawing: boolean, targetSlot: number) => ReturnType<DeepTransfer["read"]> = (
+      withdrawing,
+      targetSlot,
+    ) => {
+      const clock = getBlockTimestamp().currentDefaultTick;
+      const currentSite = readDeepSite(setup.store, clock, site.id, game_id);
+      const latestArmy = setup.store.get("ExplorerTroops", { game_id, explorer_id: armyId });
+      const resolved = latestArmy ? currentArmy(setup.store, latestArmy, clock) : undefined;
+      const count = Number(resolved?.troops.count ?? 0n) / RESOURCE_PRECISION;
+      const loadout = count > 0 ? readArmyTransferLoadout(setup.store, game_id, armyId, clock) : null;
+      const army = { ...plainTransferBody("army", count), ...loadout };
+      const holder = currentSite?.garrisons.find((each) => each.slot === targetSlot);
+      const own = holder?.home === selected.army.owner;
+      const slot = plainTransferBody("slot", Number(holder?.troops.count ?? 0n) / RESOURCE_PRECISION);
+      if (holder) {
+        slot.loadout = {
+          ...slot.loadout,
+          oaths: holder.oaths,
+          active: activeGuardRelics(holder, clock).map((relic) => ({
+            kind: relic.kind,
+            rank:
+              relic.kind === "Antidote"
+                ? relic.rank
+                : relic.percentBps /
+                  (relic.kind === "Blade" ? nativeRuleConstants.RELIC_BLADE_BPS : nativeRuleConstants.RELIC_WARD_BPS),
+            secondsLeft: relic.secondsLeft,
+            expiresAt: clock + relic.secondsLeft,
+          })),
+        };
+      }
+      const source = withdrawing ? { ...slot, count: own ? slot.count : 0 } : army;
+      const target = withdrawing ? army : slot;
+      const cap = slotCap(setup.store, game_id, selected.army.owner, selected.army.troops.tier);
+      const most = Math.min(source.count, Math.max(0, cap - target.count));
+      return {
+        source,
+        target,
+        most,
+        lastGuard: currentSite?.garrisons.length === 1,
+        waiting: withdrawing && army.waiting === true,
+        known: loadout !== null && Boolean(currentSite) && (!holder || own),
+        armyLabel:
+          count > 0
+            ? DEEP_WORDS.transferArmy(count, selected.army.troops.category)
+            : DEEP_WORDS.transferArmy(
+                Number(selected.army.troops.count) / RESOURCE_PRECISION,
+                selected.army.troops.category,
+              ),
+      };
+    };
+    const applyTransfer = async (call: () => Promise<SentCommand>, sound: SoundId) => {
+      if (!account.account) return null;
+      return sendOnce("army", armyId, { order: "move", keepCardOnFailure: true }, call).then(playOnApplied(sound));
+    };
     return {
       kind: "guard",
       reinforce: plan.own,
       troops: { category: selected.army.troops.category, tier: selected.army.troops.tier },
-      armyTroops: Number(selected.army.troops.count) / RESOURCE_PRECISION,
       busy,
       guard:
         plan.guard > 0
           ? {
               most: plan.guard,
-              onSend: (amount, targetSlot) =>
-                send(
-                  "move",
+              slot: plan.slot,
+              read: (slot) => readTransfer(false, slot),
+              onSend: (amount, slot, expectation) =>
+                applyTransfer(
                   () =>
                     setup.systemCalls.explorer_guard_swap({
                       signer: account.account!,
-                      from_explorer_id: userId!,
+                      from_explorer_id: armyId,
                       to_structure_id: safeInteger(site.id),
                       to_structure_direction: getDirectionBetweenAdjacentHexes(from, at)!,
-                      to_guard_slot: plan.own ? plan.slot : (targetSlot ?? plan.slot),
+                      to_guard_slot: slot,
                       count: multiplyByPrecision(amount),
-                      expected_source_ends: multiplyByPrecision(amount) === Number(selected.army.troops.count),
-                      expected_target_empty: !plan.own,
+                      ...expectation,
                     }),
                   "deep.guard",
                 ),
@@ -219,21 +282,20 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
         plan.withdraw > 0
           ? {
               most: plan.withdraw,
-              onSend: (amount) =>
-                send(
-                  "move",
+              slot: plan.slot,
+              read: (slot) => readTransfer(true, slot),
+              onSwear: () => pickArmy(armyId),
+              onSend: (amount, slot, expectation) =>
+                applyTransfer(
                   () =>
                     setup.systemCalls.guard_explorer_swap({
                       signer: account.account!,
                       from_structure_id: safeInteger(site.id),
-                      from_guard_slot: plan.slot,
-                      to_explorer_id: userId!,
+                      from_guard_slot: slot,
+                      to_explorer_id: armyId,
                       to_explorer_direction: getDirectionBetweenAdjacentHexes(at, from)!,
                       count: multiplyByPrecision(amount),
-                      expected_source_ends:
-                        multiplyByPrecision(amount) ===
-                        Number(site.garrisons.find((guard) => guard.slot === plan.slot)?.troops.count),
-                      expected_target_empty: false,
+                      ...expectation,
                     }),
                   "unit.march",
                 ),
@@ -367,8 +429,11 @@ function guardView(
     };
   if (site.aspect === 0) return { kind: "open" };
   const baseLoss = store.require("DeepRules", { game_id }).loss_per_tick;
+  const interval = store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds;
+  const nextTick = BigInt(Math.floor(now)) / interval + 1n;
   const projections = site.garrisons.map((garrison) => {
-    const loss = deepLossForArmy(garrison.oaths, baseLoss, 0);
+    const rank = antidoteRankAtTick(garrison.antidote, nextTick, interval);
+    const loss = deepLossForArmy(garrison.oaths, baseLoss, rank);
     const paid = garrison.troops.count > loss ? garrison.troops.count - loss : 0n;
     return { garrison, loss, paid };
   });
@@ -383,12 +448,24 @@ function guardView(
       side: sideFor(homeOwner, aspect, viewer),
       troops: { category: garrison.troops.category, tier: garrison.troops.tier },
       oaths: garrison.oaths,
-      relics: activeGuardRelics(garrison.troops.boosts, now),
+      relics: activeGuardRelics(garrison, now),
       count: Number(garrison.troops.count) / RESOURCE_PRECISION,
       drain: Number(loss) / RESOURCE_PRECISION,
       cap: slotCap(store, game_id, garrison.home, garrison.troops.tier),
       share: total === 0n ? 0 : Number((paid * 100n) / total),
-      timeLeft: formatDuration(deepTroopsLife(store, game_id, garrison.troops.count, loss, now).secondsLeft),
+      timeLeft: formatDuration(
+        deepTroopsLife(
+          store,
+          game_id,
+          garrison.troops.count,
+          deepLossForArmy(garrison.oaths, baseLoss, 0),
+          now,
+          garrison.antidote && {
+            reducedLoss: deepLossForArmy(garrison.oaths, baseLoss, garrison.antidote.rank),
+            expiresAt: Number(garrison.antidote.expires_at),
+          },
+        ).secondsLeft,
+      ),
     };
   });
   const owner = site.holder;
@@ -409,7 +486,11 @@ function guardView(
   };
 }
 
-function activeGuardRelics(boosts: DeepGarrison["troops"]["boosts"], now: number): UnitRelicBoost[] {
+function activeGuardRelics(garrison: DeepGarrison, now: number): UnitRelicBoost[] {
+  const {
+    troops: { boosts },
+    antidote,
+  } = garrison;
   const active: UnitRelicBoost[] = [];
   if (boosts.incr_damage_dealt_percent_num > 0 && boosts.incr_damage_dealt_end_at > now) {
     active.push({
@@ -424,6 +505,9 @@ function activeGuardRelics(boosts: DeepGarrison["troops"]["boosts"], now: number
       percentBps: boosts.decr_damage_gotten_percent_num,
       secondsLeft: boosts.decr_damage_gotten_end_at - now,
     });
+  }
+  if (antidote && antidote.rank > 0 && Number(antidote.expires_at) > now) {
+    active.push({ kind: "Antidote", rank: antidote.rank, secondsLeft: Number(antidote.expires_at) - now });
   }
   return active;
 }

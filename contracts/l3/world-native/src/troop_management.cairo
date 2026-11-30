@@ -37,6 +37,7 @@ pub struct TransferTroopsCommand {
     pub amount: u128,
     pub expected_source_ends: bool,
     pub expected_target_empty: bool,
+    pub expected_loadout: felt252,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]

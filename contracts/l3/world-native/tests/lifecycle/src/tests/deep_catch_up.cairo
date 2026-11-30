@@ -666,7 +666,7 @@ fn a_garrison_refused_while_the_deep_catches_up_still_advances_its_cursor() {
         d.games, || crate::state::write().deep.army_ticks.write((game_id, army.explorer_id), Some(now / TICK)),
     );
     let mut events = spy_events();
-    let command = garrison(owner, army, slot(target, 3), 10 * crate::rules::RESOURCE_PRECISION);
+    let command = garrison(d, army, slot(target, 3), 10 * crate::rules::RESOURCE_PRECISION);
     assert!(!execute_in_game(stranger, game_id, command, now));
     let refusal = world_test_support::tests::play_fixture::rejection(ref events, d.games);
     assert_eq!(refusal.reason, "The Deep is catching up, try again in a moment");
@@ -1004,19 +1004,22 @@ fn seat_antidotes(board: GrownBoard, expires_at: u64) {
         || {
             for key in board.guards {
                 let guard = crate::logic::guards::guard(*key);
-                crate::logic::guards::GuardState::save(
-                    *key,
-                    crate::guards::Guard {
-                        antidote: crate::army_relics::ArmyRelicEffect { rank: 5, expires_at }, ..guard,
-                    },
-                );
+                crate::state::write()
+                    .guards
+                    .guards
+                    .write(
+                        (*key.game_id, *key.structure_id, *key.slot),
+                        crate::guards::Guard {
+                            antidote: crate::army_relics::ArmyRelicEffect { rank: 5, expires_at }, ..guard,
+                        },
+                    );
             }
         },
     );
 }
 
 #[test]
-fn occupied_board_with_antidotes_fits_payment_and_rollover() {
+fn occupied_board_with_antidotes_fits_payment() {
     let board = full_size_three(14, 0);
     let end = day_start(board.d, board.game_id, 2);
     set_paid(board.d, board.game_id, end / TICK - 5);
@@ -1024,7 +1027,14 @@ fn occupied_board_with_antidotes_fits_payment_and_rollover() {
     let cost = size_three_play(board, "size-three boundary payment with Antidotes", end);
     assert_eq!(cost.paid_ticks, end / TICK);
     assert_under_the_ceiling(cost);
+}
 
+#[test]
+fn occupied_board_with_antidotes_fits_rollover() {
+    let board = full_size_three(14, 0);
+    let end = day_start(board.d, board.game_id, 2);
+    set_paid(board.d, board.game_id, end / TICK);
+    seat_antidotes(board, end);
     let costs = roll_until_ready(board.d, board.game_id, board.home, 2, end, 987654321);
     assert_roll_measurement("size-three rollover with Antidotes", costs);
     interact_with_state(
@@ -1038,7 +1048,9 @@ fn occupied_board_with_antidotes_fits_payment_and_rollover() {
 }
 
 fn antidote_catch_up(split: bool) -> felt252 {
-    let (d, game_id, guards, owner, homes) = held_deep(14, full_race(), guards_dying_on_tick(2));
+    let (d, game_id, guards, owner, homes) = held_deep(
+        14, full_race(), Shape { guards_per_site: 2, ..guards_dying_on_tick(2) },
+    );
     let end = START + 2 * TICK;
     let home = *homes.at(0);
     seat_antidotes(GrownBoard { d, game_id, home, day_start: START, guards, homes }, end);
@@ -1061,6 +1073,14 @@ fn antidote_catch_up(split: bool) -> felt252 {
                 assert_eq!(crate::logic::guards::guard(*key).antidote, Default::default());
                 assert_eq!(crate::logic::deep_garrisons::home(*key), 0);
             }
+        },
+    );
+    interact_with_state(
+        d.games,
+        || {
+            let mut values = array![];
+            append_accounting(ref values, game_id, homes);
+            println!("Antidote catch-up accounting: {}, {:?}", split, values);
         },
     );
     digest(d, game_id, guards, homes)

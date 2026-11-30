@@ -153,6 +153,7 @@ fn expedition_army_limits_follow_castle_level_without_guards_or_returning_troops
             amount: RESOURCE_PRECISION,
             expected_source_ends: false,
             expected_target_empty: true,
+            expected_loadout: 0,
         },
     );
     assert!(!execute_in_game(d, game_id, Command::ManageTroops(to_guard), NOW));

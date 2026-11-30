@@ -31,9 +31,21 @@ const textOf = (node) =>
       ? node.quasis[0].value.cooked
       : undefined;
 
-export const wordAt = (path, source = readFileSync(KIT_WORDS, "utf8")) => {
+const expressionAt = (path, source) => {
   const [name, ...keys] = path.split(".");
-  const text = textOf(keys.reduce(propertyOf, exportsOf(source).get(name)));
+  return keys.reduce(propertyOf, exportsOf(source).get(name));
+};
+
+export const wordAt = (path, source = readFileSync(KIT_WORDS, "utf8")) => {
+  const text = textOf(expressionAt(path, source));
   if (text === undefined) throw new Error(`No written phrase at ${path} in the words table`);
   return text;
+};
+
+export const wordTemplateAt = (path, formattedValues, source = readFileSync(KIT_WORDS, "utf8")) => {
+  const expression = expressionAt(path, source);
+  const template = expression?.type === "ArrowFunctionExpression" && expression.body;
+  if (template?.type !== "TemplateLiteral" || template.expressions.length !== formattedValues.length)
+    throw new Error(`No written template at ${path} for ${formattedValues.length} values`);
+  return template.quasis.map((part, index) => part.value.cooked + (formattedValues[index] ?? "")).join("");
 };

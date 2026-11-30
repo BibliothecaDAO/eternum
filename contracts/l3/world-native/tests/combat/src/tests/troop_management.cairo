@@ -241,6 +241,7 @@ fn troop_actions_emit_one_unique_story_each_and_rejections_emit_none() {
         amount: RESOURCE_PRECISION,
         expected_source_ends: false,
         expected_target_empty: false,
+        expected_loadout: 0,
     };
     assert!(execute(d, manage(ManageTroops::Transfer(transfer)), NOW));
     expected

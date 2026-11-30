@@ -359,7 +359,7 @@ it("the map's actual transfer selection shows the survivor before the player con
     );
     expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(TRANSFER_TROOPS.title);
     const expectMergePreview = () => {
-      expect(host.querySelector(".ui-notice")?.textContent).toBe(TRANSFER_TROOPS.losesProgress("600 Knights"));
+      expect(host.querySelector('[data-transfer-loadout="bad"]')?.textContent).toContain(TRANSFER_TROOPS.logistics);
       expect(host.querySelector("s")).toBeNull();
       expect(host.textContent).toContain("100/180→7");
     };
@@ -370,11 +370,9 @@ it("the map's actual transfer selection shows the survivor before the player con
     )!;
     await act(async () => confirm.click());
     expect(swap).not.toHaveBeenCalled();
-    // Confirming the loss preserves the preview; only the final press sends the transfer.
-    expectMergePreview();
-    const final = [...host.querySelectorAll("button")].find(
-      (button) => button.textContent === TRANSFER_TROOPS.confirmMerge("500 Knights"),
-    )!;
+    const dialog = host.querySelector('[role="alertdialog"]');
+    expect(dialog?.getAttribute("aria-label")).toBe(TRANSFER_TROOPS.mergeQuestion(600, "500 Knights"));
+    const final = dialog!.querySelector<HTMLButtonElement>("button:last-child")!;
     await act(async () => final.click());
     expect(swap).toHaveBeenCalledWith(
       expect.objectContaining({ from_explorer_id: 201, to_explorer_id: 202, count: 600_000_000_000 }),

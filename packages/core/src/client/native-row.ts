@@ -42,7 +42,16 @@ const decoders = new Map<NativeModelName, Decoder>(
 
 /** Validate the complete Herald wire row against the generated native schema before exposing its typed fields. */
 export function decodeNativeRow<M extends NativeModelName>(model: M, value: unknown): NativeRows[M] {
-  const row = decoders.get(model)!(value) as NativeRows[M];
+  // Earlier releases published the Guard row before the Antidote member was appended.
+  const wire =
+    model === "Guard" &&
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    !Object.hasOwn(value, "antidote")
+      ? { ...value, antidote: { rank: 0, expires_at: 0 } }
+      : value;
+  const row = decoders.get(model)!(wire) as NativeRows[M];
   if (nativeRowDefinitions[model].scope === "game" && (!("game_id" in row) || row.game_id === 0))
     throw new Error(`Reserved game id in ${model}`);
   return row;

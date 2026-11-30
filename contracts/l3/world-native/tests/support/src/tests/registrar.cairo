@@ -125,6 +125,7 @@ pub fn transfer(source: ExplorerKey, target: ExplorerKey, troops: u128) -> Comma
                 amount: troops * RESOURCE_PRECISION,
                 expected_source_ends: false,
                 expected_target_empty: false,
+                expected_loadout: 0,
             },
         ),
     )

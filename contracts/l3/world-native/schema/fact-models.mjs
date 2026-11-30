@@ -1617,7 +1617,10 @@ export function defineFactModels({ struct, model: declare }) {
 
 // Paths describe observable values, not serialized row positions.
 const behaviouralFacts = {
-  Guard: { domain: "troops", fields: { troops: "troops", destroyedAt: "destroyed_tick", oaths: "oaths" } },
+  Guard: {
+    domain: "troops",
+    fields: { troops: "troops", destroyedAt: "destroyed_tick", oaths: "oaths", antidote: "antidote" },
+  },
   RealmTraits: { domain: "realm/season", fields: { wonder: "wonder", order: "order", resources: "resources" } },
   ResourceBalance: { domain: "resources", fields: { balance: "balance" } },
   ResourceProduction: {

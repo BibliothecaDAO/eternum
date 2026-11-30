@@ -107,6 +107,29 @@ export function deepLossForArmy(oaths: number, baseLoss: bigint, antidoteRank: n
   return afterVitriol > reduction ? afterVitriol - reduction : 0n;
 }
 
+export function troopsAfterDeepTicks(
+  troops: bigint,
+  oaths: number,
+  baseLoss: bigint,
+  antidote: ArmyRelicEffect | undefined,
+  lastTick: bigint,
+  tick: bigint,
+  interval: bigint,
+): bigint {
+  if (tick <= lastTick) return troops;
+  const expiryTick = (antidote?.expires_at ?? 0n) / interval;
+  const coveredUntil = tick < expiryTick ? tick : expiryTick;
+  const covered = coveredUntil > lastTick ? coveredUntil - lastTick : 0n;
+  const loss =
+    covered * deepLossForArmy(oaths, baseLoss, antidote?.rank ?? 0) +
+    (tick - lastTick - covered) * deepLossForArmy(oaths, baseLoss, 0);
+  return troops > loss ? troops - loss : 0n;
+}
+
+export function antidoteRankAtTick(antidote: ArmyRelicEffect | undefined, tick: bigint, interval: bigint): number {
+  return antidote && tick * interval <= antidote.expires_at ? antidote.rank : 0;
+}
+
 export function antidoteTroopsPerTick(rank: number): number {
   return rank * nativeRuleConstants.RELIC_ANTIDOTE_TROOPS_PER_RANK;
 }

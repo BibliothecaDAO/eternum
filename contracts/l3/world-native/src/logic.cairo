@@ -70,6 +70,7 @@ pub mod structure_actions;
 pub mod structures;
 
 pub mod terrain;
+pub mod transfer_loadout;
 pub mod triumphs;
 pub mod troops;
 pub mod upgrades;

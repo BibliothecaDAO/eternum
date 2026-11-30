@@ -1,10 +1,10 @@
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { deepLossForArmy, oathBit } from "@bibliothecadao/eternum";
+import { deepLossForArmy, emptyTransferLoadout, oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { formatDuration, RESOURCE_PRECISION, type AspectId, type Troops } from "@bibliothecadao/types";
 
 import type { UnitRelicBoost } from "../troops/unit-details-popover";
-import type { DeepGarrisonSlot, DeepSide, DeepSiteProps } from "./deep-site-view";
+import type { DeepGarrisonSlot, DeepSide, DeepSiteProps, DeepTransfer } from "./deep-site-view";
 
 const TICK_SECONDS = 120;
 const deep = frontierSeasonOnePreset.deep;
@@ -71,6 +71,48 @@ const rivals = [
   slot(0, "Taro", 1, "rival", "Knight", 800, 40),
 ];
 
+const army = {
+  kind: "army",
+  count: 1_200,
+  loadout: {
+    ...emptyTransferLoadout,
+    oaths: oathBit(oaths.POWER),
+    active: [{ kind: "Blade", rank: 4, secondsLeft: 4800, expiresAt: 5100 }],
+    unused: [{ kind: "Ward", rank: 3 }],
+  },
+} as const;
+
+const openSlot = { kind: "slot", count: 0, loadout: emptyTransferLoadout } as const;
+const heldSlot = {
+  kind: "slot",
+  count: 1_498,
+  loadout: {
+    ...emptyTransferLoadout,
+    oaths: ownAndAlly[0]!.oaths,
+    active: [{ kind: "Ward", rank: 3, secondsLeft: 1200, expiresAt: 1500 }],
+  },
+} as const;
+
+export function deepTransferFixture(mode: "guard" | "reinforce" | "withdraw"): DeepTransfer {
+  const withdrawing = mode === "withdraw";
+  const source = withdrawing ? heldSlot : army;
+  const target = withdrawing ? army : mode === "guard" ? openSlot : heldSlot;
+  return {
+    slot: mode === "guard" ? 3 : 0,
+    most: source.count,
+    read: () => ({
+      source,
+      target,
+      most: source.count,
+      known: true,
+      waiting: false,
+      lastGuard: false,
+      armyLabel: "1,200 Knights",
+    }),
+    onSend: async () => "0x1",
+  };
+}
+
 /** The card's states on fixtures of its props: what the lab draws and the test asserts. */
 export const DEEP_SITE_CASES = {
   "Hyperstructure archive, open, its beast, army in reach": {
@@ -98,9 +140,8 @@ export const DEEP_SITE_CASES = {
       kind: "guard",
       reinforce: true,
       troops: knights,
-      armyTroops: 1_200,
-      guard: { most: 1_200, onSend: noop },
-      withdraw: { most: 1_498, onSend: noop },
+      guard: deepTransferFixture("reinforce"),
+      withdraw: deepTransferFixture("withdraw"),
     },
   },
   "Altar of banes held by a rival Aspect, attack ready": {
@@ -138,8 +179,7 @@ export const DEEP_SITE_CASES = {
       kind: "guard",
       reinforce: false,
       troops: knights,
-      armyTroops: 1_200,
-      guard: { most: 1_200, onSend: noop },
+      guard: deepTransferFixture("guard"),
     },
   },
   "Ethereal mine held by an ally, where only its owner guards": {

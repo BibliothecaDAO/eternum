@@ -8,6 +8,7 @@ import {
   AmountInput,
   HudAspectName,
   HudButton,
+  HudConfirm,
   HudChip,
   HudPrice,
   HudNotice,
@@ -18,6 +19,9 @@ import { AmountRange } from "../amount-range";
 import {
   ARMY,
   CANCEL,
+  CLOSE,
+  OATH_PICK,
+  TRANSFER_TROOPS,
   DEEP_WORDS,
   MOVE,
   SLOT_ADD,
@@ -27,7 +31,7 @@ import {
   type TroopFigures,
 } from "@/ui/design-system/kit/words";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   aspectName,
   type AspectId,
@@ -47,6 +51,16 @@ import { BeastMarkBadge, combatMarkOf } from "../sites/combat-mark";
 import type { DeepSiteFight } from "../sites/site-card-plan";
 import type { ArmyStaminaCosts } from "../deploy/troop-figures";
 import { UnitDetailsTrigger, type UnitRelicBoost } from "../troops/unit-details-popover";
+
+import { hasTransferLoadout, troopTransferOutcome, type TransferBody } from "@bibliothecadao/eternum";
+import {
+  activateFirst,
+  deepTransferEnds,
+  hasSlotLoadout,
+  reinforceNotice,
+  TransferLoadoutRow,
+  transferRefusal,
+} from "../troop-transfer-review";
 
 import { DEEP_SITE_FACES } from "./deep-site-faces";
 
@@ -102,7 +116,25 @@ export type DeepBlock =
   | "settling"
   | "syncing";
 
-export type DeepTransfer = { most: number; onSend: (amount: number, targetSlot?: number) => void };
+export type DeepTransfer = {
+  most: number;
+  slot: number;
+  read: (slot: number) => {
+    source: TransferBody;
+    target: TransferBody;
+    known: boolean;
+    waiting: boolean;
+    most: number;
+    lastGuard: boolean;
+    armyLabel: string;
+  };
+  onSend: (
+    amount: number,
+    slot: number,
+    expectation: ReturnType<typeof troopTransferOutcome>["expectation"],
+  ) => Promise<string | null>;
+  onSwear?: () => void;
+};
 
 export type DeepOrder =
   | { kind: "attack"; verb: "attack" | "take"; stamina?: number; busy?: string; onAct: () => void }
@@ -111,7 +143,6 @@ export type DeepOrder =
       kind: "guard";
       reinforce: boolean;
       troops: Pick<Troops, "category" | "tier">;
-      armyTroops: number;
       busy?: string;
       guard?: DeepTransfer;
       withdraw?: DeepTransfer;
@@ -131,7 +162,12 @@ export interface DeepSiteProps {
 }
 
 type Taken = Extract<DeepGuard, { kind: "taken" }>;
-type Picking = { kind: "guard" | "withdraw"; targetSlot?: number };
+type Picking = {
+  kind: "guard" | "withdraw";
+  slot: number;
+  troops: Extract<DeepOrder, { kind: "guard" }>["troops"];
+  transfer: DeepTransfer;
+};
 
 const SLOTS = nativeRuleConstants.DEEP_GUARD_SLOTS;
 const FIGHT_SLOTS = Array.from({ length: SLOTS }, (_, index) => SLOTS - 1 - index);
@@ -156,12 +192,15 @@ export const DeepSiteView = ({
     const chosen =
       want === "withdraw" ? (orders?.withdraw ? "withdraw" : "guard") : orders?.guard ? "guard" : "withdraw";
     const available = chosen === "withdraw" ? orders?.withdraw : orders?.guard;
-    if (!available) return;
-    setPicking({ kind: chosen, targetSlot });
+    if (!available || !orders) return;
+    setPicking({ kind: chosen, slot: targetSlot ?? available.slot, troops: orders.troops, transfer: available });
   };
-  const activeTransfer = picking ? (picking.kind === "withdraw" ? orders?.withdraw : orders?.guard) : undefined;
+  const paused = order === "syncing" || order === "settling";
+  const activeTransfer =
+    picking && !paused
+      ? ((picking.kind === "withdraw" ? orders?.withdraw : orders?.guard) ?? picking.transfer)
+      : undefined;
   const place = ring === 0 ? DEEP_WORDS.tag.heart : DEEP_WORDS.tag.ring(ring);
-  const pickerOpen = Boolean(orders && picking && activeTransfer);
   return (
     <HudSheet
       label={name}
@@ -190,13 +229,12 @@ export const DeepSiteView = ({
           orders={orders}
           onPick={orders ? pick : undefined}
         />
-        {orders && picking && activeTransfer && (
+        {picking && activeTransfer && (
           <TransferPicker
-            key={`${picking.kind}:${picking.targetSlot ?? "auto"}:${activeTransfer.most}`}
-            orders={orders}
+            key={`${picking.kind}:${picking.slot}`}
             picking={picking}
             transfer={activeTransfer}
-            onDone={() => setPicking(null)}
+            onCancel={() => setPicking(null)}
           />
         )}
         {rates && guard.kind === "taken" && (
@@ -205,14 +243,7 @@ export const DeepSiteView = ({
           </p>
         )}
       </div>
-      <OrderFoot
-        order={order}
-        guard={guard}
-        site={site}
-        pickerOpen={pickerOpen}
-        onPick={pick}
-        onCancel={() => setPicking(null)}
-      />
+      {(!picking || paused) && <OrderFoot order={order} guard={guard} site={site} onPick={pick} />}
       {typeof order === "object" && order.kind === "short" && <HudNotice tone="bad" line={order.line} />}
     </HudSheet>
   );
@@ -524,6 +555,7 @@ const GuardTile = ({
         figures,
         oaths: slot.oaths,
         relics: slot.relics,
+        occupiedOwnSlot: slot.side === "own",
         deepPoison: rates && drain ? { base: rates.baseDrain, rate: drain } : undefined,
         share: DEEP_WORDS.slotShare(slot.share, gloryRate, cadence),
         timeLeft: slot.timeLeft,
@@ -661,64 +693,188 @@ const FightPreview = ({
 };
 
 const TransferPicker = ({
-  orders,
   picking,
   transfer,
-  onDone,
+  onCancel,
 }: {
-  orders: Extract<DeepOrder, { kind: "guard" }>;
   picking: Picking;
   transfer: DeepTransfer;
-  onDone: () => void;
+  onCancel: () => void;
 }) => {
   const [amount, setAmount] = useState(() => (transfer.most > 0 ? 1 : 0));
+  const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
   const withdrawing = picking.kind === "withdraw";
-  const troop = frontierTroopName(orders.troops.category);
+  const state = transfer.read(picking.slot);
+  const { source, target, most, waiting, lastGuard, known, armyLabel } = state;
+  const sent = Math.min(most, amount);
+  const outcome = troopTransferOutcome(source, target, sent);
+  const reinforce = !withdrawing && !outcome.expectation.expected_target_empty;
+  const sourceEnds = outcome.expectation.expected_source_ends;
+  const ends = deepTransferEnds(outcome.ends);
+  const signature = (value: ReturnType<DeepTransfer["read"]>) =>
+    JSON.stringify({ sent, ...value }, (key, entry) => (key === "secondsLeft" ? undefined : entry));
+  const review = signature(state);
+  const confirming = confirmation !== null && (confirmation === review || sending);
+  const noTroops =
+    source.count === 0
+      ? withdrawing
+        ? TRANSFER_TROOPS.slot
+        : TRANSFER_TROOPS.army
+      : withdrawing && target.count === 0
+        ? armyLabel
+        : null;
+  const troop = frontierTroopName(picking.troops.category);
   const label = withdrawing
     ? DEEP_WORDS.withdraw
-    : orders.reinforce
+    : reinforce
       ? DEEP_WORDS.reinforceWith(troop)
       : DEEP_WORDS.guardWith(troop);
-  const confirm = () => {
-    transfer.onSend(amount, picking.targetSlot);
-    onDone();
+  const verb = withdrawing
+    ? DEEP_WORDS.withdrawAmount(sent)
+    : reinforce
+      ? DEEP_WORDS.reinforceAmount(sent)
+      : DEEP_WORDS.guardAmount(sent);
+  const question = withdrawing
+    ? DEEP_WORDS.withdrawQuestion(sent)
+    : reinforce
+      ? DEEP_WORDS.reinforceQuestion(sent)
+      : DEEP_WORDS.guardQuestion(sent);
+  const lead = sourceEnds
+    ? withdrawing
+      ? lastGuard
+        ? DEEP_WORDS.lastSlotEmpties
+        : DEEP_WORDS.slotEmpties
+      : DEEP_WORDS.armyEnds
+    : undefined;
+
+  const reinforceLine = reinforce && sourceEnds ? reinforceNotice(target.loadout, ends) : null;
+  const guardNotice =
+    !withdrawing && !reinforce
+      ? sourceEnds
+        ? activateFirst(source.loadout)
+        : hasSlotLoadout(source.loadout)
+          ? DEEP_WORDS.onlyTroops
+          : undefined
+      : undefined;
+  useEffect(() => {
+    body.current?.scrollIntoView?.({ block: "nearest" });
+  }, [review, confirming, refusal]);
+  useEffect(() => {
+    if (amount > most) setAmount(most);
+    if (confirmation !== null && confirmation !== review && !sending) {
+      setConfirmation(null);
+      setRefusal(TRANSFER_TROOPS.changed);
+    }
+  }, [amount, confirmation, most, review, sending]);
+  const choose = (next: number) => {
+    setAmount(next);
+    setRefusal(null);
   };
-  const confirmLabel = withdrawing
-    ? amount > 0
-      ? DEEP_WORDS.withdrawAmount(amount)
-      : DEEP_WORDS.withdraw
-    : orders.reinforce
-      ? amount > 0
-        ? DEEP_WORDS.reinforceAmount(amount)
-        : DEEP_WORDS.reinforceShort
-      : amount > 0
-        ? DEEP_WORDS.guardAmount(amount)
-        : DEEP_WORDS.guardShort;
+  const press = async () => {
+    if (!known || sending || waiting || sent <= 0 || noTroops) return;
+    const fresh = transfer.read(picking.slot);
+    const next = troopTransferOutcome(fresh.source, fresh.target, sent);
+    if (fresh.most < sent || !fresh.known || signature(fresh) !== review) {
+      const reason =
+        !sourceEnds && next.expectation.expected_source_ends
+          ? "transfer source now ends"
+          : !withdrawing && outcome.expectation.expected_target_empty !== next.expectation.expected_target_empty
+            ? next.expectation.expected_target_empty
+              ? "transfer slot is now empty"
+              : "transfer slot now holds troops"
+            : "";
+      setRefusal(transferRefusal(reason, fresh.source.count, withdrawing));
+      setConfirmation(null);
+      return;
+    }
+    if (hasTransferLoadout(ends) && !confirming) {
+      setConfirmation(review);
+      return;
+    }
+    setSending(true);
+    try {
+      if ((await transfer.onSend(sent, picking.slot, outcome.expectation)) !== null) onCancel();
+    } catch (error) {
+      setConfirmation(null);
+      setRefusal(transferRefusal(error, sent, withdrawing, withdrawing ? armyLabel : undefined));
+    } finally {
+      setSending(false);
+    }
+  };
+  if (noTroops && !sending)
+    return (
+      <>
+        <HudNotice tone="warn" line={TRANSFER_TROOPS.noTroops(noTroops, refusal !== null)} />
+        <HudWindowFoot>
+          <HudButton kind="quiet" onClick={onCancel}>
+            {CLOSE}
+          </HudButton>
+        </HudWindowFoot>
+      </>
+    );
+  if (confirming)
+    return (
+      <div ref={body}>
+        <HudConfirm
+          tone="bad"
+          question={question}
+          verb={verb}
+          busy={sending ? TRANSFER_TROOPS.sending : undefined}
+          onConfirm={press}
+          onCancel={() => setConfirmation(null)}
+        >
+          <TransferLoadoutRow tone="bad" loadout={ends} />
+          {reinforceLine && <HudNotice {...reinforceLine} />}
+        </HudConfirm>
+      </div>
+    );
   return (
-    <div data-deep-transfer={picking.kind} className="deep-transfer">
-      <div className="deep-transfer__row">
-        <AmountInput label={label} value={amount} max={transfer.most} onChange={setAmount} />
-        <span className="flex-1">
-          <AmountRange
-            label={label}
-            icon={troopMeaning(orders.troops)}
-            value={amount}
-            max={transfer.most}
-            onChange={setAmount}
-          />
-        </span>
+    <div ref={body} data-deep-transfer={picking.kind} className="deep-transfer">
+      {refusal && <HudNotice tone="warn" line={refusal} />}
+      {waiting ? (
+        <HudNotice
+          tone="warn"
+          line={TRANSFER_TROOPS.oathReady}
+          fix={transfer.onSwear ? { label: OATH_PICK.title, onClick: transfer.onSwear } : undefined}
+        />
+      ) : (
+        <>
+          <div className="deep-transfer__row">
+            <AmountInput label={label} value={sent} max={most} onChange={choose} />
+            <span className="flex-1">
+              <AmountRange
+                label={label}
+                icon={troopMeaning(picking.troops)}
+                value={sent}
+                max={most}
+                onChange={choose}
+              />
+            </span>
+          </div>
+          {lead && <span>{lead}</span>}
+          <TransferLoadoutRow tone="good" loadout={outcome.enters} />
+          <TransferLoadoutRow tone="bad" loadout={ends} />
+          {reinforceLine && <HudNotice {...reinforceLine} />}
+          {guardNotice && <HudNotice tone="warn" line={guardNotice} />}
+        </>
+      )}
+      <HudWindowFoot>
+        <HudButton kind="quiet" onClick={onCancel}>
+          {CANCEL}
+        </HudButton>
         <HudButton
           kind="primary"
           icon={withdrawing ? "exit" : "defend"}
-          disabled={amount <= 0 || amount > transfer.most}
-          onClick={confirm}
+          disabled={!known || waiting || sent <= 0}
+          busy={sending ? TRANSFER_TROOPS.sending : undefined}
+          onClick={press}
         >
-          {confirmLabel}
+          {verb}
         </HudButton>
-      </div>
-      {!withdrawing && amount > 0 && amount === orders.armyTroops && (
-        <HudNotice tone="warn" line={orders.reinforce ? DEEP_WORDS.reinforceAll : DEEP_WORDS.guardAll} />
-      )}
+      </HudWindowFoot>
     </div>
   );
 };
@@ -741,29 +897,16 @@ const OrderFoot = ({
   order,
   guard,
   site,
-  pickerOpen,
   onPick,
-  onCancel,
 }: {
   order: DeepOrder | DeepBlock;
   guard: DeepGuard;
   site: DeepSiteProps["site"];
-  pickerOpen: boolean;
   onPick: (want: Picking["kind"]) => void;
-  onCancel: () => void;
 }) => {
   const phone = useHudLayout() !== "desktop";
   if (typeof order === "string")
     return <HudWindowFoot note={order === "slotsFull" ? DEEP_WORDS.slotsFull(SLOTS) : DEEP_WORDS[order]} />;
-  if (pickerOpen && order.kind === "guard") {
-    return (
-      <HudWindowFoot>
-        <HudButton kind="quiet" onClick={onCancel}>
-          {CANCEL}
-        </HudButton>
-      </HudWindowFoot>
-    );
-  }
   const footPrices = order.kind === "move" ? order.prices : undefined;
   const front = frontName(site, guard);
   const attackWord =

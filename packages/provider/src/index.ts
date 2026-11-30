@@ -821,6 +821,7 @@ export class EternumProvider extends EventEmitter {
             amount: props.count,
             expected_source_ends: props.expected_source_ends,
             expected_target_empty: props.expected_target_empty,
+            expected_loadout: props.expected_loadout,
           },
         },
       },
@@ -841,6 +842,7 @@ export class EternumProvider extends EventEmitter {
             amount: props.count,
             expected_source_ends: props.expected_source_ends,
             expected_target_empty: props.expected_target_empty,
+            expected_loadout: props.expected_loadout,
           },
         },
       },
@@ -861,6 +863,7 @@ export class EternumProvider extends EventEmitter {
             amount: props.count,
             expected_source_ends: props.expected_source_ends,
             expected_target_empty: props.expected_target_empty,
+            expected_loadout: props.expected_loadout,
           },
         },
       },
@@ -934,6 +937,7 @@ export class EternumProvider extends EventEmitter {
       count: props.count,
       expected_source_ends: false,
       expected_target_empty: true,
+      expected_loadout: 0,
     });
   }
 }

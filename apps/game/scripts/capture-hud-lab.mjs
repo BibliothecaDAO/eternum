@@ -26,6 +26,7 @@ import { hudClearanceProblems, READ_HUD_BOXES } from "../../../scripts/hud-sheet
 
 import { openPageDevTools, touchAtPhoneWidth } from "./client-playtest/browser-session.mjs";
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
+import { wordAt, wordTemplateAt } from "./words-table.mjs";
 import { runAgentBrowser } from "./lib/agent-browser.mjs";
 
 const VIEWPORT = [1920, 1080];
@@ -417,24 +418,28 @@ const main = async () => {
         if (!drawn) missing.push(shot);
         run("screenshot", join(values.out, `${shot}.png`));
         if (name === "frontier-merge") {
-          // Army 1 has 22 unspent XP and two upgrades; Army 3 has 20 unspent XP and one upgrade.
-          const confirmLabel = "Confirm merge into Army 3";
-          run("find", "role", "button", "click", "--name", "Merge into Army 3", "--exact");
+          const confirmLabel = wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["500", "Army 3"]);
+          const merge = wordTemplateAt("TRANSFER_TROOPS.merge", ["Army 3"]);
+          run("find", "role", "button", "click", "--name", merge, "--exact");
           run("wait", "--text", confirmLabel);
 
-          // Read the visible totals, loss message, confirmation reachability and the amount in both controls.
           const readSheet = () =>
             JSON.parse(
               run(
                 "eval",
                 `(() => {
             const sheet = document.querySelector('[role="dialog"]');
-            const button = [...sheet.querySelectorAll('button')].find(b => b.textContent === ${JSON.stringify(confirmLabel)});
-            const visible = element => {
-              const box = element?.getBoundingClientRect();
-              return !!box && box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+            const confirm = sheet.querySelector('[role="alertdialog"]');
+            const button = confirm?.querySelector('button:last-child');
+            const box = button?.getBoundingClientRect();
+            const reachable = !!box && box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+            return {
+              question: confirm?.getAttribute("aria-label") ?? null,
+              reachable,
+              ends: sheet.querySelector('[data-transfer-loadout="bad"]')?.textContent ?? null,
+              typed: sheet.querySelector('input[aria-label^="Troops "]')?.value ?? null,
+              slid: sheet.querySelector('input[type="range"]')?.value ?? null,
             };
-            return { text: sheet.textContent, struck: sheet.querySelector('s')?.textContent ?? null, reachable: visible(button), notice: sheet.querySelector('.ui-notice')?.textContent ?? null, typed: sheet.querySelector('input[aria-label^="Troops "]').value, slid: sheet.querySelector('input[type="range"]').value };
           })()`,
               ),
             );
@@ -442,23 +447,25 @@ const main = async () => {
           writeFileSync(join(values.out, `${shot}-confirmation.json`), JSON.stringify(confirmed, null, 2));
           if (
             !confirmed.reachable ||
-            confirmed.notice !== "Army 1 loses its Logistics training." ||
-            confirmed.struck !== null
+            confirmed.question !== confirmLabel ||
+            !confirmed.ends?.includes(wordAt("TRANSFER_TROOPS.logistics").trim()) ||
+            confirmed.typed !== null ||
+            confirmed.slid !== null
           ) {
-            throw new Error(`${shot}: the Logistics loss must be visible and its confirmation reachable`);
-          }
-          // It opens at all Army 1 holds: the box and the slider both say 500, what the merge sends.
-          if (confirmed.typed !== "500" || confirmed.slid !== "500") {
-            throw new Error(`${shot}: the amount opens at the 500 Army 1 sends, in the box and on the slider`);
+            throw new Error(`${shot}: the confirmation must name the loss and replace the amount row`);
           }
           run("screenshot", join(values.out, `${shot}-confirm.png`));
-          // The slider moved one step, by key: Army 1 sends one fewer and keeps one troop, so the merge becomes a move.
+          run("find", "role", "button", "click", "--name", wordAt("CANCEL"), "--exact");
+          const cancelled = readSheet();
+          if (cancelled.typed !== "500" || cancelled.slid !== "500") {
+            throw new Error(`${shot}: cancelling the confirmation keeps the amount`);
+          }
           run("focus", 'input[type="range"]');
           run("press", "ArrowLeft");
-          run("wait", "--text", "Move 499 to Army 3");
+          run("wait", "--text", wordTemplateAt("TRANSFER_TROOPS.move", ["499", "Army 3"]));
           const partial = readSheet();
-          if (partial.text.includes(confirmLabel) || partial.struck !== null || partial.notice !== null) {
-            throw new Error(`${shot}: changing the amount must clear confirmation and the merge's losses`);
+          if (partial.question !== null || partial.ends !== null) {
+            throw new Error(`${shot}: sending part of the army must clear the merge's losses`);
           }
           if (partial.typed !== "499" || partial.slid !== "499") {
             throw new Error(`${shot}: the box and the slider hold the 499 the button sends`);

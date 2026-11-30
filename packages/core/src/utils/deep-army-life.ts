@@ -16,33 +16,20 @@ export interface DeepArmyLife {
 
 export function deepArmyLife(store: NativeFactStore, army: NativeRows["ExplorerTroops"], now: number): DeepArmyLife {
   const breakdown = armyDeepPoisonBreakdown(store, army, now);
-  if (breakdown.antidoteRank === 0) {
-    return { ...deepTroopsLife(store, army.game_id, army.troops.count, breakdown.lossPerTick, now), breakdown };
-  }
-  const interval = Number(store.require("SliceRules", { game_id: army.game_id }).tick_config.armies_tick_in_seconds);
-  const calendar = readExpeditionRules(store, army.game_id);
-  if (!calendar) throw new Error("Deep guards require expedition days");
-  const day = dayOf(calendar, now);
-  if (!day) throw new Error("Deep site is outside its season");
-  const currentTick = Math.floor(now / interval);
-  const expiryTick = Math.floor(breakdown.antidoteExpiresAt / interval);
-  const protectedTicks = Math.max(0, expiryTick - currentTick);
-  const protectedMaxLoss = BigInt(protectedTicks) * breakdown.lossPerTick;
-  const ticksToEmpty =
-    army.troops.count <= protectedMaxLoss
-      ? ticksAtLoss(army.troops.count, breakdown.lossPerTick)
-      : protectedTicks + ticksAtLoss(army.troops.count - protectedMaxLoss, breakdown.afterVitriolPerTick);
-  const ticksInDay = Math.floor(day.end / interval) - currentTick;
-  const emptiesAt = (currentTick + ticksToEmpty) * interval;
-  return {
-    lossPerTick: breakdown.lossPerTick,
-    ticksToEmpty,
-    ticksInDay,
-    ticksLeft: Math.min(ticksToEmpty, ticksInDay),
-    secondsLeft: Math.min(day.end, emptiesAt) - now,
-    tickSeconds: interval,
-    breakdown,
-  };
+  const life = deepTroopsLife(
+    store,
+    army.game_id,
+    army.troops.count,
+    breakdown.afterVitriolPerTick,
+    now,
+    breakdown.antidoteRank > 0
+      ? {
+          reducedLoss: breakdown.lossPerTick,
+          expiresAt: breakdown.antidoteExpiresAt,
+        }
+      : undefined,
+  );
+  return { ...life, lossPerTick: breakdown.lossPerTick, breakdown };
 }
 
 export function deepTroopsLife(
@@ -51,15 +38,23 @@ export function deepTroopsLife(
   troops: bigint,
   lossPerTick: bigint,
   now: number,
+  antidote?: { reducedLoss: bigint; expiresAt: number },
 ): DeepArmyLife {
   const interval = Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds);
   const calendar = readExpeditionRules(store, game_id);
   if (!calendar) throw new Error("Deep guards require expedition days");
   const day = dayOf(calendar, now);
   if (!day) throw new Error("Deep site is outside its season");
-  const ticksToEmpty = ticksAtLoss(troops, lossPerTick);
-  const ticksInDay = Math.floor(day.end / interval) - Math.floor(now / interval);
-  const emptiesAt = (Math.floor(now / interval) + ticksToEmpty) * interval;
+  const currentTick = Math.floor(now / interval);
+  const covered = antidote ? Math.max(0, Math.floor(antidote.expiresAt / interval) - currentTick) : 0;
+  const coveredLoss = antidote?.reducedLoss ?? lossPerTick;
+  const coveredTotal = BigInt(covered) * coveredLoss;
+  const ticksToEmpty =
+    troops <= coveredTotal
+      ? ticksAtLoss(troops, coveredLoss)
+      : covered + ticksAtLoss(troops - coveredTotal, lossPerTick);
+  const ticksInDay = Math.floor(day.end / interval) - currentTick;
+  const emptiesAt = (currentTick + ticksToEmpty) * interval;
   return {
     lossPerTick,
     ticksToEmpty,

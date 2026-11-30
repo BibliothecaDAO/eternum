@@ -1,0 +1,109 @@
+import { HudRanked } from "@/ui/design-system/kit/hud-elements";
+import { DEEP_WORDS, RELIC_WORDS, RESEARCH_TREE, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import {
+  canGuardWithRelic,
+  emptyTransferLoadout,
+  hasTransferLoadout,
+  heldOaths,
+  type TransferLoadout,
+  type TransferRelicEffect,
+} from "@bibliothecadao/eternum";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { formatDuration, rankedText } from "@bibliothecadao/types";
+import { oathName } from "./army/oath-details";
+import { readArmyRelics } from "./relics/army-relics";
+import { relicRankedName } from "./relics/relic-catalog";
+
+export function readArmyTransferLoadout(store: NativeFactStore, game_id: number, explorer_id: number, now: number) {
+  const progress = store.get("ArmyProgress", { game_id, explorer_id });
+  const relics = readArmyRelics(store, game_id, explorer_id, now);
+  if (!progress || !relics) return null;
+  return {
+    waiting: progress.oath_pick !== 0,
+    loadout: {
+      oaths: progress.oaths,
+      active: relics.running.map((effect) => ({ ...effect, expiresAt: now + effect.secondsLeft })),
+      unused: relics.byKind.flatMap(({ kind, carriedRank }) => (carriedRank > 0 ? [{ kind, rank: carriedRank }] : [])),
+      logistics: progress.logistics,
+      oathSlots: progress.oath_slots,
+    } satisfies TransferLoadout,
+  };
+}
+
+function activeTime(relic: TransferRelicEffect) {
+  return RELIC_WORDS.timeLeft(formatDuration(relic.secondsLeft, { days: false }));
+}
+
+export const TransferLoadoutRow = ({ loadout, tone }: { loadout: TransferLoadout; tone: "good" | "bad" }) => {
+  if (!hasTransferLoadout(loadout)) return null;
+  return (
+    <div className="flex flex-col gap-1" data-transfer-loadout={tone}>
+      <b className={tone === "good" ? "text-hud-good" : "text-hud-bad"}>
+        {tone === "good" ? DEEP_WORDS.enters : TRANSFER_TROOPS.ends}
+      </b>
+      {loadout.oaths !== 0 && <span>{TRANSFER_TROOPS.oaths(heldOaths(loadout.oaths).map(oathName).join(", "))}</span>}
+      {loadout.active.map((relic) => (
+        <span key={relic.kind}>
+          <HudRanked words={relicRankedName(relic)} /> · {activeTime(relic)}
+        </span>
+      ))}
+      {loadout.unused.map((relic) => (
+        <span key={relic.kind}>
+          <HudRanked words={relicRankedName(relic)} /> · {RELIC_WORDS.unused}
+        </span>
+      ))}
+      {Boolean(loadout.logistics) && (
+        <span>
+          <HudRanked words={[TRANSFER_TROOPS.logistics, { rank: loadout.logistics! }]} />
+        </span>
+      )}
+      {Boolean(loadout.oathSlots) && <span>{RESEARCH_TREE.oathSlots(loadout.oathSlots!)}</span>}
+    </div>
+  );
+};
+
+export function deepTransferEnds(loadout: TransferLoadout): TransferLoadout {
+  const { oaths, active, unused } = loadout;
+  return { oaths, active, unused };
+}
+
+export const hasSlotLoadout = (loadout: TransferLoadout) =>
+  Boolean(loadout.oaths || loadout.active.some(canGuardWithRelic));
+
+export function reinforceNotice(slot: TransferLoadout, ends: TransferLoadout) {
+  if (hasSlotLoadout(slot)) {
+    const names = [
+      ...heldOaths(slot.oaths).map(oathName),
+      ...slot.active.map((relic) => `${rankedText(relicRankedName(relic))} · ${activeTime(relic)}`),
+    ];
+    return { tone: undefined, line: DEEP_WORDS.keepsLoadout(names.join(", ")) };
+  }
+  if (!hasTransferLoadout(ends)) return null;
+  const line = hasSlotLoadout(ends) ? `${DEEP_WORDS.bareSlot} ${DEEP_WORDS.emptyFirst}` : DEEP_WORDS.bareSlot;
+  return { tone: "warn" as const, line };
+}
+
+export function activateFirst(loadout: TransferLoadout) {
+  const names = loadout.unused.filter(canGuardWithRelic).map((relic) => rankedText(relicRankedName(relic)));
+  const last = names.pop();
+  if (!last) return undefined;
+  const namesWithLast = names.length ? `${names.join(", ")} and ${last}` : last;
+  return DEEP_WORDS.activateFirst(namesWithLast, names.length > 0);
+}
+
+export function transferRefusal(reason: unknown, count: number, withdraw = false, recipient?: string) {
+  const message = reason instanceof Error ? reason.message : String(reason);
+  if (!withdraw && message.includes("transfer source now ends")) return TRANSFER_TROOPS.sourceNowEnds(count);
+  if (message.includes("transfer slot is now empty")) return TRANSFER_TROOPS.slotNowEmpty;
+  if (message.includes("transfer slot now holds troops")) return TRANSFER_TROOPS.slotNowHeld;
+  if (recipient && message.includes("target explorer is dead")) return TRANSFER_TROOPS.noTroops(recipient, true);
+  if (message.includes("transfer source has no troops"))
+    return TRANSFER_TROOPS.noTroops(withdraw ? TRANSFER_TROOPS.slot : TRANSFER_TROOPS.army, true);
+  return TRANSFER_TROOPS.changed;
+}
+
+export const plainTransferBody = (kind: "army" | "slot", count: number) => ({
+  kind,
+  count,
+  loadout: emptyTransferLoadout,
+});

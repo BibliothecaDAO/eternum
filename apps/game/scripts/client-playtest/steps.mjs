@@ -36,7 +36,7 @@ import {
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
 import { payProofStep } from "./pay-proof.mjs";
-import { wordAt } from "../words-table.mjs";
+import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   nativeOathConstants as oathRules,
   nativeResearchConstants as researchRules,
@@ -654,20 +654,13 @@ function mergeActionSteps() {
   ];
 }
 
-/**
- * Presses the transfer card's merge, then confirms it as a player does: a merge that costs the army its Logistics training asks once
- * more ("Confirm merge into Army 2"), and that second press sends it. Each is pressed where it is drawn.
- */
+/** Presses Merge on the sheet, then presses the confirmation when the transfer ends a loadout. */
 async function mergeTheArmies({ browser }, tiles) {
   const merge = browser.read(MERGE_BUTTON);
   if (!merge) return { merge, tiles: tiles.byArmy };
   browser.tap(merge.offset);
-  const confirm = await readUntil(
-    () => browser.read(MERGE_BUTTON),
-    (shown) => shown && shown.name !== merge.name,
-    SHEET_WAIT_MS,
-  );
-  if (confirm && confirm.name !== merge.name) browser.tap(confirm.offset);
+  const confirm = await readUntil(() => browser.read(MERGE_CONFIRM_BUTTON), Boolean, SHEET_WAIT_MS);
+  if (confirm) browser.tap(confirm.offset);
   return { merge, confirm, tiles: tiles.byArmy };
 }
 
@@ -692,6 +685,7 @@ const sheetButton = (pattern, within = "[data-kit-sheet]") => `JSON.stringify(((
 })())`;
 
 const MERGE_BUTTON = sheetButton("merge into");
+const MERGE_CONFIRM_BUTTON = sheetButton("merge into", '[data-kit-sheet] [role="alertdialog"]');
 
 /**
  * Troops moved from one of the realm's armies to the other beside it (the lab's merge game): the spire's army picked,
@@ -5487,6 +5481,7 @@ function armiesAnswerAtEveryZoom({ played }) {
 
 // The open card and its buttons, the commands the lab's chain has been sent, and the army a merge's answer destroyed.
 const MERGE_STATE = `JSON.stringify({
+  question: document.querySelector('[data-kit-sheet] [role="alertdialog"]')?.getAttribute("aria-label") ?? null,
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   buttons: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
@@ -5552,11 +5547,12 @@ async function pressMerge({ browser }) {
   if (merge) browser.click(merge);
   const asked = await readUntil(
     () => browser.read(MERGE_STATE),
-    (shown) => shown.sent.length > 0 || shown.buttons.some((text) => text.startsWith("Lose ")),
+    (shown) => shown.sent.length > 0 || shown.question !== null,
     MERGE_WAIT_MS,
   );
-  const confirm = asked.sent.length > 0 ? null : (asked.buttons.find((text) => text.startsWith("Lose ")) ?? null);
-  if (confirm) browser.click(confirm);
+  const confirm = asked.question;
+  const confirmButton = confirm && browser.read(MERGE_CONFIRM_BUTTON);
+  if (confirmButton) browser.tap(confirmButton.offset);
   const after = await readUntil(
     () => ({ ...browser.read(MERGE_STATE), armies: browser.armies() }),
     (shown) => shown.destroyed.length === 1 && shown.armies.length === 1,
@@ -7199,7 +7195,7 @@ export const STEP_SETS = {
   ),
   "lab-merge-loses-training": {
     game: labSpireGame("merge-loses-training"),
-    steps: labMergeSteps("Confirm merge into 2,517 Knights"),
+    steps: labMergeSteps(wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["1,498", "2,517 Knights"])),
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },

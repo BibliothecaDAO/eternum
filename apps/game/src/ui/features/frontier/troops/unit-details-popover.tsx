@@ -10,10 +10,11 @@ import {
   RELIC_WORDS,
   TROOP_TRAIT_WORDS,
   UNIT_DETAILS_WORDS,
+  DEEP_WORDS,
   type TroopFigures,
 } from "@/ui/design-system/kit/words";
 import { heldOaths, resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
-import { buildingName, formatExact, formatShortDuration, type TroopType } from "@bibliothecadao/types";
+import { buildingName, formatExact, formatDuration, type TroopType } from "@bibliothecadao/types";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -35,7 +36,7 @@ import { create } from "zustand";
 import { oathName, oathStatBadge } from "../army/oath-details";
 import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
 import { HudPopoverRoot } from "../hud/hud-popover";
-import { type GuardRelicKind, relicBoostCompactStat } from "../relics/relic-catalog";
+import { type GuardRelicKind, relicBoostCompactStat, relicCompactStat } from "../relics/relic-catalog";
 import { CombatMarkBadge, combatMarkOf } from "../sites/combat-mark";
 import { buildingForTroop } from "./troop-traits-card";
 
@@ -62,11 +63,9 @@ interface UnitDetailsRow {
   tone?: "good" | "warn" | "bad";
 }
 
-export interface UnitRelicBoost {
-  kind: GuardRelicKind;
-  percentBps: number;
-  secondsLeft: number;
-}
+export type UnitRelicBoost =
+  | { kind: GuardRelicKind; percentBps: number; secondsLeft: number }
+  | { kind: "Antidote"; rank: number; secondsLeft: number };
 
 export interface UnitDetailsSubject {
   role: UnitDetailsRole;
@@ -80,6 +79,7 @@ export interface UnitDetailsSubject {
   vsCategory?: TroopType;
   oaths?: number;
   relics?: readonly UnitRelicBoost[];
+  occupiedOwnSlot?: boolean;
   deepPoison?: { base: number; rate: string };
   share?: string;
   timeLeft?: string;
@@ -340,6 +340,7 @@ const UnitDetailsCard = ({
       )}
       {oathList !== undefined && <UnitOathsSection oaths={oathList} deepLossPerTick={subject.deepPoison?.base} />}
       {subject.relics !== undefined && <UnitRelicsSection relics={subject.relics} />}
+      {subject.occupiedOwnSlot && <span>{DEEP_WORDS.gainsNoLoadout}</span>}
       {pinned && subject.actions && (
         <div className="unit-details-popover__actions" data-unit-details-actions="">
           {subject.actions(onClose)}
@@ -383,7 +384,7 @@ const UnitRelicsSection = ({ relics }: { relics: readonly UnitRelicBoost[] }) =>
             <Icon name={relicMeaning(relic.kind)} size={16} />
             <span className="unit-details-popover__item-name">{RELIC_WORDS.kinds[relic.kind]}</span>
             <span className="unit-details-popover__item-effect">
-              {`${relicBoostCompactStat(relic.kind, relic.percentBps)} · ${RELIC_WORDS.timeLeft(formatShortDuration(relic.secondsLeft))}`}
+              {`${relic.kind === "Antidote" ? relicCompactStat(relic) : relicBoostCompactStat(relic.kind, relic.percentBps)} · ${RELIC_WORDS.timeLeft(formatDuration(relic.secondsLeft, { days: false }))}`}
             </span>
           </li>
         ))}
