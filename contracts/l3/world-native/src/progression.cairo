@@ -42,7 +42,7 @@ pub impl ArmyProgressPacking of starknet::storage_access::StorePacking<ArmyProgr
                 + crate::research::OATH_SLOTS_STEPS,
             "invalid oath slots",
         );
-        assert!(value.oath_pick < crate::oaths::REROLLED * 8, "invalid oath pick");
+        assert!(value.oath_pick < crate::oaths::REROLLED * 16, "invalid oath pick");
         let pick: u64 = value.oath_pick.into();
         value.oaths.into()
             + Into::<u8, u64>::into(value.oath_slots) * 65536

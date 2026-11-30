@@ -270,7 +270,7 @@ fn the_offer_entry_grants_on_the_surface_and_preserves_progress_in_the_deep() {
 
 #[test]
 fn packing_preserves_all_sixteen_held_bits_and_the_offer_with_its_rerolled_cards() {
-    for oath_pick in array![4095_u16, crate::oaths::REROLLED * 8 - 1, crate::oaths::REROLLED * 4 + 2107] {
+    for oath_pick in array![4095_u16, crate::oaths::REROLLED * 16 - 1, crate::oaths::REROLLED * 8 + 2107] {
         let value = crate::progression::ArmyProgress { logistics: 5, oath_slots: 5, oaths: 65535, oath_pick };
         assert_eq!(
             crate::progression::ArmyProgressPacking::unpack(crate::progression::ArmyProgressPacking::pack(value)),
@@ -605,7 +605,7 @@ fn a_reroll_costs_its_fragments_and_redraws_one_card_from_the_oaths_neither_held
     assert_eq!(card(rerolled, 0), crate::oaths::POWER);
     assert_eq!(card(rerolled, 2), crate::oaths::SKILL);
     assert!(redrawn != crate::oaths::POWER && redrawn != crate::oaths::FOX && redrawn != crate::oaths::SKILL);
-    assert_eq!(rerolled / crate::oaths::REROLLED, 2);
+    assert_eq!(rerolled / crate::oaths::REROLLED, 4);
     assert_eq!(fragments(d, game_id), price);
     let take = ChooseOath { explorer_id: key.explorer_id, expected_pick: rerolled, oath: Some(redrawn), replace: None };
     assert!(
@@ -637,6 +637,24 @@ fn a_card_is_rerolled_once() {
 }
 
 #[test]
+fn an_offer_rerolled_under_release_thirty_three_refuses_every_card() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    let legacy = reroll_offer() + crate::oaths::REROLLED;
+    open_pick(d, key, legacy);
+    earn_fragments(d, game_id, crate::fragments::ITEM_PRICE_OATH_REROLL.into() * 3);
+    for index in 0_u8..3 {
+        let mut events = snforge_std::spy_events();
+        assert!(
+            !super::resource_commands::execute_in_game(
+                d, game_id, reroll_command(key, legacy, index), FIXTURE_START + 10,
+            ),
+        );
+        assert_eq!(super::play_fixture::rejection(ref events, d.games).reason, "oath card already rerolled");
+    }
+    assert_eq!(read_progress(d, key).oath_pick, legacy);
+}
+
+#[test]
 fn each_offered_card_is_rerolled_once_for_its_fragments_and_a_second_reroll_of_any_card_is_refused() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     let price: u128 = crate::fragments::ITEM_PRICE_OATH_REROLL.into();
@@ -651,7 +669,7 @@ fn each_offered_card_is_rerolled_once_for_its_fragments_and_a_second_reroll_of_a
         pick = rerolled;
         now += 1;
     }
-    assert_eq!(pick / crate::oaths::REROLLED, 7);
+    assert_eq!(pick / crate::oaths::REROLLED, 14);
     assert_eq!(fragments(d, game_id), price);
     for index in 0_u8..3 {
         let mut events = snforge_std::spy_events();

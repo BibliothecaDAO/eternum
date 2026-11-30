@@ -258,9 +258,9 @@ fn card_scale(index: u8) -> u16 {
 
 fn rerolled_flag(index: u8) -> u16 {
     match index {
-        0 => REROLLED,
-        1 => REROLLED * 2,
-        2 => REROLLED * 4,
+        0 => REROLLED * 2,
+        1 => REROLLED * 4,
+        2 => REROLLED * 8,
         _ => panic!("missing oath card"),
     }
 }
@@ -312,7 +312,7 @@ pub fn reroll(progress: ArmyProgress, command: RerollOath, seed: u256) -> ArmyPr
     assert!(pick != 0 && pick == command.expected_pick, "oath pick changed");
     let scale = card_scale(command.index);
     let rerolled = rerolled_flag(command.index);
-    assert!((pick & rerolled) == 0, "oath card already rerolled");
+    assert!((pick & (REROLLED | rerolled)) == 0, "oath card already rerolled");
     let shown = bit(card(pick, 0)) | bit(card(pick, 1)) | bit(card(pick, 2));
     let choices = 65535 ^ (progress.oaths | shown);
     assert!(choices != 0, "no oath left to reroll");
