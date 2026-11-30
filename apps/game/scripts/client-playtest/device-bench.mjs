@@ -241,7 +241,7 @@ async function comeBackAfter(device, minutes) {
   const backAt = await device.evaluate("performance.now()");
   const heardAt = await waitFor(
     device,
-    `window.__playtest.read(${backAt}).messages.find((message) => message.arrived >= ${backAt})?.arrived ?? null`,
+    `JSON.parse(window.__playtest.read(${backAt})).messages.find((message) => message.arrived >= ${backAt})?.arrived ?? null`,
     SCENE_WAIT_MS,
   );
   return {
