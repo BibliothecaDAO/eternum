@@ -176,7 +176,10 @@ const orderIntentSchema = Schema.Struct({
 export type OrderIntent = typeof orderIntentSchema.Type;
 export const REDEEM_CODE_KINDS = ["seal", "welcome-pack"] as const;
 export type RedeemCodeKind = (typeof REDEEM_CODE_KINDS)[number];
-const sealCodeSchema = Schema.Struct({ held: Schema.Boolean, granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)) });
+const sealCodeSchema = Schema.Struct({
+  held: Schema.Boolean,
+  granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+});
 const giftedSealCodeSchema = Schema.Struct({
   eventId: Schema.String,
   chainId: Schema.String,

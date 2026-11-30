@@ -16,7 +16,15 @@ import { creditPackOf, grantSealOf, isPermanentRelayRefusal, type PackCredit } f
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import { accountKey, playerAccounts } from "./player-accounts";
-import { enteredGamesOf, namedGame, openSeasonGames, type EnteredGames, type NamedGame } from "./shop-game";
+import {
+  enteredGamesOf,
+  namedGame,
+  openSeasonGames,
+  shopEntitlementsOf,
+  type EnteredGames,
+  type NamedGame,
+  type ReadShopEntitlements,
+} from "./shop-game";
 
 const BODY_BYTES = 256;
 const OPERATOR_BODY_BYTES = 1024;
@@ -34,6 +42,7 @@ export interface SealCodeWorld {
   enteredGames: EnteredGames;
   grantSeal: (game: NamedGame, realmsId: string) => Promise<Response>;
   creditPack: (credit: PackCredit) => Promise<Response>;
+  readEntitlements: ReadShopEntitlements;
 }
 
 export interface SealCodeKeys {
@@ -59,6 +68,7 @@ export const sealCodeWorldOf = (
   enteredGames: enteredGamesOf(env, fetchShard, () => Math.floor(Date.now() / 1000)),
   grantSeal: (game, realmsId) => grantSealOf(env)({ ...game, realmsId }),
   creditPack: creditPackOf(env),
+  readEntitlements: shopEntitlementsOf(env, () => Math.floor(Date.now() / 1000)),
 });
 
 export async function deliverQueuedSealGrants(world: SealCodeWorld): Promise<void> {
@@ -99,6 +109,8 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
     });
     if (code === null) return refuse("invalid_code", 400);
     const hashes = yield* Effect.promise(() => sealCodeHashes(code, world.hashKey));
+    if ((yield* unspentKindOf(db, hashes)) === "welcome-pack" && (yield* hasClaimedWelcomePack(world, owner)))
+      return refuse("welcome_pack_held", 409);
     yield* holdCode(db, owner, hashes);
     const granted = yield* heldKindOf(db, owner, hashes);
     if (!granted) return yield* answerUnheldCode(db, owner, hashes);
@@ -156,7 +168,8 @@ const deliverWelcomePack = async (world: SealCodeWorld, owner: string) => {
       .bind(owner)
       .first<{ codeHash: string }>();
     if (!held) return;
-    for (const game of await world.enteredGames(owner)) {
+    const games = await world.enteredGames(owner);
+    for (const game of games) {
       const sent = await world.creditPack({
         ...game,
         realmsId: owner,
@@ -166,19 +179,37 @@ const deliverWelcomePack = async (world: SealCodeWorld, owner: string) => {
       if (sent.ok || (await isDeliveredPack(sent))) return await clearWelcomePackGrant(world.db, owner);
       if (!(await isPermanentRelayRefusal(sent))) return;
     }
+    if (games.length > 0) await clearWelcomePackGrant(world.db, owner);
   } catch (error) {
     console.warn("[seal-code] a held code's Welcome Pack waits for the next cron", owner, error);
   }
 };
 
 const isDeliveredPack = async (sent: Response) =>
-  sent.status === 409 && ((await sent.clone().json().catch(() => null)) as { error?: unknown } | null)?.error === "already_credited";
+  sent.status === 409 &&
+  (
+    (await sent
+      .clone()
+      .json()
+      .catch(() => null)) as { error?: unknown } | null
+  )?.error === "already_credited";
 
 const clearWelcomePackGrant = async (db: D1Database, owner: string) => {
   await db.prepare(`DELETE FROM "seal_grants" WHERE "owner" = ? AND "kind" = 'welcome-pack'`).bind(owner).run();
 };
 
 const holdsCode = (db: D1Database, owner: string) => sealStorage(() => holdsSeal(db, owner));
+
+const hasClaimedWelcomePack = (world: SealCodeWorld, owner: string) =>
+  Effect.promise(async () => {
+    try {
+      for (const game of await world.enteredGames(owner))
+        if ((await world.readEntitlements(owner, game)).claimedPacks.has("Welcome")) return true;
+      return false;
+    } catch {
+      return false;
+    }
+  });
 
 const holdsWelcomePackCode = (db: D1Database, owner: string) =>
   sealStorage(
@@ -325,10 +356,7 @@ const mintOperatorSealCodes = async (
   }
 };
 
-const readMintOrder = async (
-  request: Request,
-  now: number,
-): Promise<MintOrder | { error: string }> => {
+const readMintOrder = async (request: Request, now: number): Promise<MintOrder | { error: string }> => {
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(await readBody(request, OPERATOR_BODY_BYTES));
@@ -362,8 +390,7 @@ interface MintOrder {
   expiresAt: number | null;
 }
 
-const isRedeemCodeKind = (value: unknown): value is RedeemCodeKind =>
-  REDEEM_CODE_KINDS.some((kind) => kind === value);
+const isRedeemCodeKind = (value: unknown): value is RedeemCodeKind => REDEEM_CODE_KINDS.some((kind) => kind === value);
 
 const buildInsertStatements = (db: D1Database, hashes: string[], order: MintOrder): D1PreparedStatement[] => {
   const statements: D1PreparedStatement[] = [];

@@ -672,7 +672,7 @@ export const SEAL_CODE_WORDS = {
   refused: {
     invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
     code_unavailable: "Code is used, expired, or invalid.",
-    welcome_pack_held: `You already redeemed a ${SHOP_PACK_WORDS.Welcome} code.`,
+    welcome_pack_held: `You already have the ${SHOP_PACK_WORDS.Welcome}.`,
   } satisfies Record<SealCodeRefusal, string>,
   welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} redeemed: it arrives in your season game.`,
 } as const;
