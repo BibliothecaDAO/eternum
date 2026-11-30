@@ -111,9 +111,10 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
     const hashes = yield* Effect.promise(() => sealCodeHashes(code, world.hashKey));
     if ((yield* unspentKindOf(db, hashes)) === "welcome-pack" && (yield* hasClaimedWelcomePack(world, owner)))
       return refuse("welcome_pack_held", 409);
-    yield* holdCode(db, owner, hashes);
+    const redeemed = yield* holdCode(db, owner, hashes);
     const granted = yield* heldKindOf(db, owner, hashes);
     if (!granted) return yield* answerUnheldCode(db, owner, hashes);
+    if (redeemed.meta.changes === 0) return json({ held: yield* holdsCode(db, owner), granted });
     yield* sealStorage(() =>
       db
         .prepare('INSERT OR IGNORE INTO "seal_grants" ("owner", "kind", "queued_at") VALUES (?, ?, ?)')
@@ -201,14 +202,10 @@ const clearWelcomePackGrant = async (db: D1Database, owner: string) => {
 const holdsCode = (db: D1Database, owner: string) => sealStorage(() => holdsSeal(db, owner));
 
 const hasClaimedWelcomePack = (world: SealCodeWorld, owner: string) =>
-  Effect.promise(async () => {
-    try {
-      for (const game of await world.enteredGames(owner))
-        if ((await world.readEntitlements(owner, game)).claimedPacks.has("Welcome")) return true;
-      return false;
-    } catch {
-      return false;
-    }
+  sealStorage(async () => {
+    for (const game of await world.enteredGames(owner))
+      if ((await world.readEntitlements(owner, game)).claimedPacks.has("Welcome")) return true;
+    return false;
   });
 
 const holdsWelcomePackCode = (db: D1Database, owner: string) =>

@@ -133,8 +133,8 @@ it("mints Welcome Pack codes, credits one redeemed code's pack once in the playe
 });
 
 it("keeps a Welcome Pack queued until the player enters a game, then credits it once", async () => {
-  const entered = vi.fn<EnteredGames>().mockResolvedValueOnce([]).mockResolvedValue([GAME]);
-  const { creditPack, redeem, world, queued, mint } = await sealCodes(entered);
+  let games: NamedGame[] = [];
+  const { creditPack, redeem, world, queued, mint } = await sealCodes(async () => games);
   const { codes } = (await (await mint({ label: "welcome-later", count: 1, kind: "welcome-pack" })).json()) as {
     codes: string[];
   };
@@ -143,6 +143,7 @@ it("keeps a Welcome Pack queued until the player enters a game, then credits it 
   expect(creditPack).not.toHaveBeenCalled();
   expect(await queued()).toEqual([{ owner: PLAYER }]);
 
+  games = [GAME];
   creditPack.mockResolvedValueOnce(Response.json({ error: "value_service_unavailable" }, { status: 503 }));
   await deliverQueuedSealGrants(world);
   expect(await queued()).toEqual([{ owner: PLAYER }]);
@@ -173,6 +174,35 @@ it("refuses a Welcome Pack code, unspent, to a player whose game already holds t
   expect(await queued()).toEqual([]);
   await deliverQueuedSealGrants(world);
   expect(creditPack).toHaveBeenCalledTimes(1);
+});
+
+it("credits a redeemed Welcome Pack code once, even when it is entered again after a new season game opens", async () => {
+  let games: NamedGame[] = [GAME];
+  const { creditPack, redeem, queued, mint } = await sealCodes(async () => games);
+  const { codes } = (await (await mint({ label: "welcome-again", count: 1, kind: "welcome-pack" })).json()) as {
+    codes: string[];
+  };
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
+  games = [{ chainId: "0x1", gameId: 8 }];
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
+  expect(creditPack).toHaveBeenCalledTimes(1);
+  expect(await queued()).toEqual([]);
+});
+
+it("refuses a Welcome Pack code, unspent, while the player's games cannot say whether they hold the pack", async () => {
+  const { db, readEntitlements, creditPack, redeem, mint } = await sealCodes([GAME]);
+  const { codes } = (await (await mint({ label: "welcome-unknown", count: 1, kind: "welcome-pack" })).json()) as {
+    codes: string[];
+  };
+  readEntitlements.mockRejectedValueOnce(new Error("herald answered 503"));
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([503, { error: "seal_codes_unavailable" }]);
+  expect(creditPack).not.toHaveBeenCalled();
+  expect(
+    await db
+      .prepare('SELECT "owner" FROM "seal_codes" WHERE "code_hash" = ?')
+      .bind(await keyedHash(readSealCode(codes[0]!)!))
+      .first(),
+  ).toEqual({ owner: null });
 });
 
 it("keeps a held code's grant queued while a shard cannot say which games the account entered", async () => {
