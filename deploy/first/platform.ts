@@ -7,6 +7,7 @@ import type { PrivateStore } from "./private-store";
 import { command } from "./process";
 import { PublicError } from "./errors";
 import { paymentRailSecrets } from "./payment-rpcs";
+import { appleSecretFor, appleSignInKeyOf, needsNewAppleSecret, signAppleSecret, type SignedAppleSecret } from "./apple-sign-in";
 import type { AdminAccess } from "./admin-access";
 import { CHAT_OBJECT_CLASSES } from "../../apps/realms/server/chat/chat-objects";
 
@@ -35,6 +36,7 @@ export interface Secrets {
   vapidPublic: string;
   vapidPrivate: string;
   guardian?: string;
+  apple?: SignedAppleSecret;
 }
 export function generateSecrets(guardianExists: boolean): Secrets {
   const vapid = createECDH("prime256v1");
@@ -76,10 +78,9 @@ export function workerSecrets(
         OPERATOR_TOKEN: secrets.operator,
         WEB_PUSH_VAPID_PUBLIC_KEY: secrets.vapidPublic,
         WEB_PUSH_VAPID_PRIVATE_KEY: secrets.vapidPrivate,
-        ...signInClientSecrets(inputs),
         ...apnsSecrets(inputs),
         ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),
-        ...paymentRailSecrets(target, inputs),
+        ...identityInputSecrets(target, inputs, secrets),
       };
     case "launch":
       return { LAUNCH_DEPLOYER_PRIVATE_KEY: keys.launcher, OPERATOR_TOKEN: secrets.operator };
@@ -111,14 +112,39 @@ export function workerSecrets(
       return adminSecrets(secrets, access);
   }
 }
-/** The identity Worker's secret pair for each sign-in provider inputs.json configures (apps/realms server/env.ts). */
-const signInClientSecrets = (inputs: Inputs): Record<string, string> =>
-  Object.fromEntries(
+export const identityInputSecrets = (target: Target, inputs: Inputs, secrets: Secrets): Record<string, string> => ({
+  ...signInClientSecrets(inputs, secrets),
+  ...paymentRailSecrets(target, inputs),
+});
+
+const signInClientSecrets = (inputs: Inputs, secrets: Secrets): Record<string, string> => ({
+  ...Object.fromEntries(
     signInClientsOf(inputs).flatMap(({ provider, clientId, clientSecret }) => [
       [`${provider.toUpperCase()}_CLIENT_ID`, clientId],
       [`${provider.toUpperCase()}_CLIENT_SECRET`, clientSecret],
     ]),
-  );
+  ),
+  ...appleClientSecrets(inputs, secrets),
+});
+
+const appleClientSecrets = (inputs: Inputs, secrets: Secrets): Record<string, string> => {
+  const key = appleSignInKeyOf(inputs);
+  if (!key) return {};
+  const signed = appleSecretFor(key, secrets.apple, nowSeconds());
+  if (!signed) throw new PublicError("Apple's sign-in token is not signed for these inputs; run setup with --apply");
+  return { APPLE_CLIENT_ID: key.clientId, APPLE_CLIENT_SECRET: signed.secret };
+};
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+export function currentSecrets(store: PrivateStore, inputs: Inputs): Secrets | undefined {
+  const secrets = store.read<Secrets>("secrets.json");
+  const key = appleSignInKeyOf(inputs);
+  if (!secrets || !key || !needsNewAppleSecret(key, secrets.apple, nowSeconds())) return secrets;
+  const renewed = { ...secrets, apple: signAppleSecret(key, nowSeconds()) };
+  if (store.writable) store.write("secrets.json", renewed);
+  return renewed;
+}
 /** The identity Worker's APNs key, which pushes to the iOS app, when inputs.json holds one (apps/realms server/env.ts). */
 const apnsSecrets = (inputs: Inputs): Record<string, string> => {
   const key = apnsKeyOf(inputs);

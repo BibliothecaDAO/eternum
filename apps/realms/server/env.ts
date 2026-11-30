@@ -23,10 +23,6 @@ const IdentityVars = Schema.Struct({
   /** The marketplace API (its base, before `/v1`): the Realm holdings index, and at `/rpc` the relay for point reads. */
   MARKETPLACE_API_URL: Schema.String.pipe(Schema.check(Schema.isPattern(/^https:\/\/[^/]+/))),
   OPERATOR_TOKEN: Schema.NonEmptyString,
-  /**
-   * The OAuth clients players sign in with, each optional and offered only as a pair; each one's redirect is
-   * {BASE_URL}/api/auth/callback/<provider>. Apple's secret is the JWT `scripts/apple-client-secret.ts` signs.
-   */
   GOOGLE_CLIENT_ID: Schema.optional(Schema.String),
   GOOGLE_CLIENT_SECRET: Schema.optional(Schema.String),
   APPLE_CLIENT_ID: Schema.optional(Schema.String),

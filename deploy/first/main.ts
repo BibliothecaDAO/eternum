@@ -30,7 +30,7 @@ import {
   verifyLedgerAccounts,
   type Assets,
 } from "./ledger";
-import { Platform, generateSecrets, workerSecrets, workers, type Secrets } from "./platform";
+import { Platform, currentSecrets, generateSecrets, workerSecrets, workers, type Secrets } from "./platform";
 import {
   ADMIN_ACCESS,
   ADMIN_ACCESS_LIST,
@@ -73,6 +73,7 @@ function reload(context: Deployment) {
   context.secrets = context.store.read<Secrets>("secrets.json");
   if (context.inputs) {
     validateInputs(context.inputs, context.target);
+    context.secrets = currentSecrets(context.store, context.inputs);
     context.provider = new RpcProvider({ nodeUrl: context.inputs.rpc, blockIdentifier: "latest" });
     context.platform = new Platform(context.target, context.inputs, context.store, context.apply);
   }

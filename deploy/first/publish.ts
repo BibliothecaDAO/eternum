@@ -2,9 +2,10 @@ import { PublicError, deploymentStage } from "./errors";
 import { join, relative } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { command } from "./process";
-import { Platform, databaseWorkers, workers, type Secrets, type Worker } from "./platform";
+import { Platform, currentSecrets, databaseWorkers, identityInputSecrets, workers, type Secrets, type Worker } from "./platform";
 import { paymentRailSecrets, verifyAdvertisedPaymentMethods } from "./payment-rpcs";
-import { clientSite, shardInputs, type PagesSite } from "./settings";
+import { appleSignInKeyOf } from "./apple-sign-in";
+import { clientSite, shardInputs, signInClientsOf, type PagesSite } from "./settings";
 import { NATIVE_RELEASES } from "../release/native-release";
 import { readReleaseIdentity } from "./release-identity";
 import type { ApplyReleaseRequest, ReleaseIdentity, ReleaseReport } from "../../apps/launch-service/src/operator-api";
@@ -29,9 +30,12 @@ export async function buildPackages(platform: Platform) {
   deploymentStage("build packages");
   await command({ argv: ["pnpm", "run", "build:packages"] });
 }
-async function syncIdentityPaymentRailSecrets(platform: Platform, worker: Worker) {
-  const secrets = paymentRailSecrets(platform.target, platform.inputs);
-  if (Object.keys(secrets).length) await platform.installSecrets(worker, secrets);
+async function syncIdentityInputSecrets(platform: Platform, worker: Worker) {
+  const secrets = currentSecrets(platform.store, platform.inputs);
+  if (!secrets) throw new PublicError("Service credentials are missing; run setup with --apply before publishing");
+  await platform.installSecrets(worker, identityInputSecrets(platform.target, platform.inputs, secrets));
+  if (secrets.apple && appleSignInKeyOf(platform.inputs))
+    console.log(`Apple sign-in token valid until ${new Date(secrets.apple.expiresAt * 1000).toISOString()}.`);
 }
 async function verifyPaymentMethods(platform: Platform) {
   const response = await fetch(`${platform.target.origin}/api/shop/payment-methods`, {
@@ -51,7 +55,7 @@ export async function deployWorkers(platform: Platform, revision: string, select
   if (!platform.apply) throw new PublicError("Dry run cannot deploy Workers");
   for (const worker of selected) {
     deploymentStage(`publish ${worker.id}`);
-    if (worker.id === "identity") await syncIdentityPaymentRailSecrets(platform, worker);
+    if (worker.id === "identity") await syncIdentityInputSecrets(platform, worker);
     if ((await platform.deployedRevision(worker)) !== revision) {
       if (databaseWorkers.some((id) => id === worker.id))
         await platform.wrangler(worker, ["d1", "migrations", "apply", "DB", "--remote"]);
@@ -73,6 +77,7 @@ const gameReaderWorkers = workers.filter((worker) => worker.id !== "launch");
 
 export async function publishCloudflare(platform: Platform, revision: string) {
   paymentRailSecrets(platform.target, platform.inputs);
+  signInClientsOf(platform.inputs);
   await buildPackages(platform);
   await listOfficialShard(platform, revision);
   await deployWorkers(platform, revision, releaseWorkers);
