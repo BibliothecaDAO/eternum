@@ -1,4 +1,4 @@
-import { formatAmount, formatExact, formatDuration, formatRate } from "@bibliothecadao/types";
+import { formatAmount, formatExact, formatDuration, formatPercent, formatRate } from "@bibliothecadao/types";
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { FULL, FULL_IN, OF } from "@/ui/design-system/kit/words";
 import { useLandingDelta } from "@/ui/motion/landing-hold";
@@ -6,6 +6,7 @@ import { EASE } from "@/ui/motion/motion-scale";
 import { useReducedMotion } from "@/ui/motion/motion-settings";
 import { AnimatePresence, motion } from "framer-motion";
 
+import { nearFullShare } from "../realm-stores";
 import { FRONTIER_STORES, type StoreKind } from "../stores";
 
 /**
@@ -22,7 +23,6 @@ export type StoreReading = {
   flyTarget: string;
 };
 
-/** A store's tone on the sheet: calm reads as ink, within the hour as warn, at the limit as bad. */
 export const STORE_TONES: Record<Tone, { text: string; meter: "warn" | "bad" | undefined }> = {
   calm: { text: "text-hud-ink", meter: undefined },
   amber: { text: "text-hud-warn", meter: "warn" },
@@ -39,10 +39,12 @@ export const storeRateText = (store: StoreReading): string | null => {
 };
 
 export const storeLine = (store: StoreReading): string => {
-  const { kind, amount, limit, fullIn } = store;
+  const { kind, amount, limit, fullIn, tone } = store;
   const held = `${FRONTIER_STORES[kind].word} ${formatExact(amount)}`;
   if (limit === undefined) return held;
-  const against = `${held} ${OF} ${formatExact(limit)}`;
+  const shareRatio = tone === "amber" ? nearFullShare(amount, limit) : undefined;
+  const share = shareRatio === undefined ? "" : ` (${formatPercent(shareRatio)})`;
+  const against = `${held} ${OF} ${formatExact(limit)}${share}`;
   if (fullIn === 0) return `${against} · ${FULL}`;
   const rate = storeRateText(store);
   return `${against}${rate ? ` · ${rate}` : ""}${fullIn === undefined ? "" : ` · ${FULL_IN} ${formatDuration(fullIn, { days: false })}`}`;

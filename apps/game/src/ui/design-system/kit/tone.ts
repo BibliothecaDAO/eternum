@@ -1,7 +1,3 @@
-/**
- * The kit's three tones: calm, amber (within the hour: a store fills, the day nears its end) and ember (at the limit,
- * the last hour). The caller decides the tone from the facts; the kit only draws it.
- */
 export type Tone = "calm" | "amber" | "ember";
 
 export const TONE_TEXT: Record<Tone, string> = {

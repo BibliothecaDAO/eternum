@@ -220,6 +220,7 @@ const FrontierHudBody = ({
   };
   const storeCards = own
     ? {
+        open: openStore ?? undefined,
         onToggle: (kind: string) => {
           if (isCardStore(kind)) setOpenStore((open) => (open === kind ? null : kind));
         },
@@ -585,6 +586,7 @@ const useRealmFace = (realm: NativeRows["Structure"]) => {
 };
 
 type StoreCards = {
+  open: CardStore | undefined;
   onToggle: (kind: string) => void;
   card: ReactNode;
 };
@@ -625,6 +627,7 @@ const FrontierRealmCard = ({
       stores={stores}
       fragments={fragments}
       lords={own ? lords : null}
+      openStore={storeCards?.open}
       storeCard={storeCards?.card}
       onStore={storeCards?.onToggle}
       onShop={onShop}

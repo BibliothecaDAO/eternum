@@ -45,6 +45,7 @@ export const RealmCard = ({
   stores,
   fragments,
   lords,
+  openStore,
   storeCard,
   onStore,
   onShop,
@@ -61,6 +62,7 @@ export const RealmCard = ({
   stores: readonly StoreReading[];
   fragments: number | null;
   lords: LordsReading | null;
+  openStore?: StoreKind;
   storeCard?: ReactNode;
   onStore?: (kind: StoreKind) => void;
   onShop?: () => void;
@@ -103,7 +105,7 @@ export const RealmCard = ({
           .filter((store) => !isTroopStore(store.kind))
           .map((store) => (
             <li key={store.kind} data-store={store.kind}>
-              <StoreCell store={store} onOpen={onStore} />
+              <StoreCell store={store} open={openStore === store.kind} onOpen={onStore} />
             </li>
           ))}
         <li data-store="fragments">
@@ -131,7 +133,7 @@ export const RealmCard = ({
           .filter((store) => isTroopStore(store.kind))
           .map((store) => (
             <li key={store.kind} data-store={store.kind} data-row="">
-              <StoreCell store={store} troop onOpen={onStore} />
+              <StoreCell store={store} troop open={openStore === store.kind} onOpen={onStore} />
             </li>
           ))}
       </CardGrid>
@@ -144,10 +146,12 @@ export const RealmCard = ({
 const StoreCell = ({
   store,
   troop = false,
+  open = false,
   onOpen,
 }: {
   store: StoreReading;
   troop?: boolean;
+  open?: boolean;
   onOpen?: (kind: StoreKind) => void;
 }) => {
   const rate = storeRateText(store);
@@ -157,7 +161,7 @@ const StoreCell = ({
       <Cell
         icon={
           <span data-fly-target={store.flyTarget} className="inline-flex">
-            <Icon name={FRONTIER_STORES[store.kind].icon} size={troop ? 34 : 30} />
+            <Icon name={FRONTIER_STORES[store.kind].icon} size={troop ? 28 : 30} />
           </span>
         }
         value={<StoreValue store={store} />}
@@ -170,6 +174,7 @@ const StoreCell = ({
         }
         tone={rate ? "good" : undefined}
         label={storeLine(store)}
+        open={open}
         onPress={onOpen && isMadeStore(store.kind) ? () => onOpen(store.kind) : undefined}
       />
     </>
@@ -191,6 +196,7 @@ const Cell = ({
   caption,
   tone,
   label,
+  open,
   onPress,
 }: {
   icon: ReactNode;
@@ -198,6 +204,7 @@ const Cell = ({
   caption?: ReactNode;
   tone?: "good" | "gold" | "bad";
   label: string;
+  open?: boolean;
   onPress?: () => void;
 }) => {
   const face = (
@@ -214,7 +221,15 @@ const Cell = ({
     </>
   );
   return onPress ? (
-    <button type="button" className="frontier-realm-card__cell" aria-label={label} data-tip={label} onClick={onPress}>
+    <button
+      type="button"
+      className="frontier-realm-card__cell"
+      aria-label={label}
+      aria-expanded={open}
+      data-open={open ? "true" : undefined}
+      data-tip={label}
+      onClick={onPress}
+    >
       {face}
     </button>
   ) : (
