@@ -824,7 +824,8 @@ same `Icon` / `IconMeaning` contract; its page migration needs no icon migration
 ## Workshop — Craft Yard
 
 Open `/lab/game?scenario=painted-buildings&scene=hex`: the built Kingdom's realm board, the game's own scene, with every
-Frontier building on a plot, the Workshop among them; drag to orbit and scroll to inspect.
+Frontier building on a plot, the Workshop among them, seen from the south as a player sees it; drag to pan and scroll to
+zoom.
 
 On a realm board, built Workshops use Craft Yard; the center keeps its realm, village or camp model. Hovering a Workshop
 names it Workshop. Construction cards use its model render. `/lab/kit/construction` includes the Workshop card at
