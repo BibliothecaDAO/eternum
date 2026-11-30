@@ -33,17 +33,18 @@ describe("the one name rule", () => {
     expect(unclaimedPlayerName(0x3f2an)).toBe("Lord 3f2a");
   });
 
-  it("draws the claimed name in the plain tone", () => {
+  it("draws a claimed name with no Aspect by the one no-Aspect name rule, as any other", () => {
     profiles.set("0xa1", { name: "Maelis", portrait: null });
     const markup = renderToStaticMarkup(<PlayerName account="0xa1" />);
     expect(text(markup)).toBe("Maelis");
-    expect(markup).not.toContain("text-kit-muted");
+    expect(markup).toContain('class="ui-aspect-name truncate"');
+    expect(markup).not.toContain("data-aspect");
   });
 
-  it("draws an unclaimed player as Lord and the last four in the muted tone, never the address", () => {
+  it("draws an unclaimed player as Lord and the last four by the no-Aspect name rule, never the address", () => {
     const markup = renderToStaticMarkup(<PlayerName account="0x3f2a9c1d" />);
     expect(text(markup)).toBe("Lord 9c1d");
-    expect(markup).toContain("text-kit-muted");
+    expect(markup).not.toContain("data-aspect");
     expect(markup).not.toContain("0x3f2a");
   });
 
