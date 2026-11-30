@@ -619,7 +619,6 @@ export class HexceptionAmbienceSystem {
   private applySettlementLightState(): void {
     if (!this.settlementLight) return;
     const active = this.enabled && this.settlementLightEnabled;
-    this.settlementLight.visible = active;
     this.settlementLight.intensity = active ? this.settlementLightBaseIntensity : 0;
   }
 

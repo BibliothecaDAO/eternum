@@ -28,6 +28,7 @@ import {
   type IcyProceduralDragonRig,
 } from "./icy-dragon-procedural-rig";
 const DRAGON_FORWARD = new Vector3(0, 0, 1);
+const FIRE_LIGHT_REACH = 0.18;
 const GROUND_BODY_REFERENCE_HEIGHT = 1.18;
 
 export interface ProceduralDragonAvatarStats {
@@ -90,7 +91,7 @@ export class ProceduralDragonAvatar {
     this.helper = new SkeletonHelper(this.scene);
     this.helper.name = "icy-dragon-skeleton-helper";
     this.modelRoot.add(this.scene, this.helper);
-    this.group.add(this.modelRoot, this.fireBreath, this.mouthSocket, this.saddleSocket);
+    this.group.add(this.modelRoot, this.fireBreath, this.fireLight, this.mouthSocket, this.saddleSocket);
     this.updateConfig(config);
   }
 
@@ -126,6 +127,7 @@ export class ProceduralDragonAvatar {
     this.modelRoot.rotation.x = -eased * 0.28;
     this.modelRoot.position.y = Math.max(-0.7, this.lastAnimatedModelRootY - eased * 1.5);
     this.fireBreath.visible = false;
+    this.fireLight.intensity = 0;
   }
 
   public resetRagdollTransform(): void {
@@ -218,8 +220,6 @@ export class ProceduralDragonAvatar {
       mesh.castShadow = false;
       this.fireBreath.add(mesh);
     });
-    this.fireLight.position.set(0, 0, 0.18);
-    this.fireBreath.add(this.fireLight);
     this.fireBreath.name = "icy-fire-breath";
     this.fireBreath.visible = false;
   }
@@ -248,6 +248,9 @@ export class ProceduralDragonAvatar {
     else this.scratchFireDirection.normalize();
     this.scratchFireQuaternion.setFromUnitVectors(DRAGON_FORWARD, this.scratchFireDirection);
     this.fireBreath.quaternion.copy(this.scratchFireQuaternion);
+    this.fireLight.position
+      .copy(this.scratchMouthLocal)
+      .addScaledVector(this.scratchFireDirection, FIRE_LIGHT_REACH * this.config.fireRange);
     this.fireBreath.visible = intensity > 0.005;
     this.fireBreath.scale.set(0.72 + intensity * 0.28, 0.72 + intensity * 0.28, this.config.fireRange);
     this.fireMaterial.opacity = intensity * 0.72;

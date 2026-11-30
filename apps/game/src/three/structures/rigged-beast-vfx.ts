@@ -2,6 +2,7 @@ import type Node from "three/src/nodes/core/Node.js";
 import {
   AdditiveBlending,
   BufferGeometry,
+  Color,
   CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -515,34 +516,38 @@ export class GroundGlow {
   }
 }
 
+export interface EffectGlow {
+  readonly colour: Color;
+  readonly intensity: number;
+  readonly flicker: number;
+}
+
 export class EffectLight {
-  public readonly light: PointLight;
+  public readonly light = new PointLight("#ffffff", 0, 6, 1.6);
   private readonly power = new FedPower(0.06, 0.25);
+  private glow: EffectGlow | null = null;
+  private owner: number | null = null;
 
-  constructor(
-    colour: string,
-    private readonly intensity: number,
-    private readonly flicker: number,
-  ) {
-    this.light = new PointLight(colour, 0, 6, 1.6);
-    this.light.visible = false;
-  }
-
-  public shine(position: Readonly<Vector3>): void {
-    this.power.feed();
+  public shine(owner: number, glow: EffectGlow, position: Readonly<Vector3>): void {
+    if (this.owner !== null && this.owner !== owner) return;
+    this.owner = owner;
+    this.glow = glow;
+    this.light.color.copy(glow.colour);
     this.light.position.copy(position);
+    this.power.feed();
   }
 
   public update(deltaSeconds: number): void {
     const active = this.power.advance(deltaSeconds);
-    this.light.intensity = active ? this.intensity * this.power.value * (1 - this.flicker * Math.random()) : 0;
-    this.light.visible = active;
+    if (!active) this.owner = null;
+    this.light.intensity =
+      active && this.glow ? this.glow.intensity * this.power.value * (1 - this.glow.flicker * Math.random()) : 0;
   }
 
   public stop(): void {
     this.power.reset();
+    this.owner = null;
     this.light.intensity = 0;
-    this.light.visible = false;
   }
 
   public dispose(): void {
