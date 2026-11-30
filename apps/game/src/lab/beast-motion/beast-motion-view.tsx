@@ -33,6 +33,8 @@ import {
   type BeastMotionStats,
 } from "./beast-motion-renderer";
 import { BEAST_FAMILY_LABELS, BEAST_FAMILY_SHOWCASE_IDS, type BeastFamilyShowcaseId } from "./beast-family-stage";
+import { stageOtherClips, stageVariants } from "./beast-clip-variants";
+import type { RiggedBeastClips } from "./beast-rigged-stage";
 
 interface BeastMotionDebugBridge {
   setState(patch: Partial<BeastMotionState>): void;
@@ -85,7 +87,8 @@ function readInitialState(params: URLSearchParams): BeastMotionState {
   const camera = BEAST_MOTION_CAMERAS.includes(rawCamera as BeastMotionCamera)
     ? (rawCamera as BeastMotionCamera)
     : BEAST_MOTION_DEFAULTS.camera;
-  return { mode, way, count, action, layer, phoenix, paused, camera, family, species };
+  const variant = params.get("variant") ?? BEAST_MOTION_DEFAULTS.variant;
+  return { mode, way, count, action, layer, phoenix, paused, camera, family, species, variant };
 }
 
 export const BeastMotionView = () => {
@@ -102,6 +105,7 @@ export const BeastMotionView = () => {
   const [measurement, setMeasurement] = useState<BeastMotionMeasurement | null>(null);
   const [measuring, setMeasuring] = useState(false);
   const [labels, setLabels] = useState<BeastMotionLabel[]>([]);
+  const [riggedClips, setRiggedClips] = useState<RiggedBeastClips[]>([]);
 
   useEffect(() => {
     stateRef.current = state;
@@ -119,6 +123,7 @@ export const BeastMotionView = () => {
       signal: abort.signal,
       onStats: setStats,
       onLabels: setLabels,
+      onRiggedClips: setRiggedClips,
     })
       .then((handle) => {
         if (abort.signal.aborted) {
@@ -297,7 +302,7 @@ export const BeastMotionView = () => {
                 <button
                   key={action}
                   type="button"
-                  onClick={() => patchState({ action })}
+                  onClick={() => patchState({ action, variant: "" })}
                   className={cn(
                     "border px-2.5 py-1.5 text-xs font-semibold capitalize",
                     state.action === action
@@ -310,6 +315,15 @@ export const BeastMotionView = () => {
               ))}
             </div>
           </div>
+
+          {state.mode === "rigged" && riggedClips.length > 0 && (
+            <RiggedVariantPicker
+              beasts={riggedClips}
+              action={state.action}
+              variant={state.variant}
+              onPick={(variant) => patchState({ variant })}
+            />
+          )}
 
           <div className="flex flex-col gap-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Layer &amp; Phoenix</span>
@@ -441,5 +455,58 @@ export const BeastMotionView = () => {
         )}
       </div>
     </section>
+  );
+};
+
+interface RiggedVariantPickerProps {
+  beasts: readonly RiggedBeastClips[];
+  action: BeastMotionState["action"];
+  variant: string;
+  onPick(variant: string): void;
+}
+
+/** The variants of the chosen action that the rigged beasts carry, read from their GLBs, plus clips of no action. */
+const RiggedVariantPicker = ({ beasts, action, variant, onPick }: RiggedVariantPickerProps) => {
+  const clipLists = beasts.map((beast) => beast.clips);
+  const variants = action === "walk" ? [] : stageVariants(clipLists, action);
+  const others = stageOtherClips(clipLists);
+  const chosen = variant || (action === "walk" ? "" : action);
+  const owners = (clip: string) => beasts.filter((beast) => beast.clips.includes(clip)).length;
+  const missing = variant ? beasts.filter((beast) => !beast.clips.includes(variant)).map((beast) => beast.name) : [];
+  const button = (clip: string, label: string) => (
+    <button
+      key={clip}
+      type="button"
+      title={beasts
+        .filter((beast) => beast.clips.includes(clip))
+        .map((beast) => beast.name)
+        .join(", ")}
+      onClick={() => onPick(clip === action ? "" : clip)}
+      className={cn(
+        "border px-2.5 py-1.5 text-xs font-semibold",
+        chosen === clip
+          ? "border-amber-300 bg-amber-500/20 text-amber-100"
+          : "border-white/15 bg-stone-950 text-stone-300",
+      )}
+    >
+      {label} <span className="text-stone-500">{`${owners(clip)}/${beasts.length}`}</span>
+    </button>
+  );
+  return (
+    <div className="flex flex-col gap-1" data-testid="rigged-variant-picker">
+      <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Variant</span>
+      <div className="flex flex-wrap gap-1">
+        {variants.length === 0 ? (
+          <span className="px-1 py-1.5 text-xs text-stone-500">No clip for {action}</span>
+        ) : (
+          variants.map((clip) => button(clip, clip))
+        )}
+        {others.length > 0 && <span className="px-1 py-1.5 text-xs text-stone-500">Other:</span>}
+        {others.map((clip) => button(clip, clip))}
+      </div>
+      {missing.length > 0 && (
+        <span className="text-xs text-amber-200/80">{`Base ${action} on ${missing.join(", ")} (no ${variant})`}</span>
+      )}
+    </div>
   );
 };

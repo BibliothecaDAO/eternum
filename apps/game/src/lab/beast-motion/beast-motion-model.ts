@@ -37,6 +37,8 @@ export interface BeastMotionState {
   camera: BeastMotionCamera;
   family: BeastFamilyShowcaseId;
   species: FrontierSpecies;
+  /** The clip a rigged beast plays for the action, by name; "" plays the action's base clip. */
+  variant: string;
 }
 
 interface BeastMotionSample {
@@ -108,6 +110,7 @@ export const BEAST_MOTION_DEFAULTS: BeastMotionState = {
   camera: "threeQuarter",
   family: "ruin",
   species: BEAST_MOTION_SPECIES,
+  variant: "",
 };
 
 interface BoneSpec {

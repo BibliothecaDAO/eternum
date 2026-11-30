@@ -90,7 +90,7 @@ import {
   resolveFamilyMembers,
   type BeastFamilyShowcaseId,
 } from "./beast-family-stage";
-import { BeastRiggedStage } from "./beast-rigged-stage";
+import { BeastRiggedStage, type RiggedBeastClips } from "./beast-rigged-stage";
 
 interface BeastRosterEntry {
   readonly species: FrontierSpecies;
@@ -193,6 +193,8 @@ interface MountBeastMotionInput {
   signal: AbortSignal;
   onStats(stats: BeastMotionStats): void;
   onLabels(labels: BeastMotionLabel[]): void;
+  /** Each rigged beast's clip names, once the Rigged stage has loaded them. */
+  onRiggedClips?(clips: RiggedBeastClips[]): void;
 }
 
 interface LoopRenderer extends RendererSurfaceLike {
@@ -494,6 +496,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
 
     this.scene.background = new Color(LAYER_BG[this.state.layer]);
     this.scene.add(this.stageGroup, this.hexOutlineGroup, this.familyStage.group, this.riggedStage.group);
+    this.riggedStage.onClips((clips) => this.input.onRiggedClips?.(clips));
     this.environment = new BeastMotionEnvironment(this.scene);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -536,7 +539,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
       (next.mode === "bench" && (previous.way !== next.way || previous.count !== next.count)) ||
       (next.mode === "families" && previous.family !== next.family);
     const cameraChanged = topologyChanged || previous.camera !== next.camera;
-    const actionChanged = previous.action !== next.action;
+    const actionChanged = previous.action !== next.action || previous.variant !== next.variant;
 
     if (speciesChanged && !isBeastShowcaseMode(next.mode)) {
       this.ensureSpeciesLoaded(next.species);
@@ -1005,10 +1008,16 @@ class BeastMotionStage implements BeastMotionRendererHandle {
   }
 
   private triggerFamilyAction(action: BeastMotionAction): void {
-    if (action === "attack" || action === "hit" || action === "death") {
-      this.showcase.triggerAction(action);
+    const shown = action === "attack" || action === "hit" || action === "death" ? action : "idle";
+    this.triggerShowcase(shown);
+  }
+
+  /** The rigged stage also plays the chosen variant; the family stage has a single clip per action. */
+  private triggerShowcase(action: "idle" | "attack" | "hit" | "death"): void {
+    if (this.state.mode === "rigged") {
+      this.riggedStage.triggerAction(action, this.state.variant);
     } else {
-      this.showcase.triggerAction("idle");
+      this.familyStage.triggerAction(action);
     }
   }
 
@@ -1019,13 +1028,13 @@ class BeastMotionStage implements BeastMotionRendererHandle {
           this.familyActionTimer += delta;
           if (this.activeAction === "attack" && this.familyActionTimer >= 1.35) {
             this.familyActionTimer = 0;
-            this.showcase.triggerAction("attack");
+            this.triggerShowcase("attack");
           } else if (this.activeAction === "hit" && this.familyActionTimer >= 1.1) {
             this.familyActionTimer = 0;
-            this.showcase.triggerAction("hit");
+            this.triggerShowcase("hit");
           } else if (this.activeAction === "death" && this.familyActionTimer >= 2.2) {
             this.familyActionTimer = 0;
-            this.showcase.triggerAction("death");
+            this.triggerShowcase("death");
           }
         }
         this.showcase.update(delta);

@@ -15,6 +15,7 @@ import type { BeastMotionAction } from "@/three/structures/beast-motion";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { modelPath } from "@/three/utils/model-url";
 import type { FamilyBeastLabelAnchor } from "./beast-family-stage";
+import { resolveClip } from "./beast-clip-variants";
 import { RiggedBeastEffects, type SpellSchool } from "./beast-rigged-effects";
 
 /** What a beast's attack clip shows, each moment in seconds of that clip, read from the clip itself. */
@@ -44,6 +45,8 @@ interface RiggedBeast {
   readonly name: string;
   readonly scale: number;
   readonly attack: AttackEffect;
+  /** Effects of the other attack clips, by clip name; a variant not listed here plays without effect. */
+  readonly attackVariants?: Readonly<Record<string, AttackEffect>>;
   /** The moment of the death clip at which the body is down. */
   readonly fall: number;
   /** Motes drifting round the body at all times, for a beast made of magic. */
@@ -110,11 +113,22 @@ const RIGGED_BEASTS: readonly RiggedBeast[] = [
     scale: 1.7,
     // The mace head reaches the ground in front of its right side at frame 29 of the 30 fps clip.
     attack: { kind: "blow", at: 0.97, point: [0.329, 0.077, 0.374] },
+    // The first time the mace head reaches the ground in each variant, measured in the clip like the base attack.
+    attackVariants: {
+      attack_2: { kind: "blow", at: 1.5, point: [-0.029, 0.034, -0.254] },
+      attack_3: { kind: "blow", at: 2.73, point: [0.057, 0.001, 0.721] },
+    },
     fall: 1.47,
   },
 ];
 
 export const RIGGED_BEAST_COUNT = RIGGED_BEASTS.length;
+
+/** The clip names one rigged beast's GLB carries. */
+export interface RiggedBeastClips {
+  readonly name: string;
+  readonly clips: readonly string[];
+}
 
 const SPACING = 1.8;
 const CROSSFADE_SECONDS = 0.18;
@@ -132,12 +146,16 @@ interface MountedRiggedBeast {
   readonly beast: RiggedBeast;
   readonly root: Object3D;
   readonly mixer: AnimationMixer;
-  readonly clips: Partial<Record<BeastMotionAction, AnimationAction>>;
+  /** Every clip of the GLB, by its name. */
+  readonly clips: Readonly<Record<string, AnimationAction>>;
   readonly position: Vector3;
-  /** The bone the attack's effect leaves from, for a breath or a spell. */
-  readonly attackBone: Object3D | null;
+  /** The bones attack effects leave from, for a breath or a spell, by bone name. */
+  readonly bones: Readonly<Record<string, Object3D>>;
   readonly auraBone: Object3D | null;
   playing: AnimationAction | null;
+  /** The name of the clip now playing, and whether it stands in for a variant the beast lacks. */
+  playingName: string | null;
+  fallback: boolean;
   /** Whether the clip now playing has already shown its one-off effect, so one play shows it once. */
   effectShown: boolean;
 }
@@ -199,9 +217,13 @@ export class BeastRiggedStage {
       prepareRiggedMeshes(root);
 
       const mixer = new AnimationMixer(root);
-      const clips: MountedRiggedBeast["clips"] = {};
+      const clips: Record<string, AnimationAction> = {};
       for (const clip of gltf.animations) {
-        clips[clip.name as BeastMotionAction] = mixer.clipAction(clip);
+        clips[clip.name] = mixer.clipAction(clip);
+      }
+      const bones: Record<string, Object3D> = {};
+      for (const effect of [beast.attack, ...Object.values(beast.attackVariants ?? {})]) {
+        if (effect.kind !== "blow") bones[effect.bone] = requireBone(root, effect.bone, beast);
       }
       this.group.add(root);
       this.mounted.push({
@@ -210,19 +232,46 @@ export class BeastRiggedStage {
         mixer,
         clips,
         position: new Vector3(x, groundY, 0),
-        attackBone: beast.attack.kind === "blow" ? null : requireBone(root, beast.attack.bone, beast),
+        bones,
         auraBone: beast.aura ? requireBone(root, beast.aura.bone, beast) : null,
         playing: null,
+        playingName: null,
+        fallback: false,
         effectShown: false,
       });
     });
-    this.triggerAction("idle");
+    this.triggerAction(this.action, this.variant);
+    this.notifyClips();
   }
 
-  /** Starts a clip on every beast; one that is still playing its one-shot clip keeps it, so a repeated trigger loops it whole. */
-  public triggerAction(action: BeastMotionAction): void {
+  private action: BeastMotionAction = "idle";
+  private variant = "";
+  private clipsListener: ((clips: RiggedBeastClips[]) => void) | null = null;
+
+  /** Called with every beast's clip names each time the stage is loaded. */
+  public onClips(listener: ((clips: RiggedBeastClips[]) => void) | null): void {
+    this.clipsListener = listener;
+    if (listener && this.mounted.length > 0) this.notifyClips();
+  }
+
+  public getClips(): RiggedBeastClips[] {
+    return this.mounted.map(({ beast, clips }) => ({ name: beast.name, clips: Object.keys(clips) }));
+  }
+
+  private notifyClips(): void {
+    this.clipsListener?.(this.getClips());
+  }
+
+  /**
+   * Starts a clip on every beast: `variant` (a clip name, "" for the action's base clip) where the beast has it,
+   * the action's base clip otherwise. One still playing its one-shot clip keeps it, so a repeated trigger loops it whole.
+   */
+  public triggerAction(action: BeastMotionAction, variant = ""): void {
+    this.action = action;
+    this.variant = variant;
     for (const beast of this.mounted) {
-      const next = beast.clips[action] ?? beast.clips.idle;
+      const choice = resolveClip(Object.keys(beast.clips), action, variant);
+      const next = choice.clip ? beast.clips[choice.clip] : undefined;
       if (!next) continue;
       const busy = beast.playing === next && next.isRunning();
       if (busy) continue;
@@ -233,6 +282,8 @@ export class BeastRiggedStage {
       if (beast.playing && beast.playing !== next) next.crossFadeFrom(beast.playing, CROSSFADE_SECONDS, false);
       next.play();
       beast.playing = next;
+      beast.playingName = choice.clip;
+      beast.fallback = choice.fallback;
       beast.effectShown = false;
     }
   }
@@ -255,9 +306,11 @@ export class BeastRiggedStage {
   }
 
   private showAttack(mounted: MountedRiggedBeast, deltaSeconds: number): void {
-    const { beast, clips, playing, attackBone } = mounted;
-    if (!playing || playing !== clips.attack || !playing.isRunning()) return;
-    const { attack, scale } = beast;
+    const { beast, playing, playingName } = mounted;
+    if (!playing || !playingName || !playing.isRunning()) return;
+    const attack = playingName === "attack" ? beast.attack : beast.attackVariants?.[playingName];
+    if (!attack) return;
+    const { scale } = beast;
     const seconds = playing.time;
 
     if (attack.kind === "blow") {
@@ -272,6 +325,7 @@ export class BeastRiggedStage {
       );
       return;
     }
+    const attackBone = mounted.bones[attack.bone];
     if (!attackBone) return;
     if (attack.kind === "breath") {
       if (seconds < attack.from || seconds > attack.to) return;
@@ -307,15 +361,16 @@ export class BeastRiggedStage {
   }
 
   private showFall(mounted: MountedRiggedBeast): void {
-    const { beast, clips, playing } = mounted;
-    if (mounted.effectShown || !playing || playing !== clips.death || playing.time < beast.fall) return;
+    const { beast, playing, playingName } = mounted;
+    // The fall time is the base death clip's; another death variant shows no dust.
+    if (mounted.effectShown || !playing || playingName !== "death" || playing.time < beast.fall) return;
     mounted.effectShown = true;
     this.effects.dust(mounted.position, beast.scale);
   }
 
   public getLabelAnchors(): FamilyBeastLabelAnchor[] {
     return this.mounted.map((beast) => ({
-      name: beast.beast.name,
+      name: beast.fallback ? `${beast.beast.name} · ${beast.playingName} (no ${this.variant})` : beast.beast.name,
       position: new Vector3(beast.position.x, beast.position.y + 1.75, beast.position.z),
     }));
   }
