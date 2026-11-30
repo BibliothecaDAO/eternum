@@ -104,13 +104,13 @@ describe("CentralSettlementLight", () => {
     expect(nightIntensity).toBeGreaterThan(dayIntensity);
   });
 
-  it("setEnabled(false) sets intensity to 0 and visible to false", () => {
+  it("setEnabled(false) dims the light to 0 and keeps it in the scene's lights", () => {
     const { system, scene } = createFixture();
     const light = findPointLight(scene)!;
 
     system.setEnabled(false);
     expect(light.intensity).toBe(0);
-    expect(light.visible).toBe(false);
+    expect(light.visible).toBe(true);
   });
 
   it("setEnabled(true) restores intensity", () => {

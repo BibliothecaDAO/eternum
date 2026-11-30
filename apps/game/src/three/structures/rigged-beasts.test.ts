@@ -9,6 +9,7 @@ import {
   MeshStandardMaterial,
   NumberKeyframeTrack,
   PerspectiveCamera,
+  PointLight,
   Scene,
   Skeleton,
   SkinnedMesh,
@@ -197,6 +198,52 @@ describe("rigged Frontier beasts runtime", () => {
     );
     expect(activeJets).toHaveLength(2);
     expect(activeJets[0].position.x).not.toBeCloseTo(activeJets[1].position.x, 1);
+    layer.dispose();
+  });
+
+  it("lights a Wyvern's breath without changing the scene's lights, so no lit material is rebuilt mid-fight", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const layer = new RiggedBeastLayer(scene, { getCamera: () => camera, compilePipelines: async () => {} });
+    const wyvern = {
+      species: "wyvern" as const,
+      position: new Vector3(0, 0, 0),
+      rotationY: 0,
+      catalogScale: beastOfModel("wyvern").scale,
+      layer: 0 as const,
+    };
+    const visibleLights = () => {
+      const lights: PointLight[] = [];
+      scene.traverseVisible((node) => {
+        if (node instanceof PointLight) lights.push(node);
+      });
+      return lights;
+    };
+    const play = (seconds: number) => {
+      for (let frame = 0; frame < seconds * 60; frame += 1) layer.update(1 / 60);
+    };
+    await layer.ensureSpecies("wyvern");
+    layer.mount(1, wyvern);
+    layer.triggerCombat(1, { targetPosition: new Vector3(0, 0, 4), defeated: false });
+    play(5);
+    const before = visibleLights();
+
+    layer.triggerCombat(1, { targetPosition: new Vector3(0, 0, 4), defeated: false });
+    play(1);
+    const breathing = visibleLights();
+    const breathIntensity = breathing[0]?.intensity;
+    play(5);
+    const after = visibleLights();
+    layer.setVisible(false);
+
+    expect(before).toHaveLength(1);
+    expect(before[0].intensity).toBe(0);
+    expect(breathing).toEqual(before);
+    expect(breathIntensity).toBeGreaterThan(0);
+    expect(after).toEqual(before);
+    expect(after[0].intensity).toBe(0);
+    expect(visibleLights()).toEqual(before);
     layer.dispose();
   });
 
