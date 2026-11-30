@@ -28,6 +28,7 @@ vi.mock("../herald", async (importOriginal) => ({
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { setViewportWidth } from "../frame/test-viewport";
+import { FRIEND_GLORY } from "@bibliothecadao/types";
 import { SEASON_SPENDS_FRAGMENTS } from "../season";
 import { ProfilePage, SettingsRedirect } from "./profile-pages";
 import {
@@ -202,7 +203,7 @@ it("shows one invite control and one primary button on /profile#referrals when t
     friends: [
       { name: null, joinedAt: 3, glory: 120, state: "reached" },
       { name: "Rowan", joinedAt: 2, glory: 100, state: "paid" },
-      { name: "Aldric", joinedAt: 1, glory: 45, state: "joined" },
+      { name: "Aldric", joinedAt: 1, glory: FRIEND_GLORY - 1, state: "joined" },
     ],
   });
   const page = await open("/profile#referrals", 1440);
@@ -225,9 +226,9 @@ it("shows one invite control and one primary button on /profile#referrals when t
   );
   await vi.waitFor(() => expect(page.querySelectorAll("[data-friend-state]")).toHaveLength(3));
   expect([...page.querySelectorAll("[data-friend-state]")].map((row) => row.textContent)).toEqual([
-    "A friendReached 100 Glory120 Glory",
-    "RowanPaid you 100 Fragments100 Glory",
-    "AldricJoined45 Glory",
+    `${INVITED_FRIENDS_WORDS.unnamed}${INVITED_FRIENDS_WORDS.states.reached}${INVITED_FRIENDS_WORDS.glory(120)}`,
+    `Rowan${INVITED_FRIENDS_WORDS.states.paid}${INVITED_FRIENDS_WORDS.glory(100)}`,
+    `Aldric${INVITED_FRIENDS_WORDS.states.joined}${INVITED_FRIENDS_WORDS.glory(FRIEND_GLORY - 1)}`,
   ]);
   expect([...page.querySelectorAll("[data-friend-state]")].map((row) => row.getAttribute("data-friend-state"))).toEqual(
     ["reached", "paid", "joined"],

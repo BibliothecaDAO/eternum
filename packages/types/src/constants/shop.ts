@@ -1,7 +1,7 @@
 export const FRAGMENT_CENTS = 1;
 export const SEAL_PRICE_CENTS = 999;
 export const FRAGMENTS_A_DAY = 10_000;
-export const FRIEND_GLORY = 100;
+export const FRIEND_GLORY = 1;
 export const FRIEND_FRAGMENTS = 100;
 export const FRAGMENT_SPEND_COMMANDS = ["BuySeal", "BuyGiftSeal", "BuyItem", "UseItem", "RerollOath"] as const;
 
