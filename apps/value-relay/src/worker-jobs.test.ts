@@ -501,7 +501,7 @@ it("continues a full confirmed page through its alarm and stops when caught up",
   expect(data.get("progress")).toMatchObject({ nextBlock: 1 });
 });
 
-it("serializes the shard jobs with home registration on the same shard signer", async () => {
+it("registers a home while a slow shard job is still reading, holding no permit beyond the signer's transaction", async () => {
   let release!: () => void;
   let entered!: () => void;
   const holding = new Promise<void>((resolve) => {
@@ -546,15 +546,15 @@ it("serializes the shard jobs with home registration on the same shard signer", 
   shard.register.mockResolvedValue({ realmId: 711 });
   const ticking = relay.tick("0x1");
   await started;
-  const registering = relay.realmEntry({ gameId: 7, chainId: "0x1", realmId: 711, realmsId: "0x2", account: "0x3" });
   try {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(shard.register).not.toHaveBeenCalled();
+    expect(
+      await relay.realmEntry({ gameId: 7, chainId: "0x1", realmId: 711, realmsId: "0x2", account: "0x3" }),
+    ).toEqual({ entry: { realmId: 711 } });
+    expect(shard.register).toHaveBeenCalledOnce();
   } finally {
     release();
   }
-  await Promise.all([ticking, registering]);
-  expect(shard.register).toHaveBeenCalledOnce();
+  await ticking;
 });
 
 it("preserves player-facing registration errors across the shard object's RPC boundary", async () => {

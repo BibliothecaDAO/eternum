@@ -297,3 +297,33 @@ it("refuses an administrative argument the Games ABI does not name", async () =>
   );
   expect(rpc.execute).not.toHaveBeenCalled();
 });
+
+it("sends one transaction at a time per signer, while reads and other signers go on", async () => {
+  let confirm!: () => void;
+  const confirmed = new Promise<void>((resolve) => {
+    confirm = resolve;
+  });
+  const accepted = { block_number: 11, finality_status: "ACCEPTED_ON_L2", isReverted: () => false, events: [] };
+  rpc.receipt.mockImplementationOnce(async () => {
+    await confirmed;
+    return accepted;
+  });
+  const operator = (accountAddress: string) =>
+    new ShardOperator({ chainId: "0x1", rpcUrl: "https://shard.test", gamesAddress: "0x10", accountAddress, privateKey: "0x1" });
+  const granted = () => rpc.execute.mock.calls.map(([call]) => call.calldata[1]);
+  const first = operator("0x20").admin("grant_seal", { game_id: 7, account: "0x1" });
+  await vi.waitFor(() => expect(rpc.receipt).toHaveBeenCalledTimes(1));
+  const second = operator("0x20").admin("grant_seal", { game_id: 7, account: "0x2" });
+  await operator("0x30").admin("grant_seal", { game_id: 7, account: "0x3" });
+  expect(await operator("0x20").view("game_release", [7])).toBe(2n);
+  expect(granted()).toEqual(["1", "3"]);
+  confirm();
+  await Promise.all([first, second]);
+  expect(granted()).toEqual(["1", "3", "2"]);
+  rpc.execute.mockRejectedValueOnce(new Error("shard_unavailable"));
+  await expect(operator("0x20").admin("grant_seal", { game_id: 7, account: "0x4" })).rejects.toThrow(
+    "shard_unavailable",
+  );
+  await operator("0x20").admin("grant_seal", { game_id: 7, account: "0x5" });
+  expect(granted()).toEqual(["1", "3", "2", "4", "5"]);
+});

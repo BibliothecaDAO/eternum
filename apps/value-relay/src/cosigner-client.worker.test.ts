@@ -82,3 +82,31 @@ it.each(["pay", "race-post"] as const)(
     }
   },
 );
+
+it("carries a co-signer's permanent refusal through workerd by its reason, and no other refusal", async () => {
+  let answer = Response.json({ error: "cosigner_account_identity_changed" }, { status: 409 });
+  const worker = new Miniflare({
+    modules: true,
+    compatibilityDate: "2026-07-30",
+    script:
+      client +
+      `
+    export default { async fetch() {
+      try {
+        await cosignerClient("https://signer.test", "request-token").payRace({ shard: "0x1", season: 7, home: "5", wallet: "0xb", amount: "10" });
+        return new Response(null, { status: 500 });
+      } catch (error) { return Response.json({ error: error.message, permanent: error instanceof CosignerRefusal }); }
+    } };`,
+    outboundService: async () => answer.clone(),
+  });
+  try {
+    const refusal = async () => (await worker.dispatchFetch("https://relay.test")).json();
+    expect(await refusal()).toEqual({ error: "cosigner_account_identity_changed", permanent: true });
+    answer = Response.json({ error: "cosigner_wallet_change_waiting" }, { status: 409 });
+    expect(await refusal()).toEqual({ error: "cosigner_unavailable", permanent: false });
+    answer = Response.json({ error: "cosigning_refused" }, { status: 503 });
+    expect(await refusal()).toEqual({ error: "cosigner_unavailable", permanent: false });
+  } finally {
+    await disposeWorker(worker);
+  }
+});

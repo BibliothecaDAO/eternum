@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { cosignerClient } from "./cosigner-client";
+import { CosignerRefusal, cosignerClient } from "./cosigner-client";
 
 it("requests only exact payment terms from the independent host", async () => {
   const network = vi.fn<typeof fetch>(async () => Response.json({ r: "0x12", s: "0x34" }));
@@ -62,4 +62,29 @@ it.each([
 ])("refuses unavailable or malformed signatures", async (response) => {
   const client = cosignerClient("https://cosigner.test", "token", async () => response);
   await expect(client.postRace({ shard: "0x1", season: 7, total: "100" })).rejects.toThrow();
+});
+it("names a permanent refusal the co-signer answers, and treats any other refusal as unavailable", async () => {
+  const refusing = (response: Response) =>
+    cosignerClient("https://cosigner.test", "token", async () => response).payRace({
+      shard: "0x1",
+      season: 7,
+      home: "5",
+      wallet: "0xb",
+      amount: "10",
+    });
+  await expect(
+    refusing(Response.json({ error: "cosigner_account_identity_changed" }, { status: 409 })),
+  ).rejects.toEqual(new CosignerRefusal("cosigner_account_identity_changed"));
+  await expect(refusing(Response.json({ error: "cosigner_wallet_differs" }, { status: 409 }))).rejects.toBeInstanceOf(
+    CosignerRefusal,
+  );
+  for (const response of [
+    Response.json({ error: "cosigner_wallet_change_waiting" }, { status: 409 }),
+    Response.json({ error: "cosigner_account_identity_changed" }, { status: 503 }),
+    new Response("not json", { status: 409 }),
+  ]) {
+    const refusal = await refusing(response).catch((error: Error) => error);
+    expect(refusal).not.toBeInstanceOf(CosignerRefusal);
+    expect(refusal).toEqual(new Error("cosigner_unavailable"));
+  }
 });

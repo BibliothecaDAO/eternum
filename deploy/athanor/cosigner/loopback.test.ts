@@ -192,6 +192,9 @@ for (const hostname of ["127.0.0.1", "::1"]) {
       wallet = "0x123";
       expect((await send(payment)).status).toBe(200);
       expect((await health()).pendingWalletChanges).toEqual({ count: 0, oldestSince: null });
+      const differs = await send({ ...payment, wallet: "0x998" });
+      expect(differs.status).toBe(409);
+      expect(await differs.json()).toEqual({ error: "cosigner_wallet_differs" });
     } finally {
       await server.stop(true);
       wallets.close();

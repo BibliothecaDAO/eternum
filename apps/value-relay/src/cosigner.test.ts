@@ -235,6 +235,22 @@ it("withholds the HTTP signature when the independent wallet record refuses a ch
   expect(wallets.assertWallet).toHaveBeenCalledExactlyOnceWith("0x456", "0x1", "0x123");
 });
 
+it("names a permanent refusal to the relay, without a signature, so a finished race can record it", async () => {
+  wallets.assertWallet.mockImplementation(() => {
+    throw new Error("cosigner_account_identity_changed");
+  });
+  const response = await handleCosignRequest(
+    new Request("https://cosigner.test/sign", {
+      method: "POST",
+      headers: { authorization: `Bearer ${config.requestToken}` },
+      body: JSON.stringify(racePay),
+    }),
+    config,
+    createCosigner(config, key, wallets, identity),
+  );
+  expect(response.status).toBe(409);
+  expect(await response.json()).toEqual({ error: "cosigner_account_identity_changed" });
+});
 it("signs a race total and a home's reward only as it recomputes them from its own shard", async () => {
   expect(signedBy(await run(racePost), raceCosigningHash(raceDomain, racePost))).toBe(true);
   expect(signedBy(await run(racePay), raceCosigningHash(raceDomain, racePay))).toBe(true);

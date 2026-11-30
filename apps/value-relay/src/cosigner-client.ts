@@ -8,6 +8,15 @@ export interface RaceCosigner {
   postRace(terms: Omit<RacePostTerms, "kind">): Promise<Cosignature>;
   payRace(terms: Omit<RacePayTerms, "kind">): Promise<Cosignature>;
 }
+export const PERMANENT_COSIGNER_REFUSALS = ["cosigner_account_identity_changed", "cosigner_wallet_differs"] as const;
+export type PermanentCosignerRefusal = (typeof PERMANENT_COSIGNER_REFUSALS)[number];
+export class CosignerRefusal extends Error {
+  constructor(readonly reason: PermanentCosignerRefusal) {
+    super(reason);
+  }
+}
+export const permanentRefusalOf = (reason: unknown) =>
+  PERMANENT_COSIGNER_REFUSALS.find((permanent) => permanent === reason) ?? null;
 export function cosignerClient(
   url: string,
   token: string,
@@ -22,7 +31,7 @@ export function cosignerClient(
       body: JSON.stringify(terms),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) throw new Error("cosigner_unavailable");
+    if (!response.ok) throw await refusalOf(response);
     const result = (await response.json()) as Cosignature;
     if (
       !result ||
@@ -49,4 +58,10 @@ export function cosignerClient(
     postRace: (terms) => sign({ kind: "race-post", ...terms }),
     payRace: (terms) => sign({ kind: "race-pay", ...terms }),
   };
+}
+
+async function refusalOf(response: Response) {
+  const body = response.status === 409 ? ((await response.json().catch(() => null)) as { error?: unknown } | null) : null;
+  const reason = permanentRefusalOf(body?.error);
+  return reason ? new CosignerRefusal(reason) : new Error("cosigner_unavailable");
 }

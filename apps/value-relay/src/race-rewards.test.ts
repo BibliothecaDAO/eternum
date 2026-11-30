@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { response } from "../../../packages/value-ledger/test-support/abi";
 import { raceRewardsAbi } from "../../../packages/value-ledger/src/race-rewards-abi";
+import { CosignerRefusal } from "./cosigner-client";
 import { memoryFinalFacts } from "./final-facts";
 import { settleFinishedRaces, settleRace, type RaceReceipt } from "./race-rewards";
 
@@ -171,33 +172,66 @@ it("keeps a home without a payout wallet open, and pays it on a later pass once 
   expect(rpc.execute.mock.calls).toEqual([[[payOf("9", "0xb9", "20")]], [[close]]]);
 });
 
-it("sweeps what is still unpaid seven days after the post, and keeps its receipt before closing", async () => {
-  wallets.set("0xa5", null);
+it.each(["cosigner_account_identity_changed", "cosigner_wallet_differs"] as const)(
+  "sweeps what is still unpaid seven days after the post, a co-signer's %s refusal with its reason, and keeps the receipt before closing",
+  async (reason) => {
+    wallets.set("0xa5", null);
+    cosigner.payRace.mockRejectedValue(new CosignerRefusal(reason));
+    rpc.head.mockResolvedValue({ number: 10, hash: "0xaa", time: 1000 + WEEK - 1 });
+    expect(await run()).toBeNull();
+    expect(rpc.execute).not.toHaveBeenCalled();
+    rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+    rpc.execute.mockImplementation(async () => {
+      expect(receipts).toHaveLength(1);
+      return { transaction_hash: "0x77" };
+    });
+    await run();
+    expect(receipts).toEqual([
+      {
+        chainId: "0x2",
+        gameId: 7,
+        closedAt: 1000 + WEEK,
+        unpaid: [
+          { home: "5", amount: "10", reason: "no_payout_wallet" },
+          { home: "9", amount: "20", reason },
+        ],
+      },
+    ]);
+    expect(rpc.execute.mock.calls).toEqual([[[close]]]);
+  },
+);
+
+it("never closes while a payout wallet cannot be read, and closes once identity answers", async () => {
   ports.payoutWallet.mockImplementation(async (owner: string) => {
     if (owner === "0xa9") throw new Error("identity down");
     return wallets.get(owner) ?? null;
   });
-  rpc.head.mockResolvedValue({ number: 10, hash: "0xaa", time: 1000 + WEEK - 1 });
-  await run();
-  expect(rpc.execute).not.toHaveBeenCalled();
-  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
-  rpc.execute.mockImplementation(async () => {
-    expect(receipts).toHaveLength(1);
-    return { transaction_hash: "0x77" };
-  });
-  await run();
-  expect(receipts).toEqual([
-    {
-      chainId: "0x2",
-      gameId: 7,
-      closedAt: 1000 + WEEK,
-      unpaid: [
-        { home: "5", amount: "10", reason: "no_payout_wallet" },
-        { home: "9", amount: "20", reason: "identity_unavailable" },
-      ],
-    },
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + 2 * WEEK });
+  await expect(run()).rejects.toThrow("race_close_awaits_identity");
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
+  expect(receipts).toEqual([]);
+  ports.payoutWallet.mockImplementation(async (owner: string) => wallets.get(owner) ?? null);
+  rpc.read.mockResolvedValue(posted({ paid: "10" }));
+  rpc.batch.mockResolvedValue([
+    ["0xb5", "10", "0"],
+    ["0x0", "0", "0"],
   ]);
-  expect(rpc.execute.mock.calls).toEqual([[[close]]]);
+  rpc.execute.mockClear();
+  await run();
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("9", "0xb9", "20")]], [[close]]]);
+  expect(receipts).toEqual([{ chainId: "0x2", gameId: 7, closedAt: 1000 + 2 * WEEK, unpaid: [] }]);
+});
+
+it("asks past the homes the co-signer refuses for good, so they never hold back the rest of a pass", async () => {
+  const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (Number(home) <= 20) throw new CosignerRefusal("cosigner_wallet_differs");
+    return signature;
+  });
+  rpc.read.mockResolvedValue(posted({ total: "25" }));
+  await run({}, { ...settlement, race: { total: 25n, rewards } });
+  expect(sentCalls().map((call) => call.calldata[2])).toEqual(["21", "22", "23", "24", "25"]);
+  expect(receipts).toEqual([]);
 });
 
 it("pays the homes the co-signer signs, reports the refusal, and does not close", async () => {

@@ -89,7 +89,6 @@ const ledgerTickFinished = (observation: {
 /** A single transaction stream per official chain, isolated from the shard host. */
 export class ValueRelay extends DurableObject<RelayEnv> {
   private readonly ledgerSigning = Semaphore.makeUnsafe(1);
-  private readonly shardSigning = Semaphore.makeUnsafe(1);
   private readonly ingesting = Semaphore.makeUnsafe(1);
   private readonly store = new DurableRelayStore(this.ctx.storage);
   private readonly chests = new DurableChestStore(this.ctx.storage);
@@ -220,9 +219,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
           relayOperation("advance official shard", async () => {
             const ports = await relay.portsFor(chain);
             await Effect.runPromise(
-              relay.shardSigning.withPermit(
-                relayOperation("relay_account_join_failed", () => joinShardOperator(relay.env, chain)),
-              ),
+              relayOperation("relay_account_join_failed", () => joinShardOperator(relay.env, chain)),
             );
             const previous = await relay.ctx.storage.get<string>("chain");
             if (previous && BigInt(previous) !== BigInt(chain)) throw new Error("actor_chain_differs");
@@ -278,21 +275,13 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
     };
     const finals = durableFinalFacts(this.ctx.storage);
-    return Effect.runPromise(
-      this.shardSigning.withPermit(
-        Effect.promise(() =>
-          runShardJobs(
-            {
-              "settle ended games": () => settleEndedFrontierGames(target, shard.url),
-              "pay race rewards": () =>
-                settleFinishedRaces(target, shard.url, finals, (settlement) =>
-                  ledgerOf(this.env).settleRace(settlement),
-                ),
-            },
-            secretsOf(this.env),
-          ),
-        ),
-      ),
+    return runShardJobs(
+      {
+        "settle ended games": () => settleEndedFrontierGames(target, shard.url),
+        "pay race rewards": () =>
+          settleFinishedRaces(target, shard.url, finals, (settlement) => ledgerOf(this.env).settleRace(settlement)),
+      },
+      secretsOf(this.env),
     );
   }
   private async linkedWalletOf(account: string) {
@@ -474,23 +463,12 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     chainId: string,
     operate: (shard: Awaited<ReturnType<typeof readRegisteredShard>>) => Promise<T>,
   ) {
-    const result = await Effect.runPromise(
-      this.shardSigning.withPermit(
-        Effect.result(
-          Effect.tryPromise({
-            try: async () => {
-              await this.portsFor(chainId);
-              const progress = await this.store.progress();
-              if (progress.halted) throw new Error("relay_halted_or_wrong_chain");
-              return operate(await readRegisteredShard(this.env.IDENTITY, chainId));
-            },
-            catch: (error) => error,
-          }),
-        ),
-      ),
-    );
-    if (Result.isFailure(result)) {
-      const error = result.failure;
+    try {
+      await this.portsFor(chainId);
+      const progress = await this.store.progress();
+      if (progress.halted) throw new Error("relay_halted_or_wrong_chain");
+      return { entry: await operate(await readRegisteredShard(this.env.IDENTITY, chainId)) };
+    } catch (error) {
       return {
         error:
           error instanceof PlayerRequestError
@@ -498,7 +476,6 @@ export class ValueRelay extends DurableObject<RelayEnv> {
             : { status: 503, code: "value_service_unavailable" },
       };
     }
-    return { entry: result.success };
   }
   async refundSlot(key: LedgerSlotKey) {
     await this.requireLaunchSlot(key);

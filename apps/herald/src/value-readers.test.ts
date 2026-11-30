@@ -1,10 +1,19 @@
+import { aspects } from "@bibliothecadao/types";
 import { CairoOption, CairoOptionVariant } from "starknet";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createHeraldRequestHandler } from "./http";
 import { LiveWorld } from "./live-world";
 import type { MadaraRpc } from "./madara-rpc";
 import { NativeDecoder } from "./native/decoder";
-import { gameRegistryEvent, manifest, receipt, rowEvent, schema, shardManifest } from "./native/fixtures";
+import {
+  gameRegistryEvent,
+  manifest,
+  receipt,
+  rowEvent,
+  schema,
+  shardManifest,
+  structureValue,
+} from "./native/fixtures";
 import { NativeIngestion } from "./native/ingestion";
 import { RELEASE_DEFINITIONS, releaseDefinition } from "./native/release-definition";
 import { NATIVE_RELEASES } from "../../../deploy/release/native-release";
@@ -51,13 +60,14 @@ const ledgerSettlesRace = vi.fn();
 const release = NATIVE_RELEASES.frontier.release;
 const definition = releaseDefinition(RELEASE_DEFINITIONS, release);
 
-function seasonOneLaunch() {
+function seasonOneLaunch(settled = false) {
   return [
     gameRegistryEvent({
       start_settling_at: String(season.start),
       start_main_at: String(season.start),
       scheduled_end_at: String(season.end),
       end_at: String(season.end),
+      settled,
     }),
     rowEvent("GameOverrides", ["1"], {
       registration_start: season.start,
@@ -69,14 +79,31 @@ function seasonOneLaunch() {
   ];
 }
 
-async function heraldServingSeasonOne(timestamp: number) {
+const racer = { home: 7, owner: 0x77n, glory: 500n * 10n ** 9n };
+
+function finishedRace() {
+  return [
+    ...aspects.map(({ id }) => rowEvent("AspectHyperstructure", ["1", String(id)], { height: id === 1 ? 10_000 : 0 })),
+    rowEvent("RaceResult", ["1"], {
+      winner: new CairoOption(CairoOptionVariant.Some, 1),
+      ended_at: BigInt(season.end),
+      scheduled_end_at: BigInt(season.end),
+    }),
+    rowEvent("HomeAspect", ["1", String(racer.home)], { aspect: 1 }),
+    rowEvent("RaceMember", ["1", String(racer.home)], { glory: racer.glory, contribution: 0n }),
+    rowEvent("Structure", ["1", String(racer.home)], { ...structureValue, owner: racer.owner }),
+  ];
+}
+
+async function heraldServingSeasonOne(timestamp: number, settled = false) {
   const decoder = new NativeDecoder({
     ...manifest,
     native: { ...manifest.native, releaseId: release, releases: releaseLine(schema.identity, [release]) },
   });
   const fold = new WorldFold(decoder.registry);
   const native = new NativeIngestion(decoder);
-  native.applyReceipt(fold, receipt(seasonOneLaunch()), 9, 0);
+  native.applyReceipt(fold, receipt([...seasonOneLaunch(settled), ...(settled ? finishedRace() : [])]), 9, 0);
+  fold.evictFinalizedGames();
   const head = { block_number: 10, timestamp, transactions: [] };
   const live = new LiveWorld({
     native,
@@ -151,3 +178,22 @@ it.each([
     expect(ledgerSettlesRace).not.toHaveBeenCalled();
   },
 );
+
+it("pays the race of a settled Season game from the rows Herald keeps once it evicts the game", async () => {
+  shardNode.time = season.end;
+  const herald = await heraldServingSeasonOne(season.end, true);
+  vi.stubGlobal("fetch", herald);
+  expect(await servedRows(herald, "HomeAspect")).toHaveLength(1);
+  expect(await servedRows(herald, "RaceMember")).toHaveLength(1);
+  await expect(herald(`${heraldUrl}/games/1/snapshot?models=ExplorerTroops`)).resolves.toHaveProperty("status", 409);
+
+  expect(await runTickJobs()).toEqual([]);
+  expect(ledgerSettlesRace).toHaveBeenCalledExactlyOnceWith({
+    chainId: target.chainId,
+    gameId: 1,
+    race: {
+      total: expect.any(BigInt),
+      rewards: [expect.objectContaining({ home: BigInt(racer.home), aspect: 1, owner: "0x77" })],
+    },
+  });
+});

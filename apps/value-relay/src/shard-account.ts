@@ -1,8 +1,10 @@
 import { relayServiceErrors } from "./ports";
 import { deviceKeyOf, operatorRequest, joinRealmsAccount } from "@bibliothecadao/eternum/realms-account";
 import { botRealmsId } from "@realms-world/identity/account";
+import { oneTransactionAtATime } from "@realms-world/value-ledger/shard";
 import {
   readRegisteredShard,
+  relayAccountAddress,
   rpcAt,
   RELAY_LABEL,
   serviceResponseFailure,
@@ -37,7 +39,9 @@ export async function joinShardOperator(env: Environment, chainId: string) {
 async function joinOperator(env: Environment, chainId: string) {
   const shard = await readRegisteredShard(env.IDENTITY, chainId);
   const provider = rpcAt(shard.rpcUrl);
-  const account = await joinRealmsAccount({
+  const signer = { chainId: shard.chainId, accountAddress: relayAccountAddress(shard) };
+  const account = await oneTransactionAtATime(signer, () =>
+    joinRealmsAccount({
     provider: provider as unknown as Parameters<typeof joinRealmsAccount>[0]["provider"],
     shard,
     realmsId: botRealmsId(RELAY_LABEL),
@@ -56,6 +60,7 @@ async function joinOperator(env: Environment, chainId: string) {
       if (!approval.ok) throw await serviceResponseFailure("relay_device_approval_refused", approval);
       return ((await approval.json()) as { signature: string[] }).signature;
     },
-  });
+  }),
+  );
   return account.address;
 }

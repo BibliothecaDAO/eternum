@@ -21,6 +21,7 @@ import { ShardReader, type ShardConnection } from "./shard-rpc";
 import { frontierReceiptBindings } from "./frontier-binding";
 import { shardWithdrawalPorts } from "./shard-withdrawals";
 import { readFinishedRace } from "./race-facts";
+import { permanentRefusalOf } from "./cosigner-client";
 
 export interface CosignerConfig {
   l2RpcUrl: string;
@@ -189,7 +190,9 @@ export async function handleCosignRequest(
     const body = await request.text();
     if (body.length > 4096) return new Response(null, { status: 413 });
     return Response.json(await signer.sign(JSON.parse(body)), { headers: { "cache-control": "no-store" } });
-  } catch {
+  } catch (error) {
+    const reason = permanentRefusalOf(error instanceof Error ? error.message : null);
+    if (reason) return Response.json({ error: reason }, { status: 409, headers: { "cache-control": "no-store" } });
     return Response.json({ error: "cosigning_refused" }, { status: 503 });
   }
 }

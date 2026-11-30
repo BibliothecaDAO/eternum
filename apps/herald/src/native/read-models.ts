@@ -53,6 +53,8 @@ export const FINALIZED_GAME_MODELS: ReadonlySet<string> = new Set([
   "PlayerEntry",
   "AspectRules",
   "AspectMembers",
+  "HomeAspect",
+  "RaceMember",
   "RaceRules",
   "RaceResult",
   "AspectHyperstructure",
