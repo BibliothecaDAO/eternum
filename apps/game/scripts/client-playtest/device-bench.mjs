@@ -14,6 +14,11 @@ const STILL_MS = 20_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
 const MB = 1024 * 1024;
+const HEAP_SAMPLE_EVERY_MINUTES = 5;
+const SCENE_HOLD_MS = 10_000;
+const PAN_THERE_AND_BACK = ["KeyD", "KeyD", "KeyS", "KeyS", "KeyA", "KeyA", "KeyW", "KeyW"];
+const PAN_MS_PER_KEY = 1_500;
+const SNAPSHOT_WAIT_MS = 300_000;
 
 async function openDeviceTab(cdpUrl, owner) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
@@ -25,15 +30,17 @@ async function openDeviceTab(cdpUrl, owner) {
     socket.onerror = () => reject(new Error(`Could not reach the device's DevTools at ${cdpUrl}`));
   });
   const replies = new Map();
+  const listeners = new Map();
   let nextId = 0;
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (message.id) replies.get(message.id)?.(message);
+    else listeners.get(message.method)?.(message.params);
   };
-  const send = (method, params = {}, sessionId) =>
+  const send = (method, params = {}, sessionId, waitMs = CALL_WAIT_MS) =>
     new Promise((resolve, reject) => {
       nextId += 1;
-      const unanswered = setTimeout(() => reject(new Error(`${method}: the device did not answer`)), CALL_WAIT_MS);
+      const unanswered = setTimeout(() => reject(new Error(`${method}: the device did not answer`)), waitMs);
       replies.set(nextId, (reply) => {
         clearTimeout(unanswered);
         if (reply.error) reject(new Error(`${method}: ${reply.error.message}`));
@@ -43,7 +50,7 @@ async function openDeviceTab(cdpUrl, owner) {
     });
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
-  const tab = (method, params) => send(method, params, sessionId);
+  const tab = (method, params, waitMs) => send(method, params, sessionId, waitMs);
   for (const domain of ["Page", "Runtime", "Network", "Performance"]) await tab(`${domain}.enable`);
   await send("Target.activateTarget", { targetId });
   await tab("Page.bringToFront");
@@ -53,6 +60,10 @@ async function openDeviceTab(cdpUrl, owner) {
   return {
     tab,
     evaluate,
+    listen: (method, listener) => {
+      listeners.set(method, listener);
+      return () => listeners.delete(method);
+    },
     sleep: (ms) => owner.sleep(ms),
     awayFor: async (ms) => {
       const away = await send("Target.createTarget", { url: "about:blank" });
@@ -258,14 +269,53 @@ async function saveStill(device, dir, name) {
   return { still: name };
 }
 
-async function heapOverTime(device, minutes) {
+async function heapOverPlay(device, minutes, evidenceDir) {
   const samples = [];
+  let realmSwitches = [];
   for (let minute = 0; minute <= minutes; minute += 1) {
-    await device.tab("HeapProfiler.collectGarbage");
-    samples.push({ minute, ...(await memory(device)) });
-    if (minute < minutes) await device.sleep(60_000);
+    const startedAt = Date.now();
+    if (minute % HEAP_SAMPLE_EVERY_MINUTES === 0 || minute === minutes) {
+      samples.push({
+        ...(await retainedHeap(device, minute)),
+        realmSwitchMs: distribution(realmSwitches)?.p50 ?? null,
+      });
+      realmSwitches = [];
+      if (isSnapshotMinute(minute, minutes)) await saveHeapSnapshot(device, evidenceDir, minute);
+    }
+    if (minute === minutes) break;
+    realmSwitches.push((await playAMinute(device)).switchMs);
+    await device.sleep(Math.max(0, 60_000 - (Date.now() - startedAt)));
   }
   return samples;
+}
+
+async function playAMinute(device) {
+  const realm = await switchScene(device, [wordAt("REALM")], "hex");
+  await device.sleep(SCENE_HOLD_MS);
+  await switchScene(device, [wordAt("WORLD"), LAYER_NAMES[0]], "map");
+  await device.evaluate(`window.__playtest.pan(${JSON.stringify(PAN_THERE_AND_BACK)}, ${PAN_MS_PER_KEY})`);
+  return realm;
+}
+
+const isSnapshotMinute = (minute, minutes) =>
+  minute === HEAP_SAMPLE_EVERY_MINUTES || (minute === minutes && minute > HEAP_SAMPLE_EVERY_MINUTES);
+
+async function saveHeapSnapshot(device, dir, minute) {
+  const chunks = [];
+  const stopListening = device.listen("HeapProfiler.addHeapSnapshotChunk", ({ chunk }) => chunks.push(chunk));
+  try {
+    await device.tab("HeapProfiler.takeHeapSnapshot", { reportProgress: false }, SNAPSHOT_WAIT_MS);
+  } finally {
+    stopListening();
+  }
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `heap-${minute}min.heapsnapshot`), chunks.join(""));
+}
+
+async function retainedHeap(device, minute) {
+  await device.evaluate("window.__playtest.forget()");
+  await device.tab("HeapProfiler.collectGarbage");
+  return { minute, ...(await memory(device)) };
 }
 
 const foundingStep = (playItem) => `(() => {
@@ -306,9 +356,9 @@ const unlessCancelled = (error) => {
 
 const attempt = (measure) => measure().catch(unlessCancelled);
 
-async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinutes, distDir, stillsDir }) {
+async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinutes, distDir, evidenceDir }) {
   const device = await openDeviceTab(cdpUrl, owner);
-  const keepStill = (name) => attempt(() => saveStill(device, stillsDir, name));
+  const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
   const build = distDir
     ? await serveClientAtOrigin({
         cdpUrl: device.browserUrl,
@@ -332,7 +382,7 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
     if (realmStill) await keepStill("realm");
     const map = await attempt(() => switchScene(device, [wordAt("WORLD"), LAYER_NAMES[0]], "map"));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
-    const heap = await attempt(() => heapOverTime(device, heapMinutes));
+    const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));
     const returns = {};
     for (const minutes of awayMinutes) returns[`${minutes}min`] = await attempt(() => comeBackAfter(device, minutes));
     return {
@@ -410,7 +460,7 @@ export async function runDevicePasses({
         heapMinutes,
         awayMinutes,
         distDir,
-        stillsDir: join(benchDir, `stills-${game.name}-${iteration}`),
+        evidenceDir: join(benchDir, `evidence-${game.name}-${iteration}`),
       }).catch(unlessCancelled);
       runs.push({
         iteration,
