@@ -110,7 +110,7 @@ export async function settleRace(
     race.rewards.filter((reward) => !paid.has(reward.home)),
     ports,
   );
-  const paying = await payRewards(ledger, provider, settlement, owed.payable, ports.cosigner);
+  const paying = await payRewards(ledger, provider, settlement, owed.payable, ports);
   const unpaid = [...owed.unpaid, ...paying.refused];
   const windowOver = head.time >= season.postedAt + RACE_CLAIM_WINDOW_SECONDS;
   if (paying.more || (unpaid.length > 0 && !windowOver)) return null;
@@ -221,24 +221,37 @@ async function payRewards(
   provider: RpcProvider,
   settlement: RaceSettlement,
   payable: readonly { reward: OwedRaceReward; wallet: string }[],
-  cosigner: RaceCosigner,
+  ports: RacePorts,
 ) {
   const calls: RaceCall[] = [];
   const refused: UnpaidRaceReward[] = [];
   let failure: unknown;
   let asked = 0;
-  for (; asked < payable.length && calls.length < RACE_PAYMENTS_PER_TICK; asked++) {
+  let spent = 0;
+  for (; asked < payable.length && spent < RACE_PAYMENTS_PER_TICK; asked++) {
     const { reward, wallet } = payable[asked]!;
     try {
-      calls.push(await payCall(settlement, reward, wallet, cosigner));
+      calls.push(await payCall(settlement, reward, wallet, ports.cosigner));
+      spent++;
     } catch (error) {
-      if (error instanceof CosignerRefusal) refused.push(unpaidReward(reward, error.reason));
-      else failure ??= error;
+      const reason = await standingRefusal(error, reward, wallet, ports);
+      if (reason) refused.push(unpaidReward(reward, reason));
+      else {
+        failure ??= error;
+        spent++;
+      }
     }
   }
   if (calls.length > 0) await sendRaceCalls(ledger, provider, calls);
   if (failure) throw failure;
   return { refused, more: asked < payable.length };
+}
+
+async function standingRefusal(error: unknown, reward: OwedRaceReward, wallet: string, ports: RacePorts) {
+  if (!(error instanceof CosignerRefusal)) return null;
+  if (error.reason !== "cosigner_wallet_differs") return error.reason;
+  const current = await ports.payoutWallet(reward.owner).catch(() => null);
+  return current !== null && BigInt(current) === BigInt(wallet) ? error.reason : null;
 }
 
 async function postCall(settlement: RaceSettlement, cosigner: RaceCosigner): Promise<RaceCall> {

@@ -201,6 +201,29 @@ it.each(["cosigner_account_identity_changed", "cosigner_wallet_differs"] as cons
   },
 );
 
+it("holds a wallet the player relinked between the relay's read and the co-signer's as a retry, never a sweep", async () => {
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (home === "5") return signature;
+    wallets.set("0xa9", "0xc9");
+    throw new CosignerRefusal("cosigner_wallet_differs");
+  });
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+  await expect(run()).rejects.toThrow("cosigner_wallet_differs");
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
+  expect(receipts).toEqual([]);
+});
+
+it("asks the co-signer for at most twenty homes in a pass while it fails", async () => {
+  const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
+  cosigner.payRace.mockRejectedValue(new Error("cosigner_unavailable"));
+  rpc.read.mockResolvedValue(posted({ total: "25" }));
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+  await expect(run({}, { ...settlement, race: { total: 25n, rewards } })).rejects.toThrow("cosigner_unavailable");
+  expect(cosigner.payRace).toHaveBeenCalledTimes(20);
+  expect(rpc.execute).not.toHaveBeenCalled();
+  expect(receipts).toEqual([]);
+});
+
 it("never closes while a payout wallet cannot be read, and closes once identity answers", async () => {
   ports.payoutWallet.mockImplementation(async (owner: string) => {
     if (owner === "0xa9") throw new Error("identity down");
