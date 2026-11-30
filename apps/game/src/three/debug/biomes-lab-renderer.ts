@@ -40,6 +40,7 @@ import { HEX_SIZE } from "../constants/scene-constants";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "../effects/world-sun-shadows";
 import { ArmyModel } from "../managers/army-model";
+import { WeatherType, weatherLighting } from "../managers/weather-manager";
 import type InstancedModel from "../managers/instanced-model";
 import { landmarkModel, wellShrineSiteModel } from "../managers/map-site-manager";
 import { createPipelineCompiler, type PipelineCompilingRenderer } from "../pipeline-compiler";
@@ -61,7 +62,7 @@ import { terrainHexToWorld } from "../terrain/terrain-coordinates";
 import { configureGltfTextureSupport, gltfLoader } from "../utils/gltf-loader";
 import { isCoarsePointer } from "@/utils/pointer";
 
-const STORM = { skyDarkness: 0.6, fogDensity: 0.5, sunOcclusion: 0.6, ambientBoost: 0.2 };
+const STORM = weatherLighting(WeatherType.STORM);
 const FOOTPRINT_RADIUS = HEX_SIZE * 0.5;
 const MAP_CAMERA = { targetRow: 0, eyeRow: 0, height: 34, back: 30, lift: 0 };
 const GROUND_CAMERA = {
