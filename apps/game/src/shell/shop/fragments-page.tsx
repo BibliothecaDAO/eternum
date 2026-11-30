@@ -28,7 +28,7 @@ import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, WORDS } from "@/ui/design-system/kit/
 
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
-import { gameRefOf, useDirectory } from "../herald";
+import { useDirectory } from "../herald";
 import { Loading } from "../loading";
 import { useGiftedSealCodes } from "../play/gifted-seal-codes";
 import { SealCodeCard } from "../play/seal-code-card";
@@ -39,7 +39,7 @@ import { SEASON_SPENDS_FRAGMENTS, questBonusPercentOf } from "../season";
 import { chooseSeason } from "../season-pick";
 import { usePayer } from "../value/use-payer";
 import type { ShopGameRef } from "./fragment-payment";
-import type { DirectPurchaseTarget } from "./fragments-route";
+import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
 import { GiftedSealCodesList, type GiftedSealCodesSurface } from "./gifted-seal-codes-list";
 import { SEASON_ONE_REALM_SKINS, SeasonOneSkins } from "./season-one-skins";
 import { ShopCheckoutDrawer, useShopCheckout, type CheckoutWalletState } from "./shop-checkout-drawer";
@@ -82,9 +82,10 @@ const SignedInShopPage = ({ account, owner }: { account: string; owner: string }
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const directory = useDirectory();
-  const explicitGame = shopGameOf(search);
-  const activeSeason = chooseSeason(directory.data?.games ?? [], true);
-  const game = explicitGame ?? (activeSeason ? gameRefOf(activeSeason) : null);
+  const explicitGame = namedShopGameOf(search);
+  const games = directory.data?.games ?? [];
+  const game = shopGameOf(search, games);
+  const activeSeason = chooseSeason(games, true);
   const waitingDirectory = explicitGame === null && directory.isPending;
   const directoryFailure: DirectoryFailure | null =
     explicitGame === null && directory.isError
@@ -481,11 +482,4 @@ const SealShowcase = ({
       )}
     </div>
   );
-};
-
-const shopGameOf = (search: string): ShopGameRef | null => {
-  const params = new URLSearchParams(search);
-  const chainId = params.get("chain");
-  const gameId = Number(params.get("game"));
-  return chainId && Number.isSafeInteger(gameId) && gameId > 0 ? { chainId, gameId } : null;
 };

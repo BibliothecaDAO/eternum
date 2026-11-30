@@ -7,7 +7,9 @@ import {
 } from "@realms-world/chain";
 
 export { SPL_MEMO_PROGRAM_ID, SPL_TOKEN_PROGRAM_ID };
-export const SOLANA_WALLET_CHAINS: Record<AllowedSolanaPaymentCluster, string> = {
+type SolanaWalletChain = `solana:${string}`;
+
+export const SOLANA_WALLET_CHAINS: Record<AllowedSolanaPaymentCluster, SolanaWalletChain> = {
   "mainnet-beta": "solana:mainnet",
   devnet: "solana:devnet",
 };
@@ -39,29 +41,12 @@ const powModP = (base: bigint, exponent: bigint): bigint => {
 const ED25519_D = modP(-121665n * powModP(121666n, ED25519_P - 2n));
 const ED25519_SQRT_M1 = powModP(2n, (ED25519_P - 1n) / 4n);
 
-export interface SolanaWalletAccount {
+interface SolanaPayer {
   readonly address: string;
-  readonly publicKey: Uint8Array;
-}
-
-export interface SolanaStandardWallet {
-  readonly name: string;
-  readonly icon?: string;
-  readonly accounts: readonly SolanaWalletAccount[];
-  readonly features: {
-    readonly "standard:connect"?: {
-      readonly connect: () => Promise<{ readonly accounts: readonly SolanaWalletAccount[] }>;
-    };
-    readonly "solana:signAndSendTransaction"?: {
-      readonly signAndSendTransaction: (
-        ...inputs: readonly {
-          readonly transaction: Uint8Array;
-          readonly account: SolanaWalletAccount;
-          readonly chain: string;
-        }[]
-      ) => Promise<readonly { readonly signature: Uint8Array }[]>;
-    };
-  };
+  signAndSendTransaction: (input: {
+    transaction: Uint8Array;
+    chain: SolanaWalletChain;
+  }) => Promise<{ readonly signature: Uint8Array }>;
 }
 
 export const decodeBase58 = (input: string): Uint8Array => {
@@ -389,48 +374,13 @@ export const buildSolanaPaymentTransaction = (payment: SolanaPayment): Uint8Arra
   return concatBytes([encodeShortVec(numRequiredSignatures), new Uint8Array(64 * numRequiredSignatures), message]);
 };
 
-const isUsableSolanaWallet = (candidate: unknown): candidate is SolanaStandardWallet => {
-  if (typeof candidate !== "object" || candidate === null) return false;
-  const wallet = candidate as Partial<SolanaStandardWallet>;
-  return (
-    typeof wallet.name === "string" &&
-    typeof wallet.features?.["standard:connect"]?.connect === "function" &&
-    typeof wallet.features?.["solana:signAndSendTransaction"]?.signAndSendTransaction === "function"
-  );
-};
-
-export const discoverSolanaWallets = (target: Window = window, waitMs = 150): Promise<SolanaStandardWallet[]> =>
-  new Promise((resolve) => {
-    const byName = new Map<string, SolanaStandardWallet>();
-    const register = (...wallets: readonly unknown[]) => {
-      for (const wallet of wallets) {
-        if (isUsableSolanaWallet(wallet)) byName.set(wallet.name, wallet);
-      }
-      return () => undefined;
-    };
-    const onRegister = (event: Event) => {
-      const callback = (event as CustomEvent<(api: { register: typeof register }) => void>).detail;
-      if (typeof callback === "function") callback({ register });
-    };
-    target.addEventListener("wallet-standard:register-wallet", onRegister);
-    target.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: { register } }));
-    setTimeout(() => {
-      target.removeEventListener("wallet-standard:register-wallet", onRegister);
-      resolve([...byName.values()]);
-    }, waitMs);
-  });
-
 export const sendSolanaPayment = async (
-  wallet: SolanaStandardWallet,
-  account: SolanaWalletAccount,
+  payer: SolanaPayer,
   cluster: AllowedSolanaPaymentCluster,
   payment: Omit<SolanaPayment, "payer">,
 ): Promise<string> => {
-  const transaction = buildSolanaPaymentTransaction({ payer: account.address, ...payment });
-  const signAndSend = wallet.features["solana:signAndSendTransaction"]?.signAndSendTransaction;
-  if (!signAndSend) throw new Error("Solana wallet cannot sign and send transactions");
-  const results = await signAndSend({ transaction, account, chain: SOLANA_WALLET_CHAINS[cluster] });
-  const signature = results[0]?.signature;
-  if (!signature || signature.length === 0) throw new Error("Solana wallet did not return a signature");
+  const transaction = buildSolanaPaymentTransaction({ payer: payer.address, ...payment });
+  const { signature } = await payer.signAndSendTransaction({ transaction, chain: SOLANA_WALLET_CHAINS[cluster] });
+  if (signature.length === 0) throw new Error("Solana wallet did not return a signature");
   return encodeBase58(signature);
 };

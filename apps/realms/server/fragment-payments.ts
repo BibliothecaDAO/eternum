@@ -24,7 +24,7 @@ import { externalPaymentWorldOf, settleExternalPayments } from "./external-payme
 import { json, readBody } from "./http";
 import { isPaymentPendingOnL2, readPaymentReceipt } from "./l2";
 import { readLinkedWallet } from "./linked-wallet";
-import { avnuQuote, type LordsQuoteReader } from "./lords-price";
+import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
 import { isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import {
@@ -103,7 +103,7 @@ export const fragmentPaymentWorldOf = (
     readEntitlements: shopEntitlementsOf(env, now),
     settleExternal:
       evmRpcUrlOf(env) || solanaRpcUrlOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
-    readLordsQuote: avnuQuote,
+    readLordsQuote: ekuboQuote,
     now,
   };
 };
@@ -604,7 +604,7 @@ const recordPurchase = (
 };
 
 export async function deliverFragmentCredits(
-  world: Pick<FragmentPaymentWorld, "db" | "creditFragments">,
+  world: Pick<FragmentPaymentWorld, "db" | "creditFragments" | "now">,
   only?: string,
 ) {
   const pending = await world.db
@@ -626,8 +626,8 @@ export async function deliverFragmentCredits(
       .catch(() => null);
     if (sent?.ok) {
       await world.db
-        .prepare(`UPDATE "fragment_credits" SET "status" = 'delivered' WHERE "receipt" = ?`)
-        .bind(credit.receipt)
+        .prepare(`UPDATE "fragment_credits" SET "status" = 'delivered', "delivered_at" = ? WHERE "receipt" = ?`)
+        .bind(world.now(), credit.receipt)
         .run();
     } else if (sent) {
       const outcome = await permanentRelayRefusalOutcome("fragments", sent);
@@ -662,12 +662,22 @@ export async function paymentStatusResponse(
     : null;
   if (outcome) {
     if (outcome === "fragments") {
-      const delivered = await db
-        .prepare(`SELECT "status" FROM "fragment_credits" WHERE "receipt" = ?`)
+      const credit = await db
+        .prepare(
+          `SELECT c."status", r."received_at" AS "confirmedAt", c."delivered_at" AS "creditedAt"
+           FROM "fragment_credits" c JOIN "store_receipts" r ON r."receipt" = c."receipt" WHERE c."receipt" = ?`,
+        )
         .bind(input.receipt!)
-        .first<string>("status");
-      return delivered === "delivered"
-        ? json({ state: "delivered", fragments: input.fragments }, 200)
+        .first<{ status: string; confirmedAt: number; creditedAt: number | null }>();
+      return credit?.status === "delivered"
+        ? json(
+            {
+              state: "delivered",
+              fragments: input.fragments,
+              stages: { confirmedAt: credit.confirmedAt, creditedAt: credit.creditedAt },
+            },
+            200,
+          )
         : json({ state: "delivering", fragments: input.fragments }, 202);
     }
     if (outcome === "pack" || outcome === "seal") {

@@ -1,7 +1,7 @@
 import "@/ui/design-system/kit/app-sheet.css";
 import "./fragments-page.css";
 
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
@@ -19,6 +19,7 @@ import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
+import { useAwaitDirectoryBlock, useDirectory } from "../herald";
 import { Loading } from "../loading";
 import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
@@ -120,6 +121,9 @@ export function useShopCheckout({
   onDismiss?: () => void;
 }): ShopCheckoutController {
   const queryClient = useQueryClient();
+  const confirmedBlock = useRef(0);
+  confirmedBlock.current = useDirectory().data?.confirmedBlock ?? 0;
+  const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const [selection, setSelection] = useState<CheckoutSelection | null>(initialSelection);
   const [paying, setPaying] = useState<Paying | null>(null);
   const [sent, setSent] = useState<SentPayment | null>(() => sentPaymentOf(account));
@@ -212,7 +216,8 @@ export function useShopCheckout({
     forgetPayment(account);
     setSentSettled(true);
     void invalidateLordsBalance(queryClient);
-  }, [account, queryClient]);
+    awaitDirectoryBlock(confirmedBlock.current + 1);
+  }, [account, queryClient, awaitDirectoryBlock]);
 
   return {
     selection,
@@ -467,6 +472,7 @@ const ActiveRailStep = ({
       <Suspense fallback={<Loading />}>
         <EvmCheckout
           game={game}
+          privyAppId={methods.evm.privyAppId}
           chainId={methods.evm.chainId}
           tokens={methods.evm.tokens}
           fragments={paying.fragments}
@@ -482,6 +488,7 @@ const ActiveRailStep = ({
       <Suspense fallback={<Loading />}>
         <SolanaCheckout
           game={game}
+          privyAppId={methods.solana.privyAppId}
           cluster={methods.solana.cluster}
           tokens={methods.solana.tokens}
           fragments={paying.fragments}

@@ -11,18 +11,6 @@ export interface Eip1193Provider {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 }
 
-export interface Eip6963ProviderInfo {
-  readonly uuid: string;
-  readonly name: string;
-  readonly icon: string;
-  readonly rdns: string;
-}
-
-export interface Eip6963ProviderDetail {
-  readonly info: Eip6963ProviderInfo;
-  readonly provider: Eip1193Provider;
-}
-
 export class EvmChainRefusedError extends Error {
   readonly chainId: string;
   constructor(chainId: string, expectedChainId: string) {
@@ -59,22 +47,6 @@ export const encodeErc20Transfer = (recipient: string, amount: bigint, quoteMemo
   const paddedAmount = amount.toString(16).padStart(64, "0");
   return `${ERC20_TRANSFER_SELECTOR}${paddedRecipient}${paddedAmount}${quoteMemo.toLowerCase()}`;
 };
-
-export const discoverEip6963Providers = (target: Window = window, waitMs = 150): Promise<Eip6963ProviderDetail[]> =>
-  new Promise((resolve) => {
-    const byUuid = new Map<string, Eip6963ProviderDetail>();
-    const onAnnounce = (event: Event) => {
-      const detail = (event as CustomEvent<Eip6963ProviderDetail>).detail;
-      if (!detail?.info?.uuid || !detail.provider) return;
-      byUuid.set(detail.info.uuid, detail);
-    };
-    target.addEventListener("eip6963:announceProvider", onAnnounce);
-    target.dispatchEvent(new Event("eip6963:requestProvider"));
-    setTimeout(() => {
-      target.removeEventListener("eip6963:announceProvider", onAnnounce);
-      resolve([...byUuid.values()]);
-    }, waitMs);
-  });
 
 export const ensureEvmChain = async (
   provider: Eip1193Provider,

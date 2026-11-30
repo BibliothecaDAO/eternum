@@ -6610,7 +6610,12 @@ function rehearsalStep({ name, as, play, sends = 1 }) {
   };
 }
 
-async function foundHostRealm({ browser }, shared) {
+async function foundHostRealm(context, shared) {
+  const seated = await takeASeat(context, shared);
+  return seated.already ? seated : { ...seated, ...(await knightsAtHome(context.browser)) };
+}
+
+async function takeASeat({ browser }, shared) {
   const cards = await readUntil(
     () => browser.read(ASPECT_CARDS),
     (shown) => shown.length === 4 && shown.every(({ open }) => open),
@@ -6621,7 +6626,15 @@ async function foundHostRealm({ browser }, shared) {
   shared.game = gameShardOf(browser);
   if (!orders) return { already: "the host founded in this game earlier", game: shared.game };
   shared.aspect = cards[0].label.slice(JOIN_PREFIX.length);
-  return { aspect: shared.aspect, orders, game: shared.game, ...(await knightsAtHome(browser)) };
+  return { aspect: shared.aspect, orders, game: shared.game };
+}
+
+function payProofSteps(payment) {
+  const shared = { game: null, aspect: null };
+  return [
+    rehearsalStep({ name: "seat-in-the-game", play: (context) => takeASeat(context, shared) }),
+    payProofStep(payment),
+  ];
 }
 
 async function knightsAtHome(browser) {
@@ -7059,12 +7072,12 @@ export const STEP_SETS = {
   "s1-pay-evm": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: [payProofStep({ rail: "evm", symbol: "ETH" })],
+    steps: payProofSteps({ rail: "evm", symbol: "ETH" }),
   },
   "s1-pay-sol": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: [payProofStep({ rail: "solana", symbol: "SOL" })],
+    steps: payProofSteps({ rail: "solana", symbol: "SOL" }),
   },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },

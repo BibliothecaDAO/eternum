@@ -335,6 +335,7 @@ describe("decoded identity boundary", () => {
           { key: "usdc" as const, symbol: "USDC", decimals: 6 },
           { key: "eth" as const, symbol: "ETH", decimals: 18 },
         ],
+        privyAppId: "privy-app",
       },
       solana: {
         cluster: "mainnet-beta" as const,
@@ -342,6 +343,7 @@ describe("decoded identity boundary", () => {
           { key: "usdc" as const, symbol: "USDC", decimals: 6 },
           { key: "sol" as const, symbol: "SOL", decimals: 9 },
         ],
+        privyAppId: "privy-app",
       },
       stripe: { publishableKey: "pk_test_123" },
     };
@@ -403,6 +405,7 @@ describe("decoded identity boundary", () => {
           { key: "usdc" as const, symbol: "USDC", decimals: 6 },
           { key: "eth" as const, symbol: "ETH", decimals: 18 },
         ],
+        privyAppId: "privy-app",
       },
       solana: {
         cluster: "devnet" as const,
@@ -410,6 +413,7 @@ describe("decoded identity boundary", () => {
           { key: "usdc" as const, symbol: "USDC", decimals: 6 },
           { key: "sol" as const, symbol: "SOL", decimals: 9 },
         ],
+        privyAppId: "privy-app",
       },
       stripe: null,
     };

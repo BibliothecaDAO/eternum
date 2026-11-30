@@ -22,8 +22,8 @@ const { EVM_TOKENS, SOL_TOKENS } = vi.hoisted(() => ({
 const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
-    evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS } | null,
-    solana: null as { cluster: "mainnet-beta" | "devnet"; tokens: typeof SOL_TOKENS } | null,
+    evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS; privyAppId: string } | null,
+    solana: null as { cluster: "mainnet-beta" | "devnet"; tokens: typeof SOL_TOKENS; privyAppId: string } | null,
     stripe: null as { publishableKey: string } | null,
   },
 }));
@@ -486,8 +486,8 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS },
-    solana: { cluster: "devnet", tokens: SOL_TOKENS },
+    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
     stripe: null,
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
@@ -590,8 +590,8 @@ it("displays the S1 Founder badge and hides all web checkout rails inside Google
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 1, tokens: EVM_TOKENS },
-    solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
     stripe: { publishableKey: "pk_test_1" },
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
@@ -769,8 +769,8 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS },
-    solana: { cluster: "devnet", tokens: SOL_TOKENS },
+    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
     stripe: { publishableKey: "pk_test_1" },
   };
   directoryGames.games = [
@@ -859,7 +859,7 @@ it("locks drawer Escape, backdrop, and header close while a payment rail is acti
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS },
+    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
     solana: null,
     stripe: null,
   };

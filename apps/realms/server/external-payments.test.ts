@@ -19,6 +19,11 @@ import { migrationStatements } from "./workerd-harness";
 const OWNER = "0xa1";
 const OTHER = "0xb2";
 const NOW = 1_000_000;
+const deliveredFragments = (fragments: number) => ({
+  state: "delivered",
+  fragments,
+  stages: { confirmedAt: expect.any(Number), creditedAt: expect.any(Number) },
+});
 const EVM_RAIL = { ...evmPaymentRail("production"), rpcUrl: "https://eth.example" };
 const SOL_RAIL = { ...solanaPaymentRail("production"), rpcUrl: "https://sol.example" };
 const EVM_HASH = `0x${"cd".repeat(32)}`;
@@ -161,7 +166,7 @@ it("refuses Base (8453), Arbitrum (42161), and cross-environment chains on exter
     paidUnits: 5_000_000n,
     timestamp: NOW + 10,
   });
-  expect(await staging.pay(sepoliaOffer.id, EVM_HASH)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await staging.pay(sepoliaOffer.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
   expect(staging.credits[0]?.id).toBe(`evm:11155111:${EVM_HASH}`);
 
   const [devnetStatus, devnetBody] = await staging.quote({
@@ -215,11 +220,8 @@ it("quotes, settles, and idempotently credits EVM mainnet USDC with receipt evm:
   relay(true);
   await settleExternalPayments(world);
   await settleExternalPayments(world);
-  expect(await status(EVM_HASH)).toEqual([200, { state: "delivered", fragments: 1_000 }]);
-  expect(await pay(offer.id, EVM_HASH.toUpperCase().replace("0X", "0x"))).toEqual([
-    200,
-    { state: "delivered", fragments: 1_000 },
-  ]);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
+  expect(await pay(offer.id, EVM_HASH.toUpperCase().replace("0X", "0x"))).toEqual([200, deliveredFragments(1_000)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
 });
 
@@ -243,8 +245,8 @@ it("quotes, settles, and idempotently credits Solana mainnet USDC with memo quot
     paidUnits: 5_000_000n,
     timestamp: NOW + 5,
   });
-  expect(await pay(offer.id, SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
-  expect(await status(SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await pay(offer.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(await status(SOL_SIG)).toEqual([200, deliveredFragments(500)]);
   expect(await status(SOL_SIG, OTHER)).toEqual([404, { error: "unknown_payment" }]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
 });
@@ -322,10 +324,7 @@ it("excludes unfulfilled external receipts and abandoned Stripe intents from dai
     paidUnits: 10_000_000n,
     timestamp: NOW + 60,
   });
-  expect(await pay((validQuote.quote as { id: string }).id, EVM_HASH)).toEqual([
-    200,
-    { state: "delivered", fragments: 1_000 },
-  ]);
+  expect(await pay((validQuote.quote as { id: string }).id, EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
 });
 
@@ -345,7 +344,7 @@ it("accepts a mined EVM transfer with fewer than 12 confirmations after quote ex
     timestamp: offer.expiresAt - 10,
   });
   await settleExternalPayments(world);
-  expect(await status(EVM_HASH)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(500)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
 });
 
@@ -490,7 +489,7 @@ it("lets the real quote owner reclaim their tx hash if another account front-ran
   ]);
   expect(credits).toEqual([]);
 
-  expect(await pay(ownerQuote.id, EVM_HASH, OWNER)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await pay(ownerQuote.id, EVM_HASH, OWNER)).toEqual([200, deliveredFragments(500)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
   expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
 });
@@ -525,7 +524,7 @@ it("accepts a confirmed-not-finalized Solana transfer past quote expiry and judg
   prices.solUsd = { price: 94n * 10n ** 8n, exponent: -8 };
   await settleExternalPayments(world);
 
-  expect(await status(SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await status(SOL_SIG)).toEqual([200, deliveredFragments(500)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
   expect(await status(lateSig)).toEqual([
     409,
@@ -556,7 +555,7 @@ it("credits a late payment whose token moved no more than 5% since its quote", a
     paidUnits: BigInt(offer.units),
     timestamp: offer.expiresAt + 300,
   });
-  expect(await pay(offer.id, EVM_HASH)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await pay(offer.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
 });
 
@@ -594,7 +593,7 @@ it("quotes native SOL from the feed's price in lamports, with the quote id as it
     paidUnits: 50_000_000n,
     timestamp: NOW + 5,
   });
-  expect(await pay(offer.id, SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await pay(offer.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
   const product = await world.db
     .prepare(`SELECT "product" FROM "store_receipts" WHERE "receipt" = ?`)
@@ -625,7 +624,7 @@ it("gives every checkout its own quote, so two checkouts paid for the same purch
       paidUnits: BigInt(offer.units),
       timestamp: NOW + 10,
     });
-    expect(await pay(offer.id, hash)).toEqual([200, { state: "delivered", fragments: 500 }]);
+    expect(await pay(offer.id, hash)).toEqual([200, deliveredFragments(500)]);
   }
   expect(credits).toHaveLength(2);
 });
@@ -670,7 +669,7 @@ it("answers a late payment as delivering while its price cannot be read, and cre
   }
   world.readSolUsd = readSolUsd;
   await settleExternalPayments(world);
-  expect(await status(SOL_SIG)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await status(SOL_SIG)).toEqual([200, deliveredFragments(500)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
 });
 
@@ -705,6 +704,6 @@ it("confirms a payment when its status is read, and says how many blocks an Ethe
     paidUnits: 5_000_000n,
     timestamp: NOW + 10,
   });
-  expect(await status(EVM_HASH)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(500)]);
   expect(credits).toHaveLength(1);
 });

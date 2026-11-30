@@ -1740,8 +1740,8 @@ export const SHOP_WORDS = {
   questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
   sealDailyDrip: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)} / daily quest`,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
-  directCheckoutNote: "Card or crypto · no Fragments needed.",
-  cashOnly: "Card or crypto",
+  directCheckoutNote: "Priced in dollars · no Fragments needed.",
+  cashOnly: "Priced in dollars",
   fragmentsOnly: `${FRAGMENTS} only`,
   skinsIncluded: (count: number) => `All ${formatCount(count, "Aspect skin", "Aspect skins")}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives this bonus`,
@@ -1793,8 +1793,6 @@ export const FRAGMENTS_PAGE_WORDS = {
   stripeUnavailable: "Card checkout could not load right now.",
   stripeProcessing: "Processing payment…",
   evmHeading: (testnet: boolean) => (testnet ? "Ethereum Sepolia" : "Ethereum"),
-  evmNoWallet: "No Ethereum wallet detected. Install MetaMask or Rabby to pay with ETH or USDC.",
-  evmChooseWallet: "Choose an Ethereum wallet",
   evmWrongChain: (testnet: boolean) =>
     testnet
       ? "Switch your wallet to Ethereum Sepolia to continue."
@@ -1802,10 +1800,10 @@ export const FRAGMENTS_PAGE_WORDS = {
   evmSending: "Confirm the transfer in your wallet…",
   evmContractWalletEth: "This wallet is a smart contract and cannot pay in ETH here. Pay in USDC instead.",
   solanaHeading: (testnet: boolean) => (testnet ? "Solana Devnet" : "Solana"),
-  solanaNoWallet: "No Solana wallet detected. Install Phantom, Solflare, or Backpack to pay with SOL or USDC.",
-  solanaChooseWallet: "Choose a Solana wallet",
   solanaSending: "Confirm the transfer in your wallet…",
   chooseToken: "Pay with",
+  payingFrom: (wallet: string, address: string) => `Paying from ${wallet} · ${address}`,
+  changeWallet: "Change wallet",
   payIn: (cents: number, symbol: string) => `Pay ${formatDollars(cents)} in ${symbol}`,
   externalVerifying: "Verifying your transfer…",
   confirmingBlocks: (confirmations: number, needed: number) =>

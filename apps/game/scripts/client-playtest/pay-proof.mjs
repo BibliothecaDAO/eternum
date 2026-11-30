@@ -1,7 +1,7 @@
 import { createPrivateKey, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createWalletClient, http } from "viem";
+import { createPublicClient, createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 
@@ -15,6 +15,8 @@ const WAIT_MS = 120_000;
 const DELIVERY_WAIT_MS = 600_000;
 const POLL_MS = 2_000;
 const FRAGMENTS = 100;
+const PROOF_WALLET = "Proof wallet";
+const PRIVY_WALLET_BUTTON = "#privy-modal-content button";
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -46,6 +48,7 @@ function proofWallets(directory = process.env.PAY_PROOF_WALLETS) {
   return {
     evm,
     evmClient: createWalletClient({ account: evm, chain: sepolia, transport: http(SEPOLIA_RPC) }),
+    evmReader: createPublicClient({ chain: sepolia, transport: http(SEPOLIA_RPC) }),
     solAddress: base58(solPublicKey),
     solPublicKey: [...solPublicKey],
     signSolana: (message) => sign(null, message, solKey),
@@ -70,6 +73,7 @@ const walletScript = (wallets) => `(() => {
       waiting.delete(id);
       if (error) wait.reject(new Error(error));
       else wait.resolve(value);
+      return true;
     },
   };
   const evmAccount = ${JSON.stringify(wallets.evm.address)};
@@ -82,22 +86,42 @@ const walletScript = (wallets) => `(() => {
       if (method === "eth_sendTransaction") return ask("evm", params[0]);
       throw new Error("The proof wallet does not answer " + method);
     },
+    on: () => provider,
+    removeListener: () => provider,
   };
-  const info = Object.freeze({ uuid: "proof-wallet", name: "Proof wallet", icon: "", rdns: "party.realms.proof" });
+  const info = Object.freeze({
+    uuid: "proof-wallet",
+    name: ${JSON.stringify(PROOF_WALLET)},
+    icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
+    rdns: "party.realms.proof",
+  });
   window.addEventListener("eip6963:requestProvider", () =>
     window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info, provider }) })),
   );
-  const solAccount = { address: ${JSON.stringify(wallets.solAddress)}, publicKey: Uint8Array.from(${JSON.stringify(wallets.solPublicKey)}) };
+  const solChains = ["solana:devnet"];
+  const solAccount = {
+    address: ${JSON.stringify(wallets.solAddress)},
+    publicKey: Uint8Array.from(${JSON.stringify(wallets.solPublicKey)}),
+    chains: solChains,
+    features: ["solana:signAndSendTransaction"],
+  };
   const wallet = {
-    name: "Proof wallet",
-    icon: "",
+    version: "1.0.0",
+    name: ${JSON.stringify(PROOF_WALLET)},
+    icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
+    chains: solChains,
     accounts: [solAccount],
     features: {
-      "standard:connect": { connect: async () => ({ accounts: [solAccount] }) },
+      "standard:connect": { version: "1.0.0", connect: async () => ({ accounts: [solAccount] }) },
+      "standard:disconnect": { version: "1.0.0", disconnect: async () => {} },
+      "standard:events": { version: "1.0.0", on: () => () => {} },
       "solana:signAndSendTransaction": {
-        signAndSendTransaction: async ({ transaction }) => [
-          { signature: Uint8Array.from(await ask("sol", [...transaction])) },
-        ],
+        version: "1.0.0",
+        supportedTransactionVersions: ["legacy"],
+        signAndSendTransaction: async (...inputs) =>
+          Promise.all(
+            inputs.map(async ({ transaction }) => ({ signature: Uint8Array.from(await ask("sol", [...transaction])) })),
+          ),
       },
     },
   };
@@ -105,13 +129,17 @@ const walletScript = (wallets) => `(() => {
   return "ready";
 })()`;
 
-async function answerWalletRequests(browser, wallets, deadline) {
+async function answerWalletRequests(browser, wallets, deadline, stages) {
   while (Date.now() < deadline) {
+    if (stages.marks.walletChosen === undefined && clickContaining(browser, PRIVY_WALLET_BUTTON, PROOF_WALLET))
+      stages.mark("walletChosen");
     const asked = browser.read(`window.__proofWallet?.take() ?? "[]"`) ?? [];
     for (const request of asked) {
+      stages.mark("walletAsked");
       try {
         const value =
           request.kind === "evm" ? await sendEvm(wallets, request.payload) : await sendSol(wallets, request.payload);
+        stages.mark("sent");
         browser.eval(`window.__proofWallet.answer(${request.id}, ${JSON.stringify(value)})`);
         return { kind: request.kind, request: request.payload, sent: value };
       } catch (error) {
@@ -163,6 +191,15 @@ const click = (browser, selector, text) =>
     return true;
   })())`);
 
+const clickContaining = (browser, selector, text) =>
+  browser.read(`JSON.stringify((() => {
+    const found = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
+      (element) => !element.disabled && element.textContent.includes(${JSON.stringify(text)}),
+    );
+    found?.click();
+    return Boolean(found);
+  })())`);
+
 async function until(read, deadline) {
   while (Date.now() < deadline) {
     const value = read();
@@ -182,13 +219,14 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
   const route = browser.read(`JSON.stringify({ origin: location.origin, path: location.pathname })`);
   const [, chain, game] = route.path.match(/^\/g\/([^/]+)\/(\d+)/) ?? [];
   if (!chain) return { blocked: "the run is not inside a game", route };
-  const shop = `${route.origin}/shop?chain=${chain}&game=${game}&next=${encodeURIComponent(`/g/${chain}/${game}/map`)}`;
+  const shop = `${route.origin}/shop?chain=${chain}&game=${game}`;
   browser.run(["open", shop]);
   const opened = await until(
     () => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-buy-fragments]")))`),
     Date.now() + WAIT_MS,
   );
   if (!opened) return { blocked: "the shop offers no Fragments to buy", shop };
+  click(browser, "[data-fragments-delivered] button");
   const before = fragmentsBalance(browser);
   extraScreenshot("shop-before");
   browser.eval(walletScript(wallets));
@@ -199,20 +237,18 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
     return { failed: "no Pay button in the checkout", before };
   const checkout = rail === "evm" ? "[data-evm-checkout]" : "[data-solana-checkout]";
   await until(
-    () =>
-      browser.read(
-        `JSON.stringify(Boolean(document.querySelector(${JSON.stringify(`${checkout} .shop-rail-wallet`)})))`,
-      ),
+    () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(checkout)})))`),
     Date.now() + WAIT_MS,
   );
   if (!click(browser, `[data-external-pay-tokens] button`, symbol))
     return { failed: `the checkout offers no ${symbol}`, before };
   extraScreenshot(`checkout-${symbol.toLowerCase()}`);
   const key = symbol.toLowerCase();
+  const stages = stageClock();
   if (!click(browser, `[data-external-pay="${key}"]`)) return { failed: `no button pays in ${symbol}`, before };
-  const sent = await answerWalletRequests(browser, wallets, Date.now() + WAIT_MS);
-  if (!sent) return { failed: "the checkout asked the wallet for nothing", before };
-  if (sent.error) return { failed: sent.error, sent, before };
+  const sent = await answerWalletRequests(browser, wallets, Date.now() + WAIT_MS, stages);
+  if (!sent) return { failed: "the checkout asked the wallet for nothing", before, stages: stages.marks };
+  if (sent.error) return { failed: sent.error, sent, before, stages: stages.marks };
   const delivered = await until(
     () =>
       browser.read(
@@ -220,12 +256,74 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
       ),
     Date.now() + DELIVERY_WAIT_MS,
   );
+  stages.mark("delivered");
   extraScreenshot("delivered");
   const after = await until(() => {
     const now = fragmentsBalance(browser);
     return now !== before ? now : null;
   }, Date.now() + WAIT_MS);
-  return { rail, symbol, sent, delivered, before, after };
+  stages.mark("balanceShown");
+  const paid = sent.kind === "evm" ? sent.sent : base58(Uint8Array.from(sent.sent));
+  const server = await serverStages(browser, paid);
+  const includedAt = sent.kind === "evm" ? await evmIncludedAt(wallets, paid) : await solanaIncludedAt(paid);
+  return {
+    rail,
+    symbol,
+    sent,
+    delivered,
+    before,
+    after,
+    stages: {
+      ...stages.marks,
+      included: stages.since(includedAt),
+      confirmedOnServer: stages.since(server?.confirmedAt),
+      creditedOnServer: stages.since(server?.creditedAt),
+    },
+  };
+}
+
+async function serverStages(browser, paid) {
+  browser.eval(`(void fetch(${JSON.stringify(`/api/shop/external/pay/${paid}`)}, { cache: "no-store" })
+    .then((response) => response.json())
+    .then((body) => (window.__proofPaymentStages = body.stages ?? null)), true)`);
+  return until(
+    () =>
+      browser.read(
+        `JSON.stringify(window.__proofPaymentStages === undefined ? null : { stages: window.__proofPaymentStages })`,
+      ),
+    Date.now() + WAIT_MS,
+  ).then((answer) => answer?.stages ?? null);
+}
+
+async function evmIncludedAt(wallets, hash) {
+  const receipt = await wallets.evmReader.getTransactionReceipt({ hash });
+  const block = await wallets.evmReader.getBlock({ blockNumber: receipt.blockNumber });
+  return Number(block.timestamp);
+}
+
+async function solanaIncludedAt(signature) {
+  const response = await fetch(DEVNET_RPC, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "getTransaction",
+      params: [signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
+    }),
+  });
+  return (await response.json()).result?.blockTime ?? null;
+}
+
+function stageClock() {
+  const pressed = Date.now();
+  const marks = { pressedAt: new Date(pressed).toISOString() };
+  return {
+    marks,
+    mark: (stage) => (marks[stage] = Date.now() - pressed),
+    since: (seconds) => (typeof seconds === "number" ? seconds * 1_000 - pressed : null),
+  };
 }
 
 export const payProofStep = ({ rail, symbol }) => ({

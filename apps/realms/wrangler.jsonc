@@ -27,6 +27,7 @@
         "ENVIRONMENT": "staging",
         "BASE_URL": "https://play.dev-realms.party",
         "MARKETPLACE_API_URL": "https://web-production-2a4cb.up.railway.app/api/marketplace",
+        "PRIVY_APP_ID": "cmx3f0meg02150hl91l66m76o",
       },
       "d1_databases": [{ "binding": "DB", "database_name": "realms-identity-staging", "migrations_dir": "migrations" }],
       "ratelimits": [
@@ -63,6 +64,7 @@
         "ENVIRONMENT": "production",
         "BASE_URL": "https://play.realms.party",
         "MARKETPLACE_API_URL": "https://web-production-2a4cb.up.railway.app/api/marketplace",
+        "PRIVY_APP_ID": "cmx3f2s6902210hl99akevtw2",
       },
       "d1_databases": [
         { "binding": "DB", "database_name": "realms-identity-production", "migrations_dir": "migrations" },

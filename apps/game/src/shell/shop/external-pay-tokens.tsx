@@ -2,7 +2,8 @@ import type { ExternalPayTokenKey } from "@realms-world/chain";
 import type { OfferedPayToken } from "@realms-world/identity";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { AppChoice } from "@/ui/design-system/kit/app-elements";
+import { shortAddress } from "@/ui/design-system/kit/address";
+import { AppButton, AppChoice } from "@/ui/design-system/kit/app-elements";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
 export const EXTERNAL_PAY_TOKEN_ICONS = {
@@ -36,5 +37,26 @@ export const ExternalPayTokens = ({
         />
       ))}
     </div>
+  </div>
+);
+
+export const PayingFrom = ({
+  wallet,
+  address,
+  disabled,
+  onChange,
+}: {
+  wallet: string;
+  address: string;
+  disabled: boolean;
+  onChange: () => void;
+}) => (
+  <div className="flex items-center justify-between gap-2" data-paying-from>
+    <span className="text-app-label text-app-muted">
+      {FRAGMENTS_PAGE_WORDS.payingFrom(wallet, shortAddress(address))}
+    </span>
+    <AppButton kind="quiet" disabled={disabled} onClick={onChange}>
+      {FRAGMENTS_PAGE_WORDS.changeWallet}
+    </AppButton>
   </div>
 );

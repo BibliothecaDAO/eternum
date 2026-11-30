@@ -1,7 +1,6 @@
-import { AVNU_ROUTER, LORDS_ADDRESS, MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
+import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { L2_LORDS, l2Provider } from "@/runtime/l2-rpc";
 
-const MAINNET = "0x534e5f4d41494e";
 const hex = (value: bigint) => `0x${value.toString(16)}`;
 
 const HELD_BY_TOKEN: Record<MainnetToken, bigint> = {
@@ -24,34 +23,32 @@ const SOLD_FOR_THE_SEAL = new Map<bigint, bigint>([
   [BigInt(MAINNET_TOKENS.usdc.address), 10_050_000n],
 ]);
 
-const USD_BY_TOKEN: Record<MainnetToken, number> = {
-  lords: 0.00364,
-  eth: 3_030,
-  strk: 0.13,
-  survivor: 0.043,
-  usdc: 1,
-};
-
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
-export const isAvnuRead = (url: URL) => url.host === "starknet.api.avnu.fi" || url.host === "starknet.impulse.avnu.fi";
+export const isEkuboRead = (url: URL) => url.host === "prod-api-quoter.ekubo.org";
 
-export const answerAvnuRead = (url: URL, body: string | undefined): Response => {
-  if (url.host === "starknet.impulse.avnu.fi") return json(labPrices(JSON.parse(body ?? "{}")));
-  return url.pathname.endsWith("/quotes")
-    ? json([labQuote(url.searchParams)])
-    : json(labBuild(JSON.parse(body ?? "{}")));
-};
-
-const labPrices = ({ tokens = [] }: { tokens?: string[] }) =>
-  tokens.map((address) => {
-    const key = (Object.keys(MAINNET_TOKENS) as MainnetToken[]).find(
-      (token) => BigInt(MAINNET_TOKENS[token].address) === BigInt(address),
-    );
-    const usd = key ? USD_BY_TOKEN[key] : BigInt(address) === BigInt(L2_LORDS ?? 0) ? USD_BY_TOKEN.lords : 0;
-    return { address, starknetMarket: { usd } };
+export const answerEkuboRead = (url: URL): Response => {
+  const [, , specified, output, input] = url.pathname.split("/") as [string, string, string, string, string];
+  const [token0, token1] = [output, input].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1));
+  const sold = soldFor(input, -BigInt(specified));
+  return json({
+    total_calculated: String(-sold),
+    splits: [
+      {
+        amount_specified: specified,
+        amount_calculated: String(-sold),
+        route: [
+          {
+            pool_key: { token0, token1, fee: "1", tick_spacing: 1, extension: "0x0" },
+            sqrt_ratio_limit: "0x0",
+            skip_ahead: 0,
+          },
+        ],
+      },
+    ],
   });
+};
 
 export const answerTokenBalances = () => {
   const provider = l2Provider();
@@ -63,38 +60,6 @@ export const answerTokenBalances = () => {
     },
   });
   return () => Object.assign(provider, { callContract: call });
-};
-
-const labQuote = (asked: URLSearchParams) => {
-  const sell = asked.get("sellTokenAddress")!;
-  return {
-    quoteId: `${sell}:${asked.get("buyAmount")}:${asked.get("takerAddress")}`,
-    sellTokenAddress: sell,
-    buyTokenAddress: LORDS_ADDRESS,
-    sellAmount: hex(soldFor(sell, BigInt(asked.get("buyAmount")!))),
-    buyAmount: asked.get("buyAmount"),
-    chainId: MAINNET,
-    routes: [{ name: "Ekubo", percent: 1 }],
-  };
-};
-
-const labBuild = ({ quoteId }: { quoteId?: string }) => {
-  const [sell, buyAmount, taker] = (quoteId ?? "").split(":") as [string, string, string];
-  const bought = BigInt(buyAmount);
-  const most = (soldFor(sell, bought) * 101n) / 100n;
-  const u256 = (value: bigint) => [hex(value & ((1n << 128n) - 1n)), hex(value >> 128n)];
-  return {
-    chainId: MAINNET,
-    calls: [
-      { contractAddress: sell, entrypoint: "approve", calldata: [AVNU_ROUTER, ...u256(most)] },
-      {
-        contractAddress: AVNU_ROUTER,
-        entrypoint: "swap_exact_token_to",
-        calldata: [sell, ...u256(soldFor(sell, bought)), ...u256(most), LORDS_ADDRESS, ...u256(bought), taker, "0x0"],
-      },
-      { contractAddress: sell, entrypoint: "approve", calldata: [AVNU_ROUTER, "0x0", "0x0"] },
-    ],
-  };
 };
 
 const soldFor = (sell: string, lordsWei: bigint) =>
