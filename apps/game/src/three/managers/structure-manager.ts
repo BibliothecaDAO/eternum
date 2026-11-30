@@ -79,14 +79,8 @@ import type {
 } from "@bibliothecadao/eternum/game-sync";
 import { BuildingType, ID, StructureType, TileOccupier } from "@bibliothecadao/types";
 import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
-import { Box3, Euler, Object3D, Scene, Sphere, Vector3 } from "three";
-import type { AttachmentTransform, CosmeticAttachmentTemplate } from "../cosmetics";
-import {
-  CosmeticAttachmentManager,
-  findCosmeticById,
-  resolveStructureCosmetic,
-  resolveStructureMountTransforms,
-} from "../cosmetics";
+import { Box3, Object3D, Scene, Sphere, Vector3 } from "three";
+import { findCosmeticById, resolveStructureCosmetic } from "../cosmetics";
 import { resolveAllSkinGltfs } from "../cosmetics/skin-asset-source";
 import type { StructureInfo } from "../types";
 import type { AnimationVisibilityContext } from "../types/animation";
@@ -233,7 +227,6 @@ interface StaticBeastCombatFacing {
 }
 
 interface VisibleStructurePassScratch {
-  attachmentRetain: Set<number>;
   dirtyModels: Set<StructureModel>;
   retainedRiggedBeastIds: Set<ID>;
   retainedStaticBeastIds: Set<ID>;
@@ -289,21 +282,15 @@ export class StructureManager {
     ID,
     { attackedFromDegrees?: number; attackedTowardDegrees?: number }
   >();
-  private attachmentManager: CosmeticAttachmentManager;
   private readonly riggedBeasts: RiggedBeastLayer;
   private readonly staticBeasts = new Map<
     ID,
     { model: StructureModel; instanceIndex: number; position: Vector3; scale: Vector3 }
   >();
   private readonly staticBeastCombatYaw = new Map<ID, StaticBeastCombatFacing>();
-  private structureAttachmentSignatures: Map<number, string> = new Map();
-  private activeStructureAttachmentEntities: Set<number> = new Set();
-  private readonly tempCosmeticPosition: Vector3 = new Vector3();
   // Scratch vectors for performVisibleStructuresUpdate to avoid allocations
   private readonly scratchPosition: Vector3 = new Vector3();
   private readonly scratchCompactLabelPosition: Vector3 = new Vector3();
-  private readonly tempCosmeticRotation: Euler = new Euler();
-  private readonly structureAttachmentTransformScratch = new Map<string, AttachmentTransform>();
   private animationCullDistance = 140;
   private animationCameraPosition: Vector3 = new Vector3();
   private animationVisibilityContext?: AnimationVisibilityContext;
@@ -361,7 +348,6 @@ export class StructureManager {
     this.hexagonScene = hexagonScene;
     this.currentCameraView = hexagonScene?.getCurrentCameraView() ?? CameraView.Medium;
     this.fxManager = fxManager || new FXManager(scene, 1.5, { compilePipelines });
-    this.attachmentManager = new CosmeticAttachmentManager(scene, compilePipelines);
     this.riggedBeasts = new RiggedBeastLayer(scene, {
       getCamera: () => this.hexagonScene?.getCamera(),
       compilePipelines,
@@ -404,11 +390,6 @@ export class StructureManager {
   }
 
   private removeStructurePresentation(entityId: ID): void {
-    const entityNumericId = safeInteger(entityId);
-    this.attachmentManager.removeAttachments(entityNumericId);
-    this.activeStructureAttachmentEntities.delete(entityNumericId);
-    this.structureAttachmentSignatures.delete(entityNumericId);
-
     this.structuresWithActiveTimedLabels.delete(entityId);
     this.incomingTroopArrivalsByStructure.delete(entityId);
     this.battleDirectionsByStructure.delete(entityId);
@@ -680,7 +661,6 @@ export class StructureManager {
       cosmeticId: cosmetic.skin.cosmeticId,
       cosmeticAssetPaths: cosmetic.skin.assetPaths,
       usesFallbackCosmeticSkin: cosmetic.skin.isFallback,
-      attachments: cosmetic.attachments,
       siteKind: this.resolveSiteKind(renderable.entityId, renderInfo.type),
       guardArmies: guardsToTell(this.resolveGuardArmies(guards), configManager.hasGuardSlots()),
       activeProductions: this.resolveActiveProductions(renderable.entityId),
@@ -781,8 +761,6 @@ export class StructureManager {
     return resolveWorldmapContentLadder(this.currentCameraView);
   }
 
-  // Band flips toggle what already exists in place: model groups, the attachment layer and each
-  // visible structure's text label. Nothing is re-queried and no instance is rebuilt.
   private applyContentLadder(): void {
     const ladder = this.contentLadder;
     this.setStructureModelsVisible(ladder.structureModels);
@@ -797,7 +775,6 @@ export class StructureManager {
     this.forEachStructureModel((model) => {
       model.group.visible = visible;
     });
-    this.attachmentManager.setVisible(visible);
     this.riggedBeasts?.setVisible(visible);
     this.metrics.hiddenModelGroups = this.countHiddenModelGroups();
   }
@@ -916,12 +893,9 @@ export class StructureManager {
       this.timedLabelInterval = null;
     }
 
-    this.attachmentManager.clear();
     this.riggedBeasts?.dispose();
     this.staticBeasts.clear();
     this.staticBeastCombatYaw.clear();
-    this.activeStructureAttachmentEntities.clear();
-    this.structureAttachmentSignatures.clear();
 
     this.forEachStructureModel((model) => {
       if (typeof model.dispose === "function") {
@@ -1329,10 +1303,6 @@ export class StructureManager {
     }
   }
 
-  private resolveStructureAttachmentsForRender(structure: StructureInfo): CosmeticAttachmentTemplate[] {
-    return structure.attachments ? [...structure.attachments] : [];
-  }
-
   /**
    * Check if a structure uses a non-default cosmetic skin.
    */
@@ -1559,40 +1529,19 @@ export class StructureManager {
     return resolveStructureRotationY(modelPaths, (rotationIndex * Math.PI) / 3);
   }
 
-  private syncVisibleStructurePresentation(
-    structure: StructureInfo,
-    rotationY: number,
-    attachmentRetain?: Set<number>,
-  ): void {
+  private syncVisibleStructurePresentation(structure: StructureInfo, rotationY: number): void {
     applyVisibleStructurePresentation({
       structure,
       rotationY,
       dummy: this.dummy,
       scratchPosition: this.scratchPosition,
       scratchCompactLabelPosition: this.scratchCompactLabelPosition,
-      tempCosmeticPosition: this.tempCosmeticPosition,
-      tempCosmeticRotation: this.tempCosmeticRotation,
       getWorldPositionForHexCoordsInto: (col, row, out) => {
         getWorldPositionForHexCoordsInto(col, row, out);
         return placePositionOnTerrain(out, this.resolveTerrainSurface());
       },
       resolveModelHeight: (structure) => this.resolveStructureModelHeight(structure),
       syncCompactLabel: (structure, position) => this.updateStructureCompactLabel(structure, position),
-      resolveAttachments: (structure) => this.resolveStructureAttachmentsForRender(structure),
-      getAttachmentSignature: (templates) => this.getAttachmentSignature(templates),
-      activeAttachmentEntities: this.activeStructureAttachmentEntities,
-      attachmentSignatures: this.structureAttachmentSignatures,
-      spawnAttachments: (entityId, templates) => this.attachmentManager.spawnAttachments(entityId, templates),
-      removeAttachments: (entityId) => this.attachmentManager.removeAttachments(entityId),
-      resolveMountTransforms: (structure, baseTransform) =>
-        resolveStructureMountTransforms(
-          structure.structureType,
-          baseTransform,
-          this.structureAttachmentTransformScratch,
-        ),
-      updateAttachmentTransforms: (entityId, baseTransform, mountTransforms) =>
-        this.attachmentManager.updateAttachmentTransforms(entityId, baseTransform, mountTransforms),
-      attachmentRetain,
     });
   }
 
@@ -1616,7 +1565,7 @@ export class StructureManager {
             pass.retainedRiggedBeastIds,
             pass.retainedStaticBeastIds,
           ),
-        add: (structure) => this.addVisibleStructureInstance(structure, pass.attachmentRetain, pass.dirtyModels),
+        add: (structure) => this.addVisibleStructureInstance(structure, pass.dirtyModels),
         commitVisibleIds: (visibleIds) => this.commitVisibleStructureIds(visibleIds, pass),
       });
     } finally {
@@ -1643,7 +1592,7 @@ export class StructureManager {
           pass.retainedRiggedBeastIds,
           pass.retainedStaticBeastIds,
         ),
-      add: (structure) => this.addVisibleStructureInstance(structure, pass.attachmentRetain, pass.dirtyModels),
+      add: (structure) => this.addVisibleStructureInstance(structure, pass.dirtyModels),
       commitVisibleIds: (visibleIds) => this.commitVisibleStructureIds(visibleIds, pass),
       schedule: (work, owner) => scheduleFrameBudgetWork(this.chunkWorkScheduler, lane, work, owner),
       owner: "manager:structure-full-refresh",
@@ -1658,13 +1607,6 @@ export class StructureManager {
   private beginVisibleStructurePass(
     visibilityDiff: ManagerVisibilityDiff<StructureInfo, ID>,
   ): VisibleStructurePassScratch {
-    const visibleNumericIds = new Set(visibilityDiff.visibleIds.map(Number));
-    const attachmentRetain = new Set<number>();
-    this.activeStructureAttachmentEntities.forEach((entityId) => {
-      if (visibleNumericIds.has(entityId)) {
-        attachmentRetain.add(entityId);
-      }
-    });
     const retainedRiggedBeastIds = new Set<ID>();
     const retainedStaticBeastIds = new Set<ID>();
     for (const structure of visibilityDiff.entering) {
@@ -1677,7 +1619,6 @@ export class StructureManager {
       }
     }
     return {
-      attachmentRetain,
       dirtyModels: new Set<StructureModel>(),
       retainedRiggedBeastIds,
       retainedStaticBeastIds,
@@ -1695,11 +1636,10 @@ export class StructureManager {
   }
 
   private commitVisibleStructureIds(visibleIds: ID[], pass: VisibleStructurePassScratch): void {
-    const { attachmentRetain } = pass;
     this.flushDirtyStructureModels(pass);
     this.applyPendingModelBounds();
     this.visibleStructureCount = visibleIds.length;
-    this.finalizeVisibleStructurePass(new Set(visibleIds), attachmentRetain);
+    this.finalizeVisibleStructurePass(new Set(visibleIds));
   }
 
   private recordFullRefreshSlice(sliceMs: number): void {
@@ -1707,13 +1647,9 @@ export class StructureManager {
     this.metrics.fullRefreshMaxSliceMs = Math.max(this.metrics.fullRefreshMaxSliceMs, sliceMs);
   }
 
-  private addVisibleStructureInstance(
-    structure: StructureInfo,
-    attachmentRetain: Set<number>,
-    dirtyModels: Set<StructureModel>,
-  ): void {
+  private addVisibleStructureInstance(structure: StructureInfo, dirtyModels: Set<StructureModel>): void {
     const rotationY = this.resolveVisibleStructureRotationY(structure);
-    this.syncVisibleStructurePresentation(structure, rotationY, attachmentRetain);
+    this.syncVisibleStructurePresentation(structure, rotationY);
     this.lightGroundAround(structure, this.scratchPosition);
 
     const bindings = this.hasCosmeticSkin(structure)
@@ -2004,12 +1940,8 @@ export class StructureManager {
     });
   }
 
-  private finalizeVisibleStructurePass(visibleStructureIds: Set<ID>, attachmentRetain: Set<number>): void {
+  private finalizeVisibleStructurePass(visibleStructureIds: Set<ID>): void {
     this.previousVisibleIds = cleanupVisibleStructurePass({
-      retainedAttachmentEntities: attachmentRetain,
-      activeAttachmentEntities: this.activeStructureAttachmentEntities,
-      attachmentSignatures: this.structureAttachmentSignatures,
-      removeAttachments: (entityId) => this.attachmentManager.removeAttachments(entityId),
       visibleStructureIds,
       removeStructureCompactLabel: (entityId) => this.removeStructureCompactLabel(entityId),
       previousVisibleIds: this.previousVisibleIds,
@@ -2101,16 +2033,6 @@ export class StructureManager {
       if (structure) structures.push(structure);
     }
     return structures;
-  }
-
-  private getAttachmentSignature(templates: CosmeticAttachmentTemplate[]): string {
-    if (templates.length === 0) {
-      return "";
-    }
-    return templates
-      .map((template) => `${template.id}:${template.slot ?? ""}`)
-      .toSorted((a, b) => (a > b ? 1 : a < b ? -1 : 0))
-      .join("|");
   }
 
   public setChunkBounds(bounds?: { box: Box3; sphere: Sphere }) {

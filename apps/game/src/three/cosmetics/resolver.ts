@@ -3,7 +3,6 @@ import { cosmeticDebugController, type DebugOverrideParams } from "./debug-contr
 import { ensureCosmeticAsset } from "./asset-cache";
 import {
   ArmyCosmeticParams,
-  CosmeticAttachmentTemplate,
   CosmeticResolutionResult,
   CosmeticRegistryEntry,
   ResolvedCosmeticSkin,
@@ -39,34 +38,7 @@ const findFallbackEntry = (
       return false;
     }
 
-    return entry.appliesTo.some((target) => targets.includes(target)) && (entry.ownershipKeys?.length ?? 0) === 0;
-  });
-};
-
-const cloneTemplate = (template: CosmeticAttachmentTemplate, fallbackSlot?: string): CosmeticAttachmentTemplate => {
-  const slot = template.slot ?? fallbackSlot;
-  return {
-    ...template,
-    slot,
-  };
-};
-
-const upsertAttachments = (
-  accumulator: CosmeticAttachmentTemplate[],
-  templates: readonly CosmeticAttachmentTemplate[] | undefined,
-  fallbackSlot?: string,
-) => {
-  if (!templates) return;
-
-  templates.forEach((template) => {
-    const clone = cloneTemplate(template, fallbackSlot);
-    if (clone.slot) {
-      const existingIndex = accumulator.findIndex((item) => item.slot === clone.slot);
-      if (existingIndex >= 0) {
-        accumulator.splice(existingIndex, 1);
-      }
-    }
-    accumulator.push(clone);
+    return entry.appliesTo.some((target) => targets.includes(target));
   });
 };
 
@@ -91,18 +63,14 @@ const buildSkin = (
   };
 };
 
-/** A default skin with its own attachments; player cosmetics return with plan 08. */
 const defaultCosmetic = (
   entry: CosmeticRegistryEntry | undefined,
   fallbackId: string,
   fallbackModelKey: string,
   fallbackModelType: ModelType | undefined,
 ): CosmeticResolutionResult => {
-  const attachments: CosmeticAttachmentTemplate[] = [];
-  upsertAttachments(attachments, entry?.attachments, entry?.attachmentSlot);
   return {
     skin: buildSkin(entry, fallbackId, fallbackModelKey, fallbackModelType, true),
-    attachments,
     metadata: entry?.metadata,
   };
 };

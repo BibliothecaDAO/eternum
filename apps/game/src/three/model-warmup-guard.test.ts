@@ -23,7 +23,6 @@ const REQUIRED_WARMUP_OWNERS = [
   "structures/rigged-beasts.ts",
   "managers/army-model.ts",
   "characters/clip-troops/clip-troop-army-layer.ts",
-  "cosmetics/attachment-manager.ts",
   "managers/map-site-manager.ts",
   "managers/spire-manager.ts",
   "managers/deep-arena-manager.ts",
@@ -103,8 +102,6 @@ describe("model warm-up chokepoint guard", () => {
       expect(worldmapSource).toMatch(pattern);
     }
     expect(armyManagerSource).toMatch(/new ClipTroopArmyLayer\(scene,\s*compilePipelines\)/);
-    expect(armyManagerSource).toMatch(/new CosmeticAttachmentManager\(scene,\s*compilePipelines\)/);
-    expect(structureManagerSource).toMatch(/new CosmeticAttachmentManager\(scene,\s*compilePipelines\)/);
     expect(structureManagerSource).toMatch(/new RiggedBeastLayer\(scene,\s*\{[\s\S]*compilePipelines/);
   });
 });

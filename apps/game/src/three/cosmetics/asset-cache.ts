@@ -19,7 +19,7 @@ const materialPool = MaterialPool.getInstance();
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 350;
 
-export type CosmeticAssetStatus = "idle" | "loading" | "ready" | "failed";
+type CosmeticAssetStatus = "idle" | "loading" | "ready" | "failed";
 
 export interface CosmeticAssetPayload {
   gltfs: GLTF[];

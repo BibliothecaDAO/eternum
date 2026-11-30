@@ -3,7 +3,6 @@ import type { IncomingTroopArrival, SiteKind } from "@bibliothecadao/eternum";
 
 import { BuildingType, ID, StructureType, TroopTier, TroopType, type AspectId } from "@bibliothecadao/types";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import type { CosmeticAttachmentTemplate } from "../cosmetics/types";
 import type { FrontierBeast } from "../structures/frontier-beast";
 
 export enum SceneName {
@@ -40,7 +39,6 @@ export interface StructureInfo {
   cosmeticId?: string;
   cosmeticAssetPaths?: string[];
   usesFallbackCosmeticSkin?: boolean;
-  attachments?: CosmeticAttachmentTemplate[];
   // Live presentation facts derived from native store
   guardArmies?: Array<{
     slot: number;
@@ -72,7 +70,6 @@ export interface ArmyData {
   cosmeticId?: string;
   cosmeticAssetPaths?: string[];
   usesFallbackCosmeticSkin?: boolean;
-  attachments?: CosmeticAttachmentTemplate[];
   // Live presentation facts derived from native store
   troopCount: number;
   currentStamina: number | undefined;

@@ -14,7 +14,6 @@ export function createArmyRecord(input: ArmyData): ArmyData {
     cosmeticId: input.cosmeticId,
     cosmeticAssetPaths: input.cosmeticAssetPaths,
     usesFallbackCosmeticSkin: input.usesFallbackCosmeticSkin,
-    attachments: input.attachments,
     troopCount: input.troopCount,
     currentStamina: input.currentStamina,
     maxStamina: input.maxStamina,
