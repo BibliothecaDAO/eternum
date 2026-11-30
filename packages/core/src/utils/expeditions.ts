@@ -288,6 +288,19 @@ export const isExpeditionRealm = (
   structure: NativeRows["Structure"],
 ): boolean => isRealmCategory(structure.base.category) && readExpeditionRules(store, structure.game_id) !== null;
 
+export const structureEntryPosition = (
+  store: Pick<NativeFactStore, "get" | "require" | "entityOccupancy">,
+  structure: NativeRows["Structure"],
+): { x: number; y: number } | null => {
+  if (!isExpeditionRealm(store, structure)) return structureMapPosition(store, structure);
+  const site = expeditionRealmEntrySite(
+    readExpeditionRules(store, structure.game_id)!,
+    entityHomeNamespace(structure.entity_id),
+    getBlockTimestamp().currentBlockTimestamp,
+  );
+  return site && { x: site.col, y: site.row };
+};
+
 /** Frontier homes follow the calendar; every standing fixed structure occupies its tile. */
 export const structureMapPosition = (
   store: Pick<NativeFactStore, "get" | "require" | "entityOccupancy">,
@@ -329,13 +342,21 @@ export const expeditionRealmSite = (
   regionId: number,
   nowSeconds: number,
 ): { col: number; row: number } | null => {
-  const half = Math.floor(rules.spacing / 2);
   const day = seasonDay(rules, nowSeconds);
-  if (day === null) return null;
-  return {
-    col: (regionId - 1) * rules.spacing + half,
-    row: day * 4 * rules.spacing + half,
-  };
+  return day === null ? null : realmSiteOnDay(rules, regionId, day);
+};
+
+export const expeditionRealmEntrySite = (
+  rules: ExpeditionRules,
+  regionId: number,
+  nowSeconds: number,
+): { col: number; row: number } | null =>
+  expeditionRealmSite(rules, regionId, nowSeconds) ??
+  (nowSeconds < rules.startMainAt ? realmSiteOnDay(rules, regionId, 0) : null);
+
+const realmSiteOnDay = (rules: ExpeditionRules, regionId: number, day: number): { col: number; row: number } => {
+  const half = Math.floor(rules.spacing / 2);
+  return { col: (regionId - 1) * rules.spacing + half, row: day * 4 * rules.spacing + half };
 };
 
 /**

@@ -9,12 +9,15 @@ import {
   hasSharedDeep,
   seasonDay,
   expeditionDayEndsAt,
+  expeditionDepth,
+  expeditionRealmEntrySite,
   expeditionRealmSite,
   expeditionSpireTile,
   isArmyCrossing,
   isAtExpeditionSpire,
   isEtherealTile,
   liveHomeArmies,
+  structureEntryPosition,
   structureMapPosition,
   structureLocalPosition,
   siteReward,
@@ -429,6 +432,35 @@ it("has no season day or map site before the exact start", () => {
   }
   expect(seasonDay(late, late.startMainAt)).toBe(0);
   expect(expeditionRealmSite(late, 1, late.startMainAt)).toEqual({ col: 5, row: 5 });
+  vi.restoreAllMocks();
+});
+
+it("opens a realm founded before the season on the site it stands on the first day, and on none after the end", () => {
+  const late = { ...rules, startMainAt: 86400 + 3600 };
+  const firstDay = expeditionRealmSite(late, 2, late.startMainAt)!;
+  for (const now of [0, late.startMainAt - 1]) {
+    expect(expeditionRealmEntrySite(late, 2, now)).toEqual(firstDay);
+    vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({ currentBlockTimestamp: now } as never);
+    expect(
+      structureEntryPosition(
+        storeWith({
+          ...expeditionRules,
+          GameRegistry: {
+            start_main_at: BigInt(late.startMainAt),
+            scheduled_end_at: BigInt(late.endAt),
+            end_at: BigInt(late.endAt),
+            seed: late.seed,
+          },
+        }),
+        structure(),
+      ),
+    ).toEqual({ x: expeditionRealmSite(late, 3, late.startMainAt)!.col, y: firstDay.row });
+  }
+  expect(expeditionDepth(late, { y: firstDay.row })).toBe(0);
+  expect(expeditionRealmEntrySite(late, 2, late.startMainAt + 3 * 86400)).toEqual(
+    expeditionRealmSite(late, 2, late.startMainAt + 3 * 86400),
+  );
+  expect(expeditionRealmEntrySite(late, 2, late.endAt)).toBeNull();
   vi.restoreAllMocks();
 });
 
