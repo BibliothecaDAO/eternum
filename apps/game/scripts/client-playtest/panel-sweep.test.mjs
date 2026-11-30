@@ -356,10 +356,11 @@ describe("judgePanelGeometry", () => {
   });
 
   it("ignores scrolled controls clipped above the tab bar and fullscreen overlay-sheet modals", () => {
+    const phone = { width: 390, height: 844, scrollWidth: 390 };
     const tabBar = { label: "Places", rect: box(8, 776, 374, 60) };
     const scrolled = judgePanelGeometry({
       found: true,
-      viewport: PHONE_VIEWPORT,
+      viewport: phone,
       panel: { tag: "section", label: "Settings", rect: box(8, 342, 374, 422) },
       tabBar,
       controls: [
@@ -379,7 +380,7 @@ describe("judgePanelGeometry", () => {
     const modal = judgePanelGeometry(
       {
         found: true,
-        viewport: PHONE_VIEWPORT,
+        viewport: phone,
         panel: { tag: "section", label: "The mist lifted", rect: box(0, 0, 390, 844) },
         tabBar,
         controls: [],
