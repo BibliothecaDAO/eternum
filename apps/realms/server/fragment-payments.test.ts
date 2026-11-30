@@ -24,6 +24,11 @@ const TREASURY = "0x7a";
 const VELORDS = "0x91b";
 const TRANSFER = "0x99cd8bde557814842a3121e8ddfd433a539b8c9f14bf31ebf108d12e6196e9";
 const NOW = 1_000_000;
+const deliveredFragments = (fragments: number) => ({
+  state: "delivered",
+  fragments,
+  stages: { confirmedAt: expect.any(Number), creditedAt: expect.any(Number) },
+});
 const WEI_PER_LORDS = 10n ** 18n;
 
 interface Offer {
@@ -197,7 +202,7 @@ it("credits a payment landed after its quote expired while the market moved it n
   const [, { quote: offer }] = await quote(100);
   market.lordsPerDollar = 52;
   receipts.set("0x71", settle(paying(BigInt(offer.lordsWei)), offer.expiresAt + 120));
-  expect(await pay(offer.id, "0x71")).toEqual([200, { state: "delivered", fragments: 100 }]);
+  expect(await pay(offer.id, "0x71")).toEqual([200, deliveredFragments(100)]);
   expect(credits).toHaveLength(1);
 });
 
@@ -229,13 +234,13 @@ it("delivers a paid quote's Fragments to its game once, under the payment's own 
   const { quote, pay, status, receipts, credits, settle } = await shop();
   const [, { quote: offer }] = await quote(1_000);
   receipts.set("0xabc", settle(paying(BigInt(offer.lordsWei))));
-  expect(await pay(offer.id, "0xabc")).toEqual([200, { state: "delivered", fragments: 1_000 }]);
-  expect(await pay(offer.id, "0xABC")).toEqual([200, { state: "delivered", fragments: 1_000 }]);
-  expect(await status("0xabc")).toEqual([200, { state: "delivered", fragments: 1_000 }]);
+  expect(await pay(offer.id, "0xabc")).toEqual([200, deliveredFragments(1_000)]);
+  expect(await pay(offer.id, "0xABC")).toEqual([200, deliveredFragments(1_000)]);
+  expect(await status("0xabc")).toEqual([200, deliveredFragments(1_000)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: "lords:0xabc", amount: 1_000 }]);
 });
 
-it("keeps delivering a payment the chain has not settled or the relay did not take, on the minute", async () => {
+it("keeps delivering a payment the chain has not settled or the relay did not take, on the minute, and answers when each happened", async () => {
   const { quote, pay, receipts, credits, settle, relay, world } = await shop();
   const [, { quote: offer }] = await quote(500);
   expect(await pay(offer.id, "0x1")).toEqual([202, { state: "delivering" }]);
@@ -244,9 +249,13 @@ it("keeps delivering a payment the chain has not settled or the relay did not ta
   await settleFragmentPayments(world);
   expect(await pay(offer.id, "0x1")).toEqual([202, { state: "delivering", fragments: 500 }]);
   relay(true);
+  world.now = () => NOW + 60;
   await settleFragmentPayments(world);
   await settleFragmentPayments(world);
-  expect(await pay(offer.id, "0x1")).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(await pay(offer.id, "0x1")).toEqual([
+    200,
+    { state: "delivered", fragments: 500, stages: { confirmedAt: NOW, creditedAt: NOW + 60 } },
+  ]);
   expect(credits.map(({ id }) => id)).toEqual(["lords:0x1"]);
 });
 
@@ -257,7 +266,7 @@ it("delivers a swap's LORDS the wallet then sent to the treasury, and refuses LO
   expect(await pay(offer.id, "0x5a")).toEqual([409, { error: "payment_refused" }]);
   expect(credits).toEqual([]);
   receipts.set("0x5b", settle(swappedThenSent(BigInt(offer.lordsWei), WALLET)));
-  expect(await pay(offer.id, "0x5b")).toEqual([200, { state: "delivered", fragments: 1_000 }]);
+  expect(await pay(offer.id, "0x5b")).toEqual([200, deliveredFragments(1_000)]);
   expect(credits.map(({ id, amount }) => [id, amount])).toEqual([["lords:0x5b", 1_000]]);
 });
 
@@ -270,7 +279,7 @@ it("refuses a payment that reverted or that no wallet of the account sent, and t
   receipts.set("0x4", settle(paying(wei)));
   expect(await pay(offer.id, "0x2")).toEqual([409, { error: "payment_refused" }]);
   expect(await pay(offer.id, "0x3")).toEqual([409, { error: "payment_refused" }]);
-  expect(await pay(offer.id, "0x4")).toEqual([200, { state: "delivered", fragments: 100 }]);
+  expect(await pay(offer.id, "0x4")).toEqual([200, deliveredFragments(100)]);
   expect(await pay(offer.id, "0x5")).toEqual([409, { error: "quote_paid" }]);
   expect(credits).toHaveLength(1);
 });
@@ -335,14 +344,14 @@ it("lets the payer claim a transfer someone else claimed first without paying it
   const [, { quote: mine }] = await quote(100);
   receipts.set("0x10", settle(paying(BigInt(mine.lordsWei))));
   expect(await pay(theirs.id, "0x10", OTHER)).toEqual([409, { error: "payment_refused" }]);
-  expect(await pay(mine.id, "0x10")).toEqual([200, { state: "delivered", fragments: 100 }]);
+  expect(await pay(mine.id, "0x10")).toEqual([200, deliveredFragments(100)]);
 });
 
 it("delivers a transfer whose block opened before the quote was made", async () => {
   const { quote, pay, receipts, settle } = await shop();
   const [, { quote: offer }] = await quote(100);
   receipts.set("0xe", settle(paying(BigInt(offer.lordsWei)), NOW - 2));
-  expect(await pay(offer.id, "0xe")).toEqual([200, { state: "delivered", fragments: 100 }]);
+  expect(await pay(offer.id, "0xe")).toEqual([200, deliveredFragments(100)]);
 });
 
 it("takes a refund off the operator's list once its transfer is recorded, the same one twice and no other", async () => {
@@ -393,7 +402,7 @@ it("counts a quote against the day it was made, however late its payment is repo
   receipts.set("0xf1", settle(paying(BigInt(first.lordsWei)), NOW + 10));
   receipts.set("0xf2", settle(paying(BigInt(second.lordsWei)), NOW + 10));
   world.now = () => NOW + 40_000;
-  expect(await pay(first.id, "0xf1")).toEqual([200, { state: "delivered", fragments: 1_000 }]);
+  expect(await pay(first.id, "0xf1")).toEqual([200, deliveredFragments(1_000)]);
   expect(await pay(second.id, "0xf2")).toEqual([
     409,
     { error: "refund_due", refund: { token: TOKEN, wei: second.lordsWei } },
@@ -491,6 +500,6 @@ it("credits a LORDS payment as soon as its status is read after it lands, withou
   const [, { quote: offer }] = await quote(100);
   expect(await pay(offer.id, "0xa1")).toEqual([202, { state: "delivering" }]);
   receipts.set("0xa1", settle(paying(BigInt(offer.lordsWei))));
-  expect(await status("0xa1")).toEqual([200, { state: "delivered", fragments: 100 }]);
+  expect(await status("0xa1")).toEqual([200, deliveredFragments(100)]);
   expect(credits).toHaveLength(1);
 });

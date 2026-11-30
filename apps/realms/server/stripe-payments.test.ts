@@ -16,6 +16,11 @@ import { migrationStatements } from "./workerd-harness";
 
 const OWNER = "0xa1";
 const NOW = 1_700_000_000;
+const deliveredFragments = (fragments: number) => ({
+  state: "delivered",
+  fragments,
+  stages: { confirmedAt: expect.any(Number), creditedAt: expect.any(Number) },
+});
 const CREDS = {
   secretKey: "sk_test_secret",
   webhookSecret: "whsec_test_secret",
@@ -438,7 +443,7 @@ it("polls Stripe credit delivery status across unauthorized, unknown, delivering
     world,
   );
   const delivered = await poll("pi_test_1");
-  expect([delivered.status, await delivered.json()]).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect([delivered.status, await delivered.json()]).toEqual([200, deliveredFragments(500)]);
 
   await world.db
     .prepare(

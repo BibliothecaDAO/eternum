@@ -1,7 +1,7 @@
 import { createPrivateKey, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createWalletClient, http } from "viem";
+import { createPublicClient, createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 
@@ -48,6 +48,7 @@ function proofWallets(directory = process.env.PAY_PROOF_WALLETS) {
   return {
     evm,
     evmClient: createWalletClient({ account: evm, chain: sepolia, transport: http(SEPOLIA_RPC) }),
+    evmReader: createPublicClient({ chain: sepolia, transport: http(SEPOLIA_RPC) }),
     solAddress: base58(solPublicKey),
     solPublicKey: [...solPublicKey],
     signSolana: (message) => sign(null, message, solKey),
@@ -262,13 +263,64 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
     return now !== before ? now : null;
   }, Date.now() + WAIT_MS);
   stages.mark("balanceShown");
-  return { rail, symbol, sent, delivered, before, after, stages: stages.marks };
+  const paid = sent.kind === "evm" ? sent.sent : base58(Uint8Array.from(sent.sent));
+  const server = await serverStages(browser, paid);
+  const includedAt = sent.kind === "evm" ? await evmIncludedAt(wallets, paid) : await solanaIncludedAt(paid);
+  return {
+    rail,
+    symbol,
+    sent,
+    delivered,
+    before,
+    after,
+    stages: {
+      ...stages.marks,
+      included: stages.since(includedAt),
+      confirmedOnServer: stages.since(server?.confirmedAt),
+      creditedOnServer: stages.since(server?.creditedAt),
+    },
+  };
+}
+
+async function serverStages(browser, paid) {
+  browser.eval(`(void fetch(${JSON.stringify(`/api/shop/external/pay/${paid}`)}, { cache: "no-store" })
+    .then((response) => response.json())
+    .then((body) => (window.__proofPaymentStages = body.stages ?? null)), true)`);
+  return until(
+    () => browser.read(`JSON.stringify(window.__proofPaymentStages === undefined ? null : { stages: window.__proofPaymentStages })`),
+    Date.now() + WAIT_MS,
+  ).then((answer) => answer?.stages ?? null);
+}
+
+async function evmIncludedAt(wallets, hash) {
+  const receipt = await wallets.evmReader.getTransactionReceipt({ hash });
+  const block = await wallets.evmReader.getBlock({ blockNumber: receipt.blockNumber });
+  return Number(block.timestamp);
+}
+
+async function solanaIncludedAt(signature) {
+  const response = await fetch(DEVNET_RPC, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "getTransaction",
+      params: [signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
+    }),
+  });
+  return (await response.json()).result?.blockTime ?? null;
 }
 
 function stageClock() {
   const pressed = Date.now();
   const marks = { pressedAt: new Date(pressed).toISOString() };
-  return { marks, mark: (stage) => (marks[stage] = Date.now() - pressed) };
+  return {
+    marks,
+    mark: (stage) => (marks[stage] = Date.now() - pressed),
+    since: (seconds) => (typeof seconds === "number" ? seconds * 1_000 - pressed : null),
+  };
 }
 
 export const payProofStep = ({ rail, symbol }) => ({
