@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { TROOP_TIERS, TroopTier, TroopType, type Troops } from "@bibliothecadao/types";
-import { affordableAt, musterStamina, projectedFullAt, staminaAt, type TroopStaminaRules } from "./troop-stamina";
+import {
+  affordableAt,
+  musterStamina,
+  projectedFullAt,
+  staminaAt,
+  staminaWaitStatus,
+  type TroopStaminaRules,
+} from "./troop-stamina";
 
 /** One game's rules, as its SliceRules carries them: knights hold 120 at T1 and regain 20 a tick. */
 const rules = {
@@ -250,5 +257,38 @@ describe("stamina under one game's rules", () => {
     expect(projectedFullAt(troops, afterDayEnd, seasonRules, 120)).toBe(
       afterDayEnd + Math.ceil(((348 - 209) * 3_600) / 40),
     );
+  });
+
+  it("classifies stamina readiness as ready before day.end, day-ends-first when day.end arrives earlier, or unreachable", () => {
+    const seasonRules = { ...rules, stamina_gain_per_tick: 1, stamina_knight_max: 180 };
+    const now = 10_000;
+    const shortDayEnd = now + 360;
+    const longDayEnd = now + 7_200;
+    const endingSoon: Troops = {
+      ...knight(2, now),
+      staminaMax: 180,
+      staminaEffects: { until: shortDayEnd, windows: [] },
+    };
+    expect(affordableAt(endingSoon, now, seasonRules, 120, 30)).toBeNull();
+    expect(staminaWaitStatus(endingSoon, now, seasonRules, 120, 30)).toEqual({
+      kind: "day-ends-first",
+      waitSeconds: 28 * 120,
+    });
+
+    const midDay: Troops = {
+      ...endingSoon,
+      staminaEffects: { until: longDayEnd, windows: [] },
+    };
+    expect(staminaWaitStatus(midDay, now, seasonRules, 120, 30)).toEqual({
+      kind: "ready",
+      readyAt: now + 28 * 120,
+      waitSeconds: 28 * 120,
+    });
+
+    expect(staminaWaitStatus(endingSoon, now, seasonRules, 120, 181)).toEqual({ kind: "unreachable" });
+    expect(staminaWaitStatus(endingSoon, now, { ...seasonRules, stamina_gain_per_tick: 0 }, 120, 30)).toEqual({
+      kind: "unreachable",
+    });
+    expect(staminaWaitStatus(endingSoon, shortDayEnd, seasonRules, 120, 30)).toEqual({ kind: "unreachable" });
   });
 });

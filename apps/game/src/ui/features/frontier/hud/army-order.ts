@@ -5,6 +5,7 @@ import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { pinsOrder } from "@/three/scenes/worldmap-order-request";
 import { computeEffectiveStaminaCost } from "@/lib/army-stamina/path-cost";
+import { staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 import { orderFood } from "./order-tip";
 import {
   ActionPaths,
@@ -76,7 +77,7 @@ export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrd
     stamina: {
       cost: staminaCost,
       held: staminaHeld,
-      wait: staminaHeld < staminaCost ? secondsUntilStamina(troops, staminaCost, tick) : undefined,
+      wait: staminaHeld < staminaCost ? staminaWaitFor(troops, staminaCost, tick) : undefined,
     },
     wheat: { cost: wheatCost, held: wheatHeld, wait: secondsUntilHeld(wheatHeld, wheatCost, wheatPerHour) },
   };
@@ -97,15 +98,12 @@ export const useArmyStamina = (explorerId: number | null, need: number): Cost | 
   return {
     cost: need,
     held,
-    wait: held < need ? secondsUntilStamina(troops, need, tick) : undefined,
+    wait: held < need ? staminaWaitFor(troops, need, tick) : undefined,
   };
 };
 
-/** Seconds until the army can afford this order, including any remaining boost. */
-const secondsUntilStamina = (troops: Troops, need: number, timestamp: number): number | undefined => {
-  const ready = StaminaManager.getAffordableAt(troops, need, timestamp);
-  return ready === null ? undefined : Math.max(0, ready - timestamp);
-};
+const staminaWaitFor = (troops: Troops, need: number, timestamp: number): number | undefined =>
+  staminaWaitSeconds(StaminaManager.getStaminaWait(troops, need, timestamp));
 
 /** How long until the realm's farms bring the held wheat up to `need`; undefined when it already holds it or never will. */
 export const secondsUntilHeld = (

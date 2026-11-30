@@ -6,12 +6,13 @@ import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { HudCheck, HudNotice, HudWindow } from "@/ui/design-system/kit/hud-elements";
 import { formatSocialText, twitterTemplates } from "@/ui/socials";
 import {
-  type AttackForecast,
   CombatParameters,
   CombatSimulator,
   configManager,
   getGuildFromPlayerAddress,
   oathAttackStamina,
+  projectedFightOf,
+  type ReadyFight,
   StaminaManager,
 } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
@@ -21,8 +22,8 @@ import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useEffect, useMemo, useState } from "react";
 import { useLatest } from "@/hooks/use-latest";
 
-import { staminaShortfall } from "@/ui/design-system/kit/reasons";
-import { ATTACK_REFUSAL_WORDS, QUICK_ATTACK_WORDS } from "@/ui/design-system/kit/words";
+import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
+import { ATTACK_REFUSAL_WORDS, FIGHT_WORDS, QUICK_ATTACK_WORDS } from "@/ui/design-system/kit/words";
 import { attackerSide, defenderSide, type SideOutcome } from "../battle-outcome";
 import { wholeTroops } from "../fight-forecast";
 import { TargetType } from "../types";
@@ -149,7 +150,10 @@ export const BattleLab = ({
   const liveForecast = mode === "live" && !isEdited && !nonDefaultParams ? forecast : undefined;
   const prediction = useMemo(() => {
     if (!state.hasDefender) return null;
-    if (liveForecast) return liveForecast.outcome === "fights" ? forecastPrediction(liveForecast) : null;
+    if (liveForecast) {
+      const projected = projectedFightOf(liveForecast);
+      return projected ? forecastPrediction(projected) : null;
+    }
     const result = combatSimulator.simulateBattle(
       chainSecond,
       state.attacker,
@@ -180,8 +184,8 @@ export const BattleLab = ({
     if (refusal !== "insufficient-stamina" || isEdited || !sides) return undefined;
     const need = oathAttackStamina(sides.attacker.oaths, configManager.getCombatRules().stamina.stamina_attack_req);
     const held = Number(StaminaManager.getStamina(sides.attacker.troops, chainSecond).amount);
-    const readyAt = StaminaManager.getAffordableAt(sides.attacker.troops, need, chainSecond);
-    return staminaShortfall(held, need, readyAt === null ? undefined : Math.max(0, readyAt - chainSecond));
+    const wait = staminaWaitSeconds(StaminaManager.getStaminaWait(sides.attacker.troops, need, chainSecond));
+    return staminaShortfall(held, need, wait);
   })();
 
   const onAttack = async () => {
@@ -312,7 +316,14 @@ export const BattleLab = ({
             {!state.hasDefender ? (
               <HudNotice tone="good" line={QUICK_ATTACK_WORDS.takeUnopposed} />
             ) : (
-              prediction && <OutcomeBanner outcome={prediction.outcome} />
+              prediction && (
+                <>
+                  <OutcomeBanner outcome={prediction.outcome} />
+                  {prediction.assumesRefill && (
+                    <p className="text-center text-hud-label text-hud-muted">{FIGHT_WORDS.withRefill}</p>
+                  )}
+                </>
+              )
             )}
 
             <ActionFooter
@@ -341,15 +352,24 @@ const predictionOf = (
   defender: SideOutcome,
   attackerStamina: number,
   defenderStamina: number,
+  assumesRefill = false,
 ) => {
   const outcome: BattleOutcome = attacker.remaining === 0 ? "Defeat" : defender.remaining === 0 ? "Victory" : "Draw";
-  return { attacker, defender, newAttackerStamina: attackerStamina, newDefenderStamina: defenderStamina, outcome };
+  return {
+    attacker,
+    defender,
+    newAttackerStamina: attackerStamina,
+    newDefenderStamina: defenderStamina,
+    outcome,
+    assumesRefill,
+  };
 };
 
-const forecastPrediction = ({ exchange }: Extract<AttackForecast, { outcome: "fights" }>): Prediction =>
+const forecastPrediction = ({ exchange, assumesRefill }: Pick<ReadyFight, "exchange" | "assumesRefill">): Prediction =>
   predictionOf(
     { losses: wholeTroops(exchange.attackerLoss), remaining: wholeTroops(exchange.attacker.count) },
     { losses: wholeTroops(exchange.defenderLoss), remaining: wholeTroops(exchange.defender.count) },
     Number(exchange.attacker.stamina.amount),
     Number(exchange.defender.stamina.amount),
+    assumesRefill,
   );

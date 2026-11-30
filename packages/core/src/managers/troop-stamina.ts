@@ -144,6 +144,39 @@ export function affordableAt(
   return high;
 }
 
+const withoutDayLimit = (troops: Troops): Troops =>
+  troops.staminaEffects ? { ...troops, staminaEffects: { ...troops.staminaEffects, until: Infinity } } : troops;
+
+export type StaminaWaitStatus =
+  | { kind: "ready"; readyAt: number; waitSeconds: number }
+  | { kind: "day-ends-first"; waitSeconds: number }
+  | { kind: "unreachable" };
+
+export function staminaWaitStatus(
+  troops: Troops,
+  timestamp: number,
+  rules: TroopStaminaRules,
+  tickSeconds: number,
+  cost: number,
+): StaminaWaitStatus {
+  const now = Math.floor(timestamp);
+  const readyAt = affordableAt(troops, now, rules, tickSeconds, cost);
+  if (readyAt !== null) {
+    return { kind: "ready", readyAt, waitSeconds: Math.max(0, readyAt - now) };
+  }
+  const until = troops.staminaEffects?.until;
+  if (until !== undefined && Number.isFinite(until) && until > now) {
+    const unconstrained = affordableAt(withoutDayLimit(troops), now, rules, tickSeconds, cost);
+    if (unconstrained !== null) {
+      return {
+        kind: "day-ends-first",
+        waitSeconds: Math.max(0, unconstrained - now),
+      };
+    }
+  }
+  return { kind: "unreachable" };
+}
+
 export function projectedFullAt(
   troops: Troops,
   timestamp: number,
@@ -158,13 +191,7 @@ export function projectedFullAt(
     return affordableAt(troops, now, rules, tickSeconds, target);
   }
   if (now < effects.until) {
-    return affordableAt(
-      { ...troops, staminaEffects: { ...effects, until: Infinity } },
-      now,
-      rules,
-      tickSeconds,
-      target,
-    );
+    return affordableAt(withoutDayLimit(troops), now, rules, tickSeconds, target);
   }
   const frozen = staminaAt(troops, now, rules, tickSeconds);
   if (frozen.amount >= BigInt(target)) return now;

@@ -325,7 +325,7 @@ import {
   orderRefusalReason,
   refusedOrderVerb,
 } from "@/ui/features/frontier/hud/order-tip";
-import { staminaShortfall } from "@/ui/design-system/kit/reasons";
+import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 import { type PlacedOrderTip, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
 import { shouldQueueArmySelectionRecovery } from "./worldmap-army-tab-selection";
@@ -2489,10 +2489,9 @@ export default class WorldmapScene extends WarpTravel {
     const troops = row && resolveExplorerTroops(this.game.store, row);
     if (!troops) return undefined;
     const { currentDefaultTick } = getBlockTimestamp();
-    const ready = StaminaManager.getAffordableAt(troops, need, currentDefaultTick);
     return {
       held: Number(StaminaManager.getStamina(troops, currentDefaultTick).amount),
-      wait: ready === null ? undefined : Math.max(0, ready - currentDefaultTick),
+      wait: staminaWaitSeconds(StaminaManager.getStaminaWait(troops, need, currentDefaultTick)),
     };
   }
 
@@ -3217,7 +3216,9 @@ export default class WorldmapScene extends WarpTravel {
         actionPath,
         movementStamina,
       });
-      toast.error(staminaShortfall(movementStamina.currentStamina, movementStamina.staminaCost));
+      toast.error(
+        staminaShortfall(movementStamina.currentStamina, movementStamina.staminaCost, movementStamina.staminaWait),
+      );
       this.state.updateEntityActionHoveredHex(null);
       return;
     }

@@ -223,6 +223,7 @@ export const FightForecast = ({
     {(facing || reward) && (
       <div className="fight-spoils">
         {facing && <Outcome facing={facing} siteGuard={siteGuard} />}
+        {facing?.fight.assumesRefill && <p className="text-hud-label text-hud-muted">{FIGHT_WORDS.withRefill}</p>}
         {reward}
       </div>
     )}
