@@ -23,6 +23,7 @@ import {
   positionViewDirection,
   positionWorld,
   pow,
+  select,
   property,
   sin,
   smoothstep,
@@ -30,6 +31,7 @@ import {
 } from "three/tsl";
 import { applyEndgameFrost } from "../effects/endgame/field";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
+import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
 
 const PROCGEN_MASONRY_KEY = "eternum-procgen-masonry-v2";
 const PROCGEN_MASONRY_FLAG = "procgenMasonryMaterial";
@@ -41,6 +43,10 @@ const LUMA_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 const RIM_TINT = vec3(0.98, 0.93, 0.84);
 const WARM_SUN_TINT = vec3(0.06, 0.052, 0.032);
 const COOL_SHADOW_TINT = vec3(0.84, 0.88, 0.96);
+const GRIME_HEIGHT = 0.07;
+const COURSES_PER_UNIT = 6;
+const BLOCKS_PER_UNIT = 3.2;
+const SHINGLE_ROWS_PER_UNIT = 9;
 const masonryMetalMask = property("float", "procgenMetalMask", float(0));
 
 interface SharedMasonryNodes {
@@ -67,7 +73,7 @@ class ProcgenMasonryNodeMaterial extends FrostedStandardNodeMaterial {
     this.flatShading = false;
     this.userData[PROCGEN_MASONRY_FLAG] = true;
     this.sharedNodes = createSharedMasonryNodes();
-    this.normalNode = bumpMap(this.sharedNodes.reliefHeight, float(0.042));
+    this.normalNode = bumpMap(this.sharedNodes.reliefHeight, float(0.06));
     this.roughnessNode = buildMasonryRoughness(this.sharedNodes, masonryMetalMask);
     this.metalnessNode = buildMasonryMetalness(masonryMetalMask);
   }
@@ -105,21 +111,23 @@ function createSharedMasonryNodes(): SharedMasonryNodes {
   const wallMask = smoothstep(0.34, 0.08, abs(normalWorld.y));
   const downMask = smoothstep(-0.08, -0.65, normalWorld.y);
 
-  const courseY = positionWorld.y.mul(11.5).add(macroGrain.mul(0.2));
+  const courseY = positionWorld.y.mul(COURSES_PER_UNIT).add(macroGrain.mul(0.15));
   const rowIndex = floor(courseY);
   const rowFrac = fract(courseY);
-  const horizCoord = positionWorld.x.add(positionWorld.z).mul(5.6).add(rowIndex.mul(0.5)).add(microGrain.mul(0.08));
+  const alongWall = select(abs(normalWorld.x).greaterThan(abs(normalWorld.z)), positionWorld.z, positionWorld.x);
+  const horizCoord = alongWall.mul(BLOCKS_PER_UNIT).add(rowIndex.mul(0.5)).add(microGrain.mul(0.06));
   const colFrac = fract(horizCoord);
-  const rowBand = smoothstep(0.0, 0.09, rowFrac).mul(smoothstep(1.0, 0.91, rowFrac));
-  const colBand = smoothstep(0.0, 0.07, colFrac).mul(smoothstep(1.0, 0.93, colFrac));
+  const rowBand = smoothstep(0.0, 0.07, rowFrac).mul(smoothstep(1.0, 0.93, rowFrac));
+  const colBand = smoothstep(0.0, 0.05, colFrac).mul(smoothstep(1.0, 0.95, colFrac));
   const ashlarJoint = rowBand.mul(colBand).oneMinus().mul(wallMask);
-  const blockShift = sin(rowIndex.mul(12.7).add(floor(horizCoord).mul(7.3)))
-    .mul(0.045)
+  const blockShift = fract(sin(rowIndex.mul(12.9898).add(floor(horizCoord).mul(78.233))).mul(43758.5453))
+    .sub(0.5)
+    .mul(0.16)
     .mul(wallMask);
 
-  const shingleFrac = fract(positionWorld.y.mul(17.5).add(macroGrain.mul(0.16)));
-  const shingleGroove = smoothstep(0.0, 0.16, shingleFrac)
-    .mul(smoothstep(1.0, 0.84, shingleFrac))
+  const shingleFrac = fract(positionWorld.y.mul(SHINGLE_ROWS_PER_UNIT).add(macroGrain.mul(0.12)));
+  const shingleGroove = smoothstep(0.0, 0.14, shingleFrac)
+    .mul(smoothstep(1.0, 0.86, shingleFrac))
     .oneMinus()
     .mul(slopeMask);
 
@@ -166,10 +174,12 @@ function applyMasonryWeathering(
   const grainDelta = shared.macroGrain.mul(0.11).add(shared.microGrain.mul(0.055)).add(shared.blockShift);
   const stoneMod = float(1).add(grainDelta.mul(nonMetal));
   const crevice = clamp(shared.ashlarJoint.mul(0.72).add(shared.shingleGroove.mul(0.58)), float(0), float(1));
-  const creviceShade = mix(float(1), float(0.8), crevice.mul(nonMetal));
+  const creviceShade = mix(float(1), float(0.62), crevice.mul(nonMetal));
   const baseContact = mix(float(0.71), float(1), smoothstep(0.0, 0.36, positionGeometry.y));
   const coolUnder = mix(vec3(1, 1, 1), COOL_SHADOW_TINT, shared.downMask.mul(0.65));
-  const grounded = baseRgb.mul(stoneMod).mul(creviceShade).mul(baseContact).mul(coolUnder);
+  const shaded = baseRgb.mul(stoneMod).mul(creviceShade).mul(baseContact).mul(coolUnder);
+  const grime = smoothstep(GRIME_HEIGHT, 0, positionGeometry.y).mul(nonMetal).mul(0.6);
+  const grounded = mix(shaded, sampleActiveBiomeGroundColor(positionWorld.xz, shaded).mul(0.7), grime);
   const sunCatch = grounded.add(WARM_SUN_TINT.mul(shared.topMask.mul(0.85).add(shared.slopeMask.mul(0.35))));
   const fresnel = pow(normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus(), float(3.0));
   const rimStrength = mix(float(0.065), float(0.18), metalMask);
