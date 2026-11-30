@@ -1,4 +1,4 @@
-import type { JoinedShare } from "@realms-world/identity";
+import type { HeldRealm, JoinedShare } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboardEntry, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import type { WorldChatMessage } from "@bibliothecadao/types";
@@ -42,6 +42,7 @@ export interface LabScenario {
   board?: HeraldFrontierLeaderboardEntry[];
   startDevice?: () => void;
   wallet?: string;
+  held?: HeldRealm[];
   entersFromHome?: boolean;
   joined?: JoinedShare;
   scoped?: boolean;

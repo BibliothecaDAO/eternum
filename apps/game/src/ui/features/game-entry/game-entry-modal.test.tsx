@@ -397,7 +397,7 @@ it.each([{ width: 1440 }, { width: 390 }])(
   },
 );
 
-it("waits to found until it knows what the account holds, so a holder never founds a free home by a quick press", async () => {
+it("waits to found until it knows what the account holds, then shows their Realm at once, never a free home first", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   signIn("0x456");
   let answer: (response: Response) => void = () => undefined;
@@ -411,8 +411,15 @@ it("waits to found until it knows what the account holds, so a holder never foun
     );
     expect(entry.found().disabled).toBe(true);
     expect(entry.found().getAttribute("aria-busy")).toBeNull();
+    const drawn: string[] = [];
+    const watch = new MutationObserver((records) =>
+      records.forEach((record) => record.addedNodes.forEach((node) => drawn.push(node.textContent ?? ""))),
+    );
+    watch.observe(entry.host, { childList: true, subtree: true });
     await act(async () => answer(held(711)));
     await vi.waitFor(() => expect(entry.featured()).toBe(name(711)));
+    watch.disconnect();
+    expect(drawn.some((text) => text.includes(HOME_STEP_WORDS.freeHome))).toBe(false);
     expect(entry.found().disabled).toBe(false);
     await entry.press(COUNTDOWN_WORDS.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));

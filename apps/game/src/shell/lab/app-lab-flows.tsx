@@ -11,7 +11,7 @@ import { Pill } from "@/ui/design-system/kit/pill";
 import { doorwayRealmFromId } from "@/ui/features/game-entry/doorway/doorway-realm";
 import { DoorwayScreen, RealmRising } from "@/ui/features/game-entry/doorway/doorway-screen";
 import { FoundButton } from "@/ui/features/game-entry/game-entry-modal";
-import { EntryModeSwitch, HomeSourcePicker } from "@/ui/features/game-entry/home-source-picker";
+import { EntryModeSwitch, HomeSourcePicker, useChosenRealm } from "@/ui/features/game-entry/home-source-picker";
 import { RealmSideWarning } from "@/ui/features/game-entry/realm-side-warning";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
 
@@ -224,7 +224,9 @@ const LabHomeStep = () => {
   const [playingFree, setPlayingFree] = useState(false);
   const { held } = useHeldRealms();
   const heldCount = held.data?.length ?? 0;
-  const realm = !playingFree && value !== "" ? doorwayRealmFromId(Number(value)) : null;
+  const chosenRealm = useChosenRealm(value, [], null);
+  const chosen = playingFree ? "" : chosenRealm;
+  const realm = chosen !== "" ? doorwayRealmFromId(Number(chosen)) : null;
   return (
     <>
       <EntryModeSwitch
@@ -240,7 +242,7 @@ const LabHomeStep = () => {
         <HomeSourcePicker
           registered={null}
           questBonusPercent={LAB_QUEST_BONUS_PERCENT}
-          value={value}
+          value={chosen}
           onChange={setValue}
           onSettled={noop}
           disabled={false}
