@@ -222,10 +222,7 @@ export async function handleStripeIntent(
   return intentResponse(created, parsed);
 }
 
-const intentResponse = (
-  intent: { id: string; client_secret: string },
-  parsed: ResolvedDirectPurchase,
-) =>
+const intentResponse = (intent: { id: string; client_secret: string }, parsed: ResolvedDirectPurchase) =>
   json({
     intentId: intent.id,
     clientSecret: intent.client_secret,

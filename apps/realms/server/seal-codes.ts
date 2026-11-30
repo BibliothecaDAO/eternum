@@ -46,7 +46,10 @@ export const sealCodeKeysOf = (env: Pick<IdentityEnv, "OPERATOR_TOKEN" | "BETTER
 });
 
 export const sealCodeWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET" | "CODE_RATE_LIMIT">,
+  env: Pick<
+    IdentityEnv,
+    "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET" | "CODE_RATE_LIMIT"
+  >,
   fetchShard: typeof fetch,
 ): SealCodeWorld => ({
   db: env.DB,

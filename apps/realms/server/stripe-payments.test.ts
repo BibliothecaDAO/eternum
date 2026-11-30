@@ -767,7 +767,8 @@ it("hands back the account's open PaymentIntent for the same purchase instead of
   const { world } = await setup(true);
   const stripe = stripeIntents(() => "requires_payment_method");
   world.fetchImpl = stripe.fetchImpl;
-  const ask = async (fragments: number) => (await handleStripeIntent(intentRequest(fragments), signedIn(OWNER), world)).json();
+  const ask = async (fragments: number) =>
+    (await handleStripeIntent(intentRequest(fragments), signedIn(OWNER), world)).json();
 
   expect(await ask(1_000)).toMatchObject({ intentId: "pi_open_1", clientSecret: "pi_open_1_secret" });
   expect(await ask(1_000)).toMatchObject({ intentId: "pi_open_1", clientSecret: "pi_open_1_secret" });

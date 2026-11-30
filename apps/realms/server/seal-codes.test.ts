@@ -623,7 +623,10 @@ it("redeems a code stored under its legacy SHA-256 hash once, finds no code hash
   expect(await redeem("0xb2", first)).toEqual([410, { error: "code_unavailable" }]);
   await db
     .prepare('UPDATE "seal_codes" SET "code_hash" = ?1 WHERE "code_hash" = ?2')
-    .bind((await sealCodeHashes(readSealCode(second)!, "another-server-key")).keyed, await keyedHash(readSealCode(second)!))
+    .bind(
+      (await sealCodeHashes(readSealCode(second)!, "another-server-key")).keyed,
+      await keyedHash(readSealCode(second)!),
+    )
     .run();
   expect(await redeem("0xb2", second)).toEqual([410, { error: "code_unavailable" }]);
 });
