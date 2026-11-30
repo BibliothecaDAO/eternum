@@ -1,14 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
-import { evmPaymentRail } from "@realms-world/chain";
+import { EVM_NATIVE_TOKEN, evmPaymentRail } from "@realms-world/chain";
 
 import {
   decodeEvmUsdcTransfers,
   EVM_MIN_CONFIRMATIONS,
   evmQuoteCalldataSuffix,
   hasMatchingEvmQuoteSuffix,
+  ethWeiFor,
+  isEvmTransactionClaimable,
   normalizeEvmTxHash,
-  readEvmUsdcTransfer,
-} from "./evm-usdc";
+  readEthUsd,
+  readEvmTransfer,
+  taggedEthQuote,
+} from "./evm-payments";
 
 const PROD_RAIL = evmPaymentRail("production");
 const STAGING_RAIL = evmPaymentRail("staging");
@@ -57,13 +61,14 @@ describe("EVM USDC verification", () => {
     const fetchMock = vi.fn<typeof fetch>();
     for (const chainId of [8453, 42161, 10, STAGING_RAIL.chainId]) {
       await expect(
-        readEvmUsdcTransfer({
+        readEvmTransfer({
           rpcUrl: "https://eth.example",
           chainId,
           expectedChainId: PROD_RAIL.chainId,
-          usdc: PROD_RAIL.usdc,
+          token: PROD_RAIL.usdc,
           treasury: PROD_RAIL.treasury,
           quoteId: QUOTE_ID,
+          quotedUnits: 5_000_000n,
           txHash: TX_HASH,
           fetchImpl: fetchMock,
         }),
@@ -71,13 +76,14 @@ describe("EVM USDC verification", () => {
     }
     for (const chainId of [8453, 42161, 10, PROD_RAIL.chainId]) {
       await expect(
-        readEvmUsdcTransfer({
+        readEvmTransfer({
           rpcUrl: "https://sepolia.example",
           chainId,
           expectedChainId: STAGING_RAIL.chainId,
-          usdc: STAGING_RAIL.usdc,
+          token: STAGING_RAIL.usdc,
           treasury: STAGING_RAIL.treasury,
           quoteId: QUOTE_ID,
+          quotedUnits: 5_000_000n,
           txHash: TX_HASH,
           fetchImpl: fetchMock,
         }),
@@ -89,13 +95,14 @@ describe("EVM USDC verification", () => {
   it("refuses an RPC that reports a mismatched chainId, redirects, or non-2xx HTTP responses", async () => {
     const baseRpc: typeof fetch = async () => Response.json({ jsonrpc: "2.0", id: 1, result: "0x2105" });
     await expect(
-      readEvmUsdcTransfer({
+      readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: baseRpc,
       }),
@@ -103,13 +110,14 @@ describe("EVM USDC verification", () => {
 
     const mainnetRpcOnStaging: typeof fetch = async () => Response.json({ jsonrpc: "2.0", id: 1, result: "0x1" });
     await expect(
-      readEvmUsdcTransfer({
+      readEvmTransfer({
         rpcUrl: "https://sepolia.example",
         chainId: STAGING_RAIL.chainId,
         expectedChainId: STAGING_RAIL.chainId,
-        usdc: STAGING_RAIL.usdc,
+        token: STAGING_RAIL.usdc,
         treasury: STAGING_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: mainnetRpcOnStaging,
       }),
@@ -120,13 +128,14 @@ describe("EVM USDC verification", () => {
       return new Response(null, { status: 302, headers: { location: "https://evil.example" } });
     };
     await expect(
-      readEvmUsdcTransfer({
+      readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: redirectRpc,
       }),
@@ -134,13 +143,14 @@ describe("EVM USDC verification", () => {
 
     const failingRpc: typeof fetch = async () => new Response("error", { status: 502 });
     await expect(
-      readEvmUsdcTransfer({
+      readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: failingRpc,
       }),
@@ -203,13 +213,14 @@ describe("EVM USDC verification", () => {
       };
 
     expect(
-      await readEvmUsdcTransfer({
+      await readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: async (_input, init) => {
           const { method } = JSON.parse(String(init?.body)) as { method: string };
@@ -220,39 +231,42 @@ describe("EVM USDC verification", () => {
     ).toEqual({ status: "pending" });
 
     expect(
-      await readEvmUsdcTransfer({
+      await readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: makeRpc(PROD_RAIL, 100 + EVM_MIN_CONFIRMATIONS - 2),
       }),
-    ).toEqual({ status: "confirming", quoteMatched: true });
+    ).toEqual({ status: "confirming", quoteMatched: true, confirmations: EVM_MIN_CONFIRMATIONS - 1 });
 
     expect(
-      await readEvmUsdcTransfer({
+      await readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: makeRpc(PROD_RAIL, 100 + EVM_MIN_CONFIRMATIONS, "0x0"),
       }),
     ).toEqual({ status: "reverted" });
 
     expect(
-      await readEvmUsdcTransfer({
+      await readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: makeRpc(
           PROD_RAIL,
@@ -264,13 +278,14 @@ describe("EVM USDC verification", () => {
     ).toEqual({ status: "unquoted", payer: PAYER, paidUnits: 5_000_000n, timestamp: 1_000 });
 
     expect(
-      await readEvmUsdcTransfer({
+      await readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: async (_input, init) => {
           const { method } = JSON.parse(String(init?.body)) as { method: string };
@@ -285,19 +300,21 @@ describe("EVM USDC verification", () => {
               result: `0x${(100 + EVM_MIN_CONFIRMATIONS).toString(16)}`,
             });
           }
+          if (method === "eth_getTransactionByHash") return Response.json({ jsonrpc: "2.0", id: 1, result: null });
           throw new Error(`unexpected ${method}`);
         },
       }),
     ).toEqual({ status: "reverted" });
 
     expect(
-      await readEvmUsdcTransfer({
+      await readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        usdc: PROD_RAIL.usdc,
+        token: PROD_RAIL.usdc,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
         txHash: TX_HASH,
         fetchImpl: makeRpc(
           PROD_RAIL,
@@ -310,17 +327,111 @@ describe("EVM USDC verification", () => {
 
     for (const rail of [PROD_RAIL, STAGING_RAIL]) {
       expect(
-        await readEvmUsdcTransfer({
+        await readEvmTransfer({
           rpcUrl: "https://eth.example",
           chainId: rail.chainId,
           expectedChainId: rail.chainId,
-          usdc: rail.usdc,
+          token: rail.usdc,
           treasury: rail.treasury,
           quoteId: QUOTE_ID,
+          quotedUnits: 5_000_000n,
           txHash: TX_HASH,
           fetchImpl: makeRpc(rail, 100 + EVM_MIN_CONFIRMATIONS - 1),
         }),
       ).toEqual({ status: "confirmed", payer: PAYER, paidUnits: 5_000_000n, timestamp: 1_000 });
     }
+  });
+
+  it("verifies native ETH by the transaction's value to the treasury, tied to its quote by the amount's last 9 digits, and refuses a transaction that did not send it straight there", async () => {
+    const quoted = taggedEthQuote(2_500_000_000_000_000n, 987_654_321n);
+    expect(quoted).toBe(2_500_001_987_654_321n);
+    const rpc =
+      (tx: { from: string; to: string; value: string }): typeof fetch =>
+      async (_input, init) => {
+        const { method } = JSON.parse(String(init?.body)) as { method: string };
+        const answers: Record<string, unknown> = {
+          eth_chainId: "0x1",
+          eth_getTransactionReceipt: { status: "0x1", blockNumber: "0x64", logs: [] },
+          eth_blockNumber: `0x${(100 + EVM_MIN_CONFIRMATIONS).toString(16)}`,
+          eth_getTransactionByHash: { ...tx, input: "0x" },
+          eth_getBlockByNumber: { timestamp: "0x3e8" },
+        };
+        if (!(method in answers)) throw new Error(`unexpected ${method}`);
+        return Response.json({ jsonrpc: "2.0", id: 1, result: answers[method] });
+      };
+    const verify = (tx: { from: string; to: string; value: string }) =>
+      readEvmTransfer({
+        rpcUrl: "https://eth.example",
+        chainId: PROD_RAIL.chainId,
+        expectedChainId: PROD_RAIL.chainId,
+        token: EVM_NATIVE_TOKEN,
+        treasury: PROD_RAIL.treasury,
+        quoteId: QUOTE_ID,
+        quotedUnits: quoted,
+        txHash: TX_HASH,
+        fetchImpl: rpc(tx),
+      });
+    const value = `0x${quoted.toString(16)}`;
+    expect(await verify({ from: PAYER, to: PROD_RAIL.treasury, value })).toEqual({
+      status: "confirmed",
+      payer: PAYER,
+      paidUnits: quoted,
+      timestamp: 1_000,
+    });
+    expect(await verify({ from: PAYER, to: PROD_RAIL.treasury, value: `0x${(quoted + 1n).toString(16)}` })).toEqual({
+      status: "unquoted",
+      payer: PAYER,
+      paidUnits: quoted + 1n,
+      timestamp: 1_000,
+    });
+    const smartWallet = "0x2222222222222222222222222222222222222222";
+    expect(await verify({ from: PAYER, to: smartWallet, value: "0x0" })).toEqual({ status: "reverted" });
+  });
+
+  it("prices dollars in wei from the ETH/USD feed's latest round, refusing a stale or empty answer", async () => {
+    expect(ethWeiFor(500, 2_000n * 10n ** 8n)).toBe(2_500_000_000_000_000n);
+    expect(ethWeiFor(1, 3n * 10n ** 8n)).toBe(3_333_333_333_333_334n);
+    const round = (answer: bigint, updatedAt: number) =>
+      `0x${[1n, answer, BigInt(updatedAt), BigInt(updatedAt), 1n].map((word) => word.toString(16).padStart(64, "0")).join("")}`;
+    const feed =
+      (data: string): typeof fetch =>
+      async (_input, init) => {
+        const { method, params } = JSON.parse(String(init?.body)) as { method: string; params: [{ to: string }] };
+        expect([method, params[0].to]).toEqual(["eth_call", PROD_RAIL.ethUsdFeed]);
+        return Response.json({ jsonrpc: "2.0", id: 1, result: data });
+      };
+    const read = (data: string) =>
+      readEthUsd({ rpcUrl: "https://eth.example", feed: PROD_RAIL.ethUsdFeed, now: 10_000, fetchImpl: feed(data) });
+    expect(await read(round(165_500_000_000n, 9_000))).toBe(165_500_000_000n);
+    await expect(read(round(165_500_000_000n, 1_000))).rejects.toThrow("eth_usd_feed_stale");
+    await expect(read(round(0n, 9_000))).rejects.toThrow("eth_usd_feed_no_price");
+  });
+
+  it("lets a quote claim a transaction only once the chain shows it bound to the quote, or mined", async () => {
+    const quoted = taggedEthQuote(2_500_000_000_000_000n, 987_654_321n);
+    const claimable = (tx: Record<string, unknown> | null, token = EVM_NATIVE_TOKEN) =>
+      isEvmTransactionClaimable({
+        rpcUrl: "https://eth.example",
+        token,
+        quoteId: QUOTE_ID,
+        quotedUnits: quoted,
+        txHash: TX_HASH,
+        fetchImpl: async () => Response.json({ jsonrpc: "2.0", id: 1, result: tx }),
+      });
+    const paid = { to: PROD_RAIL.treasury, value: `0x${quoted.toString(16)}`, input: "0x", blockNumber: null };
+    expect(await claimable(null)).toBe(false);
+    expect(await claimable(paid)).toBe(true);
+    expect(await claimable({ ...paid, value: "0x1" })).toBe(false);
+    expect(await claimable({ ...paid, value: "0x1", blockNumber: "0x64" })).toBe(true);
+    const usdc = { to: PROD_RAIL.usdc, value: "0x0", blockNumber: null };
+    expect(
+      await claimable({ ...usdc, input: transferCalldata(PROD_RAIL.treasury, 5_000_000n, QUOTE_ID) }, PROD_RAIL.usdc),
+    ).toBe(true);
+    expect(
+      await claimable(
+        { ...usdc, input: transferCalldata(PROD_RAIL.treasury, 5_000_000n, OTHER_QUOTE_ID) },
+        PROD_RAIL.usdc,
+      ),
+    ).toBe(false);
   });
 });

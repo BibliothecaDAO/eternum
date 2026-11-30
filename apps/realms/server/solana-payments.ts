@@ -1,6 +1,17 @@
-import { SOLANA_MEMO_PROGRAM_IDS } from "@realms-world/chain";
+import { SOLANA_MEMO_PROGRAM_IDS, SOLANA_NATIVE_TOKEN } from "@realms-world/chain";
+
+import { PRICE_MAX_AGE_SECONDS } from "./shop-quote";
 
 const SOLANA_MEMO_PROGRAMS = new Set<string>(SOLANA_MEMO_PROGRAM_IDS);
+const PYTH_RECEIVER_PROGRAM = "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ";
+const PYTH_SOL_USD_FEED_ID = "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d";
+const PYTH_PRICE_OFFSET = 8 + 32;
+const LAMPORTS_PER_SOL = 10n ** 9n;
+
+export interface SolUsdPrice {
+  price: bigint;
+  exponent: number;
+}
 
 export interface SolanaTokenBalance {
   accountIndex: number;
@@ -19,6 +30,8 @@ export interface SolanaTransactionResult {
   blockTime?: number | null;
   meta?: {
     err?: unknown;
+    preBalances?: readonly number[];
+    postBalances?: readonly number[];
     preTokenBalances?: readonly SolanaTokenBalance[];
     postTokenBalances?: readonly SolanaTokenBalance[];
     innerInstructions?: readonly { instructions?: readonly SolanaInstruction[] }[];
@@ -40,21 +53,25 @@ export type SolanaTransferVerification =
 export const normalizeSolanaSignature = (value: unknown): string | null =>
   typeof value === "string" && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(value) ? value : null;
 
-export function verifySolanaUsdcTransaction(
+export function verifySolanaTransaction(
   tx: SolanaTransactionResult,
-  expected: { usdc: string; treasury: string; quoteId: string },
+  expected: { token: string; treasury: string; quoteId: string },
 ): SolanaTransferVerification {
   if (!tx.meta) return { status: "pending" };
   if (tx.meta.err !== null && tx.meta.err !== undefined) return { status: "reverted" };
   if (!hasMatchingMemo(tx, expected.quoteId)) return { status: "reverted" };
-  const { received, payer } = computeUsdcDelta(
-    tx.meta.preTokenBalances ?? [],
-    tx.meta.postTokenBalances ?? [],
-    expected.usdc,
-    expected.treasury,
-  );
+  const accountKeys = tx.transaction?.message?.accountKeys ?? [];
+  const { received, payer } =
+    expected.token === SOLANA_NATIVE_TOKEN
+      ? computeLamportDelta(tx.meta.preBalances ?? [], tx.meta.postBalances ?? [], accountKeys, expected.treasury)
+      : computeUsdcDelta(
+          tx.meta.preTokenBalances ?? [],
+          tx.meta.postTokenBalances ?? [],
+          expected.token,
+          expected.treasury,
+        );
   if (received <= 0n) return { status: "reverted" };
-  const resolvedPayer = payer ?? firstSigner(tx.transaction?.message?.accountKeys ?? []);
+  const resolvedPayer = payer ?? firstSigner(accountKeys);
   if (!resolvedPayer) return { status: "reverted" };
   if (typeof tx.blockTime !== "number" || !Number.isSafeInteger(tx.blockTime)) {
     throw new Error("solana_rpc_block_time_missing");
@@ -62,11 +79,48 @@ export function verifySolanaUsdcTransaction(
   return { status: "confirmed", payer: resolvedPayer, paidUnits: received, timestamp: tx.blockTime };
 }
 
+export const lamportsFor = (cents: number, sol: SolUsdPrice): bigint => {
+  const scale = 10n ** BigInt(Math.abs(sol.exponent));
+  const numerator = BigInt(cents) * LAMPORTS_PER_SOL * (sol.exponent < 0 ? scale : 1n);
+  const denominator = 100n * sol.price * (sol.exponent < 0 ? 1n : scale);
+  return (numerator + denominator - 1n) / denominator;
+};
+
+export async function readSolUsd(options: {
+  rpcUrl: string;
+  feed: string;
+  now: number;
+  fetchImpl?: typeof fetch;
+}): Promise<SolUsdPrice> {
+  const account = await solanaRpcCall<{ value?: { owner?: string; data?: readonly unknown[] } | null }>(
+    options.rpcUrl,
+    "getAccountInfo",
+    [options.feed, { encoding: "base64", commitment: "confirmed" }],
+    options.fetchImpl,
+  );
+  const encoded = account?.value?.data?.[0];
+  if (account?.value?.owner !== PYTH_RECEIVER_PROGRAM || typeof encoded !== "string") {
+    throw new Error("sol_usd_feed_not_pyth");
+  }
+  const data = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+  const feedAt = PYTH_PRICE_OFFSET + (data[PYTH_PRICE_OFFSET] === 0 ? 2 : 1);
+  if (data.length < feedAt + 32 + 28) throw new Error("sol_usd_feed_short");
+  const view = new DataView(data.buffer);
+  const feedId = [...data.subarray(feedAt, feedAt + 32)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const price = view.getBigInt64(feedAt + 32, true);
+  const exponent = view.getInt32(feedAt + 48, true);
+  const publishedAt = Number(view.getBigInt64(feedAt + 52, true));
+  if (feedId !== PYTH_SOL_USD_FEED_ID) throw new Error("sol_usd_feed_wrong_feed");
+  if (price <= 0n) throw new Error("sol_usd_feed_no_price");
+  if (options.now - publishedAt > PRICE_MAX_AGE_SECONDS) throw new Error("sol_usd_feed_stale");
+  return { price, exponent };
+}
+
 export async function readSolanaRecentBlockhash(rpcUrl: string, fetchImpl?: typeof fetch): Promise<string> {
   const result = await solanaRpcCall<{ value?: { blockhash?: unknown } }>(
     rpcUrl,
     "getLatestBlockhash",
-    [{ commitment: "finalized" }],
+    [{ commitment: "confirmed" }],
     fetchImpl,
   );
   const blockhash = result?.value?.blockhash;
@@ -76,9 +130,9 @@ export async function readSolanaRecentBlockhash(rpcUrl: string, fetchImpl?: type
   return blockhash;
 }
 
-export async function readSolanaUsdcTransfer(options: {
+export async function readSolanaTransfer(options: {
   rpcUrl: string;
-  usdc: string;
+  token: string;
   treasury: string;
   quoteId: string;
   signature: string;
@@ -87,7 +141,7 @@ export async function readSolanaUsdcTransfer(options: {
   const tx = await solanaRpcCall<SolanaTransactionResult | null>(
     options.rpcUrl,
     "getTransaction",
-    [options.signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }],
+    [options.signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
     options.fetchImpl,
   );
   if (!tx) {
@@ -111,8 +165,8 @@ export async function readSolanaUsdcTransfer(options: {
     }
     return { status: "pending" };
   }
-  return verifySolanaUsdcTransaction(tx, {
-    usdc: options.usdc,
+  return verifySolanaTransaction(tx, {
+    token: options.token,
     treasury: options.treasury,
     quoteId: options.quoteId,
   });
@@ -181,6 +235,17 @@ function computeUsdcDelta(
     if (owner && owner !== treasuryOwner && delta < 0n && !payer) payer = owner;
   }
   return { received, payer };
+}
+
+function computeLamportDelta(
+  pre: readonly number[],
+  post: readonly number[],
+  accountKeys: readonly (string | { pubkey: string; signer?: boolean })[],
+  treasury: string,
+): { received: bigint; payer: string | null } {
+  const index = accountKeys.findIndex((key) => (typeof key === "string" ? key : key.pubkey) === treasury);
+  if (index < 0 || pre[index] === undefined || post[index] === undefined) return { received: 0n, payer: null };
+  return { received: BigInt(post[index]!) - BigInt(pre[index]!), payer: null };
 }
 
 const parseAmount = (value: string | undefined): bigint => (value && /^\d+$/.test(value) ? BigInt(value) : 0n);

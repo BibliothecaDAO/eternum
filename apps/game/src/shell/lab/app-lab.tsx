@@ -443,8 +443,20 @@ const answerIdentity = (screen: LabScreen) => {
   identityClient.shopPaymentMethods = async () => ({
     starknet: true,
     stripe: { publishableKey: "pk_test_lab" },
-    evm: { chainId: 11155111 },
-    solana: { cluster: "devnet" },
+    evm: {
+      chainId: 11155111,
+      tokens: [
+        { key: "usdc", symbol: "USDC", decimals: 6 },
+        { key: "eth", symbol: "ETH", decimals: 18 },
+      ],
+    },
+    solana: {
+      cluster: "devnet",
+      tokens: [
+        { key: "usdc", symbol: "USDC", decimals: 6 },
+        { key: "sol", symbol: "SOL", decimals: 9 },
+      ],
+    },
   });
   identityClient.giftedSealCodes = async () => ({ gifts: [] });
   identityClient.readDefaultWallet = async () => null;

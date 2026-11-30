@@ -24,7 +24,7 @@ import {
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
-import { MAINNET_TOKENS } from "../../../../packages/chain/src/tokens";
+import { EXTERNAL_PAY_TOKENS, MAINNET_TOKENS, RAIL_PAY_TOKENS } from "../../../../packages/chain/src/tokens";
 import { logisticsStamina } from "../../../../packages/core/src/utils/attribute-tiers";
 import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-reach";
 import {
@@ -126,6 +126,8 @@ const buildGroupsList = listAnd(Object.values(BUILD_GROUPS));
 const settingsQualitiesOr = listOr(Object.values(SETTINGS_WORDS.qualities));
 const desktopAppPlacesAnd = listAnd(DESKTOP_APP_PLACES.map((place) => DESKTOP_APP_PLACE_WORDS[place]));
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
+const railPayTokens = (rail: keyof typeof RAIL_PAY_TOKENS) =>
+  RAIL_PAY_TOKENS[rail].map((key) => EXTERNAL_PAY_TOKENS[key].symbol).join(" or ");
 const swapPayTokens = listOr(
   Object.entries(MAINNET_TOKENS)
     .filter(([key]) => key !== "lords")
@@ -1024,6 +1026,8 @@ export const FRONTIER = {
   },
   shop: {
     payTokens: allPayTokens,
+    ethereumPayTokens: railPayTokens("evm"),
+    solanaPayTokens: railPayTokens("solana"),
     lordsNote: `The Shop takes ${MAINNET_TOKENS.lords.symbol} (or swaps ${swapPayTokens} into ${MAINNET_TOKENS.lords.symbol} through AVNU) for Fragments.`,
     statusNote: anySpendEnabled
       ? "Spending Fragments is on."

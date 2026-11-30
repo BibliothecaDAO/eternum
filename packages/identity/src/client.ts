@@ -1,7 +1,13 @@
 import * as Data from "effect/Data";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { ALLOWED_EVM_PAYMENT_CHAINS, ALLOWED_SOLANA_PAYMENT_CLUSTERS, resolveEndpoint } from "@realms-world/chain";
+import {
+  ALLOWED_EVM_PAYMENT_CHAINS,
+  ALLOWED_SOLANA_PAYMENT_CLUSTERS,
+  EXTERNAL_PAY_TOKEN_KEYS,
+  resolveEndpoint,
+  type ExternalPayTokenKey,
+} from "@realms-world/chain";
 import {
   parseNotificationPreferences,
   type NotificationPreferences,
@@ -299,19 +305,29 @@ const fragmentPaymentSchema = Schema.Struct({
   state: Schema.Literals(["delivering", "delivered"]),
   fragments: Schema.optional(Schema.Number),
   target: Schema.optional(directShopTargetSchema),
+  progress: Schema.optional(Schema.Struct({ confirmations: Schema.Number, needed: Schema.Number })),
 });
 export type FragmentPayment = typeof fragmentPaymentSchema.Type;
+
+const externalPayTokenSchema = Schema.Struct({
+  key: Schema.Literals(EXTERNAL_PAY_TOKEN_KEYS),
+  symbol: Schema.String,
+  decimals: Schema.Number,
+});
+export type OfferedPayToken = typeof externalPayTokenSchema.Type;
 
 const shopPaymentMethodsSchema = Schema.Struct({
   starknet: Schema.Boolean,
   evm: Schema.NullOr(
     Schema.Struct({
       chainId: Schema.Literals(ALLOWED_EVM_PAYMENT_CHAINS),
+      tokens: Schema.Array(externalPayTokenSchema),
     }),
   ),
   solana: Schema.NullOr(
     Schema.Struct({
       cluster: Schema.Literals(ALLOWED_SOLANA_PAYMENT_CLUSTERS),
+      tokens: Schema.Array(externalPayTokenSchema),
     }),
   ),
   stripe: Schema.NullOr(
@@ -331,9 +347,11 @@ const externalPaymentQuoteSchema = Schema.Struct({
     rail: Schema.Literals(["evm", "solana"]),
     chainId: Schema.NullOr(Schema.Number),
     token: Schema.String,
+    symbol: Schema.String,
+    decimals: Schema.Number,
     treasury: Schema.String,
-    usdcUnits: Schema.String,
-    memo: Schema.String,
+    units: Schema.String,
+    memo: Schema.NullOr(Schema.String),
     recentBlockhash: Schema.NullOr(Schema.String),
     expiresAt: Schema.Number,
   }),
@@ -752,6 +770,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       chainId: string;
       gameId: number;
       rail: "evm" | "solana";
+      token: ExternalPayTokenKey;
       networkChainId?: number;
     } & ({ fragments: number; target?: undefined } | { target: DirectItemTarget; fragments?: undefined }),
   ): Promise<ExternalPaymentQuote> =>
@@ -763,6 +782,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
           game: input.gameId,
           ...(input.target ? { target: input.target } : { fragments: input.fragments }),
           rail: input.rail,
+          token: input.token,
           ...(input.networkChainId !== undefined ? { networkChainId: input.networkChainId } : {}),
         }),
       }),

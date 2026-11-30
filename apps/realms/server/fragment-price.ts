@@ -6,10 +6,21 @@ import { json } from "./http";
 import { quoteLords, type LordsQuoteReader } from "./lords-price";
 import { fragmentsReservedOn, type LordsPayee } from "./fragment-payments";
 import { authorizeShop, namedGame, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
+import { QUOTE_SECONDS } from "./shop-quote";
 import { directTargetConflict, parseDirectTargetQuery, type ResolvedDirectPurchase } from "./shop-targets";
 
-export const QUOTE_SECONDS = 600;
 const WEI_PER_LORDS = 10n ** 18n;
+
+interface LordsQuote {
+  id: string;
+  lordsWei: string;
+  token: string;
+  treasury: string;
+  treasuryWei: string;
+  veLords: string;
+  veLordsWei: string;
+  expiresAt: number;
+}
 
 export interface FragmentPriceWorld {
   db: D1Database;
@@ -59,7 +70,8 @@ export async function handleFragmentPrice(
     ...(parsed.targetKind !== "fragments" ? { target: parsed.target } : {}),
   };
   if (lords === null) return json({ ...base, quote: null });
-  return json({ ...base, quote: await recordQuote(world, seat.owner, game!, parsed, lords) });
+  const current = BigInt(lords) * WEI_PER_LORDS;
+  return json({ ...base, quote: await recordQuote(world, seat.owner, game!, parsed, current) });
 }
 
 async function recordQuote(
@@ -67,10 +79,9 @@ async function recordQuote(
   owner: string,
   game: NamedGame,
   purchase: ResolvedDirectPurchase,
-  lords: number,
-) {
+  totalWei: bigint,
+): Promise<LordsQuote> {
   const now = world.now();
-  const totalWei = BigInt(lords) * WEI_PER_LORDS;
   const split = splitLordsPayment(totalWei);
   const quote = {
     id: crypto.randomUUID(),
@@ -85,8 +96,8 @@ async function recordQuote(
   await world.db
     .prepare(
       `INSERT INTO "fragment_quotes" ("id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id",
-       "lords_wei", "token", "treasury", "treasury_wei", "ve_lords", "ve_lords_wei", "expires_at", "created_at")
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       "cents", "lords_wei", "token", "treasury", "treasury_wei", "ve_lords", "ve_lords_wei", "expires_at", "created_at")
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       quote.id,
@@ -96,6 +107,7 @@ async function recordQuote(
       purchase.fragments,
       purchase.targetKind,
       purchase.packId,
+      purchase.cents,
       quote.lordsWei,
       quote.token,
       quote.treasury,

@@ -57,7 +57,7 @@ it("serves health and email sign-in while the chain is unreachable, and the top 
   });
   expect(await client.shopPaymentMethods()).toMatchObject({ evm: null, solana: null, stripe: null });
   await expect(
-    client.quoteExternalPayment({ chainId: "0x1", gameId: 1, fragments: 500, rail: "evm" }),
+    client.quoteExternalPayment({ chainId: "0x1", gameId: 1, fragments: 500, rail: "evm", token: "usdc" }),
   ).rejects.toMatchObject({
     status: 403,
   });

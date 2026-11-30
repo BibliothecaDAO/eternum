@@ -1,7 +1,12 @@
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isTestnetEvmPaymentChain, isTestnetSolanaPaymentCluster } from "@realms-world/chain";
+import {
+  EVM_NATIVE_TOKEN,
+  isTestnetEvmPaymentChain,
+  isTestnetSolanaPaymentCluster,
+  SOLANA_NATIVE_TOKEN,
+} from "@realms-world/chain";
 import { IdentityRequestError, SHOP_RELAY_REFUSALS, type ShopPaymentMethods } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
@@ -16,11 +21,11 @@ import {
   EvmChainRefusedError,
   evmHexChainId,
   type Eip1193Provider,
-} from "./evm-usdc";
+} from "./evm-wallet";
 import { availableRails, followPayment, shopRefusalOf } from "./fragment-payment";
 import SolanaCheckout from "./solana-checkout";
 import {
-  buildSolanaUsdcTransferTransaction,
+  buildSolanaPaymentTransaction,
   decodeBase58,
   deriveAssociatedTokenAddress,
   encodeBase58,
@@ -29,10 +34,18 @@ import {
   SPL_MEMO_PROGRAM_ID,
   SPL_TOKEN_PROGRAM_ID,
   type SolanaStandardWallet,
-} from "./solana-usdc";
+} from "./solana-wallet";
 import StripeCheckout from "./stripe-checkout";
 
 const GAME = { chainId: "0x52", gameId: 7 };
+const EVM_TOKENS = [
+  { key: "usdc", symbol: "USDC", decimals: 6 },
+  { key: "eth", symbol: "ETH", decimals: 18 },
+] as const;
+const SOL_TOKENS = [
+  { key: "usdc", symbol: "USDC", decimals: 6 },
+  { key: "sol", symbol: "SOL", decimals: 9 },
+] as const;
 const EVM_USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 const EVM_TREASURY = "0x1111111111111111111111111111111111111111";
 const EVM_PAYER = "0x2222222222222222222222222222222222222222";
@@ -43,8 +56,6 @@ const SOL_USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const SOL_TREASURY = "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ";
 const SOL_TREASURY_ATA = "DdNBfMPBox3D6WCwjzahYDKBoD8ZYvHPgBLBkJSC5VW2";
 const SOL_PAYER = encodeBase58(new Uint8Array(32).fill(1));
-const SOL_SOURCE_ATA = encodeBase58(new Uint8Array(32).fill(2));
-const SOL_DEST_ATA = encodeBase58(new Uint8Array(32).fill(4));
 const SOL_BLOCKHASH = encodeBase58(new Uint8Array(32).fill(5));
 const SOL_SIGNATURE = new Uint8Array(64).fill(9);
 
@@ -127,8 +138,8 @@ describe("available payment rails", () => {
   it("lists configured mainnet or testnet rails in checkout order and refuses unsupported chains or clusters", () => {
     const prodEnabled: ShopPaymentMethods = {
       starknet: true,
-      evm: { chainId: 1 },
-      solana: { cluster: "mainnet-beta" },
+      evm: { chainId: 1, tokens: EVM_TOKENS },
+      solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS },
       stripe: { publishableKey: "pk_test_123" },
     };
     expect(availableRails(prodEnabled)).toEqual(["stripe", "starknet", "evm", "solana"]);
@@ -136,16 +147,16 @@ describe("available payment rails", () => {
 
     const devEnabled: ShopPaymentMethods = {
       starknet: true,
-      evm: { chainId: 11155111 },
-      solana: { cluster: "devnet" },
+      evm: { chainId: 11155111, tokens: EVM_TOKENS },
+      solana: { cluster: "devnet", tokens: SOL_TOKENS },
       stripe: null,
     };
     expect(availableRails(devEnabled)).toEqual(["starknet", "evm", "solana"]);
 
     const wrongChain: ShopPaymentMethods = {
       starknet: true,
-      evm: { chainId: 8453 as 1 },
-      solana: { cluster: "testnet" as "devnet" },
+      evm: { chainId: 8453 as 1, tokens: EVM_TOKENS },
+      solana: { cluster: "testnet" as "devnet", tokens: SOL_TOKENS },
       stripe: null,
     };
     expect(availableRails(wrongChain)).toEqual(["starknet"]);
@@ -237,7 +248,9 @@ describe("EVM USDC checkout", () => {
             chainId: targetChainId,
             token,
             treasury: EVM_TREASURY,
-            usdcUnits: "10000000",
+            symbol: "USDC",
+            decimals: 6,
+            units: "10000000",
             memo: EVM_QUOTE_MEMO,
             recentBlockhash: null,
             expiresAt: 9999999999,
@@ -249,13 +262,20 @@ describe("EVM USDC checkout", () => {
 
         const onPaid = vi.fn();
         const host = await render(
-          <EvmCheckout game={GAME} chainId={targetChainId} fragments={1_000} onPaid={onPaid} onCancel={() => {}} />,
+          <EvmCheckout
+            game={GAME}
+            tokens={EVM_TOKENS}
+            chainId={targetChainId}
+            fragments={1_000}
+            onPaid={onPaid}
+            onCancel={() => {}}
+          />,
         );
         expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmHeading(isTestnetEvmPaymentChain(targetChainId)));
 
         await vi.waitFor(() => expect(host.querySelector("[data-evm-wallets]")).not.toBeNull());
         const payButton = [...host.querySelectorAll("button")].find((button) =>
-          button.textContent?.includes(FRAGMENTS_PAGE_WORDS.usdcPay(1_000)),
+          button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
         )!;
         await act(async () => payButton.click());
         await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
@@ -265,6 +285,7 @@ describe("EVM USDC checkout", () => {
           gameId: GAME.gameId,
           fragments: 1_000,
           rail: "evm",
+          token: "usdc",
           networkChainId: targetChainId,
         });
         expect(requests.find((call) => call.method === "wallet_switchEthereumChain")?.params).toEqual([
@@ -318,7 +339,9 @@ describe("EVM USDC checkout", () => {
           chainId: 1,
           token: EVM_USDC,
           treasury: EVM_TREASURY,
-          usdcUnits: "10000000",
+          symbol: "USDC",
+          decimals: 6,
+          units: "10000000",
           memo: EVM_QUOTE_MEMO,
           recentBlockhash: null,
           expiresAt: 9999999999,
@@ -333,12 +356,19 @@ describe("EVM USDC checkout", () => {
         callOrder.push("onPaid");
       });
       const host = await render(
-        <EvmCheckout game={GAME} chainId={1} fragments={1_000} onPaid={onPaid} onCancel={() => {}} />,
+        <EvmCheckout
+          game={GAME}
+          tokens={EVM_TOKENS}
+          chainId={1}
+          fragments={1_000}
+          onPaid={onPaid}
+          onCancel={() => {}}
+        />,
       );
 
       await vi.waitFor(() => expect(host.querySelector("[data-evm-wallets]")).not.toBeNull());
       const payButton = [...host.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.usdcPay(1_000)),
+        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
       )!;
       await act(async () => payButton.click());
       await vi.waitFor(() => expect(paySpy).toHaveBeenCalledOnce());
@@ -364,11 +394,10 @@ describe("Solana Wallet Standard USDC checkout", () => {
     const expectedTransferData = encodeSplTransferCheckedData(10_000_000n);
     expect([...expectedTransferData]).toEqual([12, 0x80, 0x96, 0x98, 0x00, 0, 0, 0, 0, 6]);
 
-    const tx = buildSolanaUsdcTransferTransaction({
+    const tx = buildSolanaPaymentTransaction({
       payer: SOL_PAYER,
-      sourceAta: SOL_SOURCE_ATA,
-      mint: SOL_USDC_MINT,
-      destinationAta: SOL_DEST_ATA,
+      token: SOL_USDC_MINT,
+      treasury: SOL_TREASURY,
       amount: 10_000_000n,
       quoteId: "sol-quote-42",
       recentBlockhash: SOL_BLOCKHASH,
@@ -382,7 +411,7 @@ describe("Solana Wallet Standard USDC checkout", () => {
     expect(parsed.instructions).toHaveLength(2);
     expect(parsed.instructions[0]).toEqual({
       programId: SPL_TOKEN_PROGRAM_ID,
-      accounts: [SOL_SOURCE_ATA, SOL_USDC_MINT, SOL_DEST_ATA, SOL_PAYER],
+      accounts: [deriveAssociatedTokenAddress(SOL_PAYER, SOL_USDC_MINT), SOL_USDC_MINT, SOL_TREASURY_ATA, SOL_PAYER],
       data: expectedTransferData,
     });
     expect(parsed.instructions[1]).toEqual({
@@ -431,7 +460,9 @@ describe("Solana Wallet Standard USDC checkout", () => {
             chainId: null,
             token: mint,
             treasury: SOL_TREASURY,
-            usdcUnits: "10000000",
+            symbol: "USDC",
+            decimals: 6,
+            units: "10000000",
             memo: "sol-q-9",
             recentBlockhash: SOL_BLOCKHASH,
             expiresAt: 9999999999,
@@ -443,13 +474,20 @@ describe("Solana Wallet Standard USDC checkout", () => {
 
         const onPaid = vi.fn();
         const host = await render(
-          <SolanaCheckout game={GAME} cluster={cluster} fragments={1_000} onPaid={onPaid} onCancel={() => {}} />,
+          <SolanaCheckout
+            game={GAME}
+            tokens={SOL_TOKENS}
+            cluster={cluster}
+            fragments={1_000}
+            onPaid={onPaid}
+            onCancel={() => {}}
+          />,
         );
         expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster)));
 
         await vi.waitFor(() => expect(host.querySelector("[data-solana-wallets]")).not.toBeNull());
         const payButton = [...host.querySelectorAll("button")].find((button) =>
-          button.textContent?.includes(FRAGMENTS_PAGE_WORDS.usdcPay(1_000)),
+          button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
         )!;
         await act(async () => payButton.click());
         await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
@@ -459,6 +497,7 @@ describe("Solana Wallet Standard USDC checkout", () => {
           gameId: GAME.gameId,
           fragments: 1_000,
           rail: "solana",
+          token: "usdc",
         });
         expect(signAndSend).toHaveBeenCalledWith(expect.objectContaining({ chain: SOLANA_WALLET_CHAINS[cluster] }));
         expect(signedTx).not.toBeNull();
@@ -518,7 +557,9 @@ describe("Solana Wallet Standard USDC checkout", () => {
           chainId: null,
           token: SOL_USDC_MINT,
           treasury: SOL_TREASURY,
-          usdcUnits: "10000000",
+          symbol: "USDC",
+          decimals: 6,
+          units: "10000000",
           memo: "sol-q-10",
           recentBlockhash: SOL_BLOCKHASH,
           expiresAt: 9999999999,
@@ -533,12 +574,19 @@ describe("Solana Wallet Standard USDC checkout", () => {
         callOrder.push("onPaid");
       });
       const host = await render(
-        <SolanaCheckout game={GAME} cluster="mainnet-beta" fragments={1_000} onPaid={onPaid} onCancel={() => {}} />,
+        <SolanaCheckout
+          game={GAME}
+          tokens={SOL_TOKENS}
+          cluster="mainnet-beta"
+          fragments={1_000}
+          onPaid={onPaid}
+          onCancel={() => {}}
+        />,
       );
 
       await vi.waitFor(() => expect(host.querySelector("[data-solana-wallets]")).not.toBeNull());
       const payButton = [...host.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.usdcPay(1_000)),
+        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
       )!;
       await act(async () => payButton.click());
       await vi.waitFor(() => expect(paySpy).toHaveBeenCalledOnce());
@@ -648,6 +696,7 @@ describe("Stripe Payment Element checkout", () => {
       const solHost = await render(
         <SolanaCheckout
           game={GAME}
+          tokens={SOL_TOKENS}
           cluster="mainnet-beta"
           fragments={0}
           target={{ kind: "seal" }}
@@ -657,7 +706,7 @@ describe("Stripe Payment Element checkout", () => {
       );
       await vi.waitFor(() => expect(solHost.querySelector("[data-solana-wallets]")).not.toBeNull());
       const payButton = [...solHost.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.usdcPay(SEAL_PRICE_CENTS)),
+        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(SEAL_PRICE_CENTS, "USDC")),
       )!;
       await act(async () => payButton.click());
       await vi.waitFor(() => expect(solHost.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.seal_already_held));
@@ -666,6 +715,7 @@ describe("Stripe Payment Element checkout", () => {
         gameId: GAME.gameId,
         target: { kind: "seal" },
         rail: "solana",
+        token: "usdc",
       });
     } finally {
       window.removeEventListener("wallet-standard:app-ready", onAppReady);
@@ -681,7 +731,9 @@ describe("Stripe Payment Element checkout", () => {
         chainId: 1,
         token: EVM_USDC,
         treasury: EVM_TREASURY,
-        usdcUnits: String(SHOP_PACK_PRICE_CENTS.FillRelics10 * 10_000),
+        symbol: "USDC",
+        decimals: 6,
+        units: String(SHOP_PACK_PRICE_CENTS.FillRelics10 * 10_000),
         memo: EVM_QUOTE_MEMO,
         recentBlockhash: null,
         expiresAt: 9999999999,
@@ -712,6 +764,7 @@ describe("Stripe Payment Element checkout", () => {
       const evmHost = await render(
         <EvmCheckout
           game={GAME}
+          tokens={EVM_TOKENS}
           chainId={1}
           fragments={0}
           target={{ kind: "pack", packId: "FillRelics10" }}
@@ -721,7 +774,7 @@ describe("Stripe Payment Element checkout", () => {
       );
       await vi.waitFor(() => expect(evmHost.querySelector("[data-evm-wallets]")).not.toBeNull());
       const payButton = [...evmHost.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.usdcPay(SHOP_PACK_PRICE_CENTS.FillRelics10)),
+        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(SHOP_PACK_PRICE_CENTS.FillRelics10, "USDC")),
       )!;
       await act(async () => payButton.click());
       await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
@@ -730,6 +783,7 @@ describe("Stripe Payment Element checkout", () => {
         gameId: GAME.gameId,
         target: { kind: "pack", packId: "FillRelics10" },
         rail: "evm",
+        token: "usdc",
         networkChainId: 1,
       });
       expect(onPaid).toHaveBeenCalledWith({
@@ -742,6 +796,160 @@ describe("Stripe Payment Element checkout", () => {
     } finally {
       window.removeEventListener("eip6963:requestProvider", announce);
     }
+  });
+});
+
+describe("native coin checkouts", () => {
+  it("pays native ETH as a plain value transfer to the treasury, the quote's exact amount and no calldata", async () => {
+    const requests: { method: string; params?: unknown[] }[] = [];
+    const provider: Eip1193Provider = {
+      request: async (args) => {
+        requests.push(args);
+        if (args.method === "eth_requestAccounts") return [EVM_PAYER];
+        if (args.method === "eth_chainId") return "0x1";
+        if (args.method === "eth_sendTransaction") return EVM_TX_HASH;
+        return null;
+      },
+    };
+    const announce = () => {
+      window.dispatchEvent(
+        new CustomEvent("eip6963:announceProvider", {
+          detail: { info: { uuid: "mm-eth", name: "MetaMask" }, provider },
+        }),
+      );
+    };
+    window.addEventListener("eip6963:requestProvider", announce);
+    try {
+      const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+        fragments: 1_000,
+        cents: 1_000,
+        quote: {
+          id: EVM_QUOTE_ID,
+          rail: "evm",
+          chainId: 1,
+          token: EVM_NATIVE_TOKEN,
+          symbol: "ETH",
+          decimals: 18,
+          treasury: EVM_TREASURY,
+          units: "5000001123456789",
+          memo: null,
+          recentBlockhash: null,
+          expiresAt: 9999999999,
+        },
+      });
+      vi.spyOn(identityClient, "payExternalPayment").mockResolvedValue({ state: "delivering", fragments: 1_000 });
+      const onPaid = vi.fn();
+      const host = await render(
+        <EvmCheckout
+          game={GAME}
+          tokens={EVM_TOKENS}
+          chainId={1}
+          fragments={1_000}
+          onPaid={onPaid}
+          onCancel={() => {}}
+        />,
+      );
+      await vi.waitFor(() => expect(host.querySelector("[data-evm-wallets]")).not.toBeNull());
+      const ethChoice = [...host.querySelectorAll("[data-external-pay-tokens] button")].find(
+        (button) => button.textContent === "ETH",
+      )!;
+      await act(async () => (ethChoice as HTMLButtonElement).click());
+      const payButton = [...host.querySelectorAll("button")].find((button) =>
+        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "ETH")),
+      )!;
+      await act(async () => payButton.click());
+      await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+      expect(quoteSpy).toHaveBeenCalledWith(expect.objectContaining({ rail: "evm", token: "eth", networkChainId: 1 }));
+      expect(requests.find((call) => call.method === "eth_sendTransaction")?.params).toEqual([
+        { from: EVM_PAYER, to: EVM_TREASURY, value: `0x${5_000_001_123_456_789n.toString(16)}` },
+      ]);
+    } finally {
+      window.removeEventListener("eip6963:requestProvider", announce);
+    }
+  });
+
+  it("refuses to pay native ETH from a contract wallet, whose ETH would reach the treasury by an inner call", async () => {
+    const requests: string[] = [];
+    const provider: Eip1193Provider = {
+      request: async ({ method }) => {
+        requests.push(method);
+        if (method === "eth_requestAccounts") return [EVM_PAYER];
+        if (method === "eth_chainId") return "0x1";
+        if (method === "eth_getCode") return "0x6080604052";
+        return null;
+      },
+    };
+    const announce = () => {
+      window.dispatchEvent(
+        new CustomEvent("eip6963:announceProvider", { detail: { info: { uuid: "safe-1", name: "Safe" }, provider } }),
+      );
+    };
+    window.addEventListener("eip6963:requestProvider", announce);
+    try {
+      vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+        fragments: 1_000,
+        cents: 1_000,
+        quote: {
+          id: EVM_QUOTE_ID,
+          rail: "evm",
+          chainId: 1,
+          token: EVM_NATIVE_TOKEN,
+          symbol: "ETH",
+          decimals: 18,
+          treasury: EVM_TREASURY,
+          units: "5000001123456789",
+          memo: null,
+          recentBlockhash: null,
+          expiresAt: 9999999999,
+        },
+      });
+      const onPaid = vi.fn();
+      const host = await render(
+        <EvmCheckout
+          game={GAME}
+          tokens={EVM_TOKENS}
+          chainId={1}
+          fragments={1_000}
+          onPaid={onPaid}
+          onCancel={() => {}}
+        />,
+      );
+      await vi.waitFor(() => expect(host.querySelector("[data-evm-wallets]")).not.toBeNull());
+      const ethChoice = [...host.querySelectorAll("[data-external-pay-tokens] button")].find(
+        (button) => button.textContent === "ETH",
+      )!;
+      await act(async () => (ethChoice as HTMLButtonElement).click());
+      await act(async () => (host.querySelector('[data-external-pay="eth"]') as HTMLButtonElement).click());
+      await vi.waitFor(() => expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmContractWalletEth));
+      expect(requests).not.toContain("eth_sendTransaction");
+      expect(onPaid).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("eip6963:requestProvider", announce);
+    }
+  });
+
+  it("pays native SOL as a System Program transfer of the quote's lamports to the treasury, beside the quote's memo", () => {
+    const tx = buildSolanaPaymentTransaction({
+      payer: SOL_PAYER,
+      token: SOLANA_NATIVE_TOKEN,
+      treasury: SOL_TREASURY,
+      amount: 50_000_000n,
+      quoteId: "sol-quote-43",
+      recentBlockhash: SOL_BLOCKHASH,
+    });
+    const parsed = parseLegacySolanaTx(tx);
+    expect(parsed.byteLength).toBe(tx.length);
+    expect(parsed.header).toEqual({ numRequiredSignatures: 1, numReadonlySigned: 0, numReadonlyUnsigned: 2 });
+    expect(parsed.instructions[0]).toEqual({
+      programId: "11111111111111111111111111111111",
+      accounts: [SOL_PAYER, SOL_TREASURY],
+      data: Uint8Array.from([2, 0, 0, 0, 0x80, 0xf0, 0xfa, 0x02, 0, 0, 0, 0]),
+    });
+    expect(parsed.instructions[1]).toEqual({
+      programId: SPL_MEMO_PROGRAM_ID,
+      accounts: [SOL_PAYER],
+      data: new TextEncoder().encode("sol-quote-43"),
+    });
   });
 });
 

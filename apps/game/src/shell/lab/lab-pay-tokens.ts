@@ -8,6 +8,7 @@ const HELD_BY_TOKEN: Record<MainnetToken, bigint> = {
   lords: 40n * 10n ** 18n,
   eth: 12n * 10n ** 15n,
   strk: 0n,
+  survivor: 400n * 10n ** 18n,
   usdc: 25_000_000n,
 };
 const HELD = new Map([
@@ -19,16 +20,38 @@ const HELD = new Map([
 
 const SOLD_FOR_THE_SEAL = new Map<bigint, bigint>([
   [BigInt(MAINNET_TOKENS.eth.address), 3_300_000_000_000_000n],
+  [BigInt(MAINNET_TOKENS.survivor.address), 233n * 10n ** 18n],
   [BigInt(MAINNET_TOKENS.usdc.address), 10_050_000n],
 ]);
+
+const USD_BY_TOKEN: Record<MainnetToken, number> = {
+  lords: 0.00364,
+  eth: 3_030,
+  strk: 0.13,
+  survivor: 0.043,
+  usdc: 1,
+};
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
-export const isAvnuRead = (url: URL) => url.host === "starknet.api.avnu.fi";
+export const isAvnuRead = (url: URL) => url.host === "starknet.api.avnu.fi" || url.host === "starknet.impulse.avnu.fi";
 
-export const answerAvnuRead = (url: URL, body: string | undefined): Response =>
-  url.pathname.endsWith("/quotes") ? json([labQuote(url.searchParams)]) : json(labBuild(JSON.parse(body ?? "{}")));
+export const answerAvnuRead = (url: URL, body: string | undefined): Response => {
+  if (url.host === "starknet.impulse.avnu.fi") return json(labPrices(JSON.parse(body ?? "{}")));
+  return url.pathname.endsWith("/quotes")
+    ? json([labQuote(url.searchParams)])
+    : json(labBuild(JSON.parse(body ?? "{}")));
+};
+
+const labPrices = ({ tokens = [] }: { tokens?: string[] }) =>
+  tokens.map((address) => {
+    const key = (Object.keys(MAINNET_TOKENS) as MainnetToken[]).find(
+      (token) => BigInt(MAINNET_TOKENS[token].address) === BigInt(address),
+    );
+    const usd = key ? USD_BY_TOKEN[key] : BigInt(address) === BigInt(L2_LORDS ?? 0) ? USD_BY_TOKEN.lords : 0;
+    return { address, starknetMarket: { usd } };
+  });
 
 export const answerTokenBalances = () => {
   const provider = l2Provider();
