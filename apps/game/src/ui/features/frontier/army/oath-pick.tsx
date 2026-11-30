@@ -6,8 +6,8 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
 import { useDockArmies, type DockArmy } from "../hud/dock-armies";
 import type { Account } from "starknet";
-import { DEEP_DEPTH, heldOaths, oathCards, oathRerollIndex } from "@bibliothecadao/eternum";
-import { nativeFragmentConstants, nativeOathConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { DEEP_DEPTH, heldOaths, isOathSlotRerolled, oathCards, oathRerollIndex } from "@bibliothecadao/eternum";
+import { nativeFragmentConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -222,13 +222,13 @@ function ArmyOathPick({
   const allowed = useUIStore(canIssueOrders);
   const sending = useInFlight("army", army.explorerId) !== undefined;
   const [chosenAt, setChosenAt] = useState(0);
-  const [swappedAt, setSwappedAt] = useState<number | null>(null);
   const [replacing, setReplacing] = useState(false);
   const held = heldOaths(progress.oaths);
   const full = held.length === progress.oath_slots;
   const cards = oathCards(progress.oath_pick);
   const chosen = cards[Math.min(chosenAt, cards.length - 1)];
-  const redrawn = progress.oath_pick >= nativeOathConstants.REROLLED;
+  const allRedrawn = cards.length > 0 && cards.every((_, index) => isOathSlotRerolled(progress.oath_pick, index));
+  const anyRerollable = cards.some((id) => oathRerollIndex(progress.oath_pick, progress.oaths, id) !== null);
   const canSwap = rerollsHeld > 0 || fragments !== null;
   const busy = !allowed || sending;
   const troopLabel = FRONTIER_TROOP_NAMES[army.troopsFact.category as TroopType].many;
@@ -250,9 +250,8 @@ function ArmyOathPick({
       .then(playOnApplied(oath === null ? "oath.discard" : "oath.sworn"))
       .catch((error: unknown) => toast.failed(error, OATH_PICK.notChosen));
 
-  const reroll = (index: number) => {
-    setSwappedAt(index);
-    return sendOnce("army", army.explorerId, { order: "use" }, () =>
+  const reroll = (index: number) =>
+    sendOnce("army", army.explorerId, { order: "use" }, () =>
       setup.systemCalls.reroll_oath({
         signer: account.account as unknown as Account,
         explorerId: army.explorerId,
@@ -262,7 +261,6 @@ function ArmyOathPick({
     )
       .then(playOnApplied("oath.reroll"))
       .catch((error: unknown) => toast.failed(error, OATH_PICK.notRedrawn));
-  };
 
   return (
     <section
@@ -288,11 +286,11 @@ function ArmyOathPick({
           </span>
         </span>
         {canSwap &&
-          (redrawn ? (
+          (allRedrawn ? (
             <HudChip tone="good">{OATH_PICK.rerollUsed}</HudChip>
-          ) : (
+          ) : anyRerollable ? (
             <HudChip>{spread ? OATH_PICK.swapsPerPick : OATH_PICK.swapsShort}</HudChip>
-          ))}
+          ) : null)}
       </header>
       <div className="oath-pick__body">
         {replacing ? (
@@ -325,7 +323,7 @@ function ArmyOathPick({
                   id={id}
                   pickBase={baseFor(id)}
                   chosen={id === chosen}
-                  fresh={redrawn && swappedAt === index}
+                  fresh={isOathSlotRerolled(progress.oath_pick, index)}
                   disabled={busy}
                   onChoose={() => {
                     playSound("oath.choose");
