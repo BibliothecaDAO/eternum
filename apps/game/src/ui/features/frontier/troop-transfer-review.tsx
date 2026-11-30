@@ -79,7 +79,7 @@ export function reinforceNotice(slot: TransferLoadout, ends: TransferLoadout, la
     return { tone: undefined, line: DEEP_WORDS.keepsLoadout(names.join(", ")) };
   }
   if (!hasTransferLoadout(ends)) return null;
-  const lines = [DEEP_WORDS.bareSlot];
+  const lines: string[] = [DEEP_WORDS.bareSlot];
   if (hasSlotLoadout(ends)) {
     lines.push(DEEP_WORDS.emptyFirst);
     if (lastGuard) lines.push(DEEP_WORDS.undefendedBetween);
