@@ -143,6 +143,11 @@ async function switchScene(device, names, scene) {
   return switchTimed(device, pressedAt, shownAt);
 }
 
+const lastWorkerAnswer = (workers, pressedAt, shownAt) => {
+  const answers = workers.filter((work) => work.kind === "answered" && work.t <= shownAt).map((work) => work.t);
+  return answers.length ? Math.round(Math.max(...answers) - pressedAt) : null;
+};
+
 async function switchTimed(device, pressedAt, shownAt) {
   if (shownAt === null) return { switchMs: null };
   const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${pressedAt})`));
@@ -158,6 +163,8 @@ async function switchTimed(device, pressedAt, shownAt) {
     downloads: downloads.length,
     wireMb: round(downloads.reduce((total, load) => total + (load.transferBytes || 0), 0) / MB),
     lastDownloadMs: downloads.length ? Math.round(Math.max(...downloads.map((load) => load.end)) - pressedAt) : 0,
+    workersStarted: probe.workers.filter((work) => work.kind === "started" && work.t <= shownAt).length,
+    lastWorkerAnswerMs: lastWorkerAnswer(probe.workers, pressedAt, shownAt),
   };
 }
 

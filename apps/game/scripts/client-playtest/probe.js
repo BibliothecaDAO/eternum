@@ -30,6 +30,7 @@
     scenes: [],
     steps: [],
     watched: [],
+    workers: [],
   };
   // Conditions a step waits to see on screen, each checked in the probe's frame callback; `at` is when a check first
   // found one true (a frame's timestamp is when it began, which a busy frame's callbacks run well after).
@@ -573,6 +574,25 @@
     },
   });
 
+  if (window.Worker) {
+    const PageWorker = window.Worker;
+    window.Worker = class extends PageWorker {
+      constructor(url, options) {
+        super(url, options);
+        const source = shortSource(String(url));
+        push(state.workers, { worker: source, kind: "started", t: performance.now() });
+        this.addEventListener("message", (event) =>
+          push(state.workers, { worker: source, kind: "answered", t: event.timeStamp }),
+        );
+        const send = this.postMessage;
+        this.postMessage = (...args) => {
+          push(state.workers, { worker: source, kind: "sent", t: performance.now() });
+          return send.apply(this, args);
+        };
+      }
+    };
+  }
+
   // Synthetic input for camera moves: MapControls reads key codes on the body and wheel events on its surface.
   const sleep = (ms) => new Promise((resolve) => raw.setTimeout(resolve, ms));
   const holdKey = async (code, ms, repeatMs = 33) => {
@@ -664,6 +684,7 @@
         resources: state.resources,
         steps: after(state.steps, (entry) => entry.t),
         watched: after(state.watched, (entry) => entry.t),
+        workers: after(state.workers, (entry) => entry.t),
         timeOrigin: performance.timeOrigin,
         timeline: window.__eternumGameEntryTimeline ?? [],
       });
