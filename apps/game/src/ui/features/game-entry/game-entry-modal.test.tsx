@@ -1116,3 +1116,31 @@ it("filters a multi-Realm vault by Aspect on desktop and founds with the chosen 
     await entry.close();
   }
 });
+
+it("shows settlement_not_open accurately and clears stale settlementError when switching mode or Realm", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  setViewportWidth(1440);
+  settlement.aspects = true;
+  signIn("0x456");
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === HELD_REALMS) return held(3, 538);
+    return Response.json({ error: "settlement_not_open" }, { status: 409 });
+  });
+  const entry = await openEntry();
+  try {
+    await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
+    await entry.press(COUNTDOWN_WORDS.create);
+    await vi.waitFor(() => expect(entry.host.textContent).toContain(HOME_STEP_WORDS.settlementNotOpen));
+
+    await entry.pick(realmChoice(3));
+    await vi.waitFor(() => expect(entry.host.textContent).not.toContain(HOME_STEP_WORDS.settlementNotOpen));
+
+    await entry.press(COUNTDOWN_WORDS.create);
+    await vi.waitFor(() => expect(entry.host.textContent).toContain(HOME_STEP_WORDS.settlementNotOpen));
+
+    await entry.press(HOME_STEP_WORDS.playFreeTab);
+    await vi.waitFor(() => expect(entry.host.textContent).not.toContain(HOME_STEP_WORDS.settlementNotOpen));
+  } finally {
+    await entry.close();
+  }
+});

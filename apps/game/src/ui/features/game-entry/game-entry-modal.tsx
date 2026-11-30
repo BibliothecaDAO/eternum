@@ -649,7 +649,12 @@ export const GameEntryModal = ({
     registeredRealmId === null &&
     sideAnswer === null &&
     isRealmElsewhere(side, realmOrder);
+  const clearSettlementFailure = () => {
+    setSettlementError(null);
+    setSettleStage((stage) => (stage === "error" ? "idle" : stage));
+  };
   const joinSideFree = (chosenAspect: AspectId | null) => {
+    clearSettlementFailure();
     setSideAnswer("free");
     setHeldRealmNumber("");
     setHomeSettled(true);
@@ -657,6 +662,7 @@ export const GameEntryModal = ({
     setOrder(null);
   };
   const pickOwnedRealm = () => {
+    clearSettlementFailure();
     setSideAnswer("realm");
     setAspect(null);
     setOrder(null);
@@ -756,7 +762,10 @@ export const GameEntryModal = ({
               onSourceAvailable={setSourceAvailable}
               registered={registeredRealmId}
               value={heldRealmNumber}
-              onChange={setHeldRealmNumber}
+              onChange={(next) => {
+                if (next !== heldRealmNumber) clearSettlementFailure();
+                setHeldRealmNumber(next);
+              }}
               onSettled={setHomeSettled}
               disabled={isSettling}
               action={foundButton}

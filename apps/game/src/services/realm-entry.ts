@@ -1,4 +1,5 @@
 import { fetchApi } from "@/runtime/app-api";
+import { HOME_STEP_WORDS } from "@/ui/design-system/kit/words";
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
 
@@ -17,6 +18,7 @@ export async function registerHomeSource(game: GameRef, realmId: number | null):
     realm_already_settled: "Realm already used in this game.",
     realm_registration_refused: "This source cannot be attached to your home.",
     conflicting_entry_entitlement: "Your Realm already has a quest bonus.",
+    settlement_not_open: HOME_STEP_WORDS.settlementNotOpen,
     settlement_closed: "This game's settlement is closed.",
     realm_check_unavailable: "Realm check unavailable. Try again.",
   };

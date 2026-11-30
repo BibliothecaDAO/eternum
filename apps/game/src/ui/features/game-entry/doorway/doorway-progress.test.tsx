@@ -185,3 +185,31 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
     await act(async () => root.unmount());
   }
 });
+
+it("counts down to start_settling_at rather than start_main_at on a waiting doorway", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const now = Math.floor(Date.now() / 1000);
+  const settlingAt = now + 2 * 3600 + 30 * 60;
+  const mainAt = now + 10 * 3600;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/enter/0xa/4"]}>
+        <DoorwayScreen
+          view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
+          realm={null}
+          game={{ mode: "frontier", clock: { start_settling_at: settlingAt, start_main_at: mainAt } }}
+          onRetry={() => {}}
+          onSignIn={() => {}}
+        />
+      </MemoryRouter>,
+    ),
+  );
+  try {
+    expect(container.textContent).toContain("Starts 2h");
+    expect(container.textContent).not.toContain("10h");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

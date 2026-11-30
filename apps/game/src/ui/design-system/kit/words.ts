@@ -1885,6 +1885,7 @@ export const HOME_STEP_WORDS = {
   yourRealmsCount: (count: number) => `${YOUR_REALMS} (${formatExact(count)})`,
   filterAll: (count: number) => `All (${formatExact(count)})`,
   filterAspect: (name: string, count: number) => `${name} (${formatExact(count)})`,
+  settlementNotOpen: "This game's settlement has not opened yet.",
 } as const;
 
 export const POOL_NOT_PUBLISHED = "Pool not published yet";

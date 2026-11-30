@@ -533,6 +533,7 @@ it("delivers healthy sibling games even when another game fails transiently, and
   for (const failure of [
     () => Promise.resolve(Response.json({ error: "seal_grant_unavailable" }, { status: 503 })),
     () => Promise.resolve(Response.json({ error: "shard_chain_differs" }, { status: 409 })),
+    () => Promise.resolve(Response.json({ error: "settlement_not_open" }, { status: 409 })),
     () => Promise.resolve(Response.json({ error: "account_unavailable" }, { status: 404 })),
     () => Promise.resolve(Response.json({ error: "unauthorized" }, { status: 401 })),
     () => Promise.reject(new Error("network down")),

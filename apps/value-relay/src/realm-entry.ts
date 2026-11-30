@@ -186,6 +186,9 @@ function readEntitlement(snapshot: ConfirmedSnapshot, account: string): Entitlem
     : undefined;
 }
 
+const isSnapshotFlag = (value: unknown): boolean =>
+  value === true || value === 1 || value === "1" || value === "0x1" || value === "true";
+
 async function requireOpenFrontier(connection: ShardConnection, snapshot: ConfirmedSnapshot) {
   const game = singleRow(snapshot, "GameRegistry");
   const rules = singleRow(snapshot, "SliceRules");
@@ -196,12 +199,10 @@ async function requireOpenFrontier(connection: ShardConnection, snapshot: Confir
     Number(singleRow(snapshot, "GameRelease").release_id) < 3
   )
     throw new PlayerRequestError(409, "held_realm_requires_frontier");
-  if (
-    game.settled ||
-    head.timestamp < Number(game.start_settling_at) ||
-    (Number(game.end_at) !== 0 && head.timestamp >= Number(game.end_at))
-  )
+  if (isSnapshotFlag(game.settled) || (Number(game.end_at) !== 0 && head.timestamp >= Number(game.end_at)))
     throw new PlayerRequestError(409, "settlement_closed");
+  if (!isSnapshotFlag(game.dev_mode_on) && head.timestamp < Number(game.start_settling_at))
+    throw new PlayerRequestError(409, "settlement_not_open");
 }
 
 /** The linked wallet holds the Realm; an unanswerable check asks the player to retry rather than refusing them. */
