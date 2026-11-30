@@ -15,7 +15,7 @@ import { SettlementModel } from "@/three/structures/settlement-model";
 import { SpireManager } from "@/three/managers/spire-manager";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
-import { advanceGameEnd, resetGameEnd, skipGameEnd } from "@/three/effects/endgame/state";
+import { advanceGameEnd, resetGameEnd } from "@/three/effects/endgame/state";
 import { setEndgameView } from "@/three/effects/endgame/field";
 import { endgameFrame } from "@/three/effects/endgame/sequence";
 import { installLabGameRules } from "../lab-game-rules";
@@ -155,9 +155,6 @@ export class EndgameFixtureScene {
     this.setEnded(false);
     resetGameEnd();
     advanceGameEnd(1, false, 0);
-  }
-  skip(): void {
-    skipGameEnd();
   }
   update(delta: number, _terrain: ProceduralTerrain, camera: Camera): void {
     const ended = this.store.require("GameRegistry", { game_id: 1 }).settled;

@@ -9,7 +9,18 @@ import { WeatherType } from "../managers/weather-manager";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { configureRendererColorOutput } from "@/three/renderer-color-output";
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
-import { AmbientLight, Color, DirectionalLight, HemisphereLight, Fog, PCFShadowMap, PerspectiveCamera, RenderTarget, Scene, Vector3 } from "three";
+import {
+  AmbientLight,
+  Color,
+  DirectionalLight,
+  HemisphereLight,
+  Fog,
+  PCFShadowMap,
+  PerspectiveCamera,
+  RenderTarget,
+  Scene,
+  Vector3,
+} from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { resolveWebGpuRendererActiveMode } from "@/three/webgpu-renderer-backend";
 import { WebGPURenderer } from "three/webgpu";
@@ -27,7 +38,7 @@ const LAB_LIGHTING_OPTIONS = {
   ethereal: { snap: true, environment: "ethereal" },
 } as const;
 
-export interface ProceduralTerrainDebugStats {
+interface ProceduralTerrainDebugStats {
   gameMode: GameModeId;
   activeMode: "webgl2-fallback" | "webgpu";
   biomeCount: number;
@@ -344,10 +355,7 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
     shroudInstances: shroudStats.instances,
     shroudTriangles: shroudStats.triangles,
     triangles:
-      prepared.diagnostics.triangles +
-      propStats.triangles +
-      shroudStats.triangles +
-      movementInteractionStats.triangles,
+      prepared.diagnostics.triangles + propStats.triangles + shroudStats.triangles + movementInteractionStats.triangles,
     vertices: prepared.diagnostics.vertices,
     dustActiveParticles: movementInteractionStats.dust.activeParticles,
     dustCapacity: movementInteractionStats.dust.capacity,

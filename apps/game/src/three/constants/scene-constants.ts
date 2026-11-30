@@ -30,7 +30,6 @@ export const PREVIEW_BUILD_COLOR_INVALID = 0xff0000;
 
 const BUILDINGS_MODELS_PATH = modelPath("new-buildings-opt/");
 
-
 enum BuildingFilenames {
   Bank = "bank.glb",
   ArcheryRange = "archerrange.glb",

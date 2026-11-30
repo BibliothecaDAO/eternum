@@ -199,10 +199,6 @@ export class WeatherManager {
     this.settleWeather();
   }
 
-  setEvolving(enabled: boolean): void {
-    this.params.evolving = enabled;
-    this.scheduleNextWeather();
-  }
   getState(): WeatherState {
     return this.state;
   }
