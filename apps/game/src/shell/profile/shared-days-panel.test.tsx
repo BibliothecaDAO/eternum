@@ -73,7 +73,7 @@ it("counts each step a friend took through the player's shared days in one inlin
     ["6", "Shared"],
     ["1.2K", "Opened"],
     ["31", "Joined"],
-    ["12", "100 Glory"],
+    ["12", SHARED_DAYS_WORDS.funnel.activated],
     ["0", "Fragments earned"],
   ]);
 });
@@ -93,7 +93,7 @@ it("highlights earned Fragments in the funnel alongside the reward rule", async 
     ["1", "Shared"],
     ["40", "Opened"],
     ["16", "Joined"],
-    ["15", "100 Glory"],
+    ["15", SHARED_DAYS_WORDS.funnel.activated],
     ["1.4K", "Fragments earned"],
   ]);
   expect(host.querySelector('[data-funnel-step="fragmentsEarned"]')?.hasAttribute("data-gold")).toBe(true);
