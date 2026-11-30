@@ -1081,14 +1081,14 @@ async function getThePass({ browser }) {
   return {
     shop: shop.name,
     watching: true,
-    region: browser.read(sheetRegion('[data-kit-sheet] [data-shop="pass"]')),
+    region: browser.read(sheetRegion('[data-kit-sheet] [data-shop-offer="seal"]')),
   };
 }
 
 const passHeld = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuySeal").at(-1);
   return answer?.answered.some(({ model }) => model === "Seal") === true &&
-    document.querySelector('[data-kit-sheet] [data-shop="pass"]')?.textContent.includes("You have the Ancient Seal") === true;
+    document.querySelector('[data-kit-sheet] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
 })()`;
 
 function deleteOathArmyStep() {

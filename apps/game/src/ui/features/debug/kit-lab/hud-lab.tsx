@@ -990,8 +990,7 @@ export const HudLab = () => {
             questBonus={50}
             bonusHeld={null}
             bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0 }}
-            welcomeClaimed={false}
-            boostSecondsLeft={0}
+            welcomeClaimed={lab.shop.held}
             buyingItem={null}
             gifting={false}
             gifts={[]}

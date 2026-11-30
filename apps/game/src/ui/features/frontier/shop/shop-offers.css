@@ -1,0 +1,321 @@
+.shop-offers {
+  display: flex;
+  flex-direction: column;
+  gap: theme(spacing.5);
+}
+
+.shop-offers[data-offer-surface="app"] {
+  --offer-gold: var(--gold);
+  --offer-ink: var(--app-ink);
+  --offer-muted: var(--app-muted);
+  --offer-line: var(--app-line);
+  --offer-well: var(--app-well);
+  --offer-good: var(--app-good);
+  --offer-bad: var(--app-bad);
+  --offer-face: var(--app-face-title);
+  --offer-card: var(--app-surface);
+  --offer-card-2: var(--app-surface-2);
+  --offer-radius: var(--app-radius-panel);
+  --offer-dark: var(--app-dark);
+  --offer-text-title: var(--app-text-title);
+  --offer-text-heading: var(--app-text-heading);
+  --offer-text-body: var(--app-text-body);
+  --offer-text-label: var(--app-text-label);
+}
+
+.shop-offers[data-offer-surface="hud"] {
+  --offer-gold: rgb(var(--hud-gold));
+  --offer-ink: rgb(var(--hud-ink));
+  --offer-muted: var(--hud-muted);
+  --offer-line: var(--hud-line);
+  --offer-well: var(--hud-well);
+  --offer-good: var(--hud-good);
+  --offer-bad: var(--hud-bad);
+  --offer-face: var(--hud-font-display);
+  --offer-card: var(--hud-well);
+  --offer-card-2: var(--hud-well);
+  --offer-radius: var(--hud-radius-panel);
+  --offer-dark: rgb(var(--hud-dark));
+  --offer-text-title: var(--hud-text-display);
+  --offer-text-heading: var(--hud-text-title);
+  --offer-text-body: var(--hud-text-body);
+  --offer-text-label: var(--hud-text-label);
+  gap: theme(spacing.4);
+}
+
+.shop-offers__pair {
+  display: grid;
+  gap: theme(spacing.4);
+}
+
+.shop-offers[data-offer-surface="app"] {
+  container-type: inline-size;
+}
+
+.shop-offers[data-offer-surface="app"] .shop-offers__pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
+}
+
+.shop-offers__card {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--offer-gold) 48%, transparent);
+  border-radius: var(--offer-radius);
+  background:
+    radial-gradient(circle at 75% 45%, color-mix(in srgb, var(--offer-gold) 16%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--offer-card-2), var(--offer-card));
+  color: var(--offer-ink);
+}
+
+.shop-offers[data-offer-surface="app"] .shop-offers__card {
+  grid-template-columns: 1fr;
+}
+
+@container (min-width: 600px) {
+  .shop-offers[data-offer-surface="app"] .shop-offers__card {
+    grid-template-columns: 1fr minmax(0, 0.9fr);
+    min-height: 300px;
+  }
+
+  .shop-offers[data-offer-surface="app"] .shop-offers__card-art {
+    order: 2;
+  }
+}
+
+.shop-offers[data-offer-surface="hud"] .shop-offers__card {
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+}
+
+.shop-offers__card-art {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  mask-image: radial-gradient(closest-side, black 72%, transparent 100%);
+}
+
+.shop-offers[data-offer-surface="app"] .shop-offers__card-art {
+  max-height: 260px;
+  align-self: center;
+}
+
+.shop-offers__card-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: theme(spacing.3);
+  padding: theme(spacing.10) theme(spacing.5) theme(spacing.5);
+}
+
+@container (max-width: 599px) {
+  .shop-offers[data-offer-surface="app"] .shop-offers__card-copy {
+    padding-top: theme(spacing.2);
+  }
+}
+
+.shop-offers[data-offer-surface="hud"] .shop-offers__card-copy {
+  gap: theme(spacing.2);
+  padding: theme(spacing.8) theme(spacing.3) theme(spacing.3) 0;
+}
+
+.shop-offers__card-title {
+  font-family: var(--offer-face);
+  font-size: var(--offer-text-title);
+  line-height: 1.05;
+  color: var(--offer-gold);
+}
+
+.shop-offers__perks {
+  display: flex;
+  flex-direction: column;
+  gap: theme(spacing.2);
+}
+
+.shop-offers__perk {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing.2);
+  font-weight: 700;
+  font-size: var(--offer-text-body);
+  line-height: 1.25;
+}
+
+.shop-offers[data-offer-surface="hud"] .shop-offers__perk {
+  font-size: var(--offer-text-label);
+  gap: theme(spacing.1);
+}
+
+.shop-offers__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: theme(spacing.2);
+}
+
+.shop-offers__was {
+  color: var(--offer-muted);
+  font-weight: 700;
+}
+
+.shop-offers__ribbon {
+  position: absolute;
+  z-index: 1;
+  top: theme(spacing.3);
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: theme(spacing.1);
+  padding: 2px theme(spacing.3) 2px theme(spacing.2);
+  border-radius: 0 6px 6px 0;
+  background: var(--offer-gold);
+  color: var(--offer-dark);
+  font-weight: 800;
+  font-size: var(--offer-text-label);
+  white-space: nowrap;
+}
+
+.shop-offers__ribbon[data-tone="good"] {
+  background: var(--offer-good);
+}
+
+.shop-offers__ribbon[data-tone="hot"] {
+  background: var(--offer-bad);
+}
+
+.shop-offers__save {
+  position: absolute;
+  z-index: 1;
+  top: theme(spacing.2);
+  right: theme(spacing.2);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: 2px solid var(--offer-gold);
+  background: var(--offer-bad);
+  color: var(--offer-ink);
+  font-weight: 800;
+  font-size: var(--offer-text-label);
+  transform: rotate(10deg);
+}
+
+.shop-offers[data-offer-surface="hud"] .shop-offers__save {
+  width: 40px;
+  height: 40px;
+  font-size: var(--offer-text-label);
+}
+
+.shop-offers__section {
+  display: flex;
+  flex-direction: column;
+  gap: theme(spacing.3);
+}
+
+.shop-offers__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: theme(spacing.2);
+}
+
+.shop-offers__section-title {
+  font-family: var(--offer-face);
+  font-size: var(--offer-text-heading);
+  color: var(--offer-gold);
+}
+
+.shop-offers__section-cue {
+  color: var(--offer-muted);
+  font-weight: 600;
+  font-size: var(--offer-text-label);
+}
+
+.shop-offers__shelf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: theme(spacing.3);
+}
+
+.shop-offers[data-offer-surface="app"] .shop-offers__shelf {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.shop-offers .shop-offers__shelf[data-fragment-packs] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.shop-offers__tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: theme(spacing.2);
+  padding: theme(spacing.2) theme(spacing.2) theme(spacing.3);
+  border: 1px solid var(--offer-line);
+  border-radius: var(--offer-radius);
+  background: linear-gradient(var(--offer-card-2), var(--offer-card));
+  color: var(--offer-ink);
+}
+
+.shop-offers__tile[data-best] {
+  border-color: var(--offer-gold);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--offer-gold) 25%, transparent);
+}
+
+.shop-offers__tile-art {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: calc(var(--offer-radius) - 4px);
+}
+
+.shop-offers__tile-name {
+  min-height: 2.4em;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-family: var(--offer-face);
+  font-size: var(--offer-text-body);
+  line-height: 1.15;
+}
+
+.shop-offers__tile-name--amount {
+  display: inline-flex;
+  align-items: center;
+  gap: theme(spacing.1);
+  min-height: 0;
+  font-size: var(--offer-text-heading);
+}
+
+.shop-offers__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: theme(spacing.1);
+}
+
+.shop-offers__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px theme(spacing.2) 1px 1px;
+  border-radius: 9999px;
+  background: var(--offer-well);
+  font-weight: 800;
+  font-size: var(--offer-text-label);
+}
+
+.shop-offers__tile-actions {
+  width: 100%;
+  margin-top: auto;
+  display: grid;
+}
+
+.shop-offers__price {
+  text-align: center;
+  font-weight: 800;
+  font-size: var(--offer-text-heading);
+  color: var(--offer-gold);
+}

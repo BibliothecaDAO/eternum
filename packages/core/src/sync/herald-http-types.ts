@@ -87,6 +87,7 @@ export interface HeraldPlayerGameState {
   today_quest?: HeraldPlayerQuest | null;
   fragments: number | null;
   ancient_seal: boolean;
+  welcome_pack?: boolean;
 }
 
 export interface HeraldGameDirectoryEntry {
