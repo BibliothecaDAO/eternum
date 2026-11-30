@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { AspectRaceRendererHandle } from "@/three/race/aspect-race-renderer";
 import type { RaceDeep, RaceTowerEntry, TowerPlateAnchor } from "@/three/race/aspect-race-world";
 
@@ -66,6 +67,12 @@ export function showRaceScene(
     },
   };
 }
+
+export const useRaceSceneHeld = (): void => {
+  useEffect(() => {
+    return releaseRaceScene;
+  }, []);
+};
 
 export function releaseRaceScene(): void {
   if (!scene) return;

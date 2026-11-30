@@ -1,10 +1,15 @@
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AspectRaceRendererHandle, MountAspectRaceRendererInput } from "@/three/race/aspect-race-renderer";
 import { AspectRaceCanvas } from "./aspect-race-canvas";
-import { releaseRaceScene } from "./race-scene";
+import { releaseRaceScene, useRaceSceneHeld } from "./race-scene";
+
+const RaceSceneHost = ({ children }: { children: ReactNode }) => {
+  useRaceSceneHeld();
+  return children;
+};
 
 const MID_SEASON = {
   standings: [
@@ -115,26 +120,35 @@ describe("AspectRaceCanvas lifecycle", () => {
     expect(mockHandle.dispose).not.toHaveBeenCalled();
   });
 
-  it("hands the built scene to the next page that shows it, and frees it once released", async () => {
+  it("hands the built scene to the next page its host shows, and frees it when the host closes", async () => {
     const race = MID_SEASON;
-    await act(async () => {
-      root.render(
-        <AspectRaceCanvas standings={race.standings} finishHeight={race.finishHeight} deep={DEEP} surface="shell" />,
-      );
-    });
-    const canvas = host.querySelector("canvas");
-    act(() => root.unmount());
-
-    root = createRoot(host);
     const won = WON;
     await act(async () => {
       root.render(
-        <AspectRaceCanvas
-          standings={won.standings}
-          finishHeight={won.finishHeight}
-          deep={DEEP}
-          surface="shell-compact"
-        />,
+        <RaceSceneHost>
+          <AspectRaceCanvas
+            key="play"
+            standings={race.standings}
+            finishHeight={race.finishHeight}
+            deep={DEEP}
+            surface="shell"
+          />
+        </RaceSceneHost>,
+      );
+    });
+    const canvas = host.querySelector("canvas");
+
+    await act(async () => {
+      root.render(
+        <RaceSceneHost>
+          <AspectRaceCanvas
+            key="season"
+            standings={won.standings}
+            finishHeight={won.finishHeight}
+            deep={DEEP}
+            surface="shell-compact"
+          />
+        </RaceSceneHost>,
       );
     });
     expect(mountAspectRaceRenderer).toHaveBeenCalledTimes(1);
@@ -142,8 +156,9 @@ describe("AspectRaceCanvas lifecycle", () => {
     expect(host.querySelector("[data-race-stage]")?.getAttribute("data-ready")).toBe("true");
     expect(mockHandle.setStandings).toHaveBeenLastCalledWith(won.standings, won.finishHeight);
     expect(mockHandle.setPaused).toHaveBeenLastCalledWith(false);
+    expect(mockHandle.dispose).not.toHaveBeenCalled();
 
-    act(() => releaseRaceScene());
+    act(() => root.unmount());
     expect(mockHandle.dispose).toHaveBeenCalledTimes(1);
     expect(host.querySelector("canvas")).toBeNull();
   });

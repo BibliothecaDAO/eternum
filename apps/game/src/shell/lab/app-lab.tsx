@@ -75,6 +75,7 @@ import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
 import { SeasonRewardProvider } from "../value/season-reward-popup";
+import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 
 export const AppLabView = () => {
@@ -111,6 +112,7 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
 /** The real pages at their addresses under the screen's, each told its own so the places light it. */
 const LabPages = ({ screen }: { screen: LabScreen }) => {
   useLabSession(screen);
+  useRaceSceneHeld();
   const { "*": page = "" } = useParams();
   return (
     <PageAddress.Provider value={`/${page}`}>
