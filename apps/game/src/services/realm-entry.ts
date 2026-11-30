@@ -3,12 +3,12 @@ import { HOME_STEP_WORDS } from "@/ui/design-system/kit/words";
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
 
-export async function registerHomeSource(game: GameRef, realmId: number | null): Promise<void> {
+export async function registerHomeSource(game: GameRef, realmId: number): Promise<void> {
   const response = await fetchApi(`/api/value/realm-entry?chainId=${game.chainId}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(realmId === null ? { gameId: game.gameId } : { gameId: game.gameId, realmId }),
+    body: JSON.stringify({ gameId: game.gameId, realmId }),
   });
   if (response.ok) return;
   const reply = (await response.json().catch(() => null)) as { error?: string } | null;

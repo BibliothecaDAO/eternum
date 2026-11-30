@@ -402,9 +402,10 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   by number). No Realm number is typed: with no Realm it offers **A free home** (and **Link the wallet that holds your
   Realms** without a linked wallet); when the index cannot be read it says so with **Try again**. The chosen tile wears
   a gold ring and a check. **Create your realm** waits until the step knows what you hold (the step says **Reading what
-  you hold…**), and spins with **Creating your realm…** while the home is founded. A Realm already registered for the
-  game shows alone, **Registered for this game**. Once created, the player arrives in the new realm (the map boots, then
-  hands off), where the open plot nearest the castle is lit for its first build, the Barracks: tap it, then **Build**.
+  you hold…**), and spins with **Creating your realm…** while the home is founded. On the free Aspect path, tapping an
+  Order selects it and **Create your Realm** confirms founding (without calling `/api/value/realm-entry` when no held
+  Realm is picked). A Realm already registered for the game shows alone, **Registered for this game**. Once created, the
+  player enters directly on the world map (the realm view one press of **Realm** away).
   The relay checks the holder live on Starknet, so a Realm just bought counts and one just sold does not; when Starknet
   does not answer it says **Realm check unavailable. Try again.**
 - Entering a game (the doorway, `ui/features/game-entry/doorway/`, one screen from the entry to play, the lazy game
@@ -422,10 +423,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 
 ## Blitz and Eternum in a match (`/g/:chain/:game/map` or `/hex`)
 
-A match opens from home, on the world map in every mode (Frontier too: its realm is one press of **Realm** away, except
-the entry that has just created it, which arrives in the realm with an open plot lit for the first build; a spectator's
-map opens on their own realm when the signed-in player has one in the game, else on the season leader's realm in
-Frontier and the first realm in Blitz). Add `?spectate=true` to watch a running game, or a finished one as it ended; the
+A match opens from home, on the world map in every mode (Frontier too, including immediately after creating a realm:
+its realm view is one press of **Realm** away; a spectator's map opens on their own realm when the signed-in player has
+one in the game, else on the season leader's realm in Frontier and the first realm in Blitz). Add `?spectate=true` to watch a running game, or a finished one as it ended; the
 top bar says **Spectating** (a Frontier phone: beside the player's stores, under the strip). Both modes show one desktop
 HUD (`src/ui/features/world/hud/desktop-hud.tsx`): your holdings, the selected one's card and the minimap down the left;
 Next up, the events, the picked tile and chat down the right; the orders as round bubbles between them. Below 1024 px

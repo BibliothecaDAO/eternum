@@ -848,6 +848,9 @@ const chooseFirstOrder = async (browser) => {
     PLAYABLE_WAIT_MS,
   );
   browser.click(orders[0].label);
+  const foundLabel = wordAt("HOME_STEP_WORDS.found");
+  await readUntil(() => browser.read(buttonLabelled(`^${foundLabel}$`)), Boolean, PLAYABLE_WAIT_MS);
+  browser.click(foundLabel);
   return orders;
 };
 const ASPECT_SETTLES = `JSON.stringify((window.__labChain?.sent ?? [])
@@ -923,7 +926,7 @@ const ASPECT_SETTLE_STEPS = [
       if (choice.sent !== 0 || choice.cards.length !== 4) return { choice, choosing };
       browser.click("Join Havoc");
       const orders = await chooseFirstOrder(browser);
-      await waitFor(browser, (seen) => seen.playable && seen.scene === "hex", PLAYABLE_WAIT_MS);
+      await waitFor(browser, (seen) => seen.playable && seen.scene === "map", PLAYABLE_WAIT_MS);
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
       )`);
@@ -954,7 +957,7 @@ const ASPECT_SETTLE_STEPS = [
         holdsItsKnightsAtHome(played) &&
         offersItsKnightsOut(played.deploy) &&
         seen.playable &&
-        isIn(seen, "Realm", "hex")
+        isIn(seen, "Map", "map")
         ? completed(played)
         : failed("The Order chosen inside Havoc must be submitted and its Aspect become the home's membership", played);
     },

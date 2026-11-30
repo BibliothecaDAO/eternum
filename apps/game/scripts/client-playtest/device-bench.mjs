@@ -320,10 +320,10 @@ async function retainedHeap(device, minute) {
 
 const foundingStep = (playItem) => `(() => {
   if ((window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive")) return "playing";
-  const orders = [...document.querySelectorAll(".aspect-picker__order")];
-  if (orders.length > 0) { orders[0].click(); return "order"; }
   const create = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === ${JSON.stringify(wordAt("COUNTDOWN_WORDS.create"))} && !button.disabled);
   if (create) { create.click(); return "create"; }
+  const orders = [...document.querySelectorAll(".aspect-picker__order")];
+  if (orders.length > 0 && !orders.some((order) => order.hasAttribute("data-chosen"))) { orders[0].click(); return "order"; }
   const aspect = [...document.querySelectorAll(".app-aspect-card")].find((card) => !card.disabled);
   if (aspect) { aspect.click(); return "aspect"; }
   const verb = document.querySelector('[data-play-item="${playItem}"] :is([data-play-verb="play"], [data-play-verb="resume"]):not([disabled])');

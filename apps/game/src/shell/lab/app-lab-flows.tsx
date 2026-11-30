@@ -184,23 +184,28 @@ export const LabDoorway = () => {
           realmOrder={4}
           keptOrder={null}
           chosen={null}
+          selectedOrder={null}
           joining={null}
           offered={null}
           onChoose={noop}
-          onFound={noop}
+          onSelectOrder={noop}
         />
       )}
       {state === "aspect-kept" && (
-        <AspectPicker
-          members={LAB_ASPECT_MEMBERS}
-          realmOrder={null}
-          keptOrder={LAB_INVITE.order}
-          chosen={null}
-          joining={null}
-          offered={null}
-          onChoose={noop}
-          onFound={noop}
-        />
+        <>
+          <AspectPicker
+            members={LAB_ASPECT_MEMBERS}
+            realmOrder={null}
+            keptOrder={LAB_INVITE.order}
+            chosen={null}
+            selectedOrder={LAB_INVITE.order}
+            joining={null}
+            offered={null}
+            onChoose={noop}
+            onSelectOrder={noop}
+          />
+          <FoundButton founding={false} ready onFound={noop} />
+        </>
       )}
       {state === "realm-side" && (
         <RealmSideWarning
@@ -270,17 +275,31 @@ const LAB_ASPECT_MEMBERS = { 1: 38, 2: 21, 3: 1, 4: 0 };
 const LAB_HARMONY_REALM = 2;
 const LabAspectStep = () => {
   const [chosen, setChosen] = useState<AspectId | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<number | null>(null);
   const [joining, setJoining] = useState<number | null>(null);
   return (
-    <AspectPicker
-      members={LAB_ASPECT_MEMBERS}
-      realmOrder={null}
-      keptOrder={null}
-      chosen={chosen}
-      joining={joining}
-      offered={null}
-      onChoose={setChosen}
-      onFound={setJoining}
-    />
+    <>
+      <AspectPicker
+        members={LAB_ASPECT_MEMBERS}
+        realmOrder={null}
+        keptOrder={null}
+        chosen={chosen}
+        selectedOrder={selectedOrder}
+        joining={joining}
+        offered={null}
+        onChoose={(next) => {
+          setChosen(next);
+          setSelectedOrder(null);
+        }}
+        onSelectOrder={setSelectedOrder}
+      />
+      <FoundButton
+        founding={joining !== null}
+        ready={selectedOrder !== null}
+        onFound={() => {
+          if (selectedOrder !== null) setJoining(selectedOrder);
+        }}
+      />
+    </>
   );
 };

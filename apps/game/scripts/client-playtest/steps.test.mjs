@@ -1055,7 +1055,7 @@ it("requires an opened army panel and no retired LORDS controls", () => {
 it("requires the selected Aspect in both the founding command and its membership result", () => {
   const verify = STEP_SETS["lab-aspect-settle"].steps[0].verify;
   const choice = { sent: 0, cards: ["Join Prowess", "Join Luminary", "Join Havoc", "Join Insight"] };
-  const seen = { scene: "hex", rendered: "hex", place: "Realm", playable: true };
+  const seen = { scene: "map", rendered: "map", place: "Map", playable: true };
   const orders = [{ label: "Play as the Order shown first", order: "3" }];
   const release = JSON.parse(
     readFileSync(
