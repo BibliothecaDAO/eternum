@@ -1,9 +1,12 @@
 import type {
+  HeraldAspectBane,
   HeraldAspectRace,
+  HeraldAspectTriumphDay,
   HeraldGameDirectory,
   HeraldGameDirectoryEntry,
   HeraldPlayerQuest,
   HeraldPlayerStructure,
+  TriumphStage,
 } from "@bibliothecadao/eternum/game-sync";
 import {
   DAILY_QUEST_MODELS,
@@ -25,9 +28,11 @@ import {
   NativeFactStore,
   questBonusPercent,
   raceFinishHeight,
+  readAspectBaneDay,
   sellsFragments,
   triumphPercentsOf,
   visibleFragmentsBalance,
+  worldBanePercent,
 } from "@bibliothecadao/eternum/game-client";
 import {
   aspects,
@@ -118,6 +123,15 @@ interface DirectoryRows {
   raceResults: FoldRow[];
   questRules: FoldRow[];
   aspectHyperstructures: FoldRow[];
+  altarBars: FoldRow[];
+  deepRules: FoldRow[];
+  triumphDays: FoldRow[];
+  baneRules: FoldRow[];
+  firstTeamBanes: FoldRow[];
+  worldBanes: FoldRow[];
+  teamBanes: FoldRow[];
+  baneProgress: FoldRow[];
+  aspectActivity: FoldRow[];
   releases: FoldRow[];
   fragments: FoldRow[];
   seals: FoldRow[];
@@ -181,6 +195,15 @@ function directoryRows(input: DirectoryInput): DirectoryRows {
     raceResults: rows("RaceResult"),
     questRules: rows("QuestRules"),
     aspectHyperstructures: rows("AspectHyperstructure"),
+    altarBars: rows("AltarBar"),
+    deepRules: rows("DeepRules"),
+    triumphDays: rows("TriumphDay"),
+    baneRules: rows("BaneRules"),
+    firstTeamBanes: rows("FirstTeamBane"),
+    worldBanes: rows("WorldBane"),
+    teamBanes: rows("TeamBane"),
+    baneProgress: rows("BaneProgress"),
+    aspectActivity: rows("AspectActivity"),
     releases: rows("GameRelease"),
     fragments: rows("Fragments"),
     seals: rows("Seal"),
@@ -317,6 +340,24 @@ export function directoryFact(model: string, row: Row | undefined): unknown {
       return row.bonus_percent;
     case "AspectHyperstructure":
       return [row.aspect, row.height];
+    case "AltarBar":
+      return [row.aspect, row.charge];
+    case "DeepRules":
+      return row.altar_threshold;
+    case "TriumphDay":
+      return [row.aspect, row.stage, row.day];
+    case "BaneRules":
+      return [row.quorum_percent, row.beast_percent, row.stamina_percent, row.production_percent];
+    case "FirstTeamBane":
+      return row.issued_day;
+    case "WorldBane":
+      return [row.day, row.kind];
+    case "TeamBane":
+      return [row.aspect, row.day, row.source];
+    case "BaneProgress":
+      return [row.aspect, row.day, row.ended_at];
+    case "AspectActivity":
+      return [row.aspect, row.day, row.active];
     case "RealmSkin":
       return row.family;
     case "Structure":
@@ -394,7 +435,7 @@ function directoryEntry(game: Row, facts: DirectoryRows, input: DirectoryInput):
     clock,
     player_count: new Set(settlements.map((row) => address(row.owner))).size,
     aspect_members: aspectMembersOf(facts, game.game_id),
-    aspect_race: aspectRaceOf(facts, game.game_id, calendar),
+    aspect_race: aspectRaceOf(facts, game.game_id, calendar, day, input.timestamp),
     quest_bonus_percent: questBonusPercentOf(facts, game.game_id),
     player_state: directoryPlayerState(game, facts, input),
     realm_skin_enabled:
@@ -421,7 +462,13 @@ function questBonusPercentOf(facts: DirectoryRows, gameId: unknown): number | nu
   return rules ? questBonusPercent({ bonus_percent: number(rules.bonus_percent) }) : null;
 }
 
-function aspectRaceOf(facts: DirectoryRows, gameId: unknown, calendar: SeasonCalendar | null): HeraldAspectRace | null {
+function aspectRaceOf(
+  facts: DirectoryRows,
+  gameId: unknown,
+  calendar: SeasonCalendar | null,
+  activeDay: { index: number; start: number } | null,
+  timestamp: number,
+): HeraldAspectRace | null {
   const rules = gameRows(facts.raceRules, gameId)[0];
   if (!rules) return null;
   const rows = gameRows(facts.aspectHyperstructures, gameId);
@@ -429,6 +476,10 @@ function aspectRaceOf(facts: DirectoryRows, gameId: unknown, calendar: SeasonCal
   const winner =
     result && result.winner !== null && result.winner !== undefined ? catalogAspectId(number(result.winner)) : null;
   const seasonDays = raceSeasonDaysOf(calendar, number(rules.season_days));
+  const deepRules = gameRows(facts.deepRules, gameId)[0];
+  const altarBars = gameRows(facts.altarBars, gameId);
+  const triumphDays = gameRows(facts.triumphDays, gameId);
+  const activeBanes = activeDay !== null ? aspectBanesOf(facts, gameId, activeDay, timestamp) : null;
   return {
     finish_height: raceFinishHeight(number(rules.stage_height)),
     season_days: seasonDays,
@@ -442,7 +493,67 @@ function aspectRaceOf(facts: DirectoryRows, gameId: unknown, calendar: SeasonCal
       spoils_percent: number(rules.spoils_percent),
     }),
     winner,
+    ...(deepRules
+      ? {
+          altar_threshold: number(deepRules.altar_threshold),
+          altars: Object.fromEntries(
+            aspects.map(({ id }) => [id, number(altarBars.find((row) => number(row.aspect) === id)?.charge ?? 0)]),
+          ) as Record<AspectId, number>,
+        }
+      : {}),
+    ...(triumphDays.length > 0 ? { triumph_days: aspectTriumphDaysOf(triumphDays) } : {}),
+    ...(activeBanes !== null ? { active_banes: activeBanes } : {}),
   };
+}
+
+function aspectTriumphDaysOf(rows: readonly Row[]): Record<AspectId, HeraldAspectTriumphDay[]> {
+  return Object.fromEntries(
+    aspects.map(({ id }) => [
+      id,
+      rows
+        .filter((row) => number(row.aspect) === id)
+        .map((row) => ({ stage: number(row.stage) as TriumphStage, day: number(row.day) }))
+        .sort((left, right) => left.stage - right.stage),
+    ]),
+  ) as Record<AspectId, HeraldAspectTriumphDay[]>;
+}
+
+function aspectBanesOf(
+  facts: DirectoryRows,
+  gameId: unknown,
+  today: { index: number; start: number },
+  timestamp: number,
+): Record<AspectId, HeraldAspectBane | null> | null {
+  const numericGameId = number(gameId);
+  const matching = (rows: readonly FoldRow[], model: string) =>
+    rows
+      .filter(({ value }) => integer(value.game_id) === integer(gameId))
+      .map(({ key, value }) => ({ model, key, value }));
+  const store = new NativeFactStore();
+  store.applyFacts([
+    ...matching(facts.baneRules, "BaneRules"),
+    ...matching(facts.firstTeamBanes, "FirstTeamBane"),
+    ...matching(facts.worldBanes, "WorldBane"),
+    ...matching(facts.teamBanes, "TeamBane"),
+    ...matching(facts.baneProgress, "BaneProgress"),
+    ...matching(facts.aspectActivity, "AspectActivity"),
+  ]);
+  store.setSnapshot({ gameId: numericGameId, complete: true, actor: "0x0", timestamp });
+  const baneRules = store.get("BaneRules", { game_id: numericGameId });
+  if (!baneRules) return null;
+  let hasAny = false;
+  const entries = aspects.map(({ id }): [AspectId, HeraldAspectBane | null] => {
+    const reading = readAspectBaneDay(store, numericGameId, id, today);
+    const bane = reading.known?.bane ?? null;
+    if (!bane) return [id, null];
+    hasAny = true;
+    const lifted = bane.endedAt !== 0 && bane.endedAt <= timestamp;
+    if (bane.type === "team") {
+      return [id, { kind: "team", source: catalogAspectId(bane.source), lifted }];
+    }
+    return [id, { kind: "world", world_kind: bane.kind, percent: worldBanePercent(baneRules, bane.kind), lifted }];
+  });
+  return hasAny ? (Object.fromEntries(entries) as Record<AspectId, HeraldAspectBane | null>) : null;
 }
 
 /**

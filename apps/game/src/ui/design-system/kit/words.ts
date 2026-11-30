@@ -1263,6 +1263,25 @@ export const ASPECT_PAGE_WORDS = {
   triumph: { 1: "Clear Mist", 2: "Second Wind", 3: "Pale Moon", 4: "Spoils" },
   glory: "Glory",
 } as const;
+export const TRIUMPH_WORDS = {
+  activeToday: "Active today",
+  activeChip: (name: string, left?: string) => (left ? `${name} · ${left}` : `${name} · Active today`),
+  scheduledChip: (name: string) => `${name} · Tomorrow`,
+  ranDay: (day: number) => `Ran Day ${formatExact(day)}`,
+  activeLeft: (left: string) => `Active today · ${left} left`,
+  startsTomorrow: "Starts tomorrow · lasts all day",
+  stageReachedKicker: (stage: number) => `Stage ${formatExact(stage)} Reached`,
+  activeBannerKicker: "Triumph Active Today",
+  stageFeedTitle: (aspect: string, stage: number, name: string) =>
+    `${aspect} reached Stage ${formatExact(stage)}: ${name}`,
+  stageFeedDetail: (rule: string) => `Starts tomorrow · ${rule} all day`,
+  activeFeedTitle: (name: string) => `${name} is active today`,
+  activeFeedDetail: (rule: string, left?: string) => (left ? `${rule} · ${left} left` : `${rule} · all day`),
+  hudPillLabel: (name: string, rule: string, timing: string) => `${name} · ${rule} · ${timing}`,
+  baneBadge: (name: string, left?: string) => (left ? `${name} · ${left}` : name),
+  statusLoading: "Loading status…",
+  inviteFewestNote: (aspect: string) => `Fewest players · invites join ${aspect}`,
+} as const;
 export const HUD_GLORY_WORDS = {
   tip: (glory: number) => DEEP_WORDS.glory(glory),
   earningTip: (glory: number, perMin: number) =>

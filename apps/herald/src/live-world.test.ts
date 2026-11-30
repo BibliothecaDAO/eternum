@@ -9,7 +9,7 @@ import {
   structureValue,
   explorerValue,
   gameRegistryEvent,
-  seedDerivedRows,
+  chainRowsAfterSeeding,
   receipt,
   rowEvent,
   rulesEvent,
@@ -101,7 +101,7 @@ async function expeditionWorld() {
   native.applyReceipt(
     fold,
     receipt(
-      seedDerivedRows(fold, decoder, [
+      chainRowsAfterSeeding(fold, decoder, [
         gameRegistryEvent({
           name: "7",
           start_settling_at: String(dayStart + 120),

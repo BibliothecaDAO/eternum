@@ -15,7 +15,7 @@ import {
   type OwnGloryRow,
 } from "@/shell/season-tab/glory-rows";
 import { HUD_QUERIES } from "@/tokens";
-import { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS } from "@/ui/design-system/kit/words";
+import { ASPECT_PAGE_WORDS, DAY_BANNER_WORDS, SEASON_BOARD_WORDS, TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
 import type { RaceMemberRow } from "@bibliothecadao/eternum/game-client";
 import { formatShort, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonStanding } from "./season-leaderboard";
@@ -324,5 +324,128 @@ it("renders the Deep lock button inline inside Standing and PhoneFoot without po
   expect(phoneFix).toBeDefined();
   act(() => standingFix!.click());
   expect(onFix).toHaveBeenCalledTimes(1);
+  act(() => root.unmount());
+});
+
+it("renders each Aspect's Bane bar, active Boon/Bane badges, and Triumph rule tooltips in Option A War Room", () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const race: SeasonAspect[] = [
+    {
+      aspectId: 1,
+      rank: 1,
+      height: 4_200,
+      stage: 3,
+      pool: 42_000,
+      members: 14,
+      own: true,
+      altar: { charge: 300, threshold: 1_000 },
+      baneState: "known",
+      badges: [
+        {
+          kind: "boon",
+          label: TRIUMPH_WORDS.activeChip(ASPECT_PAGE_WORDS.triumph[2], "4h 12m"),
+          detail: DAY_BANNER_WORDS.triumphRule[2](200),
+          icon: "stamina",
+        },
+        {
+          kind: "bane",
+          label: TRIUMPH_WORDS.baneBadge("Blood Moon", "4h 12m"),
+          detail: DAY_BANNER_WORDS.beastBane(120),
+          icon: "bane-world",
+        },
+      ],
+      triumphs: [
+        {
+          stage: 1,
+          name: ASPECT_PAGE_WORDS.triumph[1],
+          height: 2_000,
+          rule: DAY_BANNER_WORDS.triumphRule[1](200),
+          status: "past",
+          day: 1,
+        },
+        {
+          stage: 2,
+          name: ASPECT_PAGE_WORDS.triumph[2],
+          height: 4_000,
+          rule: DAY_BANNER_WORDS.triumphRule[2](200),
+          status: "active",
+          day: 2,
+          timeLeft: "4h 12m",
+        },
+      ],
+    },
+  ];
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  act(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SeasonLeaderboard
+            players={14}
+            race={race}
+            finishHeight={10_000}
+            stages={5}
+            result={null}
+            rosters={nativeRosters(SMALL)}
+            own={ownRow(SMALL)}
+            standing={null}
+            names="ready"
+            onClose={() => undefined}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  expect(host.querySelector("[data-aspect-bane-bar]")?.textContent).toContain(
+    SEASON_BOARD_WORDS.altarCharge(300, 1_000),
+  );
+  expect(host.querySelector('[data-badge-kind="boon"]')?.textContent).toContain(ASPECT_PAGE_WORDS.triumph[2]);
+  expect(host.querySelector('[data-badge-kind="bane"]')?.textContent).toContain("Blood Moon");
+  expect(host.querySelector('[role="tooltip"]')?.textContent).toContain(DAY_BANNER_WORDS.triumphRule[1](200));
+  expect(host.querySelector('[data-aspect-id="1"]')?.getAttribute("data-bane-state")).toBe("known");
+  act(() => root.unmount());
+});
+
+it("marks an Aspect card with data-bane-state=unknown when its daily bane has not been rolled yet", () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  act(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SeasonLeaderboard
+            players={1}
+            race={[
+              {
+                aspectId: 1,
+                rank: 1,
+                height: 0,
+                stage: 1,
+                pool: 0,
+                members: 1,
+                own: true,
+                baneState: "unknown",
+                badges: [],
+                triumphs: [],
+              },
+            ]}
+            finishHeight={10_000}
+            stages={5}
+            result={null}
+            rosters={nativeRosters(SMALL)}
+            own={ownRow(SMALL)}
+            standing={null}
+            names="ready"
+            onClose={() => undefined}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  expect(host.querySelector('[data-aspect-id="1"]')?.getAttribute("data-bane-state")).toBe("unknown");
+  expect(host.querySelector('[data-aspect-id="1"] [data-state="unknown"][aria-busy="true"]')).not.toBeNull();
+  expect(host.querySelector('[data-badge-kind="bane"]')).toBeNull();
   act(() => root.unmount());
 });

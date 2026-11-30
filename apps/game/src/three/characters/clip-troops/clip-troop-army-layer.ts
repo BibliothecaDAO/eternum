@@ -1,6 +1,12 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import type { Euler, Scene, Vector3 } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
+import {
+  createTroopTriumphEffect,
+  disposeTroopTriumphEffect,
+  stepTroopTriumphEffect,
+  type TroopTriumphEffect,
+} from "../../effects/triumph-troop-vfx";
 import { worldYawBetween } from "../../utils/unit-facing";
 import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { T1_CLIP_TROOP_MODELS, type ClipTroopModel } from "./clip-troop-models";
@@ -30,6 +36,7 @@ interface ArmyActorRecord {
   color?: string;
   shieldEmblemKey: string;
   combatYaw?: number;
+  triumph?: TroopTriumphEffect;
 }
 
 interface FallenTroop {
@@ -109,8 +116,23 @@ export class ClipTroopArmyLayer {
   }
 
   update(deltaSeconds: number): void {
-    this.actors.forEach(({ actor }) => actor.update(deltaSeconds));
+    this.actors.forEach((record) => {
+      record.actor.update(deltaSeconds);
+      if (record.triumph) this.updateTriumph(record, deltaSeconds);
+    });
     this.fallen.forEach((troop) => this.layToRest(troop, deltaSeconds));
+  }
+
+  playTriumphOnTroops(entityIds: Iterable<number>, aspectColorHex: string): number {
+    let lit = 0;
+    for (const entityId of entityIds) {
+      const record = this.actors.get(entityId);
+      if (!record) continue;
+      if (record.triumph) disposeTroopTriumphEffect(record.triumph);
+      record.triumph = createTroopTriumphEffect(record.actor.object, record.color ?? aspectColorHex, aspectColorHex);
+      lit += 1;
+    }
+    return lit;
   }
 
   strike(entityId: number, target: Vector3): void {
@@ -136,6 +158,10 @@ export class ClipTroopArmyLayer {
   fall(entityId: number): void {
     const record = this.actors.get(entityId);
     if (!record) return;
+    if (record.triumph) {
+      disposeTroopTriumphEffect(record.triumph);
+      record.triumph = undefined;
+    }
     this.actors.delete(entityId);
     record.actor.fall();
     this.fallen.add({ actor: record.actor, lyingSeconds: 0 });
@@ -158,7 +184,10 @@ export class ClipTroopArmyLayer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.actors.forEach(({ actor }) => actor.dispose());
+    this.actors.forEach((record) => {
+      if (record.triumph) disposeTroopTriumphEffect(record.triumph);
+      record.actor.dispose();
+    });
     this.actors.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
@@ -172,6 +201,7 @@ export class ClipTroopArmyLayer {
     this.actors.forEach((record, entityId) => {
       const presented = this.desiredEntityIds.has(entityId);
       if (presented) return;
+      if (record.triumph) disposeTroopTriumphEffect(record.triumph);
       record.actor.dispose();
       this.actors.delete(entityId);
     });
@@ -192,7 +222,21 @@ export class ClipTroopArmyLayer {
 
   private dye(record: ArmyActorRecord, color: string): void {
     record.color = color;
-    record.actor.dye(color);
+    if (record.triumph) record.triumph.baseColor.set(color);
+    else record.actor.dye(color);
+  }
+
+  private updateTriumph(record: ArmyActorRecord, deltaSeconds: number): void {
+    const effect = record.triumph;
+    if (!effect) return;
+    const { done, tint } = stepTroopTriumphEffect(effect, deltaSeconds);
+    if (done) {
+      disposeTroopTriumphEffect(effect);
+      record.triumph = undefined;
+      if (record.color) record.actor.dye(record.color);
+      return;
+    }
+    record.actor.dye(tint);
   }
 
   private layToRest(troop: FallenTroop, deltaSeconds: number): void {

@@ -2,7 +2,7 @@ import { CairoCustomEnum } from "starknet";
 import { expect, it } from "vitest";
 import { LiveWorld } from "./live-world";
 import type { MadaraRpc } from "./madara-rpc";
-import { gameRegistryEvent, seedDerivedRows, receipt, rowEvent, rulesEvent, setup } from "./native/fixtures";
+import { gameRegistryEvent, chainRowsAfterSeeding, receipt, rowEvent, rulesEvent, setup } from "./native/fixtures";
 import type { HeraldStreamMessage } from "./stream-protocol";
 import type { RpcBlockWithReceipts } from "./types";
 
@@ -15,7 +15,7 @@ it("preserves the whole Blitz game's facts through snapshot, overlay, confirmati
   native.applyReceipt(
     fold,
     receipt(
-      seedDerivedRows(fold, decoder, [
+      chainRowsAfterSeeding(fold, decoder, [
         gameRegistryEvent({
           name: "7",
           start_settling_at: "120",

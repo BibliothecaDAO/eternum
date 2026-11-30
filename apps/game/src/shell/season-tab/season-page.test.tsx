@@ -564,14 +564,14 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
   try {
     expect(container.querySelector("[data-season-race]")).not.toBeNull();
     expect(container.querySelectorAll(".hyper-tile")).toHaveLength(4);
-    expect(container.querySelector('[data-aspect-id="1"] .hyper-tile__count')?.textContent).toBe("6,400");
+    expect(container.querySelector('[data-aspect-id="1"] .aspect-card__count')?.textContent).toBe("6,400");
     expect(container.querySelector("[data-aspect-summary]")).toBeNull();
     expect(container.textContent).toContain("Day 4 of 30");
     expect(container.textContent).not.toContain("LORDS");
     expect(container.querySelector(".season-triumphs__grid")).toBeNull();
     const triumphTracks = [...container.querySelectorAll(".hyper-tile [data-stage-triumphs]")];
     expect(triumphTracks).toHaveLength(4);
-    expect(triumphTracks.map((track) => track.querySelectorAll(".hyper-tile__marker[data-reached]").length)).toEqual([
+    expect(triumphTracks.map((track) => track.querySelectorAll(".aspect-card__marker[data-reached]").length)).toEqual([
       4, 2, 0, 0,
     ]);
     const triumphs = triumphTracks[0]!;
@@ -656,20 +656,20 @@ it.each([1440, 390])(
       expect(container.textContent).not.toContain(SEASON_ERROR);
       const cards = [...container.querySelectorAll(".hyper-tile")];
       expect(cards).toHaveLength(4);
-      expect(cards.map((card) => card.querySelector(".hyper-tile__count")?.textContent)).toEqual([
+      expect(cards.map((card) => card.querySelector(".aspect-card__count")?.textContent)).toEqual([
         "6,400",
         "4,100",
         "0",
         "0",
       ]);
-      expect(cards.map((card) => card.querySelector(".hyper-tile__goal")?.textContent)).toEqual([
+      expect(cards.map((card) => card.querySelector(".aspect-card__goal")?.textContent)).toEqual([
         "of 7,500",
         "of 7,500",
         "of 7,500",
         "of 7,500",
       ]);
-      expect(cards.map((card) => card.querySelectorAll(".hyper-tile__pip[data-filled]").length)).toEqual([4, 2, 0, 0]);
-      expect(cards.map((card) => card.querySelector(".hyper-tile__members")?.textContent)).toEqual([
+      expect(cards.map((card) => card.querySelectorAll(".aspect-card__pip[data-done]").length)).toEqual([4, 2, 0, 0]);
+      expect(cards.map((card) => card.querySelector(".aspect-card__members")?.textContent)).toEqual([
         "40",
         "38",
         "34",

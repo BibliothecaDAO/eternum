@@ -125,6 +125,31 @@ const frontier = (withRealm: boolean) =>
       season_days: 50,
       heights: { 1: 6_400, 2: 7_850, 3: 4_100, 4: 2_900 },
       triumph_percents: triumphPercentsOf(release.definition.economy.race.Some),
+      altar_threshold: 1_000,
+      altars: { 1: 680, 2: 420, 3: 890, 4: 180 },
+      triumph_days: {
+        1: [
+          { stage: 1, day: 8 },
+          { stage: 2, day: 11 },
+          { stage: 3, day: 12 },
+        ],
+        2: [
+          { stage: 1, day: 6 },
+          { stage: 2, day: 9 },
+          { stage: 3, day: 10 },
+        ],
+        3: [
+          { stage: 1, day: 7 },
+          { stage: 2, day: 12 },
+        ],
+        4: [{ stage: 1, day: 9 }],
+      },
+      active_banes: {
+        1: null,
+        2: { kind: "team", source: 1, lifted: false },
+        3: null,
+        4: null,
+      },
     },
     quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,
     player_state: withRealm ? owned : null,

@@ -146,6 +146,9 @@ const AspectSeasonView = ({
           finishHeight={finishHeight}
           ownAspect={ownAspect}
           triumphs={triumphs}
+          race={season.aspect_race}
+          dayIndex={day.day !== undefined ? day.day - 1 : null}
+          secondsLeft={day.secondsLeft}
         />
       </AppPanel>
       <div className="season-grid">

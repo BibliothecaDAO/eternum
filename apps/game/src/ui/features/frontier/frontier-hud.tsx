@@ -32,6 +32,8 @@ import { FrontierArmy } from "./army/frontier-army";
 import { FrontierOathPick } from "./army/oath-pick";
 import { preloadTroopPortraits } from "./sites/fight-side";
 import { FightBanner } from "./sites/fight-banner";
+import { TriumphAnnouncements } from "./aspect/triumph-announcements";
+import { TriumphHudPill } from "./aspect/triumph-hud-pill";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { type ArmyOrder, useArmyOrder } from "./hud/army-order";
@@ -364,7 +366,14 @@ const FrontierHudBody = ({
           : undefined
       }
       menu={phoneMenu}
-      quest={own ? <DailyQuestChip realm={own} /> : undefined}
+      quest={
+        own ? (
+          <>
+            <DailyQuestChip realm={own} />
+            <TriumphHudPill realm={own} rules={rules} compact />
+          </>
+        ) : undefined
+      }
       questCard={noticeAtFoot ? undefined : questDock || undefined}
       notice={noticeAtFoot ? undefined : openingNotice}
       spectatorChip={phoneSpectatorChip}
@@ -413,6 +422,7 @@ const FrontierHudBody = ({
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
       <FightBanner />
+      <TriumphAnnouncements realm={own} rules={rules} />
     </>
   );
 
@@ -425,7 +435,14 @@ const FrontierHudBody = ({
           onOpenToday={() => setSurface(surface === "today" ? null : "today")}
         />
       }
-      quest={own ? <DailyQuestChip realm={own} /> : undefined}
+      quest={
+        own ? (
+          <>
+            <DailyQuestChip realm={own} />
+            <TriumphHudPill realm={own} rules={rules} />
+          </>
+        ) : undefined
+      }
       placeSwitch={placeSwitch}
       chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
       realm={realmCard}

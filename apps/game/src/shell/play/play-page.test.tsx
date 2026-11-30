@@ -321,20 +321,20 @@ it.each([1440, 390])(
     expect(known.container.querySelectorAll(".hyper-art__svg")).toHaveLength(0);
     const tiles = [...known.container.querySelectorAll(".hyper-tile")];
     expect(tiles.map((node) => node.getAttribute("data-stage"))).toEqual(["3", "1", "0", "0"]);
-    expect(tiles.map((node) => node.querySelectorAll(".hyper-tile__pip[data-filled]").length)).toEqual([3, 1, 0, 0]);
-    expect(tiles.map((node) => node.querySelector(".hyper-tile__count")?.textContent)).toEqual([
+    expect(tiles.map((node) => node.querySelectorAll(".aspect-card__pip[data-done]").length)).toEqual([3, 1, 0, 0]);
+    expect(tiles.map((node) => node.querySelector(".aspect-card__count")?.textContent)).toEqual([
       "7,500",
       "2,500",
       "0",
       "0",
     ]);
-    expect(tiles.map((node) => node.querySelector(".hyper-tile__goal")?.textContent)).toEqual([
+    expect(tiles.map((node) => node.querySelector(".aspect-card__goal")?.textContent)).toEqual([
       "of 10,000",
       "of 10,000",
       "of 10,000",
       "of 10,000",
     ]);
-    expect(tiles.map((node) => node.querySelector(".hyper-tile__members")?.textContent)).toEqual([
+    expect(tiles.map((node) => node.querySelector(".aspect-card__members")?.textContent)).toEqual([
       "42",
       "31",
       "18",

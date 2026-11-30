@@ -1,0 +1,146 @@
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
+import { ASPECT_PAGE_WORDS, DAY_BANNER_WORDS, TRIUMPH_WORDS, dayLeftCompact } from "@/ui/design-system/kit/words";
+import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
+import { configManager, type ExpeditionRules } from "@bibliothecadao/eternum";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { aspectName } from "@bibliothecadao/types";
+import { raceScenario } from "@/testing/frontier/race-scenario";
+
+import { dayClock } from "../hud/day-clock";
+import { buildAspectTriumphs, triumphTimingLine } from "./aspect-status-model";
+import { TriumphAnnouncements } from "./triumph-announcements";
+import { TriumphHudPill } from "./triumph-hud-pill";
+
+const context = vi.hoisted(() => ({ store: null as unknown as NativeFactStore, now: 0 }));
+
+vi.mock("@/hooks/context/game-context", () => ({
+  useGame: () => ({ setup: { store: context.store } }),
+}));
+vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
+  useNowSeconds: () => context.now,
+}));
+
+function setupTriumphFixture() {
+  const scenario = raceScenario(false);
+  const { store, player, startsAt } = scenario;
+  store.setSnapshot({ gameId: 1, actor: player, timestamp: startsAt, complete: true });
+  configManager.setActiveGame(1);
+  const game = store.require("GameRegistry", { game_id: 1 });
+  const slice = store.require("SliceRules", { game_id: 1 });
+  const settlement = store.require("SettlementRules", { game_id: 1 });
+  const rules: ExpeditionRules = {
+    seed: game.seed,
+    spacing: settlement.spacing,
+    startMainAt: Number(game.start_main_at),
+    endAt: Number(game.end_at),
+    scheduledEndAt: Number(game.scheduled_end_at),
+    dayUnitSeconds: slice.day_unit_seconds,
+  };
+  const home = store.require("Structure", { game_id: 1, entity_id: 7 });
+  context.store = store;
+  context.now = startsAt + 60;
+  return { store, rules, home, startsAt };
+}
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  useEventFeedStore.setState({ notices: [] });
+});
+
+describe("Triumph HUD pill and announcements", () => {
+  it("hides the Active Today pill when no own Triumph runs today, and shows effect + countdown when active", () => {
+    const { store, rules, home } = setupTriumphFixture();
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+
+    act(() => root.render(<TriumphHudPill realm={home} rules={rules} />));
+    expect(host.querySelector("[data-triumph-hud-pill]")).toBeNull();
+
+    store.applyFacts([
+      {
+        model: "TriumphDay",
+        key: store.wireKeyOf("TriumphDay", { game_id: 1, aspect: 1, stage: 2 })!,
+        value: { game_id: 1, aspect: 1, stage: 2, day: 0 },
+      },
+    ]);
+    act(() => root.render(<TriumphHudPill realm={home} rules={rules} />));
+    const expectedLeft = dayLeftCompact(dayClock(rules, context.now).secondsLeft);
+    const expectedRule = DAY_BANNER_WORDS.triumphRule[2](
+      store.require("RaceRules", { game_id: 1 }).second_wind_percent,
+    );
+    const expectedTip = TRIUMPH_WORDS.hudPillLabel(
+      ASPECT_PAGE_WORDS.triumph[2],
+      expectedRule,
+      TRIUMPH_WORDS.activeLeft(expectedLeft),
+    );
+    const pill = host.querySelector<HTMLButtonElement>("[data-triumph-hud-pill]");
+    expect(pill).not.toBeNull();
+    expect(pill?.textContent).toContain(ASPECT_PAGE_WORDS.triumph[2]);
+    expect(pill?.textContent).toContain(expectedLeft);
+    expect(pill?.getAttribute("data-tip")).toBe(expectedTip);
+    expect(pill?.getAttribute("aria-label")).toBe(expectedTip);
+    expect(pill?.querySelector('[role="tooltip"]')).toBeNull();
+
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it("keeps Triumph status neutral and omits ran-day copy when the day clock is unknown", () => {
+    const chips = buildAspectTriumphs(
+      [{ stage: 2, name: ASPECT_PAGE_WORDS.triumph[2], height: 4_000, rule: DAY_BANNER_WORDS.triumphRule[2](200) }],
+      new Map([[2, 3]]),
+      null,
+    );
+    expect(chips[0]?.status).toBe("unknown");
+    expect(triumphTimingLine(chips[0]!)).toBeNull();
+  });
+
+  it("announces rival stage crossings in Feed, renders own banner with no tooltip, and triggers troops-only VFX on activation", () => {
+    const { store, rules, home } = setupTriumphFixture();
+    const vfxAspects: number[] = [];
+    const unsub = subscribeTriumphTroopVfx((aspect) => vfxAspects.push(aspect));
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+
+    act(() => root.render(<TriumphAnnouncements realm={home} rules={rules} />));
+    expect(host.querySelector("[data-triumph-banner]")).toBeNull();
+
+    store.applyFacts([
+      {
+        model: "TriumphDay",
+        key: "0x9911",
+        value: { game_id: 1, aspect: 2, stage: 3, day: 1 },
+      },
+    ]);
+    act(() => root.render(<TriumphAnnouncements realm={home} rules={rules} />));
+    expect(host.querySelector("[data-triumph-banner]")).toBeNull();
+    const rivalNotice = useEventFeedStore
+      .getState()
+      .notices.find(
+        (item) => item.title === TRIUMPH_WORDS.stageFeedTitle(aspectName(2), 3, ASPECT_PAGE_WORDS.triumph[3]),
+      );
+    expect(rivalNotice).toBeDefined();
+
+    store.applyFacts([
+      {
+        model: "TriumphDay",
+        key: store.wireKeyOf("TriumphDay", { game_id: 1, aspect: 1, stage: 2 })!,
+        value: { game_id: 1, aspect: 1, stage: 2, day: 0 },
+      },
+    ]);
+    act(() => root.render(<TriumphAnnouncements realm={home} rules={rules} />));
+    const banner = host.querySelector('[data-triumph-banner="active"]');
+    expect(banner).not.toBeNull();
+    expect(banner?.textContent).toContain(ASPECT_PAGE_WORDS.triumph[2]);
+    expect(banner?.querySelector('[role="tooltip"]')).toBeNull();
+    expect(vfxAspects).toEqual([1]);
+
+    unsub();
+    act(() => root.unmount());
+    host.remove();
+  });
+});

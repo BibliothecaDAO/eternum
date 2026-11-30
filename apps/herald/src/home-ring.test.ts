@@ -15,7 +15,7 @@ import {
   structureValue,
   explorerValue,
   gameRegistryEvent,
-  seedDerivedRows,
+  chainRowsAfterSeeding,
   raw,
   receipt,
   rowEvent,
@@ -92,7 +92,7 @@ const frontierWorld = (homeRingView?: HomeRingView, call?: MadaraRpc["call"]) =>
   native.applyReceipt(
     fold,
     receipt(
-      seedDerivedRows(fold, decoder, [
+      chainRowsAfterSeeding(fold, decoder, [
         gameRegistryEvent({
           name: "7",
           start_settling_at: String(DAY_START + 120),
@@ -199,7 +199,7 @@ it("delivers that game's account labor grants through snapshots and confirmed di
   native.applyReceipt(
     fold,
     receipt(
-      seedDerivedRows(fold, decoder, [
+      chainRowsAfterSeeding(fold, decoder, [
         rowEvent("LaborGrant", ["2", "700", String(day)], { account: 10n, amount: 99n, essence: 1000n }),
         rowEvent("LaborGrant", ["1", "1", String(day - 1)], { account: 10n, amount: 33n, essence: 1000n }),
         rowEvent("LaborGrant", ["1", "2", String(day)], { account: 11n, amount: 44n, essence: 1000n }),

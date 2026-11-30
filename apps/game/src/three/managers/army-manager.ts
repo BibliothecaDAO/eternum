@@ -19,6 +19,8 @@ import {
   CLIP_TROOP_ATTACHMENT_SLOTS,
   reconcileClipTroopArmyRepresentations,
 } from "@/three/characters/clip-troops/clip-troop-army-representation";
+import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
+import { ASPECT_HEX } from "@/tokens";
 import { resolveTroopHeraldry } from "@/three/characters/clip-troops/troop-heraldry";
 import { resolveArmyOwnerState } from "@/three/managers/army-owner-resolution";
 import { ArmyModel } from "@/three/managers/army-model";
@@ -229,6 +231,7 @@ export class ArmyManager {
   private unsubscribeExplorerTroopsPresentation?: () => void;
   private unsubscribeStructureOwnership?: () => void;
   private unsubscribeSides?: () => void;
+  private unsubscribeTriumphVfx?: () => void;
   private readonly armyProjectionSyncs = new Map<ID, Promise<void>>();
   private attachmentManager: CosmeticAttachmentManager;
   private readonly activeClipTroopEntityIds = new Set<number>();
@@ -305,6 +308,7 @@ export class ArmyManager {
     this.unsubscribeSides = onSidesChanged(() =>
       this.armyPresentations.forEach((army) => this.refreshArmyCompactLabel(army)),
     );
+    this.unsubscribeTriumphVfx = subscribeTriumphTroopVfx((aspectId) => this.playAspectTriumphOnTroops(aspectId));
 
     // Initialize memory monitor for tracking army operations
     if (MEMORY_MONITORING_ENABLED) {
@@ -1300,6 +1304,16 @@ export class ArmyManager {
   private resolveHomeRealmName(army: ArmyData): string {
     if (!this.store || army.owningStructureId === null || army.owningStructureId === undefined) return "";
     return getEntityName(army.owningStructureId, this.store) ?? "";
+  }
+
+  private playAspectTriumphOnTroops(aspectId: AspectId): void {
+    const ids: number[] = [];
+    for (const army of this.visibleArmyRecords()) {
+      if (this.resolveHomeRealmHeraldry(army).realmAspect === aspectId) {
+        ids.push(this.toNumericId(army.entityId));
+      }
+    }
+    if (ids.length > 0) this.clipTroopArmyLayer.playTriumphOnTroops(ids, ASPECT_HEX[aspectId]);
   }
 
   private resolveArmyHeraldry(army: ArmyData) {
@@ -3057,6 +3071,8 @@ ${
     this.unsubscribeExplorerTroopsPresentation = undefined;
     this.unsubscribeSides?.();
     this.unsubscribeSides = undefined;
+    this.unsubscribeTriumphVfx?.();
+    this.unsubscribeTriumphVfx = undefined;
     this.unsubscribeStructureOwnership?.();
     this.unsubscribeStructureOwnership = undefined;
     this.armyProjectionSyncs.clear();

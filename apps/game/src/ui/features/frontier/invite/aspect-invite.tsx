@@ -6,35 +6,38 @@ import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { INVITE_WORDS } from "@/ui/design-system/kit/words";
+import { INVITE_WORDS, TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
 import { openXPost } from "@/utils/x-post";
 import { type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { aspectName, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
+import { aspectName, catalogAspectId, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
 import { useState } from "react";
 
 const INVITE_MODELS = ["HomeAspect"] as const;
 
-/**
- * Invite a friend to the player's Aspect (U13): its name and its four Orders' crests, then Post on X or Copy link with
- * the player's own invite link, which lands the friend on the Aspect's name and offers it to them first at founding.
- * Nothing for a home that joined no Aspect (a game without Aspects).
- */
 export const AspectInvite = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const { setup } = useGame();
   useNativeRevision(INVITE_MODELS);
   const joined = setup.store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id });
   if (!joined || !getActiveGame()) return null;
-  return <InviteToAspect />;
+  return <InviteToAspect ownAspect={catalogAspectId(joined.aspect)} />;
 };
 
-const InviteToAspect = () => {
+const InviteToAspect = ({ ownAspect }: { ownAspect: AspectId }) => {
   const link = useOwnInvite();
   if (link.aspect === null)
     return link.failed ? <HudNotice tone="bad" line={INVITE_WORDS.failed} retry={link.retry} /> : null;
-  return <InviteLink link={link} aspect={link.aspect} />;
+  return <InviteLink link={link} aspect={link.aspect} ownAspect={ownAspect} />;
 };
 
-const InviteLink = ({ link, aspect }: { link: ReturnType<typeof useOwnInvite>; aspect: AspectId }) => {
+const InviteLink = ({
+  link,
+  aspect,
+  ownAspect,
+}: {
+  link: ReturnType<typeof useOwnInvite>;
+  aspect: AspectId;
+  ownAspect: AspectId;
+}) => {
   const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
   const name = aspectName(aspect);
   const waiting = link.code === undefined && !link.failed ? INVITE_WORDS.making : undefined;
@@ -53,6 +56,9 @@ const InviteLink = ({ link, aspect }: { link: ReturnType<typeof useOwnInvite>; a
         <AspectMark aspect={aspect} size={28} decorative />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-hud-strong text-hud-ink">{INVITE_WORDS.title(name)}</span>
+          {aspect !== ownAspect && (
+            <span className="text-hud-label text-hud-muted">{TRIUMPH_WORDS.inviteFewestNote(name)}</span>
+          )}
           <span className="flex items-center gap-1.5">
             {ordersOfAspect(aspect).map(({ orderId }) => (
               <Icon key={orderId} name={orderMeaning(orderId)} size={20} />

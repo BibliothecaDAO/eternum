@@ -32,12 +32,17 @@ const TRIUMPH_PERCENT = {
   [nativeRaceConstants.SPOILS_STAGE]: "spoils_percent",
 } as const satisfies Record<TriumphStage, string>;
 
+export const TRIUMPH_STAGES = Object.keys(TRIUMPH_PERCENT)
+  .map(Number)
+  .sort((left, right) => left - right) as readonly TriumphStage[];
+
 export type { TriumphStage };
 
 export function triumphPercentsOf(
   rules: Record<(typeof TRIUMPH_PERCENT)[TriumphStage], number>,
 ): Record<TriumphStage, number> {
-  return Object.fromEntries(
-    (Object.keys(TRIUMPH_PERCENT).map(Number) as TriumphStage[]).map((stage) => [stage, rules[TRIUMPH_PERCENT[stage]]]),
-  ) as Record<TriumphStage, number>;
+  return Object.fromEntries(TRIUMPH_STAGES.map((stage) => [stage, rules[TRIUMPH_PERCENT[stage]]])) as Record<
+    TriumphStage,
+    number
+  >;
 }
