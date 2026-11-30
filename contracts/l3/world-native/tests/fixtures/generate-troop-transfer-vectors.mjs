@@ -17,3 +17,53 @@ writeFileSync(
   new URL("./troop-transfer.txt", import.meta.url),
   [cases.length, ...cases.flat(), bareArmyIntoEmptySlot, ""].join("\n"),
 );
+
+// Relics are ordered Blade, Ward, Plunder, Stamina, Antidote. Each has carried rank, active rank and expiry.
+const now = 1200;
+const armyOaths = 12;
+const armyRelics = [
+  [0, 4, 4800],
+  [2, 3, 2400],
+  [0, 2, now],
+  [1, 0, 0],
+  [0, 5, 7200],
+];
+const guardOaths = 4;
+const guardRelics = [
+  [2, 3000],
+  [1, 4600],
+  [3, 5900],
+];
+const sourceTraining = [2, 4];
+const targetTraining = [3, 2];
+const active = (rank, expiry) => (rank && expiry > now ? [rank, expiry] : [0, 0]);
+const army = [armyOaths, ...armyRelics.flatMap(([carried, rank, expiry]) => [carried, ...active(rank, expiry)])];
+const guard = [guardOaths, ...guardRelics.flatMap(([rank, expiry]) => active(rank, expiry))];
+
+// Kind 0 is a field army, kind 1 is a Deep slot. All rows move the whole source.
+const commitments = [
+  [0, 1, 600, 0, army],
+  [0, 1, 600, 400, [...army, ...guard]],
+  [1, 0, 400, 600, guard],
+  [0, 0, 600, 400, [...army, ...sourceTraining, ...targetTraining]],
+];
+writeFileSync(
+  new URL("./troop-transfer-commitments.txt", import.meta.url),
+  [
+    now,
+    armyOaths,
+    ...armyRelics.flat(),
+    guardOaths,
+    ...guardRelics.flat(),
+    ...sourceTraining,
+    ...targetTraining,
+    ...commitments.flatMap(([from, to, source, target, words]) => [
+      from,
+      to,
+      source,
+      target,
+      hash.computePoseidonHashOnElements(words),
+    ]),
+    "",
+  ].join("\n"),
+);

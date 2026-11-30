@@ -69,3 +69,64 @@ it("signs the native commitment vector for a whole bare army entering an empty s
   );
   expect(withRelic.expectation.expected_loadout).not.toBe(result.expectation.expected_loadout);
 });
+
+const sharedCommitments = new URL(
+  "../../../../contracts/l3/world-native/tests/fixtures/troop-transfer-commitments.txt",
+  import.meta.url,
+);
+const commitmentFields = readFileSync(sharedCommitments, "utf8").trim().split(/\s+/);
+const take = () => Number(commitmentFields.shift());
+const timestamp = take();
+const sharedArmyOaths = take();
+const sharedArmyRelics = (["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"] as const).map((kind) => ({
+  kind,
+  carried: take(),
+  rank: take(),
+  expiresAt: take(),
+}));
+const sharedGuardOaths = take();
+const sharedGuardRelics = (["Blade", "Ward", "Antidote"] as const).map((kind) => ({
+  kind,
+  rank: take(),
+  expiresAt: take(),
+}));
+const sharedActive = (relics: readonly Omit<TransferLoadout["active"][number], "secondsLeft">[]) =>
+  relics
+    .filter(({ rank, expiresAt }) => rank > 0 && expiresAt > timestamp)
+    .map(({ kind, rank, expiresAt }) => ({ kind, rank, expiresAt, secondsLeft: expiresAt - timestamp }));
+const sharedArmy = {
+  oaths: sharedArmyOaths,
+  active: sharedActive(sharedArmyRelics),
+  unused: sharedArmyRelics.flatMap(({ kind, carried }) => (carried ? [{ kind, rank: carried }] : [])),
+  logistics: take(),
+  oathSlots: take(),
+};
+const sharedReceiver = { ...emptyTransferLoadout, logistics: take(), oathSlots: take() };
+const sharedGuard = { oaths: sharedGuardOaths, active: sharedActive(sharedGuardRelics), unused: [] };
+
+const commitmentCases = [];
+while (commitmentFields.length) {
+  const from = take();
+  const to = take();
+  const sourceCount = take();
+  const targetCount = take();
+  const commitment = commitmentFields.shift()!;
+  commitmentCases.push({ from, to, sourceCount, targetCount, commitment });
+}
+
+it.each(commitmentCases)(
+  "signs the shared whole transfer from $from to $to with $targetCount troops at the target",
+  ({ from, to, sourceCount, targetCount, commitment }) => {
+    const source = body(from, sourceCount, from === 0 ? sharedArmy : sharedGuard);
+    const target = body(
+      to,
+      targetCount,
+      to === 0 ? sharedReceiver : targetCount > 0 ? sharedGuard : emptyTransferLoadout,
+    );
+    expect(troopTransferOutcome(source, target, sourceCount).expectation).toEqual({
+      expected_source_ends: true,
+      expected_target_empty: targetCount === 0,
+      expected_loadout: commitment,
+    });
+  },
+);
