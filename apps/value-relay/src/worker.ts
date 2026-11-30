@@ -769,4 +769,3 @@ const raceReceiptResponse = async (query: URLSearchParams, env: RelayEnv) => {
 
 const relayEffect = <A, E>(operation: string, make: () => Effect.Effect<A, E>) =>
   relayOperation(operation, () => Effect.runPromise(make()));
-
