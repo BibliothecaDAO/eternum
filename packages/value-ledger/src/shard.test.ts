@@ -309,7 +309,13 @@ it("sends one transaction at a time per signer, while reads and other signers go
     return accepted;
   });
   const operator = (accountAddress: string) =>
-    new ShardOperator({ chainId: "0x1", rpcUrl: "https://shard.test", gamesAddress: "0x10", accountAddress, privateKey: "0x1" });
+    new ShardOperator({
+      chainId: "0x1",
+      rpcUrl: "https://shard.test",
+      gamesAddress: "0x10",
+      accountAddress,
+      privateKey: "0x1",
+    });
   const granted = () => rpc.execute.mock.calls.map(([call]) => call.calldata[1]);
   const first = operator("0x20").admin("grant_seal", { game_id: 7, account: "0x1" });
   await vi.waitFor(() => expect(rpc.receipt).toHaveBeenCalledTimes(1));

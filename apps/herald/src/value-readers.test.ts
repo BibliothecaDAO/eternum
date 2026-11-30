@@ -188,7 +188,8 @@ it("pays the race of a settled Season game from the rows Herald keeps once it ev
   await expect(herald(`${heraldUrl}/games/1/snapshot?models=ExplorerTroops`)).resolves.toHaveProperty("status", 409);
 
   expect(await runTickJobs()).toEqual([]);
-  expect(ledgerSettlesRace).toHaveBeenCalledExactlyOnceWith({
+  expect(ledgerSettlesRace).toHaveBeenCalledOnce();
+  expect(ledgerSettlesRace).toHaveBeenCalledWith({
     chainId: target.chainId,
     gameId: 1,
     race: {

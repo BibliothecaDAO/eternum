@@ -61,7 +61,8 @@ export function cosignerClient(
 }
 
 async function refusalOf(response: Response) {
-  const body = response.status === 409 ? ((await response.json().catch(() => null)) as { error?: unknown } | null) : null;
+  const body =
+    response.status === 409 ? ((await response.json().catch(() => null)) as { error?: unknown } | null) : null;
   const reason = permanentRefusalOf(body?.error);
   return reason ? new CosignerRefusal(reason) : new Error("cosigner_unavailable");
 }
