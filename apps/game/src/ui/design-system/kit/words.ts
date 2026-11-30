@@ -498,21 +498,6 @@ export const SEASON_INVITE_WORDS = {
   line: (aspect: string) => `Copy your ${aspect} link. A friend who opens it starts in ${aspect}.`,
   copy: "Copy invite link",
 } as const;
-export const SEAL_CODE_WORDS = {
-  title: `Free ${ANCIENT_SEAL}?`,
-  haveCode: `Have an ${ANCIENT_SEAL} code?`,
-  line: "Quest bonus and a Realm skin. One code, one account.",
-  label: "Your code",
-  placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
-  redeem: "Apply",
-  redeeming: "Applying…",
-  held: `Your ${ANCIENT_SEAL} is held`,
-  heldLine: "It is yours when the season opens.",
-  refused: {
-    invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
-    code_unavailable: "Code is used, expired, or invalid.",
-  } satisfies Record<SealCodeRefusal, string>,
-} as const;
 /** The day-done card: "Day 12 done · Realm kept · Day 13 is open", and its one verb. */
 export const DAY_DONE = "complete";
 export const DAY_DONE_WORDS = {
@@ -674,6 +659,23 @@ const SHOP_PACK_WORDS = {
   Rerolls10: `${SHOP_ITEM_WORDS.OathReroll.name} ×10`,
   FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
 } as const satisfies Record<ShopPackId, string>;
+export const SEAL_CODE_WORDS = {
+  title: `Free ${ANCIENT_SEAL}?`,
+  haveCode: `Have an ${ANCIENT_SEAL} code?`,
+  line: "Quest bonus and a Realm skin. One code, one account.",
+  label: "Your code",
+  placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
+  redeem: "Apply",
+  redeeming: "Applying…",
+  held: `Your ${ANCIENT_SEAL} is held`,
+  heldLine: "It is yours when the season opens.",
+  refused: {
+    invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
+    code_unavailable: "Code is used, expired, or invalid.",
+    welcome_pack_held: `You already redeemed a ${SHOP_PACK_WORDS.Welcome} code.`,
+  } satisfies Record<SealCodeRefusal, string>,
+  welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} redeemed: it arrives in your season game.`,
+} as const;
 
 export const OATH_WAITING = "Oath ready: choose which army takes it";
 export const OATH_PICK = {

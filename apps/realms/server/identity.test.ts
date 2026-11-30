@@ -1412,20 +1412,20 @@ describe("identity Worker", () => {
     const fifth = await player("seal-five");
 
     expect(await first.held()).toEqual({ held: false });
-    expect(await first.redeem(` ${alpha.toLowerCase()} `)).toEqual([200, { held: true }]);
-    expect(await first.redeem(alpha)).toEqual([200, { held: true }]);
+    expect(await first.redeem(` ${alpha.toLowerCase()} `)).toEqual([200, { held: true, granted: "seal" }]);
+    expect(await first.redeem(alpha)).toEqual([200, { held: true, granted: "seal" }]);
     expect(await first.redeem(brave)).toEqual([200, { held: true }]);
     expect(await first.held()).toEqual({ held: true });
     expect(await second.redeem(alpha)).toEqual([410, { error: "code_unavailable" }]);
     expect(await second.held()).toEqual({ held: false });
-    expect(await second.redeem(brave)).toEqual([200, { held: true }]);
+    expect(await second.redeem(brave)).toEqual([200, { held: true, granted: "seal" }]);
     expect(await third.redeem("LATE2345")).toEqual([410, { error: "code_unavailable" }]);
     expect(await third.redeem("UNKN2345")).toEqual([410, { error: "code_unavailable" }]);
     expect(await third.redeem("NOPE")).toEqual([400, { error: "invalid_code" }]);
     expect(await third.redeem(charm)).toEqual([429, { error: "too_many_attempts" }]);
     expect(await fourth.redeem(42)).toEqual([400, { error: "invalid_code" }]);
-    expect(await fourth.redeem("KEEP-2345")).toEqual([200, { held: true }]);
-    expect(await fifth.redeem(charm)).toEqual([200, { held: true }]);
+    expect(await fourth.redeem("KEEP-2345")).toEqual([200, { held: true, granted: "seal" }]);
+    expect(await fifth.redeem(charm)).toEqual([200, { held: true, granted: "seal" }]);
     expect((await createBrowser().request("/api/seal-code")).status).toBe(401);
   });
 

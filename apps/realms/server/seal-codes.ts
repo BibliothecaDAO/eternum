@@ -1,5 +1,5 @@
 import { Data, Effect } from "effect";
-import type { SealCodeRefusal } from "@realms-world/identity";
+import { REDEEM_CODE_KINDS, type RedeemCodeKind, type SealCodeRefusal } from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
 import { directoryShardOf } from "./directory";
@@ -12,7 +12,7 @@ import {
   sealCodeHashes,
   type SealCodeHashes,
 } from "./public-codes";
-import { grantSealOf, isPermanentRelayRefusal } from "./fragment-credit";
+import { creditPackOf, grantSealOf, isPermanentRelayRefusal, type PackCredit } from "./fragment-credit";
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import { accountKey, playerAccounts } from "./player-accounts";
@@ -33,6 +33,7 @@ export interface SealCodeWorld {
   allowsAttempt: (owner: string) => Promise<boolean>;
   enteredGames: EnteredGames;
   grantSeal: (game: NamedGame, realmsId: string) => Promise<Response>;
+  creditPack: (credit: PackCredit) => Promise<Response>;
 }
 
 export interface SealCodeKeys {
@@ -57,14 +58,18 @@ export const sealCodeWorldOf = (
   allowsAttempt: async (owner) => (await env.CODE_RATE_LIMIT.limit({ key: `seal-code:${owner}` })).success,
   enteredGames: enteredGamesOf(env, fetchShard, () => Math.floor(Date.now() / 1000)),
   grantSeal: (game, realmsId) => grantSealOf(env)({ ...game, realmsId }),
+  creditPack: creditPackOf(env),
 });
 
 export async function deliverQueuedSealGrants(world: SealCodeWorld): Promise<void> {
   const queued = await world.db
-    .prepare('SELECT "owner" FROM "seal_grants" ORDER BY "queued_at"')
-    .all<{ owner: string }>();
-  for (const { owner } of queued.results) await deliverSealGrant(world, owner);
+    .prepare('SELECT "owner", "kind" FROM "seal_grants" ORDER BY "queued_at"')
+    .all<{ owner: string; kind: RedeemCodeKind }>();
+  for (const { owner, kind } of queued.results) await deliverGrant(world, owner, kind);
 }
+
+const deliverGrant = (world: SealCodeWorld, owner: string, kind: RedeemCodeKind) =>
+  kind === "seal" ? deliverSealGrant(world, owner) : deliverWelcomePack(world, owner);
 
 export function handleSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorld): Promise<Response> {
   return Effect.runPromise(
@@ -93,23 +98,33 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
       catch: () => new SealCodeError({ code: "invalid_code", status: 400 }),
     });
     if (code === null) return refuse("invalid_code", 400);
-    yield* holdCode(db, owner, yield* Effect.promise(() => sealCodeHashes(code, world.hashKey)));
-    if (!(yield* holdsCode(db, owner))) return refuse("code_unavailable", 410);
+    const hashes = yield* Effect.promise(() => sealCodeHashes(code, world.hashKey));
+    yield* holdCode(db, owner, hashes);
+    const granted = yield* heldKindOf(db, owner, hashes);
+    if (!granted) return yield* answerUnheldCode(db, owner, hashes);
     yield* sealStorage(() =>
       db
-        .prepare('INSERT OR IGNORE INTO "seal_grants" ("owner", "queued_at") VALUES (?, ?)')
-        .bind(owner, Math.floor(Date.now() / 1000))
+        .prepare('INSERT OR IGNORE INTO "seal_grants" ("owner", "kind", "queued_at") VALUES (?, ?, ?)')
+        .bind(owner, granted, Math.floor(Date.now() / 1000))
         .run(),
     );
-    yield* Effect.promise(() => deliverSealGrant(world, owner));
-    return json({ held: true });
+    yield* Effect.promise(() => deliverGrant(world, owner, granted));
+    return json({ held: yield* holdsCode(db, owner), granted });
   });
 }
 
-const refuse = (refusal: SealCodeRefusal, status: 400 | 410) => json({ error: refusal }, status);
+const refuse = (refusal: SealCodeRefusal, status: 400 | 409 | 410) => json({ error: refusal }, status);
+
+const answerUnheldCode = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
+  Effect.gen(function* () {
+    const kind = yield* unspentKindOf(db, hashes);
+    if (kind === "seal" && (yield* holdsCode(db, owner))) return json({ held: true });
+    if (kind === "welcome-pack" && (yield* holdsWelcomePackCode(db, owner))) return refuse("welcome_pack_held", 409);
+    return refuse("code_unavailable", 410);
+  });
 
 export const holdsSeal = async (db: D1Database, owner: string) =>
-  (await db.prepare('SELECT 1 FROM "seal_codes" WHERE "owner" = ?').bind(owner).first()) !== null;
+  (await db.prepare(`SELECT 1 FROM "seal_codes" WHERE "owner" = ? AND "kind" = 'seal'`).bind(owner).first()) !== null;
 
 const deliverSealGrant = async (world: SealCodeWorld, owner: string) => {
   try {
@@ -127,13 +142,73 @@ const deliverSealGrant = async (world: SealCodeWorld, owner: string) => {
       waiting = true;
       console.warn("[seal-code] a held code's Seal waits for the next cron", owner, game.gameId, sent.status);
     }
-    if (!waiting) await world.db.prepare('DELETE FROM "seal_grants" WHERE "owner" = ?').bind(owner).run();
+    if (!waiting)
+      await world.db.prepare(`DELETE FROM "seal_grants" WHERE "owner" = ? AND "kind" = 'seal'`).bind(owner).run();
   } catch (error) {
     console.warn("[seal-code] a held code's Seal waits for the next cron", owner, error);
   }
 };
 
+const deliverWelcomePack = async (world: SealCodeWorld, owner: string) => {
+  try {
+    const held = await world.db
+      .prepare(`SELECT "code_hash" AS "codeHash" FROM "seal_codes" WHERE "owner" = ? AND "kind" = 'welcome-pack'`)
+      .bind(owner)
+      .first<{ codeHash: string }>();
+    if (!held) return;
+    for (const game of await world.enteredGames(owner)) {
+      const sent = await world.creditPack({
+        ...game,
+        realmsId: owner,
+        id: `welcome-pack-code:${held.codeHash}`,
+        packId: "Welcome",
+      });
+      if (sent.ok || (await isDeliveredPack(sent))) return await clearWelcomePackGrant(world.db, owner);
+      if (!(await isPermanentRelayRefusal(sent))) return;
+    }
+  } catch (error) {
+    console.warn("[seal-code] a held code's Welcome Pack waits for the next cron", owner, error);
+  }
+};
+
+const isDeliveredPack = async (sent: Response) =>
+  sent.status === 409 && ((await sent.clone().json().catch(() => null)) as { error?: unknown } | null)?.error === "already_credited";
+
+const clearWelcomePackGrant = async (db: D1Database, owner: string) => {
+  await db.prepare(`DELETE FROM "seal_grants" WHERE "owner" = ? AND "kind" = 'welcome-pack'`).bind(owner).run();
+};
+
 const holdsCode = (db: D1Database, owner: string) => sealStorage(() => holdsSeal(db, owner));
+
+const holdsWelcomePackCode = (db: D1Database, owner: string) =>
+  sealStorage(
+    async () =>
+      (await db
+        .prepare(`SELECT 1 FROM "seal_codes" WHERE "owner" = ? AND "kind" = 'welcome-pack'`)
+        .bind(owner)
+        .first()) !== null,
+  );
+
+const unspentKindOf = (db: D1Database, hashes: SealCodeHashes) =>
+  sealStorage(async () => {
+    const row = await db
+      .prepare(
+        `SELECT "kind" FROM "seal_codes" WHERE "code_hash" IN (?1, ?2) AND "owner" IS NULL
+         AND ("expires_at" IS NULL OR "expires_at" > ?3)`,
+      )
+      .bind(hashes.keyed, hashes.legacy, Math.floor(Date.now() / 1000))
+      .first<{ kind: RedeemCodeKind }>();
+    return row?.kind ?? null;
+  });
+
+const heldKindOf = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
+  sealStorage(async () => {
+    const row = await db
+      .prepare('SELECT "kind" FROM "seal_codes" WHERE "code_hash" IN (?1, ?2) AND "owner" = ?3')
+      .bind(hashes.keyed, hashes.legacy, owner)
+      .first<{ kind: RedeemCodeKind }>();
+    return row?.kind ?? null;
+  });
 
 const holdCode = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
   sealStorage(() =>
@@ -141,7 +216,7 @@ const holdCode = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
       .prepare(
         `UPDATE "seal_codes" SET "owner" = ?1, "redeemed_at" = ?2
          WHERE "code_hash" IN (?3, ?4) AND "owner" IS NULL AND ("expires_at" IS NULL OR "expires_at" > ?2)
-         AND NOT EXISTS (SELECT 1 FROM "seal_codes" WHERE "owner" = ?1)`,
+         AND NOT EXISTS (SELECT 1 FROM "seal_codes" AS "held" WHERE "held"."owner" = ?1 AND "held"."kind" = "seal_codes"."kind")`,
       )
       .bind(owner, Math.floor(Date.now() / 1000), hashes.keyed, hashes.legacy)
       .run(),
@@ -157,6 +232,7 @@ class SealCodeError extends Data.TaggedError("SealCodeError")<{
 
 interface SealCodeLabelSummaryRow {
   label: string;
+  kind: RedeemCodeKind;
   issued: number;
   redeemed: number;
   remaining: number;
@@ -180,12 +256,13 @@ const summarizeSealCodes = async (db: D1Database, now: number): Promise<Response
       .prepare(
         `SELECT
            "label",
+           "kind",
            COUNT(*) AS "issued",
            SUM(CASE WHEN "owner" IS NOT NULL THEN 1 ELSE 0 END) AS "redeemed",
            SUM(CASE WHEN "owner" IS NULL AND ("expires_at" IS NULL OR "expires_at" > ?1) THEN 1 ELSE 0 END) AS "remaining",
            SUM(CASE WHEN "owner" IS NULL AND "expires_at" IS NOT NULL AND "expires_at" <= ?1 THEN 1 ELSE 0 END) AS "expired"
          FROM "seal_codes"
-         GROUP BY "label"
+         GROUP BY "label", "kind"
          ORDER BY "label" ASC`,
       )
       .bind(now)
@@ -193,6 +270,7 @@ const summarizeSealCodes = async (db: D1Database, now: number): Promise<Response
     return json({
       labels: rows.results.map((row) => ({
         label: row.label,
+        kind: row.kind,
         issued: Number(row.issued),
         redeemed: Number(row.redeemed),
         remaining: Number(row.remaining),
@@ -217,12 +295,15 @@ const mintOperatorSealCodes = async (
   try {
     const existing = (
       await db
-        .prepare('SELECT "code_hash" AS "codeHash", "expires_at" AS "expiresAt" FROM "seal_codes" WHERE "label" = ?1')
+        .prepare(
+          'SELECT "code_hash" AS "codeHash", "expires_at" AS "expiresAt", "kind" FROM "seal_codes" WHERE "label" = ?1',
+        )
         .bind(parsed.label)
-        .all<{ codeHash: string; expiresAt: number | null }>()
+        .all<{ codeHash: string; expiresAt: number | null; kind: RedeemCodeKind }>()
     ).results;
     if (existing.length > 0 && existing.some((row) => row.expiresAt !== parsed.expiresAt))
       return json({ error: "label_expiry_mismatch" }, 409);
+    if (existing.some((row) => row.kind !== parsed.kind)) return json({ error: "label_kind_mismatch" }, 409);
     const derivedCount = Math.max(parsed.count, existing.length);
     const allRawCodes = await deriveSealCodes(parsed.label, derivedCount, keys.secret);
     const allHashes = await Promise.all(allRawCodes.map((code) => sealCodeHashes(code, keys.hashKey)));
@@ -234,8 +315,11 @@ const mintOperatorSealCodes = async (
       .slice(0, parsed.count)
       .filter(({ legacy }) => !stored.has(legacy))
       .map(({ keyed }) => keyed);
-    if (hashes.length > 0) await db.batch(buildInsertStatements(db, hashes, parsed.label, parsed.expiresAt));
-    return json({ label: parsed.label, expiresAt: parsed.expiresAt, codes: rawCodes.map(formatSealCode) }, 201);
+    if (hashes.length > 0) await db.batch(buildInsertStatements(db, hashes, parsed));
+    return json(
+      { label: parsed.label, kind: parsed.kind, expiresAt: parsed.expiresAt, codes: rawCodes.map(formatSealCode) },
+      201,
+    );
   } catch {
     return json({ error: "seal_codes_unavailable" }, 503);
   }
@@ -244,7 +328,7 @@ const mintOperatorSealCodes = async (
 const readMintOrder = async (
   request: Request,
   now: number,
-): Promise<{ label: string; count: number; expiresAt: number | null } | { error: string }> => {
+): Promise<MintOrder | { error: string }> => {
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(await readBody(request, OPERATOR_BODY_BYTES));
@@ -261,30 +345,37 @@ const readMintOrder = async (
     body.count > MAX_SEAL_CODE_MINT_COUNT
   )
     return { error: "invalid_count" };
+  const kind = body.kind ?? "seal";
+  if (!isRedeemCodeKind(kind)) return { error: "invalid_kind" };
   if (body.expiresAt !== undefined && body.expiresAt !== null) {
     if (typeof body.expiresAt !== "number" || !Number.isSafeInteger(body.expiresAt) || body.expiresAt <= now)
       return { error: "invalid_expiry" };
-    return { label: body.label, count: body.count, expiresAt: body.expiresAt };
+    return { label: body.label, count: body.count, kind, expiresAt: body.expiresAt };
   }
-  return { label: body.label, count: body.count, expiresAt: null };
+  return { label: body.label, count: body.count, kind, expiresAt: null };
 };
 
-const buildInsertStatements = (
-  db: D1Database,
-  hashes: string[],
-  label: string,
-  expiresAt: number | null,
-): D1PreparedStatement[] => {
+interface MintOrder {
+  label: string;
+  count: number;
+  kind: RedeemCodeKind;
+  expiresAt: number | null;
+}
+
+const isRedeemCodeKind = (value: unknown): value is RedeemCodeKind =>
+  REDEEM_CODE_KINDS.some((kind) => kind === value);
+
+const buildInsertStatements = (db: D1Database, hashes: string[], order: MintOrder): D1PreparedStatement[] => {
   const statements: D1PreparedStatement[] = [];
   for (let start = 0; start < hashes.length; start += ROWS_PER_INSERT) {
     const chunk = hashes.slice(start, start + ROWS_PER_INSERT);
-    const placeholders = chunk.map(() => "(?, ?, ?)").join(", ");
+    const placeholders = chunk.map(() => "(?, ?, ?, ?)").join(", ");
     const params: (string | number | null)[] = [];
-    for (const codeHash of chunk) params.push(codeHash, label, expiresAt);
+    for (const codeHash of chunk) params.push(codeHash, order.label, order.kind, order.expiresAt);
     statements.push(
       db
         .prepare(
-          `INSERT INTO "seal_codes" ("code_hash", "label", "expires_at") VALUES ${placeholders} ON CONFLICT DO NOTHING`,
+          `INSERT INTO "seal_codes" ("code_hash", "label", "kind", "expires_at") VALUES ${placeholders} ON CONFLICT DO NOTHING`,
         )
         .bind(...params),
     );

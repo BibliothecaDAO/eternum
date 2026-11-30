@@ -23,7 +23,11 @@ export const useRedeemSealCode = (owner: string | null) => {
       client.setQueryData(sealCodeKey(owner), saved);
     },
   });
-  return { redeem, refusalLine: refusalLineOf(redeem.error) };
+  return {
+    redeem,
+    refusalLine: refusalLineOf(redeem.error),
+    grantedLine: redeem.data?.granted === "welcome-pack" ? SEAL_CODE_WORDS.welcomePackGranted : undefined,
+  };
 };
 
 const refusalLineOf = (error: unknown): string | undefined => {

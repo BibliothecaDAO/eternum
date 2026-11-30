@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 
 import { Icon } from "@/ui/design-system/icon";
-import { AppButton, AppField } from "@/ui/design-system/kit/app-elements";
+import { shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
 
@@ -114,7 +115,7 @@ const SealHeading = ({ held }: { held: boolean }) => (
 
 const RedeemForm = ({ owner, initialCode }: { owner: string | null; initialCode: string }) => {
   const [code, setCode] = useState(initialCode);
-  const { redeem, refusalLine } = useRedeemSealCode(owner);
+  const { redeem, refusalLine, grantedLine } = useRedeemSealCode(owner);
   const { reset } = redeem;
   useEffect(() => {
     if (initialCode !== "") {
@@ -153,6 +154,7 @@ const RedeemForm = ({ owner, initialCode }: { owner: string | null; initialCode:
           {SEAL_CODE_WORDS.redeem}
         </AppButton>
       </span>
+      {grantedLine && <AppNotice tone="good" icon={shopPackMeaning("Welcome")} line={grantedLine} />}
       {redeem.isError && !refusalLine && (
         <ServiceFailure service="season" error={redeem.error} retry={() => redeem.mutate(code)} />
       )}
