@@ -109,7 +109,11 @@ export function BiomesLabView() {
         <section aria-label="Show">
           <h2>Show</h2>
           {SUBJECTS.map(({ toggle, label }) => (
-            <ChoiceButton key={toggle} pressed={settings[toggle]} onClick={() => change({ [toggle]: !settings[toggle] })}>
+            <ChoiceButton
+              key={toggle}
+              pressed={settings[toggle]}
+              onClick={() => change({ [toggle]: !settings[toggle] })}
+            >
               {label}
             </ChoiceButton>
           ))}
@@ -125,7 +129,11 @@ export function BiomesLabView() {
         <section aria-label="Checks">
           <h2>Checks</h2>
           {CHECKS.map(({ toggle, label }) => (
-            <ChoiceButton key={toggle} pressed={settings[toggle]} onClick={() => change({ [toggle]: !settings[toggle] })}>
+            <ChoiceButton
+              key={toggle}
+              pressed={settings[toggle]}
+              onClick={() => change({ [toggle]: !settings[toggle] })}
+            >
               {label}
             </ChoiceButton>
           ))}

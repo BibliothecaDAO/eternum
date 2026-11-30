@@ -148,7 +148,6 @@ import { setCampWind } from "../structures/camp-materials";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
 
-
 // Fixed buffer capacity per structure model — buffers never grow (StructureModel
 // refuses overflow loudly), so this is sized to the worst-case count of one
 // structure type in a render area, not a growth seed.

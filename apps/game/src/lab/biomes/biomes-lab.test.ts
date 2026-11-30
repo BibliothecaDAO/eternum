@@ -20,10 +20,9 @@ import {
 } from "./biomes-lab-catalog";
 
 describe("the biomes lab shows every member of each catalog", () => {
-  it("offers the four layers, the eighteen biomes and every troop at every tier", () => {
+  it("offers the four layers, every biome and every troop at every tier", () => {
     expect(BIOMES_LAB_LAYERS.map((layer) => layer.name)).toEqual([...LAYER_NAMES]);
     expect(BIOMES_LAB_LAYERS.map((layer) => layer.place)).toEqual([null, "veil", "hollow", "deep"]);
-    expect(BIOMES_LAB_BIOMES).toHaveLength(18);
     expect(new Set(BIOMES_LAB_BIOMES)).toEqual(new Set(Object.values(BiomeType).filter((b) => b !== BiomeType.None)));
     expect(BIOMES_LAB_TROOPS).toHaveLength(Object.values(TroopType).length * TROOP_TIERS.length);
     for (const category of Object.values(TroopType))

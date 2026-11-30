@@ -30,10 +30,7 @@ import {
   type HeightPlaneVerdict,
 } from "@/lab/biomes/biomes-lab-catalog";
 import { env } from "../../../env";
-import {
-  ClipTroopArmyLayer,
-  resolveClipTroopModel,
-} from "../characters/clip-troops/clip-troop-army-layer";
+import { ClipTroopArmyLayer, resolveClipTroopModel } from "../characters/clip-troops/clip-troop-army-layer";
 import { reconcileProceduralArmyRepresentations } from "../characters/procedural-army-representation";
 import { ARMY_MODEL_SCALE } from "../constants/army-constants";
 import { HEX_SIZE } from "../constants/scene-constants";
@@ -139,7 +136,12 @@ class BiomesLabGround {
     const place = BIOMES_LAB_LAYERS[settings.layer].place;
     this.atmosphere.update(BIOMES_LAB_TIMES[settings.time], target, { snap: true, environment: place ?? "world" });
     if (settings.storm)
-      this.atmosphere.applyWeatherModulation(STORM.skyDarkness, STORM.fogDensity, STORM.sunOcclusion, STORM.ambientBoost);
+      this.atmosphere.applyWeatherModulation(
+        STORM.skyDarkness,
+        STORM.fogDensity,
+        STORM.sunOcclusion,
+        STORM.ambientBoost,
+      );
   }
 
   dispose(): void {
@@ -367,7 +369,12 @@ function footprintHeights(position: Vector3, ground: ProceduralTerrain): number[
   ];
 }
 
-function aimCamera(camera: PerspectiveCamera, controls: OrbitControls, settings: BiomesLabSettings, ground: ProceduralTerrain) {
+function aimCamera(
+  camera: PerspectiveCamera,
+  controls: OrbitControls,
+  settings: BiomesLabSettings,
+  ground: ProceduralTerrain,
+) {
   const pose = settings.camera === "ground" ? GROUND_CAMERA : MAP_CAMERA;
   const targetZ = settings.camera === "ground" ? -1 : 0;
   const targetY = ground.sampleHeight(0, targetZ);

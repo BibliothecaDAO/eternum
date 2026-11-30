@@ -20,7 +20,7 @@ import { REALM_ASSETS } from "@/three/structures/realm-design";
 import { SPIRE_LAYER_VARIANTS, spireLayerLabel, type SpireLayerVariant } from "@/three/structures/spire-layer";
 import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 
-export interface BiomesLabLayer {
+interface BiomesLabLayer {
   depth: MapLayer;
   name: string;
   place: LayerPlace | null;
@@ -36,7 +36,7 @@ export const BIOMES_LAB_BIOMES: readonly BiomeType[] = Object.values(BiomeType).
   (biome) => biome !== BiomeType.None,
 );
 
-export interface BiomesLabTroop {
+interface BiomesLabTroop {
   category: TroopType;
   tier: TroopTier;
 }
@@ -56,7 +56,11 @@ export type BiomesLabStructure =
 
 const beastPaths = new Set(FRONTIER_BEAST_PATHS);
 const realmPaths = new Set(REALM_ASSETS.map((asset) => asset.path));
-const fileOf = (path: string) => path.split(/[/:]/).at(-1)!.replace(/\.glb$/, "");
+const fileOf = (path: string) =>
+  path
+    .split(/[/:]/)
+    .at(-1)!
+    .replace(/\.glb$/, "");
 
 const modelStructures = (Object.entries(getStructureModelPaths()) as [string, string[]][]).flatMap(([key, paths]) => {
   const type = Number(key) as StructureType;
@@ -162,7 +166,7 @@ export interface HeightPlaneVerdict {
   worst: { label: string; clearance: number } | null;
 }
 
-export const HEIGHT_PLANE_TOLERANCE = 0.05;
+const HEIGHT_PLANE_TOLERANCE = 0.05;
 
 export function judgeHeightPlane(samples: readonly HeightPlaneSample[]): HeightPlaneVerdict {
   let worst: HeightPlaneVerdict["worst"] = null;
@@ -213,4 +217,3 @@ export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPag
     settlementAnchors: [],
   };
 }
-
