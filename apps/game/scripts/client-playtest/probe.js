@@ -98,8 +98,22 @@
     return image ? image.width * image.height * 4 : byteLength(args.find((arg) => ArrayBuffer.isView(arg)));
   };
   const GL_PLAIN_ATTRIBUTES = new Set(["position", "normal", "uv"]);
-  const glProgramKind = (gl, program) => {
-    const sources = (gl.getAttachedShaders(program) ?? []).map((shader) => gl.getShaderSource(shader) ?? "");
+  const glShaderSources = new WeakMap();
+  const glProgramShaders = new WeakMap();
+  const WebGL = window.WebGL2RenderingContext?.prototype;
+  if (WebGL) {
+    const setSource = WebGL.shaderSource;
+    WebGL.shaderSource = function (shader, source) {
+      glShaderSources.set(shader, source);
+      return setSource.call(this, shader, source);
+    };
+    const attach = WebGL.attachShader;
+    WebGL.attachShader = function (program, shader) {
+      glProgramShaders.set(program, [...(glProgramShaders.get(program) ?? []), shader]);
+      return attach.call(this, program, shader);
+    };
+  }
+  const glProgramKind = (sources) => {
     const vertex = sources.find((source) => /gl_Position/.test(source)) ?? "";
     const fragment = sources.find((source) => source !== vertex) ?? "";
     const outputs = (fragment.match(/^\s*layout\s*\(\s*location\s*=\s*\d+\s*\)\s*out\s/gm) ?? []).length;
@@ -131,7 +145,10 @@
               if (kind === "pipelines" && typeof args[0]?.label === "string")
                 push(state.pipelineLabels, [start, args[0].label]);
               if (kind === "pipelines" && typeof WebGLProgram !== "undefined" && args[0] instanceof WebGLProgram)
-                push(state.glPrograms, [start, this, args[0]]);
+                push(state.glPrograms, [
+                  start,
+                  (glProgramShaders.get(args[0]) ?? []).map((shader) => glShaderSources.get(shader) ?? ""),
+                ]);
               try {
                 return call.apply(this, args);
               } finally {
@@ -692,7 +709,7 @@
         gpu: state.gpu.slice(fromFrame),
         pipelineLabels: [
           ...after(state.pipelineLabels, ([t]) => t),
-          ...after(state.glPrograms, ([t]) => t).map(([t, gl, program]) => [t, glProgramKind(gl, program)]),
+          ...after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, glProgramKind(sources)]),
         ],
         scenes: state.scenes.slice(fromFrame),
         events: after(state.events, (entry) => entry.start),
