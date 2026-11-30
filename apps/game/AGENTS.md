@@ -25,18 +25,22 @@ it from here.
    (`src/ui/features/military/components/guard-stamina-bar.tsx:11`), the battle screen's survival bars by the troops
    left, for both sides (`src/ui/features/military/battle/battle-lab/outcome-strip.tsx:20`), and portraits carry no side
    (`HudPortrait`, `src/ui/design-system/kit/hud-elements.tsx:2322`).
-2. **Map models that stand still face the camera.** The map's camera never turns (`enableRotate: false`,
-   `src/three/constants/rendering.ts:15`), so a model that stands on the map shows its front to the camera, from the
-   south, and is authored with its front on +Z. Armies are outside this rule: they take their own heading
-   (`src/three/managers/army-manager.ts:1204`). Today a structure's models are handed together to
-   `resolveStructureRotationY` (`src/three/managers/structure-manager.ts:1558`), which gives zero yaw to any set holding
-   a settlement (realm, village, camp, cleared site), a Frontier beast, a rift or a skin of one of them, and keeps the
-   turn it was given otherwise (`src/three/structures/structure-orientation.ts:12`). A ruin drawn with its beast
-   therefore faces the camera (`src/three/structures/structure-orientation.test.ts:53`), and a rift is never turned, so
-   its rocks and sparks stay on the breach its tile carves (`:73`). Not yet: a bank is turned 120° before the resolver
-   is asked (`src/three/managers/structure-manager.ts:1544`), and every other set keeps the one-of-six turn drawn from
-   its tile (`:1549`): hyperstructures, fragment mines and ruin landmarks standing alone
-   (`src/three/structures/structure-orientation.test.ts:64`). A zero yaw faces the camera only when the asset's front is
+2. **Buildings that stand still face the camera; units and beasts face their walk and each other in battle.** The map's
+   camera never turns (`enableRotate: false`, `src/three/constants/rendering.ts:15`), so a building that stands on the
+   map shows its front to the camera, from the south, and is authored with its front on +Z. Armies and Frontier beasts
+   are outside the camera-facing limit: armies face their walking direction (`src/three/utils/unit-facing.ts:12`), keep
+   their last walking yaw when they stop (`src/three/managers/army-manager.ts:1203`), and in battle both attacker and
+   defender — army or beast — turn to face each other and hold that facing until their next move
+   (`src/three/characters/clip-troops/clip-troop-army-layer.ts:116`, `src/three/structures/rigged-beasts.ts:295`). Today
+   a structure's models are handed together to `resolveStructureRotationY`
+   (`src/three/managers/structure-manager.ts:1558`), which gives zero yaw to any set holding a settlement (realm,
+   village, camp, cleared site), a rift or a skin of one of them, and keeps the turn it was given otherwise
+   (`src/three/structures/structure-orientation.ts:12`). A Frontier beast alone or with a ruin therefore keeps its tile
+   heading until combat (`src/three/structures/structure-orientation.test.ts:53`), and a rift is never turned, so its
+   rocks and sparks stay on the breach its tile carves (`:77`). Not yet: a bank is turned 120° before the resolver is
+   asked (`src/three/managers/structure-manager.ts:1544`), and every other set keeps the one-of-six turn drawn from its
+   tile (`:1549`): hyperstructures, fragment mines and ruin landmarks standing alone
+   (`src/three/structures/structure-orientation.test.ts:68`). A zero yaw faces the camera only when the asset's front is
    on +Z: check it on a capture of the model.
 3. **The player owns the camera and the input.** The camera moves only for a reason `CameraNavigation` names
    (`src/three/scenes/worldmap-camera-target.ts:20`): the map's first view, an address or a link, the minimap, a
