@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AspectRaceRendererHandle, MountAspectRaceRendererInput } from "@/three/race/aspect-race-renderer";
 import { AspectRaceCanvas } from "./aspect-race-canvas";
+import { releaseRaceScene } from "./race-scene";
 
 const MID_SEASON = {
   standings: [
@@ -73,6 +74,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount());
+  releaseRaceScene();
   host.remove();
   HTMLCanvasElement.prototype.getContext = originalGetContext;
   globalThis.ResizeObserver = originalResizeObserver;
@@ -80,7 +82,7 @@ afterEach(() => {
 });
 
 describe("AspectRaceCanvas lifecycle", () => {
-  it("mounts the production renderer, pauses off-screen, updates standings and disposes on unmount", async () => {
+  it("mounts the production renderer, pauses off-screen, updates standings and pauses on unmount", async () => {
     const race = MID_SEASON;
     await act(async () => {
       root.render(
@@ -108,7 +110,42 @@ describe("AspectRaceCanvas lifecycle", () => {
     expect(mockHandle.setStandings).toHaveBeenLastCalledWith(won.standings, won.finishHeight);
 
     act(() => root.unmount());
+    expect(mockHandle.setPaused).toHaveBeenLastCalledWith(true);
+    expect(host.querySelector("canvas")).toBeNull();
+    expect(mockHandle.dispose).not.toHaveBeenCalled();
+  });
+
+  it("hands the built scene to the next page that shows it, and frees it once released", async () => {
+    const race = MID_SEASON;
+    await act(async () => {
+      root.render(
+        <AspectRaceCanvas standings={race.standings} finishHeight={race.finishHeight} deep={DEEP} surface="shell" />,
+      );
+    });
+    const canvas = host.querySelector("canvas");
+    act(() => root.unmount());
+
+    root = createRoot(host);
+    const won = WON;
+    await act(async () => {
+      root.render(
+        <AspectRaceCanvas
+          standings={won.standings}
+          finishHeight={won.finishHeight}
+          deep={DEEP}
+          surface="shell-compact"
+        />,
+      );
+    });
+    expect(mountAspectRaceRenderer).toHaveBeenCalledTimes(1);
+    expect(host.querySelector("canvas")).toBe(canvas);
+    expect(host.querySelector("[data-race-stage]")?.getAttribute("data-ready")).toBe("true");
+    expect(mockHandle.setStandings).toHaveBeenLastCalledWith(won.standings, won.finishHeight);
+    expect(mockHandle.setPaused).toHaveBeenLastCalledWith(false);
+
+    act(() => releaseRaceScene());
     expect(mockHandle.dispose).toHaveBeenCalledTimes(1);
+    expect(host.querySelector("canvas")).toBeNull();
   });
 
   it("supports shell and shell-compact variants, skips redundant standings updates, and keeps plates without WebGL", async () => {
@@ -138,6 +175,7 @@ describe("AspectRaceCanvas lifecycle", () => {
     expect(mockHandle.setStandings).toHaveBeenCalledTimes(syncedCount);
 
     act(() => root.unmount());
+    releaseRaceScene();
     mountAspectRaceRenderer.mockClear();
     HTMLCanvasElement.prototype.getContext = vi.fn(
       () => null,

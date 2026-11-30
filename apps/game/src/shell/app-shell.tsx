@@ -4,6 +4,7 @@ import { Outlet } from "react-router-dom";
 import { resetLoadingProgress } from "@/game-entry/loading-progress";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 
+import { releaseRaceScene } from "@/ui/features/frontier/aspect/race-scene";
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { useOutsidePlaySession } from "@/utils/spectator-session";
 
@@ -21,6 +22,7 @@ export const AppShell = () => {
   useBootDocumentState("app-ready");
   useEffect(() => {
     resetLoadingProgress();
+    return releaseRaceScene;
   }, []);
   // Back from a spectated game, the signed-in player is no spectator here.
   useOutsidePlaySession();
