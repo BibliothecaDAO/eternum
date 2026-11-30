@@ -1,5 +1,5 @@
 import { getNeighborHexes } from "@bibliothecadao/types";
-import { SPIRE_ARMY, SPIRE_ARMY_TILE_KEY } from "@/ui/features/frontier/spire-fixture";
+import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { type LabScenario, wire } from "@/testing/frontier/facts";
@@ -30,7 +30,7 @@ export const standTheArmyAtTheEdge = (store: NativeFactStore) => {
     .filter((tile) => getNeighborHexes(tile.col, tile.row).some((hex) => !revealed(hex)))
     .sort((a, b) => distance(a, army) - distance(b, army))[0];
   store.applyFacts([
-    { model: "TileOccupancy", key: SPIRE_ARMY_TILE_KEY, value: null },
+    { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", army)!, value: null },
     { model: "TileOccupancy", key: EDGE_TILE_KEY, value: wire({ ...army, col: edge.col, row: edge.row }) },
   ] as never);
 };
