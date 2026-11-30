@@ -35,7 +35,7 @@ presses a Feed story and visits the board's second and third realms in turn (`op
 
 What a player can do and how they get there, so a report or a screenshot can be reproduced. Update it in the change that
 adds, moves or removes a feature. Local dev: `pnpm --dir apps/game dev --host 127.0.0.1 --port <port>`. The dev build's
-lab (`/lab`, `src/lab/README.md`) is six rooms, Kit, HUD, Game, Art, Data and Studio, with one Game and one Device
+lab (`/lab`, `src/lab/README.md`) is five rooms, Kit, HUD, Game, Art and Studio, with one Game and one Device
 switch. Kit → Icons → Frontier guards retains the painting review at `/lab/kit/beast-icons`. In it,
 `/lab/app/<screen>/<page>` shows the shell pages over fixtures (`src/shell/lab/app-lab-fixtures.ts`), and `/lab/kit` the
 HUD's style sheet, the HUD scope of `src/tokens.ts` (HUD_TYPE, HUD_SHEET, HUD_MODES, HUD_PHONE): its tokens, editable
@@ -642,9 +642,8 @@ an eligible player. The lab proof does not establish those live actions.
 
 - Ruin: Frontier Map → a discovered fallen realm; its beast still follows the same depth table. Ruins are built
   procedurally at runtime in `src/three/structures/ruin-kit.ts` as four deterministic per-hex variants
-  (`procedural:ruin:0..3`) sharing `ProcgenMasonryNodeMaterial` and runtime ground mist. In `/lab/terrain`, choose
-  **Ruin · Fallen realm** and place it on the selected tile, or open `/lab/models?family=beasts&group=ruins` to inspect
-  seeded variants alongside their layer beasts. The `verify:fallen-realm` collision gate checks zero masonry contact
+  (`procedural:ruin:0..3`) sharing `ProcgenMasonryNodeMaterial` and runtime ground mist. `/lab/biomes?structures=1`
+  shows them with every site on each biome and layer. The `verify:fallen-realm` collision gate checks zero masonry contact
   across all four procedural variants and four runtime beasts.
 
 ### Blitz rules a player meets
@@ -669,11 +668,8 @@ On the world map, unexplored ground uses moving edge mist through the existing d
 darker mist and Ember lighting; Blitz retains the shipped day/night lighting. Ground biomes, relief, textures and props
 are unchanged. The realm scene retains its shipped lighting.
 
-For an auth-free comparison, open Art → Terrain (`/lab/terrain`) and switch **Game** to **Blitz** or **Frontier**, then
-select a scene and use Exploration or Time. The lab calls the production terrain and atmosphere constructors. Open Art →
-Terrain → Life (`/lab/life`) to inspect every procedural flora kind and biome creature beside a knight, or switch Mode
-to **Wildlife paddocks** (`/lab/life?mode=paddock`) to observe live roaming herds and army avoidance. See
-`src/lab/README.md` for the gallery proof command; live game selection comes only from the game's synced mode.
+For an auth-free view, open Art → Biomes (`/lab/biomes`): every layer and biome on the production terrain and
+atmosphere, at noon, dusk or night, with the storm. Live game selection comes only from the game's synced mode.
 
 ## Facets icons
 
@@ -713,22 +709,17 @@ building's thumbnail against the scene's model selection.
 
 ## Realm models
 
-Art → **Models** → **Realm ladder** (`/lab/models?family=realms`) shows the production settlement, city, kingdom and
+Art → **Biomes** with Structures & sites (`/lab/biomes?structures=1`) shows the production settlement, city, kingdom and
 empire at true scale. City and kingdom have warm upper glass; empire has four lower oak shutters and six upper warm
 windows. The treatment is baked into the three production models; there is no window-treatment selector. Settlement and
-wonders keep their own materials. The ladder draws each realm without the Order standard the map stands beside it.
-Choose **Age**, **Series**, **Order**, **Ownership** and **Distance**; drag to orbit and scroll to zoom. With an
-external reference directory in the URL, **Revision** offers Before, After and the pair. See
-[src/lab/README.md](src/lab/README.md#realm-revision-comparison) for the retained capture driver and reference setup.
-`&devcon=1` lines each rank's shipped base realm beside its Devcon and Golden Devcon kits (`devcon-realm-kit.ts`). A
-realm wearing either Devcon skin draws that kit on the map and cuts its realm view's castle and walls from it:
+wonders keep their own materials. A realm wearing a Devcon or Golden Devcon skin draws that kit
+(`devcon-realm-kit.ts`) on the map and cuts its realm view's castle and walls from it:
 `/lab/game?scenario=devcon-skin&scene=hex` and `scenario=devcon-golden-skin`, the built Kingdom in a dev game.
 
 ### T1 Troops
 
 Land T1 troops (Knight, Archer, Paladin) render through the shipped `ClipTroopArmyLayer` rigged GLBs in every game mode;
-the far map keeps army icons. `/lab/troop-clips` inspects every shipped troop model and clip, and the terrain lab's Army
-model → knight1 previews the same production actor at its map scale.
+the far map keeps army icons. `/lab/biomes?armies=1` shows every troop type and tier at its map scale on every biome.
 
 ## Realm level icons
 
@@ -804,15 +795,6 @@ hexes, on opposite sides of the explored map. It never claims to know hidden spi
 hexes gets mist from its observed centre without adding a spire. A Frontier realm or rule spire also supplies a known
 anchor when no Tile rows have been explored.
 
-Dev-only `/lab/endgame` is the offline production smoke/cost fixture: **End game** updates its native GameRegistry fact;
-**Reset map** restores live state; **Inspect orb** focuses a source. It covers Blitz/Frontier and discovered/absent
-spires using the production SpireManager, end timeline, material field and event. Its Results panel is explicitly a
-fixture.
-
-`pnpm --dir apps/game prove:endgame --port 4199 --mode gallery --out <fresh-directory>` starts the app, drives visible
-controls, records map/orb captures, checks Results/Escape and cleans up. `--mode cost --iterations 3` measures the busy
-fixture on WebGPU and WebGL at 1920×1080. See `src/lab/README.md`.
-
 ## Reward chest artwork
 
 The five approved rank-band chests, sealed or opened, are drawn through `rewardChestMeaning` and `Icon`. In-game crates
@@ -841,33 +823,23 @@ same `Icon` / `IconMeaning` contract; its page migration needs no icon migration
 
 ## Workshop — Craft Yard
 
-Open `/lab/models?family=workshops` (Art → Models → Workshop · Craft Yard). The scene shows the production Workshop
-beside the shipped Farm and Workers Hut, at scale one on game terrain through `InstancedModel`. View selects gameplay
-distance 14, closer/farther lineups or Workshop detail; Turn and Light inspect the roofs, clear yard and other faces.
-Drag to orbit and scroll to inspect.
+Open `/lab/biomes?structures=1` (Art → Biomes, Structures & sites). The row shows the production Workshop beside
+every other structure the map draws, at scale one on game terrain; drag to orbit and scroll to inspect.
 
 On a realm board, built Workshops use Craft Yard; the center keeps its realm, village or camp model. Hovering a Workshop
 names it Workshop. Construction cards use its model render. `/lab/kit/construction` includes the Workshop card at
 desktop and phone sizes.
 
-`pnpm --dir apps/game prove:workshops https://127.0.0.1:4218 /absolute/evidence/directory` reuses the client proof
-runner, presses all three controls, checks the rendered camera and production asset paths and captures seven views. It
-releases each WebGL page after capture. The exported `proveWorkshops` also accepts a browser connector implementing
-`run` and `evaluate`. `scripts/prove-building-thumbnails.mjs` checks the construction cards and their controls.
+`scripts/prove-building-thumbnails.mjs` checks the construction cards and their controls.
 
 To regenerate only the Workshop thumbnail with the shared 85% fill normalizer:
 `node apps/game/scripts/render-building-thumbnails.mjs https://127.0.0.1:4218 /absolute/evidence/directory /models/new-buildings-opt/workshop.glb`.
 
 ## Frontier buildings — painted set
 
-Open `/lab/models?family=frontier-painted` (Art → Models → Frontier buildings · painted set). Set shows one group of the
-set at scale one on game terrain through `InstancedModel`: Farm, Workshop or Barracks at tiers I–V, the training and
-support buildings (`group=training`), map sites (`group=sites`), Shrine & Well (`group=wells-shrines`), all four Fallen
-Realm Ruins (`group=ruins`), Outposts (`group=outposts`), or the Spire (`group=spire`); realm castles live in
-`/lab/models?family=realms` through procedural `base-realm-kit.ts`. Compare puts the models the game draws today in a
-row behind (including the shipped procedural kits for Shrine & Well, Ruins, Outposts, and Spire; none yet for the Farm
-and Barracks at tiers IV and V). Focus and View (Detail) inspect one building closely; Turn steps through the board's
-six headings while each tier banner holds its heading, broadside to the camera. A Farm's sails turn.
+Open `/lab/biomes?structures=1` (Art → Biomes, Structures & sites): the map's buildings, sites, Shrine & Well, the
+Fallen Realm Ruins, the Spire and the realm castles (procedural `base-realm-kit.ts`) at scale one on game terrain, on
+every biome and layer.
 
 In a Frontier game a player meets the set here (the paths are chosen in `src/config/game-modes/index.ts`,
 `src/three/scenes/hexception-building-model.ts` and `src/three/managers/map-site-manager.ts`): on the realm board
@@ -987,14 +959,9 @@ breathe on the fey's). Instance phases differ; clearing a site removes its guard
 beasts and their landmarks share the settlements' south-facing orientation, toward the fixed map camera at every hex and
 zoom. The idle motion remains in model-local coordinates.
 
-`/lab/models?family=beasts` shows the production models, every beast of the table by family and layer, the ruin beasts
-in their masonry, standing site compositions and both roaming beasts. Site, Layer and Beast strength control the real
-plate and selected card. Select site opens that card; species portraits are shown at their actual 20px HUD size. The
-plate has a species title and strength, with no combat-tier badge. Retired study deliveries and their old choice routes
-are removed.
+`/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer.
 
-`pnpm --dir apps/game prove:beasts <local-url> <fresh-evidence-directory>` drives the beast lab's visible controls and
-records its models, its HUD portraits, plates and panels. `verify:beasts` checks every delivery's budgets, footprint and
+`verify:beasts` checks every delivery's budgets, footprint and
 exact `sourceSha256`/`fitSha256` hashes against its committed `asset-sources/tripo/` source GLB and `fit.json` through
 `ship-model.mjs`; `verify:fallen-realm` checks decoded triangles for zero masonry contacts at each production scale.
 Every species ships through `pnpm --dir apps/game ship:model --kind beast`, with one production path per species and no

@@ -102,9 +102,4 @@ effects code changes.
 The normal player entry does not load the graphics GUI. Use `?dev=1` to load debug controls; `GameRenderer` owns their
 single root and disposes it on teardown. Use `?dev=0` to disable the persisted debug preference.
 
-## Chunk lab
-
-`/lab/chunks` exercises the shared renderer without authentication. Select Baseline, Dense, or Stress and use Reset
-Camera to return to the fixture's initial view. The route supports the same `rendererMode` query as the game.
-
 All development tools share the [lab entry and feature map](../lab/README.md).

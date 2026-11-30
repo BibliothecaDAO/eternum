@@ -17,26 +17,10 @@ function Tool({ name }: { name: string }) {
   }, [name]);
   return <canvas aria-label={name} data-address={`${location.pathname}${location.search}`} />;
 }
-vi.mock("../ui/features/debug/procedural-terrain-debug-view", () => ({
-  ProceduralTerrainDebugView: () => <Tool name="terrain" />,
-}));
-vi.mock("../ui/features/debug/model-lab-view", () => ({ ModelLabView: () => <Tool name="models" /> }));
 vi.mock("./beast-motion/beast-motion-view", () => ({ BeastMotionView: () => <Tool name="beast-motion" /> }));
-vi.mock("./troop-clips/troop-clips-view", () => ({ TroopClipsView: () => <Tool name="troop-clips" /> }));
 vi.mock("./biomes/biomes-lab-view", () => ({ BiomesLabView: () => <Tool name="biomes" /> }));
-vi.mock("../ui/features/debug/map-life-lab-view", () => ({ MapLifeLabView: () => <Tool name="life" /> }));
-vi.mock("./endgame-mist/view", () => ({ EndgameMistLabView: () => <Tool name="endgame" /> }));
 vi.mock("./day-end/view", () => ({ DayEndLabView: () => <Tool name="day-end" /> }));
-vi.mock("../ui/features/debug/world-fx-gym-view", () => ({ WorldFxGymView: () => <Tool name="fx" /> }));
 vi.mock("./studio/view", () => ({ StudioLabView: () => <Tool name="studio" /> }));
-vi.mock("../ui/features/debug/three-chunk-debug-view", () => ({ ThreeChunkDebugView: () => <Tool name="chunks" /> }));
-vi.mock("../ui/features/debug/procedural-terrain-benchmark-view", () => ({
-  ProceduralTerrainBenchmarkView: () => <Tool name="terrain-benchmark" />,
-}));
-vi.mock("../ui/features/debug/map-label-lab/map-label-lab-view", () => ({
-  MapLabelLabView: () => <Tool name="map-labels" />,
-}));
-vi.mock("../ui/features/debug/motion-lab/motion-lab-view", () => ({ MotionLabView: () => <Tool name="motion" /> }));
 vi.mock("../shell/lab/app-lab", () => ({ AppLabView: () => <Tool name="app" /> }));
 vi.mock("./game/game-lab-view", () => ({ GameLabView: () => <Tool name="game" /> }));
 // The HUD room as the owner uses it here: its comparison, and the link that opens the shown HUD alone.
@@ -48,9 +32,6 @@ vi.mock("./hud/view", () => ({
     </>
   ),
 }));
-vi.mock("./data/view", () => ({ DataRoomView: () => <Tool name="data" /> }));
-vi.mock("./data/ui-usage", () => ({ UiUsageView: () => <Tool name="ui-usage" /> }));
-vi.mock("./footage/view", () => ({ FootageView: () => <Tool name="footage" /> }));
 vi.mock("../ui/features/debug/kit-lab/style-sheet-lab", () => ({
   StyleSheetLab: () => <Tool name="kit-style-sheet" />,
 }));
@@ -149,25 +130,14 @@ it.each([
   ["/lab/kit/shell", "kit-shell-kit", "Kit", "App sheet"],
   ["/lab/kit/reward-chests", "kit-reward-chests", "Kit", "Icons"],
   ["/lab/kit/beast-icons", "kit-beast-icons", "Kit", "Icons"],
-  ["/lab/motion", "motion", "Kit", "Motion"],
   ["/lab/hud?mode=blitz&show=view:blitz", "hud", "HUD", "In game"],
   ["/lab/kit/hud/live", "kit-hud", "HUD", "In game"],
   ["/lab/kit/unified/blitz-attack", "kit-unified-hud", "HUD", "In game"],
   ["/lab/kit/windows/settings", "kit-windows", "HUD", "In game"],
   ["/lab/app/home/profile", "app", "HUD", "App pages"],
   ["/lab/day-end?case=late-block", "day-end", "Game", "Day end"],
-  ["/lab/endgame?variation=tide&mode=frontier", "endgame", "Game", "Game end"],
-  ["/lab/map-labels?zoom=close&hover=28", "map-labels", "Game", "Map labels & sites"],
-  ["/lab/terrain?mode=frontier", "terrain", "Art", "Terrain"],
-  ["/lab/life", "life", "Art", "Terrain"],
-  ["/lab/life?mode=paddock&species=moose&view=map", "life", "Art", "Terrain"],
   ["/lab/beast-motion?action=attack&layer=2", "beast-motion", "Art", "Beast motion"],
-  ["/lab/troop-clips", "troop-clips", "Art", "Troop clips"],
-  ["/lab/chunks", "chunks", "Art", "Bench"],
-  ["/lab/data?mode=frontier", "data", "Data", "Balance & data"],
-  ["/lab/data/usage?mode=blitz", "ui-usage", "Data", "UI usage"],
   ["/lab/studio?take=battle&mode=frontier", "studio", "Studio", "Set"],
-  ["/lab/footage", "footage", "Studio", "Footage"],
 ])("opens %s through the common bootstrap, in its room and page", async (at, name, room, page) => {
   await openLab(at);
   expect((await findTool(name)).getAttribute("data-address")).toBe(at);
@@ -177,11 +147,11 @@ it.each([
   expect(current("Pages")).toBe(page);
 });
 
-it("lists the six rooms, and each room its pages", async () => {
+it("lists the rooms, and each room its pages", async () => {
   await openLab("/lab/kit");
   await settle();
-  expect(labels("Rooms")).toEqual(["Kit", "HUD", "Game", "Art", "Data", "Studio"]);
-  expect(labels("Pages")).toEqual(["HUD sheet", "App sheet", "Icons", "Words", "Motion"]);
+  expect(labels("Rooms")).toEqual(["Kit", "HUD", "Game", "Art", "Studio"]);
+  expect(labels("Pages")).toEqual(["HUD sheet", "App sheet", "Icons", "Words"]);
   expect(labels("Views")).toEqual(["Sheet", "Tokens"]);
   await press("Rooms", "Art");
   expect(labels("Pages")).toEqual(ROOMS.find((room) => room.title === "Art")!.pages.map((page) => page.title));
@@ -252,14 +222,14 @@ it("keeps the game and the Phone choice across the sheet's views", async () => {
 });
 
 it("disposes the old page, restores where it was left on return, and releases the viewport on exit", async () => {
-  await openLab("/lab/chunks?rendererMode=webgpu-force-webgl");
-  await findTool("chunks");
-  await press("Pages", "Models");
-  await findTool("models");
-  expect(lifecycle.disposed).toContain("chunks");
-  expect(lifecycle.active).toEqual(new Set(["models"]));
-  await press("Pages", "Bench");
-  expect(address()).toBe("/lab/chunks?rendererMode=webgpu-force-webgl");
+  await openLab("/lab/biomes?layer=3&rendererMode=webgpu-force-webgl");
+  await findTool("biomes");
+  await press("Pages", "Beast motion");
+  await findTool("beast-motion");
+  expect(lifecycle.disposed).toContain("biomes");
+  expect(lifecycle.active).toEqual(new Set(["beast-motion"]));
+  await press("Pages", "Biomes");
+  expect(address()).toBe("/lab/biomes?layer=3&rendererMode=webgpu-force-webgl");
   await act(async () => {
     container.querySelector<HTMLAnchorElement>('a[aria-label="Exit lab to home"]')!.click();
   });
@@ -269,8 +239,8 @@ it("disposes the old page, restores where it was left on return, and releases th
 });
 
 it("keeps capture routes full-viewport, without the header", async () => {
-  await openLab("/lab/models?capture=1&model=knight");
-  expect((await findTool("models")).getAttribute("data-address")).toBe("/lab/models?capture=1&model=knight");
+  await openLab("/lab/biomes?capture=1&layer=3");
+  expect((await findTool("biomes")).getAttribute("data-address")).toBe("/lab/biomes?capture=1&layer=3");
   expect(container.querySelector("header")).toBeNull();
   expect(document.querySelector('.lab-app[data-capture="true"]')).toBeTruthy();
 });

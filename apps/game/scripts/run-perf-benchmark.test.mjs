@@ -8,8 +8,7 @@ describe("the benchmark command", () => {
 
     expect(planPasses(options).map(({ name, steps }) => [name, steps])).toEqual([
       ["lab-game", "lab-perf-session"],
-      ["terrain-lab", "terrain-lab-perf"],
-      ["terrain-lab-dressed", "terrain-lab-dressed-perf"],
+      ["biomes-lab", "biomes-lab-perf"],
     ]);
     expect(options).toMatchObject({ iterations: "3", forwarded: [] });
     expect(options.outRoot).toMatch(/\/\.context\/perf-bench$/);

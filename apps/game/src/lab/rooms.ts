@@ -221,17 +221,6 @@ export const ROOMS: LabRoom[] = [
           ),
         ],
       },
-      {
-        title: "Motion",
-        views: [
-          view(
-            "Motion",
-            "/lab/motion",
-            "motion",
-            load(() => import("../ui/features/debug/motion-lab/motion-lab-view"), "MotionLabView"),
-          ),
-        ],
-      },
     ],
   },
   {
@@ -353,30 +342,6 @@ export const ROOMS: LabRoom[] = [
           ),
         ],
       },
-      {
-        title: "Game end",
-        modes: BOTH,
-        views: [
-          view(
-            "Game end",
-            "/lab/endgame",
-            "endgame",
-            load(() => import("./endgame-mist/view"), "EndgameMistLabView"),
-          ),
-        ],
-      },
-      {
-        title: "Map labels & sites",
-        modes: BOTH,
-        views: [
-          view(
-            "Map labels",
-            "/lab/map-labels",
-            "map-labels",
-            load(() => import("../ui/features/debug/map-label-lab/map-label-lab-view"), "MapLabelLabView"),
-          ),
-        ],
-      },
     ],
   },
   {
@@ -394,35 +359,6 @@ export const ROOMS: LabRoom[] = [
         ],
       },
       {
-        title: "Terrain",
-        modes: BOTH,
-        views: [
-          view(
-            "Terrain & buildings",
-            "/lab/terrain",
-            "terrain",
-            load(() => import("../ui/features/debug/procedural-terrain-debug-view"), "ProceduralTerrainDebugView"),
-          ),
-          view(
-            "Life",
-            "/lab/life",
-            "life",
-            load(() => import("../ui/features/debug/map-life-lab-view"), "MapLifeLabView"),
-          ),
-        ],
-      },
-      {
-        title: "Models",
-        views: [
-          view(
-            "Models",
-            "/lab/models",
-            "models",
-            load(() => import("../ui/features/debug/model-lab-view"), "ModelLabView"),
-          ),
-        ],
-      },
-      {
         title: "Beast motion",
         views: [
           view(
@@ -430,77 +366,6 @@ export const ROOMS: LabRoom[] = [
             "/lab/beast-motion",
             "beast-motion",
             load(() => import("./beast-motion/beast-motion-view"), "BeastMotionView"),
-          ),
-        ],
-      },
-      {
-        title: "Troop clips",
-        views: [
-          view(
-            "Troop clips",
-            "/lab/troop-clips",
-            "troop-clips",
-            load(() => import("./troop-clips/troop-clips-view"), "TroopClipsView"),
-          ),
-        ],
-      },
-      {
-        title: "Effects",
-        views: [
-          view(
-            "Effects",
-            "/lab/world-fx",
-            "world-fx",
-            load(() => import("../ui/features/debug/world-fx-gym-view"), "WorldFxGymView"),
-          ),
-        ],
-      },
-      {
-        title: "Bench",
-        views: [
-          view(
-            "Chunks",
-            "/lab/chunks",
-            "chunks",
-            load(() => import("../ui/features/debug/three-chunk-debug-view"), "ThreeChunkDebugView"),
-          ),
-          view(
-            "Terrain",
-            "/lab/terrain-benchmark",
-            "terrain-benchmark",
-            load(
-              () => import("../ui/features/debug/procedural-terrain-benchmark-view"),
-              "ProceduralTerrainBenchmarkView",
-            ),
-          ),
-        ],
-      },
-    ],
-  },
-  {
-    title: "Data",
-    pages: [
-      {
-        title: "Balance & data",
-        modes: ["frontier", "blitz"],
-        views: [
-          view(
-            "Balance & data",
-            "/lab/data",
-            "data",
-            load(() => import("./data/view"), "DataRoomView"),
-          ),
-        ],
-      },
-      {
-        title: "UI usage",
-        modes: ["frontier", "blitz"],
-        views: [
-          view(
-            "UI usage",
-            "/lab/data/usage",
-            "data/usage",
-            load(() => import("./data/ui-usage"), "UiUsageView"),
           ),
         ],
       },
@@ -518,17 +383,6 @@ export const ROOMS: LabRoom[] = [
             "/lab/studio",
             "studio",
             load(() => import("./studio/view"), "StudioLabView"),
-          ),
-        ],
-      },
-      {
-        title: "Footage",
-        views: [
-          view(
-            "Footage",
-            "/lab/footage",
-            "footage",
-            load(() => import("./footage/view"), "FootageView"),
           ),
         ],
       },

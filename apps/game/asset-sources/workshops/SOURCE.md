@@ -1,7 +1,7 @@
 # Craft Yard Workshop
 
 The selected Craft Yard is the production `ResourceLabor` building, outside the board's central keep.
-`/lab/models?family=workshops` compares the same production asset with the shipped Farm and Workers Hut. The discarded
+`/lab/biomes?structures=1` shows the same production asset beside the shipped Farm and Workers Hut. The discarded
 hall source, painting, delivery and lab option are removed. The castle GLB remains for Research and its construction
 card.
 

@@ -29,8 +29,7 @@ const PLANS = {
     iterations: 3,
     scenarios: [
       scenario("lab-game", "lab-perf-session"),
-      scenario("terrain-lab", "terrain-lab-perf"),
-      scenario("terrain-lab-dressed", "terrain-lab-dressed-perf"),
+      scenario("biomes-lab", "biomes-lab-perf"),
     ],
   },
   device: { iterations: 3, scenarios: [] },
