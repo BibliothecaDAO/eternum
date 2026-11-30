@@ -96,6 +96,17 @@
     const image = args.find((arg) => arg && typeof arg === "object" && "width" in arg && "height" in arg);
     return image ? image.width * image.height * 4 : byteLength(args.find((arg) => ArrayBuffer.isView(arg)));
   };
+  const GL_PLAIN_ATTRIBUTES = new Set(["position", "normal", "uv"]);
+  const glProgramKind = (gl, program) => {
+    const sources = (gl.getAttachedShaders(program) ?? []).map((shader) => gl.getShaderSource(shader) ?? "");
+    const vertex = sources.find((source) => /gl_Position/.test(source)) ?? "";
+    const fragment = sources.find((source) => source !== vertex) ?? "";
+    const outputs = (fragment.match(/^\s*layout\s*\(\s*location\s*=\s*\d+\s*\)\s*out\s/gm) ?? []).length;
+    const attributes = [...vertex.matchAll(/^\s*layout\s*\(\s*location\s*=\s*\d+\s*\)\s*in\s+\w+\s+(\w+)/gm)]
+      .map((match) => match[1])
+      .filter((name) => !GL_PLAIN_ATTRIBUTES.has(name));
+    return `gl ${outputs} out${attributes.length ? ` ${attributes.join("+")}` : ""}`;
+  };
   const countGpuWork = (prototype, works) => {
     if (!prototype) return;
     for (const [name, kind, bytesOf] of works) {
@@ -111,6 +122,8 @@
               const start = performance.now();
               if (kind === "pipelines" && typeof args[0]?.label === "string")
                 push(state.pipelineLabels, [start, args[0].label]);
+              if (kind === "pipelines" && typeof WebGLProgram !== "undefined" && args[0] instanceof WebGLProgram)
+                push(state.pipelineLabels, [start, glProgramKind(this, args[0])]);
               try {
                 return call.apply(this, args);
               } finally {

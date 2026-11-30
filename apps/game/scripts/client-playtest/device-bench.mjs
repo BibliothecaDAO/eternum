@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
-import { distribution, flattenScalars, round, spread } from "./evidence.mjs";
+import { distribution, flattenScalars, pipelinesByMaterial, round, spread } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
 
@@ -105,6 +105,7 @@ async function holdStill(device) {
     visible: await device.evaluate("document.visibilityState"),
     shadersCompiled: gpuWork("shaders"),
     programsLinked: gpuWork("pipelines"),
+    programKinds: pipelinesByMaterial(probe.pipelineLabels),
     gpuCallMs: gpuWork("callMs"),
     uploadedMb: round(gpuWork("uploadBytes") / MB),
     frameMs: { p50: round(frameMs.p50), p95: round(frameMs.p95), p99: round(frameMs.p99) },
@@ -163,6 +164,7 @@ async function switchTimed(device, pressedAt, shownAt) {
     downloads: downloads.length,
     wireMb: round(downloads.reduce((total, load) => total + (load.transferBytes || 0), 0) / MB),
     lastDownloadMs: downloads.length ? Math.round(Math.max(...downloads.map((load) => load.end)) - pressedAt) : 0,
+    programKinds: pipelinesByMaterial(probe.pipelineLabels.filter(([t]) => t <= shownAt)),
     workersStarted: probe.workers.filter((work) => work.kind === "started" && work.t <= shownAt).length,
     lastWorkerAnswerMs: lastWorkerAnswer(probe.workers, pressedAt, shownAt),
   };
