@@ -18,7 +18,7 @@ pub use crate::structures::IStructureOperationsDispatcher;
 pub use crate::tests::state::{
     GameState, MapObservationTrait, ResourceObservationTrait, StructureObservationTrait, TroopObservationTrait,
 };
-pub use crate::troop_management::{Army, GuardSlot, ManageTroops, RecruitExplorer, RecruitGuard, TransferTroops};
+pub use crate::troop_management::{Army, GuardSlot, ManageTroops, RecruitExplorer, RecruitGuard, TransferTroopsCommand};
 pub use crate::troops::{ExplorerKey, ExplorerTroops, TroopTier, TroopType};
 pub use super::resource_commands::{assert_terminal_rejection, execute, grant, set_fixture};
 pub fn setup_homes() -> (super::Deployment, ResourceKey, ResourceKey, u64, u64) {
@@ -76,7 +76,7 @@ pub fn manage(action: ManageTroops) -> Command {
 pub fn transfer(source: Army, target: Army, amount: u128) -> Command {
     manage(
         ManageTroops::Transfer(
-            TransferTroops {
+            TransferTroopsCommand {
                 source,
                 target,
                 amount: amount * RESOURCE_PRECISION,

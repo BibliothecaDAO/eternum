@@ -235,7 +235,7 @@ fn troop_actions_emit_one_unique_story_each_and_rejections_emit_none() {
             crate::troop_management::ExplorerAdded { explorer_id: recruitment.explorer_id, amount: recruitment.amount },
         ),
     ];
-    let transfer = TransferTroops {
+    let transfer = TransferTroopsCommand {
         source: Army::Explorer(first),
         target: Army::Explorer(second),
         amount: RESOURCE_PRECISION,
@@ -246,7 +246,7 @@ fn troop_actions_emit_one_unique_story_each_and_rejections_emit_none() {
     expected
         .append(
             Story::TroopsTransferred(
-                crate::troop_management::TroopsTransferred {
+                crate::troop_management::TransferTroops {
                     source: transfer.source, target: transfer.target, amount: transfer.amount,
                 },
             ),

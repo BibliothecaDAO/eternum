@@ -491,7 +491,7 @@ pub mod TroopsLogic {
             ref self: ContractState,
             game_id: u32,
             actor: ContractAddress,
-            command: crate::troop_management::TransferTroops,
+            command: crate::troop_management::TransferTroopsCommand,
             rules: SliceRules,
             timestamp: u64,
             game_context: crate::commands::ExecutionContext,
@@ -612,7 +612,7 @@ pub mod TroopsLogic {
         fn assert_deep_transfer(
             self: @ContractState,
             game_id: u32,
-            command: crate::troop_management::TransferTroops,
+            command: crate::troop_management::TransferTroopsCommand,
             source_home: u64,
             source_troops: Troops,
             target_home: u64,

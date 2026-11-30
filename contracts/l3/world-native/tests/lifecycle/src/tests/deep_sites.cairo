@@ -7,7 +7,7 @@ use crate::combat_actions::{IBattlesDispatcherTrait, IBattlesLibraryDispatcher};
 use crate::commands::Command;
 use crate::guards::GuardKey;
 use crate::resources::ResourceKey;
-use crate::troop_management::{Army, ManageTroops, TransferTroops};
+use crate::troop_management::{Army, ManageTroops, TransferTroopsCommand};
 use crate::troops::{ArmySlotKey, ExplorerKey, ExplorerTroops};
 use super::army_activity::{army, found, player, slot_army};
 
@@ -86,7 +86,7 @@ pub fn transfer(d: Deployment, game_id: u32, source: u64, target: u64, count: u1
         game_id,
         Command::ManageTroops(
             crate::troop_management::ManageTroops::Transfer(
-                crate::troop_management::TransferTroops {
+                crate::troop_management::TransferTroopsCommand {
                     source: crate::troop_management::Army::Explorer(source),
                     target: crate::troop_management::Army::Explorer(target),
                     amount: count * crate::rules::RESOURCE_PRECISION,
@@ -198,7 +198,7 @@ fn guard_slot(key: GuardKey) -> Army {
 pub fn garrison(d: Deployment, key: ExplorerKey, target: GuardKey, amount: u128) -> Command {
     Command::ManageTroops(
         ManageTroops::Transfer(
-            TransferTroops {
+            TransferTroopsCommand {
                 source: Army::Explorer(key.explorer_id),
                 target: guard_slot(target),
                 amount,
@@ -212,7 +212,7 @@ pub fn garrison(d: Deployment, key: ExplorerKey, target: GuardKey, amount: u128)
 pub fn withdraw(d: Deployment, source: GuardKey, key: ExplorerKey, amount: u128) -> Command {
     Command::ManageTroops(
         ManageTroops::Transfer(
-            TransferTroops {
+            TransferTroopsCommand {
                 source: guard_slot(source),
                 target: Army::Explorer(key.explorer_id),
                 amount,
@@ -469,7 +469,7 @@ fn deep_transfer_refuses_a_changed_source_or_slot_without_moving_troops() {
     let command = |amount, expected_source_ends, expected_target_empty| {
         Command::ManageTroops(
             ManageTroops::Transfer(
-                TransferTroops {
+                TransferTroopsCommand {
                     source: Army::Explorer(key.explorer_id),
                     target: guard_slot(guard),
                     amount,

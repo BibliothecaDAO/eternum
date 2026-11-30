@@ -119,7 +119,7 @@ pub fn expedition_armies(d: super::Deployment, home: ResourceKey) -> (ExplorerKe
 pub fn transfer(source: ExplorerKey, target: ExplorerKey, troops: u128) -> Command {
     Command::ManageTroops(
         crate::troop_management::ManageTroops::Transfer(
-            crate::troop_management::TransferTroops {
+            crate::troop_management::TransferTroopsCommand {
                 source: crate::troop_management::Army::Explorer(source.explorer_id),
                 target: crate::troop_management::Army::Explorer(target.explorer_id),
                 amount: troops * RESOURCE_PRECISION,

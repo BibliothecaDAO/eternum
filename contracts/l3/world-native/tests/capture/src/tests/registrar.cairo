@@ -145,7 +145,7 @@ fn expedition_army_limits_follow_castle_level_without_guards_or_returning_troops
     };
     let before = resources.resource_balance(slot);
     let to_guard = crate::troop_management::ManageTroops::Transfer(
-        crate::troop_management::TransferTroops {
+        crate::troop_management::TransferTroopsCommand {
             source: crate::troop_management::Army::Explorer(id),
             target: crate::troop_management::Army::Guard(
                 crate::troop_management::GuardSlot { structure_id: home.entity_id, slot: 0 },

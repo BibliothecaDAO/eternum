@@ -439,7 +439,7 @@ fn deep_loss_matches_the_client_vectors_with_and_without_vitriol() {
 
 fn assert_army_commands_refused(d: super::Deployment, key: crate::troops::ExplorerKey, pick: u16, timestamp: u64) {
     use crate::commands::{Battle, Command, EnterDepth, Explore, Move};
-    use crate::troop_management::{Army, ManageTroops, RecruitExplorer, TransferTroops};
+    use crate::troop_management::{Army, ManageTroops, RecruitExplorer, TransferTroopsCommand};
     let state = GameState { contract_address: d.games };
     let before = state.explorer(key).unwrap();
     for command in array![
@@ -461,7 +461,7 @@ fn assert_army_commands_refused(d: super::Deployment, key: crate::troops::Explor
         ),
         Command::ManageTroops(
             ManageTroops::Transfer(
-                TransferTroops {
+                TransferTroopsCommand {
                     source: Army::Explorer(key.explorer_id),
                     target: Army::Explorer(999),
                     amount: 1,
@@ -472,7 +472,7 @@ fn assert_army_commands_refused(d: super::Deployment, key: crate::troops::Explor
         ),
         Command::ManageTroops(
             ManageTroops::Transfer(
-                TransferTroops {
+                TransferTroopsCommand {
                     source: Army::Explorer(999),
                     target: Army::Explorer(key.explorer_id),
                     amount: 1,
@@ -1293,7 +1293,7 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
             game_id,
             crate::commands::Command::ManageTroops(
                 crate::troop_management::ManageTroops::Transfer(
-                    crate::troop_management::TransferTroops {
+                    crate::troop_management::TransferTroopsCommand {
                         source: crate::troop_management::Army::Explorer(key.explorer_id),
                         target: crate::troop_management::Army::Guard(slot),
                         amount: 1000 * crate::rules::RESOURCE_PRECISION,
@@ -1318,7 +1318,7 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
             game_id,
             crate::commands::Command::ManageTroops(
                 crate::troop_management::ManageTroops::Transfer(
-                    crate::troop_management::TransferTroops {
+                    crate::troop_management::TransferTroopsCommand {
                         source: crate::troop_management::Army::Explorer(second.explorer_id),
                         target: crate::troop_management::Army::Guard(slot),
                         amount: 200 * crate::rules::RESOURCE_PRECISION,
@@ -1339,7 +1339,7 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
             game_id,
             crate::commands::Command::ManageTroops(
                 crate::troop_management::ManageTroops::Transfer(
-                    crate::troop_management::TransferTroops {
+                    crate::troop_management::TransferTroopsCommand {
                         source: crate::troop_management::Army::Guard(slot),
                         target: crate::troop_management::Army::Explorer(second.explorer_id),
                         amount: 1200 * crate::rules::RESOURCE_PRECISION,

@@ -31,7 +31,7 @@ pub struct ExplorerAdded {
     pub amount: u128,
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct TransferTroops {
+pub struct TransferTroopsCommand {
     pub source: Army,
     pub target: Army,
     pub amount: u128,
@@ -40,7 +40,7 @@ pub struct TransferTroops {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct TroopsTransferred {
+pub struct TransferTroops {
     pub source: Army,
     pub target: Army,
     pub amount: u128,
@@ -51,7 +51,7 @@ pub enum ManageTroops {
     RemoveGuard: GuardSlot,
     RecruitExplorer: RecruitExplorer,
     RemoveExplorer: u64,
-    Transfer: TransferTroops,
+    Transfer: TransferTroopsCommand,
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ExplorerCreated {
@@ -94,7 +94,7 @@ pub fn management_story(command: ManageTroops) -> (u64, crate::ownership::Story)
                 Army::Guard(slot) => slot.structure_id,
             },
             Story::TroopsTransferred(
-                TroopsTransferred { source: value.source, target: value.target, amount: value.amount },
+                TransferTroops { source: value.source, target: value.target, amount: value.amount },
             ),
         ),
     }
