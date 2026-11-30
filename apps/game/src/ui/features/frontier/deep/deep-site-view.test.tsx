@@ -369,6 +369,24 @@ describe("a Deep site's card", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("repeats the last-guard withdrawal warning before Ends on confirmation", () => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive, last guard with Oaths, Withdraw"];
+    draw(fixture);
+    act(() => labels([DEEP_WORDS.withdraw])[0]!.click());
+    const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
+    const count = fixture.order.withdraw.most;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(range, String(count));
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => labels([DEEP_WORDS.withdrawAmount(count)])[0]!.click());
+    const body = document.querySelector('[role="alertdialog"] .ui-confirm__body')!;
+    const [, warning, ends] = body.children;
+    expect(warning.textContent).toBe(DEEP_WORDS.lastSlotEmpties);
+    expect(ends.getAttribute("data-transfer-loadout")).toBe("bad");
+    expect(ends.textContent).toContain(TRANSFER_TROOPS.ends);
+  });
+
   it.each([
     { eligible: false, lastGuard: true, lines: [DEEP_WORDS.bareSlot] },
     { eligible: true, lastGuard: false, lines: [DEEP_WORDS.bareSlot, DEEP_WORDS.emptyFirst] },

@@ -835,6 +835,7 @@ const TransferPicker = ({
           onConfirm={press}
           onCancel={() => setConfirmation(null)}
         >
+          {withdrawing && lastGuard && <span>{DEEP_WORDS.lastSlotEmpties}</span>}
           <TransferLoadoutRow tone="bad" loadout={ends} />
           {reinforceLine && <HudNotice {...reinforceLine} />}
         </HudConfirm>
