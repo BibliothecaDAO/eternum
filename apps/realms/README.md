@@ -108,7 +108,7 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
 
 - `POST /api/operator/seal-codes` (operator token, JSON `{label, count, expiresAt?}`): mints `1..200` formatted
   (`XXXX-XXXX`) Ancient Seal codes for `label` (`[a-z0-9-]{1,40}`, optional future Unix `expiresAt`), stores only their
-  SHA-256 hashes in D1, and returns the plaintext codes with `cache-control: no-store`. Codes are derived
+  HMAC-SHA256 hashes keyed by `BETTER_AUTH_SECRET` in D1, and returns the plaintext codes with `cache-control: no-store`. Codes are derived
   deterministically from the operator secret and `label`, and inserted with `ON CONFLICT DO NOTHING`, so retrying a
   dropped request returns the exact same codes without adding rows. Reusing a `label` with a different `expiresAt` or
   after rotating the operator secret is refused with `409` (`label_expiry_mismatch` or `label_key_mismatch`) and inserts
@@ -117,7 +117,7 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
   grouped by `label`.
 - `GET /api/seal-code/gifted` (signed-in buyer, optional `?chain=&game=`): syncs confirmed `GiftSealPurchase` rows from
   Herald (`/games/:gameId/gift-seals?buyer=<account>`), mints one idempotent `seal_codes` row per
-  `gift:<chainId>:<gameId>:<purchaseId>` event (storing only the SHA-256 hash), and returns
+  `gift:<chainId>:<gameId>:<purchaseId>` event (storing only the keyed hash), and returns
   `{gifts: [{eventId, chainId, gameId, purchaseId, redeemed, redeemedAt, code}]}` with `cache-control: no-store` (`code`
   is `null` once redeemed; rotating `OPERATOR_TOKEN` transparently re-hashes any still unredeemed gift row so a buyer
   never loses an unclaimed gift).
@@ -129,7 +129,8 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
 ```
 
 A player redeems one code per account in the shop (`POST /api/seal-code`, accepting both `XXXX-XXXX` and unhyphenated
-forms, and `/shop?code=<CODE>` prefills the form); the Seal reaches every Frontier game the account entered, through the
+forms, and `/shop?code=<CODE>` prefills the form), at most 3 tries a minute per account and 30 per address; a code
+stored before keyed hashes, under its plain SHA-256 hash, still redeems once; the Seal reaches every Frontier game the account entered, through the
 relay, and a game entered later grants it on entry.
 
 ## Fragments paid in LORDS
