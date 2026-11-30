@@ -2,6 +2,7 @@ import { BUILDINGS_GROUPS } from "@/three/constants";
 import { BuildingType } from "@bibliothecadao/types";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
+import { BUILDING_TURN_LIMIT, buildingTurnY, prepareBuildingModel } from "../scenes/hexception-models";
 import { BuildingPreview } from "./building-preview";
 
 vi.mock("@/three/sound/hover-sound", () => ({
@@ -128,5 +129,50 @@ describe("BuildingPreview", () => {
     compiled!();
     await vi.waitFor(() => expect(scene.children).toHaveLength(1));
     preview.dispose();
+  });
+
+  it.each([
+    ["after its model loaded", false],
+    ["while its model still loads", true],
+  ])("stands the ghost on its plot turned as the placed building will be, %s", async (_case, early) => {
+    const scene = new THREE.Scene();
+    const source = new THREE.Group();
+    source.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+    const template = prepareBuildingModel(source);
+    const preview = new BuildingPreview(
+      scene,
+      () => ({ cacheKey: "farm", load: () => Promise.resolve(template) }),
+      compileNow,
+    );
+    const plot = { col: 7, row: 3 };
+    const ground = new THREE.Vector3(1, 0.2, -2);
+
+    preview.setPreviewBuilding({ type: BuildingType.WorkersHut });
+    if (early) preview.setBuildingPosition(ground, buildingTurnY(plot));
+    await vi.waitFor(() => expect(scene.children).toHaveLength(1));
+    if (!early) preview.setBuildingPosition(ground, buildingTurnY(plot));
+
+    const ghost = scene.children[0] as THREE.Group;
+    const placed = template.clone();
+    placed.applyMatrix4(
+      new THREE.Matrix4().compose(
+        ground,
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), buildingTurnY(plot)),
+        new THREE.Vector3(1, 1, 1),
+      ),
+    );
+    expect(ghost.position.toArray()).toEqual(ground.toArray());
+    expect(ghost.quaternion.angleTo(placed.quaternion)).toBeLessThan(1e-6);
+    expect(ghost.quaternion.angleTo(template.quaternion)).toBeLessThanOrEqual(BUILDING_TURN_LIMIT + 1e-9);
+    preview.dispose();
+  });
+
+  it("turns each plot's building at most 30 degrees from facing the camera, not every plot alike", () => {
+    const turns = Array.from({ length: 64 }, (_, index) =>
+      buildingTurnY({ col: index % 8, row: Math.floor(index / 8) }),
+    );
+    for (const turn of turns) expect(Math.abs(turn)).toBeLessThanOrEqual(Math.PI / 6);
+    expect(new Set(turns.map((turn) => Math.round(turn * 100))).size).toBeGreaterThan(8);
+    expect(buildingTurnY({ col: 5, row: 2 })).toBe(buildingTurnY({ col: 5, row: 2 }));
   });
 });

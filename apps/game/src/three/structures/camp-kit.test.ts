@@ -7,7 +7,6 @@ import { CAMP_KIT_PATHS, isCampKitPath, resolveProceduralCampKit } from "./camp-
 import { setCampWind } from "./camp-materials";
 import { FRONTIER_CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH, frontierSiteComposition } from "./frontier-beast";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
-import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { resolveVillageAspectRow } from "./settlement-appearance";
 import { SettlementModel } from "./settlement-model";
 import { StructureType } from "@bibliothecadao/types";
@@ -119,7 +118,7 @@ describe("procedural camp pair kits", () => {
       expect(body).toBeDefined();
       expect(glow).toBeDefined();
       expect(cloth).toBeDefined();
-      expect(isProcgenMasonryMaterial(body.material as MeshStandardNodeMaterial)).toBe(true);
+      expect((body.material as MeshStandardNodeMaterial).name).toBe("Procgen stone");
       expect(glow.material).toBeInstanceOf(MeshStandardNodeMaterial);
       expect(cloth.material).toBeInstanceOf(MeshStandardNodeMaterial);
       expect((glow.material as MeshStandardNodeMaterial).positionNode).toBeTruthy();

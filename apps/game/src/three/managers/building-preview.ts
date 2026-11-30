@@ -4,6 +4,7 @@ import { ResourceIdToMiningType } from "@bibliothecadao/eternum";
 import { BuildingType, ResourceMiningTypes, ResourcesIds } from "@bibliothecadao/types";
 import * as THREE from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
+import { BUILDING_TEMPLATE_YAW } from "../scenes/hexception-models";
 import { holdPartHeadings } from "../structures/held-heading";
 
 interface BuildingPreviewSource {
@@ -21,6 +22,7 @@ export class BuildingPreview {
   private readonly modelPromises = new Map<string, Promise<THREE.Group | null>>();
   private readonly models = new Map<string, THREE.Group>();
   private currentHexHovered: THREE.Vector3 | null = null;
+  private currentTurnY = 0;
   private readonly hoverSound = new HoverSound();
   private isDisposed = false;
 
@@ -79,7 +81,7 @@ export class BuildingPreview {
         return;
       }
       // A ghost that loads after its plot was set stands there at once, not where it last stood.
-      if (this.currentHexHovered) model.position.copy(this.currentHexHovered);
+      if (this.currentHexHovered) this.standOnPlot(model);
       this.scene.add(model);
     });
   }
@@ -95,7 +97,7 @@ export class BuildingPreview {
     this.previewBuilding = null;
   }
 
-  public setBuildingPosition(position: THREE.Vector3): void {
+  public setBuildingPosition(position: THREE.Vector3, turnY: number): void {
     if (!this.previewBuilding) {
       return;
     }
@@ -108,10 +110,17 @@ export class BuildingPreview {
       this.currentHexHovered.copy(position);
     }
 
+    this.currentTurnY = turnY;
     const { buildingGroup, buildingType } = this.getBuildingType();
     const model = this.getBuildingModel(buildingGroup, buildingType);
-    model?.position.copy(position);
-    model?.updateMatrixWorld();
+    if (model) this.standOnPlot(model);
+  }
+
+  private standOnPlot(model: THREE.Group): void {
+    model.position.copy(this.currentHexHovered!);
+    model.rotation.set(0, BUILDING_TEMPLATE_YAW + this.currentTurnY, 0);
+    holdPartHeadings(model);
+    model.updateMatrixWorld();
   }
 
   public setBuildingColor(color: THREE.Color): void {

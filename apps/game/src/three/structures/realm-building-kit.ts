@@ -124,7 +124,7 @@ export function isRealmBuildingKitPath(path: string): boolean {
 export function createRealmBuildingKit(family: RealmBuildingFamily, tier: RealmBuildingTier): GLTF {
   const parts: AnimatedKitParts = { masonry: [], glow: [] };
   BUILDING_BUILDERS[family][tier](parts);
-  return assembleAnimatedHearthBuildingGltf(`realm-building-${family}-${tier}`, parts);
+  return assembleAnimatedHearthBuildingGltf(`realm-building-${family}-${tier}`, parts, Math.PI);
 }
 
 export function resolveRealmBuildingKit(path: string): GLTF | null {
@@ -145,78 +145,6 @@ function isBuildingFamily(value: string): value is RealmBuildingFamily {
 
 function isBuildingTier(value: number): value is RealmBuildingTier {
   return (REALM_BUILDING_TIERS as readonly number[]).includes(value);
-}
-
-function addPastureFenceArc(
-  parts: AnimatedKitParts,
-  points: readonly (readonly [number, number])[],
-  height = 0.125,
-): void {
-  for (let segIdx = 0; segIdx < points.length - 1; segIdx++) {
-    const from = points[segIdx]!;
-    const to = points[segIdx + 1]!;
-    const dx = to[0] - from[0];
-    const dz = to[1] - from[1];
-    const length = Math.hypot(dx, dz);
-    const yaw = Math.atan2(dx, dz);
-    const posts = Math.max(2, Math.round(length / 0.24));
-    for (let i = 0; i <= posts; i++) {
-      const t = i / posts;
-      parts.masonry.push(
-        piece(
-          new BoxGeometry(0.032, height, 0.032),
-          PALETTE.timberDark,
-          from[0] + dx * t,
-          height / 2,
-          from[1] + dz * t,
-        ),
-      );
-    }
-    const mx = (from[0] + to[0]) / 2;
-    const mz = (from[1] + to[1]) / 2;
-    parts.masonry.push(
-      piece(new BoxGeometry(0.02, 0.02, length), PALETTE.timber, mx, height * 0.42, mz, yaw),
-      piece(new BoxGeometry(0.02, 0.02, length), PALETTE.timberLight, mx, height * 0.82, mz, yaw),
-    );
-  }
-}
-
-function addPalisadeArc(
-  parts: AnimatedKitParts,
-  points: readonly (readonly [number, number])[],
-  wallHeight = 0.23,
-): void {
-  for (let segIdx = 0; segIdx < points.length - 1; segIdx++) {
-    const from = points[segIdx]!;
-    const to = points[segIdx + 1]!;
-    const dx = to[0] - from[0];
-    const dz = to[1] - from[1];
-    const length = Math.hypot(dx, dz);
-    const yaw = Math.atan2(dx, dz);
-    const stakes = Math.max(4, Math.round(length / 0.075));
-    for (let i = 0; i <= stakes; i++) {
-      const t = i / stakes;
-      const sx = from[0] + dx * t;
-      const sz = from[1] + dz * t;
-      const h = wallHeight + ((i + segIdx) % 3) * 0.02;
-      parts.masonry.push(
-        piece(
-          new CylinderGeometry(0.024, 0.03, h, 7),
-          (i + segIdx) % 2 === 0 ? PALETTE.timber : PALETTE.timberLight,
-          sx,
-          h / 2,
-          sz,
-        ),
-        piece(new ConeGeometry(0.025, 0.052, 7), PALETTE.timberDark, sx, h + 0.026, sz),
-      );
-    }
-    const mx = (from[0] + to[0]) / 2;
-    const mz = (from[1] + to[1]) / 2;
-    parts.masonry.push(
-      piece(new BoxGeometry(0.026, 0.026, length + 0.01), PALETTE.timberDark, mx, wallHeight * 0.36, mz, yaw),
-      piece(new BoxGeometry(0.026, 0.026, length + 0.01), PALETTE.timberDark, mx, wallHeight * 0.76, mz, yaw),
-    );
-  }
 }
 
 function addGabledHall(
@@ -817,11 +745,8 @@ function addFirewoodStack(parts: AnimatedKitParts, x: number, z: number, yaw = 0
 }
 
 function buildFarmTier1(parts: AnimatedKitParts): void {
-  addPastureFenceArc(parts, [
-    [-0.56, 0.26],
-    [-0.58, -0.22],
-    [-0.12, -0.54],
-  ]);
+  addWheatBed(parts, -0.42, -0.42, 0.26, 0.2, 0.5);
+  addHayBale(parts, -0.56, 0.02, 1.1);
   addWheatBed(parts, -0.26, 0.16, 0.34, 0.38, 0.08);
   addWheatBed(parts, 0.24, 0.28, 0.28, 0.24, -0.06);
   addGabledHall(parts, {
@@ -860,12 +785,8 @@ function buildFarmTier1(parts: AnimatedKitParts): void {
 }
 
 function buildFarmTier2(parts: AnimatedKitParts): void {
-  addPastureFenceArc(parts, [
-    [-0.6, 0.28],
-    [-0.6, -0.24],
-    [0, -0.62],
-    [0.56, -0.24],
-  ]);
+  addWheatBed(parts, 0.02, -0.5, 0.3, 0.18, 0);
+  addHayBale(parts, -0.56, 0.04, 1.1);
   addWheatBed(parts, -0.3, 0.2, 0.34, 0.36, 0.06);
   addWheatBed(parts, 0.28, 0.24, 0.3, 0.32, -0.06);
   parts.masonry.push(
@@ -907,12 +828,8 @@ function buildFarmTier2(parts: AnimatedKitParts): void {
 }
 
 function buildFarmTier3(parts: AnimatedKitParts): void {
-  addPastureFenceArc(parts, [
-    [-0.62, 0.3],
-    [-0.62, -0.26],
-    [0, -0.64],
-    [0.62, -0.26],
-  ]);
+  addWheatBed(parts, 0.02, -0.52, 0.3, 0.18, 0);
+  addHayBale(parts, -0.58, 0.18, 1.1);
   addWheatBed(parts, -0.3, 0.24, 0.34, 0.32, 0.05);
   addWheatBed(parts, 0.28, 0.26, 0.32, 0.28, -0.05);
   addGabledHall(parts, {
@@ -1275,16 +1192,8 @@ function buildWorkshopTier5(parts: AnimatedKitParts): void {
 }
 
 function buildBarracksTier1(parts: AnimatedKitParts): void {
-  addPalisadeArc(
-    parts,
-    [
-      [-0.58, 0.12],
-      [-0.56, -0.32],
-      [0, -0.58],
-      [0.54, -0.32],
-    ],
-    0.2,
-  );
+  addTrainingDummy(parts.masonry, -0.5, -0.06);
+  addFirewoodStack(parts, 0.08, -0.48, 0.2);
   addGabledHall(parts, {
     x: -0.14,
     z: -0.16,
@@ -1324,16 +1233,8 @@ function buildBarracksTier1(parts: AnimatedKitParts): void {
 }
 
 function buildBarracksTier2(parts: AnimatedKitParts): void {
-  addPalisadeArc(
-    parts,
-    [
-      [-0.6, 0.18],
-      [-0.58, -0.34],
-      [0, -0.6],
-      [0.58, -0.34],
-    ],
-    0.24,
-  );
+  addTrainingDummy(parts.masonry, -0.52, -0.04);
+  addFirewoodStack(parts, 0.1, -0.5, 0.2);
   addGabledHall(parts, {
     x: -0.1,
     z: -0.18,

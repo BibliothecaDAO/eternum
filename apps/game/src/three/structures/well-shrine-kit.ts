@@ -4,18 +4,20 @@ import {
   BoxGeometry,
   BufferGeometry,
   CircleGeometry,
-  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
+  LatheGeometry,
   Mesh,
   Path,
   Shape,
   SphereGeometry,
   TorusGeometry,
+  Vector2,
+  Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
@@ -42,8 +44,9 @@ import {
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
-import { createProcgenGlowMaterial, type ProcgenGlowOptions } from "./procgen-glow-material";
+import { createStoneMaterial, createTrimMaterial, finishedMesh } from "./procgen-finish";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { seededRandom } from "../utils/seeded-random";
 import { asProceduralGltf, combineParts, cutStoneBlock, type KitPart, piece } from "./realm-kit-primitives";
 
 export const WELL_SITE_MODEL_PATH = "procedural:well-shrine:well";
@@ -54,23 +57,22 @@ export const WELL_SHRINE_PATHS = {
   Shrine: SHRINE_SITE_MODEL_PATH,
 } as const satisfies Record<MapSiteKind, string>;
 
+export const WELL_WATER_LEVEL = 0.345;
+export const WELL_WATER_RADIUS = 0.245;
+
 const WELL_WATER_KEY = "eternum-procgen-well-water-v2";
 const SHRINE_AURA_KEY = "eternum-procgen-shrine-aura-v2";
 const SHRINE_BEAM_KEY = "eternum-procgen-shrine-beam-v1";
 
-const WELL_STONE = "#85887e";
-const WELL_STONE_LIGHT = "#a4a698";
-const WELL_STONE_DARK = "#5c6058";
-const WELL_SHAFT = "#1f2b30";
-const WELL_MOSS = "#587041";
-const WELL_MOSS_DARK = "#455a33";
-const WELL_TIMBER = "#784e2c";
-const WELL_TIMBER_LIGHT = "#96663d";
-const WELL_TIMBER_DARK = "#52331b";
-const WELL_IRON = "#35393e";
-const WELL_ROPE = "#c2a874";
-const WELL_BRONZE = "#b98a3e";
-const WELL_LANTERN_GLOW_COLOR = "#ffd878";
+const WELL_STONES = ["#8a8b80", "#9c9d90", "#7a7d73", "#a9a99a"];
+const WELL_MOSS = "#5d7444";
+const WELL_MORTAR = "#3d3f3a";
+const WELL_SHAFT = "#141b1e";
+const WELL_TIMBER = "#6e4a2c";
+const WELL_TIMBER_DARK = "#4d321c";
+const WELL_ROPE = "#c4a873";
+const WELL_IRON = "#3b3f44";
+const WELL_FLAGSTONE = "#8f8c7e";
 
 const SHRINE_MARBLE = "#e4dcc9";
 const SHRINE_MARBLE_LIGHT = "#f2ece0";
@@ -91,19 +93,6 @@ const AURA_EMISSIVE_COLOR = vec3(1.45, 0.96, 0.28);
 
 const BEAM_COLOR = vec3(1.0, 0.9, 0.56);
 const BEAM_EMISSIVE = vec3(1.15, 0.88, 0.36);
-
-const WELL_LANTERN_GLOW: ProcgenGlowOptions = {
-  color: WELL_LANTERN_GLOW_COLOR,
-  emissive: "#ff9f38",
-  emissiveIntensity: 1.8,
-  pulseSpeed: 1.5,
-  pulseDepth: 0.22,
-  fissureWeight: 0.16,
-  fissureHotColor: "#fff0b8",
-  foldLightWeight: 0.15,
-  roughness: 0.22,
-  metalness: 0.08,
-};
 
 class WellWaterNodeMaterial extends FrostedStandardNodeMaterial {
   constructor() {
@@ -206,28 +195,21 @@ class ShrineBeamNodeMaterial extends MeshStandardNodeMaterial {
 }
 
 export function createWellKit(): GLTF {
-  const masonryParts: KitPart[] = [];
-  const lanternParts: KitPart[] = [];
-  addWellStoneBody(masonryParts);
-  addWellOpenWindlassFrame(masonryParts, lanternParts);
-  addWellWindlassAndBucket(masonryParts);
+  const stone: KitPart[] = [];
+  const trim: KitPart[] = [];
+  addWellBasin(stone);
+  addWellWindlass(stone, trim);
+  addWellBuckets(stone, trim);
+  addFlagstones(stone, WELL_FLAGSTONE, 0.5);
 
   const root = new Group();
   root.name = "well-procgen-kit";
-
-  const masonryMesh = new Mesh(combineParts(masonryParts), createProcgenMasonryMaterial());
-  masonryMesh.name = "well:masonry";
-
-  const waterGeometry = new CircleGeometry(0.275, 28);
-  waterGeometry.rotateX(-Math.PI / 2);
-  waterGeometry.translate(0, 0.295, 0);
-  const waterMesh = new Mesh(waterGeometry, new WellWaterNodeMaterial());
-  waterMesh.name = "well:water";
-
-  const lanternMesh = new Mesh(combineParts(lanternParts), createProcgenGlowMaterial(WELL_LANTERN_GLOW));
-  lanternMesh.name = "well:lantern";
-
-  root.add(masonryMesh, waterMesh, lanternMesh);
+  const water = new CircleGeometry(WELL_WATER_RADIUS, 40).rotateX(-Math.PI / 2).translate(0, WELL_WATER_LEVEL, 0);
+  root.add(
+    finishedMesh(combineParts(stone), createStoneMaterial(), "well:stone"),
+    finishedMesh(combineParts(trim), createTrimMaterial(), "well:trim"),
+    finishedMesh(water, new WellWaterNodeMaterial(), "well:water"),
+  );
   return asProceduralGltf(root);
 }
 
@@ -265,111 +247,142 @@ export function resolveProceduralWellShrineKit(path: string): GLTF | null {
   return null;
 }
 
-function addWellStoneBody(parts: KitPart[]): void {
-  parts.push(piece(hollowRing(0.355, 0.258, 0.31, 18), WELL_STONE_DARK, 0, 0, 0));
-  parts.push(piece(hollowRing(0.266, 0.254, 0.26, 16), WELL_SHAFT, 0, 0.04, 0));
-
-  const courses = [
-    { y: 0.045, height: 0.09, count: 10, radius: 0.34, phase: 0 },
-    { y: 0.14, height: 0.092, count: 10, radius: 0.338, phase: Math.PI / 10 },
-    { y: 0.235, height: 0.09, count: 10, radius: 0.342, phase: 0.08 },
-  ];
-  for (let c = 0; c < courses.length; c++) {
-    const course = courses[c]!;
-    for (let i = 0; i < course.count; i++) {
-      const angle = course.phase + (i / course.count) * Math.PI * 2;
-      const tone = (i + c * 3) % 4 === 0 ? WELL_MOSS : (i + c) % 2 === 0 ? WELL_STONE : WELL_STONE_LIGHT;
-      const sx = Math.cos(angle) * course.radius;
-      const sz = Math.sin(angle) * course.radius;
-      parts.push(piece(cutStoneBlock(0.18, course.height, 0.11), tone, sx, course.y, sz, -angle + Math.PI / 2));
+function addWellBasin(stone: KitPart[]): void {
+  stone.push(
+    piece(
+      lathe(
+        [
+          [0.3, 0],
+          [0.3, WELL_WATER_LEVEL],
+          [0.255, WELL_WATER_LEVEL],
+          [0.255, 0.04],
+        ],
+        32,
+      ),
+      WELL_MORTAR,
+    ),
+  );
+  stone.push(
+    piece(
+      lathe(
+        [
+          [0.25, 0.05],
+          [0.25, WELL_WATER_LEVEL],
+        ],
+        28,
+      ),
+      WELL_SHAFT,
+    ),
+  );
+  const random = seededRandom(7);
+  const courses = [0.05, 0.145, 0.24];
+  courses.forEach((y, course) => {
+    let angle = course * 0.29;
+    while (angle < Math.PI * 2 - 0.2) {
+      const width = 0.15 + random() * 0.07;
+      const step = width / 0.33;
+      const middle = angle + step / 2;
+      const tone = random() < 0.2 ? WELL_MOSS : WELL_STONES[Math.floor(random() * WELL_STONES.length)]!;
+      const height = 0.088 + random() * 0.012;
+      const block = cutStoneBlock(width * 0.94, height, 0.1 + random() * 0.025);
+      block.rotateZ((random() - 0.5) * 0.06);
+      stone.push(
+        piece(
+          block,
+          tone,
+          Math.cos(middle) * 0.318,
+          y + height / 2 - 0.045,
+          Math.sin(middle) * 0.318,
+          Math.PI / 2 - middle,
+        ),
+      );
+      angle += step;
     }
+  });
+  for (let cap = 0; cap < 9; cap++) {
+    const middle = (cap / 9) * Math.PI * 2 + 0.17;
+    const block = cutStoneBlock(0.235, 0.06 + random() * 0.014, 0.15);
+    block.rotateX((random() - 0.5) * 0.08);
+    const tone = cap % 4 === 1 ? WELL_MOSS : WELL_STONES[cap % WELL_STONES.length]!;
+    stone.push(piece(block, tone, Math.cos(middle) * 0.31, 0.36, Math.sin(middle) * 0.31, Math.PI / 2 - middle));
   }
-
-  for (let i = 0; i < 10; i++) {
-    const angle = (i / 10) * Math.PI * 2 + Math.PI / 10;
-    const tone = i % 3 === 0 ? WELL_MOSS : i % 2 === 0 ? WELL_STONE_LIGHT : WELL_STONE;
-    const cx = Math.cos(angle) * 0.348;
-    const cz = Math.sin(angle) * 0.348;
-    parts.push(piece(cutStoneBlock(0.205, 0.068, 0.155), tone, cx, 0.326, cz, -angle + Math.PI / 2));
+  for (let tuft = 0; tuft < 7; tuft++) {
+    const angle = tuft * 0.97 + 0.4;
+    const radius = 0.05 + random() * 0.03;
+    const moss = new SphereGeometry(radius, 7, 4).scale(1, 0.32, 1);
+    stone.push(piece(moss, WELL_MOSS, Math.cos(angle) * 0.35, radius * 0.32, Math.sin(angle) * 0.35));
   }
+}
 
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2 + 0.22;
-    const radius = 0.455 + (i % 3) * 0.03;
-    const w = 0.085 + (i % 2) * 0.03;
-    const d = 0.075 + ((i + 1) % 3) * 0.022;
-    const h = 0.022 + (i % 2) * 0.01;
-    parts.push(
+function addWellWindlass(stone: KitPart[], trim: KitPart[]): void {
+  for (const side of [-1, 1]) {
+    const x = side * 0.39;
+    stone.push(piece(cutStoneBlock(0.11, 0.06, 0.11), WELL_STONES[2]!, x, 0.03, 0));
+    stone.push(piece(cutStoneBlock(0.07, 0.66, 0.07), WELL_TIMBER, x, 0.39, 0));
+    stone.push(piece(cutStoneBlock(0.05, 0.08, 0.09), WELL_TIMBER_DARK, x + side * 0.0, 0.74, 0));
+    const brace = cutStoneBlock(0.04, 0.24, 0.045);
+    brace.rotateZ(-side * 0.62);
+    stone.push(piece(brace, WELL_TIMBER_DARK, x - side * 0.075, 0.16, 0));
+    for (const y of [0.22, 0.55])
+      trim.push(piece(new CylinderGeometry(0.045, 0.045, 0.026, 4).rotateY(Math.PI / 4), WELL_IRON, x, y, 0));
+  }
+  const axle = new CylinderGeometry(0.024, 0.024, 0.84, 10).rotateZ(Math.PI / 2);
+  stone.push(piece(axle, WELL_TIMBER, 0, 0.68, 0));
+  const drum = new CylinderGeometry(0.052, 0.052, 0.2, 14).rotateZ(Math.PI / 2);
+  stone.push(piece(drum, WELL_TIMBER_DARK, 0, 0.68, 0));
+  for (let coil = 0; coil < 6; coil++) {
+    const ring = new TorusGeometry(0.056, 0.011, 4, 10).rotateY(Math.PI / 2);
+    stone.push(piece(ring, WELL_ROPE, -0.075 + coil * 0.03, 0.68, 0));
+  }
+  stone.push(piece(new CylinderGeometry(0.009, 0.009, 0.32, 6), WELL_ROPE, 0, 0.47, 0.055));
+  trim.push(piece(new CylinderGeometry(0.03, 0.03, 0.03, 10).rotateZ(Math.PI / 2), WELL_IRON, 0.445, 0.68, 0));
+  trim.push(piece(cutStoneBlock(0.02, 0.15, 0.03), WELL_IRON, 0.465, 0.62, 0));
+  stone.push(piece(new CylinderGeometry(0.014, 0.014, 0.09, 8).rotateZ(Math.PI / 2), WELL_TIMBER, 0.505, 0.555, 0));
+}
+
+function addWellBuckets(stone: KitPart[], trim: KitPart[]): void {
+  addBucket(stone, trim, new Vector3(0.22, 0.39, -0.22), 0.8);
+  addBucket(stone, trim, new Vector3(0.47, 0, 0.34), 1);
+}
+
+function addBucket(stone: KitPart[], trim: KitPart[], at: Vector3, size: number): void {
+  const height = 0.1 * size;
+  stone.push(
+    piece(new CylinderGeometry(0.062 * size, 0.05 * size, height, 14), WELL_TIMBER, at.x, at.y + height / 2, at.z),
+  );
+  for (const lift of [0.2, 0.8]) {
+    const hoop = new TorusGeometry(0.06 * size - 0.008 * lift, 0.006, 4, 16).rotateX(Math.PI / 2);
+    trim.push(piece(hoop, WELL_IRON, at.x, at.y + height * lift, at.z));
+  }
+  const bail = new TorusGeometry(0.058 * size, 0.005, 4, 12, Math.PI);
+  trim.push(piece(bail, WELL_IRON, at.x, at.y + height, at.z, 0.5));
+}
+
+function addFlagstones(stone: KitPart[], tone: string, reach: number): void {
+  const random = seededRandom(23);
+  for (let slab = 0; slab < 9; slab++) {
+    const angle = Math.PI / 2 + (slab - 4) * 0.36 + (random() - 0.5) * 0.12;
+    const radius = reach + (slab % 2) * 0.1 + random() * 0.04;
+    const size = 0.06 + random() * 0.035;
+    const flag = new CylinderGeometry(size, size * 1.08, 0.022, 5 + (slab % 3)).scale(1, 1, 0.75 + random() * 0.3);
+    stone.push(
       piece(
-        cutStoneBlock(w, h, d),
-        i % 3 === 0 ? WELL_MOSS_DARK : WELL_STONE_DARK,
+        flag,
+        slab % 4 === 0 ? WELL_MOSS : tone,
         Math.cos(angle) * radius,
-        h / 2,
+        0.011,
         Math.sin(angle) * radius,
-        angle * 1.4,
+        random() * 3,
       ),
     );
   }
 }
 
-function addWellOpenWindlassFrame(parts: KitPart[], lanternParts: KitPart[]): void {
-  const frameZ = -0.14;
-  for (const side of [-1, 1]) {
-    const px = side * 0.355;
-    parts.push(piece(new BoxGeometry(0.072, 0.58, 0.072), WELL_TIMBER, px, 0.29, frameZ));
-    parts.push(piece(new BoxGeometry(0.088, 0.038, 0.088), WELL_IRON, px, 0.36, frameZ));
-    parts.push(piece(new BoxGeometry(0.088, 0.038, 0.088), WELL_IRON, px, 0.54, frameZ));
-    parts.push(piece(new BoxGeometry(0.086, 0.032, 0.086), WELL_TIMBER_LIGHT, px, 0.59, frameZ));
-    parts.push(piece(new SphereGeometry(0.03, 8, 6), WELL_BRONZE, px, 0.625, frameZ));
-
-    const brace = new BoxGeometry(0.044, 0.16, 0.046);
-    brace.rotateZ(side * 0.68);
-    parts.push(piece(brace, WELL_TIMBER_DARK, side * 0.305, 0.38, frameZ));
-  }
-
-  const lanternX = -0.43;
-  const lanternZ = 0.12;
-  parts.push(piece(new CylinderGeometry(0.022, 0.028, 0.72, 8), WELL_IRON, lanternX, 0.36, lanternZ));
-  parts.push(piece(new CylinderGeometry(0.046, 0.056, 0.045, 8), WELL_STONE_DARK, lanternX, 0.0225, lanternZ));
-  parts.push(piece(new SphereGeometry(0.03, 8, 6), WELL_BRONZE, lanternX, 0.745, lanternZ));
-  parts.push(piece(new BoxGeometry(0.13, 0.022, 0.022), WELL_IRON, lanternX - 0.055, 0.675, lanternZ));
-  parts.push(piece(new CylinderGeometry(0.011, 0.011, 0.055, 6), WELL_IRON, lanternX - 0.105, 0.645, lanternZ));
-  parts.push(piece(new ConeGeometry(0.052, 0.042, 6), WELL_IRON, lanternX - 0.105, 0.605, lanternZ));
-  parts.push(piece(new CylinderGeometry(0.046, 0.046, 0.018, 6), WELL_IRON, lanternX - 0.105, 0.515, lanternZ));
-  lanternParts.push(
-    piece(new CylinderGeometry(0.038, 0.035, 0.078, 6), WELL_LANTERN_GLOW_COLOR, lanternX - 0.105, 0.558, lanternZ),
+function lathe(profile: readonly (readonly [number, number])[], segments: number): BufferGeometry {
+  return new LatheGeometry(
+    profile.map(([radius, y]) => new Vector2(radius, y)),
+    segments,
   );
-}
-
-function addWellWindlassAndBucket(parts: KitPart[]): void {
-  const frameZ = -0.14;
-  const axle = new CylinderGeometry(0.025, 0.025, 0.8, 12);
-  axle.rotateZ(Math.PI / 2);
-  parts.push(piece(axle, WELL_TIMBER, 0, 0.49, frameZ));
-
-  const ropeCoil = new CylinderGeometry(0.048, 0.048, 0.18, 14);
-  ropeCoil.rotateZ(Math.PI / 2);
-  parts.push(piece(ropeCoil, WELL_ROPE, 0, 0.49, frameZ));
-
-  parts.push(piece(new BoxGeometry(0.024, 0.12, 0.024), WELL_IRON, 0.425, 0.445, frameZ));
-  const handle = new CylinderGeometry(0.016, 0.016, 0.1, 10);
-  handle.rotateZ(Math.PI / 2);
-  parts.push(piece(handle, WELL_TIMBER_LIGHT, 0.47, 0.39, frameZ));
-
-  parts.push(piece(new CylinderGeometry(0.011, 0.011, 0.2, 8), WELL_ROPE, 0, 0.39, frameZ));
-
-  const rimBucketX = 0.25;
-  const rimBucketZ = 0.24;
-  parts.push(piece(new CylinderGeometry(0.058, 0.046, 0.09, 10), WELL_TIMBER_LIGHT, rimBucketX, 0.405, rimBucketZ));
-  parts.push(piece(new CylinderGeometry(0.06, 0.058, 0.012, 10), WELL_IRON, rimBucketX, 0.432, rimBucketZ));
-
-  const bx = 0.29;
-  const bz = 0.43;
-  parts.push(piece(new CylinderGeometry(0.068, 0.052, 0.105, 12), WELL_TIMBER, bx, 0.0525, bz));
-  parts.push(piece(new CylinderGeometry(0.071, 0.068, 0.014, 12), WELL_IRON, bx, 0.084, bz));
-  parts.push(piece(new CylinderGeometry(0.058, 0.055, 0.014, 12), WELL_IRON, bx, 0.026, bz));
-  const bail = new TorusGeometry(0.058, 0.008, 6, 14, Math.PI);
-  parts.push(piece(bail, WELL_BRONZE, bx, 0.102, bz, 0.4));
 }
 
 function addShrineBaseStones(parts: KitPart[]): void {

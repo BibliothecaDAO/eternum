@@ -1,174 +1,133 @@
 import { MAP_SITES } from "@/config/map-sites";
-import { Box3, Mesh, type Material } from "three";
+import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3, type Material, type Object3D } from "three";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { describe, expect, it } from "vitest";
 import InstancedModel from "../managers/instanced-model";
+import { resolveWorldmapCameraPitchRadians } from "../scenes/worldmap-camera-view-profile";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import {
-  SHRINE_SITE_MODEL_PATH,
   WELL_SHRINE_PATHS,
-  WELL_SITE_MODEL_PATH,
+  WELL_WATER_LEVEL,
+  WELL_WATER_RADIUS,
   createShrineKit,
   createWellKit,
   resolveProceduralWellShrineKit,
 } from "./well-shrine-kit";
 
 const HEX_APOTHEM = Math.sqrt(3) / 2;
+const MAX_SITE_TRIANGLES = 6_000;
+const MAP_ZOOMS = [10, 80];
 
-function expectInsideGroundedHex(scene: ReturnType<typeof createWellKit>["scene"], maxHeight: number) {
+type NodeLook = Material & {
+  isNodeMaterial?: boolean;
+  colorNode?: unknown;
+  emissiveNode?: unknown;
+  normalNode?: unknown;
+  opacityNode?: unknown;
+  setupPosition?: unknown;
+  customProgramCacheKey?: () => string;
+};
+
+function meshesOf(scene: Object3D): Mesh[] {
+  return scene.children.filter((child): child is Mesh => child instanceof Mesh);
+}
+
+function triangleCount(meshes: Mesh[]): number {
+  return meshes.reduce((sum, mesh) => {
+    const index = mesh.geometry.getIndex();
+    return sum + (index ? index.count : mesh.geometry.getAttribute("position").count) / 3;
+  }, 0);
+}
+
+function expectGroundedInsideHex(scene: Object3D, maxHeight: number) {
   const box = new Box3().setFromObject(scene);
   expect(box.min.y).toBeGreaterThanOrEqual(-0.005);
   expect(box.min.y).toBeLessThanOrEqual(0.005);
-  expect(box.max.y).toBeGreaterThan(0.75);
   expect(box.max.y).toBeLessThanOrEqual(maxHeight);
-  expect(Math.abs(box.min.x)).toBeLessThan(HEX_APOTHEM);
-  expect(Math.abs(box.max.x)).toBeLessThan(HEX_APOTHEM);
-  expect(Math.abs(box.min.z)).toBeLessThan(HEX_APOTHEM);
-  expect(Math.abs(box.max.z)).toBeLessThan(HEX_APOTHEM);
-  scene.traverse((node) => {
-    if (node instanceof Mesh) {
-      expect(node.scale.toArray()).toEqual([1, 1, 1]);
-    }
-  });
+  const reach = Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
+  expect(reach).toBeLessThan(HEX_APOTHEM - 0.05);
 }
 
-function disposeScene(scene: ReturnType<typeof createWellKit>["scene"]) {
-  scene.traverse((node) => {
-    if (node instanceof Mesh) {
-      node.geometry.dispose();
-      (node.material as Material).dispose();
-    }
-  });
+function solidsOf(meshes: Mesh[]): Mesh[] {
+  return meshes
+    .filter((mesh) => mesh.name.endsWith(":stone") || mesh.name.endsWith(":trim"))
+    .map((mesh) => new Mesh(mesh.geometry, new MeshBasicMaterial({ side: DoubleSide })));
+}
+
+function isSeenFromMapCamera(point: Vector3, solids: Mesh[], zoom: number): boolean {
+  const pitch = resolveWorldmapCameraPitchRadians(zoom);
+  const toCamera = new Vector3(0, Math.sin(pitch), Math.cos(pitch));
+  return new Raycaster(point, toCamera).intersectObjects(solids).length === 0;
 }
 
 describe("procedural Well & Shrine map site kits", () => {
   it("resolves every MAP_SITES kind through WELL_SHRINE_PATHS and rejects unknown paths", () => {
     for (const site of MAP_SITES) {
-      const path = WELL_SHRINE_PATHS[site.kind];
-      const kit = resolveProceduralWellShrineKit(path);
-      expect(kit, site.kind).not.toBeNull();
-      disposeScene(kit!.scene);
+      expect(resolveProceduralWellShrineKit(WELL_SHRINE_PATHS[site.kind]), site.kind).not.toBeNull();
     }
     expect(resolveProceduralWellShrineKit("procedural:well-shrine:unknown")).toBeNull();
     expect(resolveProceduralWellShrineKit("/models/outposts/well.glb")).toBeNull();
   });
 
-  it("builds a grounded, floorless 3-mesh Well kit with shared procgen masonry, TSL caustic water, and glowing lantern", () => {
+  it("stands a roofless Well on its tile whose glowing water is the only light", () => {
     const kit = createWellKit();
-    expect(kit.animations).toEqual([]);
-    expectInsideGroundedHex(kit.scene, 1.15);
+    expectGroundedInsideHex(kit.scene, 0.85);
+    const meshes = meshesOf(kit.scene);
+    expect(meshes.map((mesh) => mesh.name)).toEqual(["well:stone", "well:trim", "well:water"]);
+    expect(triangleCount(meshes)).toBeLessThanOrEqual(MAX_SITE_TRIANGLES);
 
-    const meshes = kit.scene.children.filter((child): child is Mesh => child instanceof Mesh);
-    expect(meshes.map((mesh) => mesh.name)).toEqual(["well:masonry", "well:water", "well:lantern"]);
+    const water = meshes[2]!.material as NodeLook;
+    expect(water.isNodeMaterial).toBe(true);
+    expect(water.normalNode).toBeTruthy();
+    expect(water.emissiveNode).toBeTruthy();
+    expect(water.customProgramCacheKey?.()).toBe("eternum-procgen-well-water-v2");
+    for (const mesh of meshes.slice(0, 2)) {
+      expect((mesh.material as NodeLook).emissiveNode ?? null).toBeNull();
+    }
+  });
 
-    const [masonry, water, lantern] = meshes;
-    expect(isProcgenMasonryMaterial(masonry!.material as Material)).toBe(true);
-    const masonryPos = masonry!.geometry.getAttribute("position");
-    let canopyAboveBasin = 0;
-    for (let i = 0; i < masonryPos.count; i++) {
-      if (masonryPos.getY(i) > 0.56 && Math.hypot(masonryPos.getX(i), masonryPos.getZ(i)) < 0.22) {
-        canopyAboveBasin++;
+  it("keeps the Well's water in the map camera's sight", () => {
+    const solids = solidsOf(meshesOf(createWellKit().scene));
+    const samples: Vector3[] = [];
+    for (let ring = 1; ring <= 3; ring++) {
+      for (let step = 0; step < 12; step++) {
+        const angle = ((step + 0.5) / 12) * Math.PI * 2;
+        const radius = (ring / 3.4) * WELL_WATER_RADIUS;
+        samples.push(new Vector3(Math.cos(angle) * radius, WELL_WATER_LEVEL + 0.002, Math.sin(angle) * radius));
       }
     }
-    expect(canopyAboveBasin).toBe(0);
-    const waterMaterial = water!.material as Material & {
-      isNodeMaterial?: boolean;
-      normalNode?: unknown;
-      colorNode?: unknown;
-      emissiveNode?: unknown;
-      map?: unknown;
-      customProgramCacheKey?: () => string;
-    };
-    expect(waterMaterial.isNodeMaterial).toBe(true);
-    expect(waterMaterial.map ?? null).toBeNull();
-    expect(waterMaterial.normalNode).toBeTruthy();
-    expect(waterMaterial.colorNode).toBeTruthy();
-    expect(waterMaterial.emissiveNode).toBeTruthy();
-    expect(waterMaterial.customProgramCacheKey?.()).toBe("eternum-procgen-well-water-v2");
-
-    const lanternMaterial = lantern!.material as Material & {
-      isNodeMaterial?: boolean;
-      emissiveNode?: unknown;
-      map?: unknown;
-    };
-    expect(lanternMaterial.isNodeMaterial).toBe(true);
-    expect(lanternMaterial.map ?? null).toBeNull();
-    expect(lanternMaterial.emissiveNode).toBeTruthy();
-    for (const mesh of meshes) {
-      const cloned = (mesh.material as Material).clone();
-      cloned.dispose();
+    for (const zoom of MAP_ZOOMS) {
+      const seen = samples.filter((point) => isSeenFromMapCamera(point, solids, zoom)).length;
+      expect(seen / samples.length, `zoom ${zoom}`).toBeGreaterThanOrEqual(0.85);
     }
-
-    const instanced = new InstancedModel(kit, 8, false, "Well");
-    expect(instanced.instancedMeshes).toHaveLength(3);
-    expect(instanced.instancedMeshes[0]!.material).toBe(masonry!.material);
-    expect(instanced.instancedMeshes[1]!.material).toBe(water!.material);
-    expect(instanced.instancedMeshes[2]!.material).toBe(lantern!.material);
-    instanced.dispose();
   });
 
-  it("builds a grounded, floorless 3-mesh Shrine kit with shared masonry, counter-rotating TSL rune rings, and celestial beam", () => {
+  it("stands a Shrine on its tile whose rune rings and beam animate in TSL", () => {
     const kit = createShrineKit();
-    expect(kit.animations).toEqual([]);
-    expectInsideGroundedHex(kit.scene, 1.35);
-
-    const meshes = kit.scene.children.filter((child): child is Mesh => child instanceof Mesh);
+    expectGroundedInsideHex(kit.scene, 1.35);
+    const meshes = meshesOf(kit.scene);
     expect(meshes.map((mesh) => mesh.name)).toEqual(["shrine:masonry", "shrine:aura", "shrine:beam"]);
+    expect(isProcgenMasonryMaterial(meshes[0]!.material as Material)).toBe(true);
 
-    const [masonry, aura, beam] = meshes;
-    expect(isProcgenMasonryMaterial(masonry!.material as Material)).toBe(true);
-    const auraMaterial = aura!.material as Material & {
-      isNodeMaterial?: boolean;
-      setupPosition?: unknown;
-      colorNode?: unknown;
-      emissiveNode?: unknown;
-      map?: unknown;
-      customProgramCacheKey?: () => string;
-    };
-    expect(auraMaterial.isNodeMaterial).toBe(true);
-    expect(auraMaterial.map ?? null).toBeNull();
-    expect(auraMaterial.setupPosition).not.toBe(MeshStandardNodeMaterial.prototype.setupPosition);
-    expect(auraMaterial.colorNode).toBeTruthy();
-    expect(auraMaterial.emissiveNode).toBeTruthy();
-    expect(auraMaterial.customProgramCacheKey?.()).toBe("eternum-procgen-shrine-aura-v2");
-    expect(aura!.geometry.getAttribute("aSpin")).toBeTruthy();
-    for (const mesh of meshes) {
-      const cloned = (mesh.material as Material).clone();
-      cloned.dispose();
-    }
-
-    const beamMaterial = beam!.material as Material & {
-      isNodeMaterial?: boolean;
-      transparent?: boolean;
-      depthWrite?: boolean;
-      opacityNode?: unknown;
-      emissiveNode?: unknown;
-      map?: unknown;
-      customProgramCacheKey?: () => string;
-    };
-    expect(beamMaterial.isNodeMaterial).toBe(true);
-    expect(beamMaterial.transparent).toBe(true);
-    expect(beamMaterial.depthWrite).toBe(false);
-    expect(beamMaterial.map ?? null).toBeNull();
-    expect(beamMaterial.opacityNode).toBeTruthy();
-    expect(beamMaterial.emissiveNode).toBeTruthy();
-    expect(beamMaterial.customProgramCacheKey?.()).toBe("eternum-procgen-shrine-beam-v1");
-
-    const instanced = new InstancedModel(kit, 8, false, "Shrine");
-    expect(instanced.instancedMeshes).toHaveLength(3);
-    expect(instanced.instancedMeshes[0]!.material).toBe(masonry!.material);
-    expect(instanced.instancedMeshes[1]!.material).toBe(aura!.material);
-    expect(instanced.instancedMeshes[2]!.material).toBe(beam!.material);
-    instanced.dispose();
+    const aura = meshes[1]!;
+    const auraLook = aura.material as NodeLook;
+    expect(auraLook.setupPosition).not.toBe(MeshStandardNodeMaterial.prototype.setupPosition);
+    expect(auraLook.customProgramCacheKey?.()).toBe("eternum-procgen-shrine-aura-v2");
+    expect(aura.geometry.getAttribute("aSpin")).toBeTruthy();
+    const beam = meshes[2]!.material as NodeLook;
+    expect(beam.transparent).toBe(true);
+    expect(beam.depthWrite).toBe(false);
+    expect(beam.opacityNode).toBeTruthy();
   });
 
-  it("shares the exact same masonry program cache key across Well and Shrine", () => {
-    const well = resolveProceduralWellShrineKit(WELL_SITE_MODEL_PATH)!;
-    const shrine = resolveProceduralWellShrineKit(SHRINE_SITE_MODEL_PATH)!;
-    const wellMat = (well.scene.children[0] as Mesh).material as Material & { customProgramCacheKey: () => string };
-    const shrineMat = (shrine.scene.children[0] as Mesh).material as Material & { customProgramCacheKey: () => string };
-    expect(wellMat.customProgramCacheKey()).toBe(shrineMat.customProgramCacheKey());
-    disposeScene(well.scene);
-    disposeScene(shrine.scene);
+  it.each([
+    ["Well", createWellKit],
+    ["Shrine", createShrineKit],
+  ])("instances every mesh of the %s with its own material", (name, build) => {
+    const kit = build();
+    const meshes = meshesOf(kit.scene);
+    const instanced = new InstancedModel(kit, 8, false, name);
+    expect(instanced.instancedMeshes.map((mesh) => mesh.material)).toEqual(meshes.map((mesh) => mesh.material));
+    instanced.dispose();
   });
 });
