@@ -17,6 +17,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { configManager, DEEP_DEPTH, readExpeditionRules } from "@bibliothecadao/eternum";
+import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
 import { formatShortDuration } from "@bibliothecadao/types";
@@ -305,7 +306,14 @@ it("always shows the 5 empty relic slots on own armies with 0 relics and hides e
 
 it("never labels a carried relic slot as Empty when SliceRules duration is not yet loaded", () => {
   const store = armyWithRelics();
-  store.applyFacts([{ model: "SliceRules", key: store.wireKeyOf("SliceRules", { game_id: 1 })!, value: null }]);
+  store.applyFacts([
+    ...RELIC_KINDS.filter((kind) => kind !== "Ward").map((kind, index) => ({
+      model: "ArmyRelicEffect",
+      key: `0xa${index + 3}`,
+      value: { game_id: 1, explorer_id: 201, kind, rank: 0, expires_at: 0 },
+    })),
+    { model: "SliceRules", key: store.wireKeyOf("SliceRules", { game_id: 1 })!, value: null },
+  ] as never);
   const { host } = draw(store);
   const blade = host.querySelector('[data-relic-slot="Blade"]')!;
   const stamina = host.querySelector('[data-relic-slot="StaminaRegen"]')!;
