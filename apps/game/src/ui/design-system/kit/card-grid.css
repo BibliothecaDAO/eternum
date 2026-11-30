@@ -1,8 +1,10 @@
 .card-grid {
   display: grid;
-  grid-auto-rows: 1fr;
   align-items: stretch;
   list-style: none;
+}
+.card-grid[data-equal-rows] {
+  grid-auto-rows: 1fr;
 }
 :where(.card-grid) {
   margin: 0;

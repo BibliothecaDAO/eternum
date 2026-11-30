@@ -282,6 +282,7 @@ describe("judgePanelGeometry", () => {
           {
             label: "cosmetics__cards[data-shelf=locked]",
             explicit: true,
+            equalRows: true,
             items: [
               { label: "Season 1", tag: "button", cellTop: 420, rect: box(16, 420, 190, 182) },
               { label: "Golden Devcon", tag: "button", cellTop: 420, rect: box(216, 420, 190, 182) },
@@ -349,6 +350,31 @@ describe("judgePanelGeometry", () => {
       { category: "shell-page" },
     );
     expect(singleColumnStack).toEqual({ ok: true, failures: [] });
+
+    const independentRows = judgePanelGeometry(
+      {
+        found: true,
+        viewport: { width: 820, height: 1180, scrollWidth: 820 },
+        panel: { tag: "div", label: "Profile", rect: box(0, 0, 820, 1180) },
+        controls: [],
+        overflows: [],
+        cardGrids: [
+          {
+            label: "profile-realms-grid",
+            explicit: true,
+            equalRows: false,
+            items: [
+              { label: "Realm A", tag: "a", cellTop: 120, rect: box(16, 120, 384, 84) },
+              { label: "Realm B", tag: "a", cellTop: 120, rect: box(410, 120, 384, 84) },
+              { label: "Realm C", tag: "a", cellTop: 214, rect: box(16, 214, 384, 64) },
+              { label: "Realm D", tag: "a", cellTop: 214, rect: box(410, 214, 384, 64) },
+            ],
+          },
+        ],
+      },
+      { category: "shell-page" },
+    );
+    expect(independentRows).toEqual({ ok: true, failures: [] });
   });
 
   it("fails on B4 Oath slot column collapse and bottom tab bar spill, and passes when slots sit on one row above the tab bar", () => {

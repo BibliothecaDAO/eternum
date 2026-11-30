@@ -418,6 +418,7 @@ export function buildPanelAuditExpression(selector) {
       cardGrids.push({
         label: describeGrid(grid),
         explicit,
+        equalRows: grid.hasAttribute("data-equal-rows") || grid.hasAttribute("data-shelf"),
         items: items.map(({ label, tag, cellTop, rect }) => ({ label, tag, cellTop, rect })),
       });
     }
@@ -645,7 +646,7 @@ function measureHeightSpread(items) {
 }
 
 function shouldCompareRowsAcrossGrid(grid, rows) {
-  return grid.explicit && rows.length >= 2 && rows.some((row) => row.items.length >= 2);
+  return Boolean(grid.equalRows) && rows.length >= 2 && rows.some((row) => row.items.length >= 2);
 }
 
 function findCardGridHeightFailures(cardGrids) {
