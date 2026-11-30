@@ -105,13 +105,15 @@ const walletScript = (wallets) => `(() => {
   return "ready";
 })()`;
 
-async function answerWalletRequests(browser, wallets, deadline) {
+async function answerWalletRequests(browser, wallets, deadline, stages) {
   while (Date.now() < deadline) {
     const asked = browser.read(`window.__proofWallet?.take() ?? "[]"`) ?? [];
     for (const request of asked) {
+      stages.mark("walletAsked");
       try {
         const value =
           request.kind === "evm" ? await sendEvm(wallets, request.payload) : await sendSol(wallets, request.payload);
+        stages.mark("sent");
         browser.eval(`window.__proofWallet.answer(${request.id}, ${JSON.stringify(value)})`);
         return { kind: request.kind, request: request.payload, sent: value };
       } catch (error) {
@@ -209,10 +211,11 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
     return { failed: `the checkout offers no ${symbol}`, before };
   extraScreenshot(`checkout-${symbol.toLowerCase()}`);
   const key = symbol.toLowerCase();
+  const stages = stageClock();
   if (!click(browser, `[data-external-pay="${key}"]`)) return { failed: `no button pays in ${symbol}`, before };
-  const sent = await answerWalletRequests(browser, wallets, Date.now() + WAIT_MS);
-  if (!sent) return { failed: "the checkout asked the wallet for nothing", before };
-  if (sent.error) return { failed: sent.error, sent, before };
+  const sent = await answerWalletRequests(browser, wallets, Date.now() + WAIT_MS, stages);
+  if (!sent) return { failed: "the checkout asked the wallet for nothing", before, stages: stages.marks };
+  if (sent.error) return { failed: sent.error, sent, before, stages: stages.marks };
   const delivered = await until(
     () =>
       browser.read(
@@ -220,12 +223,20 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
       ),
     Date.now() + DELIVERY_WAIT_MS,
   );
+  stages.mark("delivered");
   extraScreenshot("delivered");
   const after = await until(() => {
     const now = fragmentsBalance(browser);
     return now !== before ? now : null;
   }, Date.now() + WAIT_MS);
-  return { rail, symbol, sent, delivered, before, after };
+  stages.mark("balanceShown");
+  return { rail, symbol, sent, delivered, before, after, stages: stages.marks };
+}
+
+function stageClock() {
+  const pressed = Date.now();
+  const marks = { pressedAt: new Date(pressed).toISOString() };
+  return { marks, mark: (stage) => (marks[stage] = Date.now() - pressed) };
 }
 
 export const payProofStep = ({ rail, symbol }) => ({
