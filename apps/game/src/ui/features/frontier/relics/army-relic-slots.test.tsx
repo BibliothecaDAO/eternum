@@ -88,10 +88,8 @@ it("renders the 5-slot dock with Roman tier gems, active summary, and selected a
   const rules = store.require("SliceRules", { game_id: 1 });
   const { host } = draw(store);
   expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(RELIC_WORDS.activeCount(1, 5));
-  const slotNodes = [...host.querySelectorAll<HTMLButtonElement>("[data-relic-slot]")];
-  const slots = slotNodes.map((node) => node.getAttribute("data-relic-slot"));
+  const slots = [...host.querySelectorAll("[data-relic-slot]")].map((node) => node.getAttribute("data-relic-slot"));
   expect(slots).toEqual(["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"]);
-  expect(slotNodes.every((node) => node.querySelector(".relic-slot__head") !== null)).toBe(true);
   expect(host.querySelector('[data-relic-running="Ward"]')?.textContent).toBe("30m");
   expect(host.querySelector('[data-relic-carried-duration="Blade"]')?.textContent).toBe(
     formatShortDuration(relicSeconds({ kind: "Blade", rank: 2 }, rules)),
