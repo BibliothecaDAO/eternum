@@ -45,8 +45,8 @@ import { useArmySpireStatus } from "./spire-card";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
 import { DEEP_WORDS, SPIRE_WORDS } from "@/ui/design-system/kit/words";
-import { deepSpireScenario } from "@/lab/game/deep-scenario";
-import { wire } from "@/lab/game/lab-chain";
+import { deepSpireScenario } from "@/testing/frontier/deep-scenario";
+import { wire } from "@/testing/frontier/facts";
 import { SPIRE_ARMY, SPIRE_DAY_NOW, discoveredSpireDay, spireDay as spireFixture } from "./spire-fixture";
 
 const ARMY = SPIRE_ARMY;

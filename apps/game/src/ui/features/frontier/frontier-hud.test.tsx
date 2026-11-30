@@ -1,4 +1,4 @@
-import { deepSitesInLab } from "@/lab/game/deep-test-read";
+import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 // @vitest-environment jsdom
 import { SeasonOver } from "@/shell/season-tab/season-over";
 import { mapRouteHex } from "@/play/navigation/play-route";
@@ -10,7 +10,7 @@ import { MemoryRouter } from "react-router-dom";
 import { loadOpening, skipTutorial } from "./opening/opening-store";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { sellingFragments } from "./value/fragments-fixture";
+import { sellingFragments } from "../../../testing/frontier/fragments-fixture";
 import type { HudSurface } from "./hud/frontier-nav";
 import {
   ATTACK_REFUSAL_WORDS,
@@ -70,10 +70,10 @@ const { configManager, getStructureName, Position, readExpeditionRules, setBlock
   await import("@bibliothecadao/eternum");
 const { GameProvider } = await import("@/hooks/context/game-context");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
-const { wire: wireFact } = await import("@/lab/game/lab-chain");
-const { raceRules, raceScenario } = await import("@/lab/game/race-scenario");
+const { wire: wireFact } = await import("@/testing/frontier/facts");
+const { raceRules, raceScenario } = await import("@/testing/frontier/race-scenario");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
-const { LabGame } = await import("@/ui/features/debug/kit-lab/lab-game");
+const { LabGame } = await import("@/testing/frontier/lab-game");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { overrideSpectateIntent } = await import("@/utils/spectator-session");
 const { FrontierAspectPage } = await import("./aspect/aspect-page");

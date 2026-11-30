@@ -12,7 +12,7 @@ import { WeatherType } from "../managers/weather-manager";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { configureRendererColorOutput } from "@/three/renderer-color-output";
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
-import { createLocalTerrainLabRequest } from "./local-terrain-lab";
+import { createLocalTerrainLabRequest } from "../../testing/terrain/local-terrain-lab";
 import { createTerrainLabRealGround, type TerrainLabRealGround } from "./terrain-lab-real-ground";
 import { terrainLabRealGroundRequested } from "./terrain-lab-trials";
 import { StructureType } from "@bibliothecadao/types";
@@ -57,7 +57,7 @@ import { TERRAIN_DEEP_FOG_COLOR, TERRAIN_DEEP_FOG_OPACITY } from "@/three/terrai
 import { configureGltfTextureSupport, gltfLoader } from "@/three/utils/utils";
 
 import { TerrainLabInteraction } from "./terrain-lab-interaction";
-import { DEFAULT_TERRAIN_LAB_PREVIEW, type TerrainLabPreview } from "./terrain-lab-preview";
+import { DEFAULT_TERRAIN_LAB_PREVIEW, type TerrainLabPreview } from "../../testing/terrain/terrain-lab-preview";
 
 const LAB_LIGHTING_OPTIONS = {
   world: { snap: true, environment: "world" },

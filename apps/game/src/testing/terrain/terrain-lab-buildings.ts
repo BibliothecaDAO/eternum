@@ -1,4 +1,4 @@
-import { REALM_ASSETS } from "../structures/realm-design";
+import { REALM_ASSETS } from "../../three/structures/realm-design";
 import {
   SHARED_BUILDING_MODEL_PATHS,
   SPIRE_MODEL_PATH,
@@ -9,13 +9,13 @@ import {
   FRONTIER_BEAST_PATHS,
   FRONTIER_CAMP_MODEL_PATH,
   SUPPLY_POST_MODEL_PATH,
-} from "../structures/frontier-beast";
+} from "../../three/structures/frontier-beast";
 import { StructureType, structureName } from "@bibliothecadao/types";
-import { HYPERSTRUCTURE_MODEL_PATH } from "../structures/hyperstructure-design";
-import { parseOutpostKitPath } from "../structures/outpost-kit";
-import { PROCEDURAL_RIFT_PATH } from "../structures/reward-tile-kit";
-import { isRuinKitPath } from "../structures/ruin-kit";
-import { SHRINE_SITE_MODEL_PATH, WELL_SITE_MODEL_PATH } from "../structures/well-shrine-kit";
+import { HYPERSTRUCTURE_MODEL_PATH } from "../../three/structures/hyperstructure-design";
+import { parseOutpostKitPath } from "../../three/structures/outpost-kit";
+import { PROCEDURAL_RIFT_PATH } from "../../three/structures/reward-tile-kit";
+import { isRuinKitPath } from "../../three/structures/ruin-kit";
+import { SHRINE_SITE_MODEL_PATH, WELL_SITE_MODEL_PATH } from "../../three/structures/well-shrine-kit";
 
 export interface TerrainLabBuilding {
   col: number;

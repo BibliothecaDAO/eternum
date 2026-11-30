@@ -8,8 +8,8 @@ import { openShard } from "@bibliothecadao/eternum/shard";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { installLabGame, LAB_CHAIN, labGameProfile, PLAYER } from "./fixture-game";
-import type { GameType } from "../../../../../../../config/source/common/types";
-import { releaseLine } from "../../../../../../../packages/core/src/test-support/releases";
+import type { GameType } from "../../../../../config/source/common/types";
+import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 
 const LAB_SCHEMA = "0xlab";
 

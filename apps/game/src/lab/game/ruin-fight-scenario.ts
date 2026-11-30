@@ -5,9 +5,16 @@ import { collectArmyRelic } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, StructureType } from "@bibliothecadao/types";
 
-import { siteAt } from "./after-battle-scenario";
-import { LAB_LINKED_WALLET, labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "./lab-chain";
-import { besideOnOpenLand, spireScenario } from "./spire-scenario";
+import { siteAt } from "../../testing/frontier/after-battle-scenario";
+import {
+  LAB_LINKED_WALLET,
+  labBattleEvent,
+  labBattleSide,
+  type LabFact,
+  type LabScenario,
+  wire,
+} from "@/testing/frontier/facts";
+import { besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-scenario";
 
 const PRECISION = 1_000_000_000n;
 /** The realm the army comes from, and whose player the lab signs as. */

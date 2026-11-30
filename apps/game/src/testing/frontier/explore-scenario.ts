@@ -2,7 +2,7 @@ import { getNeighborHexes } from "@bibliothecadao/types";
 import { SPIRE_ARMY, SPIRE_ARMY_TILE_KEY } from "@/ui/features/frontier/spire-fixture";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { type LabScenario, wire } from "./lab-chain";
+import { type LabScenario, wire } from "@/testing/frontier/facts";
 import { type LabGround, spireScenario } from "./spire-scenario";
 
 /** The army's tile row at the edge, under a key no fixture row uses. */

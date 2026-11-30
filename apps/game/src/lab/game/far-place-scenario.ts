@@ -2,8 +2,8 @@ import { readStructureMeaning, troopMeaning } from "@/ui/design-system/domain-ic
 import { entityHomeNamespace, expeditionRealmSite, getEntityName, readExpeditionRules } from "@bibliothecadao/eternum";
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 
-import { LAB_GAME, type LabFact, type LabScenario } from "./lab-chain";
-import { armyDay } from "./spire-scenario";
+import { LAB_GAME, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { armyDay } from "../../testing/frontier/spire-scenario";
 import { NEIGHBOUR, NEIGHBOUR_REALM, visitScenario } from "./visit-scenario";
 
 /**

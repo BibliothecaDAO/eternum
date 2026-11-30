@@ -7,9 +7,9 @@ import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { type BuildingType, getProducedResource, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 
-import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
-import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
-import type { GameType } from "../../../../../../../config/source/common/types";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
+import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
+import type { GameType } from "../../../../../config/source/common/types";
 
 /** The panels lab's and the style sheet's fixture game: the deploy fixture's realm, its player, and Events rows. */
 

@@ -7,7 +7,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { disposeGameSyncSession } from "@/sync/active-game-client";
 import { readFactView, seasonClockView } from "@/sync/fact-views";
-import { installLabGame } from "@/ui/features/debug/kit-lab/fixture-game";
+import { installLabGame } from "@/testing/frontier/fixture-game";
 
 import { HEADLINE_DISPLAY_MS } from "./headline-types";
 import { NewsHeadlineBridge } from "./news-headline-bridge";

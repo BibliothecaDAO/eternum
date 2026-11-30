@@ -1,8 +1,8 @@
 import { entityHomeNamespace, expeditionRealmSite, readExpeditionRules } from "@bibliothecadao/eternum";
 
-import { landAround, withoutArmies } from "./day-turn-scenario";
-import type { LabFact, LabScenario } from "./lab-chain";
-import { spireScenario } from "./spire-scenario";
+import { landAround, withoutArmies } from "../../testing/frontier/day-turn-scenario";
+import type { LabFact, LabScenario } from "@/testing/frontier/facts";
+import { spireScenario } from "../../testing/frontier/spire-scenario";
 
 /** How long before the season's first day the game opens (dev's game 6 was entered 7 s before): room for the boot. */
 const SECONDS_BEFORE_THE_START = 30;

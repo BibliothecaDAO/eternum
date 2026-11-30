@@ -9,7 +9,7 @@ vi.hoisted(() => vi.stubGlobal("fetch", () => new Promise<Response>(() => {})));
 
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { useSocialStore } from "./use-social-store";
-import { StandingsLab } from "@/ui/features/debug/kit-lab/standings-lab";
+import { StandingsLab } from "@/testing/frontier/standings-lab";
 
 let host: HTMLDivElement;
 let root: Root;

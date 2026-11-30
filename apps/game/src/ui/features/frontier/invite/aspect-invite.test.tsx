@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 // new tab stand in.
 const { identityClient, useIdentitySessionStore } = await import("@/hooks/context/identity-session");
 const { LAB_SESSION } = await import("@/shell/lab/app-lab-fixtures");
-const { LabGame } = await import("@/ui/features/debug/kit-lab/lab-game");
+const { LabGame } = await import("@/testing/frontier/lab-game");
 const { getActiveGame } = await import("@/runtime/world");
 const { INVITE_WORDS } = await import("@/ui/design-system/kit/words");
 const { AspectInvite } = await import("./aspect-invite");

@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 
-import { expiredRaceScenario, raceScenario } from "@/lab/game/race-scenario";
+import { expiredRaceScenario, raceScenario } from "@/testing/frontier/race-scenario";
 import { seasonBoard } from "@/ui/features/frontier/aspect/aspect-page";
 import { SeasonLeaderboard } from "@/ui/features/frontier/aspect/season-leaderboard";
 import { getStructureName } from "@bibliothecadao/eternum";

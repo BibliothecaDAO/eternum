@@ -1,7 +1,7 @@
 import { readDailyQuest } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
-import { type LabScenario, wire } from "./lab-chain";
+import { type LabScenario, wire } from "@/testing/frontier/facts";
 import { spireScenario } from "./spire-scenario";
 
 const LAB_QUEST_BASE_COUNTS = [1, 1, 1, 1, 1, 2, 15];

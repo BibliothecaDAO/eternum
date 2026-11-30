@@ -5,7 +5,7 @@ import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { siteAt } from "./after-battle-scenario";
 import { raceRules } from "./race-scenario";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
-import { wire, type LabFact, type LabScenario } from "./lab-chain";
+import { wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 /** A camp on the recorded Pale Moon and Spoils day, read through the production card and map plates. */

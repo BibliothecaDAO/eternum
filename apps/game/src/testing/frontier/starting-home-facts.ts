@@ -1,7 +1,7 @@
 import { NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
-import { type LabFact, wire } from "./lab-chain";
+import { type LabFact, wire } from "@/testing/frontier/facts";
 
 export const UNLIMITED_OUTPUT = (1n << 128n) - 1n;
 

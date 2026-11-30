@@ -2,7 +2,7 @@ import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { orders } from "@bibliothecadao/types";
 import { WeatherLabControls } from "./weather-lab-controls";
 import { AtmosphereLabControls } from "./atmosphere-lab-controls";
-import { TERRAIN_LAB_BUILDINGS } from "@/three/debug/terrain-lab-buildings";
+import { TERRAIN_LAB_BUILDINGS } from "@/testing/terrain/terrain-lab-buildings";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { isSettlementModelPath, isRealmModelPath, SPIRE_MODEL_PATH } from "@/three/constants/scene-constants";
 import { SETTLEMENT_RELATIONSHIPS, type SettlementRelationship } from "@/three/structures/settlement-appearance";
@@ -24,7 +24,7 @@ import {
 } from "@/three/terrain/verification/terrain-verification-fixtures";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 
-import { DEFAULT_TERRAIN_LAB_PREVIEW, type TerrainLabPreview } from "@/three/debug/terrain-lab-preview";
+import { DEFAULT_TERRAIN_LAB_PREVIEW, type TerrainLabPreview } from "@/testing/terrain/terrain-lab-preview";
 import { MODEL_TYPE_TO_FILE } from "@/three/constants/army-constants";
 
 /** A typed id: whole, positive and at most fifteen digits, so always exact; anything else leaves the current one. */

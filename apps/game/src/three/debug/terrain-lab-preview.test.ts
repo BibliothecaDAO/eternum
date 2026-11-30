@@ -8,8 +8,8 @@ import { TERRAIN_GROUND_HEIGHT } from "@/three/terrain/terrain-surface";
 import { createTerrainVerificationRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
 import { BiomeType } from "@bibliothecadao/types";
 import { ModelType } from "@/three/types/army";
-import { TERRAIN_LAB_BUILDINGS } from "./terrain-lab-buildings";
-import { buildTerrainLabRequest, DEFAULT_TERRAIN_LAB_PREVIEW } from "./terrain-lab-preview";
+import { TERRAIN_LAB_BUILDINGS } from "../../testing/terrain/terrain-lab-buildings";
+import { buildTerrainLabRequest, DEFAULT_TERRAIN_LAB_PREVIEW } from "../../testing/terrain/terrain-lab-preview";
 
 describe("terrain lab previews", () => {
   it("uses the procedural basalt surface with level support under occupied tiles", () => {

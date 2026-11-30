@@ -3,9 +3,9 @@ import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { expect, it } from "vitest";
 
-import { chainOf, type LabCommand, type LabFact } from "./lab-chain";
+import { chainOf, type LabCommand, type LabFact } from "@/testing/frontier/facts";
 import { townScenario } from "./town-scenario";
-import { scoutsScenario } from "./scouts-scenario";
+import { scoutsScenario } from "../../testing/frontier/scouts-scenario";
 import { researchScenario } from "./research-scenario";
 
 const whole = (amount: number) => String(BigInt(amount) * BigInt(RESOURCE_PRECISION));

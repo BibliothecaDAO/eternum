@@ -2,7 +2,7 @@ import { DAYS_PER_BAG, seasonSeconds } from "@bibliothecadao/eternum";
 import { deepCenter, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { aspects, ordersOfAspect, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { deepScenario } from "./deep-scenario";
-import { LAB_LINKED_WALLET, wire, type LabScenario } from "./lab-chain";
+import { LAB_LINKED_WALLET, wire, type LabScenario } from "@/testing/frontier/facts";
 import { labQuestRulesFact } from "./quest-scenario";
 import type { GameSyncFact } from "@bibliothecadao/eternum/game-sync";
 

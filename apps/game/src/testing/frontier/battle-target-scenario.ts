@@ -4,7 +4,7 @@ import { deepSites, StructureType, TileOccupier } from "@bibliothecadao/types";
 import { readDeepMap, nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepScenario, HELD_SITE } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
-import { labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "./lab-chain";
+import { labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
 const PRECISION = 1_000_000_000n;

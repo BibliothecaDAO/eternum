@@ -1,6 +1,6 @@
 import { BuildingType } from "@bibliothecadao/types";
 import { getGameModeConfig } from "@/config/game-modes";
-import { LAB_GAME } from "./lab-chain";
+import { LAB_GAME } from "@/testing/frontier/facts";
 import { BUILDINGS_GROUPS } from "@/three/constants/scene-constants";
 import { expect, it } from "vitest";
 import { realmHeightScenario } from "./realm-height-scenario";

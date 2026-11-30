@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 import { readExpeditionRules } from "@bibliothecadao/eternum";
 
-import { chainOf } from "./lab-chain";
+import { chainOf } from "@/testing/frontier/facts";
 import { LAB_SCENARIOS } from "./lab-games";
 
 // Each lab game writes its facts over the spire's: a row written twice under two keys stops the game from opening.

@@ -7,8 +7,8 @@ import {
   ResourcesIds,
 } from "@bibliothecadao/types";
 
-import type { LabFact, LabScenario } from "./lab-chain";
-import { wire } from "./lab-chain";
+import type { LabFact, LabScenario } from "@/testing/frontier/facts";
+import { wire } from "@/testing/frontier/facts";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { raceScenario } from "./race-scenario";
 import { seasonOneResearchPrices } from "./season-one-research";

@@ -1,8 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { expiredRaceScenario, raceScenario } from "@/lab/game/race-scenario";
-import { rowsOf, wire } from "@/lab/game/lab-chain";
+import { expiredRaceScenario, raceScenario } from "@/testing/frontier/race-scenario";
+import { rowsOf, wire } from "@/testing/frontier/facts";
 import { NativeFactStore, raceFinishHeight, readRaceBoard } from "@bibliothecadao/eternum/game-client";
 import { configManager, getStructureName } from "@bibliothecadao/eternum";
 import { aspectName, RESOURCE_PRECISION } from "@bibliothecadao/types";

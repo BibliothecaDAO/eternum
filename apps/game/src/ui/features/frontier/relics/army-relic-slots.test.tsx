@@ -25,7 +25,7 @@ import { OpeningProvider } from "../opening/opening-context";
 import { useOpeningStore } from "../opening/opening-store";
 import { useOpening } from "../opening/use-opening";
 import { campBeside } from "../sites/site-fixture";
-import { sellingFragments } from "../value/fragments-fixture";
+import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { ArmyRelicSlots } from "./army-relic-slots";
 import { canFillArmyRelics, hasArmyRelics, readArmyRelics } from "./army-relics";
 import { relicDuration, relicSeconds } from "./relic-catalog";

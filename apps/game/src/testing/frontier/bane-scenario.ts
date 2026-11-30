@@ -8,7 +8,7 @@ import {
 } from "@bibliothecadao/eternum";
 import { nativeBaneConstants, nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { BiomeType, getHexesWithinRadius, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
-import { type LabScenario, wire } from "./lab-chain";
+import { type LabScenario, wire } from "@/testing/frontier/facts";
 import { withoutArmies } from "./day-turn-scenario";
 import { labQuestRulesFact, questScenario } from "./quest-scenario";
 import { revealedTile } from "./spire-scenario";

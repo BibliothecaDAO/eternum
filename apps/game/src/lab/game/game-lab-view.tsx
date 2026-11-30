@@ -2,7 +2,8 @@ import { Position } from "@bibliothecadao/eternum";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { installLabChain, LAB_GAME } from "./lab-chain";
+import { LAB_GAME } from "@/testing/frontier/facts";
+import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS, startLabGame } from "./lab-games";
 import { applyLabDayLight } from "./lab-moods";
 

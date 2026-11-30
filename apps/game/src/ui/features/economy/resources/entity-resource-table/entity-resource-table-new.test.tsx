@@ -20,7 +20,7 @@ vi.mock("@/hooks/helpers/use-query", () => ({ useQuery: () => ({ isMapView: true
 vi.mock("@/hooks/helpers/use-navigate", () => ({ useGoToStructure: () => () => {} }));
 
 import { GameProvider } from "@/hooks/context/game-context";
-import { installFixtureGame, PLAYER } from "@/ui/features/debug/kit-lab/fixture-game";
+import { installFixtureGame, PLAYER } from "@/testing/frontier/fixture-game";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { EntityResourceTableNew } from "./entity-resource-table-new";
 

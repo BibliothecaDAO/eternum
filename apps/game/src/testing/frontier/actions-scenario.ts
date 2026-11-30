@@ -29,7 +29,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 
 import { standTheArmyAtTheEdge } from "./explore-scenario";
-import { wire, type LabCommand, type LabFact, type LabScenario } from "./lab-chain";
+import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { realmScenario } from "./realm-scenario";
 import { armySpent, balancesPaid, revealedTile } from "./spire-scenario";
 

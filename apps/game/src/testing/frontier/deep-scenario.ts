@@ -17,7 +17,7 @@ import {
   TileOccupier,
 } from "@bibliothecadao/types";
 import { applySpireDiscovery, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { type LabFact, type LabScenario, wire } from "./lab-chain";
+import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { revealedTile, spireScenario } from "./spire-scenario";
 
 export const HELD_SITE = "altar" satisfies (typeof deepSites)[number]["key"];

@@ -1,8 +1,8 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-import { type LabCommand, type LabFact, type LabScenario, wire } from "./lab-chain";
-import { armyDay, armyProgress, besideOnOpenLand, spireScenario } from "./spire-scenario";
+import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { armyDay, armyProgress, besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-scenario";
 
 /** The realm's second army, beside its first. */
 const MERGE_ARMY = 202;

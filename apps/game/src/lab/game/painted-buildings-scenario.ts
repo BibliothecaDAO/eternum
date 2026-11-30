@@ -7,8 +7,8 @@ import {
   TileOccupier,
   StructureType,
 } from "@bibliothecadao/types";
-import { type LabFact, type LabScenario, wire } from "./lab-chain";
-import { spireScenario } from "./spire-scenario";
+import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { spireScenario } from "../../testing/frontier/spire-scenario";
 
 const GUARD_PRECISION = 1_000_000_000n;
 

@@ -2,7 +2,8 @@
 import { expect, it, vi } from "vitest";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { installLabChain, LAB_GAME } from "./lab-chain";
+import { LAB_GAME } from "@/testing/frontier/facts";
+import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
 import { LAB_CHAIN_ID } from "./lab-shard";
 
@@ -35,7 +36,8 @@ it("serializes /games and /api/directory cleanly when RaceRules and QuestRules a
     "fetch",
     vi.fn(async () => new Response(JSON.stringify({ shard: { chainId: "0x1" } }), { status: 200 })),
   );
-  const { installLabChain: installFresh, LAB_GAME: freshGame } = await import("./lab-chain");
+  const { installLabChain: installFresh } = await import("./lab-chain");
+  const { LAB_GAME: freshGame } = await import("@/testing/frontier/facts");
   const { LAB_SCENARIOS: freshScenarios } = await import("./lab-games");
   await installFresh(freshScenarios.race!, Date.now());
   const listed = (await (await window.fetch(`${freshGame.url}/games`)).json()) as {

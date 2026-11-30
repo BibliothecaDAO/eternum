@@ -10,8 +10,8 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "./blitz-build-fixture";
-import { LabGame } from "./lab-game";
+import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../../../testing/frontier/blitz-build-fixture";
+import { LabGame } from "../../../../testing/frontier/lab-game";
 
 /**
  * Dev only: Blitz's "Build on this plot" panel as it ships (the owner's pick, option C · List and detail), the real

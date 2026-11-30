@@ -3,9 +3,9 @@ import { orders, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types"
 
 import frontierConfig from "../../../../../config/generated/frontier.madara.json";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
-import { LAB_GAME, type LabScenario, wire } from "./lab-chain";
+import { LAB_GAME, type LabScenario, wire } from "@/testing/frontier/facts";
 import { frontierCombatRules } from "../../ui/features/frontier/sites/site-fixture";
-import { startingHomeFacts } from "./starting-home-facts";
+import { startingHomeFacts } from "../../testing/frontier/starting-home-facts";
 import { settleScenario } from "./settle-scenario";
 
 /** The real founding screen and provider, with the contract's membership result supplied by the lab chain. */

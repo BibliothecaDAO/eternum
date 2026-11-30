@@ -1,6 +1,10 @@
-import { deepSitesInLab } from "@/lab/game/deep-test-read";
-import { deepArmyBattleScenario, deepBattleTargetScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
-import { HELD_SITE } from "@/lab/game/deep-scenario";
+import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
+import {
+  deepArmyBattleScenario,
+  deepBattleTargetScenario,
+  RIVAL_DEEP_ARMY,
+} from "@/testing/frontier/battle-target-scenario";
+import { HELD_SITE } from "@/testing/frontier/deep-scenario";
 import { nativeOathConstants as oaths, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 import { afterEach, describe, expect, it } from "vitest";

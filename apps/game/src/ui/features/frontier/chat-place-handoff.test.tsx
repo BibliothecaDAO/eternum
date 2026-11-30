@@ -36,7 +36,7 @@ vi.mock("@/shell/sign-in/connect", () => ({ useRequestSignIn: () => vi.fn() }));
 const { GLOBAL_CHAT_CHANNEL_ID } = await import("@bibliothecadao/types");
 const { getEntityName, readExpeditionRules } = await import("@bibliothecadao/eternum");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
-const { LabGame } = await import("@/ui/features/debug/kit-lab/lab-game");
+const { LabGame } = await import("@/testing/frontier/lab-game");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { layOutChatLists } = await import("@/hooks/use-stick-to-latest.test-support");
 const { FrontierHud } = await import("./frontier-hud");

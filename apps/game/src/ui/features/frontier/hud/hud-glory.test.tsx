@@ -1,12 +1,12 @@
-import { deepSitesInLab } from "@/lab/game/deep-test-read";
+import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import { ownRaceGlory, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepSites, formatShort, RESOURCE_PRECISION } from "@bibliothecadao/types";
-import { wire } from "@/lab/game/lab-chain";
-import { raceScenario } from "@/lab/game/race-scenario";
+import { wire } from "@/testing/frontier/facts";
+import { raceScenario } from "@/testing/frontier/race-scenario";
 import { HUD_GLORY_WORDS, SEASON } from "@/ui/design-system/kit/words";
 import { OpeningProvider } from "../opening/opening-context";
 import { FrontierPlaces } from "./frontier-desktop";

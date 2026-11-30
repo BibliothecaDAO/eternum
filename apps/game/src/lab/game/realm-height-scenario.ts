@@ -7,8 +7,8 @@ import {
 } from "@bibliothecadao/types";
 import { getGameModeConfig } from "@/config/game-modes";
 import { resolveBuildingModelSelection } from "@/three/scenes/hexception-building-model";
-import { LAB_GAME, type LabFact, wire } from "./lab-chain";
-import { spireScenario } from "./spire-scenario";
+import { LAB_GAME, type LabFact, wire } from "@/testing/frontier/facts";
+import { spireScenario } from "../../testing/frontier/spire-scenario";
 
 /** Every building kind on a snowy Empire board: low roofs expose placement below the raised terrain. */
 export function realmHeightScenario() {

@@ -30,7 +30,6 @@ import {
 import {
   deriveGameSyncScope,
   type HeraldAspectRace,
-  type HeraldFrontierLeaderboardEntry,
   type HeraldHistoryEvent,
   rowInGameSyncScope,
   scopeInputKeys,
@@ -41,77 +40,32 @@ import {
   seasonGameName,
   type AspectId,
   type NativeWorldBindings,
-  type WorldChatMessage,
 } from "@bibliothecadao/types";
 import type { AccountInterface, Call } from "starknet";
 
-import { LAB_CHAIN_ID } from "./lab-shard";
+import {
+  LAB_GAME,
+  chainOf,
+  rowsOf,
+  wire,
+  wireKey,
+  type LabCommand,
+  type LabFact,
+  type LabScenario,
+} from "@/testing/frontier/facts";
 
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 import {
   nativeFactModels,
   nativeFactSchemaIdentity,
-  nativeIdentifiers,
   type NativeModelName,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
-/** The lab game's shard: listed in the tab's directory, served by the tab's Herald, never reached on the network. */
-export const LAB_GAME = {
-  chainId: LAB_CHAIN_ID,
-  gameId: 1,
-  family: nativeIdentifiers.family.FRONTIER,
-  url: "https://herald.lab.invalid",
-} as const;
-/** The lab game's end: a month of chain seconds, so a session never sees it close. */
-export const LAB_GAME_ENDS_AT = 30 * 86_400;
-export const LAB_LINKED_WALLET = "0x456";
 /** The lab shard's node and its account class, as its manifest names them. */
 const LAB_SHARD_RPC = "https://rpc.lab.invalid";
 const LAB_ACCOUNT_CLASS = "0x2";
 /** The lab shard's one gas bound, as its manifest names it. */
 const LAB_L2_GAS_BOUND = "0x47868c00";
-
-/** A fact as Herald carries it: its model, its key, its wire value (null deletes the row). */
-export type LabFact = { model: string; key: string; value: unknown };
-
-/** A command the game signed, as the lab read it off the play call: its variant and its fields, in ABI order. */
-export type LabCommand = { kind: string; fields: Record<string, string>; span: string[] };
-
-export interface LabScenario {
-  /** The game the route opens on: every fact Herald's snapshot carries. */
-  store: NativeFactStore;
-  /** The chain clock's first second; it runs on with the wall clock from there. */
-  startsAt: number;
-  /** The player the lab's account signs as. */
-  player: string;
-  /** The tile the map opens on, as the doorway opens it on the player's site (contract coordinates). */
-  opensOn: { col: number; row: number };
-  /** The facts the chain writes for a command, as the game's contract would apply it; none for one it ignores. */
-  answer: (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
-  /** The game's history, newest first, on the lab's clock: Herald serves each event once its time has come. */
-  history?: HeraldHistoryEvent[];
-  /** Sites Herald holds outside the player's scope (wire rows), served only by its site read: fights far from them. */
-  farSites?: Record<string, unknown>[];
-  /** The lab second before which Herald's history holds its answers back (a slow Herald); none: it answers at once. */
-  historyAnswersAt?: number;
-  /** The season board's realms, as Herald ranks them; none: the board cannot be read, as an offline shard's. */
-  board?: HeraldFrontierLeaderboardEntry[];
-  /** What the player's device holds as the game starts (its storage); set once at the start, never on a reload. */
-  startDevice?: () => void;
-  /** The payout wallet the player's account has linked, used by withdrawals; none: the lab player has none. */
-  wallet?: string;
-  /** The player enters from the home page's game card, as one not yet settled does; otherwise on the map. */
-  entersFromHome?: boolean;
-  /** The link the player's account came by, as identity answers it; none: no link brought the account. */
-  joined?: JoinedShare;
-  /**
-   * Herald serves each selection its scope alone, as a live shard does: the player's own expedition, and another
-   * player's realm and armies only on a visit. None: the lab's game is all the player's to see.
-   */
-  scoped?: boolean;
-  /** The chat's history by room, as the chat server answers it; none: every room is empty. */
-  chat?: (zoneId: string) => readonly WorldChatMessage[];
-}
 
 interface LabChainRecord {
   /** Every command the game signed, in order, with the facts the lab answered it with. */
@@ -137,37 +91,6 @@ declare global {
     __labChain?: LabChainRecord;
   }
 }
-
-/** A row as Herald carries it on the wire: its bigints as decimal strings. */
-export const wire = (value: unknown): Record<string, unknown> =>
-  JSON.parse(JSON.stringify(value, (_, field) => (typeof field === "bigint" ? field.toString() : field)));
-
-/**
- * A row's key as Herald carries it: its key fields' felts joined by ":". The store names a row by its decoded key, where
- * an enum key field (an army's running relic is keyed by its kind) is its variant's name; on the wire it is the
- * variant's index.
- */
-const wireKey = (model: NativeModelName, key: string): string => {
-  const fields = nativeFactModels[model].keys.map(
-    (field) => nativeFactModels[model].fields[field as never],
-  ) as unknown[];
-  return key
-    .split(":")
-    .map((part, index) => {
-      const type = fields[index];
-      if (typeof type !== "object" || type === null || !("enum" in type)) return part;
-      const variant = (type.enum as readonly string[]).indexOf(part);
-      if (variant === -1) throw new Error(`${model} has no ${part} in its key`);
-      return String(variant);
-    })
-    .join(":");
-};
-
-/** Every row of a store as Herald carries it. */
-export const rowsOf = (store: NativeFactStore): LabFact[] =>
-  (Object.keys(nativeFactModels) as NativeModelName[]).flatMap((model) =>
-    [...store.entries(model)].map(([key, value]) => ({ model, key: wireKey(model, key), value: wire(value) })),
-  );
 
 /**
  * The rows a selection's scope holds, as Herald derives it from the same facts (deriveGameSyncScope over the chain's
@@ -257,23 +180,6 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   return scenario;
 };
 
-/**
- * The chain's own state, keyed as its Herald serves each row: the snapshot, the scope and every answer agree. The chain
- * holds every row, so a row it lacks is absent (a realm with no wheat production makes none), as the client's store
- * knows once Herald's snapshot is complete.
- */
-export const chainOf = (scenario: LabScenario): NativeFactStore => {
-  const chain = new NativeFactStore();
-  chain.applyFacts(rowsOf(scenario.store) as never);
-  chain.setSnapshot({ gameId: LAB_GAME.gameId, complete: true, actor: scenario.player, timestamp: scenario.startsAt });
-  return chain;
-};
-
-/**
- * The tab's directory and guardian, and the lab shard's own reads (its manifest, games, history and ranks): the lab
- * shard alone, with the one Frontier game on it, ending a month into the season. Any other read the shard is asked
- * fails as an offline shard's.
- */
 /**
  * The player's row of the lab shard's directory, as Herald derives it from the chain: registered, and settled once the
  * chain holds a structure of theirs, each listed.
@@ -915,61 +821,4 @@ class LabSocket {
     this.herald.closed(this);
     this.onclose?.();
   }
-}
-
-export interface LabBattleSide {
-  player: string;
-  category: string;
-  tier: string;
-  before: bigint;
-  after: bigint;
-  roll: number;
-}
-
-export function labBattleSide(
-  owner: string | bigint,
-  troops: { category: string; tier: string },
-  before: bigint,
-  after: bigint,
-): LabBattleSide {
-  return {
-    player: typeof owner === "bigint" ? `0x${owner.toString(16)}` : owner,
-    category: troops.category,
-    tier: troops.tier,
-    before,
-    after,
-    roll: 50,
-  };
-}
-
-export function labBattleEvent(event: {
-  key?: string;
-  attackerId: number | bigint;
-  defenderId: number | bigint;
-  attackerOwner: number | bigint;
-  defenderOwner: number | bigint;
-  winnerId: number | bigint;
-  coord: { x: number; y: number };
-  attacker: LabBattleSide;
-  defender: LabBattleSide;
-  timestamp: number;
-}): LabFact {
-  return {
-    model: "BattleEvent",
-    key: event.key ?? `battle:${event.attackerId}:${event.defenderId}:${event.timestamp}`,
-    value: wire({
-      version: 1,
-      game_id: 1,
-      attacker_id: event.attackerId,
-      defender_id: event.defenderId,
-      attacker_owner: event.attackerOwner,
-      defender_owner: event.defenderOwner,
-      winner_id: event.winnerId,
-      coord: event.coord,
-      max_reward: [],
-      attacker: event.attacker,
-      defender: event.defender,
-      timestamp: event.timestamp,
-    }),
-  };
 }

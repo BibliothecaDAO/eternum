@@ -1,7 +1,7 @@
 import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { actionsScenario } from "./actions-scenario";
-import { wire, type LabScenario } from "./lab-chain";
+import { wire, type LabScenario } from "@/testing/frontier/facts";
 
 export function seedScouts(store: NativeFactStore): void {
   const home = store.require("Structure", { game_id: 1, entity_id: 7 });

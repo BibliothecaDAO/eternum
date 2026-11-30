@@ -29,7 +29,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { nativeTilePackingConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import ROW_SET from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
-import { installBuildingRules, installFixtureGame, PLAYER } from "./fixture-game";
+import { installBuildingRules, installFixtureGame, PLAYER } from "../../../../testing/frontier/fixture-game";
 
 /**
  * Dev only: the Blitz and Eternum HUD's panels as a player sees them, the real components on the deploy fixture's
