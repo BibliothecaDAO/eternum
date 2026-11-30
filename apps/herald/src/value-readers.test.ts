@@ -1,5 +1,5 @@
-import { aspects } from "@bibliothecadao/types";
-import { CairoOption, CairoOptionVariant } from "starknet";
+import { aspects, seasonGameName } from "@bibliothecadao/types";
+import { CairoOption, CairoOptionVariant, shortString } from "starknet";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createHeraldRequestHandler } from "./http";
 import { LiveWorld } from "./live-world";
@@ -63,6 +63,7 @@ const definition = releaseDefinition(RELEASE_DEFINITIONS, release);
 function seasonOneLaunch(settled = false) {
   return [
     gameRegistryEvent({
+      name: shortString.encodeShortString(seasonGameName(season.start)),
       start_settling_at: String(season.start),
       start_main_at: String(season.start),
       scheduled_end_at: String(season.end),
