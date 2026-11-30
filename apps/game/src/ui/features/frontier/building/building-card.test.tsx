@@ -6,6 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { troopTraits } from "../deploy/troop-figures";
 import { MID_REALM, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { readResearchTree, type RealmResearchFacts } from "../research/research-tree";
@@ -222,7 +223,7 @@ it("renders clean plain troop traits on troop building cards with zero dot-minus
           name="Barracks"
           icon="barracks"
           standing={1}
-          makes={{ icon: "troops", rate: "+10/min" }}
+          makes={{ icon: troopTypeMeaning(category), rate: "+10/min" }}
           troop={{ category, figures: PRESET_TROOP_FIGURES }}
           node={undefined}
           orders={undefined}

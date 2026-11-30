@@ -1,4 +1,5 @@
-import type { AspectId } from "@bibliothecadao/types";
+import { TroopType, type AspectId } from "@bibliothecadao/types";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { BUILD, DEPLOY, OPENING_WORDS, type OpeningRules } from "@/ui/design-system/kit/words";
 
@@ -80,7 +81,7 @@ export const OPENING = {
     completesWhen: (ctx) => ctx.hasBarracks,
   },
   deploy: {
-    icon: "knight-t1",
+    icon: troopTypeMeaning(TroopType.Knight),
     teacher: 1,
     parts: [],
     asks: { sheet: DEPLOY, line: OPENING_WORDS.inSheet.deploy },

@@ -58,7 +58,7 @@ import { buildingIcon, buildingName } from "@/ui/features/frontier/build/buildin
 import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { type RealmResearchFacts, readResearchTree } from "@/ui/features/frontier/research/research-tree";
 import { StoreCard, type StoreLine } from "@/ui/features/frontier/production/store-card";
-import { STORE_KINDS } from "@/ui/features/frontier/stores";
+import { FRONTIER_STORES, STORE_KINDS } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { useParams, useSearchParams } from "react-router-dom";
 import { type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
@@ -334,7 +334,13 @@ const BUILD_TILES: LabTile[] = [
 
     price(34_000, { of: "labor", wait: 16 * HOUR }, priceRaised("1")),
   ),
-  tile(BuildingType.ResourceKnightT1, "barracks", "Barracks", { icon: "troops", value: "+13/min" }, price(6_800)),
+  tile(
+    BuildingType.ResourceKnightT1,
+    "barracks",
+    "Barracks",
+    { icon: FRONTIER_STORES.troops.icon, value: "+13/min" },
+    price(6_800),
+  ),
   tile(
     BuildingType.SupplyYard,
     "supply-yard",
@@ -349,7 +355,13 @@ const SHORT_TILES: LabTile[] = BUILD_TILES.map((card) =>
 const EARLY_TILES: LabTile[] = [
   tile(BuildingType.ResourceWheat, "farm", "Farm", { icon: "wheat", value: "+5/min" }, price(800)),
   tile(BuildingType.ResourceLabor, "workshop", "Workshop", { icon: "labor", value: "+0.83/min" }, price(2_000)),
-  tile(BuildingType.ResourceKnightT1, "barracks", "Barracks", { icon: "troops", value: "+1.7/min" }, price(800)),
+  tile(
+    BuildingType.ResourceKnightT1,
+    "barracks",
+    "Barracks",
+    { icon: FRONTIER_STORES.troops.icon, value: "+1.7/min" },
+    price(800),
+  ),
   tile(
     BuildingType.SupplyYard,
     "supply-yard",
@@ -1182,7 +1194,7 @@ const LAB_BUILDINGS = {
   barracks: {
     category: BuildingType.ResourceKnightT1,
     standing: 3,
-    makes: { icon: "troops", rate: "+10/min" },
+    makes: { icon: FRONTIER_STORES.troops.icon, rate: "+10/min" },
   },
   "workshop-short": {
     category: BuildingType.ResourceLabor,

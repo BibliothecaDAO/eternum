@@ -1,8 +1,9 @@
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { researchRowCategory } from "@bibliothecadao/eternum";
-import { getProducedResource, ResourcesIds } from "@bibliothecadao/types";
+import { getProducedResource, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
-import { FRONTIER_STORES, MADE_STORES, storeBuilding, storeMadeBy } from "./stores";
+import { FRONTIER_STORES, isTroopStore, MADE_STORES, STORE_KINDS, storeBuilding, storeMadeBy } from "./stores";
 
 it("holds each made store to the building the game says makes it", () => {
   expect(MADE_STORES.map((kind) => [kind, getProducedResource(storeBuilding(kind))])).toEqual(
@@ -17,4 +18,20 @@ it("gives every Frontier building that makes a stored resource its store, so non
   expect(makers.length).toBeGreaterThan(0);
   for (const category of makers) expect(storeMadeBy(category), `building ${category}`).toBeDefined();
   expect(FRONTIER_STORES.troops.resource).toBe(ResourcesIds.Knight);
+});
+
+it("paints every Frontier troop store from the canonical TroopType unit-icon table and never the generic helmet", () => {
+  const troopKinds = STORE_KINDS.filter(isTroopStore);
+  const coveredTypes = new Set<TroopType>();
+  for (const kind of troopKinds) {
+    const entry = FRONTIER_STORES[kind];
+    expect("troop" in entry).toBe(true);
+    if (!("troop" in entry)) continue;
+    coveredTypes.add(entry.troop);
+    expect(entry.icon).toBe(troopTypeMeaning(entry.troop));
+    expect(entry.icon).not.toBe("troops");
+  }
+  for (const type of Object.values(TroopType)) {
+    expect(coveredTypes.has(type)).toBe(true);
+  }
 });

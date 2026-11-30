@@ -1,7 +1,6 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudPrice, HudRanked, HudSheet, HudTier, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import { type Price } from "@/ui/design-system/kit/price-faces";
@@ -24,6 +23,7 @@ import { type ReactNode, useState } from "react";
 
 import { buildingIcon, buildingName } from "../build/building-names";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
+import { FRONTIER_STORES, madeStore } from "../stores";
 import { BaneFigure, BaneLine } from "../day/bane-mark";
 import { RefusedVerb } from "../refused-verb";
 import { formatRate, type TroopType } from "@bibliothecadao/types";
@@ -117,7 +117,7 @@ const useDemolish = (realm: NativeRows["Structure"], building: TappedBuilding) =
 
 /** What all of the type make, as the card says it: one rate. */
 const cardMakes = (makes: ReturnType<typeof buildingsMake>): CardMakes | undefined =>
-  makes && { icon: resourceMeaning(makes.resource), rate: formatRate(makes.perSecond) };
+  makes && { icon: FRONTIER_STORES[madeStore(makes.resource)].icon, rate: formatRate(makes.perSecond) };
 
 /** What a player's own building's card orders: its next tier's Research (or what it needs, with the fix) and Delete. */
 type BuildingOrders = {
