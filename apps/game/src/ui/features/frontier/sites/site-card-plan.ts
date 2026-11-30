@@ -16,6 +16,7 @@ import {
   siteKindOf,
   type AttackForecast,
   type AttackRefusal,
+  type SiteKind,
 } from "@bibliothecadao/eternum";
 import {
   readSiteReward,
@@ -35,7 +36,7 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
-import { attackTargetName, type AttackTargetKind } from "./site-marks";
+import { attackTargetName } from "./site-marks";
 
 const PRECISION = BigInt(RESOURCE_PRECISION);
 
@@ -54,7 +55,7 @@ export interface SiteCardPlan {
   name: string;
   beast?: FrontierBeast;
   guard: { type: TroopType; tier: TroopTier; count: number } | null | undefined;
-  kind: AttackTargetKind;
+  kind: SiteKind;
 
   ruinDepth?: string;
 
@@ -129,23 +130,16 @@ const attackerReward = (
   return armyRelicReward(store, attack.army, paid, attack.timestamp);
 };
 
-/**
- * The same card for another player's army, where the game lets armies fight: its troops stand where a site's guard
- * does, the forecast is the same exact exchange without a guard's bonus, and it pays nothing the card can promise.
- */
+type ArmyAttackPlan = Pick<SiteCardPlan, "guard" | "attackStamina" | "inReach" | "fight" | "blocked">;
+
 export const readArmyCard = (
   store: NativeFactStore,
   army: NativeRows["ExplorerTroops"],
   attack: SiteAttack | null,
-): SiteCardPlan => {
+): ArmyAttackPlan => {
   const troops = resolveExplorerCombatTroops(store, army, attack?.timestamp ?? getBlockTimestamp().currentDefaultTick);
   return {
-    name: "Army",
     guard: troops === undefined ? undefined : troops.count > 0n ? troopsOf(troops) : null,
-    kind: "Army",
-    payout: null,
-    holdsOath: false,
-    opensPost: false,
     attackStamina: attackStaminaOf(store, attack),
     ...planAttack(attack ? forecastFrom(store, attack, army.explorer_id) : undefined),
   };

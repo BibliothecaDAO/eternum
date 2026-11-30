@@ -532,6 +532,11 @@ a.ui-button {
   background: color-mix(in srgb, var(--hud-selected) 14%, transparent);
   color: var(--hud-selected);
 }
+.ui-chip[data-side] {
+  border-color: color-mix(in srgb, var(--ui-chip-side) 45%, transparent);
+  background: color-mix(in srgb, var(--ui-chip-side) 14%, transparent);
+  color: var(--ui-chip-side);
+}
 /* A chip that acts: a chip's size, so it stands level with the tags beside it, with a secondary button's frame and
    no fill, so it reads as a press among them. */
 button.ui-chip {

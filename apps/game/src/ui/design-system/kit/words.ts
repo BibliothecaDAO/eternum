@@ -1365,6 +1365,14 @@ export const BEAST_MARK_TIPS = {
   blade: `${COMBAT_MARK_WORDS.blade} · ${STRIKE_RULE_WORDS.blade}`,
   bow: `${COMBAT_MARK_WORDS.bow} · ${STRIKE_RULE_WORDS.bow}`,
 } as const satisfies Record<CombatMark, string>;
+export const ARMY_INSPECT_WORDS = {
+  relation: {
+    ally: "Ally",
+    enemy: "Enemy",
+  },
+  openOathSlot: "Open Oath slot",
+} as const;
+
 export const UNIT_DETAILS_WORDS = {
   role: {
     player: "Player unit",

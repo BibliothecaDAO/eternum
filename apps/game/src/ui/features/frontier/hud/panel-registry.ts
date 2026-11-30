@@ -60,6 +60,7 @@ export const SELECTION_CARD_SWEEP = {
   reinforce: ["reinforce"],
   plot: ["plot"],
   "deep-site": ["deep-site"],
+  "other-army": ["other-army"],
   target: ["ruin", "rift", "camp"],
   cleared: ["cleared"],
   site: ["well", "shrine"],

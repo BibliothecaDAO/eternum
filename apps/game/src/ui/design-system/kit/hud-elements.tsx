@@ -1,6 +1,6 @@
 import "./card-grid.css";
 
-import { aspectVariables, MEDAL_COLORS } from "@/tokens";
+import { aspectVariables, MEDAL_COLORS, SIDE_COLOURS, type Side } from "@/tokens";
 import {
   type AspectId,
   formatTypedNumber,
@@ -921,6 +921,7 @@ const MenuTab = <K,>({
 
 export const HudChip = ({
   tone,
+  side,
   icons,
   label,
   tip,
@@ -929,6 +930,7 @@ export const HudChip = ({
   children,
 }: {
   tone?: Tone | "gold";
+  side?: Side;
   /** The paintings of what it counts, one or two overlapping (stamina; a returning army's troops). */
   icons?: readonly IconMeaning[];
   /** What it counts, for assistive technology, which reads it with the chip's own words ("Stamina 120"). */
@@ -941,6 +943,7 @@ export const HudChip = ({
   children: ReactNode;
 }) => {
   const name = label === undefined ? undefined : `${label} ${textOf(children)}`;
+  const sideStyle = side ? ({ "--ui-chip-side": SIDE_COLOURS[side] } as CSSProperties) : undefined;
   const inside = (
     <>
       {icons && icons.length > 0 && (
@@ -958,6 +961,8 @@ export const HudChip = ({
       type="button"
       className="ui-chip"
       data-tone={tone}
+      data-side={side}
+      style={sideStyle}
       data-tip={tip}
       aria-label={name}
       disabled={disabled}
@@ -969,6 +974,8 @@ export const HudChip = ({
     <span
       className="ui-chip"
       data-tone={tone}
+      data-side={side}
+      style={sideStyle}
       data-tip={tip}
       role={name === undefined ? undefined : "img"}
       aria-label={name}

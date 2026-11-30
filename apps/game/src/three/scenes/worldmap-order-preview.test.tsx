@@ -545,6 +545,21 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     expect(cleared).toEqual([]);
   });
 
+  it("tapping another player's army with no attack order opens its card only on Frontier, never on Blitz", () => {
+    screen(false);
+    const frontier = lowStaminaMap(true);
+    (frontier.scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.clear();
+    frontier.scene.onHexagonClick(BESIDE);
+    expect(frontier.selections).toEqual([{ kind: "army", entityId: ARMY, tile: contract(BESIDE) }]);
+    expect(frontier.cleared).toEqual([]);
+
+    const blitz = lowStaminaMap(false);
+    (blitz.scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.clear();
+    blitz.scene.onHexagonClick(BESIDE);
+    expect(blitz.selections).toEqual([]);
+    expect(blitz.cleared).toEqual([1]);
+  });
+
   it("a right-click on a tile whose wheat the realm lacks says so in one line when the cost is not known", () => {
     screen(true);
     const { scene, sent, cleared } = lowStaminaMap(false);

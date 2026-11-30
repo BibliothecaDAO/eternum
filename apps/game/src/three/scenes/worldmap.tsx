@@ -2901,12 +2901,16 @@ export default class WorldmapScene extends WarpTravel {
     if (this.queuesNextOrder(selectedEntityId, hexCoords)) return true;
     const key = ActionPaths.posKey(hexCoords, true);
     const path = actionPaths.get(key);
-    const { structure } = this.getHexagonEntity(hexCoords);
+    const { army, structure } = this.getHexagonEntity(hexCoords);
+    const otherArmy = this.isFrontierHud() && army !== undefined && !isAddressEqualToAccount(army.owner);
     const pinned = getLiveWorldmapEntityActions().hoveredHex;
     const order = orderOnTap({
       path,
       armySelected: this.worldSpatialProjection.getArmy(selectedEntityId) !== undefined,
-      site: (structure !== undefined && this.isStandingExpeditionSite(structure.id)) || this.hasSiteCardAt(hexCoords),
+      site:
+        (structure !== undefined && this.isStandingExpeditionSite(structure.id)) ||
+        otherArmy ||
+        this.hasSiteCardAt(hexCoords),
       // An army of the player's standing on the spire is selected by the tap, as on any site.
       ownSpire: this.isArmysSpire(selectedEntityId, hexCoords) && !this.holdsOwnSelectable(hexCoords),
       onPhone: hudLayoutNow() === "phone",

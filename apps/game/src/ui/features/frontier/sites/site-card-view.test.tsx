@@ -2,11 +2,12 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type SiteVerb, SiteCardView } from "./site-card-view";
+import { facingOf, FightForecast, type SiteVerb, SiteCardView } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
-import { TARGET_MARKS, type AttackTargetKind } from "./site-marks";
+import type { SiteKind } from "@bibliothecadao/eternum";
+import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
 import { frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import {
@@ -192,18 +193,19 @@ describe("a guarded site's card", () => {
   });
 
   it("says their army survives instead of the guard survives in army-vs-army combat", () => {
+    const attacker = { ...army, troops: 1_500 };
+    const facing = facingOf(attacker, 1_400, { troopsLost: 600, guardLeft: 800 });
     act(() =>
       root.render(
-        <SiteCardView
-          site="Army"
-          beast={undefined}
-          army={{ ...army, troops: 1_500 }}
+        <FightForecast
+          army={attacker}
           guard={1_400}
-          defenderCategory={TroopType.Knight}
-          fight={{ troopsLost: 600, guardLeft: 800 }}
-          pay={null}
-          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
-          onClose={() => {}}
+          facing={facing}
+          beast={undefined}
+          enemyCategory={TroopType.Knight}
+          figures={undefined}
+          guardIcon="troops"
+          siteGuard={false}
         />,
       ),
     );
@@ -233,21 +235,6 @@ describe("a guarded site's card", () => {
     expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
     expect(document.querySelector("[data-fight-reward]")).toBeNull();
     expect(document.body.textContent).not.toContain("site");
-    act(() =>
-      root.render(
-        <SiteCardView
-          site="Army"
-          beast={undefined}
-          army={army}
-          guard={1_100}
-          fight={{ troopsLost: 180, guardLeft: 0 }}
-          pay={null}
-          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
-          onClose={() => {}}
-        />,
-      ),
-    );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
   });
 
   it("earns what fits, marked Full, when the store would overflow, with Realm to make room; never blocks the attack", () => {
@@ -660,9 +647,7 @@ describe("one fight panel for every state of every target (owner, 10-27: 'this p
       attacks: true,
     },
   ];
-  const TARGETS = Object.keys(TARGET_MARKS) as AttackTargetKind[];
-
-  for (const target of TARGETS)
+  for (const target of Object.keys(TARGET_MARKS) as SiteKind[])
     for (const { state, fight, verb, kept, lost, line, attacks } of STATES)
       it(`draws both sides for ${target}, ${state}, with its line and its step`, () => {
         act(() =>

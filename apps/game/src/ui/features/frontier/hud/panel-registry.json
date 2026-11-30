@@ -87,6 +87,14 @@
     "local": { "kind": "lab-game", "scenario": "deep", "action": "open-deep-site" },
     "dev": { "action": "lab-only" }
   },
+  "other-army": {
+    "label": "Other Army",
+    "category": "selection-card",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-kit-sheet]",
+    "local": { "kind": "lab-game", "scenario": "deep-army-battle", "action": "open-structure", "entityId": 401 },
+    "dev": { "action": "lab-only" }
+  },
   "ruin": {
     "label": "Ruin",
     "category": "selection-card",
