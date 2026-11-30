@@ -7,8 +7,9 @@ import { gamePainting } from "@/shell/game-links";
 import { DEVICES_PATH } from "@/shell/profile/settings-route";
 import { useNowSeconds } from "@/shell/use-now";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
+import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { AppClockChip } from "@/ui/design-system/kit/clock-chip";
+import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-chip";
 import { DOORWAY_WORDS, TRY_AGAIN, WORDS } from "@/ui/design-system/kit/words";
 
 import type { DoorwayView } from "./doorway-view";
@@ -177,13 +178,16 @@ const Hold = ({
 const WaitingHold = ({ startsAt }: { startsAt?: number }) => {
   const now = useNowSeconds();
   return (
-    <div className="flex w-full flex-col items-stretch gap-3">
-      <AppNotice line={DOORWAY_WORDS.notStarted} />
-      {startsAt != null && startsAt > 0 && (
-        <div className="flex justify-center">
-          <AppClockChip prefix="starts" at={startsAt} now={now} />
-        </div>
-      )}
+    <div className="flex w-full flex-col items-stretch gap-4">
+      <div className="flex flex-col items-center gap-1.5 text-center">
+        <p className="text-app-heading text-app-ink">{DOORWAY_WORDS.notStarted}</p>
+        {startsAt != null && startsAt > 0 && (
+          <p className="flex items-center justify-center gap-1.5 text-app-body text-app-muted tabular-nums">
+            <Icon name={clockIcon({ prefix: "starts", at: startsAt, now })} size={16} />
+            <span>{clockLine("starts", startsAt, now)}</span>
+          </p>
+        )}
+      </div>
       <AppButton kind="primary" size="lg" icon="play" step to="/">
         {DOORWAY_WORDS.backToPlay}
       </AppButton>

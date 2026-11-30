@@ -35,7 +35,7 @@ const clockAt = (at: number | null, now: number): string =>
 type ClockMoment = { prefix: ClockPrefix | null; at: number | null | undefined; now: number };
 
 /** A moment's icon: the hourglass within a day, the calendar further out or for a finished game's date. */
-const clockIcon = ({ prefix, at, now }: ClockMoment) => {
+export const clockIcon = ({ prefix, at, now }: ClockMoment) => {
   const valid = validUnixSeconds(at);
   return prefix !== null && valid !== null && isWithinADay(valid, now) ? "hourglass" : "calendar";
 };

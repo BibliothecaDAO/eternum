@@ -250,7 +250,6 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   );
   answerAccountJoin(LAB_SHARD_RPC, LAB_ACCOUNT_CLASS);
   answerHeraldSocket(herald);
-  if (scenario.entersFromHome) answerHomeEntry(scenario);
   answerLedgerReads(now);
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
   signInLabPlayer(scenario.wallet, scenario.joined ?? null);
@@ -482,21 +481,6 @@ const answerLabOpening = () => {
     };
     sessionStorage.setItem(key, JSON.stringify(next));
     return next;
-  };
-};
-
-/** A free lab home has no source to register, matching the relay's empty answer for an account with no holdings. */
-const answerHomeEntry = (scenario: LabScenario) => {
-  const network = window.fetch.bind(window);
-  window.fetch = async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
-    if (url.pathname !== "/api/value/realm-entry" || init?.method !== "POST") return network(input, init);
-    const { gameId, realmId } = JSON.parse(String(init.body)) as { gameId: number; realmId?: number };
-    if (realmId !== undefined || scenario.wallet)
-      return Response.json({ error: "realm_wallet_missing" }, { status: 409 });
-    if (gameId !== LAB_GAME.gameId || url.searchParams.get("chainId") !== LAB_GAME.chainId)
-      return Response.json({ error: "realm_registration_refused" }, { status: 409 });
-    return Response.json({});
   };
 };
 

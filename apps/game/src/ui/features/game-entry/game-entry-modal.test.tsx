@@ -18,6 +18,7 @@ const settlement = vi.hoisted(() => ({
   taken: [] as number[],
   calls: [] as unknown[],
   order: [] as string[],
+  failSettle: null as Error | null,
 }));
 
 const GAME = { chainId: "0x5245414c4d53", gameId: 8 };
@@ -67,6 +68,7 @@ vi.mock("@/services/game-command", () => ({
           settle_season: async (props: unknown) => {
             settlement.order.push("settle");
             settlement.calls.push(props);
+            if (settlement.failSettle) throw settlement.failSettle;
             settlement.settled = true;
             return { transaction_hash: "0xabc" };
           },
@@ -121,6 +123,7 @@ afterEach(() => {
   settlement.taken = [];
   settlement.calls = [];
   settlement.order = [];
+  settlement.failSettle = null;
   useAccountStore.setState({ account: null });
   useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: false });
 });
@@ -335,8 +338,8 @@ it.each([
   });
   const entry = await openEntry();
   try {
-    await vi.waitFor(() => expect(settlement.order).toEqual(["register", "settle"]));
-    expect(registered).toEqual([{ gameId: 8 }]);
+    await vi.waitFor(() => expect(settlement.order).toEqual(["settle"]));
+    expect(registered).toEqual([]);
     expect(asked.includes(HELD_REALMS)).toBe(wallet !== null);
     // No picker and no press: the step never asked.
     expect(entry.featured()).toBeNull();
@@ -352,15 +355,16 @@ it("asks with the failure said when a realm created without asking is refused, a
   let tries = 0;
   vi.stubGlobal("fetch", async () => {
     tries += 1;
-    return Response.json({ error: "realm_registration_refused" }, { status: 409 });
+    return Response.json({});
   });
+  settlement.failSettle = new Error("Settlement rejected.");
   const entry = await openEntry();
   try {
     await vi.waitFor(() => expect(entry.featured()).toBe("A free home"));
-    expect(entry.host.textContent).toContain("This source cannot be attached to your home.");
+    expect(entry.host.textContent).toContain("Settlement rejected.");
     expect(entry.found().disabled).toBe(false);
-    expect(tries).toBe(1);
-    expect(settlement.calls).toEqual([]);
+    expect(tries).toBe(0);
+    expect(settlement.calls).toHaveLength(1);
   } finally {
     await entry.close();
   }
@@ -677,7 +681,6 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       label: card.getAttribute("aria-label"),
       invite: card.querySelector("[data-aspect-invited]")?.textContent ?? null,
     }));
-  /** Taps an Aspect's card once a player could: drawn and open. */
   const join = async (host: HTMLElement, aspect: string) => {
     const open = (selector: string) =>
       vi.waitFor(() => {
@@ -685,10 +688,23 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
         expect(found?.disabled).toBe(false);
         return found!;
       });
+    const findCreate = () =>
+      [...host.querySelectorAll<HTMLButtonElement>("button")].find(
+        (button) => button.textContent === HOME_STEP_WORDS.found,
+      );
     const card = await open(`.app-aspect-card[aria-label="Join ${aspect}"]`);
     await act(async () => card.click());
+    expect(findCreate()?.disabled).toBe(true);
     const order = await open(".aspect-picker__order");
     await act(async () => order.click());
+    expect(order.getAttribute("aria-pressed")).toBe("true");
+    expect(settlement.calls).toEqual([]);
+    const create = await vi.waitFor(() => {
+      const button = findCreate();
+      expect(button?.disabled).toBe(false);
+      return button!;
+    });
+    await act(async () => create.click());
   };
   const firstOrderOf = (aspect: AspectId) => expect.objectContaining({ order: ordersOfAspect(aspect)[0]!.orderId });
   const plainOrder = [
@@ -738,6 +754,9 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
         return found!;
       });
       await act(async () => titans.click());
+      expect(titans.getAttribute("aria-pressed")).toBe("true");
+      expect(settlement.calls).toEqual([]);
+      await entry.press(HOME_STEP_WORDS.found);
       await vi.waitFor(() => expect(settlement.calls).toEqual([expect.objectContaining({ order: 13 })]));
     } finally {
       await entry.close();
@@ -813,8 +832,10 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
           return found!;
         });
         await act(async () => titans.click());
+        expect(settlement.calls).toEqual([]);
+        await entry.press(HOME_STEP_WORDS.found);
         await vi.waitFor(() => expect(settlement.calls).toEqual([expect.objectContaining({ order: 13 })]));
-        expect(registered).toEqual([{ gameId: 8 }]);
+        expect(registered).toEqual([]);
       } finally {
         await entry.close();
       }
@@ -897,7 +918,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
         await entry.press(HOME_STEP_WORDS.playFreeTab);
         await join(entry.host, "Luminary");
         await vi.waitFor(() => expect(settlement.calls).toEqual([firstOrderOf(2)]));
-        expect(registered).toEqual([{ gameId: 8 }]);
+        expect(registered).toEqual([]);
       } finally {
         await entry.close();
       }

@@ -173,6 +173,8 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
   try {
     expect(container.textContent).toContain(DOORWAY_WORDS.notStarted);
     expect(container.textContent).toContain("Starts ");
+    expect(container.querySelector(".app-notice")).toBeNull();
+    expect(container.querySelector(".app-chip")).toBeNull();
     expect(container.textContent).not.toContain(DOORWAY_WORDS.realm);
     expect(container.textContent).not.toContain("Step 2 of 4");
     expect(container.querySelector('[role="progressbar"]')).toBeNull();

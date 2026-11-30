@@ -120,7 +120,7 @@ const openEntry = async (entryIntent: "play" | "settle") => {
 const enteredAt = () => String(state.navigate.mock.calls[0]?.[0]);
 
 it.each(["play", "settle"] as const)(
-  "enters once after founding for %s intent, into the new realm, with no delayed navigation after unmount",
+  "enters once after founding for %s intent, on the world map, with no delayed navigation after unmount",
   async (entryIntent) => {
     state.settled = false;
     const { host, close } = await openEntry(entryIntent);
@@ -129,8 +129,7 @@ it.each(["play", "settle"] as const)(
         false,
       );
       expect(state.navigate).toHaveBeenCalledTimes(1);
-      // The realm just created is where its player arrives, to build: the map boots, then hands off to it.
-      expect(enteredAt()).toBe("/g/0xa1/8/map?boot=map-first&resumeScene=hex");
+      expect(enteredAt()).toBe("/g/0xa1/8/map");
       expect(state.milestone.mock.calls.filter(([name]) => name === "enter-game-started")).toHaveLength(1);
     } finally {
       await close();
@@ -140,7 +139,7 @@ it.each(["play", "settle"] as const)(
   },
 );
 
-it("opens a returning player's session on the map: only the entry that created the realm arrives in it", async () => {
+it("opens a returning player's session on the map", async () => {
   state.settled = true;
   const { close } = await openEntry("play");
   try {
@@ -151,12 +150,11 @@ it("opens a returning player's session on the map: only the entry that created t
   }
 });
 
-it("asks a Season 1 free home for its Aspect, then its Order, and founds in the Order tapped", async () => {
+it("asks a Season 1 free home for its Aspect, then its Order, and confirms with Create your Realm onto the map", async () => {
   state.settled = false;
   state.founded = [];
   const joined = vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
   const kept = vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
-  // Herald's directory row counts each Aspect's homes (AspectMembers), every Aspect named.
   state.entry = { ...state.entry, aspect_members: { 1: 12, 2: 9, 3: 0, 4: 31 } };
   const { host, close } = await openEntry("settle");
   try {
@@ -176,21 +174,30 @@ it("asks a Season 1 free home for its Aspect, then its Order, and founds in the 
     ]);
     expect(state.founded).toEqual([]);
     expect(state.navigate).not.toHaveBeenCalled();
-    // No other verb stands beside the cards: the tap is the founding.
-    expect([...host.querySelectorAll("button")].some((button) => button.textContent === COUNTDOWN_WORDS.create)).toBe(
-      false,
-    );
+    const createButton = () =>
+      [...host.querySelectorAll<HTMLButtonElement>("button")].find(
+        (button) => button.textContent === COUNTDOWN_WORDS.create,
+      );
+    expect(createButton()?.disabled).toBe(true);
 
     await act(async () => cards[2]!.click());
     await act(async () => vi.advanceTimersByTimeAsync(100));
     expect(state.founded).toEqual([]);
+    expect(createButton()?.disabled).toBe(true);
     const havoc = ordersOfAspect(3);
     const orderButtons = [...host.querySelectorAll<HTMLButtonElement>(".aspect-picker__order")];
     expect(orderButtons.map((button) => Number(button.dataset.order))).toEqual(havoc.map(({ orderId }) => orderId));
     await act(async () => orderButtons[2]!.click());
     await act(async () => vi.advanceTimersByTimeAsync(100));
+    expect(orderButtons[2]!.getAttribute("aria-pressed")).toBe("true");
+    expect(state.founded).toEqual([]);
+    expect(createButton()?.disabled).toBe(false);
+
+    await act(async () => createButton()!.click());
+    await act(async () => vi.advanceTimersByTimeAsync(100));
     expect(state.founded).toEqual([{ order: havoc[2]!.orderId, selectedRealm: undefined }]);
     expect(state.navigate).toHaveBeenCalledTimes(1);
+    expect(enteredAt()).toBe("/g/0xa1/8/map");
   } finally {
     await close();
     joined.mockRestore();
