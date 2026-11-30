@@ -29,8 +29,8 @@ export const LAYER_PROP_IDS = Object.freeze([
   "root-arch",
   "bloom-coral",
   "hollow-fern",
-  "standing-stone",
-  "drift-banner",
+  "ice-crystal",
+  "moss-bush",
   "frost-tuft",
 ] as const);
 
@@ -335,18 +335,18 @@ const FLORA_KINDS = Object.freeze({
     measuredDensestPage: 288,
     anchor: "scatter",
   },
-  "standing-stone": {
+  "ice-crystal": {
     family: "layer",
     role: "rigid",
     layer: "debris",
-    measuredDensestPage: 469,
+    measuredDensestPage: 214,
     anchor: "corner",
   },
-  "drift-banner": {
+  "moss-bush": {
     family: "layer",
     role: "understory",
-    layer: "understory",
-    measuredDensestPage: 106,
+    layer: "canopy",
+    measuredDensestPage: 91,
     anchor: "scatter",
   },
   "frost-tuft": {

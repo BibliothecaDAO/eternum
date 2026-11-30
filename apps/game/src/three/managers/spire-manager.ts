@@ -1,9 +1,8 @@
-import type { GroundLights } from "../terrain/ground-lights";
-import { SPIRE_GROUND_LIGHT } from "../structures/structure-ground-lights";
 import { isWithinWorldOriginReach, subscribeWorldOrigin, worldOrigin } from "../world-origin";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { activeMapLayer } from "@/three/map-layer";
 import { FELT_CENTER } from "@/ui/config";
+import { SPIRE_WORDS } from "@/ui/design-system/kit/words";
 import { projectionChangesForLayer, type WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { TileOccupier } from "@bibliothecadao/types";
 import { Camera, Group, Matrix4, Object3D, Scene, type Vector3 } from "three";
@@ -12,15 +11,17 @@ import { MapEndPresentation } from "../effects/endgame/presentation";
 import type { EndgameSpireSource } from "../effects/endgame/spire-event";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import type { endgameFrame } from "../effects/endgame/sequence";
-import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import type { MapPlateScope } from "../map-plates/map-plate-layer";
+import type { MapPlate } from "../map-plates/map-plate-model";
 import { spireLayerForDepth, type SpireLayerVariant } from "../structures/spire-layer";
 import type { SpireModel } from "../structures/spire-model";
 import { FLAT_TERRAIN_SURFACE, placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
 
-/** A spire's hex; a dormant one, found by a Blitz reveal, stands without its portal or a name over it, as scenery. */
-type SpireHex = { col: number; row: number; dormant: boolean; layer: SpireLayerVariant };
+type SpireHex = { col: number; row: number; dormant: boolean; entityId: number; layer: SpireLayerVariant };
+
+type PlacedSpire = { hex: SpireHex; position: Vector3; labelHeight: number };
 
 type SpireRuntime = readonly [typeof import("../structures/spire-kit"), typeof import("../structures/spire-model")];
 let spireRuntimePromise: Promise<SpireRuntime> | null = null;
@@ -113,8 +114,7 @@ class EndgameSpireRig implements EndgameSpireSource {
 export class SpireManager {
   private readonly dummy = new Object3D();
   private readonly subscriptions: Array<() => void>;
-  /** Each placed spire, the height it stands at on the terrain, and its name label (none for a dormant spire). */
-  private placements: Array<{ hex: SpireHex; label: CSS2DObject | null }> = [];
+  private placements: PlacedSpire[] = [];
   private readonly models = new Map<SpireLayerVariant, SpireModel>();
   private readonly capacities = new Map<SpireLayerVariant, number>();
   private readonly loadingLayers = new Map<SpireLayerVariant, Promise<void>>();
@@ -131,11 +131,9 @@ export class SpireManager {
   constructor(
     private readonly scene: Scene,
     private readonly projection: WorldSpatialProjection,
-    private readonly labels: Group,
+    private readonly plates: MapPlateScope = NO_MAP_PLATES,
     private readonly terrain: TerrainSurface = FLAT_TERRAIN_SURFACE,
-    private readonly markLabelsDirty: () => void = () => {},
     private readonly compilePipelines: PipelineCompiler = async () => {},
-    private readonly groundLights: GroundLights | null = null,
     private readonly depthForHex: (hex: { col: number; row: number }) => number = () => 0,
   ) {
     this.subscriptions = [
@@ -248,9 +246,17 @@ export class SpireManager {
     for (const model of this.models.values()) model.group.visible = this.modelVisible;
   }
 
+  public hover(tile: { col: number; row: number } | null): void {
+    const match =
+      tile && this.placements.find(({ hex }) => !hex.dormant && hex.col === tile.col && hex.row === tile.row);
+    if (match) this.plates.setHover(spirePlateId(match.hex));
+    else this.plates.clearHover();
+  }
+
   public setModelVisible(visible: boolean): void {
     this.modelVisible = visible;
     for (const model of this.models.values()) model.group.visible = visible;
+    this.refreshPlates();
   }
 
   public update(delta: number, camera?: Camera): void {
@@ -260,7 +266,8 @@ export class SpireManager {
   public destroy(): void {
     this.destroyed = true;
     this.subscriptions.forEach((unsubscribe) => unsubscribe());
-    this.clearLabels();
+    this.clearPlacements();
+    this.plates.dispose();
     this.clearEndgame();
     this.endgameEffect?.dispose();
     this.endgameModel?.dispose();
@@ -274,9 +281,12 @@ export class SpireManager {
   private refresh(): void {
     if (this.destroyed) return;
     const tiles = this.getSpireHexes();
-    this.clearLabels();
+    this.clearPlacements();
     for (const model of this.models.values()) model.setCount(0);
-    if (!tiles.length) return;
+    if (!tiles.length) {
+      this.refreshPlates();
+      return;
+    }
 
     const byLayer = new Map<SpireLayerVariant, SpireHex[]>();
     for (const tile of tiles) {
@@ -285,7 +295,6 @@ export class SpireManager {
       else byLayer.set(tile.layer, [tile]);
     }
 
-    let lightIndex = 0;
     for (const [layer, layerTiles] of byLayer) {
       const model = this.models.get(layer);
       const capacity = this.capacities.get(layer) ?? 0;
@@ -298,32 +307,37 @@ export class SpireManager {
         continue;
       }
       layerTiles.forEach((tile, slot) => {
-        this.placeSpire(model, tile, slot, lightIndex++);
+        this.placeSpire(model, tile, slot);
       });
       model.setCount(layerTiles.length);
       model.needsUpdate();
     }
+    this.refreshPlates();
   }
 
-  private placeSpire(model: SpireModel, hex: SpireHex, slot: number, lightIndex: number): void {
+  private placeSpire(model: SpireModel, hex: SpireHex, slot: number): void {
     const position = this.getSpirePosition(hex);
     this.dummy.position.copy(position);
     this.dummy.updateMatrix();
     model.placeSpire(slot, this.dummy.matrix, hex.dormant);
-    this.placements.push({ hex, label: hex.dormant ? null : this.addLabel(model, position) });
-    if (!hex.dormant) this.groundLights?.set(spireLightKey(lightIndex), position.x, position.z, SPIRE_GROUND_LIGHT);
+    this.placements.push({ hex, position, labelHeight: model.labelHeight });
   }
 
-  private addLabel(model: SpireModel, position: Vector3): CSS2DObject {
-    const element = document.createElement("div");
-    element.textContent = "Spire";
-    element.className = "rounded-md px-2 py-1 text-xs text-gold bg-dark-brown/90 border border-gold/30";
-    element.style.pointerEvents = "none";
-    const label = new CSS2DObject(element);
-    label.position.copy(position);
-    label.position.y += model.labelHeight;
-    this.labels.add(label);
-    return label;
+  private refreshPlates(): void {
+    if (this.destroyed || !this.modelVisible) {
+      this.plates.retainOnly([]);
+      return;
+    }
+    const placed: number[] = [];
+    for (const { hex, position, labelHeight } of this.placements) {
+      if (hex.dormant) continue;
+      const entityId = spirePlateId(hex);
+      const platePosition = position.clone();
+      platePosition.y += labelHeight;
+      this.plates.setLabel({ entityId, position: platePosition, plate: spirePlate() });
+      placed.push(entityId);
+    }
+    this.plates.retainOnly(placed);
   }
 
   private getSpirePosition(hex: SpireHex) {
@@ -459,21 +473,43 @@ export class SpireManager {
         col: tile.hexCoords.col,
         row: tile.hexCoords.row,
         dormant: tile.occupierType === TileOccupier.DormantSpire,
+        entityId: tile.occupierId ?? 0,
         layer,
       });
     }
     return hexes;
   }
 
-  private clearLabels(): void {
-    this.markLabelsDirty();
-    this.placements.forEach((_, index) => this.groundLights?.remove(spireLightKey(index)));
+  private clearPlacements(): void {
     this.placements = [];
-    for (const child of [...this.labels.children]) {
-      if (child instanceof CSS2DObject) child.element.remove();
-      this.labels.remove(child);
-    }
   }
 }
 
-const spireLightKey = (index: number) => `spire:${index}`;
+const spirePlateId = (hex: SpireHex): number => {
+  if (hex.entityId > 0) return hex.entityId;
+  const offset = FELT_CENTER();
+  return ((hex.col - offset + 0x8000) << 16) | (hex.row - offset + 0x8000);
+};
+
+const spirePlate = (): MapPlate => ({
+  kind: "structure",
+  relation: "neutral",
+  name: SPIRE_WORDS.title,
+  named: false,
+  owner: "",
+  guards: null,
+  arrivals: [],
+  icon: "spire",
+});
+
+const NO_MAP_PLATES: MapPlateScope = {
+  setLabel: () => {},
+  setPosition: () => {},
+  removeLabel: () => {},
+  removeMany: () => {},
+  retainOnly: () => {},
+  clear: () => {},
+  setHover: () => {},
+  clearHover: () => {},
+  dispose: () => {},
+};

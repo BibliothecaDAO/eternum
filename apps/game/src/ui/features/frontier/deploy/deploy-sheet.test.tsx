@@ -34,7 +34,6 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
 const clock = vi.hoisted(() => ({ tick: 3 }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentDefaultTick: () => clock.tick,
-  useCurrentArmiesTick: () => 3,
   useNowSeconds: () => 350,
 }));
 

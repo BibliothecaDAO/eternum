@@ -22,6 +22,6 @@ export function showArmyDeploymentTooltip(point: { x: number; y: number } | null
   }
   store.setTooltip({
     content: DEPLOY_TOOLTIP,
-    fixed: { x: Math.max(8, Math.min(point.x + 12, window.innerWidth - 280)), y: Math.max(56, point.y - 42) },
+    fixed: { x: point.x + 12, y: Math.max(56, point.y - 42) },
   });
 }

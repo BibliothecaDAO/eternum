@@ -83,7 +83,7 @@ const PhoneFrame = ({ title, notice, foot, fill = false, painting, stage = false
       )}
       <header
         data-band="top"
-        className="flex min-h-12 shrink-0 items-center justify-between gap-2 px-gutter pt-[env(safe-area-inset-top)]"
+        className="flex min-h-12 shrink-0 items-center justify-between gap-2 px-gutter py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]"
       >
         <PhoneHead title={title} />
         <TopBarEnd />
@@ -159,5 +159,9 @@ const DesktopFrame = ({
 /** The phone's top row: a place's lockup, or another page's title. */
 const PhoneHead = ({ title }: { title?: string }) => {
   const place = useIsPlace();
-  return place || !title ? <Lockup /> : <h1 className="truncate text-app-title text-app-ink">{title}</h1>;
+  return place || !title ? (
+    <Lockup />
+  ) : (
+    <h1 className="min-w-0 break-words text-app-heading leading-tight text-app-ink sm:text-app-title">{title}</h1>
+  );
 };

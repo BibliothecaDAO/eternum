@@ -33,6 +33,7 @@
     "playtest": "node ./scripts/run-client-playtest.mjs",
     "playtest:landing": "node ./scripts/run-landing-playtest.mjs",
     "playtest:panels": "node ./scripts/run-panel-sweep.mjs",
+    "playtest:perf": "node ./scripts/run-perf-benchmark.mjs",
     "styles:inventory": "node ./scripts/style-inventory.mjs",
     "preview": "vite preview",
     "smoke:character-gym": "node ./scripts/run-character-gym-smoke.mjs",

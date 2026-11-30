@@ -19,6 +19,18 @@ type Coordinates = {
 const PLACEMENTS: TooltipPlacement[] = ["top", "bottom", "left", "right"];
 const VIEWPORT_PADDING = 8;
 const TOOLTIP_GAP = 12;
+
+export const clampTooltipCoordinates = (
+  left: number,
+  top: number,
+  tooltipWidth: number,
+  tooltipHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): Coordinates => ({
+  left: Math.max(VIEWPORT_PADDING, Math.min(left, viewportWidth - tooltipWidth - VIEWPORT_PADDING)),
+  top: Math.max(VIEWPORT_PADDING, Math.min(top, viewportHeight - tooltipHeight - VIEWPORT_PADDING)),
+});
 /** The HUD's cards: its panels and the frames of what it opens. */
 const CARD = ".ui-panel";
 
@@ -100,12 +112,25 @@ const HoverTooltip = ({ className }: TooltipProps) => {
   }, []);
 
   useLayoutEffect(() => {
-    if (!tooltip || tooltip.fixed) {
-      if (tooltip?.fixed) {
-        setPlacement("top");
-        setCoordinates({ left: tooltip.fixed.x, top: tooltip.fixed.y });
-        setIsVisible(true);
-      }
+    if (!tooltip) {
+      return;
+    }
+
+    if (tooltip.fixed) {
+      const element = ref.current;
+      const clamped = element
+        ? clampTooltipCoordinates(
+            tooltip.fixed.x,
+            tooltip.fixed.y,
+            element.offsetWidth,
+            element.offsetHeight,
+            window.innerWidth,
+            window.innerHeight,
+          )
+        : { left: tooltip.fixed.x, top: tooltip.fixed.y };
+      setPlacement("top");
+      setCoordinates(clamped);
+      setIsVisible(true);
       return;
     }
 
@@ -120,17 +145,17 @@ const HoverTooltip = ({ className }: TooltipProps) => {
       if (element && pointerPosition) {
         const tooltipWidth = element.offsetWidth;
         const tooltipHeight = element.offsetHeight;
-        const viewportWidth = window.innerWidth;
-        const viewportHeight = window.innerHeight;
-
-        let top = pointerPosition.y - tooltipHeight - TOOLTIP_GAP;
-        let left = pointerPosition.x - tooltipWidth / 2;
-
-        top = Math.min(Math.max(top, VIEWPORT_PADDING), viewportHeight - tooltipHeight - VIEWPORT_PADDING);
-        left = Math.min(Math.max(left, VIEWPORT_PADDING), viewportWidth - tooltipWidth - VIEWPORT_PADDING);
+        const clamped = clampTooltipCoordinates(
+          pointerPosition.x - tooltipWidth / 2,
+          pointerPosition.y - tooltipHeight - TOOLTIP_GAP,
+          tooltipWidth,
+          tooltipHeight,
+          window.innerWidth,
+          window.innerHeight,
+        );
 
         setPlacement(preferredPlacement);
-        setCoordinates({ left, top });
+        setCoordinates(clamped);
         requestAnimationFrame(() => setIsVisible(true));
       } else {
         setCoordinates(null);
@@ -183,14 +208,12 @@ const HoverTooltip = ({ className }: TooltipProps) => {
         const fitsVertically = top >= VIEWPORT_PADDING && top + tooltipHeight <= viewportHeight - VIEWPORT_PADDING;
         const fitsHorizontally = left >= VIEWPORT_PADDING && left + tooltipWidth <= viewportWidth - VIEWPORT_PADDING;
 
-        top = Math.min(Math.max(top, VIEWPORT_PADDING), viewportHeight - tooltipHeight - VIEWPORT_PADDING);
-        left = Math.min(Math.max(left, VIEWPORT_PADDING), viewportWidth - tooltipWidth - VIEWPORT_PADDING);
+        const clamped = clampTooltipCoordinates(left, top, tooltipWidth, tooltipHeight, viewportWidth, viewportHeight);
 
-        // A tooltip above or below its anchor slides along the edge it would cross; only its own axis can refuse it.
         const besideAnchor = targetPlacement === "left" || targetPlacement === "right";
         return {
-          left,
-          top,
+          left: clamped.left,
+          top: clamped.top,
           fits: besideAnchor ? fitsHorizontally : fitsVertically,
         };
       };
@@ -245,10 +268,10 @@ const HoverTooltip = ({ className }: TooltipProps) => {
     };
   }, []);
 
-  const style = tooltip?.fixed
-    ? { left: tooltip.fixed.x, top: tooltip.fixed.y }
-    : coordinates
-      ? { left: `${coordinates.left}px`, top: `${coordinates.top}px` }
+  const style = coordinates
+    ? { left: `${coordinates.left}px`, top: `${coordinates.top}px` }
+    : tooltip?.fixed
+      ? { left: `${tooltip.fixed.x}px`, top: `${tooltip.fixed.y}px` }
       : undefined;
 
   const hiddenTransform = useMemo(() => getHiddenTransform(placement), [placement]);

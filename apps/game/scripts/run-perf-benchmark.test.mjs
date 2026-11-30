@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+
+import { planPasses, readBenchmarkOptions } from "./run-perf-benchmark.mjs";
+
+describe("the benchmark command", () => {
+  it("plays every scenario of its plan on the desktop, the one screen this machine measures", () => {
+    const options = readBenchmarkOptions(["--plan", "local"], "/repo");
+
+    expect(planPasses(options).map(({ name, steps }) => [name, steps])).toEqual([
+      ["lab-game", "lab-perf-session"],
+      ["terrain-lab", "terrain-lab-perf"],
+      ["terrain-lab-dressed", "terrain-lab-dressed-perf"],
+    ]);
+    expect(options).toMatchObject({ iterations: "3", forwarded: [] });
+    expect(options.outRoot).toMatch(/\/\.context\/perf-bench$/);
+  });
+
+  it("hands the playtest every option it does not read itself", () => {
+    const options = readBenchmarkOptions(
+      ["--plan", "dev", "--player", "tester@example.com", "--client-at-origin", "--out", "bench"],
+      "/repo",
+    );
+
+    expect(planPasses(options).map(({ name, playtestArgs }) => [name, playtestArgs])).toEqual([
+      ["live-map", []],
+      ["live-map-pwa", ["--channel", "pwa"]],
+    ]);
+    expect(options.forwarded).toEqual(["--player", "tester@example.com", "--client-at-origin"]);
+    expect(options.outRoot).toBe("/repo/bench");
+  });
+
+  it("refuses a plan it does not know", () => {
+    expect(() => readBenchmarkOptions(["--plan", "everything"])).toThrow(/--plan takes/);
+  });
+});

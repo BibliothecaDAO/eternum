@@ -9,6 +9,7 @@ import { formatDuration, TroopType } from "@bibliothecadao/types";
 import { COMBAT_MARK_WORDS, FULL_IN, TROOP_TRAIT_WORDS, UNIT_DETAILS_WORDS } from "@/ui/design-system/kit/words";
 import { troopTraits } from "../deploy/troop-figures";
 import { EARLY_ARMY, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
+import { combatMarkOf } from "../sites/combat-mark";
 import { ArmyDetail } from "./army-panel";
 let host: HTMLDivElement;
 let root: Root;
@@ -91,4 +92,73 @@ it("shows the troop class mark and trait strip instead of a duplicated count, be
     ),
   );
   expect(host.querySelector(".army-detail__full")).toBeNull();
+});
+
+it("keeps Full in on the same header row as the combat mark and separates secondary trait pills for every troop type", () => {
+  const partialSeconds = 1 * 3_600 + 34 * 60;
+  for (const category of Object.values(TroopType)) {
+    const mark = combatMarkOf(category);
+    const pills = TROOP_TRAIT_WORDS.pills(troopTraits(category), PRESET_TROOP_FIGURES);
+
+    act(() =>
+      root.render(
+        <ArmyDetail
+          army={{
+            ...EARLY_ARMY,
+            category,
+            stamina: { current: 100, max: 324, perExplore: 20 },
+            secondsToFull: partialSeconds,
+          }}
+        />,
+      ),
+    );
+
+    const head = host.querySelector("[data-troop-trait-head]")!;
+    const markEl = head.querySelector(`[data-combat-mark="${mark.label}"]`);
+    const fullEl = head.querySelector(".army-detail__full");
+    expect(markEl).not.toBeNull();
+    expect(fullEl?.textContent).toBe(`${FULL_IN} ${formatDuration(partialSeconds)}`);
+    expect([...head.children]).toEqual([markEl, fullEl]);
+
+    const traitsRow = host.querySelector("[data-troop-trait-pills]")!;
+    expect(traitsRow.parentElement).toBe(head.parentElement);
+    for (const pill of pills) {
+      expect(traitsRow.textContent).toContain(pill);
+      expect(head.textContent).not.toContain(pill);
+    }
+
+    act(() =>
+      root.render(
+        <ArmyDetail
+          army={{
+            ...EARLY_ARMY,
+            category,
+            stamina: { current: 324, max: 324, perExplore: 20 },
+            secondsToFull: 0,
+          }}
+        />,
+      ),
+    );
+    const fullHead = host.querySelector("[data-troop-trait-head]")!;
+    expect(fullHead.querySelector(`[data-combat-mark="${mark.label}"]`)).not.toBeNull();
+    expect(fullHead.querySelector(".army-detail__full")).toBeNull();
+    expect(fullHead.children).toHaveLength(1);
+    expect(host.querySelector("[data-troop-trait-pills]")!.children).toHaveLength(pills.length);
+  }
+
+  act(() =>
+    root.render(
+      <ArmyDetail
+        army={{
+          ...EARLY_ARMY,
+          category: undefined,
+          stamina: { current: 100, max: 324, perExplore: 20 },
+          secondsToFull: partialSeconds,
+        }}
+      />,
+    ),
+  );
+  expect(host.querySelector(".army-detail__row > .army-detail__full")?.textContent).toBe(
+    `${FULL_IN} ${formatDuration(partialSeconds)}`,
+  );
 });

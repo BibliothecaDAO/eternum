@@ -155,14 +155,38 @@ it("grants a Seal redeemed after entry without touching the home's source", asyn
   expect(await registerHomeSource(target, redeemed)).toEqual({});
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
 });
-it("asks for a retry when identity cannot say or the chain refuses the Seal, and registers nothing", async () => {
+it("asks for a retry when identity cannot say or the Seal RPC is down, maps Seal reverts to 409, and registers nothing", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE;
   io.seal.mockRejectedValue(new Error("down"));
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ code: "seal_check_unavailable" });
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
+    status: 503,
+    code: "seal_check_unavailable",
+  });
   io.seal.mockResolvedValue(true);
   io.admin.mockRejectedValue(new Error("refused"));
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ code: "seal_grant_unavailable" });
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
+    status: 503,
+    code: "seal_grant_unavailable",
+  });
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
+  io.admin.mockRejectedValue(
+    new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('game ended')." }),
+  );
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "game_ended" });
+  io.admin.mockRejectedValue(
+    new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('seal already held')." }),
+  );
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "seal_already_held" });
+  io.seal.mockResolvedValue(false);
+  io.admin.mockRejectedValue(new Error("shard_receipt_unavailable"));
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
+    status: 503,
+    code: "realm_registration_unavailable",
+  });
+  io.admin.mockRejectedValue(
+    new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('Realm already settled')." }),
+  );
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "realm_already_settled" });
 });
 it("refuses a Realm not currently held and a missing linked wallet", async () => {
   io.owner.mockResolvedValue("0x999");
@@ -342,7 +366,9 @@ it("resumes the first registration after an NFT transfer and leaves a refused bu
     ) => {
       new CallData(gamesAbi).compile(method, args as never);
       if (args.key.owner === buyer.account && args.entitlement.realm_id === 711)
-        throw new Error("Realm already registered");
+        throw new Error("shard_invoke_reverted", {
+          cause: "Execution failed. Failure reason: ('Realm already registered').",
+        });
       saved.set(args.key.owner, { ...entitlement, realm_id: BigInt(args.entitlement.realm_id) });
     },
   );

@@ -21,7 +21,7 @@ import { ArmyToken, OpenSlot } from "@/ui/features/frontier/hud/army-token";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
 import { HudBands } from "@/ui/features/frontier/hud/hud-bands";
 import { FrontierDesktop, FrontierPlaces } from "@/ui/features/frontier/hud/frontier-desktop";
-import { phoneMenuProps, PhoneTabBar, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
+import { PhoneTabBar, usePhoneMenuProps, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
 import { TopBarView } from "@/ui/features/frontier/hud/phone-top-bar";
 import { RealmCard } from "@/ui/features/frontier/hud/realm-card";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
@@ -838,6 +838,8 @@ export const HudLab = () => {
   const [detailShut, setDetailShut] = useState(false);
   const chatPane = useRef<HTMLElement>(null);
   const chat = lab.chat && <ChatPage rooms={[GLOBAL_ROOM]} signedIn onSignIn={noop} pane={chatPane} onClose={noop} />;
+  const places = labPlaces(lab);
+  const phoneMenu = usePhoneMenuProps(places);
   if (lab.merge)
     return (
       <div data-lab="frontier-merge" className="ui min-h-screen bg-hud-surface flex items-center justify-center p-3">
@@ -846,7 +848,6 @@ export const HudLab = () => {
         </div>
       </div>
     );
-  const places = labPlaces(lab);
   return (
     <>
       <div
@@ -861,7 +862,7 @@ export const HudLab = () => {
           <TopBarView
             stocks={{ stores: [...lab.stores], realmName: LAB_REALM_NAME, onOpenRealm: noop }}
             clock={<DayPill clock={lab.clock} compact />}
-            menu={phoneMenuProps(places)}
+            menu={phoneMenu}
             quest={<LabDailyQuest />}
             questCard={lab.quest && <QuestDockView {...QUEST_DOCK_CASES[lab.quest]} layout="phone" />}
             notice={

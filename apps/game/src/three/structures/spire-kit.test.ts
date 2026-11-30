@@ -1,8 +1,18 @@
 import { layerName } from "@bibliothecadao/types";
-import { Box3, Material, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Texture, Vector3 } from "three";
+import {
+  AdditiveBlending,
+  Box3,
+  Material,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Texture,
+  Vector3,
+} from "three";
 import { describe, expect, it, vi } from "vitest";
 import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
-import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
 import { createSpireKit, isSpireModelPath, parseSpireModelPath, SPIRE_MODEL_PATH, spireModelPath } from "./spire-kit";
 import { SPIRE_LAYER_VARIANTS, spireLayerForDepth, spireLayerLabel } from "./spire-layer";
@@ -35,7 +45,6 @@ describe("procedural dimensional spire kit", () => {
       expect(spireLayerLabel(spireLayerForDepth(depth)!)).toBe(layerName(depth));
     }
 
-    const cacheKeys = new Set<string>();
     for (const layer of SPIRE_LAYER_VARIANTS) {
       const path = spireModelPath(layer);
       expect(isProceduralModelPath(path)).toBe(true);
@@ -44,72 +53,62 @@ describe("procedural dimensional spire kit", () => {
       const kit = createSpireKit(layer);
       const meshes = collectMeshes(kit.scene);
       expect(meshes).toHaveLength(4);
+      expect(meshes.some((mesh) => mesh.userData.spirePart === "outcrop")).toBe(false);
 
-      const outcrop = meshes.find((mesh) => mesh.userData.spirePart === "outcrop");
       const spire = meshes.find((mesh) => mesh.userData.spirePart === "spire");
       const portalCore = meshes.find(
         (mesh) => mesh.userData.spirePart === "portal" && mesh.userData.trueSphereRadius > 0,
       );
       const portalAura = meshes.find((mesh) => mesh.userData.spirePart === "portal" && !mesh.userData.trueSphereRadius);
-      expect(outcrop).toBeDefined();
       expect(spire).toBeDefined();
       expect(portalCore).toBeDefined();
       expect(portalAura).toBeDefined();
 
-      expect(outcrop!.name.startsWith("OUTCROP")).toBe(true);
-      expect(isProcgenMasonryMaterial(outcrop!.material as Material)).toBe(true);
-      expect(isProcgenMasonryMaterial(spire!.material as Material)).toBe(true);
+      expect(spire!.material).toBeInstanceOf(FrostedStandardNodeMaterial);
+      const groundLight = meshes.find((mesh) => mesh.userData.spirePart === "ground-light")!;
+      expect((groundLight.material as Material).blending).toBe(AdditiveBlending);
       expect(portalCore!.userData.trueSphereRadius).toBe(0.3);
 
       for (const mesh of meshes) {
         const material = mesh.material as Material & Record<string, unknown>;
-        if (typeof material.customProgramCacheKey === "function") {
-          cacheKeys.add(material.customProgramCacheKey());
-        }
         for (const value of Object.values(material)) {
           expect(value instanceof Texture).toBe(false);
         }
         expect(mesh.scale.toArray()).toEqual([1, 1, 1]);
       }
     }
-    expect(cacheKeys.size).toBe(4);
   });
 
-  it("encodes animated tile motion on the outcrop and orbiting shards + glowing veins on the spire", () => {
+  it("finishes its basalt, shares one shader per part across the layers and lights each layer's ground in its own colour", () => {
+    const kits = SPIRE_LAYER_VARIANTS.map((layer) => collectMeshes(createSpireKit(layer).scene));
+    for (const meshes of kits) {
+      const basalt = meshes.find((mesh) => mesh.userData.spirePart === "spire")!
+        .material as FrostedStandardNodeMaterial;
+      expect(basalt.colorNode).not.toBeNull();
+      expect(basalt.roughnessNode).not.toBeNull();
+      expect(basalt.normalNode).not.toBeNull();
+    }
+    const sharedKey = (meshes: Mesh[], find: (mesh: Mesh) => boolean) =>
+      (meshes.find(find)!.material as Material).customProgramCacheKey();
+    for (const find of [
+      (mesh: Mesh) => mesh.userData.spirePart === "spire",
+      (mesh: Mesh) => mesh.userData.trueSphereRadius > 0,
+    ]) {
+      expect(new Set(kits.map((meshes) => sharedKey(meshes, find))).size).toBe(1);
+    }
+    const groundShaders = kits.map(
+      (meshes) =>
+        compileWebGLShaders(meshes.find((mesh) => mesh.userData.spirePart === "ground-light")!).fragmentShader,
+    );
+    expect(new Set(groundShaders).size).toBe(SPIRE_LAYER_VARIANTS.length);
+  });
+
+  it("hovers its shard spire above the portal and lights its veins", () => {
     const kit = createSpireKit("surface");
     kit.scene.updateMatrixWorld(true);
     const meshes = collectMeshes(kit.scene);
-    const outcrop = meshes.find((mesh) => mesh.userData.spirePart === "outcrop")!;
     const spire = meshes.find((mesh) => mesh.userData.spirePart === "spire")!;
     const portal = meshes.find((mesh) => mesh.userData.trueSphereRadius > 0)!;
-
-    const outcropBounds = new Box3().setFromObject(outcrop);
-    expect(outcropBounds.min.y).toBeCloseTo(-0.006, 3);
-    expect(outcropBounds.max.y).toBeGreaterThan(0.1);
-    expect(outcropBounds.max.y).toBeLessThan(0.18);
-    expect(outcropBounds.max.x - outcropBounds.min.x).toBeGreaterThan(1.45);
-    expect(outcropBounds.max.x - outcropBounds.min.x).toBeLessThan(Math.sqrt(3));
-    expect(outcropBounds.max.z - outcropBounds.min.z).toBeGreaterThan(1.65);
-    expect(outcropBounds.max.z - outcropBounds.min.z).toBeLessThanOrEqual(2.0);
-
-    const tileMotion = outcrop.geometry.getAttribute("aTileMotion");
-    expect(tileMotion).toBeDefined();
-    let anchoredBottom = 0;
-    let movingCap = 0;
-    let ringThreeVertices = 0;
-    for (let i = 0; i < tileMotion.count; i++) {
-      if (tileMotion.getW(i) === 0) anchoredBottom++;
-      else if (tileMotion.getW(i) === 1) movingCap++;
-      if (Math.round(tileMotion.getX(i)) === 3) ringThreeVertices++;
-    }
-    expect(anchoredBottom).toBeGreaterThan(100);
-    expect(movingCap).toBeGreaterThan(200);
-    expect(ringThreeVertices).toBeGreaterThan(100);
-
-    const outcropCompiled = compileWebGLShaders(outcrop);
-    expect(outcropCompiled.vertexShader.length).toBeGreaterThan(0);
-    expect(outcropCompiled.fragmentShader.length).toBeGreaterThan(0);
-    expect(findFloatArrayIndices(outcropCompiled.fragmentShader)).toEqual([]);
 
     const spireBounds = new Box3().setFromObject(spire);
     expect(spireBounds.min.y).toBeGreaterThan(0.53 + 0.3 + 0.08);
@@ -135,26 +134,8 @@ describe("procedural dimensional spire kit", () => {
     expect(stoneVertices).toBeGreaterThan(glowingVertices);
     expect(orbitingVertices).toBeGreaterThan(40);
 
-    const outcropPos = outcrop.geometry.getAttribute("position");
-    const outcropNorm = outcrop.geometry.getAttribute("normal");
-    let signedVolume = 0;
-    const index = outcrop.geometry.getIndex()!;
-    const a = new Vector3();
-    const b = new Vector3();
-    const c = new Vector3();
-    const cross = new Vector3();
-    for (let i = 0; i < index.count; i += 3) {
-      a.fromBufferAttribute(outcropPos, index.getX(i));
-      b.fromBufferAttribute(outcropPos, index.getX(i + 1));
-      c.fromBufferAttribute(outcropPos, index.getX(i + 2));
-      signedVolume += a.dot(cross.crossVectors(b, c)) / 6;
-    }
-    expect(signedVolume).toBeGreaterThan(0);
-    let upwardTopVertices = 0;
-    for (let i = 0; i < outcropPos.count; i++) {
-      if (outcropPos.getY(i) > 0.04 && outcropNorm.getY(i) > 0.5) upwardTopVertices++;
-    }
-    expect(upwardTopVertices).toBeGreaterThan(19);
+    const compiled = compileWebGLShaders(spire);
+    expect(findFloatArrayIndices(compiled.fragmentShader)).toEqual([]);
   });
 
   it("provides distinct silhouette geometry for Veil flanking fins and Hollow crown + runic halo", () => {
@@ -172,14 +153,6 @@ describe("procedural dimensional spire kit", () => {
     expect(collectMeshes(hollow.scene).some((m) => m.name === "PORTAL / runic halo")).toBe(true);
     expect(collectMeshes(veil.scene).some((m) => m.name === "PORTAL / mist ribbon")).toBe(true);
 
-    const outcropHex = (kit: ReturnType<typeof createSpireKit>) => {
-      const mat = collectMeshes(kit.scene).find((m) => m.userData.spirePart === "outcrop")!.material as Material & {
-        spireSeamA: { getHexString(): string };
-      };
-      const cloned = mat.clone() as typeof mat;
-      expect(cloned.customProgramCacheKey()).toBe(mat.customProgramCacheKey());
-      return cloned.spireSeamA.getHexString();
-    };
     const basaltSpeed = (kit: ReturnType<typeof createSpireKit>) => {
       const mat = collectMeshes(kit.scene).find((m) => m.userData.spirePart === "spire")!.material as Material & {
         spirePulseSpeed: number;
@@ -205,12 +178,14 @@ describe("procedural dimensional spire kit", () => {
       return cloned.auraRuneMode;
     };
 
-    expect(new Set([outcropHex(surface), outcropHex(veil), outcropHex(hollow)]).size).toBe(3);
     expect(new Set([portalHex(surface), portalHex(veil), portalHex(hollow)]).size).toBe(3);
     expect(basaltSpeed(hollow)).toBeGreaterThan(basaltSpeed(surface));
     expect(auraMode(surface)).toBe(0);
     expect(auraMode(veil)).toBe(0);
     expect(auraMode(hollow)).toBe(1);
+    const warmth = (hex: string) => parseInt(hex.slice(0, 2), 16) - parseInt(hex.slice(4, 6), 16);
+    expect(warmth(portalHex(veil))).toBeGreaterThan(0);
+    expect(warmth(portalHex(hollow))).toBeLessThan(0);
   });
 
   it("provides a seamless eight-second hover loop compatible with SpireModel active and dormant placements", () => {
@@ -224,7 +199,7 @@ describe("procedural dimensional spire kit", () => {
     expect(Math.abs(values[0] - values[values.length - 1])).toBeLessThan(1e-6);
 
     const model = new SpireModel(kit, 2);
-    expect(model.instancedMeshes).toHaveLength(2);
+    expect(model.instancedMeshes).toHaveLength(1);
     expect(model.labelHeight).toBeCloseTo(3.959 + 0.25, 2);
 
     model.placeSpire(0, new Matrix4().makeTranslation(2, 0, 3), false);

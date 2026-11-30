@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { ShardReader, sameFelt, type ShardConnection } from "./shard-rpc";
+import { mapOperatorChainError, REALM_REGISTRATION_REFUSALS } from "./chain-refusal";
 import { readConfirmedSnapshot, singleRow, type ConfirmedSnapshot } from "./shard-snapshot";
 import { playerRequest, readPlayerBody, PlayerRequestError, type PlayerIdentity } from "./player-request";
 
@@ -118,8 +119,11 @@ async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, e
   if (!held) return;
   try {
     await entry.operator.admin("grant_seal", { game_id: claim.gameId, account: claim.account });
-  } catch {
-    throw new PlayerRequestError(503, "seal_grant_unavailable");
+  } catch (error) {
+    throw mapOperatorChainError(error, {
+      unavailable: "seal_grant_unavailable",
+      invalid: "invalid_realm_entry",
+    });
   }
 }
 
@@ -149,8 +153,12 @@ async function writeEntry(
       key: { game_id: claim.gameId, owner: claim.account },
       entitlement,
     });
-  } catch {
-    throw new PlayerRequestError(409, "realm_registration_refused");
+  } catch (error) {
+    throw mapOperatorChainError(error, {
+      unavailable: "realm_registration_unavailable",
+      invalid: "invalid_realm_entry",
+      rules: REALM_REGISTRATION_REFUSALS,
+    });
   }
   return sourceOf({
     realm_id: BigInt(entitlement.realm_id),

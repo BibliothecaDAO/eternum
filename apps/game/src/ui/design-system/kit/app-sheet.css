@@ -7,6 +7,8 @@
 /* ── Button: primary (the page's one verb), secondary (beside it), quiet (a way out). ── */
 .app-button {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
   height: var(--app-control);
   align-items: center;
   justify-content: center;
@@ -28,6 +30,16 @@
   height: var(--app-control-lg);
   padding: 0 theme(spacing.8);
   font-size: var(--app-text-heading);
+}
+@media (max-width: 480px) {
+  .app-button {
+    padding: 0 theme(spacing.3);
+  }
+  .app-button[data-size="lg"] {
+    padding: 0 theme(spacing.4);
+    font-size: var(--app-text-control);
+    line-height: var(--app-leading-control);
+  }
 }
 .app-button[data-size="icon"] {
   width: var(--app-control);
@@ -427,6 +439,17 @@
   height: 6px;
   border-radius: var(--app-radius-round);
   background: rgb(var(--app-accent));
+}
+@media (max-width: 480px) {
+  .app-tabs {
+    gap: 2px;
+    padding: 3px;
+  }
+  .app-tabs__tab {
+    padding: 0 theme(spacing.1);
+    font-size: clamp(0.65rem, 2.9vw, var(--app-text-label));
+    letter-spacing: 0;
+  }
 }
 
 /* ── Panel: the app's one surface; its name over a rule, then its body. ── */
@@ -1082,10 +1105,13 @@ button.app-board__row:is(:hover, [data-state="hover"]) {
 /* ── Page head: Back, the title, what it does at its end. ── */
 .app-page-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: theme(spacing.4);
+  gap: theme(spacing.2) theme(spacing.4);
 }
 .app-page-head h1 {
+  min-width: 0;
+  overflow-wrap: break-word;
   font-family: var(--app-face-title);
   font-size: var(--app-text-title);
   line-height: var(--app-leading-title);

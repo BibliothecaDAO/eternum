@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type SiteVerb, SiteCardView } from "./site-card-view";
+import { facingOf, FightForecast, type SiteVerb, SiteCardView } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
@@ -190,6 +190,28 @@ describe("a guarded site's card", () => {
     expect(attack.dataset.kind).toBe("primary");
     act(() => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
     expect(onAttack).toHaveBeenCalledOnce();
+  });
+
+  it("says their army survives instead of the guard survives in army-vs-army combat", () => {
+    const attacker = { ...army, troops: 1_500 };
+    const facing = facingOf(attacker, 1_400, { troopsLost: 600, guardLeft: 800 });
+    act(() =>
+      root.render(
+        <FightForecast
+          army={attacker}
+          guard={1_400}
+          facing={facing}
+          beast={undefined}
+          enemyCategory={TroopType.Knight}
+          figures={undefined}
+          guardIcon="troops"
+          siteGuard={false}
+        />,
+      ),
+    );
+    const outcome = document.querySelector("[data-fight-outcome]")?.textContent;
+    expect(outcome).toBe(FIGHT_WORDS.armyHolds);
+    expect(outcome).not.toContain(FIGHT_WORDS.holds);
   });
 
   it("forecasts a clear that pays nothing with no site count, for a site and an army alike", () => {

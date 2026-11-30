@@ -11,16 +11,10 @@ const day = vi.hoisted(() => ({
   clock: vi.fn(),
 }));
 
-vi.mock("@/audio", () => ({ useUISound: () => () => {} }));
-vi.mock("@/config/game-modes/use-game-mode-config", () => ({
-  useGameModeConfig: () => ({ audio: { tickGongSound: "gong" } }),
-}));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentArmiesTick: () => 1,
   useCurrentBlockTimestamp: () => day.blockNow,
   useCoarseNowSeconds: () => day.now,
 }));
-vi.mock("@/game-entry/world-interactive", () => ({ isWorldInteractive: () => true }));
 vi.mock("@/ui/features/frontier/frontier-home", () => ({ useExpeditionRules: () => day.rules }));
 vi.mock("@/ui/features/frontier/hud/day-clock", () => ({
   dayClock: (rules: unknown, now: number) => {

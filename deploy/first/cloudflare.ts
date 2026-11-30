@@ -7,6 +7,7 @@ import { environments, root, type Inputs } from "./settings";
 import { deploymentEnvironment, reportFailure } from "./deploy";
 import { PublicError, deploymentStage } from "./errors";
 import { ADMIN_ACCESS, type AdminAccess } from "./admin-access";
+import { paymentRailSecrets } from "./payment-rpcs";
 import type { Platform } from "./platform";
 
 /**
@@ -43,6 +44,7 @@ async function publish(environment: string | undefined, directory: string | unde
   if (!directory || !revision || !/^[0-9a-f]{40}$/.test(revision))
     throw new PublicError("A private directory and commit are required");
   const { store, inputs } = setUpDirectory(directory);
+  paymentRailSecrets(environments[target], inputs);
   requireInstalledDependencies();
   const { Platform } = await import("./platform");
   const { publishCloudflare } = await import("./publish");
@@ -65,9 +67,10 @@ async function main() {
   deploymentStage("publish Cloudflare");
   if (!directory)
     throw new PublicError("Usage: pnpm run deploy:cloudflare <dev|production> /absolute/private-directory");
-  const { store } = setUpDirectory(directory);
+  const { store, inputs } = setUpDirectory(directory);
   const commit = await deploymentRevision(target);
   if (archivedRevision()) return publish(target, directory, commit);
+  paymentRailSecrets(environments[target], inputs);
   deploymentStage("read the box's release");
   const { recordReleaseIdentity } = await import("./release-identity");
   await recordReleaseIdentity(store, environments[target], commit);

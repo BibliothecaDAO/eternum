@@ -155,7 +155,8 @@ describe("the shop", () => {
 
     selectTab("seal");
     expect(text()).toContain(SHOP_WORDS.passFor);
-    expect(text()).toContain(SHOP_WORDS.directCheckoutNote);
+    expect(text()).not.toContain(SHOP_WORDS.directCheckoutNote);
+    expect(SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS).length).toBeLessThanOrEqual(40);
     expect(host.querySelector("[data-code]")).not.toBeNull();
     expect(host.querySelector("[data-shop-items]")).toBeNull();
     expect(host.querySelector("[data-shop-packs]")).toBeNull();
@@ -445,9 +446,28 @@ describe("the shop", () => {
     expect(closed?.textContent).toBe(
       "Fragments shop closedFragments purchases and spends are closed right now. You can still use an Ancient Seal code below.Have a code?Apply",
     );
+    expect(host.querySelector(".ui-chip")).toBeNull();
     expect(closed?.querySelector("[data-shop=code]")).not.toBeNull();
     expect(host.querySelector("[data-shop=pass]")).toBeNull();
     expect(host.querySelector("[data-shop-get-fragments]")).toBeNull();
+  });
+
+  it("shows held Fragments in the closed shop when the player holds a positive balance, without unlocking any spend or purchase action", () => {
+    renderShop([{ model: "Fragments", key: "0x1", value: { game_id: 1, account: PLAYER, balance: "15" } }], false);
+    expect(host.querySelector("[data-shop=closed]")).not.toBeNull();
+    const chip = host.querySelector(".ui-chip");
+    expect(chip?.textContent).toBe("15");
+    expect(chip?.getAttribute("aria-label")).toContain(SHOP_WORDS.fragments(15));
+    expect(host.querySelector("[data-shop=code]")).not.toBeNull();
+    expect(host.querySelector("[data-shop=pass]")).toBeNull();
+    expect(host.querySelector("[data-shop-get-fragments]")).toBeNull();
+    expect(getPass()).toBeUndefined();
+    expect(host.querySelector("[data-shop-items]")).toBeNull();
+    expect(host.querySelector("[data-shop-packs]")).toBeNull();
+
+    renderShop([{ model: "Fragments", key: "0x1", value: { game_id: 1, account: PLAYER, balance: "0" } }], false);
+    expect(host.querySelector("[data-shop=closed]")).not.toBeNull();
+    expect(host.querySelector(".ui-chip")).toBeNull();
   });
 
   it("names no free bonus for a home with neither a Realm nor a ticket", () => {

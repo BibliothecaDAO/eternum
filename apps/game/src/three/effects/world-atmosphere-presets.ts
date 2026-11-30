@@ -1,7 +1,6 @@
-import { Color } from "three";
-import { MIST_COLOURS } from "../terrain/terrain-mist-node";
+import { MIST_LOOKS, mistColourOf, type MistPlace } from "../terrain/terrain-mist-node";
 
-const MIST_AIR = new Color().setRGB(...MIST_COLOURS.top).getHex();
+const mistAir = (place: MistPlace) => mistColourOf(MIST_LOOKS[place].top).getHex();
 
 export interface TimeOfDayColors {
   skyColor: number;
@@ -19,35 +18,35 @@ export interface TimeOfDayColors {
 // The world controller and biome lab edit and read this one table.
 export const WORLD_ATMOSPHERE_PRESETS: Record<string, TimeOfDayColors> = {
   veilLayer: {
-    skyColor: 0x5d6a7a,
-    groundColor: 0x2a2f3a,
-    sunColor: 0xb8c6e0,
-    ambientColor: 0x6a7484,
-    fogColor: MIST_AIR,
-    hemisphereIntensity: 0.9,
-    sunIntensity: 1.6,
-    ambientIntensity: 0.45,
-    fogNear: 26,
-    fogFar: 80,
-  },
-  hollowLayer: {
     skyColor: 0x8f8a6a,
     groundColor: 0x3a2c3a,
     sunColor: 0xffc88a,
     ambientColor: 0x9a7a60,
-    fogColor: MIST_AIR,
+    fogColor: mistAir("veil"),
     hemisphereIntensity: 1.5,
     sunIntensity: 2.8,
     ambientIntensity: 0.75,
     fogNear: 26,
     fogFar: 80,
   },
+  hollowLayer: {
+    skyColor: 0x5d6a7a,
+    groundColor: 0x2a2f3a,
+    sunColor: 0xb8c6e0,
+    ambientColor: 0x6a7484,
+    fogColor: mistAir("hollow"),
+    hemisphereIntensity: 0.9,
+    sunIntensity: 1.6,
+    ambientIntensity: 0.45,
+    fogNear: 26,
+    fogFar: 80,
+  },
   deepArena: {
-    skyColor: 0x4a6aa8,
-    groundColor: 0x2a4a8c,
+    skyColor: 0x5a4a8c,
+    groundColor: 0x2a2048,
     sunColor: 0xffd391,
-    ambientColor: 0x3d5aa0,
-    fogColor: MIST_AIR,
+    ambientColor: 0x4a3d80,
+    fogColor: mistAir("deep"),
     hemisphereIntensity: 1.15,
     sunIntensity: 2.9,
     ambientIntensity: 0.6,

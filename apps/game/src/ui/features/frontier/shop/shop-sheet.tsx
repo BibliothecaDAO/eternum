@@ -132,7 +132,9 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   const sold = useFragmentsSold();
   const reading = useShopReading(realm);
   const openShopCheckout = useOpenShopCheckout();
-  if (!sold) return <ShopClosedView code={<ShopCodeField />} onClose={onClose} />;
+  if (!sold) {
+    return <ShopClosedView fragments={reading?.fragments ?? null} code={<ShopCodeField />} onClose={onClose} />;
+  }
   return (
     reading && (
       <ShopView
@@ -146,8 +148,27 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   );
 };
 
-const ShopClosedView = ({ code, onClose }: { code: ReactNode; onClose: () => void }) => (
-  <HudSheet label={SHOP_WORDS.title} onClose={onClose} openSound="shop.open">
+const FragmentsBalanceChip = ({ fragments }: { fragments: number }) => (
+  <HudChip icons={["fragment"]} label={SHOP_WORDS.fragments(fragments)}>
+    {formatShort(fragments)}
+  </HudChip>
+);
+
+const ShopClosedView = ({
+  fragments,
+  code,
+  onClose,
+}: {
+  fragments: number | null;
+  code: ReactNode;
+  onClose: () => void;
+}) => (
+  <HudSheet
+    label={SHOP_WORDS.title}
+    beside={fragments !== null && fragments > 0 ? <FragmentsBalanceChip fragments={fragments} /> : undefined}
+    onClose={onClose}
+    openSound="shop.open"
+  >
     <section data-shop="closed" className="flex flex-col gap-2">
       <HudRow
         lead={<Icon name="fragment" size={32} />}
@@ -317,9 +338,7 @@ const ShopHeaderActions = ({
   onGetFragments: () => void;
 }) => (
   <div className="shop-vault-head">
-    <HudChip icons={["fragment"]} label={SHOP_WORDS.fragments(fragments)}>
-      {formatShort(fragments)}
-    </HudChip>
+    <FragmentsBalanceChip fragments={fragments} />
     {webCheckout && (
       <button
         type="button"
@@ -390,9 +409,6 @@ const SealHeroCard = ({
               {SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length)} · {SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}
             </span>
             {!compact && !held && <span className="text-hud-label text-hud-muted">{SHOP_WORDS.passFor}</span>}
-            {!compact && !held && webCheckout && (
-              <span className="text-hud-label text-hud-muted">{SHOP_WORDS.directCheckoutNote}</span>
-            )}
           </div>
         </div>
       </div>

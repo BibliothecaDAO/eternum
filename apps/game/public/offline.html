@@ -102,5 +102,27 @@
       <p>Your connection dropped. Reconnect to continue your season.</p>
       <button type="button" onclick="location.reload()">Try again</button>
     </main>
+    <script>
+      const RETRY_MS = 5000;
+      const LEAVING_KEY = "eternum:page-leaving";
+      const keepWhyItReopens = () => {
+        try {
+          if (!sessionStorage.getItem(LEAVING_KEY)) sessionStorage.setItem(LEAVING_KEY, "connection-back");
+        } catch {}
+      };
+      const reachable = () =>
+        fetch(location.href, { method: "HEAD", cache: "no-store" }).then(
+          (answer) => answer.ok,
+          () => false,
+        );
+      const reopenWhenReachable = async () => {
+        if (document.visibilityState !== "visible" || !(await reachable())) return;
+        keepWhyItReopens();
+        location.reload();
+      };
+      addEventListener("online", reopenWhenReachable);
+      document.addEventListener("visibilitychange", reopenWhenReachable);
+      setInterval(reopenWhenReachable, RETRY_MS);
+    </script>
   </body>
 </html>

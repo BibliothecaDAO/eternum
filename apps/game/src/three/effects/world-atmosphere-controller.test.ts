@@ -1,6 +1,8 @@
 import type { GameModeId } from "@/config/game-modes";
+import { LAYER_PLACES } from "@bibliothecadao/types";
 import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
+import { MIST_LOOKS, mistColourOf } from "../terrain/terrain-mist-node";
 import { WorldAtmosphereController } from "./world-atmosphere-controller";
 
 function createFixture(gameMode?: GameModeId) {
@@ -74,6 +76,19 @@ describe("WorldAtmosphereController", () => {
       expected.manager.dispose();
     },
   );
+
+  it("fades each underground place into its own mist", () => {
+    const places = Object.values(LAYER_PLACES).filter((place) => place !== null);
+    const fogs = places.map((place) => {
+      const fixture = createFixture();
+      fixture.manager.update(50, new Vector3(), { environment: place, snap: true });
+      const fog = fixture.fog.color.getHex();
+      fixture.manager.dispose();
+      expect(fog).toBe(mistColourOf(MIST_LOOKS[place].top).getHex());
+      return fog;
+    });
+    expect(new Set(fogs).size).toBe(places.length);
+  });
 
   it("uses the readability-first night preset", () => {
     const fixture = createFixture();

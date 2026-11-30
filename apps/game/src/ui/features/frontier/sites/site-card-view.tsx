@@ -222,7 +222,7 @@ export const FightForecast = ({
     />
     {(facing || reward) && (
       <div className="fight-spoils">
-        {facing && <Outcome facing={facing} />}
+        {facing && <Outcome facing={facing} siteGuard={siteGuard} />}
         {reward}
       </div>
     )}
@@ -243,9 +243,9 @@ const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.tr
 export const isArmyLost = (facing: Facing) => armyLeft(facing) === 0;
 const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
 
-const outcomeWord = (facing: Facing): string => {
+const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
   if (isArmyLost(facing)) return FIGHT_WORDS.armyLost;
-  if (!clears(facing)) return FIGHT_WORDS.holds;
+  if (!clears(facing)) return siteGuard ? FIGHT_WORDS.holds : FIGHT_WORDS.armyHolds;
   return FIGHT_RESULT.victory;
 };
 
@@ -341,7 +341,7 @@ const FightPanel = ({
   />
 );
 
-const Outcome = ({ facing }: { facing: Facing }) => (
+const Outcome = ({ facing, siteGuard }: { facing: Facing; siteGuard: boolean }) => (
   <b
     data-fight-outcome
     className={cn(
@@ -349,7 +349,7 @@ const Outcome = ({ facing }: { facing: Facing }) => (
       isArmyLost(facing) ? "text-hud-bad" : clears(facing) ? "text-hud-good" : "text-hud-muted",
     )}
   >
-    {outcomeWord(facing)}
+    {outcomeWord(facing, siteGuard)}
   </b>
 );
 

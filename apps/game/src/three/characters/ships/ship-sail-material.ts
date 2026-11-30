@@ -15,6 +15,7 @@ import { instanceColor } from "three/src/nodes/accessors/Instance.js";
 import {
   attribute,
   color,
+  diffuseColor,
   float,
   max,
   min,
@@ -226,17 +227,32 @@ export function createProceduralPennantMaterial(
   };
 }
 
+class OwnershipClothMaterial extends MeshBasicNodeMaterial {
+  constructor(
+    source: MeshBasicMaterial | MeshStandardMaterial,
+    private readonly cloth: Node,
+  ) {
+    super();
+    this.name = source.name;
+    this.side = DoubleSide;
+    this.fog = source.fog;
+    this.userData.ownershipColor = true;
+  }
+
+  override setupDiffuseColor(): void {
+    diffuseColor.assign(this.cloth);
+  }
+}
+
 export function createOwnershipSailMaterial(source: MeshBasicMaterial | MeshStandardMaterial): MeshBasicNodeMaterial {
   if (!source.map) throw new Error(`Ownership sail ${source.name} has no print texture`);
-  const material = new MeshBasicNodeMaterial();
-  material.name = source.name;
-  material.map = source.map;
-  material.side = DoubleSide;
-  material.fog = source.fog;
-  material.userData.ownershipColor = true;
   const print = createPrintTextureNode(source.map);
   const stripe = step(SAIL_STRIPE_U.start, uv().x).mul(step(SAIL_STRIPE_U.end, uv().x).oneMinus());
-  material.fragmentNode = vec4(applyEndgameFrost(print.rgb.mul(mix(vec3(1), instanceColor, stripe))), print.a);
+  const material = new OwnershipClothMaterial(
+    source,
+    vec4(applyEndgameFrost(print.rgb.mul(mix(vec3(1), instanceColor, stripe))), print.a),
+  );
+  material.map = source.map;
   if (source.userData.shipCloth === "sail") {
     material.positionNode = buildSailBillowPositionNode({
       phaseNode: mapAnimationTime.mul((Math.PI * 2) / SHIP_CLOTH_PARAMS.cycleSeconds),
@@ -252,12 +268,10 @@ export function createOwnershipSailMaterial(source: MeshBasicMaterial | MeshStan
 export function createOwnershipPennantMaterial(
   source: MeshBasicMaterial | MeshStandardMaterial,
 ): MeshBasicNodeMaterial {
-  const material = new MeshBasicNodeMaterial();
-  material.name = source.name;
-  material.side = DoubleSide;
-  material.fog = source.fog;
-  material.userData.ownershipColor = true;
-  material.fragmentNode = vec4(applyEndgameFrost(instanceColor.mul(color("#ffffff"))), float(1));
+  const material = new OwnershipClothMaterial(
+    source,
+    vec4(applyEndgameFrost(instanceColor.mul(color("#ffffff"))), float(1)),
+  );
   material.positionNode = buildPennantFlutterPositionNode({
     phaseNode: mapAnimationTime.mul((Math.PI * 2) / SHIP_CLOTH_PARAMS.cycleSeconds),
     windNode: float(1),

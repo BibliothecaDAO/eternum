@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { command } from "./process";
 import { Platform, databaseWorkers, workers, type Secrets, type Worker } from "./platform";
+import { paymentRailSecrets, verifyAdvertisedPaymentMethods } from "./payment-rpcs";
 import { clientSite, shardInputs, type PagesSite } from "./settings";
 import { NATIVE_RELEASES } from "../release/native-release";
 import { readReleaseIdentity } from "./release-identity";
@@ -28,10 +29,29 @@ export async function buildPackages(platform: Platform) {
   deploymentStage("build packages");
   await command({ argv: ["pnpm", "run", "build:packages"] });
 }
+async function syncIdentityPaymentRailSecrets(platform: Platform, worker: Worker) {
+  const secrets = paymentRailSecrets(platform.target, platform.inputs);
+  if (Object.keys(secrets).length) await platform.installSecrets(worker, secrets);
+}
+async function verifyPaymentMethods(platform: Platform) {
+  const response = await fetch(`${platform.target.origin}/api/shop/payment-methods`, {
+    redirect: "error",
+    headers: { "User-Agent": "realms-deployment/1" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok)
+    throw new PublicError(
+      `Payment methods check failed: HTTP ${response.status}`,
+      response.status,
+      "payment_methods_unavailable",
+    );
+  verifyAdvertisedPaymentMethods(platform.target, await response.json().catch(() => null));
+}
 export async function deployWorkers(platform: Platform, revision: string, selected: readonly Worker[]) {
   if (!platform.apply) throw new PublicError("Dry run cannot deploy Workers");
   for (const worker of selected) {
     deploymentStage(`publish ${worker.id}`);
+    if (worker.id === "identity") await syncIdentityPaymentRailSecrets(platform, worker);
     if ((await platform.deployedRevision(worker)) !== revision) {
       if (databaseWorkers.some((id) => id === worker.id))
         await platform.wrangler(worker, ["d1", "migrations", "apply", "DB", "--remote"]);
@@ -44,6 +64,7 @@ export async function deployWorkers(platform: Platform, revision: string, select
       if (attempt < 19) await setTimeout(3000);
     }
     if (!ready) throw new PublicError("Worker version did not reach its public route");
+    if (worker.id === "identity") await verifyPaymentMethods(platform);
   }
 }
 const releaseWorkers = workers.filter((worker) => worker.id === "launch");
@@ -51,6 +72,7 @@ const directoryWorkers = workers.filter((worker) => worker.id === "identity");
 const gameReaderWorkers = workers.filter((worker) => worker.id !== "launch");
 
 export async function publishCloudflare(platform: Platform, revision: string) {
+  paymentRailSecrets(platform.target, platform.inputs);
   await buildPackages(platform);
   await listOfficialShard(platform, revision);
   await deployWorkers(platform, revision, releaseWorkers);

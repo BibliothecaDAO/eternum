@@ -7,7 +7,6 @@ import {
   CanvasTexture,
   Color,
   DoubleSide,
-  DynamicDrawUsage,
   Group,
   InstancedMesh,
   Matrix4,
@@ -231,7 +230,6 @@ export class StrategicMarkerLayer {
     mesh.renderOrder = 900;
     // Creating instanceColor through setColorAt here, before any draw, keeps the buffer immutable afterwards.
     mesh.setColorAt(0, this.scratchColor.set(0xffffff));
-    requireInstanceColors(mesh).setUsage(DynamicDrawUsage);
     mesh.visible = false;
     void spec.loadTexture().then((texture) => {
       if (this.disposed) return;

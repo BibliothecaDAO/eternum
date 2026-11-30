@@ -184,7 +184,7 @@ import {
   StructureType,
 } from "@bibliothecadao/types";
 import throttle from "lodash/throttle";
-import { Box3, Color, Group, type Ray, Raycaster, Sphere, Vector2, Vector3 } from "three";
+import { Box3, Color, type Ray, Raycaster, Sphere, Vector2, Vector3 } from "three";
 import { zoomTowardCursor } from "./worldmap-zoom/worldmap-zoom-anchor";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { WorldmapProceduralTerrain, type TerrainPresentMetrics } from "@/three/terrain/worldmap-procedural-terrain";
@@ -1118,7 +1118,6 @@ export default class WorldmapScene extends WarpTravel {
   private expeditionGridOf: { gameId: number; rules: ExpeditionRules | null } | null = null;
   private mapSiteManager!: MapSiteManager;
   private deepArenaManager!: DeepArenaManager;
-  private spireLabelsGroup!: Group;
 
   private renderedMapLayer?: boolean;
   private layerRevision = 0;
@@ -1295,8 +1294,6 @@ export default class WorldmapScene extends WarpTravel {
     this.worldSpatialProjection = requireActiveGameSyncRuntime().requireWorldSpatialProjection();
     this.unbindMapSelection = bindMapSelection(this.worldSpatialProjection);
     this.mapPlates = new MapPlateLayer(() => document.getElementById("labelrenderer"));
-    this.spireLabelsGroup = new Group();
-    this.spireLabelsGroup.name = "SpireLabelsGroup";
 
     this.armyManager = new ArmyManager(
       this.scene,
@@ -1353,11 +1350,9 @@ export default class WorldmapScene extends WarpTravel {
     this.spireManager = new SpireManager(
       this.scene,
       this.worldSpatialProjection,
-      this.spireLabelsGroup,
+      this.mapPlates.createScope("spire"),
       this.getTerrainSurface(),
-      this.markLabelsDirty,
       this.compilePipelines,
-      this.getGroundLights(),
       ({ row }) => {
         const rules = readExpeditionRules(this.game.store, configManager.getActiveGameId());
         return rules ? expeditionDepth(rules, { y: row }) : 0;
@@ -2445,7 +2440,9 @@ export default class WorldmapScene extends WarpTravel {
 
   private hoverMapSite(hex: HexPosition | null): void {
     const tile = hex && Position.fromNormalized({ x: hex.col, y: hex.row }).getContract();
-    this.mapSiteManager?.hover(tile ? { col: tile.x, row: tile.y } : null);
+    const site = tile ? { col: tile.x, row: tile.y } : null;
+    this.mapSiteManager?.hover(site);
+    this.spireManager?.hover(site);
   }
 
   private nameOrderAt(
@@ -4488,7 +4485,6 @@ export default class WorldmapScene extends WarpTravel {
       // scene's zoom; realign to the player's persisted worldmap band.
       onResumeStart: () => this.alignWorldmapCameraToDistance(this.resolvePreferredWorldmapCameraDistance()),
       moveCameraToSceneLocation: () => this.moveCameraToURLLocation({ requestRefresh: false }),
-      attachLabelGroupsToScene: () => this.attachWorldmapLabelGroupsToScene(),
       attachManagerLabels: () => this.attachWorldmapManagerLabels(),
       registerStoreSubscriptions: () => {
         this.registerStoreSubscriptions();
@@ -4504,7 +4500,6 @@ export default class WorldmapScene extends WarpTravel {
       reportSetupError: (error, phase) => this.reportWarpTravelRefreshError(error, phase),
       disposeStoreSubscriptions: () => this.disposeStoreSubscriptions(),
       onAfterDisposeSubscriptions: () => this.disposeWorldUpdateSubscriptions(),
-      detachLabelGroupsFromScene: () => this.detachWorldmapLabelGroupsFromScene(),
       detachManagerLabels: () => this.detachWorldmapManagerLabels(),
     };
   }
@@ -4525,18 +4520,6 @@ export default class WorldmapScene extends WarpTravel {
 
   private prepareWarpTravelInitialSetup(): void {
     this.clearTileEntityCache();
-  }
-
-  private getWorldmapLabelGroups(): Group[] {
-    return [this.spireLabelsGroup];
-  }
-
-  private attachWorldmapLabelGroupsToScene(): void {
-    this.attachWarpTravelLabelGroupsToScene(this.getWorldmapLabelGroups());
-  }
-
-  private detachWorldmapLabelGroupsFromScene(): void {
-    this.detachWarpTravelLabelGroupsFromScene(this.getWorldmapLabelGroups());
   }
 
   private attachWorldmapManagerLabels(): void {
@@ -4629,6 +4612,7 @@ export default class WorldmapScene extends WarpTravel {
     if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
+    await this.compilePipelines(this.scene, this.scene);
     markGameEntryMilestone("worldmap-models-ready");
   }
 

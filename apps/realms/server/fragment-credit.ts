@@ -52,3 +52,26 @@ export const grantDirectSealOf =
       headers: { authorization: `Bearer ${env.OPERATOR_TOKEN}`, "content-type": "application/json" },
       body: JSON.stringify(grant),
     });
+
+type PermanentRelayOutcome =
+  | "unfulfilled_game_ended"
+  | "unfulfilled_already_claimed"
+  | "unfulfilled_already_held"
+  | "unfulfilled_refused";
+
+export async function permanentRelayRefusalOutcome(
+  kind: "fragments" | "pack" | "seal",
+  response: Response,
+): Promise<PermanentRelayOutcome | null> {
+  if (response.status !== 400 && response.status !== 409) return null;
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: unknown } | null;
+  const code = typeof body?.error === "string" ? body.error : null;
+  if (code === "shard_chain_differs") return null;
+  if (code === "game_ended") return "unfulfilled_game_ended";
+  if (kind === "pack" && code === "pack_already_claimed") return "unfulfilled_already_claimed";
+  if (kind === "seal" && code === "seal_already_held") return "unfulfilled_already_held";
+  return "unfulfilled_refused";
+}

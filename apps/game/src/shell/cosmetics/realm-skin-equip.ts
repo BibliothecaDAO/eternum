@@ -17,6 +17,10 @@ type EquipRequest = { id: symbol; family: number; sessionId: string } & (
   | { phase: "applied"; block?: number; receiptWait?: AbortController }
 );
 
+type EquipPhase = "pressed" | "account" | "attached" | "sent" | "applied" | "shown" | "failed";
+
+const markEquip = (phase: EquipPhase) => performance.mark(`equip:${phase}`);
+
 const useEquipRequests = create<Record<string, EquipRequest>>(() => ({}));
 
 function updateEquipRequest(scope: string, id: symbol, request?: EquipRequest) {
@@ -68,6 +72,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
       (pending.block !== undefined && confirmedBlock !== undefined && confirmedBlock >= pending.block)
     ) {
       pending.receiptWait?.abort();
+      markEquip("shown");
       updateEquipRequest(scope, pending.id);
     }
   }, [scope, pending, confirmedBlock, equipped]);
@@ -84,6 +89,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
           const isCurrent = () =>
             active.current?.id === id && useIdentitySessionStore.getState().session?.session.id === sessionId;
           useEquipRequests.setState({ [scope]: request });
+          markEquip("pressed");
           try {
             const [{ submitGameCommand }, signer] = await Promise.all([
               import("@/services/game-command"),
@@ -93,6 +99,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
               updateEquipRequest(scope, id);
               return;
             }
+            markEquip("account");
             const context = resolveEntryContextFromLandingSelection({
               selection: { chainId: game.chainId, gameId: game.game_id },
               intent: "play",
@@ -103,10 +110,17 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
                 if (!isCurrent()) throw new Error("The Cosmetics page changed before the skin was equipped");
                 useAccountStore.getState().setGameplayAccount(signer, realmsId);
                 updateEquipRequest(scope, id, { ...request, phase: "sending" });
-                return client.setup.systemCalls.set_realm_skin({ signer, entity_id: realm.entity_id, family });
+                markEquip("attached");
+                const sent = client.setup.systemCalls.set_realm_skin({ signer, entity_id: realm.entity_id, family });
+                void sent.then(
+                  () => markEquip("sent"),
+                  () => undefined,
+                );
+                return sent;
               },
               { isCurrent, signal: controller.signal },
             );
+            markEquip("applied");
             if (outcome.block !== null) {
               updateEquipRequest(scope, id, { ...request, phase: "applied", block: outcome.block });
               awaitDirectoryBlock(outcome.block);
@@ -133,6 +147,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
           } catch (error) {
             if (isCurrent() && (error instanceof DeviceRemovedError || error instanceof DeviceLimitError))
               markGameplayAccountUnavailable(error);
+            markEquip("failed");
             updateEquipRequest(scope, id, { ...request, phase: "failed" });
           }
         }

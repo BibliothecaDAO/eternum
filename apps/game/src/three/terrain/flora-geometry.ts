@@ -281,6 +281,118 @@ export function addLump(
   }
 }
 
+interface LeafCloudOptions {
+  readonly rng: () => number;
+  readonly count: number;
+  readonly size: number;
+  readonly light: Vec3;
+  readonly dark: Vec3;
+  readonly attach: Vec3;
+  readonly reach: number;
+  readonly rise?: number;
+  readonly pointed?: number;
+  readonly neighbours?: readonly LumpSpec[];
+}
+
+export interface FluffyFoliage {
+  readonly rng: () => number;
+  readonly leaves: number;
+  readonly leafSize: number;
+  readonly pointed: number;
+  readonly light: Vec3;
+  readonly dark: Vec3;
+  readonly core: Vec3;
+  readonly attach: Vec3;
+  readonly reach: number;
+  readonly rise?: number;
+}
+
+const LEAF = { tilt: 0.75, lift: 0.96, pointed: 1.5 };
+const FLUFF = { core: 0.72, hidden: 0.9 };
+
+export function addFluffyCrown(mesh: FloraMeshData, lumps: readonly LumpSpec[], foliage: FluffyFoliage): void {
+  lumps.forEach((lump, index) => {
+    const neighbours = lumps.filter((_, other) => other !== index);
+    addFluffyMass(mesh, lump, foliage, neighbours);
+  });
+}
+
+function addFluffyMass(
+  mesh: FloraMeshData,
+  lump: LumpSpec,
+  { rng, leaves, leafSize, pointed, light, dark, core, attach, reach, rise = 0 }: FluffyFoliage,
+  neighbours: readonly LumpSpec[],
+): void {
+  const heart = { ...lump, radius: lump.radius * FLUFF.core, coarse: true };
+  addLump(mesh, heart, { rng, roughness: 0.1, light: core, dark: core, attach, reach, rise });
+  addLeafCloud(mesh, lump, {
+    rng,
+    count: leaves,
+    size: lump.radius * leafSize,
+    pointed,
+    light,
+    dark,
+    attach,
+    reach,
+    rise,
+    neighbours: neighbours.map((other) => ({ ...other, radius: other.radius * FLUFF.hidden })),
+  });
+}
+
+function addLeafCloud(
+  mesh: FloraMeshData,
+  lump: LumpSpec,
+  { rng, count, size, light, dark, attach, reach, rise = 0, pointed = LEAF.pointed, neighbours = [] }: LeafCloudOptions,
+): void {
+  const { centre, radius, squash = 1 } = lump;
+  const lowest = centre[1] - radius * squash;
+  for (let leaf = 0; leaf < count; leaf += 1) {
+    const out = randomDirection(rng);
+    if (out[1] < HIDDEN_FROM_MAP_CAMERA) continue;
+    const middle = add(centre, [
+      out[0] * radius * LEAF.lift,
+      out[1] * radius * squash * LEAF.lift,
+      out[2] * radius * LEAF.lift,
+    ]);
+    if (neighbours.some((other) => isInsideLump(middle, other))) continue;
+    const normal = normalise([out[0], out[1] / squash, out[2]]);
+    const [across, along] = perpendiculars(normal);
+    const turn = rng() * Math.PI * 2;
+    const tip = normalise(
+      add(add(scale(across, Math.cos(turn)), scale(along, Math.sin(turn))), scale(normal, (rng() - 0.5) * LEAF.tilt)),
+    );
+    const side = normalise(cross(normal, tip));
+    const half = size * (0.75 + rng() * 0.5);
+    const corners: readonly Vec3[] = [
+      add(middle, scale(tip, half * pointed)),
+      add(middle, scale(side, half)),
+      add(middle, scale(tip, -half * pointed)),
+      add(middle, scale(side, -half)),
+    ];
+    const tone = Math.min(1, Math.max(0, (middle[1] - lowest) / (radius * squash * 2)));
+    const colour = shadeColour(mixColour(dark, light, tone ** 0.8), rng, 0.12);
+    const bend = corners.map(
+      (corner) => Math.min(1, length(subtract(corner, attach)) / reach) * riseFromGround(corner[1], rise),
+    );
+    for (const [a, b, c] of [
+      [0, 1, 3],
+      [2, 3, 1],
+    ] as const) {
+      addTriangle(mesh, [corners[a], corners[b], corners[c]], colour, [bend[a], bend[b], bend[c]], {
+        normals: [normal, normal, normal],
+        foliage: true,
+      });
+    }
+  }
+}
+
+function randomDirection(rng: () => number): Vec3 {
+  const height = rng() * 2 - 1;
+  const angle = rng() * Math.PI * 2;
+  const ring = Math.sqrt(1 - height * height);
+  return [Math.cos(angle) * ring, height, Math.sin(angle) * ring];
+}
+
 function riseFromGround(height: number, rise: number): number {
   return rise > 0 ? Math.min(1, Math.max(0, height / rise - 0.15)) : 1;
 }

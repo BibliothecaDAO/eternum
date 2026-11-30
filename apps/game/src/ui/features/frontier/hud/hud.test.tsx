@@ -471,9 +471,9 @@ describe("the phone tab bar", () => {
     expect(barButtons()).toEqual(["Realm", "Map view, Surface", "Research", "Season", "Chat"]);
     expect(host.querySelector('button[aria-label="Season"]')!.getAttribute("aria-current")).toBe("page");
     expect(host.querySelector('button[aria-label="Menu"]')).toBeNull();
-    const menuState = phoneMenuProps({ surface: "today", onSurface, feedUnread: 2 });
+    const menuState = phoneMenuProps({ surface: "today", onSurface, feedUnread: 2, form: "phone" });
     expect([menuState.open, menuState.dot]).toEqual([true, unreadFeedEvents(2)]);
-    expect(phoneMenuProps({ surface: null, onSurface, feedUnread: 0 }).dot).toBeUndefined();
+    expect(phoneMenuProps({ surface: null, onSurface, feedUnread: 0, form: "phone" }).dot).toBeUndefined();
     act(() => root.render(<TopBarView clock={<span>Day</span>} stocks={{ stores: [] }} menu={menuState} />));
     const menuButton = host.querySelector<HTMLButtonElement>('[data-hud-menu][aria-label="Menu"]')!;
     expect(menuButton.getAttribute("aria-current")).toBe("page");

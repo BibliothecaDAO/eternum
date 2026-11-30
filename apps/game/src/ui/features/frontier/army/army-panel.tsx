@@ -46,6 +46,12 @@ export const ArmyDetail = ({
       <EtherealMark layer={army.ethereal} />
     </span>
   );
+  const fullIn =
+    army.secondsToFull !== undefined && army.secondsToFull > 0 ? (
+      <span className="army-detail__full">
+        <BaneFigure figure="stamina">{`${FULL_IN} ${formatDuration(army.secondsToFull)}`}</BaneFigure>
+      </span>
+    ) : null;
   return (
     <div data-army-step="stats" className="army-detail">
       {owner !== undefined && owner !== null && <ArmyOwner account={owner} aspect={ownerAspect} />}
@@ -67,16 +73,11 @@ export const ArmyDetail = ({
         ) : (
           portrait
         )}
-        <span className="army-detail__body">
-          {(army.category && army.figures) || (army.secondsToFull !== undefined && army.secondsToFull > 0) ? (
-            <span className="army-detail__row">
-              {army.category && army.figures && <TroopTraitStrip category={army.category} figures={army.figures} />}
-              {army.secondsToFull !== undefined && army.secondsToFull > 0 && (
-                <span className="army-detail__full">
-                  <BaneFigure figure="stamina">{`${FULL_IN} ${formatDuration(army.secondsToFull)}`}</BaneFigure>
-                </span>
-              )}
-            </span>
+        <div className="army-detail__body">
+          {army.category && army.figures ? (
+            <TroopTraitStrip category={army.category} figures={army.figures} aside={fullIn} />
+          ) : fullIn ? (
+            <span className="army-detail__row">{fullIn}</span>
           ) : null}
           {army.stamina && (
             <span data-stamina-line className="army-detail__stamina">
@@ -89,7 +90,7 @@ export const ArmyDetail = ({
               </span>
             </span>
           )}
-        </span>
+        </div>
       </div>
       <BaneLine figure="stamina" />
       {army.drain && <DeepDrain drain={army.drain} words />}

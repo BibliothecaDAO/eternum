@@ -19,7 +19,6 @@ import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { configManager, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { catalogAspectId, rankName } from "@bibliothecadao/types";
-import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -49,7 +48,8 @@ import { useResearchTree } from "./research/research-facts";
 import { canResearchNow } from "./research/research-tree";
 import { ChatPage } from "./hud/chat-page";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
-import { phoneMenuProps, PhoneTabBar, type HudSurface } from "./hud/frontier-nav";
+import { PhoneTabBar, usePhoneMenuProps, type HudSurface } from "./hud/frontier-nav";
+import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
 import { FrontierTopBar } from "./hud/phone-top-bar";
 import { PhonePlaceTabs, PlaceSwitch, placeLines } from "./hud/surface-deep-switch";
@@ -65,6 +65,7 @@ import { useHowToPlay } from "@/ui/modules/how-to-play";
 import { useFragmentsHeld } from "./value/fragments";
 import { ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
+import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { NextOrderBar, OrderBar } from "./hud/order-bar";
 import { PickedArmy } from "./hud/picked-army";
@@ -154,8 +155,9 @@ const FrontierHudBody = ({
       setSurface("research");
     },
   });
-  const desktop = useHudLayout() === "desktop";
-  const noticeAtFoot = useHudTablet() || desktop;
+  const navForm = useHudNavForm();
+  const desktop = navForm === "desktop";
+  const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
   useEffect(() => {
     onSurfaceChange(surface);
@@ -202,6 +204,7 @@ const FrontierHudBody = ({
   const feedUnread = useUnreadImportantCount(surface === "feed");
   const shownName = shown ? modeConfig.structure.getName(shown).name : null;
   const questOpen = useQuestDockOpen();
+  const phoneMenu = usePhoneMenuProps({ surface, onSurface: setSurface, feedUnread });
   useEffect(() => {
     return closeQuestDock;
   }, []);
@@ -356,7 +359,7 @@ const FrontierHudBody = ({
             }
           : undefined
       }
-      menu={phoneMenuProps(placesState)}
+      menu={phoneMenu}
       quest={own ? <DailyQuestChip realm={own} /> : undefined}
       questCard={noticeAtFoot ? undefined : questDock || undefined}
       notice={noticeAtFoot ? undefined : openingNotice}
@@ -370,6 +373,7 @@ const FrontierHudBody = ({
     <>
       {noticeAtFoot && openingNotice}
       <SceneFailureNotice />
+      <ReopenedNotice />
     </>
   );
   const action = (

@@ -671,6 +671,87 @@ it("queues unfulfilled_game_ended refunds when the relay refuses Fragments, Pack
   ]);
 });
 
+it("stops retrying and queues unfulfilled_refused refunds on permanent 409/400 relay refusals like already_credited, while keeping 503 pending", async () => {
+  const { db, lordsWorld, receipts } = await setup();
+  let fragmentCalls = 0;
+  let packCalls = 0;
+  let sealCalls = 0;
+  lordsWorld.creditFragments = async () => {
+    fragmentCalls += 1;
+    return Response.json({ error: "already_credited" }, { status: 409 });
+  };
+  lordsWorld.creditPack = async () => {
+    packCalls += 1;
+    return Response.json({ error: "already_credited" }, { status: 409 });
+  };
+  lordsWorld.grantDirectSeal = async () => {
+    sealCalls += 1;
+    return Response.json({ error: "already_credited" }, { status: 409 });
+  };
+
+  const quoteTarget = async (query: string) =>
+    (await (
+      await handleFragmentPrice(
+        new Request(`https://realms.test/api/shop/fragments?chain=0x1&game=7&${query}`),
+        signedIn(OWNER),
+        {
+          db,
+          access: async () => true,
+          readEntitlements: lordsWorld.readEntitlements,
+          readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+          payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
+          now: () => NOW,
+        },
+      )
+    ).json()) as { quote: { id: string; lordsWei: string } };
+
+  for (const [query, txHash] of [
+    ["fragments=500", "0x911"],
+    ["targetKind=pack&packId=Refills10", "0x912"],
+    ["targetKind=seal", "0x913"],
+  ] as const) {
+    const { quote } = await quoteTarget(query);
+    receipts.set(txHash, payingLords(BigInt(quote.lordsWei)));
+    const paid = await handleFragmentPay(
+      new Request("https://realms.test/api/shop/fragments/pay", {
+        method: "POST",
+        body: JSON.stringify({ quoteId: quote.id, transactionHash: txHash }),
+      }),
+      signedIn(OWNER),
+      lordsWorld,
+    );
+    expect([paid.status, await paid.json()]).toEqual([
+      409,
+      { error: "refund_due", refund: { token: TOKEN, wei: quote.lordsWei } },
+    ]);
+  }
+
+  await settleFragmentPayments(lordsWorld);
+  expect([fragmentCalls, packCalls, sealCalls]).toEqual([1, 1, 1]);
+
+  const refunds = (await (await handleShopRefunds(db)).json()) as {
+    refunds: { rail: string; transactionHash: string; reason: string }[];
+  };
+  expect(refunds.refunds).toEqual([
+    expect.objectContaining({ rail: "lords", transactionHash: "0x911", reason: "unfulfilled_refused" }),
+    expect.objectContaining({ rail: "lords", transactionHash: "0x912", reason: "unfulfilled_refused" }),
+    expect.objectContaining({ rail: "lords", transactionHash: "0x913", reason: "unfulfilled_refused" }),
+  ]);
+
+  lordsWorld.creditPack = async () => Response.json({ error: "shard_chain_differs" }, { status: 409 });
+  const { quote: chainMismatchQuote } = await quoteTarget("targetKind=pack&packId=Expedition");
+  receipts.set("0x914", payingLords(BigInt(chainMismatchQuote.lordsWei)));
+  const pending = await handleFragmentPay(
+    new Request("https://realms.test/api/shop/fragments/pay", {
+      method: "POST",
+      body: JSON.stringify({ quoteId: chainMismatchQuote.id, transactionHash: "0x914" }),
+    }),
+    signedIn(OWNER),
+    lordsWorld,
+  );
+  expect(pending.status).toBe(202);
+});
+
 it("lets a player repurchase a once-only Welcome Pack after a pending Stripe payment is fully refunded", async () => {
   const { stripeWorld, externalWorld } = await setup();
   stripeWorld.creditPack = async () => new Response(null, { status: 503 });

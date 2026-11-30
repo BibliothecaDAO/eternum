@@ -7,6 +7,7 @@ import * as Sentry from "@sentry/react";
 
 import App from "./app";
 import { recoverChunkLoad } from "./utils/chunk-load-recovery";
+import { pageOpenedAfter } from "./utils/page-navigation";
 import { selectHasPendingTransactions, useTransactionStore } from "./hooks/store/use-transaction-store";
 import { distributionChannel } from "./runtime/distribution-channel";
 import { suppliedPublicEnv } from "../env";
@@ -25,13 +26,10 @@ window.Buffer = Buffer;
 const channel = distributionChannel();
 
 window.addEventListener("vite:preloadError", (event) => {
-  recoverChunkLoad(
-    event,
-    import.meta.env.VITE_PUBLIC_GAME_VERSION || "development",
-    window,
-    selectHasPendingTransactions(useTransactionStore.getState()),
-  );
+  recoverChunkLoad(event, window, selectHasPendingTransactions(useTransactionStore.getState()));
 });
+
+pageOpenedAfter();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

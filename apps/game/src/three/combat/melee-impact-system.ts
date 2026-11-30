@@ -107,7 +107,13 @@ export class MeleeImpactSystem {
   public update(deltaSeconds: number): void {
     if (this.disposed) return;
     const elapsed = Number.isFinite(deltaSeconds) ? Math.min(Math.max(0, deltaSeconds), 0.1) : 0;
-    this.entries.forEach((entry, index) => this.updateEntry(entry, index, elapsed));
+    let written = false;
+    this.entries.forEach((entry, index) => {
+      if (!entry.active) return;
+      this.updateEntry(entry, index, elapsed);
+      written = true;
+    });
+    if (!written) return;
     this.slashMesh.instanceMatrix.needsUpdate = true;
     this.impactMesh.instanceMatrix.needsUpdate = true;
     if (this.slashMesh.instanceColor) this.slashMesh.instanceColor.needsUpdate = true;

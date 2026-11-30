@@ -46,6 +46,7 @@ import {
   ARMY_INSPECT_WORDS,
   ATTACK,
   ATTACK_REFUSAL_WORDS,
+  FIGHT_WORDS,
   PICK_EFFECT_WORDS,
   RELIC_WORDS,
 } from "@/ui/design-system/kit/words";
@@ -224,7 +225,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     );
     const fightSides = host.querySelectorAll("[data-kit-sheet] [data-fight-side]");
     expect(fightSides).toHaveLength(2);
-    expect(host.querySelector("[data-kit-sheet] [data-fight-outcome]")).not.toBeNull();
+    expect(host.querySelector("[data-kit-sheet] [data-fight-outcome]")?.textContent).toBe(FIGHT_WORDS.armyHolds);
     const attackBtn = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(ATTACK))!;
     expect(attackBtn.disabled).toBe(false);
     expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();

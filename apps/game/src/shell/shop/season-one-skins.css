@@ -45,3 +45,16 @@
   font-weight: var(--hud-weight-badge);
   color: rgb(var(--hud-ink));
 }
+
+@media (max-width: 480px) {
+  .season-one-skins {
+    gap: theme(spacing[1.5]);
+  }
+  .season-one-skins__tile {
+    padding: theme(spacing[1.5]) theme(spacing[0.5]);
+  }
+  .season-one-skins__name {
+    font-size: 0.6875rem;
+    line-height: 1.2;
+  }
+}

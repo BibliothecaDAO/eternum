@@ -30,6 +30,7 @@ export const EMPTY_OPENING_CONTEXT: OpeningContext = {
   hasWellLore: false,
   hasShrineLore: false,
   isCity: false,
+  inVeil: false,
   inEthereal: false,
   inDeep: false,
   hasActiveBane: false,
