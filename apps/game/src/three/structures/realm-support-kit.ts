@@ -14,6 +14,7 @@ import {
   addChimneySmoke,
   addCornerFieldstones,
   addFlutteringPennant,
+  addLevelNumeral,
   addMotionPiece,
   addTrainingDummy,
   addWeaponRack,
@@ -337,7 +338,7 @@ function buildArcherRange(parts: AnimatedKitParts): void {
     z: -0.3,
     poleHeight: 0.72,
     clothColor: PALETTE.crimson,
-    trimColor: PALETTE.goldBright,
+    level: null,
   });
   addLanternSconce(parts, -0.38, 0.32, -0.16);
   addCornerFieldstones(parts.masonry, 0, 0.02, 0.58, 0.5, 5);
@@ -378,7 +379,7 @@ function buildScoutsLodge(parts: AnimatedKitParts): void {
     z: 0.24,
     poleHeight: 0.82,
     clothColor: PALETTE.forest,
-    trimColor: PALETTE.goldBright,
+    level: null,
   });
   addSupplyCart(parts.masonry, -0.12, 0, 0.38, 1.35);
   addCrateStack(parts.masonry, -0.48, 0, 0.2);
@@ -399,7 +400,7 @@ function buildConscriptionCamp(parts: AnimatedKitParts): void {
     z: -0.24,
     poleHeight: 0.84,
     clothColor: PALETTE.crimson,
-    trimColor: PALETTE.goldBright,
+    level: null,
   });
   addWeaponRack(parts.masonry, -0.26, 0.4);
   addWoodBarrel(parts.masonry, 0.26, 0.38, 0.056, 0.13);
@@ -767,17 +768,7 @@ function addTierBanner(
   const flutter = clothMotion(x, z, 0.08);
   parts.push(piece(new CylinderGeometry(0.014, 0.018, 0.34, 6), PALETTE.timberDark, x, y + 0.17, z));
   addMotionPiece(parts, new BoxGeometry(0.22, 0.13, 0.014, 4, 1, 1), clothColor, flutter, x + 0.11, y + 0.25, z);
-  for (let stripe = 0; stripe < tier; stripe++) {
-    addMotionPiece(
-      parts,
-      new BoxGeometry(0.02, 0.08, 0.02),
-      PALETTE.hearthDark,
-      flutter,
-      x + 0.11 + (stripe - (tier - 1) / 2) * 0.052,
-      y + 0.25,
-      z,
-    );
-  }
+  addLevelNumeral(parts, tier, { x: x + 0.11, y: y + 0.25, z, depth: 0.014, color: clothColor }, 0.08, flutter);
 }
 
 function addLanternSconce(parts: AnimatedKitParts, x: number, y: number, z: number): void {

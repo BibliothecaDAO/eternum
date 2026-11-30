@@ -74,7 +74,7 @@ const PALETTE = {
   forgeCore: "#ffd66b",
 } as const;
 
-type BuildingTierBuilder = (parts: AnimatedKitParts) => void;
+type BuildingTierBuilder = (parts: AnimatedKitParts, level: RealmBuildingTier) => void;
 
 const BUILDING_BUILDERS = {
   farm: {
@@ -123,7 +123,7 @@ export function isRealmBuildingKitPath(path: string): boolean {
 
 export function createRealmBuildingKit(family: RealmBuildingFamily, tier: RealmBuildingTier): GLTF {
   const parts: AnimatedKitParts = { masonry: [], glow: [] };
-  BUILDING_BUILDERS[family][tier](parts);
+  BUILDING_BUILDERS[family][tier](parts, tier);
   return assembleAnimatedHearthBuildingGltf(`realm-building-${family}-${tier}`, parts, Math.PI);
 }
 
@@ -1014,7 +1014,7 @@ function buildWorkshopTier1(parts: AnimatedKitParts): void {
   addCornerFieldstones(parts.masonry, 0, 0, 0.56, 0.5, 5);
 }
 
-function buildWorkshopTier2(parts: AnimatedKitParts): void {
+function buildWorkshopTier2(parts: AnimatedKitParts, level: RealmBuildingTier): void {
   addGabledHall(parts, {
     x: 0.14,
     z: -0.18,
@@ -1043,7 +1043,7 @@ function buildWorkshopTier2(parts: AnimatedKitParts): void {
     z: -0.12,
     poleHeight: 0.62,
     clothColor: PALETTE.terracotta,
-    trimColor: PALETTE.steel,
+    level,
   });
   addFirewoodStack(parts, 0.44, 0.18, -0.4);
 }
@@ -1192,7 +1192,7 @@ function buildWorkshopTier5(parts: AnimatedKitParts): void {
   addBrazier(parts, 0.18, 0.5);
 }
 
-function buildBarracksTier1(parts: AnimatedKitParts): void {
+function buildBarracksTier1(parts: AnimatedKitParts, level: RealmBuildingTier): void {
   addTrainingDummy(parts.masonry, -0.5, -0.06);
   addFirewoodStack(parts, 0.08, -0.48, 0.2);
   addGabledHall(parts, {
@@ -1225,7 +1225,7 @@ function buildBarracksTier1(parts: AnimatedKitParts): void {
     z: -0.16,
     poleHeight: 0.24,
     clothColor: PALETTE.crimson,
-    trimColor: PALETTE.gold,
+    level,
   });
   addWeaponRack(parts.masonry, -0.26, 0.28, 0.24);
   addTrainingDummy(parts.masonry, 0.24, 0.28);
@@ -1233,7 +1233,7 @@ function buildBarracksTier1(parts: AnimatedKitParts): void {
   addCornerFieldstones(parts.masonry, 0, -0.04, 0.56, 0.5, 5);
 }
 
-function buildBarracksTier2(parts: AnimatedKitParts): void {
+function buildBarracksTier2(parts: AnimatedKitParts, level: RealmBuildingTier): void {
   addTrainingDummy(parts.masonry, -0.52, -0.04);
   addFirewoodStack(parts, 0.1, -0.5, 0.2);
   addGabledHall(parts, {
@@ -1269,14 +1269,14 @@ function buildBarracksTier2(parts: AnimatedKitParts): void {
     z: -0.3,
     poleHeight: 0.72,
     clothColor: PALETTE.crimson,
-    trimColor: PALETTE.gold,
+    level,
   });
   addWeaponRack(parts.masonry, -0.26, 0.26, 0.22);
   addTrainingDummy(parts.masonry, 0.24, 0.28);
   addWoodBarrel(parts.masonry, 0.02, 0.32, 0.052, 0.12);
 }
 
-function buildBarracksTier3(parts: AnimatedKitParts): void {
+function buildBarracksTier3(parts: AnimatedKitParts, level: RealmBuildingTier): void {
   addGabledHall(parts, {
     x: -0.12,
     z: -0.18,
@@ -1308,7 +1308,7 @@ function buildBarracksTier3(parts: AnimatedKitParts): void {
     z: -0.18,
     poleHeight: 0.3,
     clothColor: PALETTE.crimson,
-    trimColor: PALETTE.gold,
+    level,
   });
   addWeaponRack(parts.masonry, -0.28, 0.26, 0.2);
   addTrainingDummy(parts.masonry, 0.22, 0.28);
@@ -1316,7 +1316,7 @@ function buildBarracksTier3(parts: AnimatedKitParts): void {
   addCornerFieldstones(parts.masonry, 0, -0.04, 0.62, 0.56, 7);
 }
 
-function buildBarracksTier4(parts: AnimatedKitParts): void {
+function buildBarracksTier4(parts: AnimatedKitParts, level: RealmBuildingTier): void {
   addGabledHall(parts, {
     x: 0,
     z: -0.24,
@@ -1354,7 +1354,7 @@ function buildBarracksTier4(parts: AnimatedKitParts): void {
     z: -0.06,
     poleHeight: 0.24,
     clothColor: PALETTE.crimson,
-    trimColor: PALETTE.goldBright,
+    level,
   });
   addFlutteringPennant(parts.masonry, {
     x: 0.36,
@@ -1362,13 +1362,13 @@ function buildBarracksTier4(parts: AnimatedKitParts): void {
     z: -0.06,
     poleHeight: 0.24,
     clothColor: PALETTE.crimson,
-    trimColor: PALETTE.goldBright,
+    level,
   });
   addWeaponRack(parts.masonry, -0.24, 0.24, 0.18);
   addTrainingDummy(parts.masonry, 0.22, 0.26);
 }
 
-function buildBarracksTier5(parts: AnimatedKitParts): void {
+function buildBarracksTier5(parts: AnimatedKitParts, level: RealmBuildingTier): void {
   for (const side of [-1, 1]) {
     addGabledHall(parts, {
       x: side * 0.34,
@@ -1404,7 +1404,7 @@ function buildBarracksTier5(parts: AnimatedKitParts): void {
       z: 0.16,
       poleHeight: 0.3,
       clothColor: PALETTE.crimson,
-      trimColor: PALETTE.goldBright,
+      level,
     });
     addBrazier(parts, side * 0.22, 0.46);
   }

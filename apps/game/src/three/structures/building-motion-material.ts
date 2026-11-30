@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  Color,
   ConeGeometry,
   CylinderGeometry,
   Float32BufferAttribute,
@@ -9,6 +10,7 @@ import {
   Mesh,
   OctahedronGeometry,
   SphereGeometry,
+  TorusGeometry,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type Node from "three/src/nodes/core/Node.js";
@@ -32,6 +34,7 @@ import { mapAnimationTime } from "../effects/endgame/state";
 import type { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { createProcgenGlowMaterial, type ProcgenGlowOptions } from "./procgen-glow-material";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
+import type { RealmBuildingTier } from "./realm-building-kit";
 import { assembleKitGltf, asProceduralGltf, combineParts, type KitPart, piece } from "./realm-kit-primitives";
 
 const ANIMATED_MASONRY_KEY = "eternum-procgen-building-motion-v1";
@@ -188,6 +191,25 @@ export function addChimneySmoke(target: AnimatedKitPart[], x: number, y: number,
   }
 }
 
+const LEVEL_METALS = {
+  1: "#4a4f57",
+  2: "#b0722f",
+  3: "#c9ced6",
+  4: "#d9a640",
+  5: "#f0c85e",
+} as const satisfies Record<RealmBuildingTier, string>;
+const LEVEL_RINGS = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 3 } as const satisfies Record<RealmBuildingTier, number>;
+const LEVEL_NUMERALS = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V" } as const satisfies Record<
+  RealmBuildingTier,
+  string
+>;
+const NUMERAL_LIGHT_INK = "#f6e2a6";
+const NUMERAL_DARK_INK = "#2a1d12";
+const NUMERAL_DEPTH = 0.003;
+const NUMERAL_STROKE = 0.011;
+const NUMERAL_GAP = 0.008;
+const NUMERAL_V_WIDTH = 0.04;
+
 export function addFlutteringPennant(
   target: AnimatedKitPart[],
   options: {
@@ -196,15 +218,27 @@ export function addFlutteringPennant(
     z: number;
     poleHeight: number;
     clothColor: string;
-    trimColor: string;
+    level: RealmBuildingTier | null;
   },
 ): void {
-  const { x, y, z, poleHeight, clothColor, trimColor } = options;
+  const { x, y, z, poleHeight, clothColor, level } = options;
+  const metal = LEVEL_METALS[level ?? 1];
   const flutter = clothMotion(x, z, 0.085);
   target.push(
     piece(new CylinderGeometry(0.014, 0.019, poleHeight, 6), SHARED_PROP_PALETTE.timberDark, x, y + poleHeight / 2, z),
-    piece(new OctahedronGeometry(0.022, 0), trimColor, x, y + poleHeight + 0.018, z),
+    piece(new OctahedronGeometry(0.022, 0), metal, x, y + poleHeight + 0.018, z),
   );
+  for (let ring = 0; ring < (level ? LEVEL_RINGS[level] : 0); ring += 1) {
+    target.push(
+      piece(
+        new TorusGeometry(0.0165, 0.0025, 4, 10).rotateX(Math.PI / 2),
+        metal,
+        x,
+        y + poleHeight - 0.15 - ring * 0.03,
+        z,
+      ),
+    );
+  }
   addMotionPiece(
     target,
     new BoxGeometry(0.18, 0.098, 0.012, 4, 1, 1),
@@ -214,24 +248,51 @@ export function addFlutteringPennant(
     y + poleHeight - 0.058,
     z,
   );
-  addMotionPiece(
-    target,
-    new BoxGeometry(0.184, 0.018, 0.016, 4, 1, 1),
-    trimColor,
-    flutter,
-    x + 0.09,
-    y + poleHeight - 0.01,
-    z,
-  );
-  addMotionPiece(
-    target,
-    new BoxGeometry(0.184, 0.018, 0.016, 4, 1, 1),
-    trimColor,
-    flutter,
-    x + 0.09,
-    y + poleHeight - 0.106,
-    z,
-  );
+  for (const trimY of [poleHeight - 0.01, poleHeight - 0.106]) {
+    addMotionPiece(target, new BoxGeometry(0.184, 0.018, 0.016, 4, 1, 1), metal, flutter, x + 0.09, y + trimY, z);
+  }
+  if (level) {
+    const cloth = { x: x + 0.09, y: y + poleHeight - 0.058, z, depth: 0.012, color: clothColor };
+    addLevelNumeral(target, level, cloth, 0.062, flutter);
+  }
+}
+
+export function addLevelNumeral(
+  target: AnimatedKitPart[],
+  level: RealmBuildingTier,
+  cloth: { x: number; y: number; z: number; depth: number; color: string },
+  height: number,
+  flutter: MotionTag,
+): void {
+  const letters = [...LEVEL_NUMERALS[level]];
+  const ink = new Color(cloth.color).getHSL({ h: 0, s: 0, l: 0 }).l > 0.5 ? NUMERAL_DARK_INK : NUMERAL_LIGHT_INK;
+  const widthOf = (letter: string) => (letter === "V" ? NUMERAL_V_WIDTH : NUMERAL_STROKE);
+  const total = letters.reduce((sum, letter) => sum + widthOf(letter), 0) + NUMERAL_GAP * (letters.length - 1);
+  const lean = Math.atan2(NUMERAL_V_WIDTH / 2 - NUMERAL_STROKE / 2, height);
+  for (const face of [1, -1]) {
+    const z = cloth.z + face * (cloth.depth / 2 + NUMERAL_DEPTH / 2);
+    let left = -total / 2;
+    for (const letter of letters) {
+      const centre = cloth.x + face * (left + widthOf(letter) / 2);
+      if (letter === "I") {
+        addMotionPiece(
+          target,
+          new BoxGeometry(NUMERAL_STROKE, height, NUMERAL_DEPTH),
+          ink,
+          flutter,
+          centre,
+          cloth.y,
+          z,
+        );
+      } else {
+        for (const side of [-1, 1]) {
+          const stroke = new BoxGeometry(NUMERAL_STROKE, height / Math.cos(lean), NUMERAL_DEPTH).rotateZ(-side * lean);
+          addMotionPiece(target, stroke, ink, flutter, centre + side * (NUMERAL_V_WIDTH / 4), cloth.y, z);
+        }
+      }
+      left += widthOf(letter) + NUMERAL_GAP;
+    }
+  }
 }
 
 let sharedMotionPositionNode: Node<"vec3"> | null = null;
