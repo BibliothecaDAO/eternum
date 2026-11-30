@@ -13,11 +13,12 @@ import {
   type TransferLoadout,
   type TransferRelicEffect,
 } from "@bibliothecadao/eternum";
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { nativeRuleConstants, type DeepGarrison, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { ActionRefusedError, formatDuration, rankedText } from "@bibliothecadao/types";
 import { oathName } from "./army/oath-details";
 import { readArmyRelics } from "./relics/army-relics";
 import { relicRankedName } from "./relics/relic-catalog";
+import type { UnitRelicBoost } from "./troops/unit-details-popover";
 
 export function readArmyTransferLoadout(store: NativeFactStore, game_id: number, explorer_id: number, now: number) {
   const progress = store.get("ArmyProgress", { game_id, explorer_id });
@@ -32,6 +33,50 @@ export function readArmyTransferLoadout(store: NativeFactStore, game_id: number,
       logistics: progress.logistics,
       oathSlots: progress.oath_slots,
     } satisfies TransferLoadout,
+  };
+}
+
+export function activeGuardRelics(garrison: DeepGarrison, now: number): UnitRelicBoost[] {
+  const {
+    troops: { boosts },
+    antidote,
+  } = garrison;
+  const active: UnitRelicBoost[] = [];
+  if (boosts.incr_damage_dealt_percent_num > 0 && boosts.incr_damage_dealt_end_at > now) {
+    active.push({
+      kind: "Blade",
+      percentBps: boosts.incr_damage_dealt_percent_num,
+      secondsLeft: boosts.incr_damage_dealt_end_at - now,
+    });
+  }
+  if (boosts.decr_damage_gotten_percent_num > 0 && boosts.decr_damage_gotten_end_at > now) {
+    active.push({
+      kind: "Ward",
+      percentBps: boosts.decr_damage_gotten_percent_num,
+      secondsLeft: boosts.decr_damage_gotten_end_at - now,
+    });
+  }
+  if (antidote && antidote.rank > 0 && Number(antidote.expires_at) > now) {
+    active.push({ kind: "Antidote", rank: antidote.rank, secondsLeft: Number(antidote.expires_at) - now });
+  }
+  return active;
+}
+
+export function readGuardTransferLoadout(holder: DeepGarrison | undefined, clock: number): TransferLoadout {
+  if (!holder) return emptyTransferLoadout;
+  return {
+    ...emptyTransferLoadout,
+    oaths: holder.oaths,
+    active: activeGuardRelics(holder, clock).map((relic) => ({
+      kind: relic.kind,
+      rank:
+        relic.kind === "Antidote"
+          ? relic.rank
+          : relic.percentBps /
+            (relic.kind === "Blade" ? nativeRuleConstants.RELIC_BLADE_BPS : nativeRuleConstants.RELIC_WARD_BPS),
+      secondsLeft: relic.secondsLeft,
+      expiresAt: clock + relic.secondsLeft,
+    })),
   };
 }
 

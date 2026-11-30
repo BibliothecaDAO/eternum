@@ -47,6 +47,7 @@ import {
   LAB_GAME,
   chainOf,
   rowsOf,
+  keyedAsHeldOnChain,
   wire,
   wireKey,
   type LabCommand,
@@ -54,6 +55,7 @@ import {
   type LabScenario,
 } from "@/testing/frontier/facts";
 
+import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 import {
   nativeFactModels,
@@ -621,34 +623,9 @@ const heldBefore = (chain: NativeFactStore, answered: LabFact[], events: Readonl
     return held === undefined ? null : wire(held);
   });
 
-export const keyedAsHeldOnChain = (fact: LabFact): LabFact => {
-  if (fact.value === null) return fact;
-  const held = new NativeFactStore();
-  held.applyFacts([fact] as never);
-  const [[key]] = [...held.entries(fact.model as NativeModelName)];
-  return { ...fact, key: wireKey(fact.model as NativeModelName, key) };
-};
-
-type AbiItem = {
-  type: string;
-  name: string;
-  members?: { name: string; type: string }[];
-  variants?: { name: string; type: string; wireId?: number }[];
-};
-
 const readCommand = (bindings: NativeWorldBindings, calldata: string[]): LabCommand => {
   const span = calldata.slice(3);
-  const abi = bindings.commandAbi as unknown as AbiItem[];
-  const commands = abi.find((item) => item.type === "enum" && item.name === "world_native::commands::Command");
-  const variant = commands?.variants?.find(({ wireId }) => wireId === Number(span[0]));
-  if (!variant) throw new Error(`The lab cannot read command ${span[0]}`);
-  // Flat commands (each field one felt) read field by field; anything else keeps its raw span.
-  const members = abi.find((item) => item.name === variant.type)?.members ?? [];
-  const fields =
-    members.length === span.length - 1
-      ? Object.fromEntries(members.map((member, index) => [member.name, BigInt(span[index + 1]).toString()]))
-      : {};
-  return { kind: variant.name, fields, span };
+  return { ...readCommandSpan(bindings.commandAbi as unknown as AbiItem[], span), span };
 };
 
 /** The lab shard's Herald, answering the game's one stream socket with Herald's own messages. */
