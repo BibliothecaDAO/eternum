@@ -1,11 +1,12 @@
 import { MAP_SITES } from "@/config/map-sites";
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3, type Material, type Object3D } from "three";
-import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { describe, expect, it } from "vitest";
 import InstancedModel from "../managers/instanced-model";
 import { resolveWorldmapCameraPitchRadians } from "../scenes/worldmap-camera-view-profile";
-import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import {
+  SHRINE_BOWL_HEIGHT,
+  SHRINE_SIGIL_HEIGHT,
+  SHRINE_STONE_FRONT,
   WELL_SHRINE_PATHS,
   WELL_WATER_LEVEL,
   WELL_WATER_RADIUS,
@@ -102,22 +103,25 @@ describe("procedural Well & Shrine map site kits", () => {
     }
   });
 
-  it("stands a Shrine on its tile whose rune rings and beam animate in TSL", () => {
+  it("stands an oath altar whose sigil and offering bowl glow in the map camera's sight", () => {
     const kit = createShrineKit();
     expectGroundedInsideHex(kit.scene, 1.35);
     const meshes = meshesOf(kit.scene);
-    expect(meshes.map((mesh) => mesh.name)).toEqual(["shrine:masonry", "shrine:aura", "shrine:beam"]);
-    expect(isProcgenMasonryMaterial(meshes[0]!.material as Material)).toBe(true);
-
-    const aura = meshes[1]!;
-    const auraLook = aura.material as NodeLook;
-    expect(auraLook.setupPosition).not.toBe(MeshStandardNodeMaterial.prototype.setupPosition);
-    expect(auraLook.customProgramCacheKey?.()).toBe("eternum-procgen-shrine-aura-v2");
-    expect(aura.geometry.getAttribute("aSpin")).toBeTruthy();
-    const beam = meshes[2]!.material as NodeLook;
+    expect(meshes.map((mesh) => mesh.name)).toEqual(["shrine:stone", "shrine:trim", "shrine:glow", "shrine:beam"]);
+    expect(triangleCount(meshes)).toBeLessThanOrEqual(MAX_SITE_TRIANGLES);
+    expect((meshes[2]!.material as NodeLook).emissiveNode).toBeTruthy();
+    const beam = meshes[3]!.material as NodeLook;
     expect(beam.transparent).toBe(true);
     expect(beam.depthWrite).toBe(false);
     expect(beam.opacityNode).toBeTruthy();
+
+    const solids = solidsOf(meshes);
+    const sigil = new Vector3(0, SHRINE_SIGIL_HEIGHT, SHRINE_STONE_FRONT + 0.012);
+    const bowl = new Vector3(0, SHRINE_BOWL_HEIGHT + 0.002, 0.13);
+    for (const zoom of MAP_ZOOMS) {
+      expect(isSeenFromMapCamera(sigil, solids, zoom), `sigil at zoom ${zoom}`).toBe(true);
+      expect(isSeenFromMapCamera(bowl, solids, zoom), `bowl at zoom ${zoom}`).toBe(true);
+    }
   });
 
   it.each([
