@@ -11,7 +11,7 @@ vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status:
 // Signed out: What's new is read by anyone.
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
-  useIdentitySession: () => ({ status: "signed-out", session: null }),
+  useIdentitySession: () => ({ status: "anonymous", session: null }),
 }));
 
 import { setViewportWidth } from "../frame/test-viewport";

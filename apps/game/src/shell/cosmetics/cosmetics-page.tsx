@@ -21,7 +21,7 @@ import {
 } from "@/three/cosmetics/realm-skins";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
-import { AppButton, AppChip, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppChip, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { COSMETICS_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
@@ -448,12 +448,13 @@ const OwnedFamilyAction = ({
   facts: RealmSkinFacts;
   equipping: ReturnType<typeof useRealmSkinEquip>;
 }) => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const requestSignIn = useRequestSignIn();
   const accountState = useAccountStore((state) => state.provisioningError);
   const { equip, sending, failed } = equipping;
 
-  if (!session) {
+  if (identity.status === "loading") return <AppSkeleton rows={1} />;
+  if (identity.status !== "signed-in") {
     return (
       <AppButton kind="primary" onClick={() => requestSignIn()}>
         {COSMETICS_WORDS.connectToEquip}

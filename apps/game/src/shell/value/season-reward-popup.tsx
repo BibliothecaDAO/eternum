@@ -15,8 +15,8 @@ import { rewardWindowProgress, useRewardPopupState, useSeasonReward } from "./se
 import { SeasonRewardContext, useCurrentSeasonReward } from "./season-reward-context";
 
 export const SeasonRewardProvider = ({ children }: { children: ReactNode }) => {
-  const { session } = useIdentitySession();
-  if (!session) return <>{children}</>;
+  const identity = useIdentitySession();
+  if (identity.status !== "signed-in") return <>{children}</>;
   return <SignedInSeasonRewardProvider>{children}</SignedInSeasonRewardProvider>;
 };
 

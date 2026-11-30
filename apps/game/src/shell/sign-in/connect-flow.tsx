@@ -37,10 +37,11 @@ import { StartStep } from "./start-step";
  * shows a one-time code instead, and the provider's step here takes it (apps/realms/server/social-handoff.ts).
  */
 export const ConnectFlow = () => {
-  const { session, settled } = useIdentitySession();
+  const identity = useIdentitySession();
+  const session = identity.status === "signed-in" ? identity.session : null;
   const { request, nameDismissed, close } = useConnectStore();
   const returned = useReturnedFailure();
-  const refresh = useIdentitySessionStore((state) => state.refresh);
+  const refresh = useCallback(() => useIdentitySessionStore.getState().refresh(), []);
   const named = session !== null && identityUsername(session) !== null;
   const [pending, setPending] = useState(pendingSocialStart);
   const endPending = useCallback(() => {
@@ -54,7 +55,7 @@ export const ConnectFlow = () => {
   useGoOnOnceNamed(named, pending, endPending);
   const naming = useDefaultName(session, named, refresh);
 
-  if (!settled && !request && !returned.line) return null;
+  if (identity.status === "loading" && !request && !returned.line) return null;
   if (named) return null;
   if (session) {
     if (naming !== "refused" || (nameDismissed && !request)) return null;
@@ -106,7 +107,11 @@ const AnonymousConnect = ({
 }) => {
   const location = useLocation();
   const providers = useSignInProviders();
-  const applySession = useIdentitySessionStore((state) => state.applySession);
+  const applySession = useCallback(
+    (session: Parameters<ReturnType<typeof useIdentitySessionStore.getState>["applySession"]>[0]) =>
+      useIdentitySessionStore.getState().applySession(session),
+    [],
+  );
   const [step, setStep] = useState<Step>(resumed ? { kind: "handoff", provider: resumed } : { kind: "start" });
   const { run, running, error, setError } = useIdentityAction(returnedFailure);
   const backFromApp = useCallback(
@@ -279,12 +284,11 @@ const useReturnedFailure = () => {
  * this same browser (a provider's app opens a new one), and that signs this page in too; `onBack` moves the window on.
  */
 const useBackFromProvider = (waiting: boolean, onBack: () => void) => {
-  const refresh = useIdentitySessionStore((state) => state.refresh);
   useEffect(() => {
     if (!waiting) return;
     const back = () => {
       if (document.visibilityState !== "visible") return;
-      void refresh();
+      void useIdentitySessionStore.getState().refresh();
       onBack();
     };
     document.addEventListener("visibilitychange", back);
@@ -293,7 +297,7 @@ const useBackFromProvider = (waiting: boolean, onBack: () => void) => {
       document.removeEventListener("visibilitychange", back);
       window.removeEventListener("pageshow", back);
     };
-  }, [onBack, refresh, waiting]);
+  }, [onBack, waiting]);
 };
 
 /**

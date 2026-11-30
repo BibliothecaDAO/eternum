@@ -12,7 +12,7 @@ const session = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/context/identity-session", async (original) => ({
   ...(await original<typeof import("@/hooks/context/identity-session")>()),
-  useIdentitySession: () => ({ status: session.current ? "signed-in" : "signed-out", session: session.current }),
+  useIdentitySession: () => ({ status: session.current ? "signed-in" : "anonymous", session: session.current }),
 }));
 vi.mock("../account-runtime", () => ({ default: () => null }));
 

@@ -65,7 +65,7 @@ afterEach(async () => {
   unmount = null;
   signedIn.wallet = null;
   signedIn.realmsId = "0x7";
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: false });
+  useIdentitySessionStore.setState({ status: "loading", session: null });
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });

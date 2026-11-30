@@ -81,9 +81,9 @@ const matchesPath = (pathname: string, match: string) =>
  * place, so it is the one lit on You's own pages.
  */
 const useConnect = (): (() => void) | undefined => {
-  const { session } = useIdentitySession();
+  const { status } = useIdentitySession();
   const requestSignIn = useRequestSignIn();
-  return !session ? () => requestSignIn() : undefined;
+  return status === "anonymous" ? () => requestSignIn() : undefined;
 };
 
 /** Whether the page is one of the four places itself, which its phone head names by the lockup, not a title. */
@@ -104,11 +104,12 @@ const useActiveTab = (places: readonly Place[]): string | undefined => {
 const useSignedInPlayer = ():
   | { account: string | undefined; portrait: string | null | undefined; url: string; name: string }
   | undefined => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const account = useAccountStore((state) => state.account?.address);
-  const url = session ? playerPortraitUrl(account, session.user.image) : undefined;
-  return session && url !== undefined
-    ? { account, portrait: session.user.image, url, name: session.user.name || WORDS.you }
+  if (identity.status !== "signed-in") return undefined;
+  const url = playerPortraitUrl(account, identity.session.user.image);
+  return url !== undefined
+    ? { account, portrait: identity.session.user.image, url, name: identity.session.user.name || WORDS.you }
     : undefined;
 };
 
@@ -134,6 +135,7 @@ const PHONE_TAB =
 
 export const TabBar = () => {
   const active = useActiveTab(TABS);
+  const { status } = useIdentitySession();
   const connect = useConnect();
   const player = useSignedInPlayer();
   const unread = useRealtimeChatSelector(chatUnread);
@@ -145,6 +147,14 @@ export const TabBar = () => {
       {TABS.map((tab) => {
         const current = active === tab.to;
         const look = cn(PHONE_TAB, current ? "text-kit-peach" : "text-kit-muted");
+        if (tab === YOU_TAB && status === "loading")
+          return (
+            <span key={tab.to} data-role="tab" data-state="unknown" aria-busy="true" className={look}>
+              <span className="app-skeleton w-10" aria-hidden="true">
+                <i />
+              </span>
+            </span>
+          );
         if (tab === YOU_TAB && connect)
           return (
             <button
@@ -199,6 +209,7 @@ export const TopBarEnd = ({ showRewardPill = false }: { showRewardPill?: boolean
 
 export const DesktopBar = ({ notice }: { notice: ReactNode }) => {
   const active = useActiveTab([...DESKTOP_PLACES, YOU_TAB]);
+  const { status } = useIdentitySession();
   const player = useSignedInPlayer();
   const connect = useConnect();
   const placeOf = (tab: Place) => ({
@@ -214,6 +225,7 @@ export const DesktopBar = ({ notice }: { notice: ReactNode }) => {
       end={<TopBarEnd showRewardPill />}
       player={{
         ...placeOf(YOU_TAB),
+        ...(status === "loading" && { pending: true }),
         ...(connect && { label: WORDS.connect, onSelect: connect, action: "connect" as const }),
         ...(player && {
           label: player.name,

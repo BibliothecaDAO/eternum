@@ -236,6 +236,7 @@ const initialState: Omit<RealtimeChatStore, "actions"> = {
   client: null,
   connectionStatus: "idle",
   joinedZoneIds: [],
+  leftZoneIds: [],
   lastConnectionError: undefined,
   identity: undefined,
   baseUrl: undefined,
@@ -305,6 +306,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
               set({
                 connectionStatus: "connected",
                 grantedRooms: Array.isArray(message.channels) ? (message.channels as string[]) : [],
+                leftZoneIds: [],
                 identity: {
                   playerId: message.playerId as string,
                   displayName: (message.displayName as string | null | undefined) ?? undefined,
@@ -331,6 +333,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
             case "joined:zone":
               set((state) => ({
                 joinedZoneIds: [...new Set([...state.joinedZoneIds, message.zoneId as string])],
+                leftZoneIds: state.leftZoneIds.filter((zoneId) => zoneId !== message.zoneId),
                 // The room says at its open whether the player writes there.
                 readOnlyZoneIds:
                   message.canWrite === false
@@ -342,7 +345,10 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
               actions.joinZone(message.zoneId as string);
               break;
             case "left:zone":
-              set((state) => ({ joinedZoneIds: state.joinedZoneIds.filter((zoneId) => zoneId !== message.zoneId) }));
+              set((state) => ({
+                joinedZoneIds: state.joinedZoneIds.filter((zoneId) => zoneId !== message.zoneId),
+                leftZoneIds: [...new Set([...state.leftZoneIds, message.zoneId as string])],
+              }));
               break;
             case "world:message":
               // A room the player does not have counts nothing: nothing it says reaches the player.
@@ -424,6 +430,8 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
         baseUrl: httpBaseUrl,
         connectionStatus: "connecting",
         joinedZoneIds: [],
+        leftZoneIds: [],
+        grantedRooms: [],
         lastConnectionError: undefined,
         blockList: null,
         heldWorldMessages: [],
@@ -451,7 +459,10 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       set({ rooms: [...rooms] });
       get().client?.setRooms(rooms);
     },
-    reopenRoom: (zoneId) => get().client?.reopenZone(zoneId),
+    reopenRoom: (zoneId) => {
+      set((state) => ({ leftZoneIds: state.leftZoneIds.filter((id) => id !== zoneId) }));
+      get().client?.reopenZone(zoneId);
+    },
     refuseInRoom: (zoneId, code) => {
       const zone = get().worldZones[zoneId];
       // The room answers in order: the refused message is the oldest still being sent there.

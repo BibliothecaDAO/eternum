@@ -5,7 +5,7 @@ import { WALLET_RECOVERY, walletEscapeOf, type WalletEscape } from "@realms-worl
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { RpcError } from "starknet";
 
-import { identityUsername, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 import { l2Provider } from "@/runtime/l2-rpc";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
@@ -74,10 +74,11 @@ export const RecoverStart = ({
   onPasskey: (passkey: NewPasskey) => void;
   onCancel: () => void;
 }) => {
-  const session = useIdentitySessionStore((state) => state.session);
+  const identity = useIdentitySession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!session) return null;
+  if (identity.status !== "signed-in") return null;
+  const { session } = identity;
   const make = async () => {
     setBusy(true);
     setError(null);

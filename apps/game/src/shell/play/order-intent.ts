@@ -5,7 +5,8 @@ import { identityClient, useIdentitySession } from "@/hooks/context/identity-ses
 export const orderIntentKey = (owner: string | null) => ["orderIntent", owner] as const;
 
 export const useOrderIntent = () => {
-  const owner = useIdentitySession().session?.user.realmsId ?? null;
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   const intent = useQuery({
     queryKey: orderIntentKey(owner),
     queryFn: () => identityClient.getOrderIntent(),

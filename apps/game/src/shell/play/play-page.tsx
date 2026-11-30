@@ -12,7 +12,7 @@ import {
 import type { ReactNode } from "react";
 
 import { Icon } from "@/ui/design-system/icon";
-import { AppButton, AppGameCard, AppLink, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppGameCard, AppLink, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import {
   ASPECT_PAGE_WORDS,
@@ -51,7 +51,8 @@ export const PlayPage = () => {
         now={facts.now}
       />
     );
-  const firstVisit = !facts.signedIn && facts.board?.lead?.verb === "play";
+  const sessionLoading = facts.sessionStatus === "loading";
+  const firstVisit = facts.sessionStatus === "anonymous" && facts.board?.lead?.verb === "play";
   const leadFrontier = facts.board?.lead?.game ?? null;
   const leadRace = leadFrontier?.aspect_race ?? null;
   const hasActiveRealm = leadFrontier !== null && leadFrontier.status === "Live" && hasSeasonRealm(leadFrontier);
@@ -71,10 +72,11 @@ export const PlayPage = () => {
           {facts.board && <SourceGaps gaps={facts.gaps} />}
         </section>
         {facts.board &&
+          !sessionLoading &&
           (leadRace !== null ||
             hasActiveRealm ||
             playerAspect !== null ||
-            (!facts.signedIn && leadFrontier !== null) ||
+            (facts.sessionStatus === "anonymous" && leadFrontier !== null) ||
             facts.board.results.length > 0 ||
             facts.board.rehearsals.length > 0) && (
             <div className="play-side">
@@ -90,7 +92,7 @@ export const PlayPage = () => {
               {playerAspect !== null ? (
                 <PlayInviteStrip />
               ) : (
-                !facts.signedIn && leadFrontier !== null && <SignedOutInviteStrip />
+                facts.sessionStatus === "anonymous" && leadFrontier !== null && <SignedOutInviteStrip />
               )}
               {facts.board.rehearsals.map((item) => (
                 <RehearsalCard key={item.key} item={item} now={facts.now} signedIn={facts.signedIn} />
@@ -107,7 +109,12 @@ const isPreseason = (
 ): facts is PlayFacts & {
   opening: NonNullable<PlayFacts["opening"]>;
   board: NonNullable<PlayFacts["board"]>;
-} => facts.opening !== null && facts.board !== undefined && facts.board.lead === null && facts.gaps.length === 0;
+} =>
+  facts.sessionStatus !== "loading" &&
+  facts.opening !== null &&
+  facts.board !== undefined &&
+  facts.board.lead === null &&
+  facts.gaps.length === 0;
 
 const LeadOrState = ({ facts }: { facts: PlayFacts }) => {
   if (facts.directory.isError)
@@ -120,12 +127,10 @@ const LeadOrState = ({ facts }: { facts: PlayFacts }) => {
         />
       </QuietLead>
     );
-  if (!facts.board)
+  if (!facts.board || facts.sessionStatus === "loading")
     return (
       <QuietLead title={WORDS.play}>
-        <AppButton kind="primary" size="lg" icon="play" disabled>
-          {WORDS.play}
-        </AppButton>
+        <AppSkeleton rows={1} />
       </QuietLead>
     );
   if (!facts.board.lead && facts.gaps.length > 0) return null;

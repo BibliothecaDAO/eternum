@@ -127,7 +127,10 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  useIdentitySessionStore.setState({ session: { user: { id: "u-7", name: "Maelis", image: null } } } as never);
+  useIdentitySessionStore.setState({
+    status: "signed-in",
+    session: { user: { id: "u-7", name: "Maelis", image: null } },
+  } as never);
   send.mockClear();
   host = document.createElement("div");
   document.body.append(host);

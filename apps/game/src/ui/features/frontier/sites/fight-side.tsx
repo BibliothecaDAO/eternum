@@ -1,9 +1,27 @@
 import "./fight-side.css";
 
-import { formatCharge, formatExact, formatShort, type TroopType } from "@bibliothecadao/types";
+import { formatCharge, formatExact, formatShort, TroopTier, TroopType } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
-import { Icon as SemanticIcon } from "@/ui/design-system/icon";
+import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { iconPixelsForSize, Icon as SemanticIcon } from "@/ui/design-system/icon";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { FIGHT_WORDS, fightLost, NONE_LOST } from "@/ui/design-system/kit/words";
+
+export const FIGHT_PORTRAIT_SIZE = 50;
+let troopPortraitsPreloaded = false;
+
+export const preloadTroopPortraits = (): void => {
+  if (troopPortraitsPreloaded || typeof Image === "undefined") return;
+  troopPortraitsPreloaded = true;
+  const pixels = iconPixelsForSize(FIGHT_PORTRAIT_SIZE);
+  for (const category of Object.values(TroopType)) {
+    for (const tier of Object.values(TroopTier)) {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = iconUrl(troopMeaning({ category, tier }), pixels);
+    }
+  }
+};
 
 import type { ReactNode } from "react";
 

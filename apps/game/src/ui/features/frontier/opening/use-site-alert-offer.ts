@@ -50,7 +50,8 @@ export interface SiteAlertOffer {
  * Accepting is an answer only once the alert is on; declining records it without changing the account's preferences.
  */
 export function useSiteAlertOffer(due: boolean): SiteAlertOffer | undefined {
-  const owner = notificationOwnerOf(useIdentitySession().session);
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const preferences = useNotificationPreferences(owner);
   const device = useThisDevice(owner);
   const [problem, setProblem] = useState<AlertOutcome | null>(null);

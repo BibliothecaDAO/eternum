@@ -41,16 +41,17 @@ const signerFor = async (chainId: string, realmsId: string, retrying: boolean) =
 };
 
 export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlayerStructure | null) => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const directory = useDirectory();
   const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const active = useRef<{ id: symbol; controller: AbortController } | null>(null);
-  const sessionId = session?.session.id;
-  const realmsId = session?.user.realmsId;
+  const sessionId = identity.status === "signed-in" ? identity.session.session.id : undefined;
+  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : undefined;
   const scope = game && realm ? JSON.stringify([game.chainId, game.game_id, realm.entity_id]) : null;
   const pending = useEquipRequests((requests) => (scope ? requests[scope] : undefined));
 
   useLayoutEffect(() => {
+    if (identity.status === "loading") return;
     return () => {
       const previous = active.current;
       active.current = null;
@@ -61,7 +62,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
         if (request?.phase === "failed" && request.sessionId === sessionId) updateEquipRequest(scope, request.id);
       }
     };
-  }, [scope, sessionId]);
+  }, [identity.status, scope, sessionId]);
 
   const confirmedBlock = directory.data?.confirmedBlock;
   const equipped = realm?.realm_skin;

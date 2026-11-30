@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 const mount = async () => {
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: true });
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const root = createRoot(document.createElement("div"));
   await act(async () =>

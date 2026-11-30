@@ -2,7 +2,7 @@ import type { DefaultWallet } from "@realms-world/identity";
 import { useCallback, useEffect } from "react";
 import { create } from "zustand";
 
-import { identityClient, useIdentitySessionStore } from "./identity-session";
+import { identityClient, useIdentitySession, useIdentitySessionStore } from "./identity-session";
 
 /** What this page knows of an account's default wallet: not read yet, its read failed, or read (null: it has none). */
 type WalletRead = { kind: "unread" } | { kind: "failed" } | { kind: "read"; wallet: DefaultWallet | null };
@@ -64,7 +64,8 @@ export const useDefaultWallet = (): {
   failed: boolean;
   retry: () => void;
 } => {
-  const realmsId = useIdentitySessionStore((state) => state.session?.user.realmsId ?? null);
+  const identity = useIdentitySession();
+  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   const { owner, read } = useDefaultWalletStore();
   const retry = useCallback(() => {
     if (realmsId) void readFor(realmsId);
@@ -73,6 +74,7 @@ export const useDefaultWallet = (): {
     const state = useDefaultWalletStore.getState();
     if (realmsId && !(state.owner === realmsId && state.read.kind === "read")) void readFor(realmsId);
   }, [realmsId]);
+  if (identity.status === "loading") return { wallet: undefined, failed: false, retry };
   if (realmsId === null) return { wallet: null, failed: false, retry };
   if (owner !== realmsId) return { wallet: undefined, failed: false, retry };
   return { wallet: read.kind === "read" ? read.wallet : undefined, failed: read.kind === "failed", retry };

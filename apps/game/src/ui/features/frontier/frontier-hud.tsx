@@ -30,6 +30,7 @@ import { ArmyLostSheet } from "./army/army-lost";
 import { useArmyPanelOpens, usePickArmy } from "./army/army-opens";
 import { FrontierArmy } from "./army/frontier-army";
 import { FrontierOathPick } from "./army/oath-pick";
+import { preloadTroopPortraits } from "./sites/fight-side";
 import { FightBanner } from "./sites/fight-banner";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
@@ -128,10 +129,13 @@ const FrontierHudBody = ({
 }) => {
   // Parts shared with the Blitz and Eternum HUD read upright, untracked and in sentence case here (index.css).
   useDocumentClass("frontier-hud");
+  useEffect(() => {
+    preloadTroopPortraits();
+  }, []);
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   const { isMapView } = useQuery();
   const spectating = useUIStore(isWatching);
-  const { status: identityStatus, session: identitySession } = useIdentitySession();
+  const identity = useIdentitySession();
   const realm = useFrontierRealm();
   // The realm on the board: on a visit (a spectator's watch is one too) the visited realm, whose strip, panel and
   // armies the HUD shows; no order renders for a realm the player does not own.
@@ -315,8 +319,8 @@ const FrontierHudBody = ({
   const isPlayingVisitor = Boolean(
     realm &&
     visit &&
-    identityStatus === "signed-in" &&
-    identityUsername(identitySession) !== null &&
+    identity.status === "signed-in" &&
+    identityUsername(identity.session) !== null &&
     !isExplicitSpectateSession(),
   );
   const spectatorVisit =
@@ -645,8 +649,10 @@ const useRankUp = (own: NativeRows["Structure"] | null): RealmRankUp | undefined
   };
 };
 
-const useWalletLords = (): LordsReading => {
+const useWalletLords = (): LordsReading | null => {
   const { payer, failed } = usePayer();
   const { reading } = useLordsBalance(payer ?? null);
-  return failed ? "failed" : reading;
+  if (failed) return "failed";
+  if (payer === undefined) return "reading";
+  return reading;
 };

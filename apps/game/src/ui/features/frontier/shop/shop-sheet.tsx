@@ -26,7 +26,7 @@ import {
   formatShort,
 } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
-import { notificationOwnerOf, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -820,7 +820,8 @@ const FragmentsTopUpRow = ({
 );
 
 export const ShopCodeField = () => {
-  const owner = useIdentitySessionStore((state) => notificationOwnerOf(state.session));
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const { redeem, refusalLine } = useRedeemSealCode(owner);
   const [code, setCode] = useState("");
   const submit = (event: FormEvent) => {
@@ -887,7 +888,8 @@ function useShopReading(
 ): Omit<ShopViewProps, "code" | "onGetFragments" | "onDirectCheckout" | "onClose"> | null {
   const { setup, account } = useGame();
   const queryClient = useQueryClient();
-  const identityOwner = useIdentitySessionStore((state) => notificationOwnerOf(state.session));
+  const identity = useIdentitySession();
+  const identityOwner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const now = useCurrentBlockTimestamp();
   useNativeRevision(SHOP_MODELS);
   const fragments = useFragmentsHeld();

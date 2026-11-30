@@ -243,6 +243,7 @@ export const siteVerb = ({
   stamina: Cost | undefined;
   attack: Omit<Extract<SiteVerb, { kind: "attack" }>, "kind">;
 }): SiteVerb | null => {
+  if (hasArmy && attack.inFlight === "attack") return { kind: "attack", ...attack };
   if (blocked) return { kind: "blocked", reason: ATTACK_REFUSAL_WORDS[blocked] };
   if (!hasArmy) return null;
   if (hold) return { kind: "blocked", reason: hold };

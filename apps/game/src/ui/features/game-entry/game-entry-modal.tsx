@@ -21,7 +21,7 @@ import { EntryModeSwitch, HomeSourcePicker, useNothingToChoose } from "./home-so
 import { RealmNumberPicker } from "./realm-number-picker";
 import { createAutoSettleEntryKey, useAutoSettleStore } from "@/hooks/store/use-auto-settle-store";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { useJoinedShare } from "@/shell/share/own-shares";
 import { useOrderIntent } from "@/shell/play/order-intent";
@@ -105,7 +105,7 @@ export const GameEntryModal = ({
   const game = useMemo<GameRef>(() => ({ chainId, gameId }), [chainId, gameId]);
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
-  const sessionStatus = useIdentitySessionStore((state) => state.status);
+  const sessionStatus = useIdentitySession().status;
   const account = useAccountStore((state) => state.account);
   const [heldRealmNumber, setHeldRealmNumber] = useState("");
   const [aspect, setAspect] = useState<AspectId | null>(null);

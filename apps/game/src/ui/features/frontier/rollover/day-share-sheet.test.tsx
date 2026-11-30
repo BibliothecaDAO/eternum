@@ -31,7 +31,10 @@ const identity = vi.hoisted(() => {
   };
 });
 vi.mock("@/hooks/context/identity-session", () => ({
-  useIdentitySession: () => identity.state,
+  useIdentitySession: () =>
+    identity.state.session
+      ? { status: "signed-in", session: identity.state.session, error: null, retry: vi.fn() }
+      : { status: "anonymous", session: null, error: null, retry: vi.fn() },
   identityClient: identity.client,
 }));
 /** Each player's public name, as their card says it. */

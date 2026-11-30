@@ -58,7 +58,8 @@ export const joinGameplayAccount = async (shard: Shard, realmsId: string) => {
  */
 export function GameplayAccountSync({ children }: { children: ReactNode }) {
   // Keyed by the session object, not only the Realms id: a new sign-in retries the join.
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
+  const session = identity.status === "signed-in" ? identity.session : null;
   const setGameplayAccount = useAccountStore((state) => state.setGameplayAccount);
   const reportShardFailure = useCallback(
     (message: string) => {
@@ -70,6 +71,7 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
   const shard = useGameplayShard(reportShardFailure);
 
   useEffect(() => {
+    if (identity.status === "loading") return;
     const realmsId = session?.user.realmsId;
     if (!realmsId) {
       setGameplayAccount(null, null);
@@ -92,7 +94,7 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [session, setGameplayAccount, shard]);
+  }, [identity.status, session, setGameplayAccount, shard]);
 
   return <>{children}</>;
 }

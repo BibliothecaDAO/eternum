@@ -22,11 +22,13 @@ import { useOrderIntent } from "../play/order-intent";
 const OWN_SHARES = "own-shares";
 
 const useShareOwner = (): string | null => {
-  const owner = useIdentitySession().session?.user.realmsId ?? null;
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   const client = useQueryClient();
   useEffect(() => {
+    if (identity.status === "loading") return;
     client.removeQueries({ queryKey: [OWN_SHARES], predicate: ({ queryKey }) => queryKey[1] !== owner });
-  }, [client, owner]);
+  }, [client, owner, identity.status]);
   return owner;
 };
 

@@ -117,14 +117,14 @@ let answers = accountAnswers();
 beforeEach(() => {
   answers = accountAnswers();
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => answers.add(additions));
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: true });
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
 });
 
 afterEach(async () => {
   await leaveThePage("another");
   vi.restoreAllMocks();
   app.channel = "web";
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: true });
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
   useConnectStore.setState({ request: null, nameDismissed: false });
   forgetSocialStart();
 });
@@ -1047,7 +1047,7 @@ describe("Connect with Discord on a phone", () => {
   it("opens Connect immediately on an explicit request while session is unsettled, while holding background OAuth resume until settled", async () => {
     vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
     vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["discord"]);
-    useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: false });
+    useIdentitySessionStore.setState({ status: "loading", session: null });
     rememberSocialStart("discord", NEXT);
     const ui = await mount("/", NEXT);
     try {

@@ -52,10 +52,10 @@ export const SharedDaysPanel = ({
   aspect?: AspectId | null;
   aspectPending?: boolean;
 }) => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const tally = useShareTally();
   const friends = useInvitedFriends();
-  if (!session || !tally) return null;
+  if (identity.status !== "signed-in" || !tally) return null;
   const active = hasReferralActivity(tally);
   return (
     <AppPanel title={SHARED_DAYS_WORDS.title} label={SHARED_DAYS_WORDS.title} icon="share">

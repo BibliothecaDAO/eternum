@@ -8,7 +8,7 @@ import { useChatRevealed } from "@/ui/features/social/realtime-chat/hooks/use-ch
 import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { layoutNow } from "../frame/layout";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
-import { AppButton, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { CHAT_WORDS, WORDS } from "@/ui/design-system/kit/words";
 import { RealtimeChatShell, useRealtimeChatInitializer, useRealtimeChatSelector } from "@/ui/features/social";
 import { useSeenRoom } from "@/ui/features/social/realtime-chat/hooks/use-seen-room";
@@ -34,7 +34,8 @@ export const AppChatConnection = () => {
   const rooms = useAppChatRooms();
   const config = useMemo(() => ({ baseUrl: window.location.origin, rooms: rooms.map((room) => room.zoneId) }), [rooms]);
   useRealtimeChatInitializer(config);
-  useSeenRoom(usePushDeviceId(notificationOwnerOf(useIdentitySession().session)));
+  const identity = useIdentitySession();
+  useSeenRoom(usePushDeviceId(identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null));
   // A chat alert pressed brings the app forward on what it is about: a lobby's page (whose room it opens), or chat on
   // its room or conversation, on the page that shows chat, else the desktop's pane or the phone's Chat page.
   const navigate = useNavigate();
@@ -66,13 +67,17 @@ export const AppChatConnection = () => {
  * Signed out, the way into sign-in.
  */
 const AppChatView = ({ className }: { className?: string }) => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const requestSignIn = useRequestSignIn();
   const rooms = useAppChatRooms();
   useChatShown();
   return (
     <div data-hud-mode="app" className={cn("flex min-h-0 flex-col", className)}>
-      {session ? (
+      {identity.status === "loading" ? (
+        <div className="flex flex-1 flex-col justify-center p-4">
+          <AppSkeleton rows={5} />
+        </div>
+      ) : identity.status === "signed-in" ? (
         <RealtimeChatShell rooms={rooms} className="min-h-0 flex-1" />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4">
@@ -92,7 +97,7 @@ export const AppChatPage = () => {
 };
 
 export const AppChatDock = () => {
-  const { session } = useIdentitySession();
+  const { status } = useIdentitySession();
   const requestSignIn = useRequestSignIn();
   const { open, setOpen } = useAppChatPane();
   const onPage = useChatOnPage();
@@ -100,14 +105,18 @@ export const AppChatDock = () => {
   const zoneId = useRealtimeChatSelector((state) =>
     rooms.some((room) => room.zoneId === state.activeZoneId) ? state.activeZoneId! : GLOBAL_CHAT_CHANNEL_ID,
   );
-  const { stripLine, unread } = useChatStrip({ zoneId, signedIn: session !== null, readPlace: (place) => place.name });
+  const { stripLine, unread } = useChatStrip({
+    zoneId,
+    identityStatus: status,
+    readPlace: (place) => place.name,
+  });
   if (onPage) return null;
   return (
     <div data-band="dock" className="fixed bottom-4 right-4 z-40 w-hud-frontier-rail">
       <ChatDock
         open={open}
         onOpenChange={setOpen}
-        signedIn={session !== null}
+        identityStatus={status}
         onSignIn={() => requestSignIn()}
         stripLine={stripLine}
         unread={unread}

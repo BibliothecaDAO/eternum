@@ -12,8 +12,8 @@ import { NOTIFICATION_LEVELS, type NotificationLevel } from "@bibliothecadao/not
  * card, read and saved through the same hooks.
  */
 export const NotificationSettings = () => {
-  const { session } = useIdentitySession();
-  const owner = notificationOwnerOf(session);
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const preferences = useNotificationPreferences(owner);
   const device = useThisDevice(owner);
   const level = preferences.saved?.level;
@@ -27,7 +27,7 @@ export const NotificationSettings = () => {
             ...(level ? [] : [{ value: "" as const, label: UNKNOWN, disabled: true }]),
             ...NOTIFICATION_LEVELS.map((id) => ({ value: id, label: LEVEL_WORDS[id] })),
           ]}
-          disabled={preferences.status !== "ready"}
+          disabled={identity.status === "loading" || preferences.status !== "ready"}
           onChange={(next) => next && void preferences.save(next)}
         />
       </HudSetting>

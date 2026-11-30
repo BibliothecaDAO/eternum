@@ -1,6 +1,7 @@
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 
 vi.mock("@/hooks/context/starknet-provider", async () => ({
   StarknetProvider: (await import("@/ui/modules/identity/test-wallet")).StandInStarknetProvider,
@@ -48,6 +49,11 @@ const settled = (check: () => void) =>
     await act(async () => {});
     check();
   });
+
+beforeEach(() => {
+  vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
+  useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
+});
 
 afterEach(async () => {
   for (const unmount of unmounts.splice(0)) await unmount();

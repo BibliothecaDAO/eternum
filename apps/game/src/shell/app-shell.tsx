@@ -24,18 +24,19 @@ export const AppShell = () => {
   }, []);
   // Back from a spectated game, the signed-in player is no spectator here.
   useOutsidePlaySession();
-  const { session } = useIdentitySession();
+  const { status } = useIdentitySession();
+  const signedIn = status === "signed-in";
   return (
     <SeasonRewardProvider>
       <Outlet />
       <AppMusic />
-      {session && (
+      {signedIn && (
         <Suspense fallback={null}>
           <AccountRuntime />
         </Suspense>
       )}
       {/* The app's one chat connection: its pane, its page and a lobby's chat read it. */}
-      {session && <AppChatConnection />}
+      {signedIn && <AppChatConnection />}
     </SeasonRewardProvider>
   );
 };

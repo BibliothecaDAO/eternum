@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { aspects, ordersOfAspect, questCatalog, questObjective } from "@bibliothecadao/types";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
+import { DAY_BANNER_WORDS, WORDS } from "@/ui/design-system/kit/words";
 
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
@@ -27,7 +27,7 @@ const failed = <T,>(): Read<T> => ({
 
 const reads = vi.hoisted(() => ({
   signedIn: true,
-  identity: null as null | { status: string; session: unknown; settled?: boolean; error?: unknown; retry?: () => void },
+  identity: null as null | { status: string; session: unknown; error?: unknown; retry?: () => void },
   directory: null as unknown as Read<{ games: DirectoryGame[] }>,
   calendar: {
     data: { phases: [] },
@@ -85,8 +85,8 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   useIdentitySession: () =>
     reads.identity ??
     (reads.signedIn
-      ? { status: "signed-in", session: { user: { id: "u", realmsId: "0x7" } }, settled: true, error: null }
-      : { status: "anonymous", session: null, settled: true, error: null }),
+      ? { status: "signed-in", session: { user: { id: "u", realmsId: "0x7" } }, error: null }
+      : { status: "anonymous", session: null, error: null }),
 }));
 vi.mock("../herald", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../herald")>()),
@@ -930,29 +930,28 @@ it("draws the signed-out Play board immediately while identity is pending or fai
   });
   const retry = vi.fn();
   reads.identity = {
-    status: "anonymous",
+    status: "loading",
     session: null,
-    settled: false,
     error: null,
     retry,
   };
   reads.directory = answered({ games: [openSeason] });
   reads.history = answered({ games: [], next: null, failures: [] });
   const pending = await mount();
-  expect(pending.text()).toContain("Play free");
+  expect(pending.container.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
+  expect(pending.text()).not.toContain(WORDS.playFree);
   expect(pending.text()).not.toContain("Sign-in unavailable.");
-  expect(pending.container.querySelector("[data-play-invite]")?.textContent).toContain("Sign in");
+  expect(pending.container.querySelector("[data-play-invite]")).toBeNull();
   await cleanup?.();
 
   reads.identity = {
-    status: "anonymous",
+    status: "loading",
     session: null,
-    settled: false,
     error: new DOMException("The app's service did not answer in time", "TimeoutError"),
     retry,
   };
   const errored = await mount();
-  expect(errored.text()).toContain("Play free");
+  expect(errored.text()).not.toContain(WORDS.playFree);
   expect(errored.text()).toContain("Sign-in unavailable.");
   await press(errored.container, "Try again");
   expect(retry).toHaveBeenCalledTimes(1);
@@ -961,7 +960,6 @@ it("draws the signed-out Play board immediately while identity is pending or fai
   reads.identity = {
     status: "signed-in",
     session: { user: { id: "u", realmsId: "0x7" } },
-    settled: true,
     error: null,
     retry,
   };

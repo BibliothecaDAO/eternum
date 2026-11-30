@@ -14,7 +14,7 @@ import {
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { AppButton, AppPanel, AppSetting, AppSwitch, AppTabs } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppPanel, AppSetting, AppSkeleton, AppSwitch, AppTabs } from "@/ui/design-system/kit/app-elements";
 import { forgetDeviceKey } from "@bibliothecadao/eternum";
 
 import { setAppMusic, useAppMusic } from "../app-music";
@@ -23,7 +23,6 @@ import { COSMETICS_PATH } from "../cosmetics/cosmetics-route";
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
 import { useRealmsPlayer } from "../herald";
-import { Loading } from "../loading";
 import { NothingHere } from "../not-found";
 import { nextOf } from "../return-path";
 import { useRequestSignIn } from "../sign-in/connect";
@@ -76,20 +75,20 @@ const useReturnOnceLinked = (returnTo: string | null, payout: string | null) => 
 };
 
 const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) => {
-  const { session } = useIdentitySession();
-  const refresh = useIdentitySessionStore((state) => state.refresh);
+  const identity = useIdentitySession();
   const desktop = useLayout() === "desktop";
   const { hash, search } = useLocation();
   const navigate = useNavigate();
   const standing = useOwnSeasonStanding(account);
   const reward = useCurrentSeasonReward();
   const waitingReward = reward?.status === "waiting";
-  const payout = session ? payoutAddressOf(session.user) : null;
+  const payout = identity.status === "signed-in" ? payoutAddressOf(identity.session.user) : null;
   useReturnOnceLinked(nextOf(search), payout);
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
   }, [hash, tab, desktop]);
-  if (!session) return null;
+  if (identity.status !== "signed-in") return null;
+  const { session } = identity;
   const openTab = (next: ProfileHubTab) => navigate({ hash: PROFILE_TAB_HASH[next], search }, { replace: true });
   const workspace = (
     <div className="you-workspace" data-you-tab={tab}>
@@ -109,7 +108,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
               wallet={payout}
               email={session.user.email}
               reward={reward}
-              onChanged={() => void refresh()}
+              onChanged={() => void useIdentitySessionStore.getState().refresh()}
             />
           </AppPanel>
           <div id="devices" className="scroll-mt-4">
@@ -190,21 +189,22 @@ export const SignedInOnly = ({
   children,
 }: {
   fallback: (card: ReactNode) => ReactNode;
-  children: (account: string) => ReactNode;
+  children: (account: string, owner: string) => ReactNode;
 }) => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const { data: account } = useRealmsPlayer();
   const removed = isAccountStatePrompt(useAccountStore((store) => store.provisioningError));
-  if (!session) return fallback(<SignInCard line={null} verb={WORDS.signIn} />);
+  if (identity.status === "loading") return fallback(<AppSkeleton rows={4} />);
+  if (identity.status !== "signed-in") return fallback(<SignInCard line={null} verb={WORDS.signIn} />);
   if (removed) return fallback(<SignInCard line={PROFILE_WORDS.deviceRemoved} verb={WORDS.signIn} />);
-  if (identityUsername(session) === null)
+  if (identityUsername(identity.session) === null)
     return fallback(
       <div className="flex flex-col gap-4">
         <SignInCard line={null} verb={SIGN_IN_WORDS.claimName} />
         <SignOut />
       </div>,
     );
-  return account ? children(account) : <Loading />;
+  return account ? children(account, identity.session.user.realmsId) : fallback(<AppSkeleton rows={4} />);
 };
 
 const SignInCard = ({ line, verb }: { line: string | null; verb: string }) => {
