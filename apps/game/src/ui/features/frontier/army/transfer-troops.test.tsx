@@ -19,6 +19,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { getDirectionBetweenAdjacentHexes, getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
 import { CANCEL, OATH_PICK, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
@@ -174,14 +175,19 @@ it("moves keyboard focus into merge confirmation and back on Cancel", () => {
   expect(swap).not.toHaveBeenCalled();
 });
 
-it.each([201, 202])("blocks the merge and opens the pending Oath pick on army %i", async (explorer_id) => {
+it.each([
+  [201, "new", 1],
+  [202, "new", 1],
+  [201, "rerolled", (oaths.REROLLED << 2) | 0x82b],
+  [202, "rerolled", (oaths.REROLLED << 2) | 0x82b],
+])("blocks the merge and opens army %i's %s Oath pick", async (explorer_id, _state, oath_pick) => {
   const store = transferTrainedArmies();
   const progress = store.require("ArmyProgress", { game_id: 1, explorer_id });
   store.applyFacts([
     {
       model: "ArmyProgress",
       key: store.wireKeyOf("ArmyProgress", progress)!,
-      value: { ...progress, oath_pick: 1 },
+      value: { ...progress, oath_pick },
     },
   ]);
   const { swap, close } = render(store);

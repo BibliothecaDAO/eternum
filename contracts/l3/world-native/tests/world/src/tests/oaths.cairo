@@ -621,6 +621,7 @@ fn a_reroll_costs_its_fragments_and_redraws_one_card_from_the_oaths_neither_held
     assert!(redrawn != crate::oaths::POWER && redrawn != crate::oaths::FOX && redrawn != crate::oaths::SKILL);
     assert_eq!(rerolled / crate::oaths::REROLLED, 4);
     assert_eq!(fragments(d, game_id), price);
+    assert_army_commands_refused(d, key, rerolled, FIXTURE_START + 11);
     let take = ChooseOath { explorer_id: key.explorer_id, expected_pick: rerolled, oath: Some(redrawn), replace: None };
     assert!(
         super::resource_commands::execute_in_game(

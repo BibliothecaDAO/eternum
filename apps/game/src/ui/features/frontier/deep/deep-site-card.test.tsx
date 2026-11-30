@@ -815,7 +815,10 @@ it("reads guard Oaths and active combat relics from the native fact store and re
   }
 });
 
-it("blocks guarding while its army has an Oath pick to answer", () => {
+it.each([
+  ["new", 1],
+  ["rerolled", (oaths.REROLLED << 1) | 0x83b],
+])("blocks guarding while its army has a %s Oath pick to answer", (_state, oath_pick) => {
   const hud = draw();
   try {
     const key = { game_id: 1, explorer_id: 201 };
@@ -825,7 +828,7 @@ it("blocks guarding while its army has an Oath pick to answer", () => {
         {
           model: "ArmyProgress",
           key: hud.store.wireKeyOf("ArmyProgress", key)!,
-          value: { ...progress, oath_pick: 1 },
+          value: { ...progress, oath_pick },
         },
       ]),
     );
