@@ -32,7 +32,7 @@ import {
   wrapProceduralGltf,
   type SolidKitPart,
 } from "./outpost-kit-geometry";
-import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { createStoneMaterial } from "./procgen-finish";
 
 const CAMP_KIT_PREFIX = "procedural:camp:";
 
@@ -48,7 +48,7 @@ export const CAMP_KIT_PATHS = CAMP_KIT.paths;
 const PALETTE = {
   stakeBark: "#36271c",
   stakeBarkDark: "#271c14",
-  stakeTip: "#8c7250",
+  stakeTip: "#cdb994",
   chainIron: "#383d42",
   darkHide: "#332924",
   darkHideShade: "#241d19",
@@ -137,7 +137,7 @@ function assembleCampGltf(kind: CampStyle, parts: CampParts): GLTF {
   const lift = groundGeometriesToZero([bodyGeometry, glowGeometry, clothGeometry]);
   if (lift !== 0) smokeGeometry?.translate(0, lift, 0);
 
-  const bodyMesh = new Mesh(bodyGeometry, createProcgenMasonryMaterial());
+  const bodyMesh = new Mesh(bodyGeometry, createStoneMaterial());
   bodyMesh.name = `${scene.name}:body`;
   scene.add(bodyMesh);
 
@@ -191,7 +191,7 @@ function buildFreedCamp(parts: CampParts): void {
 }
 
 function addOccupiedPalisade(body: SolidPart[]): void {
-  const stakeCount = 20;
+  const stakeCount = 22;
   const radiusX = 0.76;
   const radiusZ = 0.73;
   const points: Array<[number, number, number]> = [];
@@ -201,7 +201,7 @@ function addOccupiedPalisade(body: SolidPart[]): void {
     const jitter = Math.sin(i * 7.13) * 0.025;
     const x = Math.sin(angle) * (radiusX + jitter);
     const z = -Math.cos(angle) * (radiusZ + jitter);
-    const height = 0.36 + ((i * 5) % 4) * 0.048 + Math.sin(i * 3.7) * 0.025;
+    const height = 0.42 + ((i * 5) % 4) * 0.05 + Math.sin(i * 3.7) * 0.03;
     const tiltOut = 0.04 + (i % 3) * 0.02;
     const topX = x + Math.sin(angle) * height * tiltOut;
     const topZ = z - Math.cos(angle) * height * tiltOut;
@@ -211,7 +211,7 @@ function addOccupiedPalisade(body: SolidPart[]): void {
   for (let i = 0; i < points.length - 1; i++) {
     const [x0, z0] = points[i];
     const [x1, z1] = points[i + 1];
-    addTimber(body, [x0, 0.13, z0], [x1, 0.145, z1], 0.011, PALETTE.chainIron, 4);
+    addTimber(body, [x0, 0.15, z0], [x1, 0.16, z1], 0.009, PALETTE.chainIron, 4);
     addTimber(body, [x0, 0.27, z0], [x1, 0.255, z1], 0.01, PALETTE.stakeBarkDark, 4);
   }
   for (const side of [-1, 1]) {
@@ -240,10 +240,10 @@ function addJaggedStake(
     [midX, midY, midZ],
     radius,
     index % 2 === 0 ? PALETTE.stakeBark : PALETTE.stakeBarkDark,
-    4,
+    6,
   );
   const tipLength = Math.hypot(topX - midX, height - midY, topZ - midZ);
-  const cone = new CylinderGeometry(0.002, radius * 0.96, tipLength, 4, 1, true);
+  const cone = new CylinderGeometry(0.002, radius * 0.96, tipLength, 6, 1, true);
   const dir = new Vector3(topX - midX, height - midY, topZ - midZ).normalize();
   cone.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir));
   cone.translate((midX + topX) / 2, (midY + height) / 2, (midZ + topZ) / 2);
@@ -252,52 +252,98 @@ function addJaggedStake(
 
 function addOccupiedHideTent(body: SolidPart[], cx: number, cz: number, yaw: number): void {
   const local: SolidPart[] = [];
-  const hw = 0.21;
-  const hd = 0.2;
-  const peak = 0.48;
+  addTentBody(local, {
+    width: 0.5,
+    depth: 0.46,
+    peak: 0.52,
+    outer: PALETTE.darkHide,
+    shade: PALETTE.darkHideShade,
+    inside: PALETTE.darkHideInside,
+    pole: PALETTE.stakeBark,
+    ragged: 0.03,
+  });
   for (const side of [-1, 1]) {
-    const outer = buildQuadGrid(
-      4,
-      5,
+    addTimber(local, [side * 0.05, 0.5, 0.25], [side * 0.11, 0.62, 0.29], 0.012, PALETTE.stakeBark, 5);
+    addTimber(local, [side * 0.05, 0.5, -0.25], [side * 0.11, 0.6, -0.29], 0.012, PALETTE.stakeBark, 5);
+  }
+  for (const zStrap of [-0.12, 0.04]) {
+    addBox(local, 0.034, 0.016, 0.02, 0.13, 0.24, zStrap, PALETTE.bone, 0.32);
+    addBox(local, 0.034, 0.016, 0.02, -0.13, 0.24, zStrap, PALETTE.bone, -0.32);
+  }
+  const skull = new SphereGeometry(0.03, 8, 6).scale(0.95, 1.1, 0.85).translate(0, 0.5, 0.25);
+  local.push({ geometry: skull, color: PALETTE.bone, smooth: true });
+  appendTransformed(body, local, cx, cz, yaw);
+}
+
+interface TentLook {
+  readonly width: number;
+  readonly depth: number;
+  readonly peak: number;
+  readonly outer: string;
+  readonly shade: string;
+  readonly inside: string;
+  readonly pole: string;
+  readonly ragged: number;
+}
+
+function addTentBody(local: SolidPart[], look: TentLook): void {
+  const hw = look.width / 2;
+  const hd = look.depth / 2;
+  const rows = 5;
+  const cols = 6;
+  for (const side of [-1, 1]) {
+    const slope = buildQuadGrid(
+      rows,
+      cols,
       (row, col) => {
-        const u = row / 3;
-        const t = col / 4;
-        const ragged = row === 3 ? Math.sin(col * 2.6 + side) * 0.025 : 0;
-        const sag = 0.02 * Math.sin(u * Math.PI) * Math.sin(t * Math.PI);
-        return [side * hw * u, peak * (1 - u) + 0.015 * u - sag + ragged, -hd + t * hd * 2];
+        const u = row / (rows - 1);
+        const t = col / (cols - 1);
+        const fold = Math.sin(t * Math.PI * 3) * 0.008 * u;
+        const sag = 0.028 * Math.sin(u * Math.PI) * Math.sin(t * Math.PI);
+        const flare = u * u * 0.05;
+        const tear = row === rows - 1 ? Math.sin(col * 2.6 + side) * look.ragged : 0;
+        return [
+          side * (hw * u + flare - sag * 0.5 + fold),
+          look.peak * (1 - u) + 0.012 * u - sag + tear,
+          -hd + t * look.depth,
+        ];
       },
       side < 0,
     );
-    local.push({ geometry: outer, color: side > 0 ? PALETTE.darkHide : PALETTE.darkHideShade, smooth: true });
+    local.push({ geometry: slope, color: side > 0 ? look.outer : look.shade, smooth: true });
     const inner = buildQuadGrid(
       2,
       3,
-      (row, col) => [side * (hw - 0.012) * row, (peak - 0.015) * (1 - row) + 0.015 * row, -hd + col * hd],
+      (row, col) => [side * (hw - 0.014) * row, (look.peak - 0.016) * (1 - row) + 0.014 * row, -hd + col * hd],
       side > 0,
     );
-    local.push({ geometry: inner, color: PALETTE.darkHideInside });
-    addTimber(local, [side * (hw + 0.02), 0, hd], [-side * 0.04, peak + 0.08, hd + 0.02], 0.013, PALETTE.stakeBark, 5);
-    addTimber(
-      local,
-      [side * (hw + 0.02), 0, -hd],
-      [-side * 0.04, peak + 0.07, -hd - 0.02],
-      0.013,
-      PALETTE.stakeBark,
-      5,
-    );
+    local.push({ geometry: inner, color: look.inside });
+    const hem: readonly [number, number, number] = [side * hw * 0.98, 0.012, hd + 0.004];
+    const tieBack: readonly [number, number, number] = [side * hw * 0.62, 0.05, hd + 0.11];
+    const flap = buildTriangleGeometry([
+      [0, look.peak - 0.01, hd + 0.004],
+      ...(side < 0 ? [hem, tieBack] : [tieBack, hem]),
+    ]);
+    local.push({ geometry: flap, color: look.shade });
+    const eave: readonly [number, number, number] = [side * (hw + 0.05), 0.02, hd];
+    addTimber(local, eave, [side * (hw + 0.12), 0, hd + 0.06], 0.0045, PALETTE.ropeHemp, 3);
+    addTimber(local, [side * (hw + 0.05), 0.02, -hd], [side * (hw + 0.12), 0, -hd - 0.06], 0.0045, PALETTE.ropeHemp, 3);
   }
   const back = buildTriangleGeometry([
-    [hw, 0.01, -hd],
-    [-hw, 0.01, -hd],
-    [0, peak, -hd],
+    [hw, 0.012, -hd],
+    [-hw, 0.012, -hd],
+    [0, look.peak, -hd],
   ]);
-  local.push({ geometry: back, color: PALETTE.darkHideShade });
-  addTimber(local, [0, peak + 0.01, -hd - 0.05], [0, peak + 0.01, hd + 0.05], 0.015, PALETTE.stakeBarkDark, 5);
-  for (const zStrap of [-0.08, 0.06]) {
-    addBox(local, 0.03, 0.014, 0.018, 0.12, 0.22, zStrap, PALETTE.bone, 0.3);
-    addBox(local, 0.03, 0.014, 0.018, -0.12, 0.22, zStrap, PALETTE.bone, -0.3);
-  }
-  appendTransformed(body, local, cx, cz, yaw);
+  local.push({ geometry: back, color: look.shade });
+  const doorway = buildTriangleGeometry([
+    [-hw * 0.7, 0.01, -hd + 0.02],
+    [hw * 0.7, 0.01, -hd + 0.02],
+    [0, look.peak * 0.85, -hd + 0.02],
+  ]);
+  local.push({ geometry: doorway, color: look.inside });
+  addTimber(local, [0, 0, -hd], [0, look.peak + 0.04, -hd], 0.014, look.pole, 6);
+  addTimber(local, [0, 0, hd], [0, look.peak + 0.04, hd], 0.014, look.pole, 6);
+  addTimber(local, [0, look.peak + 0.012, -hd - 0.04], [0, look.peak + 0.012, hd + 0.04], 0.013, look.pole, 6);
 }
 
 function addOccupiedTrophyRack(body: SolidPart[], cx: number, cz: number, yaw: number): void {
@@ -520,42 +566,19 @@ function addFreedCanvasTent(
   lanternSeed: number,
 ): void {
   const local: SolidPart[] = [];
-  const hw = width / 2;
-  const hd = depth / 2;
-  for (const side of [-1, 1]) {
-    const slope = buildQuadGrid(
-      3,
-      3,
-      (row, col) => {
-        const u = row / 2;
-        const t = col / 2;
-        const sag = 0.015 * Math.sin(u * Math.PI) * Math.sin(t * Math.PI);
-        return [side * hw * u, peak * (1 - u) + 0.012 * u - sag, -hd + t * depth];
-      },
-      side < 0,
-    );
-    local.push({ geometry: slope, color: side > 0 ? PALETTE.canvasWarm : PALETTE.canvasShade, smooth: true });
-    const inner = buildQuadGrid(
-      2,
-      2,
-      (row, col) => [side * (hw - 0.012) * row, (peak - 0.012) * (1 - row) + 0.012 * row, -hd + col * depth],
-      side > 0,
-    );
-    local.push({ geometry: inner, color: PALETTE.canvasInside });
-    addTimber(local, [side * (hw + 0.01), 0, hd], [side * (hw + 0.01), 0.06, hd], 0.01, PALETTE.oakDark, 4);
-  }
-  const back = buildTriangleGeometry([
-    [hw, 0.01, -hd],
-    [-hw, 0.01, -hd],
-    [0, peak, -hd],
-  ]);
-  local.push({ geometry: back, color: PALETTE.canvasShade });
-  addTimber(local, [0, 0, -hd], [0, peak + 0.035, -hd], 0.012, PALETTE.oakPost, 4);
-  addTimber(local, [0, 0, hd], [0, peak + 0.035, hd], 0.012, PALETTE.oakPost, 4);
-  addTimber(local, [0, peak + 0.01, -hd - 0.035], [0, peak + 0.01, hd + 0.035], 0.012, PALETTE.oakLight, 4);
+  addTentBody(local, {
+    width,
+    depth,
+    peak,
+    outer: PALETTE.canvasWarm,
+    shade: PALETTE.canvasShade,
+    inside: PALETTE.canvasInside,
+    pole: PALETTE.oakPost,
+    ragged: 0,
+  });
   appendTransformed(parts.body, local, cx, cz, yaw);
 
-  const lanternOffset = new Vector3(0, peak * 0.44, hd * 0.35).applyAxisAngle(new Vector3(0, 1, 0), yaw);
+  const lanternOffset = new Vector3(0, peak * 0.44, depth * 0.62).applyAxisAngle(new Vector3(0, 1, 0), yaw);
   const globe = new OctahedronGeometry(0.024, 0);
   globe.translate(cx + lanternOffset.x, lanternOffset.y, cz + lanternOffset.z);
   parts.glow.push({ geometry: globe, color: PALETTE.lanternGlass, kind: 0, seed: lanternSeed });

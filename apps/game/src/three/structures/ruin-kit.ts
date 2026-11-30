@@ -230,7 +230,6 @@ function addWallLocalBox(
 
 function buildHexWallSide(parts: KitPart[], side: number, kind: SideKind, rand: () => number): void {
   const span = HEX_CORNER_RADIUS - 0.22;
-  addWallLocalBox(parts, side, 0, FOOTING_Y + 0.032, 0.004, span + 0.08, 0.064, WALL_THICKNESS + 0.012, MOSS_STONE);
 
   if (kind === "arch" || kind === "broken-arch") {
     buildArchedGatewaySide(parts, side, kind === "broken-arch", span, rand);
@@ -264,7 +263,7 @@ function buildHexWallSide(parts: KitPart[], side: number, kind: SideKind, rand: 
     }
 
     for (let course = 0; course < courses; course++) {
-      const yBottom = 0.036 + course * courseHeight;
+      const yBottom = FOOTING_Y + course * courseHeight;
       const isTopCourse = course === courses - 1;
       const blockH = courseHeight * (isTopCourse ? 0.88 + rand() * 0.24 : 0.98);
       const stagger = course % 2 === 1 ? bayLength * 0.14 : -bayLength * 0.08;
@@ -293,7 +292,7 @@ function buildHexWallSide(parts: KitPart[], side: number, kind: SideKind, rand: 
       );
     }
 
-    const topY = 0.036 + courses * courseHeight;
+    const topY = FOOTING_Y + courses * courseHeight;
     if (kind === "high-wall" && bay % 2 === 0 && courses >= 4) {
       addWallLocalBox(
         parts,
@@ -370,7 +369,7 @@ function buildArchedGatewaySide(
     const wingLen = Math.max(0.08, Math.abs(outerAlong - baseAlong) - pierWidth * 0.4);
     const wingCenter = (outerAlong + baseAlong + dir * pierWidth * 0.45) / 2;
     const wingH = dir < 0 ? 0.34 : broken ? 0.22 : 0.3;
-    addWallLocalBox(parts, side, wingCenter, 0.036 + wingH / 2, 0, wingLen, wingH, WALL_THICKNESS, LIMESTONE_MID);
+    addWallLocalBox(parts, side, wingCenter, FOOTING_Y + wingH / 2, 0, wingLen, wingH, WALL_THICKNESS, LIMESTONE_MID);
   }
 
   const archRadius = 0.155;
