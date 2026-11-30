@@ -1,7 +1,7 @@
 .oath-sockets {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: theme(spacing.1);
 }
@@ -30,6 +30,8 @@
   border-color: rgb(var(--hud-gold));
   color: rgb(var(--hud-gold));
   font-size: var(--hud-text-title);
+}
+button.oath-socket[data-open] {
   cursor: pointer;
 }
 .oath-socket[data-locked] > * {

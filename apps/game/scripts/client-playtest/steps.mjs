@@ -1039,7 +1039,7 @@ const SHOP_ACTION_STEPS = [
 async function refillTheArmy({ browser }) {
   const panel = await openTheArmyPanel(browser);
   if (!panel.region) return { panel };
-  const refill = await readUntil(() => browser.read(buttonLabelled("^Use Refill → ")), Boolean, SHEET_WAIT_MS);
+  const refill = await readUntil(() => browser.read(buttonLabelled("^Refill ×")), Boolean, SHEET_WAIT_MS);
   if (!refill) return { panel, refill };
   watchFor(browser, "refilled", staminaRefilled);
   browser.tap(refill.offset);

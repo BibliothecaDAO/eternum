@@ -11,7 +11,7 @@ import {
   HudRanked,
   HudTier,
 } from "@/ui/design-system/kit/hud-elements";
-import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
+import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
 import type { Fix } from "@/ui/design-system/kit/refusal";
 import { RESEARCH, RESEARCH_TREE, RESEARCHING, type Rank, tierNumeral } from "@/ui/design-system/kit/words";
 import { formatAmount, rankName } from "@bibliothecadao/types";
@@ -312,13 +312,15 @@ const TreeNodeCard = ({ node, picked, onPick }: { node: TreeNode; picked: boolea
   useLayoutEffect(() => {
     if (picked) slotRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [picked]);
-  const desktop = useHudLayout() === "desktop";
+  const layout = useHudLayout();
+  const tablet = useHudTablet();
+  const richCard = layout === "desktop" || tablet;
   const mark = nodeMark(node);
   const look = STATE_LOOK[node.state];
   const missing = firstMissing(node);
   const price = node.needs.filter(isPrice);
 
-  if (!desktop)
+  if (!richCard)
     return (
       <div ref={slotRef} className="research-node-slot">
         <ResearchTile node={node} picked={picked} onPick={onPick} />

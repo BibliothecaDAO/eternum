@@ -1,7 +1,10 @@
+import { playerNamePresentation, usePlayerAspect } from "@/hooks/use-player-aspect";
 import { usePlayerName, usePlayerProfile } from "@/hooks/use-player-profile";
 import { readKnownPlayerName } from "@/services/identity/player-profiles";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
+import type { AspectId } from "@bibliothecadao/types";
 
+import { HudAspectName } from "./hud-elements";
 import { Portrait } from "./portrait";
 import { NAME_UNAVAILABLE, NAME_WAITING, YOU } from "./words";
 
@@ -14,11 +17,13 @@ import { NAME_UNAVAILABLE, NAME_WAITING, YOU } from "./words";
  */
 export const PlayerName = ({
   account,
+  aspect,
   you = false,
   portrait = false,
   profile: known,
 }: {
   account: string | bigint;
+  aspect?: AspectId | null;
   you?: boolean;
   portrait?: boolean;
   /** The player's profile when the host already holds it (a rating row names its owner); nothing is looked up then. */
@@ -26,8 +31,11 @@ export const PlayerName = ({
 }) => {
   const looked = usePlayerName(known ? null : account);
   const face = usePlayerProfile(known ? null : account);
+  const resolvedAspect = usePlayerAspect(account, aspect);
   const reading = known ? readKnownPlayerName(account, known.name) : looked!;
   const shown = you || reading.state === "named";
+  const { aspect: shownAspect, muted } = playerNamePresentation(reading, resolvedAspect, you);
+  const label = you ? YOU : reading.text;
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-2">
       {portrait && (
@@ -41,20 +49,20 @@ export const PlayerName = ({
           className="shrink-0"
         />
       )}
-      {you ? (
-        <span className="truncate">{YOU}</span>
+      {shown ? (
+        <HudAspectName aspect={shownAspect} className={cn("truncate", muted && "text-kit-muted")}>
+          {label}
+        </HudAspectName>
       ) : reading.state === "waiting" ? (
         <span
           aria-busy
           aria-label={NAME_WAITING}
           className="inline-block h-[0.8em] w-[6ch] rounded-full bg-kit-plate2"
         />
-      ) : reading.state === "unavailable" ? (
+      ) : (
         <span aria-label={NAME_UNAVAILABLE} className="text-kit-muted">
           {reading.text}
         </span>
-      ) : (
-        <span className={cn("truncate", !reading.claimed && "text-kit-muted")}>{reading.text}</span>
       )}
     </span>
   );

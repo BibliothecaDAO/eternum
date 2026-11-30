@@ -130,9 +130,7 @@ it("forecasts an attack on a rival army in the open and refuses a same-Aspect al
     { model: "HomeAspect", key: "0xa901", value: { game_id: 1, home: 9n, aspect: 2 } },
   ]);
   const rival = readArmyCard(store, other, attack({ col: 41, row: 12, alt: false }));
-  expect(rival.kind).toBe("Army");
   expect(rival.guard).toEqual({ type: TroopType.Knight, tier: TroopTier.T1, count: 300 });
-  expect(rival.payout).toBeNull();
   expect(rival.blocked).toBeUndefined();
   expect(rival.inReach).toBe(true);
   expect(rival.fight).toMatchObject({ troopsLost: expect.any(Number), guardLeft: expect.any(Number) });

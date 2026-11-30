@@ -215,7 +215,7 @@ describe("Frontier's selection sheet", () => {
           ),
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
-        expect(sheet.getAttribute("aria-label")).toBe(foreign ? "Army" : "Supply Post");
+        expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : "Supply Post");
         if (!foreign) expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(expectedName);
         expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
         expect(host.textContent!.includes("Cleared · Golem")).toBe(foreign);
@@ -226,7 +226,7 @@ describe("Frontier's selection sheet", () => {
         expect(host.querySelector("[data-kit-sheet]")).toBeNull();
         await act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex: SITE_TILE }));
         expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(
-          foreign ? "Army" : "Supply Post",
+          foreign ? "1,498 Knights" : "Supply Post",
         );
         expect(host.querySelector("[data-kit-sheet]")!.textContent).toContain(expectedName);
         if (foreign) expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550 Labor");
@@ -298,7 +298,7 @@ describe("Frontier's selection sheet", () => {
     useUIStore.getState().selectOnMap(null);
   });
 
-  it("opens an attack card on another player's army only where the game takes an army's attack on another", () => {
+  it("opens the unified read-only Army panel for another player's army even when Battle is disabled, and offers Attack only when actionable", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const enemySheet = (battle: boolean) => {
       const { store } = campBeside();
@@ -319,16 +319,17 @@ describe("Frontier's selection sheet", () => {
         ),
       );
       const sheet = host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null;
+      const hasOwner = host.querySelector("[data-army-owner]") !== null;
+      const hasAttack = [...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Attack"));
       act(() => root.unmount());
       spy.mockRestore();
       useUIStore.getState().selectOnMap(null);
       tiles.current = [];
-      return sheet;
+      return { sheet, hasOwner, hasAttack };
     };
 
-    // Where the game leaves Battle out, as Frontier's preset does, the contract would refuse the attack: no card offers it.
-    expect(enemySheet(false)).toBeNull();
-    expect(enemySheet(true)).toBe("Army");
+    expect(enemySheet(false)).toEqual({ sheet: "300 Knights", hasOwner: true, hasAttack: false });
+    expect(enemySheet(true)).toEqual({ sheet: "300 Knights", hasOwner: true, hasAttack: false });
   });
 });
 

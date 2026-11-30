@@ -67,7 +67,7 @@ export const TodaySheet = ({
       {week && <TodayWeek week={week} />}
       <DayGains gains={gains} />
       {onRecap && (
-        <span>
+        <span className="today-sheet__recap">
           <HudButton kind="secondary" icon="arrow-right" onClick={onRecap}>
             {TODAY_WORDS.yesterdaysRecap}
           </HudButton>

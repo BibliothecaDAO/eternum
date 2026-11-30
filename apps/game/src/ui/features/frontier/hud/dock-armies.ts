@@ -3,26 +3,37 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { useQuery } from "@/hooks/helpers/use-query";
+import { useAccountAddress } from "@/hooks/store/use-account-store";
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { buildStaminaDisplayModel } from "@/lib/army-stamina/presentation";
 import { exploreStaminaOf } from "@/lib/army-stamina/explore-stamina";
+import type { Side } from "@/tokens";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
+import { useIsWatching } from "@/utils/can-issue-orders";
+import { sideOf } from "@/utils/entity-ownership";
 import { getExplorerStaminaSnapshot } from "@/utils/explorer-stamina";
 import {
   armyEtherealLayer,
   armyOaths,
   configManager,
   type EtherealLayer,
+  isViewerOwner,
   liveHomeArmies,
+  realmAspect,
 } from "@bibliothecadao/eternum";
 import {
   armyDrain,
+  isAspectAlly,
   safeInteger,
   type DeepArmyLife,
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
+import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
-import { formatExact, frontierTroopName, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { type AspectId, formatExact, frontierTroopName, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { useMemo } from "react";
 
 import { TROOPS } from "@/ui/design-system/kit/words";
@@ -57,6 +68,40 @@ export type DockArmy = {
   drain?: DeepArmyLife;
 };
 
+const INSPECT_ARMY_MODELS = [...ARMY_MODELS, "ExplorerTroops", "Structure", "HomeAspect"] as const;
+
+export interface InspectedOtherArmy {
+  army: DockArmy;
+  row: NativeRows["ExplorerTroops"];
+  side: Side | null;
+  ownerAccount: bigint | null;
+  ownerAspect: AspectId | null;
+  tile: TileSpatialRenderable;
+}
+
+const readArmySummary = (
+  store: NativeFactStore,
+  army: NativeRows["ExplorerTroops"],
+  timestamp: number,
+  options?: { number?: number; label?: string },
+): DockArmy => {
+  const explorerId = safeInteger(army.explorer_id);
+  const { stamina, secondsToFull } = armyBar(store, army, timestamp);
+  const troops = troopCount(army.troops);
+  return {
+    explorerId,
+    number: options?.number ?? armyNumber(army) ?? 1,
+    troopsFact: army.troops,
+    label: options?.label ?? armyName(army.troops.category, troops),
+    art: armyArt(army.troops),
+    stamina,
+    secondsToFull,
+    troops,
+    ethereal: armyEtherealLayer(store, army.game_id, explorerId),
+    drain: armyDrain(store, army, timestamp),
+  };
+};
+
 /** The realm's armies out today, in the order the castle granted their slots; none without a realm. */
 export const useDockArmies = (realm: NativeRows["Structure"] | null): DockArmy[] => {
   const { setup } = useGame();
@@ -68,23 +113,46 @@ export const useDockArmies = (realm: NativeRows["Structure"] | null): DockArmy[]
     [realmId, facts, timestamp],
   );
   const names = armyNames(armies);
-  return armies.map((army, index) => {
-    const explorerId = safeInteger(army.explorer_id);
-    const { stamina, secondsToFull } = armyBar(setup.store, army, timestamp);
-    const number = armyNumber(army) ?? index + 1;
-    return {
-      explorerId,
-      number,
-      troopsFact: army.troops,
+  return armies.map((army, index) =>
+    readArmySummary(setup.store, army, timestamp, {
+      number: armyNumber(army) ?? index + 1,
       label: names[index],
-      art: armyArt(army.troops),
-      stamina,
-      secondsToFull,
-      troops: troopCount(army.troops),
-      ethereal: armyEtherealLayer(setup.store, army.game_id, explorerId),
-      drain: armyDrain(setup.store, army, timestamp),
-    };
-  });
+    }),
+  );
+};
+
+export const useSelectedOtherArmy = (): InspectedOtherArmy | null => {
+  const { setup } = useGame();
+  const { isMapView } = useQuery();
+  const viewer = useAccountAddress();
+  const watching = useIsWatching();
+  const selectedHex = useUIStore((state) => state.selectedHex);
+  const hexes = useMemo(() => (selectedHex ? [selectedHex] : []), [selectedHex]);
+  const [tile] = useWorldSpatialTiles(hexes);
+  const facts = useNativeFacts(INSPECT_ARMY_MODELS);
+  const timestamp = useCurrentDefaultTick();
+  if (!isMapView || !tile || tile.occupierIsStructure || !tile.occupierId) return null;
+  const gameId = configManager.getActiveGameId();
+  const row = facts.store.get("ExplorerTroops", { game_id: gameId, explorer_id: tile.occupierId });
+  if (!row || row.troops.count <= 0n) return null;
+  const home = facts.store.get("Structure", { game_id: gameId, entity_id: row.owner });
+  if (home && !watching && isViewerOwner(home.owner, viewer)) return null;
+  const side: Side | null =
+    watching || viewer === null
+      ? null
+      : sideOf({
+          isMine: false,
+          isAlly: isAspectAlly(facts.store, gameId, viewer, row.owner),
+          owner: { address: home?.owner ?? 0n },
+        });
+  return {
+    army: readArmySummary(setup.store, row, timestamp),
+    row,
+    side,
+    ownerAccount: home?.owner ?? null,
+    ownerAspect: home ? realmAspect(facts.store, home) : null,
+    tile,
+  };
 };
 
 export const armyBar = (

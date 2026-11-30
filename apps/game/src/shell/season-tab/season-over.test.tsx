@@ -11,8 +11,12 @@ const facts = vi.hoisted(() => ({
 // The web: season-recap.test.tsx plays the recap in each app.
 vi.mock("@/runtime/distribution-channel", () => ({ distributionChannel: () => "web" }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useNowSeconds: () => 0 }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRevision: () => 0 }));
+vi.mock("@/hooks/helpers/use-native-facts", () => ({
+  useNativeRevision: () => 0,
+  useOptionalNativeSelection: (_models: unknown, _select: unknown, fallback: unknown) => fallback,
+}));
 vi.mock("@/hooks/context/game-context", () => ({
+  useOptionalGame: () => null,
   useGame: () => ({
     setup: {
       store: {

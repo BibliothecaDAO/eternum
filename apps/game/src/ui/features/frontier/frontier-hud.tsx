@@ -62,7 +62,7 @@ import { castleUpgradeRefusal } from "./upgrade/castle-upgrade";
 import { HudBands } from "./hud/hud-bands";
 import { MenuPage } from "./hud/menu-page";
 import { useHowToPlay } from "@/ui/modules/how-to-play";
-import { useFragmentCommandEnabled, useFragmentsHeld } from "./value/fragments";
+import { useFragmentsHeld } from "./value/fragments";
 import { ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
 import { ReopenedNotice } from "./hud/reopened-notice";
@@ -70,7 +70,7 @@ import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { NextOrderBar, OrderBar } from "./hud/order-bar";
 import { PickedArmy } from "./hud/picked-army";
 import { ArmyOathSockets } from "./army/oath-slots";
-import { ArmyRefill, canUseStaminaRefill } from "./army/army-refill";
+import { ArmyRefill, useArmyRefillAvailable } from "./army/army-refill";
 import { useArmySpireStatus } from "./spire-card";
 import { OpeningProvider } from "./opening/opening-context";
 import { OpeningOffer } from "./opening/opening-offer";
@@ -500,12 +500,12 @@ const ArmyAction = ({
 /** The picked army in a phone's action row, with Spire while it stands at its spire. */
 const ActingArmy = ({ army, onOpenArmy }: { army: DockArmy; onOpenArmy: (explorerId: number) => void }) => {
   const spire = useArmySpireStatus(army.explorerId);
-  const canUseItem = useFragmentCommandEnabled("UseItem");
+  const canRefill = useArmyRefillAvailable(army);
   return (
     <PickedArmy
       army={army}
       oaths={<ArmyOathSockets explorerId={army.explorerId} />}
-      refill={canUseStaminaRefill(army, canUseItem) ? <ArmyRefill army={army} look="price" /> : undefined}
+      refill={canRefill ? <ArmyRefill army={army} /> : undefined}
       spire={spire}
       onDetails={() => onOpenArmy(army.explorerId)}
       onClose={() => useUIStore.getState().deselectEntity()}
@@ -526,13 +526,13 @@ const DockFor = ({
 };
 
 const PendingOrder = ({ order, army }: { order: ArmyOrder; army: DockArmy }) => {
-  const canUseItem = useFragmentCommandEnabled("UseItem");
+  const canRefill = useArmyRefillAvailable(army);
   return (
     <OrderBar
       kind={order.kind}
       stamina={order.stamina}
       wheat={order.wheat}
-      refill={canUseStaminaRefill(army, canUseItem) ? <ArmyRefill army={army} look="button" /> : undefined}
+      refill={canRefill ? <ArmyRefill army={army} /> : undefined}
       onCancel={() => useUIStore.getState().updateEntityActionHoveredHex(null)}
       onGo={() => requestOrderAt(order.target)}
     />

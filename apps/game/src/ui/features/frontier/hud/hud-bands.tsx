@@ -30,6 +30,14 @@ type Bands = {
 export const HudBands = (bands: Bands) =>
   useHudSideways() ? <SidewaysBands {...bands} /> : <UprightBands {...bands} />;
 
+const UPRIGHT_ROOT_CLASS =
+  "pointer-events-none fixed inset-x-0 top-0 bottom-hud-keyboard z-30 flex flex-col gap-1.5 font-sans [&:has([data-kit-sheet])_[data-under-sheet]]:hidden [html[data-keyboard]_&:has([data-page])_[data-map-band]]:hidden";
+const PHONE_FILLS_HIDE_MAP = "[&:has([data-page-fills])_:is([data-map-band],[data-map-cluster])]:hidden";
+const UPRIGHT_FOOT_CLASS = "flex min-h-0 flex-col gap-1.5 [html[data-keyboard]_&:has([data-page])]:flex-1";
+const UPRIGHT_PAGE_CLASS =
+  "mt-auto max-h-hud-phone-sheet [&:has([data-page-fills])]:max-h-hud-phone-browse [html[data-keyboard]_&]:max-h-none [html[data-keyboard]_&]:flex-1";
+const PHONE_FILLS_GROW = "[&:has([data-page-fills])]:flex-1";
+
 const UprightBands = ({ strip, page, notices, action, dock, nav, children }: Bands) => {
   const bar = useRef<HTMLDivElement>(null);
   const foot = useEdge(bar, (rect) => window.innerHeight - rect.top + BAND_GAP);
@@ -41,21 +49,18 @@ const UprightBands = ({ strip, page, notices, action, dock, nav, children }: Ban
     <div
       data-hud-form={tablet ? "tablet" : "phone"}
       aria-label="Frontier HUD"
-      className="pointer-events-none fixed inset-x-0 top-0 bottom-hud-keyboard z-30 flex flex-col gap-1.5 font-sans [&:has([data-kit-sheet])_[data-under-sheet]]:hidden [&:has([data-page-fills])_:is([data-map-band],[data-map-cluster])]:hidden [html[data-keyboard]_&:has([data-page])_[data-map-band]]:hidden"
+      className={tablet ? UPRIGHT_ROOT_CLASS : `${UPRIGHT_ROOT_CLASS} ${PHONE_FILLS_HIDE_MAP}`}
       style={{ ...SAFE_AREA, "--hud-phone-foot": `${foot}px`, "--hud-phone-top": `${top}px` } as CSSProperties}
     >
       <div ref={topBand} {...HUD_TOP_MARK} data-keyboard-hides className="flex flex-col gap-1.5">
         <div className="relative">{strip}</div>
       </div>
       <div data-map-band className="relative min-h-0 flex-1" />
-      <div
-        {...HUD_FOOT_MARK}
-        className="flex min-h-0 flex-col gap-1.5 [&:has([data-page-fills])]:flex-1 [html[data-keyboard]_&:has([data-page])]:flex-1"
-      >
+      <div {...HUD_FOOT_MARK} className={tablet ? UPRIGHT_FOOT_CLASS : `${UPRIGHT_FOOT_CLASS} ${PHONE_FILLS_GROW}`}>
         <div className="flex flex-col gap-1.5">{notices}</div>
         <div ref={setSheetBand} data-sheet-band className="flex min-h-0 flex-col empty:hidden" />
         {page ? (
-          <PageBand className="mt-auto max-h-hud-phone-sheet [&:has([data-page-fills])]:max-h-hud-phone-browse [&:has([data-page-fills])]:flex-1 [html[data-keyboard]_&]:max-h-none [html[data-keyboard]_&]:flex-1">
+          <PageBand className={tablet ? UPRIGHT_PAGE_CLASS : `${UPRIGHT_PAGE_CLASS} ${PHONE_FILLS_GROW}`}>
             {page}
           </PageBand>
         ) : (

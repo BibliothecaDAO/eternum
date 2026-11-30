@@ -60,6 +60,7 @@ export const SELECTION_CARD_SWEEP = {
   reinforce: ["reinforce"],
   plot: ["plot"],
   "deep-site": ["deep-site"],
+  "other-army": ["other-army"],
   target: ["ruin", "rift", "camp"],
   cleared: ["cleared"],
   site: ["well", "shrine"],
@@ -75,6 +76,10 @@ export const OVERLAY_SHEET_SWEEP = {
   "season-over": "season-over",
   "day-done": "day-done",
 } as const satisfies Record<FrontierOverlaySheetKind, PanelSweepId>;
+
+export const PHONE_TRAY_SWEEP = {
+  "army-tray": "army-tray",
+} as const satisfies Record<"army-tray", PanelSweepId>;
 
 export const DESKTOP_APP_PLACE_SWEEP = {
   play: "shell-play",

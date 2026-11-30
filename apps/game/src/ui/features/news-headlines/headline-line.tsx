@@ -1,4 +1,6 @@
+import { usePlayerAspect } from "@/hooks/use-player-aspect";
 import { usePlayerName } from "@/hooks/use-player-profile";
+import { HudAspectName } from "@/ui/design-system/kit/hud-elements";
 import { NAME_UNAVAILABLE, NAME_WAITING } from "@/ui/design-system/kit/words";
 
 import type { HeadlinePart } from "./headline-types";
@@ -15,7 +17,8 @@ export const HeadlineLine = ({ parts }: { parts: readonly HeadlinePart[] }) => (
 /** A player in a headline, as the one name rule reads them: the name, "…" while it is on its way, "—" when unavailable. */
 const HeadlinePlayer = ({ account }: { account: bigint }) => {
   const reading = usePlayerName(account)!;
-  if (reading.state === "named") return <>{reading.text}</>;
+  const aspect = usePlayerAspect(account);
+  if (reading.state === "named") return <HudAspectName aspect={aspect}>{reading.text}</HudAspectName>;
   const waiting = reading.state === "waiting";
   return (
     <span aria-busy={waiting || undefined} aria-label={waiting ? NAME_WAITING : NAME_UNAVAILABLE}>

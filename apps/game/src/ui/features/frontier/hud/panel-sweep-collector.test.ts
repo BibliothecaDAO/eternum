@@ -181,4 +181,187 @@ describe("panel sweep in-browser collector", () => {
     const equal = judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" });
     expect(equal).toEqual({ ok: true, failures: [] });
   });
+
+  it("collects tablet dead void, undersized Today drop, and uneven Menu rows", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 820 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 1180 });
+    document.body.innerHTML = `
+      <div data-hud-form="tablet">
+        <section class="ui-frame" aria-label="Research">
+          <div class="ui-frame__body">
+            <button type="button" class="research-node">Node A</button>
+          </div>
+        </section>
+      </div>
+    `;
+    const research = document.querySelector("section[aria-label='Research']")!;
+    const body = document.querySelector(".ui-frame__body")!;
+    const node = document.querySelector(".research-node")!;
+    setRect(research, 8, 250, 804, 850);
+    setRect(body, 8, 300, 804, 740);
+    setMetrics(body, { clientWidth: 804, scrollWidth: 804, clientHeight: 740, scrollHeight: 740 });
+    setRect(node, 24, 320, 220, 80);
+
+    const voidVerdict = judgePanelGeometry(collect("section[aria-label='Research']"));
+    expect(voidVerdict.ok).toBe(false);
+    expect(voidVerdict.failures[0].kind).toBe("tablet-dead-void");
+
+    document.body.innerHTML = `
+      <div data-hud-form="tablet">
+        <div class="frontier-phone-today">
+          <section class="ui-sheet" data-kit-sheet="" aria-label="Day 12">
+            <div class="ui-frame__body">
+              <div class="today-sheet__quest">Day 1</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    `;
+    const today = document.querySelector("[data-kit-sheet]")!;
+    const todayBody = document.querySelector(".ui-frame__body")!;
+    const quest = document.querySelector(".today-sheet__quest")!;
+    setRect(today, 8, 56, 380, 260);
+    setRect(todayBody, 8, 100, 380, 200);
+    setMetrics(todayBody, { clientWidth: 380, scrollWidth: 380, clientHeight: 200, scrollHeight: 200 });
+    setRect(quest, 20, 120, 60, 52);
+
+    const dropVerdict = judgePanelGeometry(collect("[data-kit-sheet]"));
+    expect(dropVerdict.ok).toBe(false);
+    expect(dropVerdict.failures[0].kind).toBe("tablet-undersized-popover");
+
+    document.body.innerHTML = `
+      <div data-hud-form="tablet">
+        <section class="ui-frame" aria-label="Menu">
+          <div class="ui-frame__body">
+            <button type="button" class="menu-tile">1</button>
+            <button type="button" class="menu-tile">2</button>
+            <button type="button" class="menu-tile">3</button>
+            <button type="button" class="menu-tile">4</button>
+            <button type="button" class="menu-tile">5</button>
+          </div>
+        </section>
+      </div>
+    `;
+    const menu = document.querySelector("section[aria-label='Menu']")!;
+    const menuBody = document.querySelector(".ui-frame__body")!;
+    const tiles = [...document.querySelectorAll(".menu-tile")];
+    setRect(menu, 8, 860, 804, 240);
+    setRect(menuBody, 8, 910, 804, 180);
+    setMetrics(menuBody, { clientWidth: 804, scrollWidth: 804, clientHeight: 180, scrollHeight: 180 });
+    tiles.forEach((tile, idx) => {
+      const row = idx < 3 ? 0 : 1;
+      const col = idx < 3 ? idx : idx - 3;
+      setRect(tile, 20 + col * 250, 920 + row * 80, 240, 72);
+    });
+
+    const menuVerdict = judgePanelGeometry(collect("section[aria-label='Menu']"));
+    expect(menuVerdict.ok).toBe(false);
+    expect(menuVerdict.failures[0].kind).toBe("tablet-uneven-menu");
+
+    document.body.innerHTML = `
+      <div data-hud-form="tablet">
+        <div data-map-band style="display: none;"></div>
+        <section class="ui-frame" aria-label="Research">
+          <div class="ui-frame__body">
+            <button type="button" class="research-node">Node A</button>
+          </div>
+        </section>
+      </div>
+    `;
+    const compactResearch = document.querySelector("section[aria-label='Research']")!;
+    const compactBody = document.querySelector(".ui-frame__body")!;
+    const compactNode = document.querySelector(".research-node")!;
+    setRect(compactResearch, 8, 660, 804, 440);
+    setRect(compactBody, 8, 700, 804, 380);
+    setMetrics(compactBody, { clientWidth: 804, scrollWidth: 804, clientHeight: 380, scrollHeight: 380 });
+    setRect(compactNode, 24, 720, 220, 320);
+
+    const hiddenMapVerdict = judgePanelGeometry(collect("section[aria-label='Research']"));
+    expect(hiddenMapVerdict.ok).toBe(false);
+    expect(hiddenMapVerdict.failures[0].kind).toBe("tablet-hidden-map-band");
+  });
+
+  it("collects B4 wrapped Oath slots, bottom tab bar spill, truncated primary buttons, clipped rows, and off-screen tooltips", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 740 });
+    document.body.innerHTML = `
+      <section class="frontier-army-tray-panel" aria-label="Army Tray">
+        <div data-oath-slots="5" aria-label="5 Oath slots">
+          <span class="oath-socket" aria-label="Enlightenment">E</span>
+          <button type="button" class="oath-socket" aria-label="Open">+</button>
+          <span class="oath-socket" aria-label="Locked 1">L</span>
+          <span class="oath-socket" aria-label="Locked 2">L</span>
+          <span class="oath-socket" aria-label="Locked 3">L</span>
+        </div>
+        <button id="primary-clip" type="button">Continue with Google</button>
+        <div id="clip-box" style="overflow: hidden;">
+          <button id="dropped-row" type="button">Lore row</button>
+        </div>
+      </section>
+      <nav aria-label="Places" class="frontier-tab-bar">Places</nav>
+      <div role="tooltip" id="tip-offscreen">Offscreen tip</div>
+      <div data-popover-panel="quick-attack" id="popover-offscreen">Forecast</div>
+    `;
+    const tray = document.querySelector(".frontier-army-tray-panel")!;
+    const strip = document.querySelector("[data-oath-slots]")!;
+    const slots = [...strip.children];
+    const primaryClip = document.querySelector("#primary-clip")!;
+    const clipBox = document.querySelector("#clip-box")!;
+    const droppedRow = document.querySelector("#dropped-row")!;
+    const tabBar = document.querySelector(".frontier-tab-bar")!;
+    const tip = document.querySelector("#tip-offscreen")!;
+    const popover = document.querySelector("#popover-offscreen")!;
+
+    setRect(tray, 8, 504, 344, 162);
+    setRect(strip, 20, 560, 36, 196);
+    slots.forEach((slot, i) => setRect(slot, 20, 560 + i * 40, 36, 36));
+    setRect(primaryClip, 140, 560, 140, 36);
+    setMetrics(primaryClip, { clientWidth: 140, scrollWidth: 185, clientHeight: 36, scrollHeight: 36 });
+    setRect(clipBox, 140, 600, 140, 20);
+    setRect(droppedRow, 140, 630, 140, 36);
+    setRect(tabBar, 8, 672, 344, 60);
+    setRect(tip, 290, 480, 120, 28);
+    setRect(popover, 280, 200, 120, 140);
+
+    const verdict = judgePanelGeometry(collect(".frontier-army-tray-panel"));
+    expect(verdict.ok).toBe(false);
+    const kinds = new Set(verdict.failures.map((f: { kind: string }) => f.kind));
+    expect(kinds.has("strip-wrapped")).toBe(true);
+    expect(kinds.has("tab-bar-overlap")).toBe(true);
+    expect(kinds.has("clipped-x")).toBe(true);
+    expect(kinds.has("clipped-interactive")).toBe(true);
+    expect(verdict.failures.filter((f: { kind: string }) => f.kind === "floating-overflow")).toHaveLength(2);
+  });
+
+  it("allows scrollable controls clipped by overflow-y: auto above the tab bar and fullscreen overlay-sheet modals", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    document.body.innerHTML = `
+      <section data-kit-sheet aria-label="Research" style="overflow: hidden;">
+        <div id="scroll-body" style="overflow-y: auto;">
+          <button id="off-fold" type="button">Supply yard</button>
+          <button id="partial-fold" type="button">Notifications</button>
+        </div>
+      </section>
+      <nav aria-label="Places" class="frontier-tab-bar">Places</nav>
+    `;
+    const sheet = document.querySelector("[data-kit-sheet]")!;
+    const body = document.querySelector("#scroll-body")!;
+    const offFold = document.querySelector("#off-fold")!;
+    const partialFold = document.querySelector("#partial-fold")!;
+    const tabBar = document.querySelector(".frontier-tab-bar")!;
+
+    setRect(sheet, 8, 156, 374, 608);
+    setRect(body, 8, 220, 374, 544);
+    setRect(offFold, 24, 820, 140, 44);
+    setRect(partialFold, 24, 740, 140, 64);
+    setRect(tabBar, 8, 776, 374, 60);
+
+    const hudVerdict = judgePanelGeometry(collect("[data-kit-sheet]"), { category: "hud-surface" });
+    expect(hudVerdict).toEqual({ ok: true, failures: [] });
+
+    setRect(sheet, 0, 0, 390, 844);
+    const overlayVerdict = judgePanelGeometry(collect("[data-kit-sheet]"), { category: "overlay-sheet" });
+    expect(overlayVerdict).toEqual({ ok: true, failures: [] });
+  });
 });

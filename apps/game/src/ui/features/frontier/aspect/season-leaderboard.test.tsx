@@ -20,6 +20,12 @@ import type { RaceMemberRow } from "@bibliothecadao/eternum/game-client";
 import { formatShort, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonStanding } from "./season-leaderboard";
 
+vi.mock("@/hooks/use-player-profile", () => ({
+  usePlayerName: (account: string | bigint | null | undefined) =>
+    account == null ? null : { state: "named" as const, claimed: true, text: `Lord ${String(account)}` },
+  usePlayerProfile: () => ({ name: null, portrait: null, known: true }),
+}));
+
 const ASPECTS = [1, 2, 3, 4] as const;
 const OWN = 7n;
 
@@ -125,6 +131,9 @@ it("draws one table row for each board row, the player's own lit", () => {
   const rows = boardRows(nativeRosters(SMALL), 0, own);
   expect(drawn).toHaveLength(rows.length);
   expect(drawn.map((row) => row.hasAttribute("data-own"))).toEqual(rows.map((row) => row.own));
+  expect(drawn.map((row) => row.querySelector(".ui-aspect-name")?.getAttribute("data-aspect"))).toEqual(
+    rows.map((row) => String(row.aspect)),
+  );
   act(() => root.unmount());
 });
 

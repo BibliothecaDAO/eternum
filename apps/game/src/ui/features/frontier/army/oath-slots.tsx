@@ -6,7 +6,7 @@ import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { usePickEffectBase } from "../pick-effect-text";
 import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
-import { RESEARCH_TREE } from "@/ui/design-system/kit/words";
+import { ARMY_INSPECT_WORDS, RESEARCH_TREE } from "@/ui/design-system/kit/words";
 import { configManager, OATH_SLOTS_MAX } from "@bibliothecadao/eternum";
 import { useState } from "react";
 
@@ -24,9 +24,9 @@ const useHeldOaths = (explorerId: number) => {
   return { oaths, slots: progress.oath_slots };
 };
 
-export function ArmyOathSockets({ explorerId }: { explorerId: number }) {
+export function ArmyOathSockets({ explorerId, readOnly = false }: { explorerId: number; readOnly?: boolean }) {
   const held = useHeldOaths(explorerId);
-  return held ? <OathSockets oaths={held.oaths} slots={held.slots} /> : null;
+  return held ? <OathSockets oaths={held.oaths} slots={held.slots} readOnly={readOnly} /> : null;
 }
 
 export function ArmyOathEffects({ explorerId }: { explorerId: number }) {
@@ -48,9 +48,11 @@ export function ArmyOathEffects({ explorerId }: { explorerId: number }) {
 export function OathSockets({
   oaths,
   slots,
+  readOnly = false,
 }: {
   oaths: readonly { icon: IconMeaning; name: string; effect: string }[];
   slots: number;
+  readOnly?: boolean;
 }) {
   const [hint, setHint] = useState(false);
   return (
@@ -70,7 +72,19 @@ export function OathSockets({
               <Icon name={oath.icon} size={30} />
             </span>
           );
-        if (index < slots)
+        if (index < slots) {
+          if (readOnly)
+            return (
+              <span
+                key={index}
+                role="img"
+                aria-label={ARMY_INSPECT_WORDS.openOathSlot}
+                className="oath-socket"
+                data-open=""
+              >
+                +
+              </span>
+            );
           return (
             <button
               key={index}
@@ -84,13 +98,14 @@ export function OathSockets({
               +
             </button>
           );
+        }
         return (
           <span key={index} role="img" aria-label={RESEARCH_TREE.oathLocked} className="oath-socket" data-locked="">
             <Icon name="lock" size={15} />
           </span>
         );
       })}
-      {hint && (
+      {!readOnly && hint && (
         <p role="status" className="oath-sockets__hint">
           {RESEARCH_TREE.oathEarn}
         </p>

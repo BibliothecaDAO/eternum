@@ -68,10 +68,12 @@ export const PickedArmy = ({
     {(oaths || refill || spire) && (
       <div className="army-tray__foot">
         {oaths}
-        <span className="army-tray__verbs">
-          {refill}
-          {spire}
-        </span>
+        {(refill || spire) && (
+          <span className="army-tray__verbs">
+            {refill}
+            {spire}
+          </span>
+        )}
       </div>
     )}
   </HudPanel>

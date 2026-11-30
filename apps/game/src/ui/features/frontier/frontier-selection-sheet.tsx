@@ -11,6 +11,8 @@ import { SpireCard, useSelectedTileObject } from "./sites/tile-object-cards";
 import { CastleUpgrade, useKeepSelected } from "./upgrade/castle-upgrade";
 import { TransferTroopsSheet, useSelectedTransfer } from "./army/transfer-troops";
 import { ReinforceSheet, useSelectedReinforcement } from "./army/reinforce";
+import { InspectedArmyCard } from "./army/frontier-army";
+import { useSelectedOtherArmy } from "./hud/dock-armies";
 import { BuildingCard } from "./building/building-card";
 import { useTappedBuilding } from "./research/selected-building";
 
@@ -19,6 +21,7 @@ export type SelectionCardKind =
   | "reinforce"
   | "plot"
   | "deep-site"
+  | "other-army"
   | "target"
   | "cleared"
   | "site"
@@ -39,6 +42,7 @@ export const useSelectionCard = ({
   const selectedHex = useUIStore((state) => state.selectedHex);
   const selectedBuildingHex = useUIStore((state) => state.selectedBuildingHex);
   const openPlot = useOpenPlot(realm);
+  const otherArmy = useSelectedOtherArmy();
   const target = useSelectedTarget();
   const cleared = useSelectedClearedSite();
   const mapSite = useSelectedMapSite();
@@ -68,6 +72,15 @@ export const useSelectionCard = ({
     );
   if (realm && openPlot) return card("plot", <BuildSheet realm={realm} plot={openPlot} onClose={close} />);
   if (deepSite) return card("deep-site", <DeepSiteCard site={deepSite} onClose={close} />);
+  if (otherArmy)
+    return card(
+      "other-army",
+      <InspectedArmyCard
+        inspected={otherArmy}
+        receipt={cleared ? <SiteReceipt selected={cleared} /> : undefined}
+        onClose={close}
+      />,
+    );
   if (target)
     return card(
       "target",

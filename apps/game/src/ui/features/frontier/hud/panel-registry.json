@@ -7,6 +7,14 @@
     "local": { "kind": "lab-game", "scenario": "shop", "action": "open-army" },
     "dev": { "action": "open-army" }
   },
+  "army-tray": {
+    "label": "Army Tray",
+    "category": "hud-surface",
+    "viewports": ["phone"],
+    "selector": ".frontier-army-tray-panel",
+    "local": { "kind": "lab-game", "scenario": "shop", "action": "pick-army" },
+    "dev": { "action": "pick-army" }
+  },
   "realm": {
     "label": "Realm",
     "category": "hud-surface",
@@ -35,7 +43,7 @@
     "label": "Season",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "section[aria-label='Season']",
+    "selector": "section[aria-label^='Season']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Season" },
     "dev": { "action": "open-place", "target": "Season" }
   },
@@ -77,6 +85,14 @@
     "viewports": ["desktop", "phone"],
     "selector": "[data-kit-sheet]",
     "local": { "kind": "lab-game", "scenario": "deep", "action": "open-deep-site" },
+    "dev": { "action": "lab-only" }
+  },
+  "other-army": {
+    "label": "Other Army",
+    "category": "selection-card",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-kit-sheet]",
+    "local": { "kind": "lab-game", "scenario": "deep-army-battle", "action": "open-structure", "entityId": 401 },
     "dev": { "action": "lab-only" }
   },
   "ruin": {

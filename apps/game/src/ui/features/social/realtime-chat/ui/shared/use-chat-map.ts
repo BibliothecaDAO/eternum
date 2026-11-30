@@ -40,7 +40,7 @@ export interface ChatMap {
   realmOf: (playerId: string) => SharedPlace | null;
   aspectOf: (playerId: string) => AspectId | null;
   /** The game's registered players with a claimed name, each with their portrait: whom chat mentions in a game. */
-  players: readonly { name: string; portrait: string | null }[];
+  players: readonly { name: string; portrait: string | null; aspect?: AspectId | null }[];
 }
 
 export const ChatMapContext = createContext<ChatMap | null>(null);

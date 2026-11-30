@@ -450,6 +450,21 @@ button.frontier-stock-chips[aria-expanded="true"] {
   width: theme(spacing.hud-tablet-rail);
   max-height: calc(100dvh - var(--hud-phone-top) - var(--hud-phone-foot));
 }
+[data-hud-form="tablet"] .frontier-phone-today > .ui-sheet {
+  position: static;
+  width: 100%;
+  max-height: calc(100dvh - var(--hud-phone-top) - var(--hud-phone-foot));
+}
+[data-hud-form="tablet"] .menu-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: theme(spacing.3);
+}
+[data-hud-form="tablet"] .menu-tile {
+  flex: none;
+  min-height: 112px;
+  padding: theme(spacing.4) theme(spacing.2);
+}
 [data-hud-form="tablet"] [data-army-action] > * {
   align-self: flex-end;
   width: theme(spacing.hud-tablet-rail);
@@ -461,6 +476,7 @@ button.frontier-stock-chips[aria-expanded="true"] {
 }
 [data-hud-form] .frontier-army-tray-panel {
   max-height: theme(spacing.hud-phone-tray);
+  overflow-y: auto;
 }
 .frontier-phone-top > .frontier-realm-card {
   position: relative;

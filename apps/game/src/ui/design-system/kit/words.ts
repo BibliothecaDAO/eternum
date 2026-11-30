@@ -1365,6 +1365,14 @@ export const BEAST_MARK_TIPS = {
   blade: `${COMBAT_MARK_WORDS.blade} · ${STRIKE_RULE_WORDS.blade}`,
   bow: `${COMBAT_MARK_WORDS.bow} · ${STRIKE_RULE_WORDS.bow}`,
 } as const satisfies Record<CombatMark, string>;
+export const ARMY_INSPECT_WORDS = {
+  relation: {
+    ally: "Ally",
+    enemy: "Enemy",
+  },
+  openOathSlot: "Open Oath slot",
+} as const;
+
 export const UNIT_DETAILS_WORDS = {
   role: {
     player: "Player unit",
@@ -1658,11 +1666,7 @@ export const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
-  refillItem: (max: number, held: number) =>
-    `Use ${SHOP_ITEM_WORDS.StaminaRefill.short} → ${formatExact(max)}/${formatExact(max)} (×${formatExact(held)})`,
-  refillItemShort: (held: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} (×${formatExact(held)})`,
-  noRefillsHeld: (price: number) =>
-    `Hold a ${SHOP_ITEM_WORDS.StaminaRefill.name} from the Shop (${formatCount(price, FRAGMENT, FRAGMENTS)})`,
+  refillItemShort: (held: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(held)}`,
   pass: ANCIENT_SEAL,
   founderBadge: "S1 Founder",
   passFor: "Whole season",
