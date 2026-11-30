@@ -36,7 +36,7 @@ it("decodes every default and leaves missing optional fields absent", async () =
 
 it("preserves empty DSN, strict true flags, numeric conversion and renderer resolution", async () => {
   vi.stubEnv("VITE_PUBLIC_SENTRY_DSN", "");
-  vi.stubEnv("VITE_PUBLIC_CONSTRUCTION_FLAG", "TRUE");
+  vi.stubEnv("VITE_PUBLIC_SENTRY_NETWORK_HEALTH_ENABLED", "TRUE");
   vi.stubEnv("VITE_PUBLIC_SENTRY_SEND_DEFAULT_PII", "false");
   vi.stubEnv("VITE_PUBLIC_SENTRY_TRACES_SAMPLE_RATE", "");
   vi.stubEnv("VITE_PUBLIC_SENTRY_TX_FAILURE_SAMPLE_RATE", "NaN");
@@ -46,7 +46,7 @@ it("preserves empty DSN, strict true flags, numeric conversion and renderer reso
   const { env } = await import("./env");
   expect(env).toMatchObject({
     VITE_PUBLIC_SENTRY_DSN: undefined,
-    VITE_PUBLIC_CONSTRUCTION_FLAG: false,
+    VITE_PUBLIC_SENTRY_NETWORK_HEALTH_ENABLED: false,
     VITE_PUBLIC_SENTRY_SEND_DEFAULT_PII: false,
     VITE_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: 0,
     VITE_PUBLIC_SENTRY_TX_FAILURE_SAMPLE_RATE: NaN,

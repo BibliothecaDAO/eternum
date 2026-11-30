@@ -77,7 +77,6 @@ const AREAS = {
     "ui/modules/settings",
     "ui/modules/boot-loader",
     "ui/modules/loading-oroborus.tsx",
-    "ui/modules/construction-gate.tsx",
     "ui/modules/entity-details/realm/realm-details.tsx",
     "ui/shared/error-boundary.tsx",
     "ui/shared/components/world-loading.tsx",

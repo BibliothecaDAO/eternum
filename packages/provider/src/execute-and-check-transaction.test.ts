@@ -52,7 +52,8 @@ describe("provider submission boundary", () => {
     const first = provider.upgrade_realm({ signer, realm_entity_id: 1 }).catch(() => undefined);
     const next = provider.upgrade_realm({ signer, realm_entity_id: 2 });
     const other = provider.upgrade_realm({ signer: { address: "0x222" } as AccountInterface, realm_entity_id: 3 });
-    await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(outcomes.size).toBe(3));
+    expect(submit).toHaveBeenCalledTimes(3);
     expect(submit.mock.calls.map(([actor]) => (actor as AccountInterface).address)).toEqual([
       "0x111",
       "0x111",

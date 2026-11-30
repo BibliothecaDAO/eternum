@@ -704,7 +704,6 @@ function allocateWorldmapInteractionDebugInstanceId(): number {
 
 function resolveExploreClientLatencyPhase(stage: string | undefined): ClientActionLatencyPhase | undefined {
   if (stage === "explore_calls_built") return "calls_built";
-  if (stage === "explore_submit_guard_released") return "submit_guard_released";
   if (stage === "explore_sign_send_started") return "sign_send_started";
   return undefined;
 }
