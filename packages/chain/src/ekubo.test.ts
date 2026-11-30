@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -10,7 +11,7 @@ import {
 } from "./ekubo";
 import lordsForUsdc from "./fixtures/ekubo-lords-usdc-quote.json";
 import strkForLords from "./fixtures/ekubo-strk-lords-quote.json";
-import { MAINNET_TOKENS } from "./tokens";
+import { MAINNET_TOKENS, type MainnetToken } from "./tokens";
 
 const STRK = MAINNET_TOKENS.strk.address;
 const QUOTER = "https://prod-api-quoter.ekubo.org/23448594291968334";
@@ -175,4 +176,41 @@ describe("the slippage bound", () => {
     expect(withSlippage(1n, 50n)).toBe(2n);
     expect(withSlippage(0n, 50n)).toBe(0n);
   });
+});
+
+const SWAPPED = (Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter(
+  (key) => key !== "lords",
+);
+
+const recordedRoute = (key: MainnetToken) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`./fixtures/ekubo-routes/${key}.json`, import.meta.url),
+      "utf8",
+    ),
+  ) as { splits: { amount_specified: string }[] };
+
+describe("every token the shop swaps to LORDS", () => {
+  it.each(SWAPPED)(
+    "has Ekubo's single route from %s to the LORDS of a $10 purchase, recorded from mainnet, which the swap builds",
+    async (key) => {
+      const answer = recordedRoute(key);
+      const lordsWei = -BigInt(answer.splits[0]!.amount_specified);
+      const bought = await ekuboLordsPurchase(
+        {
+          sellToken: MAINNET_TOKENS[key].address,
+          lordsWei,
+          slippageBps: 50n,
+        },
+        answering(answer).get,
+      );
+      expect(bought.calls.map(({ entrypoint }) => entrypoint)).toEqual([
+        "transfer",
+        "multihop_swap",
+        "clear_minimum",
+        "clear",
+      ]);
+      expect(bought.calls[0]!.contractAddress).toBe(MAINNET_TOKENS[key].address);
+    },
+  );
 });
