@@ -355,6 +355,42 @@ describe("judgePanelGeometry", () => {
     expect(result.failures.map((f) => f.kind)).toEqual(["clipped-interactive", "floating-overflow"]);
   });
 
+  it("ignores scrolled controls clipped above the tab bar and fullscreen overlay-sheet modals", () => {
+    const phone = { width: 390, height: 844, scrollWidth: 390 };
+    const tabBar = { label: "Places", rect: box(8, 776, 374, 60) };
+    const scrolled = judgePanelGeometry({
+      found: true,
+      viewport: phone,
+      panel: { tag: "section", label: "Settings", rect: box(8, 342, 374, 422) },
+      tabBar,
+      controls: [
+        {
+          id: 0,
+          tag: "button",
+          label: "Notifications",
+          rect: box(24, 740, 120, 64),
+          visibleRect: box(24, 740, 120, 24),
+          ancestorIds: [],
+        },
+      ],
+      overflows: [],
+    });
+    expect(scrolled).toEqual({ ok: true, failures: [] });
+
+    const modal = judgePanelGeometry(
+      {
+        found: true,
+        viewport: phone,
+        panel: { tag: "section", label: "The mist lifted", rect: box(0, 0, 390, 844) },
+        tabBar,
+        controls: [],
+        overflows: [],
+      },
+      { category: "overlay-sheet" },
+    );
+    expect(modal).toEqual({ ok: true, failures: [] });
+  });
+
   it("fails when the panel never opens or renders the NotFound fallback", () => {
     const missing = judgePanelGeometry({ found: false, viewport: DESKTOP_VIEWPORT });
     expect(missing.ok).toBe(false);

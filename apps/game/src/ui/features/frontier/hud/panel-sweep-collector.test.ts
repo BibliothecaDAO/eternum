@@ -332,4 +332,36 @@ describe("panel sweep in-browser collector", () => {
     expect(kinds.has("clipped-interactive")).toBe(true);
     expect(verdict.failures.filter((f: { kind: string }) => f.kind === "floating-overflow")).toHaveLength(2);
   });
+
+  it("allows scrollable controls clipped by overflow-y: auto above the tab bar and fullscreen overlay-sheet modals", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    document.body.innerHTML = `
+      <section data-kit-sheet aria-label="Research" style="overflow: hidden;">
+        <div id="scroll-body" style="overflow-y: auto;">
+          <button id="off-fold" type="button">Supply yard</button>
+          <button id="partial-fold" type="button">Notifications</button>
+        </div>
+      </section>
+      <nav aria-label="Places" class="frontier-tab-bar">Places</nav>
+    `;
+    const sheet = document.querySelector("[data-kit-sheet]")!;
+    const body = document.querySelector("#scroll-body")!;
+    const offFold = document.querySelector("#off-fold")!;
+    const partialFold = document.querySelector("#partial-fold")!;
+    const tabBar = document.querySelector(".frontier-tab-bar")!;
+
+    setRect(sheet, 8, 156, 374, 608);
+    setRect(body, 8, 220, 374, 544);
+    setRect(offFold, 24, 820, 140, 44);
+    setRect(partialFold, 24, 740, 140, 64);
+    setRect(tabBar, 8, 776, 374, 60);
+
+    const hudVerdict = judgePanelGeometry(collect("[data-kit-sheet]"), { category: "hud-surface" });
+    expect(hudVerdict).toEqual({ ok: true, failures: [] });
+
+    setRect(sheet, 0, 0, 390, 844);
+    const overlayVerdict = judgePanelGeometry(collect("[data-kit-sheet]"), { category: "overlay-sheet" });
+    expect(overlayVerdict).toEqual({ ok: true, failures: [] });
+  });
 });
