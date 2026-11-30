@@ -23,13 +23,12 @@ import { NameField, PortraitGrid } from "../sign-in/fields";
 type Open = "name" | "portrait" | null;
 
 export const AccountCard = ({ session }: { session: Session }) => {
-  const refresh = useIdentitySessionStore((state) => state.refresh);
   const account = useAccountStore((state) => state.account?.address);
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const done = () => {
     close();
-    void refresh();
+    void useIdentitySessionStore.getState().refresh();
   };
   const { card, leaveName } = useNameFocusReturn(open);
   return (

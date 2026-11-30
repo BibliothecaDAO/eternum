@@ -14,7 +14,7 @@ import {
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
 
-import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
+import { identityClient } from "@/hooks/context/identity-session";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { L2_LORDS } from "@/runtime/l2-rpc";
 import { shopItemMeaning, shopPackMeaning, WELCOME_PACK_HERO_URL } from "@/ui/design-system/domain-icon-meaning";
@@ -110,13 +110,10 @@ type WalletState = {
 };
 
 export const FragmentsPage = ({ spends = SEASON_SPENDS_FRAGMENTS }: { spends?: boolean } = {}) => {
-  const { session } = useIdentitySession();
   if (!spends) {
     return (
       <PageFrame title={WORDS.shop}>
-        <SignedInOnly fallback={(card) => card}>
-          {() => <ShopClosed owner={session?.user.realmsId ?? null} />}
-        </SignedInOnly>
+        <SignedInOnly fallback={(card) => card}>{(_account, owner) => <ShopClosed owner={owner} />}</SignedInOnly>
       </PageFrame>
     );
   }
@@ -136,11 +133,11 @@ const ShopClosed = ({ owner }: { owner: string | null }) => (
 
 const OpenFragmentsPage = () => (
   <SignedInOnly fallback={(card) => <PageFrame title={WORDS.shop}>{card}</PageFrame>}>
-    {(account) => <SignedInShopPage account={account} />}
+    {(account, owner) => <SignedInShopPage account={account} owner={owner} />}
   </SignedInOnly>
 );
 
-const SignedInShopPage = ({ account }: { account: string }) => {
+const SignedInShopPage = ({ account, owner }: { account: string; owner: string }) => {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const directory = useDirectory();
@@ -166,6 +163,7 @@ const SignedInShopPage = ({ account }: { account: string }) => {
       ) : (
         <ShopWorkspace
           account={account}
+          owner={owner}
           game={game}
           hasExplicitGame={explicitGame !== null}
           questBonusPercent={questBonusPercent}
@@ -211,6 +209,7 @@ const initialSelectionOf = (
 
 const ShopWorkspace = ({
   account,
+  owner,
   game,
   hasExplicitGame,
   questBonusPercent,
@@ -220,6 +219,7 @@ const ShopWorkspace = ({
   next,
 }: {
   account: string;
+  owner: string;
   game: ShopGameRef | null;
   hasExplicitGame: boolean;
   questBonusPercent: number | null;
@@ -230,7 +230,6 @@ const ShopWorkspace = ({
 }) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { session } = useIdentitySession();
   const { search } = useLocation();
   const phone = useLayout() === "phone";
   const webCheckout = allowsWebCheckout();
@@ -249,7 +248,6 @@ const ShopWorkspace = ({
     retry: false,
   });
   const methods = methodsQuery.data;
-  const owner = session?.user.realmsId ?? null;
   const canBuyNow = webCheckout && game !== null;
   const offSeason = !directoryFailure && game === null;
   const activeRailReady = canRenderActiveRail(paying, game, wallet.payer ?? null, methods);

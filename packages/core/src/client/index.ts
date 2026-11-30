@@ -1,6 +1,7 @@
 export * from "./game-scope";
 export * from "./herald-http";
 export * from "./herald-session";
+export * from "./known-fact";
 export * from "./native-fact-store";
 export { nativeModelDefinition } from "./native-models";
 export * from "./submit";

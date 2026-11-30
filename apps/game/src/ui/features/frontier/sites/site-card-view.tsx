@@ -35,7 +35,7 @@ import { useEnterConfirms } from "../hud/enter-confirms";
 import type { Cost } from "../hud/army-order";
 import { GuardToken } from "../hud/army-token";
 import { UnitDetailsTrigger, type UnitDetailsSubject } from "../troops/unit-details-popover";
-import { AttackStamina, FightArena } from "./fight-side";
+import { AttackStamina, FIGHT_PORTRAIT_SIZE, FightArena } from "./fight-side";
 import { BeastMarkBadge, CombatMarkBadge } from "./combat-mark";
 import type { SiteKind } from "@bibliothecadao/eternum";
 import type { SiteFight } from "./site-card-plan";
@@ -296,7 +296,7 @@ const FightPanel = ({
       army
         ? {
             label: ARMY,
-            mark: <SemanticIcon name={army.art} size={96} className="size-full" />,
+            mark: <SemanticIcon name={army.art} size={FIGHT_PORTRAIT_SIZE} className="size-full" />,
             before: army.troops,
             kept: facing && armyLeft(facing),
             combatCategory: army.category,
@@ -318,7 +318,7 @@ const FightPanel = ({
       guard !== null
         ? {
             label: beast?.name ?? TROOPS,
-            mark: <SemanticIcon name={guardIcon} size={96} className="size-full" />,
+            mark: <SemanticIcon name={guardIcon} size={FIGHT_PORTRAIT_SIZE} className="size-full" />,
             before: guard,
             kept: facing?.fight.guardLeft,
             bane: siteGuard ? "guards" : undefined,

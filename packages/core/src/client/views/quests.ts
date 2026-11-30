@@ -12,6 +12,7 @@ import {
 } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { RESOURCE_PRODUCTION_MODELS, ResourceManager } from "../../managers/resource-manager";
+import { presentOrKnownAbsent } from "../known-fact";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
 import { dayAtIndex, dayOf, type SeasonCalendar } from "../../utils/days";
 import { isCommandEnabled, spendsFragments } from "../../utils/mode-rules";
@@ -269,17 +270,6 @@ export function readSeasonPass(
 ): NativeFactResult<{ present: boolean }> {
   const key = { game_id: gameId, account };
   return presentOrKnownAbsent(store, "Seal", store.get("Seal", key), key);
-}
-
-function presentOrKnownAbsent(
-  store: NativeFactStore,
-  model: "Seal" | "SettledRealm",
-  present: unknown,
-  row: Record<string, unknown>,
-): NativeFactResult<{ present: boolean }> {
-  if (present) return { known: { present: true } };
-  const absence = store.absenceKnown(model, row);
-  return absence.known ? { known: { present: false } } : { unknown: absence.unknown };
 }
 
 const SECONDS_PER_DAY = 86_400;

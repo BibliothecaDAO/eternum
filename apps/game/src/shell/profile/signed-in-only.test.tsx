@@ -39,7 +39,7 @@ const open = async (path: string) => {
   setViewportWidth(1440);
   vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: false, error: null });
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -62,22 +62,26 @@ const open = async (path: string) => {
   return container;
 };
 
-it("draws the Sign in card immediately on /profile while getSession is pending and upgrades to AccountHub when session arrives", async () => {
+it("draws a neutral unknown placeholder on /profile while getSession is loading, never Sign in, then upgrades to AccountHub", async () => {
   const page = await open("/profile");
-  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).toContain(WORDS.signIn);
+  expect(page.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
+  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(WORDS.signIn);
   expect(page.querySelector("[data-you-hub]")).toBeNull();
-  expect(page.querySelector('[role="status"]')).toBeNull();
 
   await act(async () => useIdentitySessionStore.getState().applySession(SESSION));
+  expect(page.querySelector('[data-state="unknown"]')).toBeNull();
   expect(page.querySelector("[data-you-hub]")).not.toBeNull();
   expect(page.textContent).toContain("Maelis");
 });
 
-it("draws the Sign in card immediately on /shop while getSession is pending and upgrades to Shop when session arrives", async () => {
+it("draws a neutral unknown placeholder on /shop while getSession is loading, and shows Sign in only once anonymous", async () => {
   const page = await open("/shop");
-  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).toContain(WORDS.signIn);
+  expect(page.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
+  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(WORDS.signIn);
   expect(page.querySelector("[data-shop-page]")).toBeNull();
-  expect(page.querySelector('[role="status"]')).toBeNull();
+
+  await act(async () => useIdentitySessionStore.getState().applySession(null));
+  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).toContain(WORDS.signIn);
 
   await act(async () => useIdentitySessionStore.getState().applySession(SESSION));
   expect(page.querySelector("[data-shop-page]")).not.toBeNull();

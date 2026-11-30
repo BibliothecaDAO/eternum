@@ -1,4 +1,4 @@
-import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useIdentitySession } from "@/hooks/context/identity-session";
 import type { AspectId } from "@bibliothecadao/types";
 import { profileOfIdentityUser } from "@realms-world/identity";
 import { useMemo } from "react";
@@ -29,7 +29,8 @@ export const useChatMentions = (zoneId?: string) => {
   const messages = useRealtimeChatSelector((state) => (zoneId ? state.worldZones[zoneId]?.messages : undefined));
   const online = useRealtimeChatSelector((state) => state.onlinePlayers);
   const self = useRealtimeChatSelector((state) => state.identity?.playerId);
-  const user = useIdentitySessionStore((state) => state.session?.user);
+  const identity = useIdentitySession();
+  const user = identity.status === "signed-in" ? identity.session.user : undefined;
   return useMemo(() => {
     const me = user ? profileOfIdentityUser(user).name : null;
     const others = new Map<string, MentionablePlayer>();

@@ -222,6 +222,7 @@ type AppBarPlace = {
   place?: string;
   badge?: ReactNode;
   current: boolean;
+  pending?: boolean;
 };
 
 /**
@@ -258,7 +259,13 @@ export const AppTopBar = ({
 );
 
 const AppBarLink = ({ place }: { place: AppBarPlace }) =>
-  place.onSelect ? (
+  place.pending ? (
+    <span data-role="tab" data-state="unknown" aria-busy="true" className="app-bar__place">
+      <span className="app-skeleton w-20" aria-hidden="true">
+        <i />
+      </span>
+    </span>
+  ) : place.onSelect ? (
     <button
       type="button"
       data-role="tab"
@@ -791,9 +798,9 @@ export const AppEmpty = ({ icon, line, action }: { icon: IconMeaning; line: stri
 
 /** Rows standing in for a list that is coming. */
 export const AppSkeleton = ({ rows = 3 }: { rows?: number }) => (
-  <span className="app-skeleton" aria-hidden>
+  <span className="app-skeleton" data-state="unknown" aria-busy="true">
     {Array.from({ length: rows }, (_, index) => (
-      <i key={index} style={{ width: `${92 - index * 14}%` }} />
+      <i key={index} aria-hidden="true" style={{ width: `${92 - index * 14}%` }} />
     ))}
   </span>
 );

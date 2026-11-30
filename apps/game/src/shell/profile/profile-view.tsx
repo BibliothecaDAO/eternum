@@ -46,10 +46,10 @@ import { useNowSeconds } from "../use-now";
 import { RealmsSheet, RealmsStatus } from "./holdings-strip";
 
 const useCardProfile = (account: string, own: boolean) => {
-  const { session } = useIdentitySession();
-  const fromSession = own && session !== null;
+  const identity = useIdentitySession();
+  const fromSession = own && identity.status === "signed-in";
   const looked = usePlayerProfile(fromSession ? null : account);
-  return fromSession ? { ...profileOfIdentityUser(session.user), known: true } : looked;
+  return fromSession ? { ...profileOfIdentityUser(identity.session.user), known: true } : looked;
 };
 
 const HISTORY = 8;

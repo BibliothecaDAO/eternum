@@ -55,8 +55,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("says the LORDS are being read while the payer is still being read, and their amount once the ledger answers", async () => {
-  expect(await read(null)).toBe("reading");
+it("returns null when there is no owner instead of spinning forever, and reads the amount once an owner answers", async () => {
+  expect(await read(null)).toBe("null");
   expect(await read("0x7")).toBe("1000");
 });
 

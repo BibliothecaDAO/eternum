@@ -786,6 +786,7 @@ export const TRANSFER_REFUSED = "The game refused it.";
 export const NAME_UNAVAILABLE = "Name unavailable";
 /** A player whose name identity has not answered yet: an ellipsis, named so for a screen reader, never the stand-in. */
 export const NAME_WAITING = "Loading name";
+export const ACCOUNT_WAITING = "Loading account";
 
 export const needsHave = (need: string, noun: string, have: string) => `Needs ${need} ${noun}, have ${have}`;
 export const needsOverLimit = (need: string, noun: string, limit: string) =>

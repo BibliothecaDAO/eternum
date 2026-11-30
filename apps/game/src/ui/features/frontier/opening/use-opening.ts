@@ -90,10 +90,12 @@ export function useOpening(
   skipAll: () => void;
   offerDue: boolean;
 } {
-  const owner = notificationOwnerOf(useIdentitySession().session) || null;
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) || null : null;
   useEffect(() => {
+    if (identity.status === "loading") return;
     void loadOpening(owner);
-  }, [owner]);
+  }, [identity.status, owner]);
   useEffect(() => {
     const retry = () => void flush();
     const timer = setInterval(retry, RETRY_MS);

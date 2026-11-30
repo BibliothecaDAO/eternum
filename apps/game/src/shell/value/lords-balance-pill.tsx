@@ -51,7 +51,7 @@ const TopBarHoldings = ({ owner }: { owner: string | null }) => {
 };
 
 export const LordsBalancePill = () => {
-  const { session } = useIdentitySession();
-  if (!session) return null;
-  return <TopBarHoldings owner={session.user.realmsId ?? null} />;
+  const identity = useIdentitySession();
+  if (identity.status !== "signed-in") return null;
+  return <TopBarHoldings owner={identity.session.user.realmsId ?? null} />;
 };

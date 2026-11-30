@@ -43,7 +43,7 @@ const resultsGap = (player: Read, history: Read & { data?: { failures: readonly 
     : gapOf("results", history, history.data?.failures.length ? history.data.failures : null);
 
 export const usePlayFacts = () => {
-  const { status, settled, error: identityError, retry: retryIdentity } = useIdentitySession();
+  const { status, error: identityError, retry: retryIdentity } = useIdentitySession();
   const directory = useDirectory();
   const calendar = useSeasonCalendar();
   const now = useNowSeconds();
@@ -58,8 +58,9 @@ export const usePlayFacts = () => {
     (gap): gap is SourceGap => gap !== null,
   );
   const opening = calendar.data ? seasonOpening(calendar.data.phases, now) : null;
-  const identityFailure = !settled && identityError !== null ? { error: identityError, retry: retryIdentity } : null;
-  return { identityFailure, directory, now, games, finished, signedIn, board, gaps, opening };
+  const identityFailure =
+    status === "loading" && identityError !== null ? { error: identityError, retry: retryIdentity } : null;
+  return { identityFailure, directory, now, games, finished, signedIn, sessionStatus: status, board, gaps, opening };
 };
 
 export type PlayFacts = ReturnType<typeof usePlayFacts>;

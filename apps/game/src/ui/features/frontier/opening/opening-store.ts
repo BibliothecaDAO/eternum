@@ -189,11 +189,12 @@ let sending: Promise<void> | null = null;
 let again = false;
 
 export const flush = (): Promise<void> => {
+  const current = useOpeningStore.getState();
+  if (!current.owner || (current.status === "ready" && !hasUnsent())) return Promise.resolve();
   if (sending) {
     again = true;
     return sending;
   }
-  if (!useOpeningStore.getState().owner) return Promise.resolve();
   sending = (async () => {
     try {
       do {

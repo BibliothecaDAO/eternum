@@ -7,7 +7,7 @@ import { identityClient, useIdentitySession } from "@/hooks/context/identity-ses
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AGE_LOCKUP, orderMeaning } from "@/ui/design-system/icon-meaning";
-import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppNotice, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { AppCountdownChip } from "@/ui/design-system/kit/clock-chip";
 import { ASPECT_STEP_WORDS, SHARED_LINK_WORDS } from "@/ui/design-system/kit/words";
 
@@ -41,14 +41,23 @@ export const SharedLinkPage = () => {
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
-  const signedIn = useIdentitySession().status === "signed-in";
+  const { status } = useIdentitySession();
+  const signedIn = status === "signed-in";
   const calendar = useSeasonCalendar();
   const now = useNowSeconds();
   const opening = calendar.data ? seasonOpening(calendar.data.phases, now) : null;
   const notice = !valid || opened.isError ? <AppNotice tone="warn" line={SHARED_LINK_WORDS.unknown} /> : undefined;
   const shared = opened.data;
+  const verb =
+    status === "loading" || calendar.isPending ? (
+      <AppSkeleton rows={1} />
+    ) : opening && !signedIn ? (
+      <CreateAccount />
+    ) : (
+      <StartAdventure />
+    );
   return (
-    <StageFrame notice={notice} verb={opening && !signedIn ? <CreateAccount /> : <StartAdventure />}>
+    <StageFrame notice={notice} verb={verb}>
       <img src={AGE_LOCKUP.frontier} alt={ageOf("frontier").name} className="h-28 w-auto" />
       {shared?.kind === "aspect" ? (
         <InviteCard invite={shared} />

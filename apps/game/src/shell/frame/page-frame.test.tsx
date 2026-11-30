@@ -4,9 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { createRoutesFromChildren, MemoryRouter, Routes, useLocation, type RouteObject } from "react-router-dom";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { appRoutes, RETIRED_REDIRECTS } from "@/app";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { COSMETICS_WORDS, WORDS } from "@/ui/design-system/kit/words";
@@ -47,6 +48,10 @@ const shellPaths = (): string[] => {
 };
 
 let root: Root | null = null;
+beforeEach(() => {
+  vi.spyOn(identityClient, "getSession").mockResolvedValue(null);
+  useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
+});
 afterEach(async () => {
   await act(async () => root?.unmount());
   root = null;

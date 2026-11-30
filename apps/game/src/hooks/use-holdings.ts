@@ -11,12 +11,13 @@ import { readHeldRealms } from "@/services/realm-entry";
 
 /** The Realms the account's linked wallet holds (the relay's held-Realms read); not asked without a linked wallet. */
 export const useHeldRealms = () => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
+  const session = identity.status === "signed-in" ? identity.session : null;
   const wallet = session?.user.address ?? null;
   const held = useQuery({
     queryKey: ["held-realms", session?.user.realmsId ?? null, wallet] as const,
     queryFn: readHeldRealms,
-    enabled: wallet !== null,
+    enabled: identity.status === "signed-in" && wallet !== null,
     retry: false,
     staleTime: 60_000,
   });

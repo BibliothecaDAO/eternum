@@ -29,7 +29,10 @@ vi.mock("@bibliothecadao/eternum/game-client", () => ({
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   identityClient: { approveDeviceChange },
-  useIdentitySession: () => identity,
+  useIdentitySession: () =>
+    identity.session
+      ? { status: "signed-in", session: identity.session, error: null, retry: vi.fn() }
+      : { status: "anonymous", session: null, error: null, retry: vi.fn() },
 }));
 vi.mock("@/runtime/world/shards", () => ({
   requireOpenShard: async (chainId: string) => ({

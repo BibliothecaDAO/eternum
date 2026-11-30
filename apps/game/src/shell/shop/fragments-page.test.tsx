@@ -73,9 +73,9 @@ vi.mock("../profile/profile-pages", () => ({
     children,
     fallback,
   }: {
-    children: (account: string) => ReactNode;
+    children: (account: string, owner: string) => ReactNode;
     fallback: (card: ReactNode) => ReactNode;
-  }) => (sessionSignedIn.current ? children("realms-1") : fallback(<div data-sign-in-card />)),
+  }) => (sessionSignedIn.current ? children("realms-1", "realms-1") : fallback(<div data-sign-in-card />)),
 }));
 
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";

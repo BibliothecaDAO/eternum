@@ -2417,9 +2417,9 @@ export const HudLoading = ({ line }: { line: string }) => (
 
 /** Rows standing in for a list that is coming. */
 export const HudSkeleton = ({ rows = 3 }: { rows?: number }) => (
-  <span className="flex flex-col gap-2" aria-hidden="true">
+  <span className="flex flex-col gap-2" data-state="unknown" aria-busy="true">
     {Array.from({ length: rows }, (_, index) => (
-      <span key={index} className="ui-skeleton block" style={{ width: `${90 - index * 15}%` }} />
+      <span key={index} className="ui-skeleton block" aria-hidden="true" style={{ width: `${90 - index * 15}%` }} />
     ))}
   </span>
 );

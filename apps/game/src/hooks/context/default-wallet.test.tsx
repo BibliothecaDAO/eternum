@@ -2,14 +2,24 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const identity = vi.hoisted(() => ({ read: vi.fn(), realmsId: "0xa" }));
+const identity = vi.hoisted(() => ({
+  read: vi.fn(),
+  status: "signed-in" as "loading" | "anonymous" | "signed-in",
+  realmsId: "0xa",
+}));
 vi.mock("./identity-session", () => {
-  const state = () => ({ session: { user: { realmsId: identity.realmsId } } });
+  const sessionOf = () => (identity.status === "signed-in" ? { user: { realmsId: identity.realmsId } } : null);
   return {
     identityClient: { readDefaultWallet: identity.read },
-    useIdentitySessionStore: Object.assign((select: (value: ReturnType<typeof state>) => unknown) => select(state()), {
-      getState: state,
-    }),
+    useIdentitySessionStore: {
+      getState: () => ({ status: identity.status, session: sessionOf() }),
+    },
+    useIdentitySession: () =>
+      identity.status === "signed-in"
+        ? { status: "signed-in", session: { user: { realmsId: identity.realmsId } }, error: null, retry: () => {} }
+        : identity.status === "anonymous"
+          ? { status: "anonymous", session: null, error: null, retry: () => {} }
+          : { status: "loading", error: null, retry: () => {} },
   };
 });
 
@@ -40,7 +50,20 @@ const unmount = async () => {
 };
 afterEach(async () => {
   await unmount();
+  identity.status = "signed-in";
   identity.read.mockReset();
+});
+
+it("keeps wallet unknown while identity is loading instead of reporting no wallet", async () => {
+  identity.status = "loading";
+  await mount();
+  expect(seen).toMatchObject({ wallet: undefined, failed: false });
+  expect(identity.read).not.toHaveBeenCalled();
+
+  await unmount();
+  identity.status = "anonymous";
+  await mount();
+  expect(seen).toMatchObject({ wallet: null, failed: false });
 });
 
 it("reads again by itself a while after a failure, so the wallet arrives without a reload", async () => {

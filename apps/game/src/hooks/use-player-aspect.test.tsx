@@ -236,7 +236,7 @@ describe("realtime chat Aspect username colors via NativeFactStore", () => {
       const aspectOf = useGamePlayerAspect();
       const { stripLine } = useChatStrip({
         zoneId: GLOBAL_CHAT_CHANNEL_ID,
-        signedIn: true,
+        identityStatus: "signed-in",
         readPlace: (place) => place.name,
         aspectOf,
       });

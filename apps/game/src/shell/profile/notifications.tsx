@@ -19,12 +19,12 @@ const NO_LEVEL = "" as NotificationLevel;
  * moves to the account at sign-in. A switch that failed turns back with the reason.
  */
 export const NotificationsCard = () => {
-  const { session } = useIdentitySession();
-  const owner = notificationOwnerOf(session);
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const preferences = useNotificationPreferences(owner);
   const device = useThisDevice(owner);
   const level = preferences.saved?.level;
-  const waiting = preferences.status !== "ready";
+  const waiting = identity.status === "loading" || preferences.status !== "ready";
   return (
     <section className="flex flex-col gap-3">
       <div className={cn(waiting && "pointer-events-none opacity-50")}>

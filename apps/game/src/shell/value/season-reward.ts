@@ -216,12 +216,13 @@ const useActiveRewardClock = (active: boolean): number => {
 };
 
 export const useSeasonReward = (): SeasonRewardState | null => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const directory = useDirectory();
   const settled = useSettledGames();
-  const payoutWallet = session ? payoutAddressOf(session.user) : null;
+  const signedIn = identity.status === "signed-in";
+  const payoutWallet = signedIn ? payoutAddressOf(identity.session.user) : null;
 
-  const candidate = session
+  const candidate = signedIn
     ? (endedSeasons(directory.data?.games ?? [], settled.data ?? []).find(
         (game): game is AspectSeasonGame => isAspectSeason(game) && seasonRealm(game) !== null,
       ) ?? null)

@@ -126,9 +126,15 @@ export const useRealmsAccountOf = (): ((realmsId: string) => string | null) => {
 };
 
 export const useRealmsPlayer = () => {
-  const { session } = useIdentitySession();
-  const guardian = useQuery({ ...GUARDIAN_QUERY, enabled: session !== null });
-  return { ...guardian, data: realmsPlayerOf(session?.user.realmsId, guardian.data) };
+  const identity = useIdentitySession();
+  const loadingIdentity = identity.status === "loading";
+  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
+  const guardian = useQuery({ ...GUARDIAN_QUERY, enabled: realmsId !== null });
+  return {
+    ...guardian,
+    isPending: loadingIdentity || guardian.isPending,
+    data: realmsId ? realmsPlayerOf(realmsId, guardian.data) : null,
+  };
 };
 
 /** The signed-in player's account address outside React, as `useRealmsPlayer` reads it: null until both have answered. */
@@ -159,13 +165,14 @@ export const followRealmsPlayer = (onChange: () => void): (() => void) => {
 };
 
 export const useDirectory = () => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const client = useQueryClient();
-  const realmsId = session?.user.realmsId ?? null;
+  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   return useQuery({
     queryKey: [...DIRECTORY_QUERY_KEY, realmsId],
     queryFn: async () =>
       fetchDirectories(realmsId ? realmsPlayerOf(realmsId, await client.fetchQuery(GUARDIAN_QUERY)) : null),
+    enabled: identity.status !== "loading",
     refetchInterval: (query) => (isCatchingUp(query.state.data) ? DIRECTORY_CATCH_UP_MS : DIRECTORY_POLL_MS),
   });
 };

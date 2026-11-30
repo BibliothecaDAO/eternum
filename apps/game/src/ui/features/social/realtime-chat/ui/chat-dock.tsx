@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
+import type { IdentitySessionStatus } from "@/hooks/context/identity-session";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon } from "@/ui/design-system/icon";
 import { HudAspectName, HudChip, HudPage, HudPill } from "@/ui/design-system/kit/hud-elements";
@@ -26,38 +27,44 @@ const historyState = (
 const CHAT_UNAVAILABLE = "Chat unavailable";
 
 const chatStripLine = ({
-  signedIn,
+  identityStatus,
   connection,
-  joined,
+  roomUnavailable,
   history,
   last,
 }: {
-  signedIn: boolean;
+  identityStatus: IdentitySessionStatus;
   connection: RealtimeConnectionStatus;
-  joined: boolean;
+  roomUnavailable: boolean;
   history: HistoryState;
   last: ReactNode;
 }): ReactNode => {
-  if (!signedIn) return CHAT_WORDS.signInToChat;
-  if (connection === "connected" && !joined) return CHAT_UNAVAILABLE;
+  if (identityStatus === "loading")
+    return <span data-state="unknown" aria-busy="true" className="ui-skeleton block w-28" />;
+  if (identityStatus === "anonymous") return CHAT_WORDS.signInToChat;
   if (last) return last;
-  if (connection === "error" || history === "failed") return CHAT_UNAVAILABLE;
+  if (connection === "error" || history === "failed" || roomUnavailable) return CHAT_UNAVAILABLE;
   return history === "answered" ? CHAT_WORDS.noMessages : "Loading chat…";
 };
 
 export const useChatStrip = ({
   zoneId,
-  signedIn,
+  identityStatus,
   readPlace,
   aspectOf,
 }: {
   zoneId: string;
-  signedIn: boolean;
+  identityStatus: IdentitySessionStatus;
   readPlace: (place: SharedPlace) => string;
   aspectOf?: (playerId: string) => AspectId | null;
 }) => {
   const connection = useRealtimeChatSelector((state) => state.connectionStatus);
-  const joined = useRealtimeChatSelector((state) => state.joinedZoneIds.includes(zoneId));
+  const roomUnavailable = useRealtimeChatSelector(
+    (state) =>
+      state.connectionStatus === "connected" &&
+      !state.joinedZoneIds.includes(zoneId) &&
+      (!state.grantedRooms.includes(zoneId) || state.leftZoneIds.includes(zoneId)),
+  );
   const lastMessage = useRealtimeChatSelector((state) =>
     state.worldZones[zoneId]?.messages.findLast(
       (message) => state.blockList !== null && !state.blockList.blocked.includes(message.sender.playerId),
@@ -69,9 +76,9 @@ export const useChatStrip = ({
   const lastPlace = lastMessage ? placeOf(lastMessage.metadata) : null;
   const senderAspect = lastMessage && aspectOf ? aspectOf(lastMessage.sender.playerId) : null;
   const stripLine = chatStripLine({
-    signedIn,
+    identityStatus,
     connection,
-    joined,
+    roomUnavailable,
     history,
     last: lastMessage && (
       <>
@@ -88,7 +95,7 @@ export const useChatStrip = ({
 export function ChatDock({
   open,
   onOpenChange,
-  signedIn,
+  identityStatus,
   onSignIn,
   stripLine,
   unread,
@@ -98,7 +105,7 @@ export function ChatDock({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  signedIn: boolean;
+  identityStatus: IdentitySessionStatus;
   onSignIn: () => void;
   stripLine: ReactNode;
   unread: number;
@@ -106,6 +113,7 @@ export function ChatDock({
   className?: string;
   children: ReactNode;
 }) {
+  const signedIn = identityStatus === "signed-in";
   const pane = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) pane.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>("input,textarea")?.focus();
@@ -124,7 +132,7 @@ export function ChatDock({
           label="Chat strip"
           aria-expanded={open}
           className="max-w-full"
-          onPress={() => (signedIn ? onOpenChange(!open) : onSignIn())}
+          onPress={identityStatus === "loading" ? undefined : () => (signedIn ? onOpenChange(!open) : onSignIn())}
         >
           {[
             <span key="last" className="flex min-w-0 items-center gap-1.5">

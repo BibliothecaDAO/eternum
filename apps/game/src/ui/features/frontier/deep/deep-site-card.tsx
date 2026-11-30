@@ -154,13 +154,30 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
         onMove: () => requestOrderAt(approach.target),
       }
     : undefined;
-  const attackOrder = (): DeepOrder | DeepBlock =>
-    block ??
-    (adjacent
-      ? stamina && isCovered(stamina)
-        ? { kind: "attack", verb: defended(site) ? "attack" : "take", stamina: need || undefined, busy, onAct: attack }
-        : { kind: "short", line: staminaShortfall(stamina?.held, need, stamina?.wait) }
-      : (move ?? "pickArmy"));
+  const attackOrder = (): DeepOrder | DeepBlock => {
+    if (busy === "attack")
+      return {
+        kind: "attack",
+        verb: defended(site) ? "attack" : "take",
+        stamina: need || undefined,
+        busy,
+        onAct: attack,
+      };
+    return (
+      block ??
+      (adjacent
+        ? stamina && isCovered(stamina)
+          ? {
+              kind: "attack",
+              verb: defended(site) ? "attack" : "take",
+              stamina: need || undefined,
+              busy,
+              onAct: attack,
+            }
+          : { kind: "short", line: staminaShortfall(stamina?.held, need, stamina?.wait) }
+        : (move ?? "pickArmy"))
+    );
+  };
   const guardOrder = (): DeepOrder | DeepBlock => {
     if (!mayGuard(site, viewer)) return "ownerOnly";
     if (block === "otherDay" || block === "noTroops") return block;

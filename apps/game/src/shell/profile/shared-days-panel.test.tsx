@@ -11,7 +11,10 @@ const identity = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/context/identity-session", async (original) => ({
   ...(await original<typeof import("@/hooks/context/identity-session")>()),
-  useIdentitySession: () => identity,
+  useIdentitySession: () =>
+    identity.session
+      ? { status: "signed-in", session: identity.session, error: null, retry: vi.fn() }
+      : { status: "anonymous", session: null, error: null, retry: vi.fn() },
   identityClient: service,
 }));
 

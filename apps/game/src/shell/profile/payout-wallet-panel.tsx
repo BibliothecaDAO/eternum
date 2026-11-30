@@ -11,7 +11,12 @@ import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-
 import { lazy, Suspense, useState } from "react";
 
 import { noteDefaultWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
-import { identityClient, identityUsername, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import {
+  identityClient,
+  identityUsername,
+  useIdentitySession,
+  useIdentitySessionStore,
+} from "@/hooks/context/identity-session";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppChip, AppChoice, AppNotice } from "@/ui/design-system/kit/app-elements";
 
@@ -194,11 +199,12 @@ const CreateWallet = ({
   onCreated: () => void;
   onCodeNeeded: (passkey: NewPasskey | undefined) => void;
 }) => {
-  const session = useIdentitySessionStore((state) => state.session);
+  const identity = useIdentitySession();
   const { wallet: existing } = useDefaultWallet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!session) return null;
+  if (identity.status !== "signed-in") return null;
+  const { session } = identity;
   // Until the account's wallet is known, no passkey is made: one that already has a wallet would get a useless one.
   const unknown = existing === undefined;
   const { realmsId, email } = session.user;

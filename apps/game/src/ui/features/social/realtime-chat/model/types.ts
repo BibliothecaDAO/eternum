@@ -73,6 +73,7 @@ export interface RealtimeChatState {
   client: RealtimeClient | null;
   connectionStatus: RealtimeConnectionStatus;
   joinedZoneIds: string[];
+  leftZoneIds: string[];
   lastConnectionError?: string;
   identity?: RealtimePlayerIdentity;
   baseUrl?: string;

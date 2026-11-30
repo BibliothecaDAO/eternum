@@ -165,7 +165,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
 
   const attackDisabled = forecast === undefined || refusal !== undefined;
   const refusalLine = (() => {
-    if (refusal === undefined) return null;
+    if (isSubmitting || refusal === undefined) return null;
     if (refusal === "insufficient-stamina" && sides) {
       const need = oathAttackStamina(sides.attacker.oaths, configManager.getCombatRules().stamina.stamina_attack_req);
       const held = Number(StaminaManager.getStamina(sides.attacker.troops, executionSecond).amount);
@@ -200,9 +200,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
 
       closeSurface();
     } catch (error) {
-      toast.failed(error, "The attack failed.");
-    } finally {
       setIsSubmitting(false);
+      toast.failed(error, "The attack failed.");
     }
   };
 
