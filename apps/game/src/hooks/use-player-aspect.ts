@@ -24,6 +24,18 @@ const parseFeltAddress = (address: string | bigint | null | undefined): bigint |
   }
 };
 
+export const readHomeAspect = (
+  store: NativeFactStore,
+  gameId: number,
+  home: number | bigint | null | undefined,
+): AspectId | null => {
+  if (home === null || home === undefined) return null;
+  const id = typeof home === "bigint" ? home : Number.isInteger(home) && home >= 0 ? BigInt(home) : null;
+  if (id === null) return null;
+  const row = store.get("HomeAspect", { game_id: gameId, home: id });
+  return row ? catalogAspectId(row.aspect) : null;
+};
+
 export const readPlayerAspects = (store: NativeFactStore, gameId: number): ReadonlyMap<bigint, AspectId> => {
   const byPlayer = new Map<bigint, AspectId>();
   for (const membership of store.inGame("HomeAspect", gameId)) {

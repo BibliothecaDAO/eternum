@@ -2,7 +2,9 @@ import "./feed-line.css";
 import { HudAspectName, HudRanked } from "@/ui/design-system/kit/hud-elements";
 import { useGame } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { playerAspectOf, usePlayerAspects } from "@/hooks/use-player-aspect";
+import { playerAspectOf, readHomeAspect, usePlayerAspects } from "@/hooks/use-player-aspect";
+import { configManager } from "@bibliothecadao/eternum";
+import type { NativeStoryVariant } from "@bibliothecadao/eternum/game-client";
 import { involvesPlayer } from "./event-stories";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
@@ -18,6 +20,38 @@ import { useStoryOpener } from "./story-feed-row";
 import { useSiteBeastMeaning } from "./use-site-beast";
 
 const OUTCOME_TONES = { good: "text-hud-good", bad: "text-hud-bad", neutral: "text-hud-muted" } as const;
+
+const STORY_ENTITY_IS_ACTOR_HOME = {
+  StructureLevelUpStory: true,
+  RealmCreatedStory: true,
+  GuardAddStory: true,
+  ResourceBurnStory: true,
+  ResourceTransferStory: true,
+  ResourceReceiveArrivalStory: true,
+  ProductionStory: true,
+  BuildingPlacementStory: true,
+  BuildingPaymentStory: true,
+  StructureCapturedStory: false,
+  ExplorationReward: false,
+  BlitzFinalized: false,
+  ExplorerCreateStory: false,
+  ExplorerAddStory: false,
+  ExplorerDeleteStory: false,
+  GuardDeleteStory: true,
+  TroopsTransferred: false,
+  LordsWithdrawn: false,
+  SitePayout: false,
+  SpireDiscovered: false,
+  SiteUsed: false,
+  RelicCollected: false,
+  GiftSealBought: false,
+} as const satisfies Record<NativeStoryVariant, boolean>;
+
+const ACTOR_HOME_STORIES = new Set<string>(
+  Object.entries(STORY_ENTITY_IS_ACTOR_HOME)
+    .filter(([, isHome]) => isHome)
+    .map(([name]) => name),
+);
 
 export const FeedLine = ({ story }: { story: ProcessedStoryEvent }) => {
   const line = useToldLine(story);
@@ -60,7 +94,11 @@ const useToldLine = (story: ProcessedStoryEvent) => {
   const player = useAccountStore((state) => state.account?.address ?? null);
   const reading = readFeedStory(story, store);
   const own = involvesPlayer(story, player);
-  const actorAspect = playerAspectOf(playerAspects, reading.actor);
+  const actorAspect =
+    playerAspectOf(playerAspects, reading.actor) ??
+    (reading.actor && ACTOR_HOME_STORIES.has(story.story)
+      ? readHomeAspect(store, configManager.getActiveGameId(), story.entity_id)
+      : null);
   const words = (
     <span className="ui-event__text">
       {"words" in reading ? (
