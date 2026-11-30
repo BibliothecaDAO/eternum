@@ -73,7 +73,6 @@ const GROUND_CAMERA = {
   back: 0,
   lift: 0.6,
 };
-const SKY = 0x819997;
 
 interface Placed {
   label: string;
@@ -113,7 +112,7 @@ class BiomesLabGround {
   constructor(scene: Scene) {
     configureWorldSunShadows(this.sun, true, 2048);
     scene.add(this.terrain.object3d, this.sun, this.sun.target, this.ambient, this.hemisphere);
-    this.atmosphere = new WorldAtmosphereController(scene, this.sun, this.hemisphere, this.ambient, new Fog(SKY));
+    this.atmosphere = new WorldAtmosphereController(scene, this.sun, this.hemisphere, this.ambient, new Fog(new Color()));
     this.terrain.setQuality("high");
   }
 
@@ -407,7 +406,7 @@ export async function mountBiomesLab(
   });
   const renderer = runtime.renderer as LoopRenderer;
   const scene = new Scene();
-  scene.background = new Color(SKY);
+  scene.background = new Color();
   const camera = new PerspectiveCamera(34, 1, 0.1, 400);
   const controls = new OrbitControls(camera, renderer.domElement);
   const ground = new BiomesLabGround(scene);
