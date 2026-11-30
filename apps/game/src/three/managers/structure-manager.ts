@@ -225,10 +225,18 @@ interface StructureManagerMetrics {
 }
 
 /** Scratch state shared by every slice of one visible pass. */
+const STATIC_BEAST_COMBAT_RETURN_SECONDS = 1.6;
+
+interface StaticBeastCombatFacing {
+  yaw: number;
+  remainingSeconds: number;
+}
+
 interface VisibleStructurePassScratch {
   attachmentRetain: Set<number>;
   dirtyModels: Set<StructureModel>;
   retainedRiggedBeastIds: Set<ID>;
+  retainedStaticBeastIds: Set<ID>;
 }
 
 function isWithinBounds(hexCoords: { col: number; row: number }, bounds: WorldSpatialBounds): boolean {
@@ -287,7 +295,7 @@ export class StructureManager {
     ID,
     { model: StructureModel; instanceIndex: number; position: Vector3; scale: Vector3 }
   >();
-  private readonly staticBeastCombatYaw = new Map<ID, number>();
+  private readonly staticBeastCombatYaw = new Map<ID, StaticBeastCombatFacing>();
   private structureAttachmentSignatures: Map<number, string> = new Map();
   private activeStructureAttachmentEntities: Set<number> = new Set();
   private readonly tempCosmeticPosition: Vector3 = new Vector3();
@@ -1540,14 +1548,14 @@ export class StructureManager {
 
     const rotationSeed = hashCoordinates(structure.hexCoords.col, structure.hexCoords.row);
     const rotationIndex = Math.floor(rotationSeed * 6);
-    const modelPaths = this.hasCosmeticSkin(structure)
+    const basePaths = this.hasCosmeticSkin(structure)
       ? structure.cosmeticAssetPaths!
-      : [
-          ...this.getStructureModelIndices(structure).map(
-            (index) => this.structureModelPaths[String(structure.structureType)][index],
-          ),
-          ...(structure.frontierBeast ? [FRONTIER_BEASTS[structure.frontierBeast.beast].path] : []),
-        ];
+      : this.getStructureModelIndices(structure).map(
+          (index) => this.structureModelPaths[String(structure.structureType)][index],
+        );
+    const modelPaths = structure.frontierBeast
+      ? [...basePaths, FRONTIER_BEASTS[structure.frontierBeast.beast].path]
+      : basePaths;
     return resolveStructureRotationY(modelPaths, (rotationIndex * Math.PI) / 3);
   }
 
@@ -1602,7 +1610,12 @@ export class StructureManager {
         diff: visibilityDiff,
         isCurrent: () => !this.shouldDiscardVisibleStructurePass(snapshot),
         remove: (entityId) =>
-          this.removeVisibleStructureInstance(entityId, pass.dirtyModels, pass.retainedRiggedBeastIds),
+          this.removeVisibleStructureInstance(
+            entityId,
+            pass.dirtyModels,
+            pass.retainedRiggedBeastIds,
+            pass.retainedStaticBeastIds,
+          ),
         add: (structure) => this.addVisibleStructureInstance(structure, pass.attachmentRetain, pass.dirtyModels),
         commitVisibleIds: (visibleIds) => this.commitVisibleStructureIds(visibleIds, pass),
       });
@@ -1624,7 +1637,12 @@ export class StructureManager {
       getEntityId: (structure) => structure.entityId,
       isCurrent: () => !this.shouldDiscardVisibleStructurePass(snapshot),
       remove: (entityId) =>
-        this.removeVisibleStructureInstance(entityId, pass.dirtyModels, pass.retainedRiggedBeastIds),
+        this.removeVisibleStructureInstance(
+          entityId,
+          pass.dirtyModels,
+          pass.retainedRiggedBeastIds,
+          pass.retainedStaticBeastIds,
+        ),
       add: (structure) => this.addVisibleStructureInstance(structure, pass.attachmentRetain, pass.dirtyModels),
       commitVisibleIds: (visibleIds) => this.commitVisibleStructureIds(visibleIds, pass),
       schedule: (work, owner) => scheduleFrameBudgetWork(this.chunkWorkScheduler, lane, work, owner),
@@ -1648,16 +1666,22 @@ export class StructureManager {
       }
     });
     const retainedRiggedBeastIds = new Set<ID>();
+    const retainedStaticBeastIds = new Set<ID>();
     for (const structure of visibilityDiff.entering) {
-      if (
-        !this.hasCosmeticSkin(structure) &&
-        structure.frontierBeast &&
-        isRiggedBeastSpecies(structure.frontierBeast.beast)
-      ) {
-        retainedRiggedBeastIds.add(structure.entityId);
+      if (!this.hasCosmeticSkin(structure) && structure.frontierBeast) {
+        if (isRiggedBeastSpecies(structure.frontierBeast.beast)) {
+          retainedRiggedBeastIds.add(structure.entityId);
+        } else {
+          retainedStaticBeastIds.add(structure.entityId);
+        }
       }
     }
-    return { attachmentRetain, dirtyModels: new Set<StructureModel>(), retainedRiggedBeastIds };
+    return {
+      attachmentRetain,
+      dirtyModels: new Set<StructureModel>(),
+      retainedRiggedBeastIds,
+      retainedStaticBeastIds,
+    };
   }
 
   /** Each slice's structures become drawable at its end; only the world bounds wait for the whole pass. */
@@ -1746,7 +1770,7 @@ export class StructureManager {
       );
     const beastModel = models.get(frontierBeastModelIndex(structure.frontierBeast.beast));
     if (beastModel) {
-      const combatYaw = this.staticBeastCombatYaw?.get(structure.entityId);
+      const combatYaw = this.staticBeastCombatYaw?.get(structure.entityId)?.yaw;
       const placed: { position?: Vector3; scale?: Vector3 } = {};
       const beast = this.bindSitePart(
         beastModel,
@@ -1928,12 +1952,16 @@ export class StructureManager {
     entityId: ID,
     dirtyModels: Set<StructureModel>,
     retainedRiggedBeastIds?: ReadonlySet<ID>,
+    retainedStaticBeastIds?: ReadonlySet<ID>,
   ): void {
     this.hexagonScene?.getGroundLights()?.remove(groundLightKey(entityId));
     if (!retainedRiggedBeastIds?.has(entityId)) {
       this.riggedBeasts?.unmount(entityId);
     }
     this.staticBeasts?.delete(entityId);
+    if (!retainedStaticBeastIds?.has(entityId)) {
+      this.staticBeastCombatYaw?.delete(entityId);
+    }
     const bindings = this.structureInstanceBindings.get(entityId);
     if (!bindings) {
       return;
@@ -2111,6 +2139,10 @@ export class StructureManager {
   }
 
   updateAnimations(deltaTime: number, visibility?: AnimationVisibilityContext, animationsPaused = false) {
+    if (!animationsPaused && deltaTime > 0) {
+      this.tickStaticBeastCombatFacing(deltaTime);
+    }
+
     if (!this.isChunkVisible()) {
       return;
     }
@@ -2137,8 +2169,30 @@ export class StructureManager {
     }
     const beast = this.staticBeasts?.get(entityId);
     if (!beast) return;
-    const yaw = worldYawBetween(beast.position, options.targetPosition, this.staticBeastCombatYaw?.get(entityId) ?? 0);
-    this.staticBeastCombatYaw?.set(entityId, yaw);
+    const yaw = worldYawBetween(
+      beast.position,
+      options.targetPosition,
+      this.staticBeastCombatYaw?.get(entityId)?.yaw ?? 0,
+    );
+    this.staticBeastCombatYaw?.set(entityId, { yaw, remainingSeconds: STATIC_BEAST_COMBAT_RETURN_SECONDS });
+    this.applyStaticBeastYaw(beast, yaw);
+  }
+
+  private tickStaticBeastCombatFacing(deltaTime: number): void {
+    if (!this.staticBeastCombatYaw || this.staticBeastCombatYaw.size === 0) return;
+    for (const [entityId, state] of this.staticBeastCombatYaw) {
+      state.remainingSeconds -= deltaTime;
+      if (state.remainingSeconds > 0) continue;
+      this.staticBeastCombatYaw.delete(entityId);
+      const beast = this.staticBeasts?.get(entityId);
+      if (beast) this.applyStaticBeastYaw(beast, 0);
+    }
+  }
+
+  private applyStaticBeastYaw(
+    beast: { model: StructureModel; instanceIndex: number; position: Vector3; scale: Vector3 },
+    yaw: number,
+  ): void {
     const originalPosition = this.dummy.position.clone();
     const originalRotation = this.dummy.rotation.clone();
     const originalScale = this.dummy.scale.clone();

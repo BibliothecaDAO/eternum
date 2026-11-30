@@ -298,7 +298,8 @@ export class RiggedBeastActor {
       this.root.rotation.set(0, this.combatYaw, 0);
     } else if (action === "idle") {
       this.combatTarget = null;
-      this.root.rotation.set(0, this.combatYaw ?? this.restRotationY, 0);
+      this.combatYaw = null;
+      this.root.rotation.set(0, this.restRotationY, 0);
     }
     const looping = next === this.clips.idle;
     next.reset();
@@ -310,6 +311,10 @@ export class RiggedBeastActor {
     this.activeAction = next === this.clips[action] ? action : "idle";
     this.effectShown = false;
     this.returnToIdleAfterOneShot = Boolean(options.returnToIdle && !looping && action !== "death");
+  }
+
+  public isInCombat(): boolean {
+    return this.returnToIdleAfterOneShot;
   }
 
   public isPlayingDeath(): boolean {
@@ -327,6 +332,7 @@ export class RiggedBeastActor {
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
       this.combatTarget = null;
+      this.combatYaw = null;
       this.playAction("idle", { forceRestart: true });
       return;
     }
@@ -584,7 +590,10 @@ export class RiggedBeastLayer {
       visibility?.maxDistance !== undefined ? visibility.maxDistance * visibility.maxDistance : Infinity;
     const cameraPos = visibility?.cameraPosition;
     for (const actor of this.actors.values()) {
-      if (!isActorVisible(actor.position, visibility, maxDistSq)) continue;
+      if (!isActorVisible(actor.position, visibility, maxDistSq)) {
+        if (actor.isInCombat()) actor.update(deltaSeconds, null, false);
+        continue;
+      }
       const emitAura = !cameraPos || cameraPos.distanceToSquared(actor.position) <= AURA_CULL_DISTANCE_SQ;
       actor.update(deltaSeconds, effects, emitAura);
     }

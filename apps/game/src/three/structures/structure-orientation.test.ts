@@ -51,16 +51,17 @@ describe("orientation follows the models drawn", () => {
   });
 
   it.each(Object.entries(FRONTIER_BEASTS))(
-    "preserves %s tile heading alone or with a ruin, and keeps rift alignment when paired with a rift",
+    "faces resting %s toward the camera alone or paired with a ruin, camp, or rift at every tile rotation",
     (_, { path }) => {
-      for (const paths of [[path], [FALLEN_REALM_RUIN_PATH, path]]) {
+      for (const paths of [
+        [path],
+        [FALLEN_REALM_RUIN_PATH, path],
+        [FRONTIER_CAMP_MODEL_PATH, path],
+        [RiftModelPath, path],
+      ]) {
         for (let direction = 0; direction < 6; direction++) {
-          const rotation = (direction * Math.PI) / 3;
-          expect(resolveStructureRotationY(paths, rotation)).toBe(rotation);
+          expect(resolveStructureRotationY(paths, (direction * Math.PI) / 3)).toBe(0);
         }
-      }
-      for (let direction = 0; direction < 6; direction++) {
-        expect(resolveStructureRotationY([RiftModelPath, path], (direction * Math.PI) / 3)).toBe(0);
       }
     },
   );
