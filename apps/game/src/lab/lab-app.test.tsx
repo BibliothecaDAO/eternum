@@ -23,6 +23,7 @@ vi.mock("../ui/features/debug/procedural-terrain-debug-view", () => ({
 vi.mock("../ui/features/debug/model-lab-view", () => ({ ModelLabView: () => <Tool name="models" /> }));
 vi.mock("./beast-motion/beast-motion-view", () => ({ BeastMotionView: () => <Tool name="beast-motion" /> }));
 vi.mock("./troop-clips/troop-clips-view", () => ({ TroopClipsView: () => <Tool name="troop-clips" /> }));
+vi.mock("./biomes/biomes-lab-view", () => ({ BiomesLabView: () => <Tool name="biomes" /> }));
 vi.mock("../ui/features/debug/map-life-lab-view", () => ({ MapLifeLabView: () => <Tool name="life" /> }));
 vi.mock("./endgame-mist/view", () => ({ EndgameMistLabView: () => <Tool name="endgame" /> }));
 vi.mock("./day-end/view", () => ({ DayEndLabView: () => <Tool name="day-end" /> }));

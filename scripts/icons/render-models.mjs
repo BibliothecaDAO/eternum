@@ -22,7 +22,7 @@ await runProof(
     where: (r) => ({ name: r.name }),
   },
   async (b, out, records) => {
-    await b.run("open", `${baseUrl}/lab/kit/resource-icons`, "--ignore-https-errors");
+    await b.run("open", `${baseUrl}/lab/biomes`, "--ignore-https-errors");
     for (const { id, source } of models) {
       const data = await b.evaluate(`(${renderBuildingModel.toString()})(${JSON.stringify(source.model)},1024)`);
       const bytes = Buffer.from(data.split(",")[1], "base64");
