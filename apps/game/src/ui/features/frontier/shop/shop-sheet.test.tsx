@@ -38,6 +38,7 @@ import { shopPackMeaning, WELCOME_PACK_HERO_URL } from "@/ui/design-system/domai
 import { toast } from "@/ui/features/event-feed/notify";
 import { transferArmies } from "../army/transfer-fixture";
 import { REPEATABLE_SHOP_PACKS, useAccountItemCount, welcomePackSummary } from "../value/shop-items";
+import { useInGameShopCheckoutStore, DEFAULT_FRAGMENT_BUNDLE } from "@/shell/shop/in-game-checkout-store";
 import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
 import { ANCIENT_SEAL, formatDollars } from "@bibliothecadao/types";
 import {
@@ -216,34 +217,36 @@ describe("the shop", () => {
     expect(onBuyItem).not.toHaveBeenCalled();
   });
 
-  it("opens direct checkout URLs with active game context for +Get, Direct Seal, and every Pack inside ShopSheet", () => {
+  it("opens in-game checkout drawer state with active game context for +Get, Direct Seal, and every Pack without leaving the game route", () => {
+    useInGameShopCheckoutStore.getState().close();
     renderShop([]);
     act(() => host.querySelector<HTMLButtonElement>("[data-shop-get-fragments]")!.click());
-    const getUrl = new URL(host.querySelector("[data-opened]")!.textContent!, "https://realms.test");
-    expect(getUrl.pathname).toBe("/shop");
-    expect(getUrl.searchParams.get("chain")).toBe("0x1");
-    expect(getUrl.searchParams.get("game")).toBe("1");
-    expect(getUrl.searchParams.get("target")).toBeNull();
-    expect(getUrl.searchParams.get("next")).toBe("/g/0x1/1/map#shop");
+    expect(host.querySelector("[data-opened]")).toBeNull();
+    expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
+      game: { chainId: "0x1", gameId: 1 },
+      selection: { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE },
+    });
 
+    useInGameShopCheckoutStore.getState().close();
     renderShop([]);
     act(() => host.querySelector<HTMLButtonElement>("[data-buy-seal-direct]")!.click());
-    const sealUrl = new URL(host.querySelector("[data-opened]")!.textContent!, "https://realms.test");
-    expect(sealUrl.pathname).toBe("/shop");
-    expect(sealUrl.searchParams.get("target")).toBe("seal");
-    expect(sealUrl.searchParams.get("next")).toBe("/g/0x1/1/map#shop");
+    expect(host.querySelector("[data-opened]")).toBeNull();
+    expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
+      game: { chainId: "0x1", gameId: 1 },
+      selection: { kind: "direct", target: { kind: "seal" } },
+    });
 
     for (const packId of SHOP_PACK_IDS) {
+      useInGameShopCheckoutStore.getState().close();
       renderShop([]);
       act(() => host.querySelector<HTMLButtonElement>(`[data-buy-pack="${packId}"]`)!.click());
-      const opened = new URL(host.querySelector("[data-opened]")!.textContent!, "https://realms.test");
-      expect(opened.pathname).toBe("/shop");
-      expect(opened.searchParams.get("chain")).toBe("0x1");
-      expect(opened.searchParams.get("game")).toBe("1");
-      expect(opened.searchParams.get("target")).toBe("pack");
-      expect(opened.searchParams.get("pack")).toBe(packId);
-      expect(opened.searchParams.get("next")).toBe("/g/0x1/1/map#shop");
+      expect(host.querySelector("[data-opened]")).toBeNull();
+      expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
+        game: { chainId: "0x1", gameId: 1 },
+        selection: { kind: "direct", target: { kind: "pack", packId } },
+      });
     }
+    useInGameShopCheckoutStore.getState().close();
   });
 
   it("executes real BuySeal, BuyGiftSeal, and BuyItem commands end-to-end inside ShopSheet and surfaces failures", async () => {
@@ -409,18 +412,18 @@ describe("the shop", () => {
     expect(getPass()).toBeDefined();
   });
 
-  it("opens Get Fragments for this game from Supplies tab, coming back to the game's shop", () => {
+  it("opens Get Fragments in-game from Supplies tab without leaving the game route", () => {
     renderShop([]);
     selectTab("supplies");
     const get = [...host.querySelectorAll("button")].find(
       (button) => button.textContent === FRAGMENTS_PAGE_WORDS.title,
     )!;
     act(() => get.click());
-    const opened = new URL(host.querySelector("[data-opened]")!.textContent!, "https://realms.test");
-    expect(opened.pathname).toBe("/shop");
-    expect(opened.searchParams.get("chain")).toBe("0x1");
-    expect(opened.searchParams.get("game")).toBe("1");
-    expect(opened.searchParams.get("next")).toBe("/g/0x1/1/map#shop");
+    expect(host.querySelector("[data-opened]")).toBeNull();
+    expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
+      game: { chainId: "0x1", gameId: 1 },
+      selection: { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE },
+    });
   });
 
   it("offers only fragment-spend actions whose command bit is enabled in SliceRules.command_mask while keeping cash-only packs", () => {

@@ -108,8 +108,10 @@ import { linkWalletHref } from "../profile/settings-route";
 import { SEASON_SPENDS_FRAGMENTS } from "../season";
 import { lordsOf } from "../value/ledger";
 import { FragmentsPage } from "./fragments-page";
-import { fragmentsHref } from "./fragments-route";
+import { FRAGMENTS_PATH } from "./fragments-route";
+import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "./in-game-checkout-store";
 import { SEASON_ONE_REALM_SKINS } from "./season-one-skins";
+import { InGameShopCheckoutHost } from "./shop-checkout-drawer";
 import {
   CLOSE,
   FRAGMENTS_PAGE_WORDS,
@@ -141,7 +143,19 @@ const Where = () => {
   return <output data-where>{`${pathname}${search}${hash}`}</output>;
 };
 
-const mount = async (entry: string = fragmentsHref(GAME, "/g/0x52/7/map#shop"), spends: boolean | "default" = true) => {
+const LIVE_GAME = {
+  chainId: GAME.chainId,
+  game_id: GAME.gameId,
+  name: "frontier-1795248000",
+  season_number: 1,
+  mode: "frontier",
+  status: "Live",
+  clock_scale: 1,
+  quest_bonus_percent: 50,
+  clock: { start_main_at: 100, end_at: 9_999_999_999 },
+};
+
+const mount = async (entry: string = FRAGMENTS_PATH, spends: boolean | "default" = true) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.append(container);
@@ -165,6 +179,19 @@ const mount = async (entry: string = fragmentsHref(GAME, "/g/0x52/7/map#shop"), 
     await act(async () => root.unmount());
     container.remove();
   });
+  return container;
+};
+
+const mountOpenDrawer = async (
+  buySelector: string = '[data-buy-fragments="500"]',
+  spends: boolean | "default" = true,
+) => {
+  if (directoryGames.games.length === 0) directoryGames.games = [LIVE_GAME];
+  const container = await mount(FRAGMENTS_PATH, spends);
+  const button = container.querySelector<HTMLButtonElement>(buySelector);
+  if (button && !container.querySelector("[data-shop-checkout-drawer]")) {
+    await act(async () => button.click());
+  }
   return container;
 };
 
@@ -220,7 +247,7 @@ it("offers the store's Fragment bundles in dollars without steering Seal buyers 
     .mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
   const pay = vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivered", fragments: 500 });
   vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
-  const page = await mount();
+  const page = await mountOpenDrawer();
   const packs = [...page.querySelectorAll("[data-drawer-fragment-packs] button")];
   expect(packs.map((pack) => pack.textContent)).toEqual([
     "100 Fragments$1.00",
@@ -254,13 +281,13 @@ it("offers the store's Fragment bundles in dollars without steering Seal buyers 
   expect(pay).toHaveBeenCalledWith(QUOTE.id, "0xtx");
   expect(page.textContent).toContain("+500 Fragments");
   await press(page, FRAGMENTS_PAGE_WORDS.backToShop);
-  expect(page.querySelector("[data-where]")?.textContent).toBe("/g/0x52/7/map#shop");
+  expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 });
 
 it("names the wallet whose balances it lists", async () => {
   installWallet("argentX", { account: WALLET, approves: false });
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
-  const page = await mount();
+  const page = await mountOpenDrawer();
   await press(page, "Pay $5.00");
   await settled(() => expect(page.querySelector("[data-pay-tokens]")).not.toBeNull());
   expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.payFrom("0x4a1"));
@@ -273,7 +300,7 @@ it("says a price that expired before the payment was read, and offers the packs 
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
   vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
   vi.spyOn(identityClient, "payFragments").mockRejectedValue(new IdentityRequestError(410, "quote_expired"));
-  const page = await mount();
+  const page = await mountOpenDrawer();
   await press(page, "500 Fragments");
   await press(page, "Pay $5.00");
   await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.quote_expired));
@@ -284,7 +311,7 @@ it("says a price that expired before the payment was read, and offers the packs 
 it("says when a day's Fragments are bought already, and pays nothing", async () => {
   const wallet = installWallet("argentX", { account: WALLET });
   vi.spyOn(identityClient, "priceFragments").mockRejectedValue(new IdentityRequestError(429, "daily_cap"));
-  const page = await mount();
+  const page = await mountOpenDrawer();
   await press(page, "Pay $5.00");
   await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.dailyCap));
   expect(wallet.transactions()).toEqual([]);
@@ -301,7 +328,7 @@ it("puts a sent payment on its quote again after the answer was lost, and after 
     .spyOn(identityClient, "payFragments")
     .mockRejectedValueOnce(new IdentityRequestError(503, "unavailable"))
     .mockResolvedValue({ state: "delivered", fragments: 500 });
-  const page = await mount();
+  const page = await mountOpenDrawer();
   await settled(() => expect(page.textContent).toContain("Try again"));
   expect(page.querySelector("[data-drawer-fragment-packs]")).toBeNull();
   await press(page, "Try again");
@@ -315,7 +342,7 @@ it("puts a sent payment on its quote again after the answer was lost, and after 
 
 it("lists every mainnet payment token when the environment uses mainnet LORDS", async () => {
   l2.lords = MAINNET_TOKENS.lords.address;
-  const page = await mount();
+  const page = await mountOpenDrawer();
   expect(page.textContent).toContain(
     FRAGMENTS_PAGE_WORDS.payWithTokens(Object.values(MAINNET_TOKENS).map(({ symbol }) => symbol)),
   );
@@ -324,7 +351,7 @@ it("lists every mainnet payment token when the environment uses mainnet LORDS", 
 it("offers to read the account's wallet again when its read failed, rather than waiting on it", async () => {
   const retry = vi.fn();
   defaultWallet.read = { wallet: undefined, failed: true, retry };
-  const page = await mount();
+  const page = await mountOpenDrawer();
   expect(page.textContent).toContain(WALLET_WORDS.walletUnread);
   await press(page, "Try again");
   expect(retry).toHaveBeenCalledOnce();
@@ -464,7 +491,7 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
     stripe: null,
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
-  const page = await mount(fragmentsHref(GAME, "/"), "default");
+  const page = await mountOpenDrawer('[data-buy-fragments="500"]', "default");
   expect(SEASON_SPENDS_FRAGMENTS).toBe(true);
   expect(page.querySelector("[data-shop-closed]")).toBeNull();
   expect(page.querySelector("[data-fragment-packs]")).not.toBeNull();
@@ -570,7 +597,7 @@ it("displays the S1 Founder badge and hides all web checkout rails inside Google
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
 
   appChannel.current = "web";
-  const webPage = await mount();
+  const webPage = await mountOpenDrawer();
   await vi.waitFor(() => expect(webPage.querySelector("[data-payment-rails]")).not.toBeNull());
   expect(webPage.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.founderBadge);
   expect([...webPage.querySelectorAll("[data-rail]")].map((node) => node.getAttribute("data-rail"))).toEqual([
@@ -615,7 +642,7 @@ it("runs direct checkout for Packs and Seal and handles 409 conflicts", async ()
     target: { kind: "pack", packId: "FillRelics10" },
   });
 
-  const page = await mount(fragmentsHref(GAME, "/g/0x52/7/map#shop", { kind: "seal" }));
+  const page = await mountOpenDrawer('[data-direct-buy="seal"]');
   expect(page.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
   await press(page, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
   expect(price).toHaveBeenCalledWith(GAME, { kind: "seal" });
@@ -647,13 +674,13 @@ it("emits both 95% treasury and 5% veLords transfers when a Starknet quote carri
   vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
 
   installWallet("argentX", { account: WALLET, approves: false });
-  const preview = await mount();
+  const preview = await mountOpenDrawer();
   await press(preview, FRAGMENTS_PAGE_WORDS.pay(500));
   expect(preview.textContent).toContain(FRAGMENTS_PAGE_WORDS.veLordsSplit(1_900, 100));
   await unmounts.pop()!();
 
   const wallet = installWallet("argentX", { account: WALLET });
-  const page = await mount();
+  const page = await mountOpenDrawer();
   await press(page, FRAGMENTS_PAGE_WORDS.pay(500));
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
   expect(wallet.transactions()[0]).toEqual([
@@ -694,7 +721,7 @@ it("keeps a sent payment in localStorage on 410 quote_expired until retry delive
     .mockRejectedValueOnce(new IdentityRequestError(410, "quote_expired"))
     .mockResolvedValueOnce({ state: "delivered", fragments: 500 });
 
-  const page = await mount();
+  const page = await mountOpenDrawer();
   await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.quote_expired));
   expect(localStorage.getItem("realms.fragment-payment:realms-1")).not.toBeNull();
 
@@ -719,7 +746,7 @@ it("lets a player leave DirectCheckout back to buying Fragments and resets direc
     target: { kind: "pack", packId: "Welcome" },
   });
 
-  const page = await mount(`/shop?chain=${GAME.chainId}&game=${GAME.gameId}&target=pack&pack=Welcome`);
+  const page = await mountOpenDrawer('[data-direct-buy="pack:Welcome"]');
   expect(page.querySelector('[data-direct-checkout="pack:Welcome"]')).not.toBeNull();
   expect(page.querySelector("[data-drawer-fragment-packs]")).toBeNull();
 
@@ -943,7 +970,7 @@ it("surfaces 409 relay refusals cleanly on fragment bundle checkout, delivery po
     .mockRejectedValueOnce(new IdentityRequestError(409, "game_not_found"))
     .mockRejectedValueOnce(new IdentityRequestError(409, "already_credited"));
 
-  const page = await mount();
+  const page = await mountOpenDrawer();
   for (const code of ["game_ended", "game_not_found", "already_credited"] as const) {
     await press(page, FRAGMENTS_PAGE_WORDS.pay(500));
     await settled(() => expect(page.textContent).toContain(SHOP_WORDS.refused[code]));
@@ -972,9 +999,106 @@ it("surfaces 409 relay refusals cleanly on fragment bundle checkout, delivery po
     JSON.stringify({ quoteId: QUOTE.id, hash: "0xdeadbeef", fragments: 500, rail: "starknet" }),
   );
   vi.spyOn(identityClient, "fragmentPayment").mockRejectedValueOnce(new IdentityRequestError(409, "game_ended"));
-  const deliveryPage = await mount();
+  const deliveryPage = await mountOpenDrawer();
   await settled(() => expect(deliveryPage.textContent).toContain(SHOP_WORDS.refused.game_ended));
   expect(deliveryPage.textContent).not.toContain("game_ended");
   expect(deliveryPage.textContent).not.toContain(TRY_AGAIN);
   expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+});
+
+it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares the SignedInOnly payment key, closes on Escape/button, and obeys allowsWebCheckout", async () => {
+  setViewportWidth(1440);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  unmounts.push(async () => {
+    useInGameShopCheckoutStore.getState().close();
+    await act(async () => root.unmount());
+    container.remove();
+  });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/g/0x52/7/map"]}>
+          <Routes>
+            <Route path="/g/:chain/:game/:scene" element={<InGameShopCheckoutHost />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+
+  sessionSignedIn.current = false;
+  await act(async () => {
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "pack", packId: "Welcome" } });
+  });
+  expect(container.querySelector("[data-sign-in-card]")).not.toBeNull();
+  expect(container.querySelector('[data-direct-checkout="pack:Welcome"]')).toBeNull();
+
+  sessionSignedIn.current = true;
+  await act(async () => {
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "pack", packId: "Welcome" } });
+  });
+  expect(container.querySelector('[data-shop-drawer-scrim][data-surface="shell"]')).not.toBeNull();
+  expect(container.querySelector('[data-direct-checkout="pack:Welcome"]')).not.toBeNull();
+
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+
+  await act(async () => {
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE });
+  });
+  expect(container.querySelector("[data-fragment-checkout]")).not.toBeNull();
+  await act(async () => {
+    container.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE}"]`)!.click();
+  });
+  expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+
+  localStorage.setItem(
+    "realms.fragment-payment:realms-1",
+    JSON.stringify({ quoteId: QUOTE.id, hash: "0xshared", fragments: 500, rail: "starknet" }),
+  );
+  vi.spyOn(identityClient, "fragmentPayment").mockResolvedValueOnce({ state: "delivered", fragments: 500 });
+  await act(async () => {
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE });
+  });
+  await settled(() => expect(container.querySelector("[data-fragments-delivered]")).not.toBeNull());
+  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+  await press(container, FRAGMENTS_PAGE_WORDS.backToShop);
+  expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+
+  appChannel.current = "app-store";
+  await act(async () => {
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } });
+  });
+  expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+});
+
+it("honors explicit /shop?chain&game&next query parameters for pay-proof runs and returns to next after delivery", async () => {
+  setViewportWidth(1440);
+  const price = vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
+    fragments: 100,
+    cents: 100,
+    quote: QUOTE,
+  });
+  const page = await mount("/shop?chain=0x52&game=99&next=%2Fg%2F0x52%2F99%2Fmap");
+  await act(async () => {
+    page.querySelector<HTMLButtonElement>('[data-buy-fragments="100"]')!.click();
+  });
+  await press(page, FRAGMENTS_PAGE_WORDS.pay(100));
+  expect(price).toHaveBeenCalledWith({ chainId: "0x52", gameId: 99 }, 100);
+  await unmounts.pop()!();
+
+  localStorage.setItem(
+    "realms.fragment-payment:realms-1",
+    JSON.stringify({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }),
+  );
+  vi.spyOn(identityClient, "fragmentPayment").mockResolvedValueOnce({ state: "delivered", fragments: 100 });
+  const deliveryPage = await mount("/shop?chain=0x52&game=99&next=%2Fg%2F0x52%2F99%2Fmap");
+  await settled(() => expect(deliveryPage.querySelector("[data-fragments-delivered]")).not.toBeNull());
+  await press(deliveryPage, FRAGMENTS_PAGE_WORDS.backToShop);
+  expect(deliveryPage.querySelector("[data-where]")?.textContent).toBe("/g/0x52/99/map");
 });

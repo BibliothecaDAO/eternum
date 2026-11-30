@@ -48,8 +48,8 @@ import {
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { FRAGMENTS_PAGE_WORDS, REALM, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
-import { returnPathOf } from "@/shell/return-path";
-import { fragmentsHref, type DirectPurchaseTarget } from "@/shell/shop/fragments-route";
+import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
+import { DEFAULT_FRAGMENT_BUNDLE, SHOP_RETURN, useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { SEASON_ONE_REALM_SKINS, SeasonOneSkins } from "@/shell/shop/season-one-skins";
 import { toast } from "@/ui/features/event-feed/notify";
 import { playOnApplied } from "@/audio/sound-cues";
@@ -81,7 +81,6 @@ const SEAL_DAILY_DRIP = nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS;
 const PASS_KEY = 0;
 const GIFT_KEY = 1;
 const ITEM_ACTION_KEY = 3;
-const SHOP_RETURN = "#shop";
 
 type ShopTab = keyof typeof SHOP_WORDS.tabs;
 type ShopTabContext = { showSupplies: boolean; showPacks: boolean; showPass: boolean };
@@ -876,10 +875,13 @@ export const useReturnToShop = (openShop: () => void) => {
 
 const useOpenShopCheckout = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   return (target?: DirectPurchaseTarget) => {
+    if (!allowsWebCheckout()) return;
     const game = parsePlayRoute(location);
-    if (game) navigate(fragmentsHref(game, `${returnPathOf(location)}${SHOP_RETURN}`, target));
+    if (!game) return;
+    useInGameShopCheckoutStore
+      .getState()
+      .open(game, target ? { kind: "direct", target } : { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE });
   };
 };
 

@@ -223,6 +223,36 @@ describe("Sheet", () => {
     expect(escape.defaultPrevented).toBe(true);
   });
 
+  it("closes only the topmost stacked sheet on Escape", () => {
+    const closeLower = vi.fn();
+    const closeUpper = vi.fn();
+    act(() =>
+      root.render(
+        <>
+          <Sheet label="Lower" onClose={closeLower}>
+            <p>lower</p>
+          </Sheet>
+          <Sheet label="Upper" onClose={closeUpper}>
+            <p>upper</p>
+          </Sheet>
+        </>,
+      ),
+    );
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
+    expect(closeUpper).toHaveBeenCalledTimes(1);
+    expect(closeLower).not.toHaveBeenCalled();
+
+    act(() =>
+      root.render(
+        <Sheet label="Lower" onClose={closeLower}>
+          <p>lower</p>
+        </Sheet>,
+      ),
+    );
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
+    expect(closeLower).toHaveBeenCalledTimes(1);
+  });
+
   it("on a desktop closes from its own cross, never a back arrow", () => {
     const onClose = vi.fn();
     renderSheet(onClose);

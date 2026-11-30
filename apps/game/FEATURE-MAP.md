@@ -1034,13 +1034,13 @@ is held), the **Match Supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**,
 full **Welcome Pack** banner and repeatable cash-only packs; **Seal** shows the full **Ancient Seal** card with all 4
 Season 1 Aspect skins and **Have a code?**. Kit lab: `shop`, `shop-ready`, `shop-held`.
 
-**Get Fragments** (`/shop?chain=<chain>&game=<game>&next=<game path>#shop`, from the shop's Fragments row): the store's
-packs (100, 500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) priced in dollars, the Seal's chosen, and **Pay
-$10.00**: the price is quoted in LORDS (shown under the dollars), paid as one LORDS transfer to the treasury from the
-account's default wallet (its passkey) or else its linked wallet, then followed until the Fragments are delivered;
-**Back to the shop** returns to the game with the shop open. LORDS only: no other token is swapped yet. Lab:
-`/lab/app/fragments/shop?chain=0x5245414c4d53&game=1&next=%2F`; stills: `build.sh prove-season-one` (`fragments-packs`,
-`fragments-pay`, desktop and phone).
+**Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **+
+Get**, **Get Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's
+packs (100, 500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) and direct cash Pack/Seal checkouts priced in
+dollars, quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and followed until delivered;
+**Back to the shop** closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store
+shells). Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills: `build.sh prove-season-one`
+(`fragments-packs`, `fragments-pay`, desktop and phone).
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.
 
