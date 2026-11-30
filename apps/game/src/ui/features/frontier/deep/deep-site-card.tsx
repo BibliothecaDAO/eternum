@@ -236,7 +236,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
         target,
         most,
         lastGuard: currentSite?.garrisons.length === 1,
-        waiting: withdrawing && army.waiting === true,
+        waiting: army.waiting === true,
         known: loadout !== null && Boolean(currentSite) && (!holder || own),
         taken: Boolean(holder && !own),
         armyLabel:
@@ -263,6 +263,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
               most: plan.guard,
               slot: plan.slot,
               read: (slot) => readTransfer(false, slot),
+              onSwear: () => pickArmy(armyId),
               onSend: (amount, slot, expectation) =>
                 applyTransfer(
                   () =>

@@ -31,7 +31,14 @@ import {
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { readArmyMovementReadiness } from "@/ui/features/world/components/armies/army-movement-readiness";
 import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { DEEP_WORDS, MOVE, RELIC_WORDS, SLOT_ADD, UNIT_DETAILS_WORDS } from "@/ui/design-system/kit/words";
+import {
+  DEEP_WORDS,
+  MOVE,
+  RELIC_WORDS,
+  SLOT_ADD,
+  TRANSFER_TROOPS,
+  UNIT_DETAILS_WORDS,
+} from "@/ui/design-system/kit/words";
 import { oathName } from "../army/oath-details";
 import { relicBoostCompactStat } from "../relics/relic-catalog";
 import { DeepSiteCard, useSelectedDeepSite } from "./deep-site-card";
@@ -807,6 +814,29 @@ it("reads guard Oaths and active combat relics from the native fact store and re
     expect(allyPopover.textContent).toContain(UNIT_DETAILS_WORDS.noOaths);
     expect(allyPopover.textContent).toContain(UNIT_DETAILS_WORDS.noRelics);
     expect(allyPopover.querySelector("[data-unit-details-actions]")).toBeNull();
+  } finally {
+    hud.unmount();
+  }
+});
+
+it("blocks guarding while its army has an Oath pick to answer", () => {
+  const hud = draw();
+  try {
+    const key = { game_id: 1, explorer_id: 201 };
+    const progress = hud.store.require("ArmyProgress", key);
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "ArmyProgress",
+          key: hud.store.wireKeyOf("ArmyProgress", key)!,
+          value: { ...progress, oath_pick: 1 },
+        },
+      ]),
+    );
+    act(() => hud.button(DEEP_WORDS.guardShort)!.click());
+    expect(hud.host.textContent).toContain(TRANSFER_TROOPS.oathReady);
+    expect(hud.button(DEEP_WORDS.guardAmount(1))?.disabled).toBe(true);
+    expect(hud.guard).not.toHaveBeenCalled();
   } finally {
     hud.unmount();
   }
