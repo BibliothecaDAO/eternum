@@ -16,13 +16,17 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { resolveBallisticLaunchVelocity } from "./arrow-ballistics";
-import {
-  createGroundPlaneHit,
-  selectEarlierProjectileHit,
-  type ProjectileHitQuery,
-  type ProjectileSweepHit,
-} from "./projectile-hit-query";
-import type { ProceduralImpactAuthority } from "../characters/collision/procedural-impact";
+
+type ProjectileImpactAuthority = "debug" | "indexed-replay";
+type ProjectileImpactMaterial = "flesh" | "ground";
+
+interface ProjectileHit {
+  fraction: number;
+  material: ProjectileImpactMaterial;
+  normal: Vector3;
+  point: Vector3;
+  targetEntityId?: number;
+}
 
 export type BallisticProjectileKind = "arrow" | "cannonball";
 
@@ -37,7 +41,7 @@ export interface ArrowProjectileSystemConfig {
 }
 
 export interface ArrowVolleySpawnRequest {
-  authority?: ProceduralImpactAuthority;
+  authority?: ProjectileImpactAuthority;
   color: Color | string | number;
   count: number;
   flightSeconds: number;
@@ -65,13 +69,12 @@ export interface ArrowProjectileSystemStats {
 }
 
 export interface ArrowImpactEvent {
-  authority: ProceduralImpactAuthority;
+  authority: ProjectileImpactAuthority;
   impactId: string;
   kind: BallisticProjectileKind;
-  material: "flesh" | "ground" | "metal" | "wood";
+  material: ProjectileImpactMaterial;
   normal: Vector3;
   ownerEntityId?: number;
-  partId?: string;
   position: Vector3;
   targetEntityId?: number;
   targetHit: boolean;
@@ -113,7 +116,7 @@ export class ArrowProjectileSystem {
   private readonly ownerEntityIds: Float64Array;
   private readonly targetEntityIds: Float64Array;
   private readonly generations: Uint32Array;
-  private readonly authorities: ProceduralImpactAuthority[];
+  private readonly authorities: ProjectileImpactAuthority[];
   private readonly presentationIds: string[];
   private readonly ages: Float32Array;
   private readonly freeSlots: number[] = [];
@@ -145,10 +148,7 @@ export class ArrowProjectileSystem {
   private matricesDirty = false;
   private disposed = false;
 
-  public constructor(
-    config: ArrowProjectileSystemConfig,
-    private readonly hitQuery?: ProjectileHitQuery,
-  ) {
+  public constructor(config: ArrowProjectileSystemConfig) {
     this.config = normalizeConfig(config);
     this.updateVisualScales();
     this.group.name = "arrow-projectile-system";
@@ -317,7 +317,7 @@ export class ArrowProjectileSystem {
   }
 
   private spawnArrow(input: {
-    authority: ProceduralImpactAuthority;
+    authority: ProjectileImpactAuthority;
     color: Color | string | number;
     flightSeconds: number;
     kind: BallisticProjectileKind;
@@ -437,21 +437,8 @@ export class ArrowProjectileSystem {
     this.scratchFrom.set(previousX, previousY, previousZ);
     this.scratchTo.set(nextX, nextY, nextZ);
     const intendedTargetEntityId = finiteEntityId(this.targetEntityIds[slot]);
-    const queryOwnsTarget =
-      this.hitQuery !== undefined &&
-      intendedTargetEntityId !== undefined &&
-      (this.hitQuery.hasTarget?.(intendedTargetEntityId) ?? true);
-    const queriedHit = queryOwnsTarget
-      ? this.hitQuery?.sweepSphere({
-          from: this.scratchFrom,
-          intendedTargetEntityId,
-          ownerEntityId: finiteEntityId(this.ownerEntityIds[slot]),
-          radius: this.config.sweepRadius,
-          to: this.scratchTo,
-        })
-      : undefined;
-    const fallbackHit =
-      queryOwnsTarget || queriedHit || fallbackTargetFraction === undefined
+    const targetHit =
+      fallbackTargetFraction === undefined
         ? undefined
         : createFallbackTargetHit(
             this.scratchFrom,
@@ -461,10 +448,7 @@ export class ArrowProjectileSystem {
             offset,
             intendedTargetEntityId,
           );
-    const hit = selectEarlierProjectileHit(
-      queriedHit ?? fallbackHit,
-      createGroundPlaneHit(this.scratchFrom, this.scratchTo),
-    );
+    const hit = selectEarlierProjectileHit(targetHit, createGroundPlaneHit(this.scratchFrom, this.scratchTo));
     if (!hit) return;
 
     this.positions[offset] = hit.point.x;
@@ -483,7 +467,7 @@ export class ArrowProjectileSystem {
     this.stuckCount += 1;
   }
 
-  private emitImpact(slot: number, targetHit: boolean, hit: ProjectileSweepHit): void {
+  private emitImpact(slot: number, targetHit: boolean, hit: ProjectileHit): void {
     if (this.impactListeners.size === 0) return;
     const offset = slot * 3;
     const event: ArrowImpactEvent = {
@@ -493,7 +477,6 @@ export class ArrowProjectileSystem {
       material: hit.material,
       normal: hit.normal.clone(),
       ownerEntityId: finiteEntityId(this.ownerEntityIds[slot]),
-      partId: hit.partId,
       position: new Vector3(this.positions[offset], this.positions[offset + 1], this.positions[offset + 2]),
       targetEntityId: hit.targetEntityId,
       targetHit,
@@ -667,6 +650,26 @@ function resolveSegmentSphereFraction(
   return fraction >= 0 && fraction <= 1 ? fraction : undefined;
 }
 
+function selectEarlierProjectileHit(
+  left: ProjectileHit | undefined,
+  right: ProjectileHit | undefined,
+): ProjectileHit | undefined {
+  if (!left) return right;
+  if (!right) return left;
+  return left.fraction <= right.fraction ? left : right;
+}
+
+function createGroundPlaneHit(from: Readonly<Vector3>, to: Readonly<Vector3>): ProjectileHit | undefined {
+  if (from.y <= 0 || to.y > 0) return undefined;
+  const fraction = from.y / Math.max(1e-6, from.y - to.y);
+  return {
+    fraction,
+    material: "ground",
+    normal: new Vector3(0, 1, 0),
+    point: new Vector3().copy(from).lerp(to, fraction),
+  };
+}
+
 function createFallbackTargetHit(
   from: Readonly<Vector3>,
   to: Readonly<Vector3>,
@@ -674,7 +677,7 @@ function createFallbackTargetHit(
   targetCenters: Float32Array,
   offset: number,
   targetEntityId: number | undefined,
-): ProjectileSweepHit {
+): ProjectileHit {
   const point = new Vector3().copy(from).lerp(to, fraction);
   const normal = point
     .clone()

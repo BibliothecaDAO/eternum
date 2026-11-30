@@ -30,8 +30,8 @@ import { env } from "../../../env";
 import {
   ProceduralCharacterPerformanceEvaluator,
   type ProceduralCharacterPerformanceEvaluation,
-} from "@/three/characters/benchmark/procedural-character-performance-evaluation";
-import { ProceduralCharacterGpuTimer } from "@/three/characters/benchmark/procedural-character-gpu-timer";
+} from "./beast-motion-performance-evaluation";
+import { ProceduralCharacterGpuTimer } from "./beast-motion-gpu-timer";
 import { HEX_SIZE } from "@/three/constants/scene-constants";
 import { WorldAtmosphereController, type AtmosphereEnvironment } from "@/three/effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
@@ -1103,7 +1103,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     this.lastTriangles = this.renderer.info.render.triangles;
 
     const gpuSamples = this.gpuTimer.readAvailable();
-    const sample = { animationCpuMs, collisionCpuMs: 0, frameMs, renderCpuMs, totalCpuMs };
+    const sample = { animationCpuMs, frameMs, renderCpuMs, totalCpuMs };
     this.continuousEvaluator.recordFrame(sample);
     for (const gpuMs of gpuSamples) this.continuousEvaluator.recordGpuFrame(gpuMs);
     if (this.continuousEvaluator.state === "complete") {

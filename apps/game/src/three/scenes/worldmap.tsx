@@ -1295,12 +1295,7 @@ export default class WorldmapScene extends WarpTravel {
       this.chunkWorkQueue,
       this.compilePipelines,
     );
-    this.combatPresentation = new CombatPresentationCoordinator(this.scene, {
-      projectileHitQuery: {
-        hasTarget: (entityId) => this.armyManager.hasProceduralProjectileTarget(entityId),
-        sweepSphere: (request) => this.armyManager.sweepProceduralProjectile(request),
-      },
-    });
+    this.combatPresentation = new CombatPresentationCoordinator(this.scene);
     this.combatPresentationRuntime = new WorldmapCombatPresentation({
       armyManager: this.armyManager,
       getCombatPresentation: () => this.combatPresentation,
@@ -1310,7 +1305,6 @@ export default class WorldmapScene extends WarpTravel {
     });
 
     installWorldmapDebugHooks(window, {
-      getProceduralArmyProductionStats: () => this.armyManager.getProceduralArmyProductionStats(),
       testMaterialSharing: () => this.armyManager.logMaterialSharingStats(),
       testTroopDiffFx: (diff?: number) => {
         const targetHex = this.getCameraTargetHex();

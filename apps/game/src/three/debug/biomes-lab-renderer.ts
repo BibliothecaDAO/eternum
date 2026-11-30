@@ -34,7 +34,7 @@ import {
 } from "@/lab/biomes/biomes-lab-catalog";
 import { env } from "../../../env";
 import { ClipTroopArmyLayer, resolveClipTroopModel } from "../characters/clip-troops/clip-troop-army-layer";
-import { reconcileProceduralArmyRepresentations } from "../characters/procedural-army-representation";
+import { reconcileClipTroopArmyRepresentations } from "../characters/clip-troops/clip-troop-army-representation";
 import { ARMY_MODEL_SCALE, isShipModel } from "../constants/army-constants";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
@@ -235,7 +235,7 @@ class BiomesLabArmies {
     this.clipTroops.update(delta);
     this.ready.clear();
     for (const entityId of this.placed.keys()) if (this.clipTroops.hasActor(entityId)) this.ready.add(entityId);
-    reconcileProceduralArmyRepresentations({
+    reconcileClipTroopArmyRepresentations({
       activeEntityIds: this.articulated,
       readyEntityIds: this.ready,
       setLegacyAttachmentsVisible: () => {},

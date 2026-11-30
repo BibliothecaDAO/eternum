@@ -4,7 +4,7 @@ import { DEEP_WORDS } from "@/ui/design-system/kit/words";
 import { aspectName, aspects, deepSites } from "@bibliothecadao/types";
 import { Box3, Color, Matrix4, Mesh, Object3D, PerspectiveCamera, Scene, Vector3 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { initializeProceduralCharacterRendererRuntime } from "../../characters/procedural-character-renderer-runtime";
+import { initializeModelLabRendererRuntime } from "./model-lab-renderer-runtime";
 import { resetGameEnd } from "../../effects/endgame/state";
 import { gatePlate, plainPlate } from "../../managers/map-site-manager";
 import { PLATE_CLEARANCE } from "../../managers/structure-visible-presentation";
@@ -68,7 +68,7 @@ export async function mountDeepSeries(
   onPlates?: (plates: DeepSeriesPlateOverlay[]) => void,
 ) {
   resetGameEnd();
-  const initialized = await initializeProceduralCharacterRendererRuntime({ pixelRatioCap: 1.5, preloadPhysics: false });
+  const initialized = await initializeModelLabRendererRuntime({ pixelRatioCap: 1.5 });
   const renderer = initialized.rendererRuntime.renderer;
   configureRendererColorOutput(renderer);
   renderer.shadowMap.enabled = true;
@@ -105,7 +105,6 @@ export async function mountDeepSeries(
     for (const model of placedLandmarks) model.dispose();
     placedLandmarks.length = 0;
     environment.dispose();
-    initialized.unitRuntime.dispose();
     initialized.rendererRuntime.backend.dispose();
     renderer.domElement.remove();
   };

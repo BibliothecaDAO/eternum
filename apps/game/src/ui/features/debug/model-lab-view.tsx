@@ -202,7 +202,7 @@ function UnitModelLabView() {
             className="ml-family"
             key={family}
             aria-pressed={settings.family === family}
-            onClick={() => change({ family, source: "current", action: "idle" })}
+            onClick={() => change({ family, source: "default", action: "idle" })}
           >
             <SemanticIcon name={resourceMeaning(CLASS_ICONS[family])} alt="" />
             <span>
@@ -230,27 +230,15 @@ function UnitModelLabView() {
             </div>
           </fieldset>
         )}
-        <label className="ml-field">
-          MODEL SOURCE
-          <select
-            value={settings.source}
-            onChange={(event) => change({ source: event.target.value as ModelLabSettings["source"] })}
-          >
-            {settings.family === "ships" && <option value="study">Blender fleet concepts</option>}
-            <option value="current">Current character runtime</option>
-            <option value="default">Default game GLBs</option>
-            {settings.family === "knight" && <option value="comparison">Previous / current side by side</option>}
-          </select>
-        </label>
-        {settings.family === "knight" && (
+        {settings.family === "ships" && (
           <label className="ml-field">
-            SKIN DETAIL
+            MODEL SOURCE
             <select
-              value={settings.detail}
-              onChange={(event) => change({ detail: event.target.value as ModelLabSettings["detail"] })}
+              value={settings.source}
+              onChange={(event) => change({ source: event.target.value as ModelLabSettings["source"] })}
             >
-              <option value="hero">Near · 13,499 triangles</option>
-              <option value="crowd">Mid · 4,498 triangles</option>
+              <option value="study">Blender fleet concepts</option>
+              <option value="default">Default game GLBs</option>
             </select>
           </label>
         )}
@@ -347,9 +335,6 @@ function UnitModelLabView() {
               : "Existing game assets. Use this baseline to decide what to keep, replace or rebuild."}
           </p>
         </div>
-        <Link className="ml-advanced" to="/lab/characters">
-          Advanced animation gym <SemanticIcon name="arrow-right" size={12} />
-        </Link>
       </aside>
       <section className="ml-workspace">
         <div className="ml-stage-heading">
@@ -486,12 +471,12 @@ function UnitModelLabView() {
         <h3>{isStudy ? "Read the silhouette." : "Know the baseline."}</h3>
         {(isStudy
           ? DESIGN_NOTES[settings.army]
-          : settings.family === "paladin" && settings.source === "current"
-            ? ["T1 and T2 use horse mounts.", "T3 uses the existing dragon rider. Switch to Move to inspect flight."]
-            : [
+          : settings.family === "ships"
+            ? [
                 "Compare all three tiers using the same camera and lighting.",
                 "Switch source to inspect the original GLBs.",
               ]
+            : ["Compare all three tiers using the same camera and lighting."]
         ).map((note) => (
           <p key={note}>{note}</p>
         ))}

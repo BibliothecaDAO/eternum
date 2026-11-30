@@ -1,30 +1,14 @@
-import { ModelType } from "@/three/types/army";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  reconcileProceduralArmyRepresentations,
-  shouldPresentArmyProcedurally,
-} from "./procedural-army-representation";
+import { reconcileClipTroopArmyRepresentations } from "./clip-troop-army-representation";
 
-describe("procedural army representation", () => {
-  it("stays behind the development procedural-characters ladder once T1 troops ship as rigged clips", () => {
-    expect(shouldPresentArmyProcedurally(ModelType.Knight1)).toBe(false);
-    expect(shouldPresentArmyProcedurally(ModelType.Knight1, true)).toBe(true);
-    expect(shouldPresentArmyProcedurally(ModelType.Archer2)).toBe(false);
-    expect(shouldPresentArmyProcedurally(ModelType.Archer2, true)).toBe(true);
-    expect(shouldPresentArmyProcedurally(ModelType.Paladin3)).toBe(false);
-    expect(shouldPresentArmyProcedurally(ModelType.Paladin3, true)).toBe(true);
-    expect(shouldPresentArmyProcedurally(ModelType.ShipKnight1)).toBe(false);
-    expect(shouldPresentArmyProcedurally(ModelType.ShipKnight1, true)).toBe(true);
-    expect(shouldPresentArmyProcedurally(undefined)).toBe(false);
-  });
-
+describe("clip-troop army representation", () => {
   it("switches model and prop slots atomically and restores removed fallbacks", () => {
     const activeEntityIds = new Set<number>();
     const setLegacyModelVisible = vi.fn();
     const setLegacyAttachmentsVisible = vi.fn();
     const reconcile = (readyEntityIds: ReadonlySet<number>) =>
-      reconcileProceduralArmyRepresentations({
+      reconcileClipTroopArmyRepresentations({
         activeEntityIds,
         readyEntityIds,
         setLegacyAttachmentsVisible,

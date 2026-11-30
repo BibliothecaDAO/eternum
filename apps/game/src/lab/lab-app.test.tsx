@@ -29,9 +29,6 @@ vi.mock("./endgame-mist/view", () => ({ EndgameMistLabView: () => <Tool name="en
 vi.mock("./day-end/view", () => ({ DayEndLabView: () => <Tool name="day-end" /> }));
 vi.mock("../ui/features/debug/world-fx-gym-view", () => ({ WorldFxGymView: () => <Tool name="fx" /> }));
 vi.mock("./studio/view", () => ({ StudioLabView: () => <Tool name="studio" /> }));
-vi.mock("../ui/features/debug/procedural-character-gym-view", () => ({
-  ProceduralCharacterGymView: () => <Tool name="characters" />,
-}));
 vi.mock("../ui/features/debug/three-chunk-debug-view", () => ({ ThreeChunkDebugView: () => <Tool name="chunks" /> }));
 vi.mock("../ui/features/debug/procedural-terrain-benchmark-view", () => ({
   ProceduralTerrainBenchmarkView: () => <Tool name="terrain-benchmark" />,
@@ -54,10 +51,6 @@ vi.mock("./hud/view", () => ({
 vi.mock("./data/view", () => ({ DataRoomView: () => <Tool name="data" /> }));
 vi.mock("./data/ui-usage", () => ({ UiUsageView: () => <Tool name="ui-usage" /> }));
 vi.mock("./footage/view", () => ({ FootageView: () => <Tool name="footage" /> }));
-vi.mock("../ui/features/debug/procedural-character-benchmark-view", () => ({
-  ProceduralCharacterBenchmarkView: () => <Tool name="benchmark" />,
-  ProceduralWorldGymView: () => <Tool name="world" />,
-}));
 vi.mock("../ui/features/debug/kit-lab/style-sheet-lab", () => ({
   StyleSheetLab: () => <Tool name="kit-style-sheet" />,
 }));

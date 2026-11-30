@@ -6,7 +6,7 @@ import {
   resolveClipTroopModel,
   type ClipTroopArmyPresentation,
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
-import { reconcileProceduralArmyRepresentations } from "@/three/characters/procedural-army-representation";
+import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { ARMY_MODEL_SCALE } from "@/three/constants/army-constants";
 import { ArmyModel } from "@/three/managers/army-model";
 import { FXManager } from "@/three/managers/fx-manager";
@@ -146,7 +146,7 @@ export class StudioArmies {
     this.clipTroops.update(delta);
     this.ready.clear();
     for (const id of this.armies.keys()) if (this.clipTroops.hasActor(id)) this.ready.add(id);
-    reconcileProceduralArmyRepresentations({
+    reconcileClipTroopArmyRepresentations({
       activeEntityIds: this.articulated,
       readyEntityIds: this.ready,
       setLegacyAttachmentsVisible: () => {},

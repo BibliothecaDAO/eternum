@@ -1,6 +1,6 @@
-import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { TroopType } from "@bibliothecadao/types";
 import { ModelType } from "@/three/types/army";
-import { ProceduralArmyCharacterLayer } from "@/three/characters/procedural-army-character-layer";
+import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { RewardTileModel } from "@/three/rewards/reward-tile-model";
 import { SPIRE_MODEL_PATH } from "@/three/constants/scene-constants";
 import { createStructureModel } from "../structures/structure-model-factory";
@@ -43,7 +43,7 @@ import {
 /** Lab inputs change the fixture; terrain, selection and models use production renderers. */
 export class TerrainLabInteraction {
   private readonly hover: HoverHexManager;
-  private readonly characters: ProceduralArmyCharacterLayer;
+  private readonly characters: ClipTroopArmyLayer;
   private readonly armyRotation = new Euler();
   private readonly raycaster = new Raycaster();
   private readonly pointer = new Vector2();
@@ -83,7 +83,7 @@ export class TerrainLabInteraction {
     private readonly localMode = false,
   ) {
     this.hover = new HoverHexManager(scene, terrain);
-    this.characters = new ProceduralArmyCharacterLayer(scene);
+    this.characters = new ClipTroopArmyLayer(scene, compilePipelines);
     this.selected = chooseInitialTile(request);
     canvas.addEventListener("pointerdown", this.beginPick);
     canvas.addEventListener("pointerup", this.finishPick);
@@ -142,16 +142,16 @@ export class TerrainLabInteraction {
         ? [
             {
               category: TroopType.Knight,
-              tier: TroopTier.T1,
               entityId: 1,
-              isNaval: false,
-              primaryColor: "#4268b5",
+              motion: "idle",
+              color: "#4268b5",
               position: this.armyPosition,
               rotation: this.armyRotation.set(0, this.spinAngle, 0),
             },
           ]
         : [],
     );
+    this.characters.update(delta);
     if (!this.army) return;
     if (moved || this.preview.spin) {
       this.matrix.makeRotationY(this.spinAngle);

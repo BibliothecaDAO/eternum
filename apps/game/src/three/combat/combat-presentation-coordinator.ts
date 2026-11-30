@@ -2,7 +2,6 @@ import { type ID, TroopTier, TroopType } from "@bibliothecadao/types";
 import { Color, Scene, Vector3 } from "three";
 
 import { ArrowProjectileSystem } from "../projectiles/arrow-projectile-system";
-import type { ProjectileHitQuery } from "../projectiles/projectile-hit-query";
 import { MeleeImpactSystem } from "./melee-impact-system";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 
@@ -20,10 +19,6 @@ export interface CombatPresentationStats {
   melee: ReturnType<MeleeImpactSystem["getStats"]>;
 }
 
-interface CombatPresentationCoordinatorOptions {
-  projectileHitQuery?: ProjectileHitQuery;
-}
-
 const WORLD_ARROW_CAPACITY = 512;
 
 /**
@@ -36,19 +31,16 @@ export class CombatPresentationCoordinator {
   private presentationSequence = 0;
   private disposed = false;
 
-  public constructor(scene: Scene, options: CombatPresentationCoordinatorOptions = {}) {
-    this.projectiles = new ArrowProjectileSystem(
-      {
-        capacity: WORLD_ARROW_CAPACITY,
-        fixedStep: 1 / 60,
-        gravity: -6.5,
-        maxSubsteps: 4,
-        stickSeconds: 2.4,
-        sweepRadius: 0.04,
-        visualScale: 0.55,
-      },
-      options.projectileHitQuery,
-    );
+  public constructor(scene: Scene) {
+    this.projectiles = new ArrowProjectileSystem({
+      capacity: WORLD_ARROW_CAPACITY,
+      fixedStep: 1 / 60,
+      gravity: -6.5,
+      maxSubsteps: 4,
+      stickSeconds: 2.4,
+      sweepRadius: 0.04,
+      visualScale: 0.55,
+    });
     scene.add(this.projectiles.group, this.meleeImpacts.group);
   }
 

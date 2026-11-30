@@ -177,10 +177,6 @@ export function loadCosmeticAsset(entry: CosmeticRegistryEntry): Promise<Cosmeti
   return startAssetLoad(handle);
 }
 
-export function getCosmeticAsset(id: string): CosmeticAssetHandle | undefined {
-  return assetCache.get(id);
-}
-
 export function clearCosmeticAssetCache() {
   disposeCosmeticPayloads(Array.from(assetCache.values(), (handle) => handle.payload));
   assetCache.clear();
