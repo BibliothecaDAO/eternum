@@ -52,7 +52,9 @@ export const PayingFrom = ({
   onChange: () => void;
 }) => (
   <div className="flex items-center justify-between gap-2" data-paying-from>
-    <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.payingFrom(wallet, shortAddress(address))}</span>
+    <span className="text-app-label text-app-muted">
+      {FRAGMENTS_PAGE_WORDS.payingFrom(wallet, shortAddress(address))}
+    </span>
     <AppButton kind="quiet" disabled={disabled} onClick={onChange}>
       {FRAGMENTS_PAGE_WORDS.changeWallet}
     </AppButton>

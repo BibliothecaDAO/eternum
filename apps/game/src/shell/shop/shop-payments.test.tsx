@@ -251,72 +251,72 @@ describe("EVM USDC checkout", () => {
 
       privy.connecting = privyEthereumWallet(provider);
 
-        const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
-          fragments: 1_000,
-          cents: 1_000,
-          quote: {
-            id: EVM_QUOTE_ID,
-            rail: "evm",
-            chainId: targetChainId,
-            token,
-            treasury: EVM_TREASURY,
-            symbol: "USDC",
-            decimals: 6,
-            units: "10000000",
-            memo: EVM_QUOTE_MEMO,
-            recentBlockhash: null,
-            expiresAt: 9999999999,
-          },
-        });
-        const paySpy = vi
-          .spyOn(identityClient, "payExternalPayment")
-          .mockResolvedValue({ state: "delivering", fragments: 1_000 });
-
-        const onPaid = vi.fn();
-        const host = await render(
-          <EvmCheckout
-            game={GAME}
-            privyAppId="privy-test-app"
-            tokens={EVM_TOKENS}
-            chainId={targetChainId}
-            fragments={1_000}
-            onPaid={onPaid}
-            onCancel={() => {}}
-          />,
-        );
-        expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmHeading(isTestnetEvmPaymentChain(targetChainId)));
-        const payButton = [...host.querySelectorAll("button")].find((button) =>
-          button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
-        )!;
-        await act(async () => payButton.click());
-        await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
-
-        expect(quoteSpy).toHaveBeenCalledWith({
-          chainId: GAME.chainId,
-          gameId: GAME.gameId,
-          fragments: 1_000,
+      const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+        fragments: 1_000,
+        cents: 1_000,
+        quote: {
+          id: EVM_QUOTE_ID,
           rail: "evm",
-          token: "usdc",
-          networkChainId: targetChainId,
-        });
-        expect(requests.find((call) => call.method === "wallet_switchEthereumChain")?.params).toEqual([
-          { chainId: evmHexChainId(targetChainId) },
-        ]);
-        expect(requests.find((call) => call.method === "eth_sendTransaction")?.params).toEqual([
-          {
-            from: EVM_PAYER,
-            to: token,
-            data: encodeErc20Transfer(EVM_TREASURY, 10_000_000n, EVM_QUOTE_MEMO),
-            value: "0x0",
-          },
-        ]);
-        expect(paySpy).toHaveBeenCalledWith(EVM_QUOTE_ID, EVM_TX_HASH);
-        expect(onPaid).toHaveBeenCalledWith({
-          quoteId: EVM_QUOTE_ID,
-          hash: EVM_TX_HASH,
-          fragments: 1_000,
-          rail: "evm",
-        });
+          chainId: targetChainId,
+          token,
+          treasury: EVM_TREASURY,
+          symbol: "USDC",
+          decimals: 6,
+          units: "10000000",
+          memo: EVM_QUOTE_MEMO,
+          recentBlockhash: null,
+          expiresAt: 9999999999,
+        },
+      });
+      const paySpy = vi
+        .spyOn(identityClient, "payExternalPayment")
+        .mockResolvedValue({ state: "delivering", fragments: 1_000 });
+
+      const onPaid = vi.fn();
+      const host = await render(
+        <EvmCheckout
+          game={GAME}
+          privyAppId="privy-test-app"
+          tokens={EVM_TOKENS}
+          chainId={targetChainId}
+          fragments={1_000}
+          onPaid={onPaid}
+          onCancel={() => {}}
+        />,
+      );
+      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmHeading(isTestnetEvmPaymentChain(targetChainId)));
+      const payButton = [...host.querySelectorAll("button")].find((button) =>
+        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
+      )!;
+      await act(async () => payButton.click());
+      await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+
+      expect(quoteSpy).toHaveBeenCalledWith({
+        chainId: GAME.chainId,
+        gameId: GAME.gameId,
+        fragments: 1_000,
+        rail: "evm",
+        token: "usdc",
+        networkChainId: targetChainId,
+      });
+      expect(requests.find((call) => call.method === "wallet_switchEthereumChain")?.params).toEqual([
+        { chainId: evmHexChainId(targetChainId) },
+      ]);
+      expect(requests.find((call) => call.method === "eth_sendTransaction")?.params).toEqual([
+        {
+          from: EVM_PAYER,
+          to: token,
+          data: encodeErc20Transfer(EVM_TREASURY, 10_000_000n, EVM_QUOTE_MEMO),
+          value: "0x0",
+        },
+      ]);
+      expect(paySpy).toHaveBeenCalledWith(EVM_QUOTE_ID, EVM_TX_HASH);
+      expect(onPaid).toHaveBeenCalledWith({
+        quoteId: EVM_QUOTE_ID,
+        hash: EVM_TX_HASH,
+        fragments: 1_000,
+        rail: "evm",
+      });
     },
   );
 
@@ -349,55 +349,55 @@ describe("EVM USDC checkout", () => {
       },
     };
     privy.connecting = privyEthereumWallet(provider);
-      vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
-        fragments: 1_000,
-        cents: 1_000,
-        quote: {
-          id: EVM_QUOTE_ID,
-          rail: "evm",
-          chainId: 1,
-          token: EVM_USDC,
-          treasury: EVM_TREASURY,
-          symbol: "USDC",
-          decimals: 6,
-          units: "10000000",
-          memo: EVM_QUOTE_MEMO,
-          recentBlockhash: null,
-          expiresAt: 9999999999,
-        },
-      });
-      const callOrder: string[] = [];
-      const paySpy = vi.spyOn(identityClient, "payExternalPayment").mockImplementation(async () => {
-        callOrder.push("payExternalPayment");
-        throw new Error("network_down");
-      });
-      const onPaid = vi.fn(() => {
-        callOrder.push("onPaid");
-      });
-      const host = await render(
-        <EvmCheckout
-          game={GAME}
-          privyAppId="privy-test-app"
-          tokens={EVM_TOKENS}
-          chainId={1}
-          fragments={1_000}
-          onPaid={onPaid}
-          onCancel={() => {}}
-        />,
-      );
-      const payButton = [...host.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
-      )!;
-      await act(async () => payButton.click());
-      await vi.waitFor(() => expect(paySpy).toHaveBeenCalledOnce());
-
-      expect(callOrder).toEqual(["onPaid", "payExternalPayment"]);
-      expect(onPaid).toHaveBeenCalledWith({
-        quoteId: EVM_QUOTE_ID,
-        hash: EVM_TX_HASH,
-        fragments: 1_000,
+    vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+      fragments: 1_000,
+      cents: 1_000,
+      quote: {
+        id: EVM_QUOTE_ID,
         rail: "evm",
-      });
+        chainId: 1,
+        token: EVM_USDC,
+        treasury: EVM_TREASURY,
+        symbol: "USDC",
+        decimals: 6,
+        units: "10000000",
+        memo: EVM_QUOTE_MEMO,
+        recentBlockhash: null,
+        expiresAt: 9999999999,
+      },
+    });
+    const callOrder: string[] = [];
+    const paySpy = vi.spyOn(identityClient, "payExternalPayment").mockImplementation(async () => {
+      callOrder.push("payExternalPayment");
+      throw new Error("network_down");
+    });
+    const onPaid = vi.fn(() => {
+      callOrder.push("onPaid");
+    });
+    const host = await render(
+      <EvmCheckout
+        game={GAME}
+        privyAppId="privy-test-app"
+        tokens={EVM_TOKENS}
+        chainId={1}
+        fragments={1_000}
+        onPaid={onPaid}
+        onCancel={() => {}}
+      />,
+    );
+    const payButton = [...host.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
+    )!;
+    await act(async () => payButton.click());
+    await vi.waitFor(() => expect(paySpy).toHaveBeenCalledOnce());
+
+    expect(callOrder).toEqual(["onPaid", "payExternalPayment"]);
+    expect(onPaid).toHaveBeenCalledWith({
+      quoteId: EVM_QUOTE_ID,
+      hash: EVM_TX_HASH,
+      fragments: 1_000,
+      rail: "evm",
+    });
   });
 });
 
@@ -448,130 +448,130 @@ describe("Solana USDC checkout", () => {
         return { signature: SOL_SIGNATURE };
       });
       privy.connecting = privySolanaWallet(signAndSend);
-        const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
-          fragments: 1_000,
-          cents: 1_000,
-          quote: {
-            id: "sol-q-9",
-            rail: "solana",
-            chainId: null,
-            token: mint,
-            treasury: SOL_TREASURY,
-            symbol: "USDC",
-            decimals: 6,
-            units: "10000000",
-            memo: "sol-q-9",
-            recentBlockhash: SOL_BLOCKHASH,
-            expiresAt: 9999999999,
-          },
-        });
-        const paySpy = vi
-          .spyOn(identityClient, "payExternalPayment")
-          .mockResolvedValue({ state: "delivering", fragments: 1_000 });
-
-        const onPaid = vi.fn();
-        const host = await render(
-          <SolanaCheckout
-            game={GAME}
-            privyAppId="privy-test-app"
-            tokens={SOL_TOKENS}
-            cluster={cluster}
-            fragments={1_000}
-            onPaid={onPaid}
-            onCancel={() => {}}
-          />,
-        );
-        expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster)));
-        const payButton = [...host.querySelectorAll("button")].find((button) =>
-          button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
-        )!;
-        await act(async () => payButton.click());
-        await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
-
-        expect(quoteSpy).toHaveBeenCalledWith({
-          chainId: GAME.chainId,
-          gameId: GAME.gameId,
-          fragments: 1_000,
-          rail: "solana",
-          token: "usdc",
-        });
-        expect(signAndSend).toHaveBeenCalledWith(expect.objectContaining({ chain: SOLANA_WALLET_CHAINS[cluster] }));
-        expect(signedTx).not.toBeNull();
-        const parsed = parseLegacySolanaTx(signedTx!);
-        const expectedSourceAta = deriveAssociatedTokenAddress(SOL_PAYER, mint);
-        const expectedDestAta = deriveAssociatedTokenAddress(SOL_TREASURY, mint);
-        expect(parsed.recentBlockhash).toBe(SOL_BLOCKHASH);
-        expect(parsed.instructions[0]).toEqual({
-          programId: SPL_TOKEN_PROGRAM_ID,
-          accounts: [expectedSourceAta, mint, expectedDestAta, SOL_PAYER],
-          data: encodeSplTransferCheckedData(10_000_000n),
-        });
-        expect(parsed.instructions[1]).toEqual({
-          programId: SPL_MEMO_PROGRAM_ID,
-          accounts: [SOL_PAYER],
-          data: new TextEncoder().encode("sol-q-9"),
-        });
-        expect(paySpy).toHaveBeenCalledWith("sol-q-9", encodeBase58(SOL_SIGNATURE));
-        expect(onPaid).toHaveBeenCalledWith({
-          quoteId: "sol-q-9",
-          hash: encodeBase58(SOL_SIGNATURE),
-          fragments: 1_000,
-          rail: "solana",
-        });
-    },
-  );
-
-  it("persists the Solana signature via onPaid even when payExternalPayment rejects after wallet broadcast", async () => {
-    privy.connecting = privySolanaWallet(async () => ({ signature: SOL_SIGNATURE }));
-      vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+      const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
         fragments: 1_000,
         cents: 1_000,
         quote: {
-          id: "sol-q-10",
+          id: "sol-q-9",
           rail: "solana",
           chainId: null,
-          token: SOL_USDC_MINT,
+          token: mint,
           treasury: SOL_TREASURY,
           symbol: "USDC",
           decimals: 6,
           units: "10000000",
-          memo: "sol-q-10",
+          memo: "sol-q-9",
           recentBlockhash: SOL_BLOCKHASH,
           expiresAt: 9999999999,
         },
       });
-      const callOrder: string[] = [];
-      const paySpy = vi.spyOn(identityClient, "payExternalPayment").mockImplementation(async () => {
-        callOrder.push("payExternalPayment");
-        throw new Error("network_down");
-      });
-      const onPaid = vi.fn(() => {
-        callOrder.push("onPaid");
-      });
+      const paySpy = vi
+        .spyOn(identityClient, "payExternalPayment")
+        .mockResolvedValue({ state: "delivering", fragments: 1_000 });
+
+      const onPaid = vi.fn();
       const host = await render(
         <SolanaCheckout
           game={GAME}
           privyAppId="privy-test-app"
           tokens={SOL_TOKENS}
-          cluster="mainnet-beta"
+          cluster={cluster}
           fragments={1_000}
           onPaid={onPaid}
           onCancel={() => {}}
         />,
       );
+      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster)));
       const payButton = [...host.querySelectorAll("button")].find((button) =>
         button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
       )!;
       await act(async () => payButton.click());
-      await vi.waitFor(() => expect(paySpy).toHaveBeenCalledOnce());
+      await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
 
-      expect(callOrder).toEqual(["onPaid", "payExternalPayment"]);
+      expect(quoteSpy).toHaveBeenCalledWith({
+        chainId: GAME.chainId,
+        gameId: GAME.gameId,
+        fragments: 1_000,
+        rail: "solana",
+        token: "usdc",
+      });
+      expect(signAndSend).toHaveBeenCalledWith(expect.objectContaining({ chain: SOLANA_WALLET_CHAINS[cluster] }));
+      expect(signedTx).not.toBeNull();
+      const parsed = parseLegacySolanaTx(signedTx!);
+      const expectedSourceAta = deriveAssociatedTokenAddress(SOL_PAYER, mint);
+      const expectedDestAta = deriveAssociatedTokenAddress(SOL_TREASURY, mint);
+      expect(parsed.recentBlockhash).toBe(SOL_BLOCKHASH);
+      expect(parsed.instructions[0]).toEqual({
+        programId: SPL_TOKEN_PROGRAM_ID,
+        accounts: [expectedSourceAta, mint, expectedDestAta, SOL_PAYER],
+        data: encodeSplTransferCheckedData(10_000_000n),
+      });
+      expect(parsed.instructions[1]).toEqual({
+        programId: SPL_MEMO_PROGRAM_ID,
+        accounts: [SOL_PAYER],
+        data: new TextEncoder().encode("sol-q-9"),
+      });
+      expect(paySpy).toHaveBeenCalledWith("sol-q-9", encodeBase58(SOL_SIGNATURE));
       expect(onPaid).toHaveBeenCalledWith({
-        quoteId: "sol-q-10",
+        quoteId: "sol-q-9",
         hash: encodeBase58(SOL_SIGNATURE),
         fragments: 1_000,
         rail: "solana",
       });
+    },
+  );
+
+  it("persists the Solana signature via onPaid even when payExternalPayment rejects after wallet broadcast", async () => {
+    privy.connecting = privySolanaWallet(async () => ({ signature: SOL_SIGNATURE }));
+    vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+      fragments: 1_000,
+      cents: 1_000,
+      quote: {
+        id: "sol-q-10",
+        rail: "solana",
+        chainId: null,
+        token: SOL_USDC_MINT,
+        treasury: SOL_TREASURY,
+        symbol: "USDC",
+        decimals: 6,
+        units: "10000000",
+        memo: "sol-q-10",
+        recentBlockhash: SOL_BLOCKHASH,
+        expiresAt: 9999999999,
+      },
+    });
+    const callOrder: string[] = [];
+    const paySpy = vi.spyOn(identityClient, "payExternalPayment").mockImplementation(async () => {
+      callOrder.push("payExternalPayment");
+      throw new Error("network_down");
+    });
+    const onPaid = vi.fn(() => {
+      callOrder.push("onPaid");
+    });
+    const host = await render(
+      <SolanaCheckout
+        game={GAME}
+        privyAppId="privy-test-app"
+        tokens={SOL_TOKENS}
+        cluster="mainnet-beta"
+        fragments={1_000}
+        onPaid={onPaid}
+        onCancel={() => {}}
+      />,
+    );
+    const payButton = [...host.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
+    )!;
+    await act(async () => payButton.click());
+    await vi.waitFor(() => expect(paySpy).toHaveBeenCalledOnce());
+
+    expect(callOrder).toEqual(["onPaid", "payExternalPayment"]);
+    expect(onPaid).toHaveBeenCalledWith({
+      quoteId: "sol-q-10",
+      hash: encodeBase58(SOL_SIGNATURE),
+      fragments: 1_000,
+      rail: "solana",
+    });
   });
 });
 
@@ -650,30 +650,30 @@ describe("Stripe Payment Element checkout", () => {
       .spyOn(identityClient, "quoteExternalPayment")
       .mockRejectedValueOnce(new IdentityRequestError(409, "seal_already_held"));
     privy.connecting = privySolanaWallet(vi.fn());
-      const solHost = await render(
-        <SolanaCheckout
-          game={GAME}
-          privyAppId="privy-test-app"
-          tokens={SOL_TOKENS}
-          cluster="mainnet-beta"
-          fragments={0}
-          target={{ kind: "seal" }}
-          onPaid={() => {}}
-          onCancel={() => {}}
-        />,
-      );
-      const payButton = [...solHost.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(SEAL_PRICE_CENTS, "USDC")),
-      )!;
-      await act(async () => payButton.click());
-      await vi.waitFor(() => expect(solHost.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.seal_already_held));
-      expect(quoteSpy).toHaveBeenCalledWith({
-        chainId: GAME.chainId,
-        gameId: GAME.gameId,
-        target: { kind: "seal" },
-        rail: "solana",
-        token: "usdc",
-      });
+    const solHost = await render(
+      <SolanaCheckout
+        game={GAME}
+        privyAppId="privy-test-app"
+        tokens={SOL_TOKENS}
+        cluster="mainnet-beta"
+        fragments={0}
+        target={{ kind: "seal" }}
+        onPaid={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+    const solPayButton = [...solHost.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(SEAL_PRICE_CENTS, "USDC")),
+    )!;
+    await act(async () => solPayButton.click());
+    await vi.waitFor(() => expect(solHost.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.seal_already_held));
+    expect(quoteSpy).toHaveBeenCalledWith({
+      chainId: GAME.chainId,
+      gameId: GAME.gameId,
+      target: { kind: "seal" },
+      rail: "solana",
+      token: "usdc",
+    });
 
     const evmQuoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValueOnce({
       fragments: 0,
@@ -706,39 +706,39 @@ describe("Stripe Payment Element checkout", () => {
       }),
     };
     privy.connecting = privyEthereumWallet(evmProvider);
-      const onPaid = vi.fn();
-      const evmHost = await render(
-        <EvmCheckout
-          game={GAME}
-          privyAppId="privy-test-app"
-          tokens={EVM_TOKENS}
-          chainId={1}
-          fragments={0}
-          target={{ kind: "pack", packId: "FillRelics10" }}
-          onPaid={onPaid}
-          onCancel={() => {}}
-        />,
-      );
-      const payButton = [...evmHost.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(SHOP_PACK_PRICE_CENTS.FillRelics10, "USDC")),
-      )!;
-      await act(async () => payButton.click());
-      await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
-      expect(evmQuoteSpy).toHaveBeenCalledWith({
-        chainId: GAME.chainId,
-        gameId: GAME.gameId,
-        target: { kind: "pack", packId: "FillRelics10" },
-        rail: "evm",
-        token: "usdc",
-        networkChainId: 1,
-      });
-      expect(onPaid).toHaveBeenCalledWith({
-        quoteId: EVM_QUOTE_ID,
-        hash: EVM_TX_HASH,
-        fragments: 0,
-        target: { kind: "pack", packId: "FillRelics10" },
-        rail: "evm",
-      });
+    const onPaid = vi.fn();
+    const evmHost = await render(
+      <EvmCheckout
+        game={GAME}
+        privyAppId="privy-test-app"
+        tokens={EVM_TOKENS}
+        chainId={1}
+        fragments={0}
+        target={{ kind: "pack", packId: "FillRelics10" }}
+        onPaid={onPaid}
+        onCancel={() => {}}
+      />,
+    );
+    const evmPayButton = [...evmHost.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(SHOP_PACK_PRICE_CENTS.FillRelics10, "USDC")),
+    )!;
+    await act(async () => evmPayButton.click());
+    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    expect(evmQuoteSpy).toHaveBeenCalledWith({
+      chainId: GAME.chainId,
+      gameId: GAME.gameId,
+      target: { kind: "pack", packId: "FillRelics10" },
+      rail: "evm",
+      token: "usdc",
+      networkChainId: 1,
+    });
+    expect(onPaid).toHaveBeenCalledWith({
+      quoteId: EVM_QUOTE_ID,
+      hash: EVM_TX_HASH,
+      fragments: 0,
+      target: { kind: "pack", packId: "FillRelics10" },
+      rail: "evm",
+    });
   });
 });
 
@@ -755,49 +755,49 @@ describe("native coin checkouts", () => {
       },
     };
     privy.connecting = privyEthereumWallet(provider);
-      const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
-        fragments: 1_000,
-        cents: 1_000,
-        quote: {
-          id: EVM_QUOTE_ID,
-          rail: "evm",
-          chainId: 1,
-          token: EVM_NATIVE_TOKEN,
-          symbol: "ETH",
-          decimals: 18,
-          treasury: EVM_TREASURY,
-          units: "5000001123456789",
-          memo: null,
-          recentBlockhash: null,
-          expiresAt: 9999999999,
-        },
-      });
-      vi.spyOn(identityClient, "payExternalPayment").mockResolvedValue({ state: "delivering", fragments: 1_000 });
-      const onPaid = vi.fn();
-      const host = await render(
-        <EvmCheckout
-          game={GAME}
-          privyAppId="privy-test-app"
-          tokens={EVM_TOKENS}
-          chainId={1}
-          fragments={1_000}
-          onPaid={onPaid}
-          onCancel={() => {}}
-        />,
-      );
-      const ethChoice = [...host.querySelectorAll("[data-external-pay-tokens] button")].find(
-        (button) => button.textContent === "ETH",
-      )!;
-      await act(async () => (ethChoice as HTMLButtonElement).click());
-      const payButton = [...host.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "ETH")),
-      )!;
-      await act(async () => payButton.click());
-      await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
-      expect(quoteSpy).toHaveBeenCalledWith(expect.objectContaining({ rail: "evm", token: "eth", networkChainId: 1 }));
-      expect(requests.find((call) => call.method === "eth_sendTransaction")?.params).toEqual([
-        { from: EVM_PAYER, to: EVM_TREASURY, value: `0x${5_000_001_123_456_789n.toString(16)}` },
-      ]);
+    const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+      fragments: 1_000,
+      cents: 1_000,
+      quote: {
+        id: EVM_QUOTE_ID,
+        rail: "evm",
+        chainId: 1,
+        token: EVM_NATIVE_TOKEN,
+        symbol: "ETH",
+        decimals: 18,
+        treasury: EVM_TREASURY,
+        units: "5000001123456789",
+        memo: null,
+        recentBlockhash: null,
+        expiresAt: 9999999999,
+      },
+    });
+    vi.spyOn(identityClient, "payExternalPayment").mockResolvedValue({ state: "delivering", fragments: 1_000 });
+    const onPaid = vi.fn();
+    const host = await render(
+      <EvmCheckout
+        game={GAME}
+        privyAppId="privy-test-app"
+        tokens={EVM_TOKENS}
+        chainId={1}
+        fragments={1_000}
+        onPaid={onPaid}
+        onCancel={() => {}}
+      />,
+    );
+    const ethChoice = [...host.querySelectorAll("[data-external-pay-tokens] button")].find(
+      (button) => button.textContent === "ETH",
+    )!;
+    await act(async () => (ethChoice as HTMLButtonElement).click());
+    const payButton = [...host.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "ETH")),
+    )!;
+    await act(async () => payButton.click());
+    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    expect(quoteSpy).toHaveBeenCalledWith(expect.objectContaining({ rail: "evm", token: "eth", networkChainId: 1 }));
+    expect(requests.find((call) => call.method === "eth_sendTransaction")?.params).toEqual([
+      { from: EVM_PAYER, to: EVM_TREASURY, value: `0x${5_000_001_123_456_789n.toString(16)}` },
+    ]);
   });
 
   it("refuses to pay native ETH from a contract wallet, whose ETH would reach the treasury by an inner call", async () => {
@@ -812,43 +812,43 @@ describe("native coin checkouts", () => {
       },
     };
     privy.connecting = privyEthereumWallet(provider);
-      vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
-        fragments: 1_000,
-        cents: 1_000,
-        quote: {
-          id: EVM_QUOTE_ID,
-          rail: "evm",
-          chainId: 1,
-          token: EVM_NATIVE_TOKEN,
-          symbol: "ETH",
-          decimals: 18,
-          treasury: EVM_TREASURY,
-          units: "5000001123456789",
-          memo: null,
-          recentBlockhash: null,
-          expiresAt: 9999999999,
-        },
-      });
-      const onPaid = vi.fn();
-      const host = await render(
-        <EvmCheckout
-          game={GAME}
-          privyAppId="privy-test-app"
-          tokens={EVM_TOKENS}
-          chainId={1}
-          fragments={1_000}
-          onPaid={onPaid}
-          onCancel={() => {}}
-        />,
-      );
-      const ethChoice = [...host.querySelectorAll("[data-external-pay-tokens] button")].find(
-        (button) => button.textContent === "ETH",
-      )!;
-      await act(async () => (ethChoice as HTMLButtonElement).click());
-      await act(async () => (host.querySelector('[data-external-pay="eth"]') as HTMLButtonElement).click());
-      await vi.waitFor(() => expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmContractWalletEth));
-      expect(requests).not.toContain("eth_sendTransaction");
-      expect(onPaid).not.toHaveBeenCalled();
+    vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+      fragments: 1_000,
+      cents: 1_000,
+      quote: {
+        id: EVM_QUOTE_ID,
+        rail: "evm",
+        chainId: 1,
+        token: EVM_NATIVE_TOKEN,
+        symbol: "ETH",
+        decimals: 18,
+        treasury: EVM_TREASURY,
+        units: "5000001123456789",
+        memo: null,
+        recentBlockhash: null,
+        expiresAt: 9999999999,
+      },
+    });
+    const onPaid = vi.fn();
+    const host = await render(
+      <EvmCheckout
+        game={GAME}
+        privyAppId="privy-test-app"
+        tokens={EVM_TOKENS}
+        chainId={1}
+        fragments={1_000}
+        onPaid={onPaid}
+        onCancel={() => {}}
+      />,
+    );
+    const ethChoice = [...host.querySelectorAll("[data-external-pay-tokens] button")].find(
+      (button) => button.textContent === "ETH",
+    )!;
+    await act(async () => (ethChoice as HTMLButtonElement).click());
+    await act(async () => (host.querySelector('[data-external-pay="eth"]') as HTMLButtonElement).click());
+    await vi.waitFor(() => expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmContractWalletEth));
+    expect(requests).not.toContain("eth_sendTransaction");
+    expect(onPaid).not.toHaveBeenCalled();
   });
 
   it("pays native SOL as a System Program transfer of the quote's lamports to the treasury, beside the quote's memo", () => {

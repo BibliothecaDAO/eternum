@@ -41,7 +41,7 @@ const powModP = (base: bigint, exponent: bigint): bigint => {
 const ED25519_D = modP(-121665n * powModP(121666n, ED25519_P - 2n));
 const ED25519_SQRT_M1 = powModP(2n, (ED25519_P - 1n) / 4n);
 
-export interface SolanaPayer {
+interface SolanaPayer {
   readonly address: string;
   signAndSendTransaction: (input: {
     transaction: Uint8Array;
