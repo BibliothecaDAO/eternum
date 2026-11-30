@@ -9,6 +9,7 @@ import {
   SEASON_ONE_REALM_ASSETS,
   realmModelIndex,
 } from "../../structures/realm-design";
+import { DEVCON_REALM_ASSETS } from "../../structures/devcon-realm-kit";
 import { SEASON_ONE_REALM_KIT_LEVELS } from "../../structures/realm-kit";
 import { gltfLoader } from "../../utils/utils";
 import { configureRendererColorOutput } from "../../renderer-color-output";
@@ -29,6 +30,7 @@ export interface RealmSeriesSettings {
   distance: number;
   lineup: boolean;
   s1: boolean;
+  devcon: boolean;
   reference?: string;
   comparison: "before" | "after" | "pair";
 }
@@ -126,6 +128,15 @@ function realmSeries(settings: RealmSeriesSettings): SeriesSlot[] {
   const aspect = settings.order ? (orderAspect(settings.order) ?? null) : null;
   const shipped = (level: number, wonder = settings.wonder) =>
     REALM_ASSETS[realmModelIndex(level, wonder, wonder ? aspect : null)];
+  if (settings.devcon) {
+    const levels = settings.lineup ? SEASON_ONE_REALM_KIT_LEVELS : [settings.level];
+    return levels.flatMap((level) =>
+      [shipped(level, false), ...DEVCON_REALM_ASSETS.filter((asset) => asset.level === level)].map((asset) => ({
+        asset,
+        before: false,
+      })),
+    );
+  }
   if (settings.s1) {
     const levels = settings.lineup ? SEASON_ONE_REALM_KIT_LEVELS : [settings.level];
     const entries = settings.wonder ? ASPECT_WONDER_KIT_ASSETS : SEASON_ONE_REALM_ASSETS;

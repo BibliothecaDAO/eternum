@@ -55,6 +55,7 @@ import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "../../testi
 import { upkeepScenario } from "../../testing/frontier/upkeep-scenario";
 import { visitScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
+import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
 
 /** The games the lab plays, by name: each a fixture and the chain's answers to the commands it proves. */
 export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
@@ -81,6 +82,8 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   /** The spire's game opened on the home page, entered by its card's Resume: a way back home there is the app's own. */
   "from-home": () => ({ ...spireScenario(), entersFromHome: true }),
   "wonder-skin": wonderSkinScenario,
+  "devcon-skin": devconSkinScenario,
+  "devcon-golden-skin": goldenDevconSkinScenario,
   actions: actionsScenario,
   scouts: scoutsScenario,
   town: townScenario,

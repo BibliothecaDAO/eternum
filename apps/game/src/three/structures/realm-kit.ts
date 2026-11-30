@@ -15,6 +15,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { baseRealmKitBlueprint, isBaseRealmKitPath, parseBaseRealmKitPath } from "./base-realm-kit";
+import { devconRealmKitBlueprint, parseDevconRealmKitPath } from "./devcon-realm-kit";
 import { PROCGEN_ASPECT_GLOW_STYLES, createProcgenGlowMaterial } from "./procgen-glow-material";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import {
@@ -232,7 +233,10 @@ function parseProceduralKitPath(path: string, prefix: string): { aspect: AspectI
 
 export function isProceduralRealmKitPath(path: string): boolean {
   return (
-    isBaseRealmKitPath(path) || parseSeasonOneRealmKitPath(path) !== null || parseAspectWonderKitPath(path) !== null
+    isBaseRealmKitPath(path) ||
+    parseSeasonOneRealmKitPath(path) !== null ||
+    parseAspectWonderKitPath(path) !== null ||
+    parseDevconRealmKitPath(path) !== null
   );
 }
 
@@ -247,6 +251,8 @@ export function createAspectWonderKit(aspect: AspectId, level: RealmLevels): GLT
 export function realmKitBlueprint(path: string): RealmKitBlueprint | null {
   const baseLevel = parseBaseRealmKitPath(path);
   if (baseLevel !== null) return baseRealmKitBlueprint(baseLevel);
+  const devcon = parseDevconRealmKitPath(path);
+  if (devcon) return devconRealmKitBlueprint(devcon.variant, devcon.level);
   const seasonOne = parseSeasonOneRealmKitPath(path);
   if (seasonOne) {
     return aspectKitBlueprint(

@@ -1,6 +1,7 @@
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { rankName, type AspectId } from "@bibliothecadao/types";
 import { BASE_REALM_ASSETS } from "./base-realm-kit";
+import { DEVCON_REALM_ASSETS, type DevconRealmVariant } from "./devcon-realm-kit";
 import { SEASON_ONE_REALM_KIT_LEVELS, aspectWonderKitPath, seasonOneRealmKitPath } from "./realm-kit";
 
 interface RealmAssetEntry {
@@ -11,6 +12,7 @@ interface RealmAssetEntry {
   path: string;
   aspect?: AspectId;
   skin?: "season-1";
+  devcon?: DevconRealmVariant;
 }
 
 const ASPECT_SLUGS = {
@@ -55,7 +57,14 @@ export const REALM_ASSETS: readonly RealmAssetEntry[] = [
   ...BASE_REALM_ASSETS,
   ...ASPECT_WONDER_KIT_ASSETS,
   ...SEASON_ONE_REALM_ASSETS,
+  ...DEVCON_REALM_ASSETS,
 ];
+
+const DEVCON_VARIANT_BY_SKIN = new Map<number | null, DevconRealmVariant>([
+  [REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN, "devcon"],
+  [REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN, "golden"],
+]);
+
 export const REALM_PATHS = REALM_ASSETS.map((asset) => asset.path);
 
 export function realmModelIndex(
@@ -73,6 +82,8 @@ export function realmModelIndex(
       if (index < 0) throw new Error(`Missing Season 1 realm kit for aspect ${aspect} level ${level}`);
       return index;
     }
+    const devcon = DEVCON_VARIANT_BY_SKIN.get(realmSkin ?? null);
+    if (devcon) return REALM_ASSETS.findIndex((asset) => asset.devcon === devcon && asset.level === level);
     return level;
   }
   if (aspect != null) {

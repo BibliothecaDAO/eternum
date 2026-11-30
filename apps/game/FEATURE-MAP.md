@@ -720,6 +720,9 @@ wonders keep their own materials. The ladder draws each realm without the Order 
 Choose **Age**, **Series**, **Order**, **Ownership** and **Distance**; drag to orbit and scroll to zoom. With an
 external reference directory in the URL, **Revision** offers Before, After and the pair. See
 [src/lab/README.md](src/lab/README.md#realm-revision-comparison) for the retained capture driver and reference setup.
+`&devcon=1` lines each rank's shipped base realm beside its Devcon and Golden Devcon kits (`devcon-realm-kit.ts`). A
+realm wearing either Devcon skin draws that kit on the map and cuts its realm view's castle and walls from it:
+`/lab/game?scenario=devcon-skin&scene=hex` and `scenario=devcon-golden-skin`, the built Kingdom in a dev game.
 
 ### T1 Troops
 
