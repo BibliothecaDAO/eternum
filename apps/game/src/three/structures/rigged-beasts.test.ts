@@ -201,6 +201,38 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
+  it("makes the renderer forget every part of a beast's clone when it leaves the map", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
+    const scene = new Scene();
+    const layer = new RiggedBeastLayer(scene, {
+      getCamera: () => new PerspectiveCamera(),
+      compilePipelines: async () => {},
+    });
+    await layer.ensureSpecies("wyvern");
+    const before = new Set<string>();
+    scene.traverse((part) => before.add(part.uuid));
+    layer.mount(1, {
+      species: "wyvern",
+      position: new Vector3(0, 0, 0),
+      rotationY: 0,
+      catalogScale: beastOfModel("wyvern").scale,
+      layer: 0,
+    });
+    const clone: string[] = [];
+    const forgotten = new Set<string>();
+    scene.traverse((part) => {
+      if (before.has(part.uuid)) return;
+      clone.push(part.uuid);
+      part.addEventListener("dispose" as never, () => forgotten.add(part.uuid));
+    });
+
+    layer.unmount(1);
+
+    expect(clone.length).toBeGreaterThan(1);
+    expect([...forgotten].sort()).toEqual(clone.sort());
+    layer.dispose();
+  });
+
   it("lights a Wyvern's breath without changing the scene's lights, so no lit material is rebuilt mid-fight", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const scene = new Scene();

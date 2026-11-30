@@ -9,6 +9,24 @@ function advance(actor: ClipTroopActor, seconds: number): void {
 }
 
 describe("a clip troop", () => {
+  it("makes the renderer forget every part of its clone when it is disposed, its shared template untouched", () => {
+    const template = fakeClipTroopTemplate([RESTING_CLIP]);
+    const actor = new ClipTroopActor(template);
+    const forgotten = new Set<string>();
+    const parts: string[] = [];
+    actor.object.traverse((part) => {
+      parts.push(part.uuid);
+      part.addEventListener("dispose" as never, () => forgotten.add(part.uuid));
+    });
+    let templateForgotten = false;
+    template.scene.traverse((part) => part.addEventListener("dispose" as never, () => (templateForgotten = true)));
+
+    actor.dispose();
+
+    expect([...forgotten].sort()).toEqual(parts.sort());
+    expect(templateForgotten).toBe(false);
+  });
+
   it("stands at rest at the template's map scale", () => {
     const actor = new ClipTroopActor(fakeClipTroopTemplate([RESTING_CLIP, "walk"]));
     expect(actor.playingClip).toBe(RESTING_CLIP);
