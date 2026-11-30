@@ -305,13 +305,8 @@ it("always shows the 5 empty relic slots on own armies with 0 relics and hides e
 
 it("never labels a carried relic slot as Empty when SliceRules duration is not yet loaded", () => {
   const store = armyWithRelics();
-  const storeWithoutRules = Object.create(store, {
-    get: {
-      value: (model: string, key: unknown) =>
-        model === "SliceRules" ? undefined : store.get(model as never, key as never),
-    },
-  });
-  const { host } = draw(storeWithoutRules as never);
+  store.applyFacts([{ model: "SliceRules", key: store.wireKeyOf("SliceRules", { game_id: 1 })!, value: null }]);
+  const { host } = draw(store);
   const blade = host.querySelector('[data-relic-slot="Blade"]')!;
   const stamina = host.querySelector('[data-relic-slot="StaminaRegen"]')!;
   expect(blade.querySelector(".ui-tier")?.textContent).toBe("II");

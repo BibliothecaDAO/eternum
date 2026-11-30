@@ -111,14 +111,15 @@ const TransferAmount = ({
   const game_id = configManager.getActiveGameId();
   const progress = (id: number) => store.get("ArmyProgress", { game_id, explorer_id: id });
   const sourceRelics = readArmyRelics(store, game_id, picked.explorerId, now);
+  const relicSignature = (relics: ReturnType<typeof readArmyRelics>) =>
+    relics ? relics.byKind.map((slot) => `${slot.carriedRank}:${slot.active?.rank ?? 0}`).join(",") : null;
   const readChoice = () => {
     const currentRelics = readArmyRelics(store, game_id, picked.explorerId, now);
     return [
       store.subscriptionScope().known?.expedition?.day,
       store.get("SliceRules", { game_id }),
       store.get("GameRegistry", { game_id }),
-      currentRelics?.loadout,
-      currentRelics?.running.map((entry) => `${entry.kind}:${entry.rank}`).join(","),
+      relicSignature(currentRelics),
       ...[picked, tapped].flatMap((army) => {
         const row = store.get("ExplorerTroops", { game_id, explorer_id: army.explorerId });
         const epoch = store.subscriptionScope().known?.expedition?.day;

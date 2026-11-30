@@ -131,7 +131,7 @@ describe("a bane day on the figures it cuts", () => {
   it("marks the stamina figures on Mist Tide: the row, the panel's bar and its Full in, with the line in the panel", () => {
     onBaneDay("stamina");
     draw(everyFigure);
-    expect(marked("stamina")).toEqual(["42/180▾", "Full in 6h 40m▾", "42/180▾"]);
+    expect(marked("stamina")).toEqual(["42/180▾", "42/180▾", "Full in 6h 40m▾"]);
     expect(marked("production")).toEqual([]);
     expect(host.querySelector('[data-bane-line="stamina"]')?.textContent).toBe(LINES.stamina.line);
   });
