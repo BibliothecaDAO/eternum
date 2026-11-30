@@ -247,6 +247,9 @@ function exchange(
     !("Inline" in army.troops.stamina)
   )
     throw new Error("Battle proof has no matching exchange");
+  const defenderTile = store.entityOccupancy(1, Number(siteId))!;
+  const attackerHome = store.require("Structure", { game_id: 1, entity_id: army.owner });
+  const defenderStructure = store.require("Structure", { game_id: 1, entity_id: siteId });
   return [
     {
       model: "ExplorerTroops",
@@ -274,6 +277,17 @@ function exchange(
             value: wire({ ...combat, last_target: target }),
           },
         ]),
+    battleEventFact({
+      attackerId: explorerId,
+      defenderId: siteId,
+      attackerOwner: army.owner,
+      defenderOwner: defenderStructure.entity_id,
+      winnerId: defenderAfter === 0n ? army.owner : defenderStructure.entity_id,
+      coord: { x: defenderTile.col, y: defenderTile.row },
+      attacker: battleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
+      defender: battleSide(defenderStructure.owner, guard.troops, guard.troops.count, defenderAfter! * PRECISION),
+      timestamp: now,
+    }),
   ];
 }
 
@@ -291,6 +305,9 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
     !("Inline" in army.troops.stamina)
   )
     throw new Error("Army battle proof has no matching exchange");
+  const defenderTile = store.entityOccupancy(1, Number(defenderId))!;
+  const attackerHome = store.require("Structure", { game_id: 1, entity_id: army.owner });
+  const defenderHome = store.require("Structure", { game_id: 1, entity_id: defender.owner });
   return [
     {
       model: "ExplorerTroops",
@@ -318,5 +335,51 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
             value: wire({ ...combat, last_target: defenderId }),
           },
         ]),
+    battleEventFact({
+      attackerId: explorerId,
+      defenderId,
+      attackerOwner: army.owner,
+      defenderOwner: defender.owner,
+      winnerId: defenderAfter === 0n ? army.owner : defender.owner,
+      coord: { x: defenderTile.col, y: defenderTile.row },
+      attacker: battleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
+      defender: battleSide(defenderHome.owner, defender.troops, defender.troops.count, defenderAfter! * PRECISION),
+      timestamp: now,
+    }),
   ];
+}
+
+function battleSide(owner: string, troops: { category: string; tier: string }, before: bigint, after: bigint) {
+  return { player: owner, category: troops.category, tier: troops.tier, before, after, roll: 50 };
+}
+
+function battleEventFact(event: {
+  attackerId: bigint;
+  defenderId: bigint;
+  attackerOwner: bigint;
+  defenderOwner: bigint;
+  winnerId: bigint;
+  coord: { x: number; y: number };
+  attacker: ReturnType<typeof battleSide>;
+  defender: ReturnType<typeof battleSide>;
+  timestamp: number;
+}): LabFact {
+  return {
+    model: "BattleEvent",
+    key: `battle:${event.attackerId}:${event.defenderId}:${event.timestamp}`,
+    value: wire({
+      version: 1,
+      game_id: 1,
+      attacker_id: event.attackerId,
+      defender_id: event.defenderId,
+      attacker_owner: event.attackerOwner,
+      defender_owner: event.defenderOwner,
+      winner_id: event.winnerId,
+      coord: event.coord,
+      max_reward: [],
+      attacker: event.attacker,
+      defender: event.defender,
+      timestamp: event.timestamp,
+    }),
+  };
 }
