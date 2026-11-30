@@ -37,9 +37,8 @@ import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { nextOf } from "../return-path";
 import { SEASON_SPENDS_FRAGMENTS, questBonusPercentOf } from "../season";
-import { chooseSeason } from "../season-pick";
 import { usePayer } from "../value/use-payer";
-import type { ShopGameRef } from "./fragment-payment";
+import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
 import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
 import { GiftedSealCodesList, type GiftedSealCodesSurface } from "./gifted-seal-codes-list";
 import { ShopCheckoutDrawer, useShopCheckout, type CheckoutWalletState } from "./shop-checkout-drawer";
@@ -86,13 +85,12 @@ const SignedInShopPage = ({ account, owner }: { account: string; owner: string }
   const explicitGame = namedShopGameOf(search);
   const games = directory.data?.games ?? [];
   const game = shopGameOf(search, games);
-  const activeSeason = chooseSeason(games, true);
   const waitingDirectory = explicitGame === null && directory.isPending;
   const directoryFailure: DirectoryFailure | null =
     explicitGame === null && directory.isError
       ? { error: directory.error, retry: () => void directory.refetch() }
       : null;
-  const questBonusPercent = questBonusPercentOf(activeSeason);
+  const questBonusPercent = questBonusPercentOf(useShopGameEntry(game));
   const webCheckout = allowsWebCheckout();
   const { payer, passkey, failed, retry } = usePayer();
   const linkWalletTo = linkWalletHref(`${pathname}${search}`);
@@ -221,6 +219,7 @@ const ShopWorkspace = ({
       <ShopCheckoutDrawer
         checkout={checkout}
         game={game}
+        questBonusPercent={questBonusPercent}
         wallet={wallet}
         passkey={passkey}
         phone={phone}
@@ -245,11 +244,7 @@ const APP_GIFT_SURFACE: GiftedSealCodesSurface = {
 type OwnedOffers = { seal: boolean; welcome: boolean };
 
 const useOwnedOffers = (game: ShopGameRef | null): OwnedOffers => {
-  const directory = useDirectory();
-  const state = game
-    ? directory.data?.games.find((entry) => entry.chainId === game.chainId && entry.game_id === game.gameId)
-        ?.player_state
-    : undefined;
+  const state = useShopGameEntry(game)?.player_state;
   return { seal: state?.ancient_seal === true, welcome: state?.welcome_pack === true };
 };
 

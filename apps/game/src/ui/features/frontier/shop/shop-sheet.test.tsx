@@ -164,11 +164,11 @@ describe("the shop", () => {
     }
   });
 
-  it("names every kind of item each pack holds, with its count, in the list its card reads", () => {
+  it("names every kind of item each pack holds, with its count, in the one list the cards and the checkout read", () => {
     for (const packId of SHOP_PACK_IDS) {
-      const lines = purchaseItems({ kind: "pack", packId }, 50).map(({ line }) => line);
+      const labels = purchaseItems({ kind: "pack", packId }, 50).map(({ label, figure }) => `${figure} ${label}`);
       for (const { kind, count } of SHOP_PACK_CONTENTS[packId].items) {
-        expect(lines).toContain(SHOP_WORDS.itemCount(kind, count));
+        expect(labels).toContain(`${SHOP_WORDS.bagCount(count)} ${SHOP_WORDS.items[kind].name}`);
       }
     }
     const welcome = purchaseItems({ kind: "pack", packId: "Welcome" }, 50).map(({ line }) => line);
@@ -178,6 +178,11 @@ describe("the shop", () => {
       SHOP_WORDS.itemCount("OathReroll", nativeFragmentConstants.WELCOME_PACK_REROLLS),
       SHOP_WORDS.welcomeBoost(5, 50),
       SHOP_WORDS.welcomeDrip(5, nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
+    ]);
+    const welcomeGrid = purchaseItems({ kind: "pack", packId: "Welcome" }, 50).map(({ label }) => label);
+    expect(welcomeGrid.slice(-2)).toEqual([
+      SHOP_WORDS.forDays(SHOP_WORDS.dailyQuests, 5),
+      SHOP_WORDS.forDays(SHOP_WORDS.perDailyQuest, 5),
     ]);
   });
 

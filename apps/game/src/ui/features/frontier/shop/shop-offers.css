@@ -319,3 +319,53 @@
   font-size: var(--offer-text-heading);
   color: var(--offer-gold);
 }
+
+.shop-offers__rewards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: theme(spacing.2);
+}
+
+.shop-offers__reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: theme(spacing.2) theme(spacing.1);
+  border: 1px solid color-mix(in srgb, var(--offer-gold) 30%, transparent);
+  border-radius: 12px;
+  background: var(--offer-well);
+  text-align: center;
+  color: var(--offer-ink);
+}
+
+.shop-offers__reward b {
+  font-size: var(--offer-text-heading);
+  font-weight: 800;
+}
+
+.shop-offers__reward small {
+  color: var(--offer-muted);
+  font-size: var(--offer-text-label);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.shop-offers__checkout {
+  gap: theme(spacing.3);
+}
+
+.shop-offers__checkout-art {
+  width: min(220px, 60%);
+  aspect-ratio: 1;
+  align-self: center;
+  object-fit: contain;
+  mask-image: radial-gradient(closest-side, black 72%, transparent 100%);
+}
+
+.shop-offers__checkout-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: theme(spacing.2);
+}

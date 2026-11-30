@@ -4,7 +4,8 @@ import {
   BuildingType,
   deepSites,
   getProducedResource,
-  type STORE_PRODUCTS,
+  STORE_PRODUCTS,
+  bundleForFragments,
   StructureType,
   TroopType,
   type AspectId,
@@ -281,3 +282,10 @@ const FRAGMENT_BUNDLE_ART = {
 } as const satisfies Record<keyof typeof STORE_PRODUCTS, string>;
 
 export const fragmentBundleArt = (product: keyof typeof STORE_PRODUCTS): string => FRAGMENT_BUNDLE_ART[product];
+
+const STORE_PRODUCT_KEYS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
+
+export const fragmentsArt = (fragments: number): string => {
+  const bundle = bundleForFragments(fragments);
+  return FRAGMENT_BUNDLE_ART[STORE_PRODUCT_KEYS.find((product) => STORE_PRODUCTS[product] === bundle)!];
+};
