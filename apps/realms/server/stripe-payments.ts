@@ -22,7 +22,14 @@ import {
   stripeIntentSpelling,
 } from "./fragment-payments";
 import { json, readBody } from "./http";
-import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
+import {
+  authorizeShop,
+  namedGame,
+  shopEntitlementsOf,
+  type NamedGame,
+  type ReadShopEntitlements,
+  type ShopAccess,
+} from "./shop-game";
 import {
   deliverDirectShopFulfillments,
   directTargetConflict,
@@ -32,11 +39,13 @@ import {
   STRIPE_RESERVATION_SECONDS,
   targetOfRow,
   type DirectShopTargetKind,
+  type ResolvedDirectPurchase,
 } from "./shop-targets";
 
 const STRIPE_INTENTS_URL = "https://api.stripe.com/v1/payment_intents";
 const WEBHOOK_BODY_BYTES = 262_144;
 export const STRIPE_WEBHOOK_TOLERANCE_SECONDS = 300;
+const REUSABLE_STRIPE_STATUSES = new Set(["requires_payment_method", "requires_confirmation", "requires_action"]);
 const TERMINAL_REFUSED_STRIPE_STATUSES = new Set(["canceled", "disputed", "refunded"]);
 const POLL_REFUSED_STRIPE_STATUSES = new Set(["canceled", "failed", "disputed", "refunded"]);
 const STRIPE_SETTLEABLE_SQL = `"status" NOT IN ('succeeded', 'canceled', 'disputed', 'refunded') AND "status" NOT LIKE 'unfulfilled_%' AND "refund_id" IS NULL`;
@@ -46,6 +55,7 @@ export interface StripePaymentWorld {
   access?: ShopAccess | undefined;
   readEntitlements?: ReadShopEntitlements | undefined;
   credentials: StripeCredentials | null;
+  allowsIntent: (owner: string) => Promise<boolean>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
   grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
@@ -77,6 +87,7 @@ export const stripePaymentWorldOf = (
     | "STRIPE_PUBLISHABLE_KEY"
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
+    | "PUBLIC_RATE_LIMIT"
   >,
   access?: ShopAccess,
 ): StripePaymentWorld => {
@@ -86,6 +97,7 @@ export const stripePaymentWorldOf = (
     access,
     readEntitlements: shopEntitlementsOf(env, now),
     credentials: stripeCredentialsOf(env),
+    allowsIntent: async (owner) => (await env.PUBLIC_RATE_LIMIT.limit({ key: `stripe-intent:${owner}` })).success,
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
     grantDirectSeal: grantDirectSealOf(env),
@@ -108,10 +120,7 @@ export async function handleStripeIntent(
   if (seat instanceof Response) return seat;
   const parsed = parseDirectTargetBody(body.raw);
   if ("error" in parsed) return json({ error: parsed.error }, 400);
-  if (parsed.targetKind === "fragments") {
-    const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
-    if (parsed.fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
-  } else {
+  if (parsed.targetKind !== "fragments") {
     try {
       const conflict = await directTargetConflict(world.db, {
         owner: seat.owner,
@@ -128,6 +137,13 @@ export async function handleStripeIntent(
       return json({ error: "shop_unavailable" }, 503);
     }
   }
+  const open = await reusableIntent(world.credentials.secretKey, world, { owner: seat.owner, game: game!, ...parsed });
+  if (open) return intentResponse(open, parsed);
+  if (parsed.targetKind === "fragments") {
+    const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
+    if (parsed.fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
+  }
+  if (!(await world.allowsIntent(seat.owner))) return json({ error: "too_many_requests" }, 429);
   let created: { id: string; client_secret: string };
   try {
     created = await createStripePaymentIntent(world.credentials.secretKey, {
@@ -203,13 +219,66 @@ export async function handleStripeIntent(
       )
       .run();
   }
-  return json({
-    intentId: created.id,
-    clientSecret: created.client_secret,
+  return intentResponse(created, parsed);
+}
+
+const intentResponse = (intent: { id: string; client_secret: string }, parsed: ResolvedDirectPurchase) =>
+  json({
+    intentId: intent.id,
+    clientSecret: intent.client_secret,
     fragments: parsed.responseFragments,
     cents: parsed.cents,
     ...(parsed.targetKind !== "fragments" ? { target: parsed.target } : {}),
   });
+
+async function reusableIntent(
+  secretKey: string,
+  world: StripePaymentWorld,
+  wanted: ResolvedDirectPurchase & { owner: string; game: NamedGame },
+) {
+  const row = await world.db
+    .prepare(
+      `SELECT "intent_id" AS "intentId" FROM "stripe_payment_intents"
+       WHERE "owner" = ?1 AND "chain_id" = ?2 AND "game_id" = ?3 AND "target_kind" = ?4
+       AND (("pack_id" IS NULL AND ?5 IS NULL) OR "pack_id" = ?5) AND "fragments" = ?6 AND "cents" = ?7
+       AND "status" = 'created' AND "created_at" >= ?8
+       ORDER BY "created_at" DESC LIMIT 1`,
+    )
+    .bind(
+      wanted.owner,
+      wanted.game.chainId,
+      wanted.game.gameId,
+      wanted.targetKind,
+      wanted.packId,
+      wanted.fragments,
+      wanted.cents,
+      world.now() - STRIPE_RESERVATION_SECONDS,
+    )
+    .first<{ intentId: string }>();
+  if (!row) return null;
+  const intent = await readStripePaymentIntent(secretKey, row.intentId, world.fetchImpl).catch((error) => {
+    console.warn("[shop] stripe payment intent read failed", row.intentId, error);
+    return null;
+  });
+  return intent && REUSABLE_STRIPE_STATUSES.has(intent.status) && intent.amount === wanted.cents ? intent : null;
+}
+
+async function readStripePaymentIntent(secretKey: string, intentId: string, fetchImpl: typeof fetch = fetch) {
+  const response = await fetchImpl(`${STRIPE_INTENTS_URL}/${encodeURIComponent(intentId)}`, {
+    redirect: "manual",
+    headers: { authorization: `Bearer ${secretKey}` },
+  });
+  if (response.status >= 300 && response.status < 400) throw new Error("stripe_redirect_refused");
+  if (!response.ok) throw new Error(`stripe_http_${response.status}`);
+  const body = (await response.json()) as { id?: unknown; client_secret?: unknown; status?: unknown; amount?: unknown };
+  if (
+    body.id !== intentId ||
+    typeof body.client_secret !== "string" ||
+    typeof body.status !== "string" ||
+    typeof body.amount !== "number"
+  )
+    throw new Error("stripe_invalid_intent_response");
+  return { id: body.id, client_secret: body.client_secret, status: body.status, amount: body.amount };
 }
 
 export async function handleStripePayment(

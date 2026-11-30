@@ -9,7 +9,8 @@ import {
   formatSealCode,
   readSealCode,
   SEAL_CODE_LABEL_PATTERN,
-  sealCodeHash,
+  sealCodeHashes,
+  type SealCodeHashes,
 } from "./public-codes";
 import { isPermanentRelayRefusal } from "./fragment-credit";
 import { json, readBody } from "./http";
@@ -28,15 +29,32 @@ const HERALD_TIMEOUT_MS = 5_000;
 
 export interface SealCodeWorld {
   db: D1Database;
+  hashKey: string;
+  allowsAttempt: (owner: string) => Promise<boolean>;
   enteredGames: EnteredGames;
   grantSeal: (game: NamedGame, realmsId: string) => Promise<Response>;
 }
 
+export interface SealCodeKeys {
+  secret: string;
+  hashKey: string;
+}
+
+export const sealCodeKeysOf = (env: Pick<IdentityEnv, "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET">): SealCodeKeys => ({
+  secret: env.OPERATOR_TOKEN,
+  hashKey: env.BETTER_AUTH_SECRET,
+});
+
 export const sealCodeWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN">,
+  env: Pick<
+    IdentityEnv,
+    "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET" | "CODE_RATE_LIMIT"
+  >,
   fetchShard: typeof fetch,
 ): SealCodeWorld => ({
   db: env.DB,
+  hashKey: sealCodeKeysOf(env).hashKey,
+  allowsAttempt: async (owner) => (await env.CODE_RATE_LIMIT.limit({ key: `seal-code:${owner}` })).success,
   enteredGames: enteredGamesOf(env, fetchShard, () => Math.floor(Date.now() / 1000)),
   grantSeal: (game, realmsId) =>
     env.VALUE_RELAY.fetch("https://value-relay/api/value/operator/seal", {
@@ -73,6 +91,7 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
     const owner = session.user.realmsId;
     if (request.method === "GET") return json({ held: yield* holdsCode(db, owner) });
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    if (!(yield* sealStorage(() => world.allowsAttempt(owner)))) return json({ error: "too_many_attempts" }, 429);
     if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json")
       return json({ error: "json_required" }, 415);
     const code = yield* Effect.tryPromise({
@@ -80,7 +99,7 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
       catch: () => new SealCodeError({ code: "invalid_code", status: 400 }),
     });
     if (code === null) return refuse("invalid_code", 400);
-    yield* holdCode(db, owner, code);
+    yield* holdCode(db, owner, yield* Effect.promise(() => sealCodeHashes(code, world.hashKey)));
     if (!(yield* holdsCode(db, owner))) return refuse("code_unavailable", 410);
     yield* sealStorage(() =>
       db
@@ -122,18 +141,17 @@ const deliverSealGrant = async (world: SealCodeWorld, owner: string) => {
 
 const holdsCode = (db: D1Database, owner: string) => sealStorage(() => holdsSeal(db, owner));
 
-const holdCode = (db: D1Database, owner: string, code: string) =>
-  sealStorage(async () => {
-    const now = Math.floor(Date.now() / 1000);
-    return db
+const holdCode = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
+  sealStorage(() =>
+    db
       .prepare(
         `UPDATE "seal_codes" SET "owner" = ?1, "redeemed_at" = ?2
-         WHERE "code_hash" = ?3 AND "owner" IS NULL AND ("expires_at" IS NULL OR "expires_at" > ?2)
+         WHERE "code_hash" IN (?3, ?4) AND "owner" IS NULL AND ("expires_at" IS NULL OR "expires_at" > ?2)
          AND NOT EXISTS (SELECT 1 FROM "seal_codes" WHERE "owner" = ?1)`,
       )
-      .bind(owner, now, await sealCodeHash(code))
-      .run();
-  });
+      .bind(owner, Math.floor(Date.now() / 1000), hashes.keyed, hashes.legacy)
+      .run(),
+  );
 
 const sealStorage = <T>(read: () => Promise<T>) =>
   Effect.tryPromise({ try: read, catch: () => new SealCodeError({ code: "seal_codes_unavailable", status: 503 }) });
@@ -154,11 +172,11 @@ interface SealCodeLabelSummaryRow {
 export async function handleOperatorSealCodes(
   request: Request,
   db: D1Database,
-  secret: string,
+  keys: SealCodeKeys,
   now: () => number = () => Math.floor(Date.now() / 1000),
 ): Promise<Response> {
   if (request.method === "GET") return summarizeSealCodes(db, now());
-  if (request.method === "POST") return mintOperatorSealCodes(request, db, secret, now());
+  if (request.method === "POST") return mintOperatorSealCodes(request, db, keys, now());
   return json({ error: "method_not_allowed" }, 405);
 }
 
@@ -195,7 +213,7 @@ const summarizeSealCodes = async (db: D1Database, now: number): Promise<Response
 const mintOperatorSealCodes = async (
   request: Request,
   db: D1Database,
-  secret: string,
+  keys: SealCodeKeys,
   now: number,
 ): Promise<Response> => {
   if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json")
@@ -212,15 +230,17 @@ const mintOperatorSealCodes = async (
     if (existing.length > 0 && existing.some((row) => row.expiresAt !== parsed.expiresAt))
       return json({ error: "label_expiry_mismatch" }, 409);
     const derivedCount = Math.max(parsed.count, existing.length);
-    const allRawCodes = await deriveSealCodes(parsed.label, derivedCount, secret);
-    const allHashes = await Promise.all(allRawCodes.map((code) => sealCodeHash(code)));
-    if (existing.length > 0) {
-      const derivedHashes = new Set(allHashes);
-      if (existing.some((row) => !derivedHashes.has(row.codeHash))) return json({ error: "label_key_mismatch" }, 409);
-    }
+    const allRawCodes = await deriveSealCodes(parsed.label, derivedCount, keys.secret);
+    const allHashes = await Promise.all(allRawCodes.map((code) => sealCodeHashes(code, keys.hashKey)));
+    const stored = new Set(existing.map((row) => row.codeHash));
+    const derived = new Set(allHashes.flatMap(({ keyed, legacy }) => [keyed, legacy]));
+    if ([...stored].some((hash) => !derived.has(hash))) return json({ error: "label_key_mismatch" }, 409);
     const rawCodes = allRawCodes.slice(0, parsed.count);
-    const hashes = allHashes.slice(0, parsed.count);
-    await db.batch(buildInsertStatements(db, hashes, parsed.label, parsed.expiresAt));
+    const hashes = allHashes
+      .slice(0, parsed.count)
+      .filter(({ legacy }) => !stored.has(legacy))
+      .map(({ keyed }) => keyed);
+    if (hashes.length > 0) await db.batch(buildInsertStatements(db, hashes, parsed.label, parsed.expiresAt));
     return json({ label: parsed.label, expiresAt: parsed.expiresAt, codes: rawCodes.map(formatSealCode) }, 201);
   } catch {
     return json({ error: "seal_codes_unavailable" }, 503);
@@ -285,20 +305,21 @@ interface GiftSealTarget extends NamedGame {
 export interface GiftSealWorld {
   db: D1Database;
   secret: string;
+  hashKey: string;
   buyerAccount: (realmsId: string) => Promise<string>;
   targetsFor: (game: NamedGame | null) => Promise<GiftSealTarget[]>;
   fetchShard: typeof fetch;
 }
 
 export const giftSealWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "OPERATOR_TOKEN">,
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET">,
   fetchShard: typeof fetch,
   now: () => number = () => Math.floor(Date.now() / 1000),
 ): GiftSealWorld => {
   const accountOf = playerAccounts(env);
   return {
     db: env.DB,
-    secret: env.OPERATOR_TOKEN,
+    ...sealCodeKeysOf(env),
     buyerAccount: accountOf,
     targetsFor: async (game) => {
       if (game) {
@@ -368,7 +389,7 @@ const syncBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested
     for (const purchase of purchases) {
       const eventId = giftEventIdOf(target.chainId, target.gameId, purchase.id);
       const code = await deriveGiftSealCode(world.secret, eventId);
-      pending.push({ codeHash: await sealCodeHash(readSealCode(code)!), eventId });
+      pending.push({ codeHash: (await sealCodeHashes(readSealCode(code)!, world.hashKey)).keyed, eventId });
     }
   }
   if (pending.length > 0) await world.db.batch(buildGiftInsertStatements(world.db, pending, owner));
@@ -463,7 +484,7 @@ const readBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested
         };
       }
       const derived = await deriveGiftSealCode(world.secret, event.eventId);
-      const derivedHash = await sealCodeHash(readSealCode(derived)!);
+      const derivedHash = (await sealCodeHashes(readSealCode(derived)!, world.hashKey)).keyed;
       if (derivedHash !== row.codeHash) {
         const refreshed = await refreshUnredeemedGiftHash(world.db, event.eventId, derivedHash);
         if (refreshed !== null) {

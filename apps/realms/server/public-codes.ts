@@ -67,7 +67,18 @@ export async function deriveGiftSealCode(secret: string, eventId: string): Promi
   return formatSealCode(await deriveRawGiftSealCode(secret, eventId));
 }
 
-export const sealCodeHash = async (code: string): Promise<string> => {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`seal:${code}`));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+export interface SealCodeHashes {
+  keyed: string;
+  legacy: string;
+}
+
+export const sealCodeHashes = async (code: string, hashKey: string): Promise<SealCodeHashes> => {
+  const message = new TextEncoder().encode(`seal:${code}`);
+  return {
+    keyed: hexOf(await crypto.subtle.sign("HMAC", await hmacKeyOf(hashKey), message)),
+    legacy: hexOf(await crypto.subtle.digest("SHA-256", message)),
+  };
 };
+
+const hexOf = (bytes: ArrayBuffer) =>
+  [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { IdentityAuth } from "./auth";
-import { deriveGiftSealCode, readSealCode, sealCodeHash } from "./public-codes";
+import { deriveGiftSealCode, readSealCode, sealCodeHashes } from "./public-codes";
 import {
   deliverQueuedSealGrants,
   handleGiftedSealCodes,
@@ -23,8 +23,12 @@ afterEach(async () => {
 const PLAYER = "0xa1";
 const GAME: NamedGame = { chainId: "0x1", gameId: 7 };
 const SECRET = "a-test-secret-with-at-least-thirty-two-bytes";
+const HASH_KEY = "a-server-only-key-that-never-reaches-the-database";
+const KEYS = { secret: SECRET, hashKey: HASH_KEY };
+const legacyHash = async (code: string) => (await sealCodeHashes(code, HASH_KEY)).legacy;
+const keyedHash = async (code: string) => (await sealCodeHashes(code, HASH_KEY)).keyed;
 
-const sealCodes = async (entered: NamedGame[] | EnteredGames) => {
+const sealCodes = async (entered: NamedGame[] | EnteredGames, allowsAttempt = async (_owner: string) => true) => {
   const database = createTestD1();
   databases.push(database);
   const { db } = database;
@@ -40,11 +44,13 @@ const sealCodes = async (entered: NamedGame[] | EnteredGames) => {
   for (const code of ["CHARM234", "BRAVE234"])
     await db
       .prepare('INSERT INTO "seal_codes" ("code_hash", "label") VALUES (?, ?)')
-      .bind(await sealCodeHash(code), "playtest")
+      .bind(await legacyHash(code), "playtest")
       .run();
   const grantSeal = vi.fn(async (_game: NamedGame, _realmsId: string) => Response.json({}));
   const world: SealCodeWorld = {
     db,
+    hashKey: HASH_KEY,
+    allowsAttempt,
     enteredGames: typeof entered === "function" ? entered : async () => entered,
     grantSeal,
   };
@@ -100,7 +106,7 @@ it("holds a code redeemed before the season without a grant: entering the game g
   expect(await holdsSeal(db, "0xb2")).toBe(false);
 });
 
-it("mints idempotent operator batches of 1..200 formatted codes, stores only SHA-256 hashes, and redeems formatted codes once", async () => {
+it("mints idempotent operator batches of 1..200 formatted codes, stores only hashes keyed by a server key, and redeems formatted codes once", async () => {
   const { db, redeem } = await sealCodes([]);
   const baseNow = Math.floor(Date.now() / 1000);
   const now = () => baseNow;
@@ -112,7 +118,7 @@ it("mints idempotent operator batches of 1..200 formatted codes, stores only SHA
         body: JSON.stringify(body),
       }),
       db,
-      SECRET,
+      KEYS,
       now,
     );
 
@@ -149,7 +155,7 @@ it("mints idempotent operator batches of 1..200 formatted codes, stores only SHA
       body: JSON.stringify({ label: "airdrop-wave-1", count: 5, expiresAt: now() + 3600 }),
     }),
     db,
-    "rotated-operator-secret-after-incident",
+    { ...KEYS, secret: "rotated-operator-secret-after-incident" },
     now,
   );
   expect([rotatedKeyRetry.status, await rotatedKeyRetry.json()]).toEqual([409, { error: "label_key_mismatch" }]);
@@ -169,10 +175,10 @@ it("mints idempotent operator batches of 1..200 formatted codes, stores only SHA
     expect(canonical).not.toBeNull();
     const stored = await db
       .prepare('SELECT "code_hash", "label", "expires_at" FROM "seal_codes" WHERE "code_hash" = ?1')
-      .bind(await sealCodeHash(canonical!))
+      .bind(await keyedHash(canonical!))
       .first<{ code_hash: string; label: string; expires_at: number | null }>();
     expect(stored).toEqual({
-      code_hash: await sealCodeHash(canonical!),
+      code_hash: await keyedHash(canonical!),
       label: "airdrop-wave-1",
       expires_at: now() + 3600,
     });
@@ -203,7 +209,7 @@ it("mints idempotent operator batches of 1..200 formatted codes, stores only SHA
       await handleOperatorSealCodes(
         new Request("https://realms.test/api/operator/seal-codes", { method: "DELETE" }),
         db,
-        SECRET,
+        KEYS,
       )
     ).status,
   ).toBe(405);
@@ -215,7 +221,7 @@ it("summarizes issued, redeemed, remaining, and expired seal codes grouped by la
   const now = () => baseNow;
   await db
     .prepare('INSERT INTO "seal_codes" ("code_hash", "label", "expires_at") VALUES (?1, ?2, ?3)')
-    .bind(await sealCodeHash("EXPD2345"), "playtest", now() - 10)
+    .bind(await legacyHash("EXPD2345"), "playtest", now() - 10)
     .run();
   const minted = await handleOperatorSealCodes(
     new Request("https://realms.test/api/operator/seal-codes", {
@@ -224,7 +230,7 @@ it("summarizes issued, redeemed, remaining, and expired seal codes grouped by la
       body: JSON.stringify({ label: "creators", count: 2, expiresAt: now() + 500 }),
     }),
     db,
-    SECRET,
+    KEYS,
     now,
   );
   const { codes } = (await minted.json()) as { codes: string[] };
@@ -234,7 +240,7 @@ it("summarizes issued, redeemed, remaining, and expired seal codes grouped by la
   const summary = await handleOperatorSealCodes(
     new Request("https://realms.test/api/operator/seal-codes", { method: "GET" }),
     db,
-    SECRET,
+    KEYS,
     now,
   );
   expect(summary.status).toBe(200);
@@ -278,7 +284,7 @@ it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only 
   });
   const world: GiftSealWorld = {
     db,
-    secret: SECRET,
+    ...KEYS,
     buyerAccount: async () => buyerAccount,
     targetsFor: async (game) =>
       game
@@ -414,7 +420,7 @@ it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only 
   const summary = await handleOperatorSealCodes(
     new Request("https://realms.test/api/operator/seal-codes", { method: "GET" }),
     db,
-    SECRET,
+    KEYS,
     () => baseNow,
   );
   expect(await summary.json()).toEqual({
@@ -434,7 +440,7 @@ it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Her
     ({ api: { getSession: async () => (realmsId ? { user: { realmsId } } : null) } }) as unknown as IdentityAuth;
   const makeWorld = (fetchShard: typeof fetch): GiftSealWorld => ({
     db,
-    secret: SECRET,
+    ...KEYS,
     buyerAccount: async () => "0xa1",
     targetsFor: async () => [{ chainId: "0x1", gameId: 7, shardUrl: "https://herald.realms.test" }],
     fetchShard,
@@ -566,10 +572,61 @@ it("keeps an account-wide Seal code held when the player already holds a Seal in
   expect(
     await db
       .prepare('SELECT "owner" FROM "seal_codes" WHERE "code_hash" = ?')
-      .bind(await sealCodeHash("BRAVE234"))
+      .bind(await legacyHash("BRAVE234"))
       .first<{ owner: string | null }>(),
   ).toEqual({ owner: null });
   expect(await redeem("0xb2", "BRAVE234")).toEqual([200, { held: true }]);
   expect(await holdsSeal(db, "0xb2")).toBe(true);
   expect(await queued()).toEqual([]);
+});
+
+it("refuses a Seal code try past the account's budget without spending or checking the code", async () => {
+  const tries = new Map<string, number>();
+  const { db, redeem } = await sealCodes([GAME], async (owner) => {
+    tries.set(owner, (tries.get(owner) ?? 0) + 1);
+    return tries.get(owner)! <= 3;
+  });
+  for (const code of ["WRNG2345", "WRNG2346", "WRNG2347"])
+    expect(await redeem(PLAYER, code)).toEqual([410, { error: "code_unavailable" }]);
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([429, { error: "too_many_attempts" }]);
+  expect(await holdsSeal(db, PLAYER)).toBe(false);
+  expect(await redeem("0xb2", "CHARM234")).toEqual([200, { held: true }]);
+});
+
+it("redeems a code stored under its legacy SHA-256 hash once, finds no code hashed under another key, and re-mints a legacy label without a second row per code", async () => {
+  const { db, redeem } = await sealCodes([]);
+  const now = () => Math.floor(Date.now() / 1000);
+  const mint = (count: number) =>
+    handleOperatorSealCodes(
+      new Request("https://realms.test/api/operator/seal-codes", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ label: "legacy-wave", count }),
+      }),
+      db,
+      KEYS,
+      now,
+    );
+  const [first, second] = ((await (await mint(2)).json()) as { codes: string[] }).codes as [string, string];
+  await db
+    .prepare('UPDATE "seal_codes" SET "code_hash" = ?1 WHERE "code_hash" = ?2')
+    .bind(await legacyHash(readSealCode(first)!), await keyedHash(readSealCode(first)!))
+    .run();
+  const remint = await mint(3);
+  expect(remint.status).toBe(201);
+  const rows = await db.prepare('SELECT "code_hash" FROM "seal_codes" WHERE "label" = ?1').bind("legacy-wave").all();
+  expect(rows.results).toHaveLength(3);
+  expect(rows.results).toContainEqual({ code_hash: await legacyHash(readSealCode(first)!) });
+  expect(rows.results).not.toContainEqual({ code_hash: await keyedHash(readSealCode(first)!) });
+
+  expect(await redeem(PLAYER, first)).toEqual([200, { held: true }]);
+  expect(await redeem("0xb2", first)).toEqual([410, { error: "code_unavailable" }]);
+  await db
+    .prepare('UPDATE "seal_codes" SET "code_hash" = ?1 WHERE "code_hash" = ?2')
+    .bind(
+      (await sealCodeHashes(readSealCode(second)!, "another-server-key")).keyed,
+      await keyedHash(readSealCode(second)!),
+    )
+    .run();
+  expect(await redeem("0xb2", second)).toEqual([410, { error: "code_unavailable" }]);
 });

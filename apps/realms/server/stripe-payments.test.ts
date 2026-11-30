@@ -62,6 +62,7 @@ const setup = async (enabled = true) => {
     db,
     access: async () => true,
     credentials: enabled ? CREDS : null,
+    allowsIntent: async () => true,
     creditFragments: async (credit) => {
       credits.push(credit);
       return Response.json({ id: "0x1" });
@@ -737,4 +738,70 @@ it("refuses to settle or deliver credits when charge.refunded, charge.dispute.cr
   expect((await world.db.prepare(`SELECT "receipt" FROM "store_receipts"`).all()).results).toEqual([]);
   expect((await world.db.prepare(`SELECT "receipt" FROM "fragment_credits"`).all()).results).toEqual([]);
   expect((await world.db.prepare(`SELECT "receipt" FROM "direct_shop_fulfillments"`).all()).results).toEqual([]);
+});
+
+const intentRequest = (fragments: number) =>
+  new Request("https://realms.test/api/shop/stripe/intent", {
+    method: "POST",
+    body: JSON.stringify({ chain: "0x1", game: 7, fragments }),
+  });
+
+const stripeIntents = (stripeStatus: () => string) => {
+  const created: string[] = [];
+  const read: string[] = [];
+  const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
+    expect(init?.redirect).toBe("manual");
+    if (init?.method === "POST") {
+      const id = `pi_open_${created.length + 1}`;
+      created.push(id);
+      return Response.json({ id, client_secret: `${id}_secret` });
+    }
+    const id = String(input).split("/").pop()!;
+    read.push(id);
+    return Response.json({ id, client_secret: `${id}_secret`, status: stripeStatus(), amount: 1_000 });
+  });
+  return { created, read, fetchImpl };
+};
+
+it("hands back the account's open PaymentIntent for the same purchase instead of minting another", async () => {
+  const { world } = await setup(true);
+  const stripe = stripeIntents(() => "requires_payment_method");
+  world.fetchImpl = stripe.fetchImpl;
+  const ask = async (fragments: number) =>
+    (await handleStripeIntent(intentRequest(fragments), signedIn(OWNER), world)).json();
+
+  expect(await ask(1_000)).toMatchObject({ intentId: "pi_open_1", clientSecret: "pi_open_1_secret" });
+  expect(await ask(1_000)).toMatchObject({ intentId: "pi_open_1", clientSecret: "pi_open_1_secret" });
+  expect(await ask(500)).toMatchObject({ intentId: "pi_open_2" });
+  expect(stripe.created).toEqual(["pi_open_1", "pi_open_2"]);
+  expect(stripe.read).toEqual(["pi_open_1"]);
+  const rows = await world.db.prepare('SELECT COUNT(*) AS "n" FROM "stripe_payment_intents"').first<{ n: number }>();
+  expect(Number(rows?.n)).toBe(2);
+});
+
+it.each(["processing", "succeeded", "canceled"])(
+  "mints a new PaymentIntent when Stripe reports the open one as %s",
+  async (status) => {
+    const { world } = await setup(true);
+    const stripe = stripeIntents(() => status);
+    world.fetchImpl = stripe.fetchImpl;
+    await handleStripeIntent(intentRequest(1_000), signedIn(OWNER), world);
+    const again = await handleStripeIntent(intentRequest(1_000), signedIn(OWNER), world);
+    expect(await again.json()).toMatchObject({ intentId: "pi_open_2" });
+    expect(stripe.created).toEqual(["pi_open_1", "pi_open_2"]);
+  },
+);
+
+it("refuses a new PaymentIntent past the account's budget without asking Stripe, and still hands back an open one", async () => {
+  const { world } = await setup(true);
+  const stripe = stripeIntents(() => "requires_payment_method");
+  world.fetchImpl = stripe.fetchImpl;
+  expect((await handleStripeIntent(intentRequest(1_000), signedIn(OWNER), world)).status).toBe(200);
+  world.allowsIntent = async () => false;
+  const refused = await handleStripeIntent(intentRequest(500), signedIn(OWNER), world);
+  expect([refused.status, await refused.json()]).toEqual([429, { error: "too_many_requests" }]);
+  expect(await (await handleStripeIntent(intentRequest(1_000), signedIn(OWNER), world)).json()).toMatchObject({
+    intentId: "pi_open_1",
+  });
+  expect(stripe.created).toEqual(["pi_open_1"]);
 });

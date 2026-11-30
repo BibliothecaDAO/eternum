@@ -28,7 +28,7 @@ import { defaultWalletDeployment, passkeySigner, passkeySignerGuid } from "@real
 import { generateKeyPairSync } from "node:crypto";
 import { realmsIdOf } from "./realms-id";
 import { routeIdentityRequest } from "./routes";
-import { sealCodeHash } from "./public-codes";
+import { sealCodeHashes } from "./public-codes";
 import type { User } from "better-auth";
 import { accountDeletion } from "./account-deletion";
 import { accountKey } from "./player-accounts";
@@ -139,9 +139,9 @@ const sentCodes = new Map<string, string>();
 const notices = vi.fn<SendWalletNotice>(async () => {});
 /** Sign-in codes requested per address, as the rate limiter counts them. */
 const codesRequested = new Map<string, number>();
-const countSignInCode = (email: string) => {
-  codesRequested.set(email, (codesRequested.get(email) ?? 0) + 1);
-  return codesRequested.get(email)!;
+const countCodeTry = (key: string) => {
+  codesRequested.set(key, (codesRequested.get(key) ?? 0) + 1);
+  return codesRequested.get(key)!;
 };
 
 /** Environment-chain wallets by address: each signs the SIWS message's SNIP-12 hash with its own Stark key. */
@@ -253,7 +253,7 @@ beforeAll(async () => {
     VALUE_RELAY: { fetch: relay },
     DIRECTORY_RATE_LIMIT: { limit: async () => ({ success: true }) },
     PUBLIC_RATE_LIMIT: { limit: async () => ({ success: true }) },
-    SIGN_IN_CODE_RATE_LIMIT: { limit: async ({ key }) => ({ success: countSignInCode(key) <= 3 }) },
+    CODE_RATE_LIMIT: { limit: async ({ key }) => ({ success: countCodeTry(key) <= 3 }) },
     VERSION: { id: "test", tag: "", timestamp: "" },
     SHARE_CARDS: shareCards as unknown as IdentityEnv["SHARE_CARDS"],
   };
@@ -365,7 +365,7 @@ const proveWallet = async (
 /** A fresh code for a wallet change; each helper models a new code-send window. */
 const walletCode = async (browser: ReturnType<typeof createBrowser>) => {
   const email = (await browser.session())!.user.email;
-  codesRequested.delete(email);
+  codesRequested.delete(`sign-in:${email}`);
   expect(
     (
       await browser.request("/api/auth/email-otp/send-verification-otp", {
@@ -1343,7 +1343,7 @@ describe("identity Worker", () => {
     seasonPhases = [];
   });
 
-  it("holds one free Seal code on an account: case-blind, the same answer again, none from a taken, expired or unknown code, and no code spent on an account that has the Seal", async () => {
+  it("holds one free Seal code on an account: case-blind, the same answer again, none from a taken, expired or unknown code, a code issued under the legacy hash, no code spent on an account that has the Seal, and three tries a minute", async () => {
     const mintPlaytest = async () => {
       const response = await createBrowser().request("/api/operator/seal-codes", {
         body: { label: "playtest", count: 3, expiresAt: null },
@@ -1355,8 +1355,9 @@ describe("identity Worker", () => {
     const codes = await mintPlaytest();
     expect(await mintPlaytest()).toEqual(codes);
     const [alpha, brave, charm] = codes as [string, string, string];
-    await env.DB.prepare('INSERT INTO "seal_codes" ("code_hash", "label", "expires_at") VALUES (?, ?, 1)')
-      .bind(await sealCodeHash("LATE2345"), "playtest")
+    const legacyHash = async (code: string) => (await sealCodeHashes(code, env.BETTER_AUTH_SECRET)).legacy;
+    await env.DB.prepare('INSERT INTO "seal_codes" ("code_hash", "label", "expires_at") VALUES (?, ?, 1), (?, ?, NULL)')
+      .bind(await legacyHash("LATE2345"), "playtest", await legacyHash("KEEP2345"), "playtest")
       .run();
     const player = async (name: string) => {
       const browser = createBrowser();
@@ -1371,6 +1372,8 @@ describe("identity Worker", () => {
     const first = await player("seal-one");
     const second = await player("seal-two");
     const third = await player("seal-three");
+    const fourth = await player("seal-four");
+    const fifth = await player("seal-five");
 
     expect(await first.held()).toEqual({ held: false });
     expect(await first.redeem(` ${alpha.toLowerCase()} `)).toEqual([200, { held: true }]);
@@ -1383,9 +1386,10 @@ describe("identity Worker", () => {
     expect(await third.redeem("LATE2345")).toEqual([410, { error: "code_unavailable" }]);
     expect(await third.redeem("UNKN2345")).toEqual([410, { error: "code_unavailable" }]);
     expect(await third.redeem("NOPE")).toEqual([400, { error: "invalid_code" }]);
-    expect(await third.redeem(42)).toEqual([400, { error: "invalid_code" }]);
-    expect(await first.redeem(charm)).toEqual([200, { held: true }]);
-    expect(await third.redeem(charm)).toEqual([200, { held: true }]);
+    expect(await third.redeem(charm)).toEqual([429, { error: "too_many_attempts" }]);
+    expect(await fourth.redeem(42)).toEqual([400, { error: "invalid_code" }]);
+    expect(await fourth.redeem("KEEP-2345")).toEqual([200, { held: true }]);
+    expect(await fifth.redeem(charm)).toEqual([200, { held: true }]);
     expect((await createBrowser().request("/api/seal-code")).status).toBe(401);
   });
 

@@ -67,8 +67,7 @@ export interface IdentityEnv extends Schema.Schema.Type<typeof IdentityVars> {
   PUBLIC_RATE_LIMIT: RateLimit;
   /** 100 viewers behind one NAT: four polls and two history reads each per minute. */
   DIRECTORY_RATE_LIMIT: RateLimit;
-  /** Sign-in codes sent to one email address. */
-  SIGN_IN_CODE_RATE_LIMIT: RateLimit;
+  CODE_RATE_LIMIT: RateLimit;
   /** The deployed version, so a deploy can tell its own answers from its predecessor's. */
   VERSION: WorkerVersionMetadata;
   /** One notifier per listed shard, named by the shard's URL. */
@@ -100,7 +99,7 @@ export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => 
     RATING_READER: raw.RATING_READER as IdentityEnv["RATING_READER"],
     PUBLIC_RATE_LIMIT: raw.PUBLIC_RATE_LIMIT as RateLimit,
     DIRECTORY_RATE_LIMIT: raw.DIRECTORY_RATE_LIMIT as RateLimit,
-    SIGN_IN_CODE_RATE_LIMIT: raw.SIGN_IN_CODE_RATE_LIMIT as RateLimit,
+    CODE_RATE_LIMIT: raw.CODE_RATE_LIMIT as RateLimit,
     VERSION: raw.VERSION as WorkerVersionMetadata,
     SHARD_NOTIFIER: raw.SHARD_NOTIFIER as IdentityEnv["SHARD_NOTIFIER"],
     CHAT_ROOM: raw.CHAT_ROOM as IdentityEnv["CHAT_ROOM"],

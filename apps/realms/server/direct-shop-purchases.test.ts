@@ -131,6 +131,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     access: async () => true,
     readEntitlements,
     credentials: CREDS,
+    allowsIntent: async () => true,
     creditFragments,
     creditPack,
     grantDirectSeal,
@@ -192,15 +193,20 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
   };
 };
 
-it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, replaces abandoned unpaid intents, and blocks repurchase once succeeded", async () => {
+it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back the open unpaid intent on a retry, and blocks repurchase once succeeded", async () => {
   const { db, stripeWorld, externalWorld, fragmentCredits, packCredits } = await setup();
   const cancelledUrls: string[] = [];
   let nextIntent = 0;
-  stripeWorld.fetchImpl = vi.fn<typeof fetch>(async (input) => {
+  stripeWorld.fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
     const url = String(input);
     if (url.endsWith("/cancel")) {
       cancelledUrls.push(url);
       return Response.json({ id: "canceled" });
+    }
+    if (init?.method !== "POST") {
+      const id = url.split("/").pop()!;
+      const amount = nativeFragmentConstants.PACK_PRICE_WELCOME;
+      return Response.json({ id, client_secret: `${id}_secret`, status: "requires_payment_method", amount });
     }
     nextIntent += 1;
     return Response.json({ id: `pi_direct_${nextIntent}`, client_secret: `pi_direct_${nextIntent}_secret` });
@@ -243,22 +249,21 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, replaces a
   );
   expect(retriedStripe.status).toBe(200);
   expect(await retriedStripe.json()).toEqual({
-    intentId: "pi_direct_2",
-    clientSecret: "pi_direct_2_secret",
+    intentId: "pi_direct_1",
+    clientSecret: "pi_direct_1_secret",
     fragments: 0,
     cents: nativeFragmentConstants.PACK_PRICE_WELCOME,
     target: { kind: "pack", packId: "Welcome" },
   });
-  expect(cancelledUrls).toEqual(["https://api.stripe.com/v1/payment_intents/pi_direct_1/cancel"]);
-  const abandoned = await db
-    .prepare(`SELECT "status" FROM "stripe_payment_intents" WHERE "intent_id" = 'pi_direct_1'`)
-    .first<string>("status");
-  expect(abandoned).toBe("canceled");
+  expect(nextIntent).toBe(1);
+  expect(cancelledUrls).toEqual([]);
+  const intents = await db.prepare(`SELECT "intent_id", "status" FROM "stripe_payment_intents"`).all();
+  expect(intents.results).toEqual([{ intent_id: "pi_direct_1", status: "created" }]);
 
   const payload = JSON.stringify({
     type: "payment_intent.succeeded",
     data: {
-      object: { id: "pi_direct_2", amount_received: nativeFragmentConstants.PACK_PRICE_WELCOME, currency: "usd" },
+      object: { id: "pi_direct_1", amount_received: nativeFragmentConstants.PACK_PRICE_WELCOME, currency: "usd" },
     },
   });
   const webhook = await handleStripeWebhook(
@@ -272,7 +277,7 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, replaces a
   expect(webhook.status).toBe(200);
   expect(fragmentCredits).toEqual([]);
   expect(packCredits).toEqual([
-    { chainId: "0x1", gameId: 7, realmsId: OWNER, id: "stripe:pi_direct_2", packId: "Welcome" },
+    { chainId: "0x1", gameId: 7, realmsId: OWNER, id: "stripe:pi_direct_1", packId: "Welcome" },
   ]);
 
   const afterPaid = await handleStripeIntent(
@@ -287,7 +292,7 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, replaces a
   expect(await afterPaid.json()).toEqual({ error: "pack_already_claimed" });
 
   const poll = await handleStripePayment(
-    new Request("https://realms.test/api/shop/stripe/intent/pi_direct_2"),
+    new Request("https://realms.test/api/shop/stripe/intent/pi_direct_1"),
     signedIn(OWNER),
     stripeWorld,
   );
@@ -910,10 +915,15 @@ it("keeps direct Pack and Seal fulfillments retryable on transient 409 shard_cha
 it("keeps an old once-only Stripe intent settleable when Stripe refuses cancel", async () => {
   const { db, stripeWorld, packCredits } = await setup();
   let nextIntent = 0;
-  stripeWorld.fetchImpl = vi.fn<typeof fetch>(async (input) => {
+  stripeWorld.fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
     const url = String(input);
     if (url.endsWith("/cancel")) {
       return Response.json({ error: { message: "already succeeded" } }, { status: 400 });
+    }
+    if (init?.method !== "POST") {
+      const id = url.split("/").pop()!;
+      const amount = nativeFragmentConstants.PACK_PRICE_WELCOME;
+      return Response.json({ id, client_secret: `${id}_secret`, status: "processing", amount });
     }
     nextIntent += 1;
     return Response.json({ id: `pi_direct_${nextIntent}`, client_secret: `pi_direct_${nextIntent}_secret` });

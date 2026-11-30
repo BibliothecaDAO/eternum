@@ -65,6 +65,24 @@ it("allows 100 viewers behind one IP to poll four times and read history twice e
   ).toBe(429);
 });
 
+it("lets one IP try thirty Seal codes a minute before any reaches the account", async () => {
+  const tryCode = (ip: string) =>
+    routeIdentityRequest(
+      new Request(origin + "/api/seal-code", {
+        method: "POST",
+        headers: { origin, "cf-connecting-ip": ip, "content-type": "application/json" },
+        body: JSON.stringify({ code: "ABCD2345" }),
+      }),
+      env,
+      auth,
+      platform,
+    );
+  for (let attempt = 0; attempt < 30; attempt += 1) expect((await tryCode("192.0.2.7")).status).not.toBe(429);
+  const refused = await tryCode("192.0.2.7");
+  expect([refused.status, await refused.json()]).toEqual([429, { error: "too_many_attempts" }]);
+  expect((await tryCode("192.0.2.8")).status).not.toBe(429);
+});
+
 it.each([
   ["/api/account", "DELETE"],
   ["/api/devices", "POST"],

@@ -1,0 +1,48 @@
+import { Effect } from "effect";
+import { encodeChainName } from "@realms-world/chain";
+import { finishAccountDeletions } from "./account-deletion";
+import { walletChainServicesOf } from "./auth";
+import { superviseNotifiers } from "./directory";
+import type { IdentityEnv } from "./env";
+import { fragmentPaymentWorldOf, settleFragmentPayments } from "./fragment-payments";
+import { identityL2Configuration } from "./l2";
+import { deliverQueuedSealGrants, sealCodeWorldOf } from "./seal-codes";
+import { settleShareInvites, shareWorldOf } from "./shares";
+import { deliverWalletNotices } from "./wallet-changes";
+import { resendWalletNotices } from "./wallet-notices";
+import { finishRecoveries } from "./wallet-recovery";
+
+type CronSteps = Readonly<Record<string, () => Promise<unknown>>>;
+
+export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
+  "settle shop payments": () => settleFragmentPayments(fragmentPaymentWorldOf(env)),
+  "deliver wallet notices": () =>
+    Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env.RESEND_API_KEY, env.BASE_URL))),
+  "supervise shard notifiers": () => superviseNotifiers(env.DB, env.SHARD_NOTIFIER),
+  "finish wallet recoveries": () => finishWalletRecoveries(env),
+  "finish account deletions": () => finishAccountDeletions(env),
+  "deliver queued Seal grants": () => deliverQueuedSealGrants(sealCodeWorldOf(env, fetch)),
+  "settle share invites": () => settleShareInvites(shareWorldOf(env, fetch)),
+});
+
+export async function runCronSteps(steps: CronSteps): Promise<void> {
+  const failed: string[] = [];
+  for (const [step, run] of Object.entries(steps)) {
+    try {
+      await run();
+    } catch (error) {
+      failed.push(step);
+      console.error(JSON.stringify({ event: "identity_cron_step_failed", step, error: messageOf(error) }));
+    }
+  }
+  if (failed.length > 0) throw new Error(`identity_cron_steps_failed: ${failed.join(", ")}`);
+}
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+const finishWalletRecoveries = async (env: IdentityEnv) => {
+  const chain = walletChainServicesOf(env);
+  if (!chain.paymaster.canSponsor) return;
+  const chainId = encodeChainName(identityL2Configuration(env).chainId);
+  await finishRecoveries({ ...chain, db: env.DB, guardian: env.GUARDIAN, chainId });
+};
