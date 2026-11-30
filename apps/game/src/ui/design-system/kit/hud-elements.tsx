@@ -1,5 +1,6 @@
 import "./card-grid.css";
 
+import type { RelicChipKind } from "../domain-icon-meaning";
 import { aspectVariables, MEDAL_COLORS, SIDE_COLOURS, type Side } from "@/tokens";
 import {
   type AspectId,
@@ -2367,7 +2368,6 @@ const staminaSegment = (stamina: StaminaBar | undefined): string | undefined =>
   stamina && stamina.max > STAMINA_SEGMENT ? `${(STAMINA_SEGMENT / stamina.max) * 100}%` : undefined;
 
 /** What a relic works on: its chip takes that kind's colour. */
-type RelicKind = "stamina" | "damage" | "damage-reduction" | "exploration" | "production";
 
 /**
  * A relic: its painting, what it gives (its name, its bonus) in its kind's colour, then how long it still works or how
@@ -2388,7 +2388,7 @@ export const HudRelic = ({
   tip,
 }: {
   icon: IconMeaning;
-  kind: RelicKind;
+  kind: RelicChipKind;
   gives: ReactNode;
   trail?: ReactNode;
   trailTone?: Tone;
