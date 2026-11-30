@@ -839,6 +839,10 @@ export abstract class HexagonScene {
     return { col, row, x, z };
   }
 
+  public isCrossLayerFlightTarget(): boolean {
+    return false;
+  }
+
   cameraAnimate(
     newPosition: Vector3,
     newTarget: Vector3,

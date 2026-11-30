@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 import { traceFlightMark } from "../flight-trace";
 import type { HexagonScene } from "../scenes/hexagon-scene";
+import { SPIRE_DIVE_INSIDE } from "../scenes/worldmap-spire-dive";
 import { SceneName } from "../types";
 
 export function canFlyBetweenScenes(from: SceneName | undefined, to: SceneName, reducedMotion: boolean): boolean {
@@ -21,6 +22,7 @@ export class SceneFlight {
   private destroyed = false;
   private cancelAnimation: (() => void) | undefined;
   private handCameraBack: (() => void) | undefined;
+  private crossLayerDive = false;
   private readonly originalPosition: Vector3;
   private readonly originalTarget: Vector3;
 
@@ -34,16 +36,18 @@ export class SceneFlight {
 
   flyOut(): Promise<boolean> {
     const enteringRealm = this.destination === SceneName.Hexception;
-    const location = this.outgoing.getLocationCoordinates();
-    const target = enteringRealm
-      ? new Vector3(location.x, this.originalTarget.y, location.z)
-      : this.originalTarget.clone();
-    const offset = this.originalPosition
-      .clone()
-      .sub(this.originalTarget)
-      .multiplyScalar(enteringRealm ? 0.45 : 1.25);
+    this.crossLayerDive = enteringRealm && Boolean(this.outgoing.isCrossLayerFlightTarget?.());
+    const location = this.crossLayerDive ? null : this.outgoing.getLocationCoordinates();
+    const target =
+      enteringRealm && location
+        ? new Vector3(location.x, this.originalTarget.y, location.z)
+        : this.originalTarget.clone();
+    const scale = this.crossLayerDive ? SPIRE_DIVE_INSIDE : enteringRealm ? 0.45 : 1.25;
+    const offset = this.originalPosition.clone().sub(this.originalTarget).multiplyScalar(scale);
     this.handCameraBack = this.outgoing.holdCamera();
-    this.cancelAnimation = this.outgoing.cameraAnimate(target.clone().add(offset), target, 0.45);
+    this.cancelAnimation = this.crossLayerDive
+      ? this.outgoing.cameraAnimate(target.clone().add(offset), target, 0.45, undefined, { ease: "power2.in" })
+      : this.outgoing.cameraAnimate(target.clone().add(offset), target, 0.45);
     return new Promise((resolve) => {
       this.resolveFlight = resolve;
       this.timer = setTimeout(() => {
@@ -64,9 +68,13 @@ export class SceneFlight {
         if (this.destroyed) return;
         const target = incoming.getCameraTargetPosition();
         const settled = incoming.getCamera().position.clone();
-        const factor = this.destination === SceneName.Hexception ? 1.15 : 0.85;
+        const factor = this.crossLayerDive ? 1.35 : this.destination === SceneName.Hexception ? 1.15 : 0.85;
         incoming.getCamera().position.copy(target).add(settled.clone().sub(target).multiplyScalar(factor));
-        incoming.cameraAnimate(settled, target, 0.3);
+        if (this.crossLayerDive) {
+          incoming.cameraAnimate(settled, target, 0.35, undefined, { ease: "power2.out" });
+        } else {
+          incoming.cameraAnimate(settled, target, 0.3);
+        }
         traceFlightMark("reveal: incoming scene presentable, frame fades on its next render");
         this.revealPending = true;
       });

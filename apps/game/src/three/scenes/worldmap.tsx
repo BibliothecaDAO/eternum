@@ -76,7 +76,8 @@ import type { CameraClaim } from "@/three/scenes/camera-moves";
 import {
   createSpireVeil,
   diveThroughSpire,
-  spireCrossing,
+  isCrossLayerExpeditionMove,
+  resolveSpireCrossingPortal,
   type SpireDive,
   type SpireDiveStage,
 } from "@/three/scenes/worldmap-spire-dive";
@@ -951,7 +952,7 @@ export default class WorldmapScene extends WarpTravel {
     );
   };
   /** The dive under way, if any: the map's exit ends it, as does a newer writer of the camera (a newer view's dive too). */
-  private spireDive: SpireDive | null = null;
+  private spireDive: { dive: SpireDive; to: { col: number; row: number } } | null = null;
   private readonly spireVeil = createSpireVeil();
 
   /** Shown, the map takes the army selection asked while another view was showing, and an open deploy order. */
@@ -2133,21 +2134,59 @@ export default class WorldmapScene extends WarpTravel {
     return true;
   }
 
+  public override isCrossLayerFlightTarget(): boolean {
+    const col = this.locationManager.getCol();
+    const row = this.locationManager.getRow();
+    if (col === null || row === null) return false;
+    if (activeMapLayer() || !isWithinWorldOriginReach({ col, row })) return true;
+    const from = this.currentCameraContractHex();
+    const rules = from && this.game ? this.expeditionGrid() : null;
+    return Boolean(from && rules && isCrossLayerExpeditionMove(rules, from, contractHexOf({ col, row })));
+  }
+
+  private currentCameraContractHex(): { col: number; row: number } | null {
+    if (!this.controls) return null;
+    return contractHexOf(this.getCameraTargetHex());
+  }
+
+  private isDivingTo(to: { col: number; row: number }): boolean {
+    return this.spireDive !== null && this.spireDive.to.col === to.col && this.spireDive.to.row === to.row;
+  }
+
+  private canDiveToContractHex(to: { col: number; row: number }): boolean {
+    if (!this.hasInitialized || this.isSwitchedOff || !this.game) return false;
+    if (this.sceneManager && this.sceneManager.getCurrentScene() !== SceneName.WorldMap) return false;
+    const from = this.currentCameraContractHex();
+    const rules = from ? this.expeditionGrid() : null;
+    return Boolean(from && rules && isCrossLayerExpeditionMove(rules, from, to));
+  }
+
   public moveCameraToURLLocation(options: WorldmapUrlLocationMoveOptions = {}): void {
     const shouldRequestRefresh = this.resolveURLLocationRefreshRequest(options);
     const routeWorldPosition = resolvePlayRouteWorldPosition(window.location);
     if (routeWorldPosition) {
-      this.moveCameraToRouteWorldPosition(routeWorldPosition);
-      this.requestURLLocationRefreshIfNeeded(shouldRequestRefresh);
+      const startedDive = this.moveCameraToRouteWorldPosition(routeWorldPosition);
+      if (!startedDive) {
+        this.requestURLLocationRefreshIfNeeded(shouldRequestRefresh);
+      }
     }
     if (!this.hasInitialized) {
       this.alignInitialWorldmapCameraView();
     }
   }
 
-  private moveCameraToRouteWorldPosition(routeWorldPosition: HexPosition): void {
+  private moveCameraToRouteWorldPosition(routeWorldPosition: HexPosition): boolean {
     const { col, row } = routeWorldPosition;
+    const target = contractHexOf(routeWorldPosition);
+    if (this.canDiveToContractHex(target)) {
+      const from = this.currentCameraContractHex();
+      if (from) {
+        void this.viewThroughSpire(from, target);
+        return true;
+      }
+    }
     this.moveCameraToMapPosition(Position.fromNormalized({ x: col, y: row }), "address");
+    return false;
   }
 
   private requestURLLocationRefreshIfNeeded(shouldRequestRefresh: boolean): void {
@@ -2540,34 +2579,29 @@ export default class WorldmapScene extends WarpTravel {
     from: { col: number; row: number },
     to: { col: number; row: number },
   ): Promise<boolean> {
+    if (this.isDivingTo(to)) {
+      return this.spireDive!.dive.done;
+    }
     const rules = readExpeditionRules(this.game.store, configManager.getActiveGameId());
     if (!rules) {
       await this.cutToMapHex(to);
       return true;
     }
-    const down = expeditionDepth(rules, { y: to.row }) > expeditionDepth(rules, { y: from.row });
-    const upper = down ? from : to;
     const gameId = configManager.getActiveGameId();
-    const portal = expeditionSpires(this.game.store, gameId, getBlockTimestamp().currentBlockTimestamp).find(
-      (spire) =>
-        spire.targetDepth === expeditionDepth(rules, { y: upper.row }) + 1 &&
-        Math.floor(spire.col / rules.spacing) === Math.floor(upper.col / rules.spacing),
-    );
-    if (!portal) {
-      await this.cutToMapHex(to);
-      return true;
-    }
+    const spires = expeditionSpires(this.game.store, gameId, getBlockTimestamp().currentBlockTimestamp);
+    const crossing = resolveSpireCrossingPortal(rules, from, to, spires);
     const dive = diveThroughSpire(
       this.controls,
       (claim) => this.spireDiveStage(claim),
-      spireCrossing(rules, from, to, portal),
+      crossing,
       useWorldAppearanceStore.getState().reducedMotion,
     );
-    this.spireDive = dive;
+    const active = { dive, to };
+    this.spireDive = active;
     try {
       return await dive.done;
     } finally {
-      if (this.spireDive === dive) this.spireDive = null;
+      if (this.spireDive === active) this.spireDive = null;
     }
   }
 
@@ -4723,7 +4757,7 @@ export default class WorldmapScene extends WarpTravel {
     this.mapPlates.setVisible(false);
     this.invalidateWorldmapSwitchOffTransitions();
     // A dive through a spire ends with the map: it writes the shared camera and canvas no more.
-    this.spireDive?.cancel();
+    this.spireDive?.dive.cancel();
     this.clearWorldmapLoadingStateForSwitchOff();
     this.resetWorldmapInteractionForSwitchOff(nextSceneName);
     this.clearWorldmapVisibilityRuntimeForSwitchOff();
@@ -8496,9 +8530,12 @@ export default class WorldmapScene extends WarpTravel {
     if (account === null || !position) return;
     const army = Position.fromNormalized({ x: position.col, y: position.row });
     await this.runShortcutArmySelection(async () => {
-      await this.focusAndSelectArmy(entityId, position, account, "show");
-      if (getLiveWorldmapEntityActions().selectedEntityId !== entityId) return;
-      this.frameOnOpenMap(forSite ? [army, forSite] : [army], "show");
+      const crossLayer = this.canDiveToContractHex(contractHexOf(position));
+      const landed = await this.focusAndSelectArmy(entityId, position, account, "show");
+      if (!landed || getLiveWorldmapEntityActions().selectedEntityId !== entityId) return;
+      if (!crossLayer || forSite) {
+        this.frameOnOpenMap(forSite ? [army, forSite] : [army], "show");
+      }
       if (!forSite) return;
       const site = forSite.getContract();
       this.openTargetCardForSelectedArmy({ col: site.x, row: site.y });
@@ -8525,21 +8562,30 @@ export default class WorldmapScene extends WarpTravel {
     resolvedPosition: { col: number; row: number },
     account: ContractAddress,
     camera: CameraNavigation | null,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (camera) {
-      this.moveCameraToMapPosition(
-        Position.fromNormalized({ x: resolvedPosition.col, y: resolvedPosition.row }),
-        camera,
-        SHORTCUT_NAVIGATION_DURATION_SECONDS,
-      );
-      try {
-        await this.refreshChunksAfterShortcutNavigation(resolvedPosition, SHORTCUT_NAVIGATION_DURATION_SECONDS);
-      } catch (error) {
-        if (import.meta.env.DEV) {
-          console.error(
-            `[WorldMap] Failed to update visible chunks while cycling armies (entityId=${entityId}):`,
-            error,
-          );
+      const target = contractHexOf(resolvedPosition);
+      if (this.canDiveToContractHex(target)) {
+        const from = this.currentCameraContractHex();
+        if (from) {
+          const landed = await this.viewThroughSpire(from, target);
+          if (!landed) return false;
+        }
+      } else {
+        this.moveCameraToMapPosition(
+          Position.fromNormalized({ x: resolvedPosition.col, y: resolvedPosition.row }),
+          camera,
+          SHORTCUT_NAVIGATION_DURATION_SECONDS,
+        );
+        try {
+          await this.refreshChunksAfterShortcutNavigation(resolvedPosition, SHORTCUT_NAVIGATION_DURATION_SECONDS);
+        } catch (error) {
+          if (import.meta.env.DEV) {
+            console.error(
+              `[WorldMap] Failed to update visible chunks while cycling armies (entityId=${entityId}):`,
+              error,
+            );
+          }
         }
       }
     }
@@ -8574,6 +8620,7 @@ export default class WorldmapScene extends WarpTravel {
       this.queueArmySelectionRecovery(entityId, account);
       this.state.setLeftNavigationView(LeftView.EntityView);
     }
+    return true;
   }
 
   /**
@@ -9160,18 +9207,12 @@ export default class WorldmapScene extends WarpTravel {
       spectator: this.state.isSpectating,
     });
 
-    this.moveCameraToMapPosition(worldMapPosition, "shortcut", SHORTCUT_NAVIGATION_DURATION_SECONDS);
-    void this.refreshChunksAfterShortcutNavigation(
-      { col: normalizedPosition.x, row: normalizedPosition.y },
-      SHORTCUT_NAVIGATION_DURATION_SECONDS,
-    ).catch((error) => {
-      if (import.meta.env.DEV) {
-        console.error(
-          `[WorldMap] Failed to update visible chunks while cycling realm structures (entityId=${structure.entityId}):`,
-          error,
-        );
-      }
-    });
+    this.moveCameraForStructureShortcut(
+      worldMapPosition,
+      normalizedPosition,
+      structure.entityId,
+      "cycling realm structures",
+    );
   }
 
   private selectNextStructure() {
@@ -9190,19 +9231,42 @@ export default class WorldmapScene extends WarpTravel {
         worldMapPosition,
         spectator: this.state.isSpectating,
       });
-      this.moveCameraToMapPosition(worldMapPosition, "shortcut", SHORTCUT_NAVIGATION_DURATION_SECONDS);
-      void this.refreshChunksAfterShortcutNavigation(
-        { col: normalizedPosition.x, row: normalizedPosition.y },
-        SHORTCUT_NAVIGATION_DURATION_SECONDS,
-      ).catch((error) => {
-        if (import.meta.env.DEV) {
-          console.error(
-            `[WorldMap] Failed to update visible chunks while cycling structures (entityId=${structure.entityId}):`,
-            error,
-          );
-        }
-      });
+      this.moveCameraForStructureShortcut(
+        worldMapPosition,
+        normalizedPosition,
+        structure.entityId,
+        "cycling structures",
+      );
     }
+  }
+
+  private moveCameraForStructureShortcut(
+    worldMapPosition: Position,
+    normalizedPosition: { x: number; y: number },
+    entityId: ID,
+    contextLabel: string,
+  ): void {
+    const target = contractHexOf({ col: normalizedPosition.x, row: normalizedPosition.y });
+    if (this.isDivingTo(target)) return;
+    if (this.canDiveToContractHex(target)) {
+      const from = this.currentCameraContractHex();
+      if (from) {
+        void this.viewThroughSpire(from, target);
+        return;
+      }
+    }
+    this.moveCameraToMapPosition(worldMapPosition, "shortcut", SHORTCUT_NAVIGATION_DURATION_SECONDS);
+    void this.refreshChunksAfterShortcutNavigation(
+      { col: normalizedPosition.x, row: normalizedPosition.y },
+      SHORTCUT_NAVIGATION_DURATION_SECONDS,
+    ).catch((error) => {
+      if (import.meta.env.DEV) {
+        console.error(
+          `[WorldMap] Failed to update visible chunks while ${contextLabel} (entityId=${entityId}):`,
+          error,
+        );
+      }
+    });
   }
 
   protected shouldEnableStormEffects(): boolean {
