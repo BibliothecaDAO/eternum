@@ -10,7 +10,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".glb": "model/gltf-binary",
 };
 
-/** Local lab comparisons share their original URLs without becoming deployment assets. */
+/** Local lab comparisons read the asset sources at /lab without them becoming deployment assets. */
 export function labArtwork(enabled: boolean): Plugin {
   let directory: string;
   const install = ({ middlewares }: { middlewares: Connect.Server }) => {
@@ -19,9 +19,9 @@ export function labArtwork(enabled: boolean): Plugin {
   return {
     name: "lab-artwork",
     configResolved(config) {
-      directory = resolve(config.root, "asset-sources/lab");
+      directory = resolve(config.root, "asset-sources");
       if (config.publicDir && existsSync(resolve(config.publicDir, "lab")))
-        throw new Error("Move lab artwork to asset-sources/lab; public files are deployed to players.");
+        throw new Error("Move lab artwork to asset-sources; public files are deployed to players.");
     },
     configureServer: install,
     configurePreviewServer: install,

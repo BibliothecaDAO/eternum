@@ -48,13 +48,13 @@ export function RealmLevelIcons() {
             <div className="grid grid-cols-2 items-center gap-4 md:grid-cols-4">
               <figure>
                 <figcaption>Shipped model</figcaption>
-                <img src={render} alt={`${model.label} model`} width={112} height={112} />
+                <img src={`/lab${render}`} alt={`${model.label} model`} width={112} height={112} />
               </figure>
               <figure>
                 <figcaption>Shipped level icon</figcaption>
                 <img
                   data-shipped-realm={level}
-                  src={`/lab/realm-level-icons/shipped-${level}.webp`}
+                  src={`/lab/facets/realm-level-icons/shipped-${level}.webp`}
                   alt=""
                   width={size}
                   height={size}
@@ -67,7 +67,7 @@ export function RealmLevelIcons() {
                   {option ? (
                     <Icon name={realmMeaning(level)} size={size} />
                   ) : (
-                    <img src={`/lab/realm-level-icons/shipped-${level}.webp`} alt="" width={size} height={size} />
+                    <img src={`/lab/facets/realm-level-icons/shipped-${level}.webp`} alt="" width={size} height={size} />
                   )}
                 </div>
               </figure>

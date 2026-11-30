@@ -1,4 +1,3 @@
-import { layerName } from "@bibliothecadao/types";
 import { type ComponentType, lazy, type LazyExoticComponent } from "react";
 
 /** The games a page can draw; the lab's Game switch writes one into the address as `mode`. */
@@ -309,36 +308,6 @@ export const ROOMS: LabRoom[] = [
             "/lab/day-end",
             "day-end",
             load(() => import("./day-end/view"), "DayEndLabView"),
-          ),
-        ],
-      },
-      {
-        title: "Season 1",
-        modes: FRONTIER,
-        views: [
-          view(
-            `${layerName(3)} site`,
-            "/lab/season-one/deep-site",
-            "season-one/deep-site",
-            load(() => import("./season-one/deep-site-lab"), "DeepSiteLab"),
-          ),
-          view(
-            "Quest dock",
-            "/lab/season-one/quest-dock",
-            "season-one/quest-dock",
-            load(() => import("./season-one/quest-dock-lab"), "QuestDockLab"),
-          ),
-          view(
-            "Opening",
-            "/lab/season-one/opening",
-            "season-one/opening",
-            load(() => import("./season-one/opening-lab"), "OpeningLab"),
-          ),
-          view(
-            "Race",
-            "/lab/season-one/race",
-            "season-one/race",
-            load(() => import("./season-one/aspect-page-lab"), "AspectPageLab"),
           ),
         ],
       },

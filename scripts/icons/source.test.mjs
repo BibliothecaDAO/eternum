@@ -24,7 +24,7 @@ test("Farm, Workers Hut and Workshop icons follow their construction models and 
     assert.ok(study.changes.some((entry) => entry.meaning === id && entry.group === "Models"));
     assert.ok(!study.kept.includes(id));
     for (const size of [64, 128]) {
-      const before = await readFile(`${game}/asset-sources/lab/rss-icons/before/${size}/${id}.webp`);
+      const before = await readFile(`${game}/asset-sources/rss-icons/before/${size}/${id}.webp`);
       assert.equal(hash(before), study.beforeHashes[id][size]);
     }
   }
@@ -62,7 +62,7 @@ test("all 18 production relics and Season 1 item paintings use their pinned appr
     assert.equal(hash(master), icon.source.sha256);
     assert.notEqual(hash(master), history.entries[icon.id].sha256);
     for (const size of [64, 128, 256])
-      await assert.rejects(readFile(`${repo}/apps/game/asset-sources/lab/rss-icons/relics/${size}/${icon.id}.webp`), {
+      await assert.rejects(readFile(`${repo}/apps/game/asset-sources/rss-icons/relics/${size}/${icon.id}.webp`), {
         code: "ENOENT",
       });
   }
@@ -148,11 +148,11 @@ test("production validation rejects a changed model, master or stale delivery", 
 test("historical source validation rejects changed committed bytes", async () => {
   const root = await mkdtemp(join(tmpdir(), "icon-history-"));
   try {
-    await mkdir(`${root}/asset-sources/lab`, { recursive: true });
-    const entry = { url: "/lab/relic.png", sha256: hash(Buffer.from("pinned original")) };
-    await writeFile(`${root}/asset-sources/lab/relic.png`, "pinned original");
+    await mkdir(`${root}/asset-sources/rss-icons/history`, { recursive: true });
+    const entry = { url: "/rss-icons/history/relic.png", sha256: hash(Buffer.from("pinned original")) };
+    await writeFile(`${root}/asset-sources/rss-icons/history/relic.png`, "pinned original");
     assert.deepEqual(await readHistoricalArtwork(entry, root), Buffer.from("pinned original"));
-    await writeFile(`${root}/asset-sources/lab/relic.png`, "wrong artwork");
+    await writeFile(`${root}/asset-sources/rss-icons/history/relic.png`, "wrong artwork");
     await assert.rejects(readHistoricalArtwork(entry, root), /Historical artwork hash differs/);
   } finally {
     await rm(root, { recursive: true, force: true });

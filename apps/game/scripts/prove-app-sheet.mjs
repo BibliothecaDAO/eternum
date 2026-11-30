@@ -8,7 +8,10 @@
  * cross) and the doorway into a game at
  * each of its holds (`doorway`).
  *
- *   pnpm --dir apps/game prove:app <base-url> <out-dir> [pages|account|doorway|sheet|end-map|qa1|recap|boards|own-row|board-load|phone] [--state <signed-in.json>]
+ *   pnpm --dir apps/game prove:app <base-url> <out-dir> [pages|account|doorway|opening|sheet|end-map|qa1|recap|boards|own-row|board-load|phone] [--state <signed-in.json>]
+ *
+ * `opening` shoots the season's opening as a player meets it, desktop and phone: the preseason's screens, the realm
+ * picker's last two steps and, when the season spends Fragments, the Fragments packs and their checkout (OPENING_PAGES).
  *
  * `boards` measures every board's columns, row by row, on Season and Results, desktop and phone (BOARD_PAGES), and its
  * scroll: every place in an area its rows tall, the player's own row waiting at its foot while its place is below.
@@ -30,9 +33,11 @@
  * `end-map` runs on the live stack the client is served against, alone: the newest finished game's Results, its "See
  * the end map" pressed, and the map it opens held until its scene is ready, watched and never played.
  */
+import { readFileSync } from "node:fs";
 import { loadavg } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
@@ -127,6 +132,64 @@ const DRAWN = `document.querySelector("[data-layout]") !== null`;
 
 /** The doorway into a game at each of its holds (the app lab's fixtures): the places stand, none of them lit. */
 const DOORWAY_STATES = ["map", "sign-in", "waiting", "preparing", "map-failed", "devices", "watch", "ended"];
+
+const RELEASE = JSON.parse(
+  readFileSync(new URL("../../../contracts/l3/world-native/schema/release-definition.json", import.meta.url), "utf8"),
+);
+const SEASON_SPENDS_FRAGMENTS = spendsFragments({ command_mask: BigInt(RELEASE.definition.rules.command_mask) });
+const FRAGMENTS_SHOP = "/lab/app/fragments/shop?capture=1";
+
+/** The season's opening over the app lab's fixtures, each page with the part it is shot for. */
+const OPENING_PAGES = [
+  ...[
+    ["preseason", "[data-season-countdown]"],
+    ["preseason-member", "[data-season-countdown]"],
+    ["preseason-chosen", "[data-seal-code=open]"],
+    ["preseason-sealed", "[data-seal-code=held]"],
+    ["preseason-invited", "[data-shared-invite]", "/s/MRGHT234"],
+    ["preseason-invited-pick", "[data-aspect-invited]"],
+    ["preseason-testnet", "[data-preseason-testnet]"],
+    ["preseason-testnet-chosen", "[data-preseason-testnet]"],
+  ].map(([screen, shown, page = ""]) => ({
+    name: `countdown-${screen}`,
+    path: `/lab/app/${screen}${page}?capture=1`,
+    shown,
+  })),
+  ...[
+    ["aspect-kept", "[data-order]"],
+    ["realm-side", "[data-realm-side-warning]"],
+  ].map(([state, shown]) => ({
+    name: `entry-${state}`,
+    path: `/lab/app/wallet-ready/doorway/${state}?capture=1`,
+    shown,
+  })),
+  ...(SEASON_SPENDS_FRAGMENTS
+    ? [
+        { name: "fragments-packs", path: FRAGMENTS_SHOP, shown: "[data-fragment-packs]" },
+        {
+          name: "fragments-pay",
+          path: FRAGMENTS_SHOP,
+          pressing: { after: "[data-fragment-packs]", selector: '[data-buy-fragments="1000"]' },
+          shown: "[data-shop-checkout-drawer]",
+        },
+      ]
+    : []),
+];
+
+const isShown = (selector) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+
+const openingPages = (desktop) =>
+  OPENING_PAGES.map(({ name, path, shown, pressing }) => ({
+    name: desktop ? name : `phone-${name}`,
+    path,
+    act: async (b, record) => {
+      if (pressing) {
+        await waitFor(b, isShown(pressing.after), READY_MS);
+        record.presses.push({ press: pressing.selector, status: clickAsPlayer(b, pressing.selector) ?? "led" });
+      }
+      record.checks.push({ check: `${shown} shown`, ok: await waitFor(b, isShown(shown), READY_MS) });
+    },
+  }));
 
 const doorwayPages = (desktop) =>
   DOORWAY_STATES.map((state) => ({
@@ -1432,6 +1495,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         for (const page of doorwayPages(true)) records.push(await shoot(b, baseUrl, out, page));
         b.run("set", "viewport", ...PHONE);
         for (const page of doorwayPages(false)) records.push(await shoot(b, baseUrl, out, page));
+        b.run("set", "viewport", ...VIEWPORT);
+      }
+      if (parts.includes("opening")) {
+        for (const page of openingPages(true)) records.push(await shoot(b, baseUrl, out, page));
+        b.run("set", "viewport", ...PHONE);
+        for (const page of openingPages(false)) records.push(await shoot(b, baseUrl, out, page));
         b.run("set", "viewport", ...VIEWPORT);
       }
       if (parts.includes("account")) {

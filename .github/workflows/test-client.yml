@@ -24,13 +24,12 @@ jobs:
         with:
           keep: |
             apps/game/asset-sources/facets/masters
+            apps/game/asset-sources/facets/realm-level-icons
             apps/game/asset-sources/frontier-beasts
-            apps/game/asset-sources/lab/frontier-beasts
-            apps/game/asset-sources/lab/realm-level-icons
-            apps/game/asset-sources/lab/rss-icons/before
-            apps/game/asset-sources/lab/rss-icons/history
             apps/game/asset-sources/realms/devcon
             apps/game/asset-sources/reward-chests/originals
+            apps/game/asset-sources/rss-icons/before
+            apps/game/asset-sources/rss-icons/history
             apps/game/asset-sources/rss-icons/selected
             apps/game/asset-sources/tripo
             apps/game/asset-sources/workshops
