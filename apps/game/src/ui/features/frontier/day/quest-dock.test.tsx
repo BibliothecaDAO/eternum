@@ -541,8 +541,8 @@ describe("bane collection", () => {
       ([, row]) => row.entity_id === 7n && row.resource_type === ResourcesIds.Labor,
     )!;
     game.store.applyFacts([
-      { model: "Seal", key: "1:seal", value: { game_id: 1, account: game.scenario.player, granted_at: 100 } },
-      { model: "QuestBoost", key: "1:boost", value: { game_id: 1, account: game.scenario.player, expires_at: 999 } },
+      { model: "Seal", key: "0xe101", value: { game_id: 1, account: game.scenario.player, granted_at: 100 } },
+      { model: "QuestBoost", key: "0xe102", value: { game_id: 1, account: game.scenario.player, expires_at: 999 } },
       {
         model: "ResourceBalance",
         key: laborEntry[0],
