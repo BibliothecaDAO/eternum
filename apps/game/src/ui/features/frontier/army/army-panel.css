@@ -68,6 +68,26 @@
   justify-content: flex-end;
   gap: theme(spacing.2);
 }
+@media (max-width: 400px) {
+  .ui-frame__body:has(.army-detail) {
+    gap: theme(spacing.2);
+    padding-block: theme(spacing.2);
+  }
+  .army-detail__portrait > .ui-portrait {
+    width: theme(spacing.11);
+    height: theme(spacing.11);
+  }
+}
+@media (max-width: 375px) {
+  .ui-frame__body:has(.army-detail) {
+    gap: theme(spacing[1.5]);
+    padding-block: theme(spacing[1.5]);
+  }
+  .ui-frame__body:has(.army-detail) .oath-socket {
+    width: theme(spacing.8);
+    height: theme(spacing.8);
+  }
+}
 @media (max-width: 380px) {
   .ui-frame__body:has(.army-detail):has(.fight-arena) {
     gap: theme(spacing.1);

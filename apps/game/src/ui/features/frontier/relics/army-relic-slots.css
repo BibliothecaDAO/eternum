@@ -437,3 +437,58 @@
     transform: translateX(100%);
   }
 }
+
+@media (max-width: 400px) {
+  .relic-dock {
+    gap: theme(spacing[1.5]);
+    padding-top: theme(spacing[1.5]);
+  }
+
+  .relic-dock__grid {
+    gap: theme(spacing.1);
+  }
+
+  .ui-tab.relic-slot {
+    padding: theme(spacing.1) theme(spacing[0.5]);
+  }
+
+  .relic-slot__name {
+    letter-spacing: -0.02em;
+  }
+
+  .relic-tray {
+    padding: theme(spacing[1.5]) theme(spacing.2);
+  }
+
+  .relic-tray__head {
+    gap: theme(spacing[1.5]);
+  }
+
+  .relic-tray__title {
+    gap: theme(spacing.1);
+    font-size: var(--hud-text-label);
+  }
+
+  .relic-tray__actions {
+    gap: theme(spacing.1);
+  }
+}
+
+@media (max-width: 375px) {
+  .relic-dock {
+    gap: theme(spacing.1);
+    padding-top: theme(spacing.1);
+  }
+
+  .relic-dock__grid {
+    gap: theme(spacing[0.5]);
+  }
+
+  .ui-tab.relic-slot {
+    padding: theme(spacing.1) 0;
+  }
+
+  .relic-slot__name {
+    letter-spacing: -0.03em;
+  }
+}
