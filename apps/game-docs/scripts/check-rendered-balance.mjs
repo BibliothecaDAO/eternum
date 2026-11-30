@@ -524,7 +524,7 @@ export const frontierPhrases = (
     {
       page: "account/lords",
       phrases: [
-        `The Shop takes ${mainnetTokens.lords.symbol} (or swaps ${swapPayTokens} into ${mainnetTokens.lords.symbol} through AVNU) for Fragments.`,
+        `The Shop takes ${mainnetTokens.lords.symbol} (or swaps ${swapPayTokens} into ${mainnetTokens.lords.symbol} through Ekubo) for Fragments.`,
       ],
     },
   ];
