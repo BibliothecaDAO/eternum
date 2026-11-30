@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
@@ -172,12 +173,13 @@ async function switchTimed(device, pressedAt, shownAt) {
 
 const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
 
-async function timeEachLayer(device) {
+async function timeEachLayer(device, keepStill) {
   const layers = {};
   for (const layer of LOWER_LAYERS) {
     const switched = await attempt(() => switchLayer(device, layer));
     if (!switched.switchMs) continue;
     layers[layer] = { ...switched, still: await attempt(() => holdStill(device)) };
+    await keepStill(layer.toLowerCase());
   }
   if (Object.keys(layers).length > 0) await attempt(() => switchLayer(device, SURFACE));
   return layers;
@@ -201,6 +203,13 @@ async function switchLayer(device, word) {
     SCENE_WAIT_MS,
   );
   return switchTimed(device, pressedAt, shownAt);
+}
+
+async function saveStill(device, dir, name) {
+  const { data } = await device.tab("Page.captureScreenshot", { format: "png" });
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${name}.png`), Buffer.from(data, "base64"));
+  return { still: name };
 }
 
 async function heapOverTime(device, minutes) {
@@ -251,8 +260,9 @@ const unlessCancelled = (error) => {
 
 const attempt = (measure) => measure().catch(unlessCancelled);
 
-async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir }) {
+async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir, stillsDir }) {
   const device = await openDeviceTab(cdpUrl, owner);
+  const keepStill = (name) => attempt(() => saveStill(device, stillsDir, name));
   const build = distDir
     ? await serveClientAtOrigin({
         cdpUrl: device.browserUrl,
@@ -265,10 +275,12 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir })
   try {
     const cold = await attempt(() => enterTheGame(device, gameUrl, true));
     const mapStill = await attempt(() => holdStill(device));
+    await keepStill("map");
     const mapStillAgain = await attempt(() => holdStill(device));
-    const layers = await timeEachLayer(device);
+    const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => switchScene(device, [wordAt("REALM")], "hex"));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
+    if (realmStill) await keepStill("realm");
     const map = await attempt(() => switchScene(device, [wordAt("WORLD"), LAYER_NAMES[0]], "map"));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverTime(device, heapMinutes));
@@ -309,6 +321,7 @@ export async function runDevicePasses({
   heapMinutes,
   distDir,
   labScenarios,
+  benchDir,
 }) {
   const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
@@ -326,9 +339,14 @@ export async function runDevicePasses({
       : null;
     const runs = [];
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
-      const measured = await measureOnDevice({ owner, cdpUrl, gameUrl: game.url, heapMinutes, distDir }).catch(
-        unlessCancelled,
-      );
+      const measured = await measureOnDevice({
+        owner,
+        cdpUrl,
+        gameUrl: game.url,
+        heapMinutes,
+        distDir,
+        stillsDir: join(benchDir, `stills-${game.name}-${iteration}`),
+      }).catch(unlessCancelled);
       runs.push({
         iteration,
         ...measured,

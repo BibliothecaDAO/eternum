@@ -125,6 +125,7 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
   runDevicePasses({
     owner,
     record,
+    benchDir,
     cdpUrl: options.cdpUrl,
     baseUrl: options.baseUrl ?? "https://play.dev-realms.party",
     iterations: Number(options.iterations),
