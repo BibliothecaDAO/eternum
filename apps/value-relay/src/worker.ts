@@ -13,6 +13,7 @@ import {
   FriendCredit,
   grantDirectSeal,
   PackCredit,
+  SealGrant,
 } from "./fragment-credit";
 import { PlayerRequestError } from "./player-request";
 import { joinShardOperator } from "./shard-account";
@@ -608,6 +609,47 @@ export class RelayDiagnostics extends WorkerEntrypoint<RelayEnv> {
     if (official) await relayOf(this.env, official.chainId).requestReconcile();
   }
 }
+export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
+  override fetch() {
+    return new Response(null, { status: 404 });
+  }
+  creditFragments(credit: unknown) {
+    return operateRelay(this.env, FriendCredit, "invalid_fragment_credit", credit, (relay, valid) =>
+      relay.creditFragments(valid),
+    );
+  }
+  creditPack(credit: unknown) {
+    return operateRelay(this.env, PackCredit, "invalid_pack_credit", credit, (relay, valid) => relay.creditPack(valid));
+  }
+  grantDirectSeal(grant: unknown) {
+    return operateRelay(this.env, DirectSealGrant, "invalid_direct_seal", grant, (relay, valid) =>
+      relay.grantDirectSeal(valid),
+    );
+  }
+  grantSeal(grant: unknown) {
+    return operateRelay(this.env, SealGrant, "invalid_realm_entry", grant, async (relay, valid) => {
+      const account = await this.env.IDENTITY.accountForRealmsId(valid.realmsId);
+      if (!account) return { error: { status: 404, code: "account_unavailable" } };
+      return relay.realmEntry({ ...valid, account, realmId: null, sealOnly: true });
+    });
+  }
+}
+type OperatorAnswer = { entry: unknown } | { error: { status: number; code: string } };
+const operateRelay = async <A extends { chainId: string }>(
+  env: RelayEnv,
+  schema: Schema.Decoder<A>,
+  invalid: string,
+  input: unknown,
+  operate: (relay: ReturnType<typeof relayOf>, valid: A) => Promise<OperatorAnswer>,
+): Promise<OperatorAnswer> => {
+  const valid = Schema.decodeUnknownOption(schema, { onExcessProperty: "error" })(input);
+  if (Option.isNone(valid)) return { error: { status: 400, code: invalid } };
+  try {
+    return await operate(relayOf(env, valid.value.chainId), valid.value);
+  } catch {
+    return { error: { status: 503, code: "value_service_unavailable" } };
+  }
+};
 export class ValueLaunch extends WorkerEntrypoint<RelayEnv> {
   override fetch() {
     return new Response(null, { status: 404 });
@@ -619,14 +661,6 @@ export class ValueLaunch extends WorkerEntrypoint<RelayEnv> {
 export default {
   async fetch(request: Request, raw: RelayEnv): Promise<Response> {
     const env = { ...raw, ...decodeRelaySettings(raw) };
-    if (new URL(request.url).pathname === "/api/value/operator/seal" && request.method === "POST")
-      return operatorSealGrant(request, env);
-    if (new URL(request.url).pathname === "/api/value/operator/direct-seal" && request.method === "POST")
-      return operatorDirectSealGrant(request, env);
-    if (new URL(request.url).pathname === "/api/value/operator/fragments" && request.method === "POST")
-      return operatorFragmentCredit(request, env);
-    if (new URL(request.url).pathname === "/api/value/operator/pack" && request.method === "POST")
-      return operatorPackCredit(request, env);
     if (new URL(request.url).pathname === "/api/value/operator/reset" && request.method === "POST") {
       if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
         return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -735,91 +769,3 @@ const raceReceiptResponse = async (query: URLSearchParams, env: RelayEnv) => {
 
 const relayEffect = <A, E>(operation: string, make: () => Effect.Effect<A, E>) =>
   relayOperation(operation, () => Effect.runPromise(make()));
-
-/** Identity supplies the awarded ticket; operator requests cannot choose a tier, account or held Realm. */
-async function operatorFragmentCredit(request: Request, env: RelayEnv): Promise<Response> {
-  if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  const credit = Schema.decodeUnknownOption(FriendCredit, { onExcessProperty: "error" })(
-    await request.json().catch(() => null),
-  );
-  if (Option.isNone(credit)) return Response.json({ error: "invalid_fragment_credit" }, { status: 400 });
-  try {
-    const result = await relayOf(env, credit.value.chainId).creditFragments(credit.value);
-    if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
-    return Response.json(result.entry);
-  } catch {
-    return Response.json({ error: "value_service_unavailable" }, { status: 503 });
-  }
-}
-
-async function operatorPackCredit(request: Request, env: RelayEnv): Promise<Response> {
-  if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  const credit = Schema.decodeUnknownOption(PackCredit, { onExcessProperty: "error" })(
-    await request.json().catch(() => null),
-  );
-  if (Option.isNone(credit)) return Response.json({ error: "invalid_pack_credit" }, { status: 400 });
-  try {
-    const result = await relayOf(env, credit.value.chainId).creditPack(credit.value);
-    if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
-    return Response.json(result.entry);
-  } catch {
-    return Response.json({ error: "value_service_unavailable" }, { status: 503 });
-  }
-}
-
-async function operatorDirectSealGrant(request: Request, env: RelayEnv): Promise<Response> {
-  if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  const grant = Schema.decodeUnknownOption(DirectSealGrant, { onExcessProperty: "error" })(
-    await request.json().catch(() => null),
-  );
-  if (Option.isNone(grant)) return Response.json({ error: "invalid_direct_seal" }, { status: 400 });
-  try {
-    const result = await relayOf(env, grant.value.chainId).grantDirectSeal(grant.value);
-    if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
-    return Response.json(result.entry);
-  } catch {
-    return Response.json({ error: "value_service_unavailable" }, { status: 503 });
-  }
-}
-
-async function operatorSealGrant(request: Request, env: RelayEnv): Promise<Response> {
-  if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  const body = (await request.json().catch(() => null)) as {
-    chainId?: unknown;
-    gameId?: unknown;
-    realmsId?: unknown;
-  } | null;
-  if (
-    !body ||
-    Object.keys(body).sort().join() !== "chainId,gameId,realmsId" ||
-    typeof body.chainId !== "string" ||
-    !/^0x[0-9a-f]{1,64}$/i.test(body.chainId) ||
-    typeof body.realmsId !== "string" ||
-    !/^0x[0-9a-f]{1,64}$/i.test(body.realmsId) ||
-    typeof body.gameId !== "number" ||
-    !Number.isSafeInteger(body.gameId) ||
-    body.gameId <= 0 ||
-    body.gameId > 0xffffffff
-  )
-    return Response.json({ error: "invalid_realm_entry" }, { status: 400 });
-  try {
-    const account = await env.IDENTITY.accountForRealmsId(body.realmsId);
-    if (!account) return Response.json({ error: "account_unavailable" }, { status: 404 });
-    const result = await relayOf(env, body.chainId).realmEntry({
-      chainId: body.chainId,
-      gameId: body.gameId,
-      realmsId: body.realmsId,
-      account,
-      realmId: null,
-      sealOnly: true,
-    });
-    if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
-    return Response.json(result.entry);
-  } catch {
-    return Response.json({ error: "value_service_unavailable" }, { status: 503 });
-  }
-}

@@ -71,7 +71,7 @@ report and the minute cron settle every join.
 An Aspect invite pays its sharer in the friend's game: `FRIEND_FRAGMENTS` for each activated friend, with no cap (in
 `packages/types/src/constants/shop.ts`). A friend on the sharer's mailbox, or on one an already paid friend has,
 activates but pays nothing (one person counts once). Each payout is a `share_payouts` row whose id is the credit's id on
-chain; settlement sends unpaid rows to the relay's `/api/value/operator/fragments`, which calls `credit_fragments`, and
+chain; settlement sends unpaid rows to the relay's `ValueOperator.creditFragments`, which calls `credit_fragments`, and
 marks a row paid once the relay accepts it. A refused or lost delivery is retried on the next settle, and the chain pays
 an id once. A visit from the sharer's own browsers is never counted. A friend who opens the link in one browser (X's
 in-app browser) and signs up in another is not the link's: the browser id is the only tie.
@@ -102,6 +102,20 @@ control.
 
 ```bash
 curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shares | jq '.moments[:7]'
+```
+
+## Operator credits
+
+- `POST /api/operator/credits/{fragments,pack,direct-seal,seal}` (operator token): credits a player by hand, as the
+  rehearsal and playtest rewards do (`infra/s1-playtest/distribute.py` in the lanes evidence), through the relay's
+  `ValueOperator` binding that settlement uses. Bodies: `fragments` `{chainId, gameId, realmsId, id, amount}`, `pack`
+  `{chainId, gameId, realmsId, id, packId}`, `direct-seal` `{chainId, gameId, realmsId, id}`, `seal`
+  `{chainId, gameId, realmsId}`. The relay checks each body and answers its own refusal; the chain pays an `id` once.
+
+```bash
+curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: application/json" \
+  -d '{"chainId":"0x1","gameId":7,"realmsId":"0x2","id":"playtest:fragments:ada","amount":500}' \
+  https://<identity origin>/api/operator/credits/fragments
 ```
 
 ## Free Ancient Seal codes

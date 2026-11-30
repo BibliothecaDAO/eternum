@@ -1,4 +1,5 @@
 import type { IdentityEnv } from "./env";
+import { json, readBody } from "./http";
 
 export interface FragmentCredit {
   chainId: string;
@@ -23,35 +24,68 @@ export interface DirectSealGrant {
   id: string;
 }
 
+interface SealGrant {
+  chainId: string;
+  gameId: number;
+  realmsId: string;
+}
+
+type RelayAnswer = { entry: unknown } | { error: { status: number; code: string } };
+
+export interface ValueOperatorPort {
+  creditFragments(credit: unknown): Promise<RelayAnswer>;
+  creditPack(credit: unknown): Promise<RelayAnswer>;
+  grantDirectSeal(grant: unknown): Promise<RelayAnswer>;
+  grantSeal(grant: unknown): Promise<RelayAnswer>;
+}
+
+const OPERATOR_CREDITS = {
+  fragments: "creditFragments",
+  pack: "creditPack",
+  "direct-seal": "grantDirectSeal",
+  seal: "grantSeal",
+} as const satisfies Record<string, keyof ValueOperatorPort>;
+const OPERATOR_CREDIT_BODY_BYTES = 1024;
+
+export async function handleOperatorCredit(
+  request: Request,
+  env: Pick<IdentityEnv, "VALUE_RELAY">,
+  credit: string,
+): Promise<Response> {
+  if (request.method !== "POST" || !Object.hasOwn(OPERATOR_CREDITS, credit)) return json({ error: "not_found" }, 404);
+  const operation = OPERATOR_CREDITS[credit as keyof typeof OPERATOR_CREDITS];
+  const body = await readBody(request, OPERATOR_CREDIT_BODY_BYTES)
+    .then((text) => JSON.parse(text) as unknown)
+    .catch(() => null);
+  return relayResponse(() => env.VALUE_RELAY[operation](body));
+}
+
 export const creditFragmentsOf =
-  (env: Pick<IdentityEnv, "VALUE_RELAY" | "OPERATOR_TOKEN">) =>
+  (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
   (credit: FragmentCredit): Promise<Response> =>
-    env.VALUE_RELAY.fetch("https://value-relay/api/value/operator/fragments", {
-      method: "POST",
-      redirect: "manual",
-      headers: { authorization: `Bearer ${env.OPERATOR_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify(credit),
-    });
+    relayResponse(() => env.VALUE_RELAY.creditFragments(credit));
 
 export const creditPackOf =
-  (env: Pick<IdentityEnv, "VALUE_RELAY" | "OPERATOR_TOKEN">) =>
+  (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
   (credit: PackCredit): Promise<Response> =>
-    env.VALUE_RELAY.fetch("https://value-relay/api/value/operator/pack", {
-      method: "POST",
-      redirect: "manual",
-      headers: { authorization: `Bearer ${env.OPERATOR_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify(credit),
-    });
+    relayResponse(() => env.VALUE_RELAY.creditPack(credit));
 
 export const grantDirectSealOf =
-  (env: Pick<IdentityEnv, "VALUE_RELAY" | "OPERATOR_TOKEN">) =>
+  (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
   (grant: DirectSealGrant): Promise<Response> =>
-    env.VALUE_RELAY.fetch("https://value-relay/api/value/operator/direct-seal", {
-      method: "POST",
-      redirect: "manual",
-      headers: { authorization: `Bearer ${env.OPERATOR_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify(grant),
-    });
+    relayResponse(() => env.VALUE_RELAY.grantDirectSeal(grant));
+
+export const grantSealOf =
+  (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
+  (grant: SealGrant): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.grantSeal(grant));
+
+async function relayResponse(answer: () => Promise<RelayAnswer>): Promise<Response> {
+  const result = await answer().catch(() => ({ error: { status: 503, code: "value_service_unavailable" } }));
+  return "error" in result
+    ? Response.json({ error: result.error.code }, { status: result.error.status })
+    : Response.json(result.entry);
+}
 
 type PermanentRelayOutcome =
   | "unfulfilled_game_ended"

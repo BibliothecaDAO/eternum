@@ -29,6 +29,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { realmsIdOf } from "./realms-id";
 import { routeIdentityRequest } from "./routes";
 import { sealCodeHashes } from "./public-codes";
+import type { ValueOperatorPort } from "./fragment-credit";
 import type { User } from "better-auth";
 import { accountDeletion } from "./account-deletion";
 import { accountKey } from "./player-accounts";
@@ -101,7 +102,17 @@ const memoryBucket = () => {
   };
 };
 const shareCards = memoryBucket();
-const relay = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({}));
+const relay = vi.fn(async (_operation: keyof ValueOperatorPort, _input: unknown) => Response.json({}));
+const relayAnswer = async (response: Response) => {
+  const body = (await response.json()) as { error?: string };
+  return response.ok ? { entry: body } : { error: { status: response.status, code: body.error ?? "" } };
+};
+const valueOperator: ValueOperatorPort = {
+  creditFragments: async (credit) => relayAnswer(await relay("creditFragments", credit)),
+  creditPack: async (credit) => relayAnswer(await relay("creditPack", credit)),
+  grantDirectSeal: async (grant) => relayAnswer(await relay("grantDirectSeal", grant)),
+  grantSeal: async (grant) => relayAnswer(await relay("grantSeal", grant)),
+};
 let env: IdentityEnv;
 const notifierCalls: [string, string][] = [];
 const notifiers = {
@@ -250,7 +261,7 @@ beforeAll(async () => {
           : Response.json({ chains: [] }),
       ),
     },
-    VALUE_RELAY: { fetch: relay },
+    VALUE_RELAY: valueOperator,
     DIRECTORY_RATE_LIMIT: { limit: async () => ({ success: true }) },
     PUBLIC_RATE_LIMIT: { limit: async () => ({ success: true }) },
     CODE_RATE_LIMIT: { limit: async ({ key }) => ({ success: countCodeTry(key) <= 3 }) },
@@ -1341,6 +1352,31 @@ describe("identity Worker", () => {
     expect([afterStart.status, await afterStart.json()]).toEqual([409, { error: "aspect_chosen" }]);
     expect(await (await player.request("/api/order-intent")).json()).toMatchObject({ order: 16 });
     seasonPhases = [];
+  });
+
+  it("credits through the relay's operator binding only with the operator token, passing each body and refusal through unchanged", async () => {
+    const credit = (route: string, body: unknown, token = OPERATOR_TOKEN) =>
+      createBrowser().request(`/api/operator/credits/${route}`, { body, token });
+    const fragments = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "s1-playtest:fragments:ada", amount: 100 };
+    relay.mockClear();
+    expect((await credit("fragments", fragments, "wrong-token")).status).toBe(401);
+    expect((await credit("fragments", fragments, "")).status).toBe(401);
+    expect((await credit("tickets", fragments)).status).toBe(404);
+    expect(relay).not.toHaveBeenCalled();
+    relay.mockResolvedValueOnce(Response.json({ id: "0x77" }));
+    const paid = await credit("fragments", fragments);
+    expect([paid.status, await paid.json()]).toEqual([200, { id: "0x77" }]);
+    relay.mockResolvedValueOnce(Response.json({ error: "pack_already_claimed" }, { status: 409 }));
+    const pack = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "s1-playtest:welcome:ada", packId: "Welcome" };
+    const claimed = await credit("pack", pack);
+    expect([claimed.status, await claimed.json()]).toEqual([409, { error: "pack_already_claimed" }]);
+    const seal = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "s1-playtest:seal:ada" };
+    expect((await credit("direct-seal", seal)).status).toBe(200);
+    expect(relay.mock.calls).toEqual([
+      ["creditFragments", fragments],
+      ["creditPack", pack],
+      ["grantDirectSeal", seal],
+    ]);
   });
 
   it("holds one free Seal code on an account: case-blind, the same answer again, none from a taken, expired or unknown code, a code issued under the legacy hash, no code spent on an account that has the Seal, and three tries a minute", async () => {
@@ -3352,8 +3388,8 @@ describe("shared links", () => {
   const minuteCron = () => settleShareInvites(shareWorldOf(env, fetchShard));
   const fragmentCredits = () =>
     relay.mock.calls
-      .filter(([url]) => String(url).endsWith("/api/value/operator/fragments"))
-      .map(([, init]) => JSON.parse(String(init!.body)) as Record<string, unknown>);
+      .filter(([operation]) => operation === "creditFragments")
+      .map(([, credit]) => credit as Record<string, unknown>);
 
   it("makes a player's own invite to the Aspect its Herald names in the open Season game, and none for a player with no Aspect", async () => {
     const sharer = await player("own-inviter");

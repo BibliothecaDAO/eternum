@@ -16,6 +16,7 @@ import {
 } from "./directory";
 import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
+import { handleOperatorCredit } from "./fragment-credit";
 import { keepBrowser, noteBrowser } from "./browsers";
 import { avnuQuote } from "./lords-price";
 import { handleFragmentPrice } from "./fragment-price";
@@ -228,6 +229,10 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "directory", request))) return json({ error: "too_many_requests" }, 429);
     return handleDirectoryHistory(request, { db: env.DB, ...platform });
   }
+  if (pathname.startsWith(OPERATOR_CREDITS_PATH)) {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleOperatorCredit(request, env, pathname.slice(OPERATOR_CREDITS_PATH.length));
+  }
   if (pathname === "/api/operator/payout-identity" && request.method === "GET")
     return handlePayoutIdentity(request, env);
   if (pathname === "/api/operator/wallets" && request.method === "GET") {
@@ -283,6 +288,7 @@ const codeAccess = async (env: IdentityEnv, request: Request, sendsCode: boolean
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 const isOperator = (env: IdentityEnv, request: Request) => presentsOperatorToken(request, env.OPERATOR_TOKEN);
+const OPERATOR_CREDITS_PATH = "/api/operator/credits/";
 
 /**
  * Shared links: a player's link for a moment and its post (signed in), a friend's visit (public, on the per-client
