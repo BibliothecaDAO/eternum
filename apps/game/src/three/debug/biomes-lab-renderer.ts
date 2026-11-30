@@ -79,7 +79,6 @@ interface Placed {
   position: Vector3;
 }
 
-
 export interface BiomesLabStats {
   drawCalls: number;
   triangles: number;
