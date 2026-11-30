@@ -68,6 +68,7 @@ Object.defineProperty(URL, "createObjectURL", {
 });
 
 const { HighlightHexManager } = await import("./highlight-hex-manager");
+const { createPipelineCompiler } = await import("@/three/pipeline-compiler");
 const { FLAT_TERRAIN_SURFACE } = await import("@/three/terrain/terrain-surface");
 const gsap = (await import("gsap")).default;
 
@@ -317,6 +318,49 @@ describe("HighlightHexManager teach highlight", () => {
     expect(drawnHexes(manager, "teach")).toEqual([]);
     expect(drawnHexes(manager)).toEqual(["2,0@0.92"]);
     expect(manager.getDebugState().teachCount).toBe(0);
+
+    manager.dispose();
+  });
+});
+
+describe("HighlightHexManager pipeline precompile safety (image-269)", () => {
+  it("keeps its full attribute layout at boot, stays skipped during scene precompile, and populates explore/move layers afterwards", async () => {
+    const scene = new THREE.Scene();
+    const manager = new HighlightHexManager(scene, FLAT_TERRAIN_SURFACE, gridSpace);
+    const layerMeshes = scene.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
+    expect(layerMeshes).toHaveLength(4);
+    for (const mesh of layerMeshes) {
+      expect(mesh.geometry.hasAttribute("position")).toBe(true);
+      expect(mesh.geometry.hasAttribute("color")).toBe(true);
+      expect(mesh.geometry.getIndex()).not.toBeNull();
+      expect(mesh.geometry.getAttribute("position").count).toBe(0);
+    }
+
+    let visibleDuringBootCompile: boolean[] = [];
+    const compile = createPipelineCompiler({
+      getRenderer: () => ({
+        compileAsync: async () => {
+          visibleDuringBootCompile = layerMeshes.map((mesh) => mesh.visible);
+        },
+      }),
+      getCamera: () => new THREE.PerspectiveCamera(),
+    });
+
+    await compile(scene, scene);
+    expect(visibleDuringBootCompile).toEqual([false, false, false, false]);
+
+    const routeMesh = layerMeshes.find((mesh) => mesh.renderOrder === 5)!;
+    const frontierMesh = layerMeshes.find((mesh) => mesh.renderOrder === 7)!;
+
+    manager.highlightHexes([step(1, 0, "Move"), step(2, 0, "Explore")] as never);
+    finishRollIn();
+
+    expect(routeMesh.visible).toBe(true);
+    expect(frontierMesh.visible).toBe(true);
+    expect(routeMesh.geometry.getAttribute("position").count).toBeGreaterThan(0);
+    expect(routeMesh.geometry.getAttribute("color").count).toBeGreaterThan(0);
+    expect(frontierMesh.geometry.getAttribute("position").count).toBeGreaterThan(0);
+    expect(frontierMesh.geometry.getAttribute("color").count).toBeGreaterThan(0);
 
     manager.dispose();
   });
