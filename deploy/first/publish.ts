@@ -11,9 +11,9 @@ import {
   type Secrets,
   type Worker,
 } from "./platform";
-import { paymentRailSecrets, verifyAdvertisedPaymentMethods } from "./payment-rpcs";
+import { verifyAdvertisedPaymentMethods } from "./payment-rpcs";
 import { appleSignInKeyOf } from "./apple-sign-in";
-import { clientSite, shardInputs, signInClientsOf, type PagesSite } from "./settings";
+import { clientSite, shardInputs, type PagesSite } from "./settings";
 import { NATIVE_RELEASES } from "../release/native-release";
 import { readReleaseIdentity } from "./release-identity";
 import type { ApplyReleaseRequest, ReleaseIdentity, ReleaseReport } from "../../apps/launch-service/src/operator-api";
@@ -38,10 +38,14 @@ export async function buildPackages(platform: Platform) {
   deploymentStage("build packages");
   await command({ argv: ["pnpm", "run", "build:packages"] });
 }
-async function syncIdentityInputSecrets(platform: Platform, worker: Worker) {
+const identityInputsOf = (platform: Platform) => {
   const secrets = currentSecrets(platform.store, platform.inputs);
   if (!secrets) throw new PublicError("Service credentials are missing; run setup with --apply before publishing");
-  await platform.installSecrets(worker, identityInputSecrets(platform.target, platform.inputs, secrets));
+  return { secrets, installed: identityInputSecrets(platform.target, platform.inputs, secrets) };
+};
+async function syncIdentityInputSecrets(platform: Platform, worker: Worker) {
+  const { secrets, installed } = identityInputsOf(platform);
+  await platform.installSecrets(worker, installed);
   if (secrets.apple && appleSignInKeyOf(platform.inputs))
     console.log(`Apple sign-in token valid until ${new Date(secrets.apple.expiresAt * 1000).toISOString()}.`);
 }
@@ -84,8 +88,7 @@ const directoryWorkers = workers.filter((worker) => worker.id === "identity");
 const gameReaderWorkers = workers.filter((worker) => worker.id !== "launch");
 
 export async function publishCloudflare(platform: Platform, revision: string) {
-  paymentRailSecrets(platform.target, platform.inputs);
-  signInClientsOf(platform.inputs);
+  identityInputsOf(platform);
   await buildPackages(platform);
   await listOfficialShard(platform, revision);
   await deployWorkers(platform, revision, releaseWorkers);

@@ -389,6 +389,22 @@ test("on the listed chain the launch Worker and the client's build come before t
   expect(order.findIndex((step) => step.includes("wrangler pages deploy dist"))).toBeGreaterThan(Math.max(...readers));
 });
 
+test("an identity input the owner left half set stops the publish before any Worker changes", async () => {
+  const base = mkdtempSync(join(tmpdir(), "publish-test-"));
+  temporary.push(base);
+  mkdirSync(join(base, "repository"));
+  const store = new PrivateStore(join(base, "private"), join(base, "repository"), true);
+  store.write("secrets.json", { operator: "operator-test" } as Secrets);
+  const value = new Platform(environments.dev, { ...input, apnsTeamId: "TEAM123456", apnsKeyId: "KEY1234567" }, store, true);
+  value.accountId = async () => "test-account";
+  const calls = commands();
+  const order = deployOrder(value);
+
+  await expect(publishCloudflare(value, revision)).rejects.toThrow("apnsPrivateKey");
+  expect(order).toEqual([]);
+  expect(calls).toEqual([]);
+});
+
 function deployOrder(value: Platform) {
   const order: string[] = [];
   const deployed = new Set<string>();
