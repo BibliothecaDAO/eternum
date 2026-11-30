@@ -322,12 +322,14 @@ const shopPaymentMethodsSchema = Schema.Struct({
     Schema.Struct({
       chainId: Schema.Literals(ALLOWED_EVM_PAYMENT_CHAINS),
       tokens: Schema.Array(externalPayTokenSchema),
+      privyAppId: Schema.String,
     }),
   ),
   solana: Schema.NullOr(
     Schema.Struct({
       cluster: Schema.Literals(ALLOWED_SOLANA_PAYMENT_CLUSTERS),
       tokens: Schema.Array(externalPayTokenSchema),
+      privyAppId: Schema.String,
     }),
   ),
   stripe: Schema.NullOr(

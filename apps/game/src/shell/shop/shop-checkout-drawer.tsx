@@ -467,6 +467,7 @@ const ActiveRailStep = ({
       <Suspense fallback={<Loading />}>
         <EvmCheckout
           game={game}
+          privyAppId={methods.evm.privyAppId}
           chainId={methods.evm.chainId}
           tokens={methods.evm.tokens}
           fragments={paying.fragments}
@@ -482,6 +483,7 @@ const ActiveRailStep = ({
       <Suspense fallback={<Loading />}>
         <SolanaCheckout
           game={game}
+          privyAppId={methods.solana.privyAppId}
           cluster={methods.solana.cluster}
           tokens={methods.solana.tokens}
           fragments={paying.fragments}

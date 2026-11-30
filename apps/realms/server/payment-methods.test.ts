@@ -11,6 +11,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
     STRIPE_SECRET_KEY: undefined,
     STRIPE_WEBHOOK_SECRET: undefined,
     STRIPE_PUBLISHABLE_KEY: undefined,
+    PRIVY_APP_ID: undefined,
   });
   expect(disabled.status).toBe(200);
   expect(await disabled.json()).toEqual({
@@ -27,6 +28,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
     STRIPE_SECRET_KEY: "sk_live_never_expose",
     STRIPE_WEBHOOK_SECRET: "whsec_never_expose",
     STRIPE_PUBLISHABLE_KEY: "pk_live_public",
+    PRIVY_APP_ID: "privy-production-app",
   });
   const text = await enabled.text();
   expect(text).not.toContain("eth-secret-rpc");
@@ -41,6 +43,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
         { key: "usdc", symbol: "USDC", decimals: 6 },
         { key: "eth", symbol: "ETH", decimals: 18 },
       ],
+      privyAppId: "privy-production-app",
     },
     solana: {
       cluster: solanaPaymentRail("production").cluster,
@@ -48,6 +51,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
         { key: "usdc", symbol: "USDC", decimals: 6 },
         { key: "sol", symbol: "SOL", decimals: 9 },
       ],
+      privyAppId: "privy-production-app",
     },
     stripe: { publishableKey: "pk_live_public" },
   });
@@ -59,6 +63,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
     STRIPE_SECRET_KEY: undefined,
     STRIPE_WEBHOOK_SECRET: undefined,
     STRIPE_PUBLISHABLE_KEY: undefined,
+    PRIVY_APP_ID: "privy-dev-app",
   });
   expect(staging.status).toBe(200);
   expect(await staging.json()).toEqual({
@@ -69,6 +74,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
         { key: "usdc", symbol: "USDC", decimals: 6 },
         { key: "eth", symbol: "ETH", decimals: 18 },
       ],
+      privyAppId: "privy-dev-app",
     },
     solana: {
       cluster: solanaPaymentRail("staging").cluster,
@@ -76,7 +82,21 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
         { key: "usdc", symbol: "USDC", decimals: 6 },
         { key: "sol", symbol: "SOL", decimals: 9 },
       ],
+      privyAppId: "privy-dev-app",
     },
     stripe: null,
   });
+});
+
+it("offers no Ethereum or Solana rail without the Privy app that connects their wallets", async () => {
+  const response = handlePaymentMethods(new Request("https://realms.test/api/shop/payment-methods"), {
+    ENVIRONMENT: "staging",
+    EVM_RPC_URL: "https://sepolia-secret-rpc.example/key",
+    SOLANA_RPC_URL: "https://devnet-secret-rpc.example/key",
+    STRIPE_SECRET_KEY: undefined,
+    STRIPE_WEBHOOK_SECRET: undefined,
+    STRIPE_PUBLISHABLE_KEY: undefined,
+    PRIVY_APP_ID: undefined,
+  });
+  expect(await response.json()).toEqual({ starknet: true, evm: null, solana: null, stripe: null });
 });

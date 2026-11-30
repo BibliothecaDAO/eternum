@@ -17,14 +17,16 @@ type PaymentMethodsEnv = Pick<
   | "STRIPE_SECRET_KEY"
   | "STRIPE_WEBHOOK_SECRET"
   | "STRIPE_PUBLISHABLE_KEY"
+  | "PRIVY_APP_ID"
 >;
 
 function paymentMethodsOf(env: PaymentMethodsEnv) {
   const stripe = stripeCredentialsOf(env);
+  const privyAppId = env.PRIVY_APP_ID;
   return {
     starknet: true,
-    evm: evmRpcUrlOf(env) ? evmMethodOf(evmPaymentRail(env.ENVIRONMENT)) : null,
-    solana: solanaRpcUrlOf(env) ? solanaMethodOf(solanaPaymentRail(env.ENVIRONMENT)) : null,
+    evm: privyAppId && evmRpcUrlOf(env) ? evmMethodOf(evmPaymentRail(env.ENVIRONMENT), privyAppId) : null,
+    solana: privyAppId && solanaRpcUrlOf(env) ? solanaMethodOf(solanaPaymentRail(env.ENVIRONMENT), privyAppId) : null,
     stripe: stripe ? { publishableKey: stripe.publishableKey } : null,
   };
 }
@@ -32,14 +34,16 @@ function paymentMethodsOf(env: PaymentMethodsEnv) {
 const offeredTokens = (tokens: readonly ExternalPayToken[]) =>
   tokens.map(({ key, symbol, decimals }) => ({ key, symbol, decimals }));
 
-const evmMethodOf = (rail: EvmPaymentRail) => ({
+const evmMethodOf = (rail: EvmPaymentRail, privyAppId: string) => ({
   chainId: rail.chainId,
   tokens: offeredTokens(rail.tokens),
+  privyAppId,
 });
 
-const solanaMethodOf = (rail: SolanaPaymentRail) => ({
+const solanaMethodOf = (rail: SolanaPaymentRail, privyAppId: string) => ({
   cluster: rail.cluster,
   tokens: offeredTokens(rail.tokens),
+  privyAppId,
 });
 
 export function handlePaymentMethods(request: Request, env: PaymentMethodsEnv): Response {

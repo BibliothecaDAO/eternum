@@ -15,6 +15,7 @@ const WAIT_MS = 120_000;
 const DELIVERY_WAIT_MS = 600_000;
 const POLL_MS = 2_000;
 const FRAGMENTS = 100;
+const PROOF_WALLET = "Proof wallet";
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -82,22 +83,42 @@ const walletScript = (wallets) => `(() => {
       if (method === "eth_sendTransaction") return ask("evm", params[0]);
       throw new Error("The proof wallet does not answer " + method);
     },
+    on: () => provider,
+    removeListener: () => provider,
   };
-  const info = Object.freeze({ uuid: "proof-wallet", name: "Proof wallet", icon: "", rdns: "party.realms.proof" });
+  const info = Object.freeze({
+    uuid: "proof-wallet",
+    name: ${JSON.stringify(PROOF_WALLET)},
+    icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
+    rdns: "party.realms.proof",
+  });
   window.addEventListener("eip6963:requestProvider", () =>
     window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info, provider }) })),
   );
-  const solAccount = { address: ${JSON.stringify(wallets.solAddress)}, publicKey: Uint8Array.from(${JSON.stringify(wallets.solPublicKey)}) };
+  const solChains = ["solana:devnet"];
+  const solAccount = {
+    address: ${JSON.stringify(wallets.solAddress)},
+    publicKey: Uint8Array.from(${JSON.stringify(wallets.solPublicKey)}),
+    chains: solChains,
+    features: ["solana:signAndSendTransaction"],
+  };
   const wallet = {
-    name: "Proof wallet",
-    icon: "",
+    version: "1.0.0",
+    name: ${JSON.stringify(PROOF_WALLET)},
+    icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
+    chains: solChains,
     accounts: [solAccount],
     features: {
-      "standard:connect": { connect: async () => ({ accounts: [solAccount] }) },
+      "standard:connect": { version: "1.0.0", connect: async () => ({ accounts: [solAccount] }) },
+      "standard:disconnect": { version: "1.0.0", disconnect: async () => {} },
+      "standard:events": { version: "1.0.0", on: () => () => {} },
       "solana:signAndSendTransaction": {
-        signAndSendTransaction: async ({ transaction }) => [
-          { signature: Uint8Array.from(await ask("sol", [...transaction])) },
-        ],
+        version: "1.0.0",
+        supportedTransactionVersions: ["legacy"],
+        signAndSendTransaction: async (...inputs) =>
+          Promise.all(
+            inputs.map(async ({ transaction }) => ({ signature: Uint8Array.from(await ask("sol", [...transaction])) })),
+          ),
       },
     },
   };
@@ -165,6 +186,15 @@ const click = (browser, selector, text) =>
     return true;
   })())`);
 
+const clickContaining = (browser, selector, text) =>
+  browser.read(`JSON.stringify((() => {
+    const found = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
+      (element) => !element.disabled && element.textContent.includes(${JSON.stringify(text)}),
+    );
+    found?.click();
+    return Boolean(found);
+  })())`);
+
 async function until(read, deadline) {
   while (Date.now() < deadline) {
     const value = read();
@@ -201,10 +231,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
     return { failed: "no Pay button in the checkout", before };
   const checkout = rail === "evm" ? "[data-evm-checkout]" : "[data-solana-checkout]";
   await until(
-    () =>
-      browser.read(
-        `JSON.stringify(Boolean(document.querySelector(${JSON.stringify(`${checkout} .shop-rail-wallet`)})))`,
-      ),
+    () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(checkout)})))`),
     Date.now() + WAIT_MS,
   );
   if (!click(browser, `[data-external-pay-tokens] button`, symbol))
@@ -213,6 +240,10 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
   const key = symbol.toLowerCase();
   const stages = stageClock();
   if (!click(browser, `[data-external-pay="${key}"]`)) return { failed: `no button pays in ${symbol}`, before };
+  if (!(await until(() => clickContaining(browser, "button", PROOF_WALLET), Date.now() + WAIT_MS)))
+    return { failed: "Privy offered no Proof wallet to connect", before, stages: stages.marks };
+  stages.mark("walletChosen");
+  extraScreenshot("privy-wallet-chosen");
   const sent = await answerWalletRequests(browser, wallets, Date.now() + WAIT_MS, stages);
   if (!sent) return { failed: "the checkout asked the wallet for nothing", before, stages: stages.marks };
   if (sent.error) return { failed: sent.error, sent, before, stages: stages.marks };

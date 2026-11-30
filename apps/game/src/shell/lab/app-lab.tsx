@@ -451,6 +451,7 @@ const answerIdentity = (screen: LabScreen) => {
         { key: "usdc", symbol: "USDC", decimals: 6 },
         { key: "eth", symbol: "ETH", decimals: 18 },
       ],
+      privyAppId: "privy-lab-app",
     },
     solana: {
       cluster: "devnet",
@@ -458,6 +459,7 @@ const answerIdentity = (screen: LabScreen) => {
         { key: "usdc", symbol: "USDC", decimals: 6 },
         { key: "sol", symbol: "SOL", decimals: 9 },
       ],
+      privyAppId: "privy-lab-app",
     },
   });
   identityClient.giftedSealCodes = async () => ({ gifts: [] });
