@@ -22,7 +22,9 @@ import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { getDirectionBetweenAdjacentHexes, getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
-import { CANCEL, OATH_PICK, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
+import { CANCEL, OATH_PICK, RELIC_WORDS, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { relicName } from "../relics/relic-catalog";
 import { transferArmies, transferTrainedArmies } from "./transfer-fixture";
 import { TransferTroopsSheet, useSelectedTransfer } from "./transfer-troops";
 
@@ -781,4 +783,99 @@ it("explains the receiving army's cap when Max cannot send the whole source", ()
   render(store);
   expect(amount()).toBe("200");
   expect(host.textContent).toContain(TRANSFER_TROOPS.cap(3000));
+});
+
+const carriedBlade = (explorer_id: number, blade: number) =>
+  ({
+    model: "ArmyRelics",
+    key: `0xabe${explorer_id}`,
+    value: { game_id: 1, explorer_id, blade, ward: 0, plunder: 0, stamina_regen: 0, antidote: 0 },
+  }) as const;
+
+it("names the carried relic that ends on a whole merge and omits it for a partial transfer", async () => {
+  const store = transferArmies(1, 1);
+  store.applyFacts([carriedBlade(201, 2)]);
+  const { swap } = render(store);
+  const blade = relicName({ kind: "Blade", rank: 2 });
+  expect(loss()?.textContent).toContain(blade);
+  expect(loss()?.textContent).toContain(RELIC_WORDS.unused);
+
+  slide(100);
+  expect(loss()).toBeNull();
+  expect(confirmButton()).toBeUndefined();
+
+  slide(600);
+  expect(loss()?.textContent).toContain(blade);
+  await act(async () => button(TRANSFER_TROOPS.merge("500 Knights"))!.click());
+  expect(loss()?.textContent).toContain(blade);
+  expect(swap).not.toHaveBeenCalled();
+  await act(async () => confirmButton()!.click());
+  expect(swap).toHaveBeenCalledOnce();
+  expect(swap).toHaveBeenCalledWith(
+    expect.objectContaining({ count: 600 * Number(PRECISION), expected_source_ends: true }),
+  );
+});
+
+it("names the active relic and stronger training together in a whole merge", async () => {
+  setBlockTimestampSource(() => 350);
+  const store = transferArmies(3, 1);
+  store.applyFacts([
+    {
+      model: "ArmyRelicEffect",
+      key: "0xa2",
+      value: { game_id: 1, explorer_id: 201, kind: "Ward", rank: 3, expires_at: "1550" },
+    },
+  ]);
+  const { swap } = render(store);
+  const ward = relicName({ kind: "Ward", rank: 3 });
+  expect(loss()?.textContent).toContain(ward);
+  expect(loss()?.textContent).toContain(TRANSFER_TROOPS.logistics.trim());
+  await act(async () => button(TRANSFER_TROOPS.merge("500 Knights"))!.click());
+  expect(loss()?.textContent).toContain(ward);
+  expect(loss()?.textContent).toContain(TRANSFER_TROOPS.logistics.trim());
+  expect(swap).not.toHaveBeenCalled();
+  await act(async () => confirmButton()!.click());
+  expect(swap).toHaveBeenCalledOnce();
+});
+
+it("waits for the sending army's carried relic facts before offering a merge", async () => {
+  const store = transferArmies(1, 1);
+  store.applyFacts([
+    carriedBlade(202, 0),
+    ...[201, 202].flatMap((explorer_id) =>
+      RELIC_KINDS.map((kind, index) => ({
+        model: "ArmyRelicEffect",
+        key: `0xabf${explorer_id}${index}`,
+        value: { game_id: 1, explorer_id, kind, rank: 0, expires_at: "0" },
+      })),
+    ),
+  ]);
+  const { swap } = render(store);
+  const merge = () => button(TRANSFER_TROOPS.merge("500 Knights"))!;
+  expect(merge().disabled).toBe(false);
+
+  act(() => store.setSnapshot({ gameId: 1, complete: false, actor: "0x111", visit: "0x999", timestamp: 350 }));
+  expect(store.requireOrAbsent("ArmyRelics", { game_id: 1, explorer_id: 201 }).known).toBeUndefined();
+  expect(host.textContent).toContain(TRANSFER_TROOPS.waiting);
+  expect(merge().disabled).toBe(true);
+  await act(async () => merge().click());
+  expect(confirmButton()).toBeUndefined();
+  expect(swap).not.toHaveBeenCalled();
+});
+
+it("refuses the second press when a relic arrives between review and send", async () => {
+  const store = transferArmies(2, 0);
+  const { swap, close } = render(store);
+  const merge = TRANSFER_TROOPS.merge("500 Knights");
+  await act(async () => button(merge)!.click());
+  const confirm = confirmButton()!;
+  await act(async () => {
+    store.applyFacts([carriedBlade(201, 1)]);
+    confirm.click();
+  });
+  expect(swap).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  expect(confirmButton()).toBeUndefined();
+  expect(host.textContent).toContain(TRANSFER_TROOPS.changed);
+  expect(loss()?.textContent).toContain(relicName({ kind: "Blade", rank: 1 }));
 });
