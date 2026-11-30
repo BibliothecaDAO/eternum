@@ -1,8 +1,7 @@
 import { Color, Vector3 } from "three";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { ArrowProjectileSystem } from "./arrow-projectile-system";
-import type { ProjectileHitQuery } from "./projectile-hit-query";
 
 describe("arrow projectile system", () => {
   it("uses one bounded pool and sticks a swept arrow to its target", () => {
@@ -48,42 +47,31 @@ describe("arrow projectile system", () => {
     system.dispose();
   });
 
-  it("emits stable ownership and target metadata from an injected swept query", () => {
-    const query: ProjectileHitQuery = {
-      sweepSphere: ({ from, intendedTargetEntityId, to }) => ({
-        fraction: 0.5,
-        material: "metal",
-        normal: new Vector3(0, 0, -1),
-        partId: "chest",
-        point: new Vector3().copy(from).lerp(to, 0.5),
-        targetEntityId: intendedTargetEntityId,
-      }),
-    };
-    const system = createSystem(4, query);
+  it("emits stable ownership and target metadata on target impact", () => {
+    const system = createSystem(4);
     const impacts: Array<Parameters<Parameters<typeof system.onImpact>[0]>[0]> = [];
     system.onImpact((event) => impacts.push(event));
     system.spawnVolley({
       authority: "indexed-replay",
       color: "#ffffff",
       count: 1,
-      flightSeconds: 1,
+      flightSeconds: 0.5,
       origin: new Vector3(0, 1, 0),
       ownerEntityId: 7,
       presentationId: "battle:4",
       seed: 2,
       spreadDegrees: 0,
-      target: new Vector3(0, 1, 10),
+      target: new Vector3(0, 1, 4),
       targetEntityId: 9,
       targetRadius: 0.2,
     });
-    system.stepOnce();
+    for (let step = 0; step < 60 && impacts.length === 0; step += 1) system.stepOnce();
 
     expect(impacts).toHaveLength(1);
     expect(impacts[0]).toMatchObject({
       authority: "indexed-replay",
-      material: "metal",
+      material: "flesh",
       ownerEntityId: 7,
-      partId: "chest",
       targetEntityId: 9,
       targetHit: true,
     });
@@ -92,7 +80,7 @@ describe("arrow projectile system", () => {
   });
 
   it("does not attribute a ground miss to the intended target", () => {
-    const system = createSystem(4, { sweepSphere: () => undefined });
+    const system = createSystem(4);
     const impacts: Array<Parameters<Parameters<typeof system.onImpact>[0]>[0]> = [];
     system.onImpact((event) => impacts.push(event));
     system.spawnVolley({
@@ -111,30 +99,6 @@ describe("arrow projectile system", () => {
     for (let step = 0; step < 60 && impacts.length === 0; step += 1) system.stepOnce();
 
     expect(impacts[0]).toMatchObject({ material: "ground", targetEntityId: undefined, targetHit: false });
-    system.dispose();
-  });
-
-  it("uses the cached target volume when the query does not own that entity", () => {
-    const sweepSphere = vi.fn();
-    const system = createSystem(4, { hasTarget: () => false, sweepSphere });
-    const impacts: Array<Parameters<Parameters<typeof system.onImpact>[0]>[0]> = [];
-    system.onImpact((event) => impacts.push(event));
-    system.spawnVolley({
-      color: "#ffffff",
-      count: 1,
-      flightSeconds: 0.5,
-      origin: new Vector3(0, 1, 0),
-      seed: 4,
-      spreadDegrees: 0,
-      target: new Vector3(0, 1, 4),
-      targetEntityId: 9,
-      targetRadius: 0.2,
-    });
-
-    for (let step = 0; step < 60 && impacts.length === 0; step += 1) system.stepOnce();
-
-    expect(sweepSphere).not.toHaveBeenCalled();
-    expect(impacts[0]).toMatchObject({ targetEntityId: 9, targetHit: true });
     system.dispose();
   });
 
@@ -162,17 +126,14 @@ describe("arrow projectile system", () => {
   });
 });
 
-function createSystem(capacity: number, hitQuery?: ProjectileHitQuery): ArrowProjectileSystem {
-  return new ArrowProjectileSystem(
-    {
-      capacity,
-      fixedStep: 1 / 120,
-      gravity: -8,
-      maxSubsteps: 8,
-      stickSeconds: 2,
-      sweepRadius: 0.02,
-      visualScale: 1,
-    },
-    hitQuery,
-  );
+function createSystem(capacity: number): ArrowProjectileSystem {
+  return new ArrowProjectileSystem({
+    capacity,
+    fixedStep: 1 / 120,
+    gravity: -8,
+    maxSubsteps: 8,
+    stickSeconds: 2,
+    sweepRadius: 0.02,
+    visualScale: 1,
+  });
 }

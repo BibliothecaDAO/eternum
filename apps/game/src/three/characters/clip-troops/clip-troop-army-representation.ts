@@ -1,24 +1,13 @@
-import { ModelType } from "@/three/types/army";
+export const CLIP_TROOP_ATTACHMENT_SLOTS: ReadonlySet<string> = new Set(["back", "offhand", "weapon"]);
 
-export const PROCEDURAL_CHARACTER_ATTACHMENT_SLOTS: ReadonlySet<string> = new Set(["back", "offhand", "weapon"]);
-
-interface ReconcileProceduralArmyRepresentationsInput {
+interface ReconcileClipTroopArmyRepresentationsInput {
   activeEntityIds: Set<number>;
   readyEntityIds: ReadonlySet<number>;
   setLegacyAttachmentsVisible(entityId: number, visible: boolean): void;
   setLegacyModelVisible(entityId: number, visible: boolean): void;
 }
 
-export function shouldPresentArmyProcedurally(modelType: ModelType | undefined, includeOtherFamilies = false): boolean {
-  return includeOtherFamilies && modelType !== undefined;
-}
-
-/**
- * Makes the asynchronous handoff atomic: the legacy representation remains
- * visible until its procedural actor exists, then both model and owned prop
- * slots switch together. Removing an actor restores the fallback in one pass.
- */
-export function reconcileProceduralArmyRepresentations(input: ReconcileProceduralArmyRepresentationsInput): void {
+export function reconcileClipTroopArmyRepresentations(input: ReconcileClipTroopArmyRepresentationsInput): void {
   input.activeEntityIds.forEach((entityId) => {
     if (input.readyEntityIds.has(entityId)) return;
     setLegacyRepresentationVisible(input, entityId, true);
@@ -33,7 +22,7 @@ export function reconcileProceduralArmyRepresentations(input: ReconcileProcedura
 }
 
 function setLegacyRepresentationVisible(
-  input: ReconcileProceduralArmyRepresentationsInput,
+  input: ReconcileClipTroopArmyRepresentationsInput,
   entityId: number,
   visible: boolean,
 ): void {

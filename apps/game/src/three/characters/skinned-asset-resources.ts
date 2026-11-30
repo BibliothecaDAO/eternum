@@ -1,19 +1,6 @@
 import { Mesh, SkinnedMesh, type BufferGeometry, type Group, type Material, type Skeleton, type Texture } from "three";
-import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 
 import { collectMaterialTextures } from "../utils/material-textures";
-
-/** Clone pose state and materials while retaining immutable geometry/textures. */
-export function instantiateSkinnedScene(template: Group): Group {
-  const scene = cloneSkeleton(template) as Group;
-  scene.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    object.material = Array.isArray(object.material)
-      ? object.material.map((material) => material.clone())
-      : object.material.clone();
-  });
-  return scene;
-}
 
 /** Dispose a decoded template and every GPU resource it uniquely owns. */
 export function disposeSkinnedSceneTemplates(scenes: readonly Group[]): void {

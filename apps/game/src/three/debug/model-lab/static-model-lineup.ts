@@ -2,7 +2,7 @@ import "./static-model-lineup.css";
 import { Color, Matrix4, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { initializeProceduralCharacterRendererRuntime } from "../../characters/procedural-character-renderer-runtime";
+import { initializeModelLabRendererRuntime } from "./model-lab-renderer-runtime";
 import { CAMERA_CONFIG, LOCAL_CAMERA_ZOOM } from "../../constants/rendering";
 import { resetGameEnd } from "../../effects/endgame/state";
 import InstancedModel from "../../managers/instanced-model";
@@ -53,7 +53,7 @@ export async function mountStaticLineup(
 ) {
   resetGameEnd();
   delete container.dataset.lineupRendered;
-  const initialized = await initializeProceduralCharacterRendererRuntime({ pixelRatioCap: 1.5, preloadPhysics: false });
+  const initialized = await initializeModelLabRendererRuntime({ pixelRatioCap: 1.5 });
   const renderer = initialized.rendererRuntime.renderer;
   configureRendererColorOutput(renderer);
   renderer.shadowMap.enabled = true;
@@ -144,7 +144,6 @@ export async function mountStaticLineup(
     riggedParts.forEach((part) => part.actor.dispose());
     riggedTemplates.forEach((template) => disposeRiggedTemplate(template.scene));
     environment.dispose();
-    initialized.unitRuntime.dispose();
     initialized.rendererRuntime.backend.dispose();
     renderer.domElement.remove();
   };

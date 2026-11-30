@@ -57,11 +57,10 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   const position = new Vector3();
   let model = ModelType.Archer2;
   let inFrustum = true;
-  const presented: { entityId: number }[][] = [];
   const clipPresented: { entityId: number; motion: string; color: string; shieldEmblem?: TroopShieldEmblem }[][] = [];
   let pace: "walk" | "run" | undefined;
   const prewarmTemplates = vi.fn(async () => {});
-  const contentLadder = { armyModels: true, proceduralCharacters: false, clipTroops: true };
+  const contentLadder = { armyModels: true, clipTroops: true };
   const armyRecord: {
     entityId: number;
     category: TroopType;
@@ -80,7 +79,6 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     contentLadder,
     armyPresentations: new Map([[42, armyRecord]]),
     visibleArmyOrder: [42],
-    proceduralArmyPresentationBuffer: [],
     clipTroopPresentationBuffer: [],
     clipTroopPresentations: new Map(),
     clipTroopArmyLayer: {
@@ -91,16 +89,9 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
       update: vi.fn(),
       prewarmTemplates,
     },
-    proceduralArmyPresentations: new Map(),
-    desiredProceduralArmyEntityIds: new Set(),
-    readyProceduralArmyEntityIds: new Set(),
-    activeProceduralArmyEntityIds: new Set(),
-    proceduralArmyCharacterLayer: {
-      sync: (values: (typeof presented)[number]) => {
-        presented.push(values.map((value) => ({ ...value })));
-      },
-      hasActor: () => false,
-    },
+    desiredClipTroopEntityIds: new Set(),
+    readyClipTroopEntityIds: new Set(),
+    activeClipTroopEntityIds: new Set(),
     armyModel: {
       getInstanceData: () => ({ position }),
       getAssignedModelType: () => model,
@@ -128,22 +119,22 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   useUIStore.setState({ showBlankOverlay: true });
   model = ModelType.Knight1;
   tick();
-  expect(presented.at(-1)).toEqual([]);
   expect(clipPresented.at(-1)).toEqual([]);
 
   useUIStore.setState({ showBlankOverlay: false });
   model = ModelType.Archer2;
+  armyRecord.tier = TroopTier.T2;
   tick();
-  expect(presented.at(-1)).toEqual([]);
+  expect(clipPresented.at(-1)).toEqual([]);
 
   model = ModelType.Knight1;
+  armyRecord.tier = TroopTier.T1;
   inFrustum = false;
   tick();
   expect(clipPresented.at(-1)).toEqual([]);
 
   inFrustum = true;
   tick(0.05, false);
-  expect(presented.at(-1)).toEqual([]);
   expect(clipPresented.at(-1)).toEqual([
     expect.objectContaining({ entityId: 42, motion: "idle", color: "#ffffff", shieldEmblem: undefined }),
   ]);
@@ -193,23 +184,6 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   model = ModelType.ShipKnight1;
   tick(0.05, false);
   expect(clipPresented.at(-1)).toEqual([]);
-
-  contentLadder.proceduralCharacters = true;
-  writeRealm(store, 0, insight.id);
-  tick(0.05, false);
-  expect(presented.at(-1)).toEqual([
-    expect.objectContaining({ entityId: 42, isNaval: true, primaryColor: ASPECT_HEX[insight.id] }),
-  ]);
-
-  model = ModelType.Archer2;
-  armyRecord.tier = TroopTier.T2;
-  tick(0.05, false);
-  expect(presented.at(-1)).toEqual([
-    expect.objectContaining({ entityId: 42, isNaval: false, primaryColor: ASPECT_HEX[insight.id] }),
-  ]);
-
-  contentLadder.proceduralCharacters = false;
-  armyRecord.tier = TroopTier.T1;
 
   await manager.prewarmExploreModels();
   expect(prewarmTemplates).toHaveBeenCalledTimes(1);

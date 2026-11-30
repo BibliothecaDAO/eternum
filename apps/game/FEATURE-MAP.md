@@ -721,22 +721,11 @@ Choose **Age**, **Series**, **Order**, **Ownership** and **Distance**; drag to o
 external reference directory in the URL, **Revision** offers Before, After and the pair. See
 [src/lab/README.md](src/lab/README.md#realm-revision-comparison) for the retained capture driver and reference setup.
 
-### T1 Knight
+### T1 Troops
 
-Land T1 Knights use the new sword-and-shield model in every game mode. Near/mid skin detail follows camera distance; the
-far map keeps army icons. `/lab/models?family=knight&source=comparison&tier=1&compare=0&detail=crowd` compares the
-previous model and the production model. Skin detail selects Near or Mid; Idle, Move and Run exercise both skins. The
-terrain lab's Army model → knight1 previews the same production actor at its map scale.
-
-Live proof: `pnpm --dir apps/game playtest --port 4195 --steps knight-blitz-spectator --iterations 1` enters a running
-Blitz as a spectator and checks visible Knight representations and mesh budgets before and after zooming close.
-`--steps knight-spectator` exercises Frontier. A view without a T1 Knight is reported blocked, never passed.
-
-Unit download proof: `pnpm --dir apps/game playtest --port 4195 --steps unit-assets-spectator --iterations 2` opens
-Frontier's realm view first (no character or mount downloads behind the doorway), then clicks Map and zooms close. The
-transcript records every model URL and encoded byte count throughout the run. The Knight checks reject unrelated unit
-families and verify the drawn LOD's mesh counts. Family templates load on demand and are reused when returning to a
-previously visited view; gameplay distance uses the actual camera position.
+Land T1 troops (Knight, Archer, Paladin) render through the shipped `ClipTroopArmyLayer` rigged GLBs in every game mode;
+the far map keeps army icons. `/lab/troop-clips` inspects every shipped troop model and clip, and the terrain lab's Army
+model → knight1 previews the same production actor at its map scale.
 
 ## Realm level icons
 

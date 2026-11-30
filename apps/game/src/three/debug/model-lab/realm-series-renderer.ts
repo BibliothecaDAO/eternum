@@ -1,7 +1,7 @@
 import { orderAspect } from "@bibliothecadao/types";
 import { Box3, Color, Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { initializeProceduralCharacterRendererRuntime } from "../../characters/procedural-character-renderer-runtime";
+import { initializeModelLabRendererRuntime } from "./model-lab-renderer-runtime";
 import { SettlementModel } from "../../structures/settlement-model";
 import {
   ASPECT_WONDER_KIT_ASSETS,
@@ -36,7 +36,7 @@ export interface RealmSeriesSettings {
 /** Uses the game's instanced models and heraldry, at model scale one on the client's terrain. */
 export async function mountRealmSeries(container: HTMLElement, settings: RealmSeriesSettings, signal: AbortSignal) {
   resetGameEnd();
-  const initialized = await initializeProceduralCharacterRendererRuntime({ pixelRatioCap: 1.5, preloadPhysics: false });
+  const initialized = await initializeModelLabRendererRuntime({ pixelRatioCap: 1.5 });
   const renderer = initialized.rendererRuntime.renderer;
   configureRendererColorOutput(renderer);
   renderer.shadowMap.enabled = true;
@@ -64,7 +64,6 @@ export async function mountRealmSeries(container: HTMLElement, settings: RealmSe
     controls.dispose();
     models.forEach((model) => model.dispose());
     environment.dispose();
-    initialized.unitRuntime.dispose();
     initialized.rendererRuntime.backend.dispose();
     renderer.domElement.remove();
   };

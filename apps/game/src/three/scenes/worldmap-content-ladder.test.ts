@@ -8,7 +8,6 @@ describe("resolveWorldmapContentLadder", () => {
     expect(resolveWorldmapContentLadder(CameraView.Close)).toMatchObject({
       structureModels: true,
       armyModels: true,
-      proceduralCharacters: false,
       clipTroops: true,
       fx: true,
       labels: true,
@@ -16,7 +15,6 @@ describe("resolveWorldmapContentLadder", () => {
     });
     expect(resolveWorldmapContentLadder(CameraView.Medium)).toMatchObject({
       structureModels: true,
-      proceduralCharacters: false,
       clipTroops: true,
       labels: true,
       entityIcons: false,
@@ -24,7 +22,6 @@ describe("resolveWorldmapContentLadder", () => {
     expect(resolveWorldmapContentLadder(CameraView.Far)).toMatchObject({
       structureModels: false,
       armyModels: false,
-      proceduralCharacters: false,
       clipTroops: false,
       fx: false,
       labels: false,

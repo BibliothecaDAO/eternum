@@ -23,28 +23,27 @@ page by adding its entry there.
 `lab-app.tsx` owns the header, boot state and viewport; pages own their controls and renderer lifecycles. App fixtures
 restore their network and identity overrides when you leave them.
 
-| Room   | Page                                    | Views and address                                                                                                 | Users                                                   |
-| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Kit    | HUD sheet                               | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`                    | Owner; `hud:capture`, `hud:check`                       |
-| Kit    | App sheet                               | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                                    | Owner; `prove:app`                                      |
-| Kit    | Icons                                   | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests`               | Owner; `icons:prove`                                    |
-| Kit    | Words                                   | `/lab/kit/words`                                                                                                  | Owner                                                   |
-| Kit    | Motion                                  | `/lab/motion`                                                                                                     | UI                                                      |
-| HUD    | In game                                 | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                                         | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat` |
-| HUD    | App pages                               | `/lab/app/:screen/*`                                                                                              | Owner; `prove:app`, `prove:shell`, `prove:play`         |
-| Game   | Spire, Realm upgrade, Painted buildings | `/lab/game?scenario=spire`, `realm`, `painted-buildings`: the game itself on a lab chain                          | Owner; `playtest --steps lab-spire`                     |
-| Game   | Day end                                 | `/lab/day-end`                                                                                                    | Owner; `prove:day-end`                                  |
-| Game   | Game end                                | `/lab/endgame`                                                                                                    | `prove:endgame`                                         |
-| Game   | Map labels & sites                      | `/lab/map-labels`                                                                                                 | Owner; lanes                                            |
-| Art    | Biomes                                  | `/lab/biomes`: every layer, biome, army, beast, structure and site on the game's renderers                        | Art; owner; `scripts/icons/render-models.mjs`           |
-| Art    | Terrain                                 | Terrain & buildings `/lab/terrain`, Props `/lab/terrain-props`                                                    | Art                                                     |
-| Art    | Models                                  | `/lab/models` and its families (`family=`)                                                                        | Art; owner                                              |
-| Art    | Characters                              | `/lab/characters`                                                                                                 | Art                                                     |
-| Art    | Effects                                 | `/lab/world-fx`                                                                                                   | Art                                                     |
-| Art    | Bench                                   | Characters `/lab/character-benchmark`, World `/lab/world`, Chunks `/lab/chunks`, Terrain `/lab/terrain-benchmark` | Art; perf                                               |
-| Data   | Balance & data                          | `/lab/data` (`mode`): see Balance & data below                                                                    | Owner; perf, rules                                      |
-| Studio | Set                                     | `/lab/studio`: see Film studio below                                                                              | Reels                                                   |
-| Studio | Footage                                 | `/lab/footage`: the footage and marketing pages the showcase serves beside the lab                                | Owner                                                   |
+| Room   | Page                                    | Views and address                                                                                   | Users                                                   |
+| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Kit    | HUD sheet                               | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`      | Owner; `hud:capture`, `hud:check`                       |
+| Kit    | App sheet                               | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                      | Owner; `prove:app`                                      |
+| Kit    | Icons                                   | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests` | Owner; `icons:prove`                                    |
+| Kit    | Words                                   | `/lab/kit/words`                                                                                    | Owner                                                   |
+| Kit    | Motion                                  | `/lab/motion`                                                                                       | UI                                                      |
+| HUD    | In game                                 | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                           | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat` |
+| HUD    | App pages                               | `/lab/app/:screen/*`                                                                                | Owner; `prove:app`, `prove:shell`, `prove:play`         |
+| Game   | Spire, Realm upgrade, Painted buildings | `/lab/game?scenario=spire`, `realm`, `painted-buildings`: the game itself on a lab chain            | Owner; `playtest --steps lab-spire`                     |
+| Game   | Day end                                 | `/lab/day-end`                                                                                      | Owner; `prove:day-end`                                  |
+| Game   | Game end                                | `/lab/endgame`                                                                                      | `prove:endgame`                                         |
+| Game   | Map labels & sites                      | `/lab/map-labels`                                                                                   | Owner; lanes                                            |
+| Art    | Biomes                                  | `/lab/biomes`: every layer, biome, army, beast, structure and site on the game's renderers          | Art; owner; `scripts/icons/render-models.mjs`           |
+| Art    | Terrain                                 | Terrain & buildings `/lab/terrain`, Props `/lab/terrain-props`                                      | Art                                                     |
+| Art    | Models                                  | `/lab/models` and its families (`family=`)                                                          | Art; owner                                              |
+| Art    | Effects                                 | `/lab/world-fx`                                                                                     | Art                                                     |
+| Art    | Bench                                   | Chunks `/lab/chunks`, Terrain `/lab/terrain-benchmark`                                              | Art; perf                                               |
+| Data   | Balance & data                          | `/lab/data` (`mode`): see Balance & data below                                                      | Owner; perf, rules                                      |
+| Studio | Set                                     | `/lab/studio`: see Film studio below                                                                | Reels                                                   |
+| Studio | Footage                                 | `/lab/footage`: the footage and marketing pages the showcase serves beside the lab                  | Owner                                                   |
 
 `/lab/kit/standings` shows the Blitz player list. Open a player, then press Players to return; on desktop the list stays
 beside the card. `pnpm --dir apps/game prove:app <base-url> <out-dir> phone` includes this path. The retired long-format
@@ -221,12 +220,12 @@ screenshots and a JSON transcript. It uses the existing isolated browser driver 
 realm, a Hyperstructure foundation, two armies facing each other and an explorer on the edge of the fog. Every moment
 plays through the production code: the tower through `HyperstructureModel.setConstructionAt`, the attack through the
 world map's combat bridge (`WorldmapCombatPresentation.replayIndexed`, as a confirmed battle replays), the fall through
-the map's defeat (the knight's ragdoll, else the model removed under the skull), the explore through the terrain's
-shroud reveal and the army model's own march, the tiers through the realm models, the lightning through the weather
-runtime. Every army is drawn as the world map's army manager draws it (`studio/armies.ts`): the shipped `ArmyModel` and
-its troop-and-tier table at the map's scale (`ARMY_MODEL_SCALE`), handed to the articulated figure only where the map
-hands it (`shouldPresentArmyProcedurally`, the T1 knight). A take stands only its own subjects on the set; Reset stands
-them all. The set lives in `src/lab/studio/`; nothing in it ships to players.
+the map's defeat (the rigged troop's death clip, else the model removed under the skull), the explore through the
+terrain's shroud reveal and the army model's own march, the tiers through the realm models, the lightning through the
+weather runtime. Every army is drawn as the world map's army manager draws it (`studio/armies.ts`): the shipped
+`ArmyModel` and its troop-and-tier table at the map's scale (`ARMY_MODEL_SCALE`), handed to `ClipTroopArmyLayer`
+wherever the map hands it (T1 land troops). A take stands only its own subjects on the set; Reset stands them all. The
+set lives in `src/lab/studio/`; nothing in it ships to players.
 
 - **Takes:** Hyperstructure rising, Battle up close, Exploration, Realm through its tiers, Wide establisher. Each resets
   the set and plays its camera path with its cues on time, so every take replays the same. `?take=<name>` plays one when

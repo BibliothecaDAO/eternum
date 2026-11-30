@@ -24,14 +24,14 @@ describe("model lab review choreography", () => {
   it("normalizes unsupported combinations and malformed speeds", () => {
     expect(
       readModelLabSettings(new URLSearchParams("family=knight&source=study&action=board&speed=NaN")),
-    ).toMatchObject({ source: "current", action: "idle", speed: 1 });
+    ).toMatchObject({ source: "default", action: "idle", speed: 1 });
   });
   it("offers Run and all land biomes without a review mode", () => {
     expect(listModelLabBiomeIds()).toHaveLength(14);
     expect(listModelLabActions("knight")).toEqual(["idle", "move", "run"]);
     expect(listModelLabActions("ships")).toEqual(["idle", "move"]);
     expect(
-      readModelLabSettings(new URLSearchParams("family=knight&source=current&action=run&biome=taiga")),
-    ).toMatchObject({ source: "current", action: "run", biome: "taiga" });
+      readModelLabSettings(new URLSearchParams("family=knight&source=default&action=run&biome=taiga")),
+    ).toMatchObject({ source: "default", action: "run", biome: "taiga" });
   });
 });

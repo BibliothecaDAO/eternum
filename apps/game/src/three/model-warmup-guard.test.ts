@@ -5,12 +5,7 @@ import { describe, expect, it } from "vitest";
 const THREE_ROOT = path.resolve(import.meta.dirname);
 
 const PURE_ASSET_LOADER_ALLOWLIST = new Set([
-  "characters/boat/quaternius-pirate-ship-assets.ts",
   "characters/clip-troops/clip-troop-actor.ts",
-  "characters/dragon/icy-dragon-assets.ts",
-  "characters/horse/quaternius-horse-assets.ts",
-  "characters/melee/procedural-melee-weapon-library.ts",
-  "characters/quaternius-character-assets.ts",
   "cosmetics/asset-cache.ts",
   "cosmetics/skin-asset-source.ts",
   "structures/deep-landmarks.ts",
@@ -28,7 +23,6 @@ const REQUIRED_WARMUP_OWNERS = [
   "structures/rigged-beasts.ts",
   "managers/army-model.ts",
   "characters/clip-troops/clip-troop-army-layer.ts",
-  "characters/procedural-army-character-layer.ts",
   "cosmetics/attachment-manager.ts",
   "managers/map-site-manager.ts",
   "managers/spire-manager.ts",

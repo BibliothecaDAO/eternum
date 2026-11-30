@@ -18,12 +18,7 @@ import * as WebGPUTextureUtils from "three/addons/utils/WebGPUTextureUtils.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { modelPath } from "../../utils/model-url";
-import { initializeProceduralCharacterRendererRuntime } from "../../characters/procedural-character-renderer-runtime";
-import {
-  applyProceduralUnitConfigPatch,
-  createDefaultProceduralUnitConfig,
-} from "../../characters/procedural-unit-config";
-import type { ProceduralUnitActor, ProceduralUnitRuntime } from "../../characters/procedural-unit-runtime";
+import { initializeModelLabRendererRuntime } from "./model-lab-renderer-runtime";
 import { createShipDesign, type ShipDesign, type ShipTier } from "../../characters/ships/ship-design";
 import { createProceduralShipTemplate } from "../../characters/ships/ship-kit";
 import { createSailPrint } from "../../characters/ships/ship-sail-print";
@@ -74,15 +69,13 @@ interface Slot {
   triangles: number;
   clips: number;
   ship?: ShipDesign;
-  actor?: ProceduralUnitActor;
   mixer?: AnimationMixer;
   dispose(): void;
 }
 
 export async function mountModelLabRenderer(input: Input): Promise<ModelLabRenderer> {
-  const initialized = await initializeProceduralCharacterRendererRuntime({ pixelRatioCap: 1.5, preloadPhysics: false });
+  const initialized = await initializeModelLabRendererRuntime({ pixelRatioCap: 1.5 });
   if (input.signal.aborted) {
-    initialized.unitRuntime.dispose();
     initialized.rendererRuntime.backend.dispose();
     input.signal.throwIfAborted();
   }
@@ -95,7 +88,6 @@ export async function mountModelLabRenderer(input: Input): Promise<ModelLabRende
   } catch (error) {
     if (lab) lab.dispose();
     else {
-      initialized.unitRuntime.dispose();
       initialized.rendererRuntime.backend.dispose();
     }
     throw error;
@@ -109,7 +101,6 @@ class ModelReviewScene implements ModelLabRenderer {
   private readonly camera = new PerspectiveCamera(37, 1, 0.1, 150);
   private readonly renderer: LoopRenderer;
   private readonly controls: OrbitControls;
-  private readonly runtime: ProceduralUnitRuntime;
   private readonly observer: ResizeObserver;
   private readonly environment: ModelLabEnvironment;
   private sailTexture: Texture | null = null;
@@ -129,10 +120,9 @@ class ModelReviewScene implements ModelLabRenderer {
 
   constructor(
     private readonly input: Input,
-    private readonly initialized: Awaited<ReturnType<typeof initializeProceduralCharacterRendererRuntime>>,
+    private readonly initialized: Awaited<ReturnType<typeof initializeModelLabRendererRuntime>>,
   ) {
     this.settings = input.settings;
-    this.runtime = initialized.unitRuntime;
     this.renderer = initialized.rendererRuntime.renderer as LoopRenderer;
     configureRendererColorOutput(this.renderer);
     this.renderer.shadowMap.enabled = true;
@@ -171,7 +161,6 @@ class ModelReviewScene implements ModelLabRenderer {
       settings.family,
       settings.army,
       settings.source,
-      settings.detail,
       settings.compare,
       settings.compare ? "all" : settings.tier,
     ].join(":");
@@ -183,13 +172,7 @@ class ModelReviewScene implements ModelLabRenderer {
     }
 
     const tiers: ShipTier[] = settings.compare ? [1, 2, 3] : [settings.tier];
-    const requests =
-      settings.source === "comparison"
-        ? [
-            this.createSlot({ ...settings, source: "default" }, settings.tier),
-            this.createSlot({ ...settings, source: "current" }, settings.tier),
-          ]
-        : tiers.map((tier) => this.createSlot(settings, tier));
+    const requests = tiers.map((tier) => this.createSlot(settings, tier));
     const results = await Promise.allSettled(requests);
     const next = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
     const failed = results.find((result) => result.status === "rejected");
@@ -225,7 +208,6 @@ class ModelReviewScene implements ModelLabRenderer {
   step(): void {
     this.paused = true;
     this.seconds = Math.min(MODEL_LAB_SEQUENCE_SECONDS, this.seconds + 1 / 60);
-    this.runtime.stepOnce();
     this.slots.forEach((slot) => slot.mixer?.update(1 / 60));
     this.applyChoreography();
   }
@@ -236,13 +218,7 @@ class ModelReviewScene implements ModelLabRenderer {
   }
   resetCamera(): void {
     const naval = this.settings.family === "ships";
-    const scale = naval
-      ? this.settings.compare
-        ? 0.46
-        : 0.18
-      : this.settings.compare || this.settings.source === "comparison"
-        ? 0.86
-        : 0.43;
+    const scale = naval ? (this.settings.compare ? 0.46 : 0.18) : this.settings.compare ? 0.86 : 0.43;
     const poses = { orbit: [10, 9, -18], rts: [4, 26, 22], side: [20, 5, 2], top: [0, 28, 0.01] };
     const targetZ = naval ? 2.4 : 0;
     this.controls.target.set(0, naval ? 0.3 : 0.8, targetZ);
@@ -321,16 +297,12 @@ class ModelReviewScene implements ModelLabRenderer {
     this.artworkGeneration++;
     this.disposeFootprints();
     this.environment.dispose();
-    this.runtime.dispose();
     this.initialized.rendererRuntime.backend.dispose();
     this.renderer.domElement.remove();
   }
 
   private async createSlot(settings: ModelLabSettings, tier: ShipTier): Promise<Slot> {
     if (settings.family === "ships" && settings.source === "study") return this.createShipSlot(settings, tier);
-    if (settings.source === "current") {
-      return this.createCurrentSlot(settings, tier);
-    }
     return this.loadArchivedSlot(settings, tier);
   }
 
@@ -350,38 +322,6 @@ class ModelReviewScene implements ModelLabRenderer {
       ship,
       dispose: () => {
         ship.dispose();
-        group.removeFromParent();
-      },
-    };
-  }
-
-  private async createCurrentSlot(settings: ModelLabSettings, tier: ShipTier): Promise<Slot> {
-    const group = new Group();
-    const config = unitConfig(settings, tier);
-    await this.runtime.prepareAssets(config);
-    if (this.disposed) throw new Error("Model review was closed");
-    const actor = this.runtime.createActor(config);
-    if (settings.family === "ships") fitShipToHex(actor.object);
-    else {
-      const bounds = new Box3();
-      actor.object.updateMatrixWorld(true);
-      actor.object.traverseVisible((object) => {
-        if (object instanceof Mesh) bounds.expandByObject(object, true);
-      });
-      actor.object.scale.setScalar(2.1 / bounds.getSize(new Vector3()).y);
-    }
-    group.add(actor.object);
-    const stats = actor.getStats();
-    return {
-      group,
-      model: actor.object,
-      tier,
-      name: stats.assetLabel,
-      triangles: countTriangles(actor.object),
-      clips: stats.authoredClipCount,
-      actor,
-      dispose: () => {
-        actor.dispose();
         group.removeFromParent();
       },
     };
@@ -427,7 +367,6 @@ class ModelReviewScene implements ModelLabRenderer {
   private configureActors(): void {
     this.configureSailIdentity();
     for (const slot of this.slots) {
-      slot.actor?.updateConfig(unitConfig(this.settings, slot.tier));
       slot.ship?.setWireframe(this.settings.wireframe);
       slot.ship?.setWind(this.settings.wind);
       slot.group.traverse((object) => {
@@ -449,7 +388,6 @@ class ModelReviewScene implements ModelLabRenderer {
     this.frames++;
     if (!this.paused) {
       this.seconds = (this.seconds + delta * this.settings.speed) % MODEL_LAB_SEQUENCE_SECONDS;
-      this.runtime.update(delta * this.settings.speed);
       this.slots.forEach((slot) =>
         slot.mixer?.update(this.settings.action === "idle" ? 0 : delta * this.settings.speed),
       );
@@ -568,35 +506,6 @@ function disposeProceduralTemplate(template: Group): void {
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) material.dispose();
   });
-}
-
-function unitConfig(settings: ModelLabSettings, tier: ShipTier) {
-  const kind =
-    settings.family === "ships"
-      ? "boat"
-      : settings.family === "archer"
-        ? tier === 2
-          ? "arbalest"
-          : "archer"
-        : settings.family;
-  const moving = settings.action !== "idle";
-  return applyProceduralUnitConfigPatch(createDefaultProceduralUnitConfig(), {
-    kind,
-    humanoid: {
-      tier,
-      seed: 731,
-      animationMode: kind === "paladin" ? "mounted" : resolveFootAnimationMode(settings.action),
-      renderDetail: settings.detail,
-    },
-    horse: { tier, gait: moving ? "walk" : "idle", speed: moving ? 1.4 : 0 },
-    dragon: { tier, locomotionMode: moving ? "flight" : "idle", speed: moving ? 3.2 : 0, renderDetail: "crowd" },
-    boat: { tier, motionMode: moving ? "sail" : "idle", showWake: moving, speed: moving ? 1.6 : 0 },
-  });
-}
-
-function resolveFootAnimationMode(action: ModelLabSettings["action"]): "idle" | "walk" | "run" {
-  if (action === "run") return "run";
-  return action === "move" ? "walk" : "idle";
 }
 
 function assetPath(settings: ModelLabSettings, tier: ShipTier): string {

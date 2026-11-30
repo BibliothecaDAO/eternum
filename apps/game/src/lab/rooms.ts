@@ -445,17 +445,6 @@ export const ROOMS: LabRoom[] = [
         ],
       },
       {
-        title: "Characters",
-        views: [
-          view(
-            "Characters",
-            "/lab/characters",
-            "characters",
-            load(() => import("../ui/features/debug/procedural-character-gym-view"), "ProceduralCharacterGymView"),
-          ),
-        ],
-      },
-      {
         title: "Effects",
         views: [
           view(
@@ -469,21 +458,6 @@ export const ROOMS: LabRoom[] = [
       {
         title: "Bench",
         views: [
-          view(
-            "Characters",
-            "/lab/character-benchmark",
-            "character-benchmark",
-            load(
-              () => import("../ui/features/debug/procedural-character-benchmark-view"),
-              "ProceduralCharacterBenchmarkView",
-            ),
-          ),
-          view(
-            "World",
-            "/lab/world",
-            "world",
-            load(() => import("../ui/features/debug/procedural-character-benchmark-view"), "ProceduralWorldGymView"),
-          ),
           view(
             "Chunks",
             "/lab/chunks",

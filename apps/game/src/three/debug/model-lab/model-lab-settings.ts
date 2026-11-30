@@ -29,9 +29,8 @@ type ModelLabBiomeId = keyof typeof MODEL_LAB_BIOMES;
 export interface ModelLabSettings {
   family: "ships" | ShipArmyClass;
   army: ShipArmyClass;
-  source: "study" | "current" | "default" | "comparison";
+  source: "study" | "default";
   tier: ShipTier;
-  detail: "hero" | "crowd";
   compare: boolean;
   /** Ships sail on move; foot units can also run. */
   action: "idle" | "move" | "run";
@@ -47,8 +46,8 @@ export interface ModelLabSettings {
 
 export function readModelLabSettings(params: URLSearchParams): ModelLabSettings {
   const family = choice(params.get("family"), ["ships", "knight", "archer", "paladin"] as const, "ships");
-  const requestedSource = choice(params.get("source"), ["study", "current", "default", "comparison"] as const, "study");
-  const source = isSourceOffered(requestedSource, family) ? requestedSource : "current";
+  const requestedSource = choice(params.get("source"), ["study", "default"] as const, "study");
+  const source = isSourceOffered(requestedSource, family) ? requestedSource : "default";
   const action = choice(params.get("action"), listModelLabActions(family), "idle");
   const speed = Number(params.get("speed") ?? 1);
   return {
@@ -56,8 +55,7 @@ export function readModelLabSettings(params: URLSearchParams): ModelLabSettings 
     source,
     army: choice(params.get("army"), ["knight", "archer", "paladin"] as const, "knight"),
     tier: params.get("tier") === "2" ? 2 : params.get("tier") === "3" ? 3 : 1,
-    compare: source !== "comparison" && params.get("compare") !== "0",
-    detail: choice(params.get("detail"), ["hero", "crowd"] as const, "crowd"),
+    compare: params.get("compare") !== "0",
     action,
     sailColor: /^#[0-9a-f]{6}$/i.test(params.get("sailColor") ?? "") ? params.get("sailColor")! : "#284f80",
     sailPrint: choice(params.get("sailPrint"), ["army", "crown", "chevron", "sun"] as const, "army"),
@@ -91,7 +89,6 @@ export function listModelLabActions(family: ModelLabSettings["family"]): readonl
 }
 
 function isSourceOffered(source: ModelLabSettings["source"], family: ModelLabSettings["family"]): boolean {
-  if (source === "comparison") return family === "knight";
   return source !== "study" || family === "ships";
 }
 

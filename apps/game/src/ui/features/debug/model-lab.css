@@ -201,14 +201,6 @@
   margin: 0;
   font-size: 10px;
 }
-.ml-advanced {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  margin-top: 23px;
-  color: #b7ad8e;
-  font-size: 9px;
-}
 .ml-workspace {
   position: absolute;
   left: 246px;
@@ -586,8 +578,7 @@
   .ml-library > .ml-eyebrow,
   .ml-library h1,
   .ml-library > p,
-  .ml-library-note,
-  .ml-advanced {
+  .ml-library-note {
     display: none;
   }
   .ml-family {
