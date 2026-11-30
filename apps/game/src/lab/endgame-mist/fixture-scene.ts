@@ -19,7 +19,7 @@ import { advanceGameEnd, resetGameEnd, skipGameEnd } from "@/three/effects/endga
 import { setEndgameView } from "@/three/effects/endgame/field";
 import { endgameFrame } from "@/three/effects/endgame/sequence";
 import { installLabGameRules } from "../lab-game-rules";
-import { createEndgameFixture, type EndgameLabSettings } from "./fixture";
+import { createEndgameFixture } from "./fixture";
 
 /** Offline native facts and actors; the SpireManager and end sequence are the production implementation. */
 export class EndgameFixtureScene {
@@ -33,14 +33,13 @@ export class EndgameFixtureScene {
   private frame = endgameFrame(null);
   private terrain: ProceduralTerrain | null = null;
   private ownRealmOnly = false;
-  constructor(private readonly settings: EndgameLabSettings) {
-    this.fixture = createEndgameFixture(settings);
+  constructor() {
+    this.fixture = createEndgameFixture();
     installLabGameRules(this.store);
     const offset = FELT_CENTER();
     const facts = this.fixture.request.cells.flatMap((cell, i) => {
       const hex = { game_id: 1, alt: false, col: cell.col + offset, row: cell.row + offset };
-      const nativeSpire =
-        settings.spires === "awaken" && this.fixture.spires.some((p) => p.col === cell.col && p.row === cell.row);
+      const nativeSpire = this.fixture.spires.some((p) => p.col === cell.col && p.row === cell.row);
       const army = this.fixture.realms.some(
         (p) => cell.row === p.row + 1 && (cell.col === p.col - 1 || cell.col === p.col + 1),
       );
@@ -163,10 +162,9 @@ export class EndgameFixtureScene {
   update(delta: number, _terrain: ProceduralTerrain, camera: Camera): void {
     const ended = this.store.require("GameRegistry", { game_id: 1 }).settled;
     this.frame = advanceGameEnd(1, ended, delta);
-    const spared = this.settings.spared === "realm" ? this.fixture.realm : null;
-    this.spires?.advanceGameEnd(this.frame, delta, camera, spared);
+    this.spires?.advanceGameEnd(this.frame, delta, camera, this.fixture.realm);
     this.spires?.update(this.frame.finished ? 0 : delta, camera);
-    setEndgameView(true, this.settings.spared === "realm", this.frame.spread);
+    setEndgameView(true, true, this.frame.spread);
     if (!this.frame.finished) {
       this.armies?.sync(this.ownRealmOnly ? [] : this.actors);
       this.armies?.update(delta);
@@ -178,8 +176,6 @@ export class EndgameFixtureScene {
       ...this.frame,
       sequence: "Fractured veil",
       duration: 9,
-      spires: this.settings.spires,
-      spared: this.settings.spared,
       realmSites: this.fixture.realms,
       realmCount: this.fixture.realms.length,
       armyCount: this.armies?.actorCount ?? 0,

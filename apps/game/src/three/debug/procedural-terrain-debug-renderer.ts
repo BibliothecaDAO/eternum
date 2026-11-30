@@ -50,7 +50,6 @@ import { measureTerrainEcologyTransects } from "@/three/terrain/verification/ter
 import { TERRAIN_DEEP_FOG_COLOR, TERRAIN_DEEP_FOG_OPACITY } from "@/three/terrain/terrain-fog-style";
 import { configureGltfTextureSupport, gltfLoader } from "@/three/utils/utils";
 
-
 const LAB_LIGHTING_OPTIONS = {
   world: { snap: true, environment: "world" },
   ethereal: { snap: true, environment: "ethereal" },
@@ -344,8 +343,8 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   let request = input.mapSheet
     ? createMapSheetFixture(input.mapSheet.chapter)
     : input.stage
-        ? input.stage.request
-        : createTerrainVerificationRequest(input.sceneId);
+      ? input.stage.request
+      : createTerrainVerificationRequest(input.sceneId);
   const camera = new PerspectiveCamera(36, width / height, 0.1, 300);
   const controls = new MapControls(camera, input.canvas);
   controls.enableDamping = false;

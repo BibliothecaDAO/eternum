@@ -4,15 +4,9 @@
  */
 export type Intensity = 0 | 1 | 2 | 3;
 
-/**
- * World particles per burst, the extra anticipation before a tell, the Android haptic pattern and the held thing's
- * sway.
- */
 export const INTENSITY = {
   particles: [12, 24, 48, 96],
-  extraHoldMs: [0, 150, 350, 700],
   haptic: [[10], [20], [30, 40, 30], [40, 60, 40, 60, 80]],
-  holdAmplitudeDeg: [4, 5, 6, 8],
 } as const satisfies Record<string, readonly unknown[]>;
 
 /** A world burst's particles: the intensity's count, halved when the moment is repeating. */
@@ -23,7 +17,6 @@ export const burstParticles = (intensity: Intensity, speed: number): number =>
 export const EASE = {
   inCubic: [0.32, 0, 0.67, 0],
   outQuart: [0.25, 1, 0.5, 1],
-  inOutCubic: [0.65, 0, 0.35, 1],
 } as const;
 
 /** A counter's roll: 300 + 150·log10(Δ) ms, clamped to 300–1,400, shortened by the repeat speed. */

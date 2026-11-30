@@ -2493,10 +2493,6 @@ button.ui-card__choose:disabled {
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
 }
-/* The light that crosses a number as it lands. */
-.ui-sweep {
-  background: linear-gradient(90deg, transparent, rgb(var(--hud-ink) / 0.35), transparent);
-}
 
 /* ── Banner: news across the top of the map, its side and mark in the news' tone; it takes no click. ── */
 .ui-banner {

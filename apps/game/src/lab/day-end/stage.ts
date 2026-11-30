@@ -11,7 +11,7 @@ import { watchDayTurn, type DayTurnWorld } from "@/ui/features/world/components/
 import { EndgameFixtureScene } from "../endgame-mist/fixture-scene";
 import { pathDuration, poseAt, poseFromCamera, type StudioPath, type StudioPose } from "../studio/camera-path";
 import { applyPose } from "../studio/stage";
-import { createDayEndLand, DAY_END_VEIL } from "./fixture";
+import { createDayEndLand } from "./fixture";
 
 /** How the day ends in the lab: which clock turns when. */
 export type DayEndCase =
@@ -67,7 +67,7 @@ export class DayEndStage implements LabStage {
   async prepare(context: LabStageContext): Promise<void> {
     this.context = context;
     const { scene, terrain, camera, compile } = context;
-    this.veil = new EndgameFixtureScene(DAY_END_VEIL);
+    this.veil = new EndgameFixtureScene();
     await this.veil.prepare(scene, terrain, camera, compile);
     const [today, night, dawn] = await Promise.all(
       [this.land.today, this.land.night, this.land.dawn].map((page) => terrain.preparePageAsync(page)),

@@ -47,8 +47,8 @@ export interface GroundSurfaceInput {
   time: Node<"float">;
 }
 
-export const GROUND_WIND = { x: 0.8, z: 0.6 } as const;
-export const GROUND_EMBER = [2.8, 0.75, 0.12] as const;
+const GROUND_WIND = { x: 0.8, z: 0.6 } as const;
+const GROUND_EMBER = [2.8, 0.75, 0.12] as const;
 
 const INNER_DISC = 0.3;
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
