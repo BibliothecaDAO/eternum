@@ -15,7 +15,7 @@ import {
   Vector3,
 } from "three";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
-import { layOnGround, layCopyOnGround, replaceGroundGeometry } from "./hex-ring";
+import { layOnGround, layCopyOnGround } from "./hex-ring";
 import {
   HIGHLIGHT_LAYER_PALETTES,
   plotLookOn,
@@ -76,8 +76,8 @@ const isAlreadyDrawn = (
   descriptors.length === drawn.size &&
   descriptors.every((descriptor) => looksTheSame(drawn.get(hexKey(descriptor)), descriptor));
 
-const createMesh = (material: MeshBasicMaterial, renderOrder: number): Mesh => {
-  const mesh = new Mesh(new BufferGeometry(), material);
+const createMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, renderOrder: number): Mesh => {
+  const mesh = new Mesh(geometry, material);
   mesh.visible = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = renderOrder;
@@ -190,7 +190,7 @@ export class HighlightHexManager {
     });
     hexGeometryDebugger.trackMaterialClone();
 
-    const mesh = createMesh(material, config.renderOrder);
+    const mesh = createMesh(this.buildLayerGeometry([], config.lift), material, config.renderOrder);
     this.scene.add(mesh);
 
     return {
@@ -324,12 +324,17 @@ export class HighlightHexManager {
     });
   }
 
+  private buildLayerGeometry(copies: readonly PlateCopy[], lift: number): BufferGeometry {
+    const geometry = layOnGround(this.plate, copies, this.terrain, lift);
+    paintCopies(geometry, copies, this.plate.getAttribute("position").count);
+    return geometry;
+  }
+
   private drapeLayer(layer: HighlightRenderLayer, copies: PlateCopy[]): void {
     layer.copies = copies;
     layer.mesh.visible = copies.length > 0;
-    const geometry = layOnGround(this.plate, copies, this.terrain, layer.lift);
-    paintCopies(geometry, copies, this.plate.getAttribute("position").count);
-    replaceGroundGeometry(layer.mesh, geometry);
+    layer.mesh.geometry.dispose();
+    layer.mesh.geometry = this.buildLayerGeometry(copies, layer.lift);
   }
 
   setLitPlotPalette(palette: HighlightLayerPalette): void {

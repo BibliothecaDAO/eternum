@@ -60,33 +60,6 @@ export function applyHexRingLook(
   materials.outline.opacity = Math.min(1, 0.88 + intensity * 0.12 + pulse * 0.03);
 }
 
-const geometryLayoutKey = (geometry: THREE.BufferGeometry): string => {
-  const attributes = Object.keys(geometry.attributes)
-    .sort()
-    .map((name) => `${name}:${geometry.attributes[name].itemSize}`)
-    .join(",");
-  return `${attributes}|${geometry.index ? "index" : ""}`;
-};
-
-/**
- * Replaces a ground overlay's geometry and disposes the old one. Bumps `material.needsUpdate` whenever the vertex
- * attribute or index layout changes so WebGPURenderer rebuilds its cached RenderObject pipeline instead of keeping a
- * stale layout from an earlier placeholder geometry.
- */
-export function replaceGroundGeometry(
-  object: THREE.Mesh | THREE.LineSegments,
-  next: THREE.BufferGeometry,
-): void {
-  const previous = object.geometry;
-  const layoutChanged = geometryLayoutKey(previous) !== geometryLayoutKey(next);
-  object.geometry = next;
-  previous.dispose();
-  if (layoutChanged) {
-    const materials = Array.isArray(object.material) ? object.material : [object.material];
-    for (const material of materials) material.needsUpdate = true;
-  }
-}
-
 export function layOnGround(
   shape: THREE.BufferGeometry,
   copies: readonly GroundCopy[],

@@ -324,11 +324,17 @@ describe("HighlightHexManager teach highlight", () => {
 });
 
 describe("HighlightHexManager pipeline precompile safety (image-269)", () => {
-  it("stays skipped during boot scene precompile and bumps material.version once when placeholder geometry gains attributes", async () => {
+  it("keeps its full attribute layout at boot, stays skipped during scene precompile, and populates explore/move layers afterwards", async () => {
     const scene = new THREE.Scene();
     const manager = new HighlightHexManager(scene, FLAT_TERRAIN_SURFACE, gridSpace);
     const layerMeshes = scene.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
     expect(layerMeshes).toHaveLength(4);
+    for (const mesh of layerMeshes) {
+      expect(mesh.geometry.hasAttribute("position")).toBe(true);
+      expect(mesh.geometry.hasAttribute("color")).toBe(true);
+      expect(mesh.geometry.getIndex()).not.toBeNull();
+      expect(mesh.geometry.getAttribute("position").count).toBe(0);
+    }
 
     let visibleDuringBootCompile: boolean[] = [];
     const compile = createPipelineCompiler({
@@ -345,10 +351,6 @@ describe("HighlightHexManager pipeline precompile safety (image-269)", () => {
 
     const routeMesh = layerMeshes.find((mesh) => mesh.renderOrder === 5)!;
     const frontierMesh = layerMeshes.find((mesh) => mesh.renderOrder === 7)!;
-    const routeMaterial = routeMesh.material as THREE.MeshBasicMaterial;
-    const frontierMaterial = frontierMesh.material as THREE.MeshBasicMaterial;
-    const routeVersionBefore = routeMaterial.version;
-    const frontierVersionBefore = frontierMaterial.version;
 
     manager.highlightHexes([step(1, 0, "Move"), step(2, 0, "Explore")] as never);
     finishRollIn();
@@ -359,15 +361,6 @@ describe("HighlightHexManager pipeline precompile safety (image-269)", () => {
     expect(routeMesh.geometry.getAttribute("color").count).toBeGreaterThan(0);
     expect(frontierMesh.geometry.getAttribute("position").count).toBeGreaterThan(0);
     expect(frontierMesh.geometry.getAttribute("color").count).toBeGreaterThan(0);
-    expect(routeMaterial.version).toBe(routeVersionBefore + 1);
-    expect(frontierMaterial.version).toBe(frontierVersionBefore + 1);
-
-    const routeVersionAfterFirst = routeMaterial.version;
-    const frontierVersionAfterFirst = frontierMaterial.version;
-    manager.highlightHexes([step(3, 0, "Move"), step(4, 0, "Explore")] as never);
-    finishRollIn();
-    expect(routeMaterial.version).toBe(routeVersionAfterFirst);
-    expect(frontierMaterial.version).toBe(frontierVersionAfterFirst);
 
     manager.dispose();
   });

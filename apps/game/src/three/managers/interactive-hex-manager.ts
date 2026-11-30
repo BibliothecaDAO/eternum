@@ -5,7 +5,7 @@ import { PerformanceMonitor } from "@/three/utils/performance-monitor";
 import * as THREE from "three";
 import type { MeshBasicNodeMaterial } from "three/webgpu";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
-import { layOnGround, replaceGroundGeometry } from "./hex-ring";
+import { layOnGround } from "./hex-ring";
 import { plotLookOn, type HoverVisualPalette, type PlotLook } from "./worldmap-interaction-palette";
 import { BiomeType } from "@bibliothecadao/types";
 import { HEX_SIZE } from "@/three/constants";
@@ -67,7 +67,10 @@ export class InteractiveHexManager {
     this.hoverAura = new Aura();
     this.hoverHexManager = new HoverHexManager(scene, terrain);
     this.instanceMaterial = interactiveHexMaterial.clone();
-    this.band = new THREE.Mesh(new THREE.BufferGeometry(), this.instanceMaterial);
+    this.band = new THREE.Mesh(
+      layOnGround(this.bandShape, [], terrain, INTERACTIVE_HEX_SURFACE_OFFSET),
+      this.instanceMaterial,
+    );
     this.band.visible = false;
     this.band.frustumCulled = false;
     this.band.raycast = () => {};
@@ -362,7 +365,8 @@ export class InteractiveHexManager {
           .map(({ col, row }) => this.space.positionForHex({ col, row }))
       : [];
     this.band.visible = open.length > 0;
-    replaceGroundGeometry(this.band, layOnGround(this.bandShape, open, this.terrain, INTERACTIVE_HEX_SURFACE_OFFSET));
+    this.band.geometry.dispose();
+    this.band.geometry = layOnGround(this.bandShape, open, this.terrain, INTERACTIVE_HEX_SURFACE_OFFSET);
   }
 
   update(deltaTime: number = 0) {
