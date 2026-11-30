@@ -1133,7 +1133,7 @@ function deleteOathArmyStep() {
         }) };
       })())`);
       extraScreenshot("delete-oath-confirmation");
-      if (!confirmation.fits || !confirmation.text?.includes("troops, carried resources and held Oaths are lost"))
+      if (!confirmation.fits || !confirmation.text?.includes(wordAt("ARMY_MANAGEMENT.loss")))
         return { before, confirmation };
       await press(browser, "Cancel", true);
       const retained = browser.read(`(() =>
@@ -6474,7 +6474,7 @@ function armyManagementSteps() {
           });
         })())`);
         extraScreenshot("delete-confirmation");
-        if (!fits || !loss?.includes("troops, carried resources and held Oaths are lost")) return { loss, fits };
+        if (!fits || !loss?.includes(wordAt("ARMY_MANAGEMENT.loss"))) return { loss, fits };
         await press(browser, "Cancel", true);
         const retained = count(browser) === "10";
         if (!retained) return { armyId, loss, retained };
