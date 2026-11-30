@@ -11,6 +11,7 @@ pub struct Guard {
     pub troops: Troops,
     pub destroyed_tick: u32,
     pub oaths: u16,
+    pub antidote: crate::army_relics::ArmyRelicEffect,
 }
 #[starknet::interface]
 pub trait IGuardCombat<T> {

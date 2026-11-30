@@ -993,7 +993,7 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
             .unwrap()
             .entity_id;
         let guard = crate::guards::Guard {
-            troops: crate::troops::Troops { count: 1000 * precision, ..army.troops }, destroyed_tick: 0, oaths: 0,
+            troops: crate::troops::Troops { count: 1000 * precision, ..army.troops }, ..Default::default(),
         };
         snforge_std::interact_with_state(
             d.games,

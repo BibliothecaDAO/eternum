@@ -20,7 +20,10 @@ pub mod GuardState {
         RowDeleted: RowDeleted,
     }
 
-    pub fn save(key: GuardKey, guard: Guard) {
+    pub fn save(key: GuardKey, mut guard: Guard) {
+        if guard.troops.count == 0 {
+            guard.antidote = Default::default();
+        }
         let state = crate::state::write();
         if crate::logic::guards::guard(key) == guard {
             return;

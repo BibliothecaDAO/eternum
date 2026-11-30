@@ -178,8 +178,7 @@ fn seat_garrison(d: Deployment, key: GuardKey, home: u64, troops: u128) {
                     count: troops * crate::rules::RESOURCE_PRECISION,
                     ..Default::default(),
                 },
-                destroyed_tick: 0,
-                oaths: 0,
+                ..Default::default(),
             };
             state.guards.guards.write(storage_key, guard);
             state.deep.slots.write(storage_key, home);
@@ -995,6 +994,79 @@ fn the_day_turn_play_at_size_three_pays_its_last_ticks_and_rolls_nothing() {
     assert_eq!(cost.paid_ticks, end / TICK);
     assert_eq!(rolled_sites(board.d, board.game_id, 2), 0);
     assert_under_the_ceiling(cost);
+}
+
+fn seat_antidotes(board: GrownBoard, expires_at: u64) {
+    interact_with_state(
+        board.d.games,
+        || {
+            for key in board.guards {
+                let guard = crate::logic::guards::guard(*key);
+                crate::logic::guards::GuardState::save(
+                    *key,
+                    crate::guards::Guard {
+                        antidote: crate::army_relics::ArmyRelicEffect { rank: 5, expires_at }, ..guard,
+                    },
+                );
+            }
+        },
+    );
+}
+
+#[test]
+fn occupied_board_with_antidotes_fits_payment_and_rollover() {
+    let board = full_size_three(14, 0);
+    let end = day_start(board.d, board.game_id, 2);
+    set_paid(board.d, board.game_id, end / TICK - 5);
+    seat_antidotes(board, end);
+    let cost = size_three_play(board, "size-three boundary payment with Antidotes", end);
+    assert_eq!(cost.paid_ticks, end / TICK);
+    assert_under_the_ceiling(cost);
+
+    let costs = roll_until_ready(board.d, board.game_id, board.home, 2, end, 987654321);
+    assert_roll_measurement("size-three rollover with Antidotes", costs);
+    interact_with_state(
+        board.d.games,
+        || {
+            for key in board.guards {
+                assert_eq!(crate::logic::guards::guard(*key).antidote, Default::default());
+            }
+        },
+    );
+}
+
+fn antidote_catch_up(split: bool) -> felt252 {
+    let (d, game_id, guards, owner, homes) = held_deep(14, full_race(), guards_dying_on_tick(2));
+    let end = START + 2 * TICK;
+    let home = *homes.at(0);
+    seat_antidotes(GrownBoard { d, game_id, home, day_start: START, guards, homes }, end);
+    if split {
+        play_until_caught_up(owner, game_id, home, end);
+        interact_with_state(
+            d.games,
+            || {
+                for key in guards {
+                    assert_eq!(crate::logic::guards::guard(*key).troops.count, 100 * crate::rules::RESOURCE_PRECISION);
+                }
+            },
+        );
+    }
+    play_until_caught_up(owner, game_id, home, end + 4 * TICK);
+    interact_with_state(
+        d.games,
+        || {
+            for key in guards {
+                assert_eq!(crate::logic::guards::guard(*key).antidote, Default::default());
+                assert_eq!(crate::logic::deep_garrisons::home(*key), 0);
+            }
+        },
+    );
+    digest(d, game_id, guards, homes)
+}
+
+#[test]
+fn antidote_expiry_keeps_deaths_and_pay_shares_identical_across_a_split_gap() {
+    assert_eq!(antidote_catch_up(false), antidote_catch_up(true));
 }
 
 fn assert_partial_roll(d: Deployment, game_id: u32, day: u64) {

@@ -534,6 +534,11 @@ pub mod TroopsLogic {
             } else {
                 (0, (0, 0), (0, 0))
             };
+            let antidote = if seat_loadout {
+                guard_antidote(game_id, command.source, timestamp)
+            } else {
+                Default::default()
+            };
             source.troops.count -= command.amount;
             crate::troop_management::merge_timers(ref source.troops, ref target.troops, rules, timestamp);
             self
@@ -568,6 +573,7 @@ pub mod TroopsLogic {
                     self.add_guard_troops(key, ref guard, source.troops, command.amount, home, rules, timestamp, false);
                     if empty {
                         guard.oaths = source_oaths;
+                        guard.antidote = antidote;
                         guard.troops.boosts = Default::default();
                     }
                     if copy_loadout {
@@ -713,6 +719,25 @@ pub mod TroopsLogic {
             crate::logic::army_relics::active_boost(key, crate::army_relics::RelicKind::Blade, timestamp),
             crate::logic::army_relics::active_boost(key, crate::army_relics::RelicKind::Ward, timestamp),
         )
+    }
+
+    fn guard_antidote(
+        game_id: u32, source: crate::troop_management::Army, timestamp: u64,
+    ) -> crate::army_relics::ArmyRelicEffect {
+        let crate::troop_management::Army::Explorer(explorer_id) = source else {
+            panic!("guard transfer requires a field army");
+        };
+        let key = crate::army_relics::ArmyRelicEffectKey {
+            game_id, explorer_id, kind: crate::army_relics::RelicKind::Antidote,
+        };
+        match crate::logic::army_relics::effect(key) {
+            Some(active) => if timestamp < active.expires_at {
+                active
+            } else {
+                Default::default()
+            },
+            None => Default::default(),
+        }
     }
 
     fn merge_guard_boosts(ref boosts: crate::troops::TroopBoosts, blade: (u16, u32), ward: (u16, u32), timestamp: u64) {

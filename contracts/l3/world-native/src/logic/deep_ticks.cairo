@@ -12,6 +12,8 @@ struct Guard {
     key: GuardKey,
     home: u64,
     loss: u128,
+    antidote_loss: u128,
+    antidote_end_tick: u64,
     end: u64,
 }
 
@@ -152,6 +154,7 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
     let mut zeros = array![];
     let mut held_day = None;
     let mut day_end = 0;
+    let interval = context.rules.unbox().tick_config.armies_tick_in_seconds;
     let size = crate::logic::deep_sites::size_today(game_id);
     for index in 0..crate::logic::deep_sites::site_count(size) {
         let site_id = crate::logic::deep_sites::site_id(game_id, index);
@@ -175,7 +178,20 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
             let guard = crate::logic::guards::guard(key);
             assert!(guard.troops.count != 0, "empty garrison holds a Deep slot");
             let loss = crate::army_relics::deep_loss_for_army(guard.oaths, rules.loss_per_tick, 0);
-            guards.append(Guard { key, home, loss, end: day_end });
+            let antidote_loss = crate::army_relics::deep_loss_for_army(
+                guard.oaths, rules.loss_per_tick, guard.antidote.rank,
+            );
+            guards
+                .append(
+                    Guard {
+                        key,
+                        home,
+                        loss,
+                        antidote_loss,
+                        antidote_end_tick: guard.antidote.expires_at / interval,
+                        end: day_end,
+                    },
+                );
             counts.append(guard.troops.count);
             ticks.append(cursor);
             zeros.append(0);
@@ -229,7 +245,13 @@ fn drain(held: Held, boundary: u64, interval: u64) -> (Held, u64) {
             ticks.append(last_tick);
             continue;
         }
-        let after = crate::deep::troops_after_ticks(before, last_tick, tick, guard.loss);
+        // The catch-up walk drains one boundary before paying its survivors.
+        let loss = if tick <= guard.antidote_end_tick {
+            guard.antidote_loss
+        } else {
+            guard.loss
+        };
+        let after = crate::deep::troops_after_ticks(before, last_tick, tick, loss);
         if after == 0 {
             deaths += 1;
         }

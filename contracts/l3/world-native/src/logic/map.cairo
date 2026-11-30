@@ -287,7 +287,7 @@ pub mod MapLogic {
                 };
                 assert!(crate::logic::guards::guard(guard_key) == Default::default(), "guards already initialized");
                 crate::logic::guards::GuardState::save(
-                    guard_key, crate::guards::Guard { troops: *guards.at(slot), destroyed_tick: 0, oaths: 0 },
+                    guard_key, crate::guards::Guard { troops: *guards.at(slot), ..Default::default() },
                 );
             }
         }
@@ -330,7 +330,7 @@ pub mod MapLogic {
                 let guard_key = crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot };
                 assert!(crate::logic::guards::guard(guard_key) == Default::default(), "guards already initialized");
                 crate::logic::guards::GuardState::save(
-                    guard_key, crate::guards::Guard { troops, destroyed_tick: 0, oaths: 0 },
+                    guard_key, crate::guards::Guard { troops, ..Default::default() },
                 );
             }
             crate::logic::expeditions::create_site(key, guards);

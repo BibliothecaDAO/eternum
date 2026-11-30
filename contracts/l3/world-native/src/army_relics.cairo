@@ -55,10 +55,20 @@ pub struct ArmyRelicEffectKey {
     pub kind: RelicKind,
 }
 
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+#[derive(Copy, Drop, Serde, Debug, PartialEq, Default)]
 pub struct ArmyRelicEffect {
     pub rank: u8,
     pub expires_at: u64,
+}
+
+pub impl ArmyRelicEffectPacking of starknet::storage_access::StorePacking<ArmyRelicEffect, u128> {
+    fn pack(value: ArmyRelicEffect) -> u128 {
+        Into::<u64, u128>::into(value.expires_at) * 256 + value.rank.into()
+    }
+
+    fn unpack(value: u128) -> ArmyRelicEffect {
+        ArmyRelicEffect { rank: (value % 256).try_into().unwrap(), expires_at: (value / 256).try_into().unwrap() }
+    }
 }
 
 
