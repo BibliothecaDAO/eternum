@@ -82,7 +82,7 @@ export const nativeOathConstants = {
   "VITRIOL": 14,
   "ANGER": 15,
   "ENLIGHTENMENT": 16,
-  "VITRIOL_REDUCTION_TROOPS": 50,
+  "VITRIOL_TROOPS_PER_TICK": 50,
   "POWER_DAMAGE_PERCENT": 20,
   "GIANTS_REDUCTION_PERCENT": 15,
   "PROTECTION_REDUCTION_PERCENT": 25,
@@ -182,4 +182,4 @@ export const nativeRealmSkinConstants = {
   "DEVCON_REALM_SKIN": 4,
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
-export const nativeBalanceIdentity = "5896c01369d1e3ca5404b3315e61ae4975e16401ddeb267c2f331ebfdb9ffa81";
+export const nativeBalanceIdentity = "806c69b5a340dd4a5b05590b7017c7b4575bed11f07d339c11f26407f39ada1d";

@@ -257,7 +257,7 @@ export const DeepDrain = ({
                 </span>
                 {breakdown.vitriolActive && (
                   <span className="deep-poison__row">
-                    <span>{DEEP_WORDS.poisonVitriol(nativeOathConstants.VITRIOL_REDUCTION_TROOPS)}</span>
+                    <span>{DEEP_WORDS.poisonVitriol(nativeOathConstants.VITRIOL_TROOPS_PER_TICK)}</span>
                     <span>
                       {DEEP_WORDS.poisonRate(Number(breakdown.afterVitriolPerTick) / RESOURCE_PRECISION, cadence)}
                     </span>

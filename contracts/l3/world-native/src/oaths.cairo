@@ -17,7 +17,7 @@ pub const TITANS: u8 = 13;
 pub const VITRIOL: u8 = 14;
 pub const ANGER: u8 = 15;
 pub const ENLIGHTENMENT: u8 = 16;
-pub const VITRIOL_REDUCTION_TROOPS: u16 = 50;
+pub const VITRIOL_TROOPS_PER_TICK: u16 = 50;
 pub const POWER_DAMAGE_PERCENT: u16 = 20;
 pub const GIANTS_REDUCTION_PERCENT: u16 = 15;
 pub const PROTECTION_REDUCTION_PERCENT: u16 = 25;
@@ -97,7 +97,7 @@ pub fn fury_refund(oaths: u16, cost: u16) -> u64 {
 
 pub fn deep_loss_per_tick(oaths: u16, base: u128) -> u128 {
     if held(oaths, VITRIOL) {
-        let reduction = Into::<u16, u128>::into(VITRIOL_REDUCTION_TROOPS) * crate::rules::RESOURCE_PRECISION;
+        let reduction = Into::<u16, u128>::into(VITRIOL_TROOPS_PER_TICK) * crate::rules::RESOURCE_PRECISION;
         base - core::cmp::min(base, reduction)
     } else {
         base

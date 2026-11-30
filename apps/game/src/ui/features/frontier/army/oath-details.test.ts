@@ -29,7 +29,7 @@ const knightMax = RULES.troop_stamina_config.stamina_knight_max;
 const reveal = RULES.troop_stamina_config.stamina_explore_stamina_cost;
 const attack = RULES.troop_stamina_config.stamina_attack_req;
 const deepLoss = Number(release.definition.economy.deep.Some.loss_per_tick) / RESOURCE_PRECISION;
-const vitriolReduced = Math.max(0, deepLoss - oaths.VITRIOL_REDUCTION_TROOPS);
+const vitriolReduced = Math.max(0, deepLoss - oaths.VITRIOL_TROOPS_PER_TICK);
 const baseStaminaPerSecond =
   RULES.troop_stamina_config.stamina_gain_per_tick / RULES.tick_config.armies_tick_in_seconds;
 const enlightenmentStaminaPerSecond = baseStaminaPerSecond + oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600;

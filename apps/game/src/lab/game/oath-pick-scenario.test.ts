@@ -32,6 +32,6 @@ it("settles the lab's old Deep rate before the Oath response, matching the nativ
   expect(currentArmy(chain, after, boundary).troops.count).toBe(after.troops.count);
   const baseLoss = chain.require("DeepRules", { game_id: 1 }).loss_per_tick;
   expect(currentArmy(chain, after, boundary + interval).troops.count).toBe(
-    after.troops.count - (baseLoss - BigInt(oaths.VITRIOL_REDUCTION_TROOPS) * BigInt(RESOURCE_PRECISION)),
+    after.troops.count - (baseLoss - BigInt(oaths.VITRIOL_TROOPS_PER_TICK) * BigInt(RESOURCE_PRECISION)),
   );
 });

@@ -15,11 +15,28 @@ export function identifierConstants(balance) {
   );
 }
 
-export function balanceIdentity(balance) {
+export function balanceIdentity(balance, discovery) {
   const numbers = Object.entries(balance)
     .flatMap(([, constants]) => Object.entries(constants).filter(([name]) => TUNABLE.test(name)))
     .map(([, value]) => value);
+  if (discovery) {
+    const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"];
+    const discoveryNumbers = [
+      discovery.empty_reveal_limit,
+      ...discovery.layers.flatMap((layer) => weights.map((name) => layer[name])),
+    ];
+    if (discoveryNumbers.some((number) => !Number.isSafeInteger(number)))
+      throw new Error("Frontier discovery balance must contain integer weights and an empty-reveal limit");
+    numbers.push(...discoveryNumbers);
+  }
   return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
+}
+
+export async function readDiscoveryBalance(root) {
+  const release = JSON.parse(await readFile(new URL("schema/release-definition.json", root), "utf8"));
+  const discovery = release.definition.economy.discovery.Some;
+  if (!discovery) throw new Error("The Frontier release definition is missing its discovery balance");
+  return discovery;
 }
 
 export async function readBalanceConstants(root) {

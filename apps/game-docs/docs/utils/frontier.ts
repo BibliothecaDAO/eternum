@@ -943,7 +943,7 @@ export const FRONTIER = {
     maxSlots: n(research.OATH_SLOTS_BASE + research.OATH_SLOTS_STEPS),
     rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
     rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
-    vitriolReduction: n(oaths.VITRIOL_REDUCTION_TROOPS),
+    vitriolReduction: n(oaths.VITRIOL_TROOPS_PER_TICK),
     antidoteReductionPerTier: n(rule.RELIC_ANTIDOTE_TROOPS_PER_RANK),
     reflectionWell: `${n(oaths.REFLECTION_WELL_PERCENT)}%`,
     detectionLimit: n(oaths.DETECTION_EMPTY_REVEAL_LIMIT),

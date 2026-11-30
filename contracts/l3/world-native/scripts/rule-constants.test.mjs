@@ -8,6 +8,7 @@ import {
   balanceIdentity,
   identifierConstants,
   readBalanceConstants,
+  readDiscoveryBalance,
   readDevconHolders,
   readLogicSlots,
   readRuleConstants,
@@ -36,6 +37,28 @@ test("the schema identity hashes every identifier and no tunable number", async 
     .filter((name) => !identifierNames.has(name));
   assert.ok(tunables.includes("RELIC_BLADE_BPS") && tunables.includes("POWER_DAMAGE_PERCENT"));
   for (const name of tunables) assert.equal(hashed.includes(`"${name}"`), false, name);
+});
+
+test("Oath identifiers are exactly the sixteen Oaths and the reroll marker", async () => {
+  assert.deepEqual((await readSchema()).identifierConstants.oath, {
+    GIANTS: 1,
+    PERFECTION: 2,
+    RAGE: 3,
+    FOX: 4,
+    TWINS: 5,
+    FURY: 6,
+    REFLECTION: 7,
+    DETECTION: 8,
+    SKILL: 9,
+    BRILLIANCE: 10,
+    PROTECTION: 11,
+    POWER: 12,
+    TITANS: 13,
+    VITRIOL: 14,
+    ANGER: 15,
+    ENLIGHTENMENT: 16,
+    REROLLED: 4096,
+  });
 });
 
 const QUANTITY =
@@ -116,10 +139,42 @@ test("the balance identity moves with a tunable number only, not with a rename o
   assert.notEqual(balanceIdentity(swapped), identity);
 });
 
+test("Frontier discovery weights and the empty-reveal limit are part of the balance identity", async () => {
+  const discovery = await readDiscoveryBalance(root);
+  const identity = balanceIdentity({}, discovery);
+  const changedLimit = { ...discovery, empty_reveal_limit: discovery.empty_reveal_limit + 1 };
+  assert.notEqual(balanceIdentity({}, changedLimit), identity);
+  for (const [index, layer] of discovery.layers.entries()) {
+    for (const name of Object.keys(layer)) {
+      const changed = structuredClone(discovery);
+      changed.layers[index][name]++;
+      assert.notEqual(balanceIdentity({}, changed), identity, `layer ${index} ${name}`);
+    }
+  }
+});
+
+test("a change to Vitriol, Antidote or the Spire reveal limit changes the balance identity", async () => {
+  const balance = await readBalanceConstants(root);
+  const identity = balanceIdentity(balance);
+  for (const [group, name] of [
+    ["nativeOathConstants", "VITRIOL_TROOPS_PER_TICK"],
+    ["nativeRuleConstants", "RELIC_ANTIDOTE_TROOPS_PER_RANK"],
+    ["nativeRuleConstants", "SPIRE_REVEAL_LIMIT"],
+  ]) {
+    const changed = structuredClone(balance);
+    assert.ok(Number.isSafeInteger(changed[group][name]), name);
+    changed[group][name]++;
+    assert.notEqual(balanceIdentity(changed), identity, name);
+  }
+});
+
 test("the balance module publishes the identity of the numbers it carries", async () => {
   assert.match(
     await readBalanceModule(),
-    new RegExp(`^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root))}";$`, "m"),
+    new RegExp(
+      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readDiscoveryBalance(root))}";$`,
+      "m",
+    ),
   );
 });
 
