@@ -389,7 +389,6 @@ function buildScoutsLodge(parts: AnimatedKitParts): void {
 }
 
 function buildConscriptionCamp(parts: AnimatedKitParts): void {
-  addPalisadeArc(parts.masonry, 0.66, 0);
   addPitchedTent(parts.masonry, 0, 0, -0.32, 0.48, 0.38, 0.36, PALETTE.canvas, PALETTE.crimson, 0);
   addPitchedTent(parts.masonry, -0.4, 0, 0.12, 0.34, 0.28, 0.3, PALETTE.canvasShade, PALETTE.timber, 0.52);
   addPitchedTent(parts.masonry, 0.4, 0, 0.12, 0.34, 0.28, 0.3, PALETTE.canvasShade, PALETTE.timber, -0.52);
@@ -721,17 +720,6 @@ function addLookoutWatchtower(parts: AnimatedKitParts, x: number, y: number, z: 
     );
   }
   parts.glow.push(piece(new OctahedronGeometry(0.044, 0), PALETTE.lanternGlow, x + 0.18, y + deckY + 0.14, z + 0.14));
-}
-
-function addPalisadeArc(parts: AnimatedKitPart[], radius: number, y: number): void {
-  for (let index = 0; index < 11; index++) {
-    const angle = -Math.PI * 0.62 + (index / 10) * Math.PI * 1.24;
-    const sx = Math.sin(angle) * radius;
-    const sz = -Math.cos(angle) * radius;
-    const stakeH = 0.26 + (index % 2) * 0.05;
-    parts.push(piece(new CylinderGeometry(0.018, 0.032, stakeH, 6), PALETTE.timber, sx, y + stakeH / 2, sz));
-    parts.push(piece(new ConeGeometry(0.02, 0.048, 6), PALETTE.timberDark, sx, y + stakeH + 0.024, sz));
-  }
 }
 
 function addPitchedTent(
