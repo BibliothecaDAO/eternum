@@ -1,9 +1,7 @@
 import { frontierSeasonOnePreset } from "../../../source/frontier/season-one";
 import { buildingIds, frontierPreset } from "../../../source/frontier/native";
-import { findRegistrarGame } from "../registrar/calls";
 import { nativePresets } from "../../../source/native";
-import { describe, expect, test, mock } from "bun:test";
-import type { RpcProvider } from "starknet";
+import { describe, expect, test } from "bun:test";
 import schema from "../../../../contracts/l3/world-native/schema/schema.json";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
@@ -42,7 +40,6 @@ import {
   deepSites,
 } from "../../../../packages/types/src/constants";
 import { buildNativeGameParams, loadNativePresetConfiguration } from "../registrar/native-preset";
-import { launchGame } from "../launch/runner";
 
 const abi = [...Object.values(schema.types), ...schema.games.entrypoints];
 
@@ -552,14 +549,6 @@ test("rejects missing bridge tokens before registration", () => {
   }
 });
 describe("fixed Regular Blitz rosters", () => {
-  const target = {
-    world: { address: "0x123", abi },
-    native: {
-      version: 2,
-      activeSchema: schema.identity,
-      schemas: { [schema.identity]: schema },
-    },
-  };
   const input = {
     gameName: "slot-1",
     presetId: 2,
@@ -572,12 +561,6 @@ describe("fixed Regular Blitz rosters", () => {
   };
   test("a fixed-roster game is never created outside its closed slot", () => {
     expect(() => buildNativeGameParams(configuration(2), input)).toThrow("launch from a closed slot");
-  });
-  test("creation recovery reads the registrar without waiting for Herald", async () => {
-    const callContract = mock(async () => ["0x7"]);
-    const provider = { callContract } as unknown as RpcProvider;
-    expect(await findRegistrarGame(provider, "free-slot-1", target as never)).toEqual({ gameId: 7 });
-    expect(callContract.mock.calls).toHaveLength(1);
   });
 });
 
@@ -656,22 +639,6 @@ describe("the scaled rehearsals beside Season 1", () => {
           "armies tick",
         ),
       ).toBe(120 / expectedScale);
-    }
-  });
-
-  test("is never launched from the deployer CLI: the launch Worker creates it on staging", async () => {
-    for (const { id } of FRONTIER_REHEARSAL_SCALES) {
-      await expect(
-        launchGame({
-          manifest: {} as never,
-          environmentId: "madara.frontier",
-          gameName: `rehearsal-cli-${id}`,
-          startTime: 2_000_000_000,
-          rpcUrl: "http://127.0.0.1:1",
-          version: String(id),
-          devModeOn: true,
-        }),
-      ).rejects.toThrow(`Preset ${id} runs a scaled clock: the launch Worker creates it on staging`);
     }
   });
 

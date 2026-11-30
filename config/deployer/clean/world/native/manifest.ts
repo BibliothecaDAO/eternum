@@ -1,23 +1,7 @@
-import { hash, type Abi } from "starknet";
-import type { NativeWorld, NativeWorldManifest, RegistrarWorld } from "./types";
-import type { NativePlan } from "./types";
+import { hash } from "starknet";
+import type { NativePlan, NativeWorld, NativeWorldManifest } from "./types";
 import type { ShardRecord } from "../../../../../apps/herald/src/shard-manifest";
-import type { NativeSchema } from "../../../../../apps/herald/src/native/schema";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
-
-/** The shard's active schema: what its deployed Games contract exposes and how its rows are encoded. */
-export function nativeWorldSchema(manifest: RegistrarWorld): NativeSchema {
-  const schema = manifest.native?.schemas[manifest.native.activeSchema];
-  if (!schema) throw new Error("Manifest has no active native schema");
-  return schema;
-}
-
-export function nativeGamesAbi(manifest: RegistrarWorld): Abi {
-  const schema = nativeWorldSchema(manifest);
-  const games = schema.games;
-  if (games?.contract !== "Games") throw new Error("Manifest has no Games ABI");
-  return [...Object.values(schema.types), ...games.entrypoints] as Abi;
-}
 
 export function buildNativeManifest(
   local: NativeWorld,
