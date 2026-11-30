@@ -20,7 +20,7 @@ import {
   CAMP_MODEL_PATH,
   REALM_MODEL_PATHS,
 } from "../constants/scene-constants";
-import { resolveRealmBannerRow, resolveVillageAspectRow } from "./settlement-appearance";
+import { resolveRealmBannerRow } from "./settlement-appearance";
 import { StructureType, RealmLevelNames, aspects, orders } from "@bibliothecadao/types";
 
 vi.mock("../utils/contact-shadow", () => ({
@@ -108,19 +108,6 @@ describe("gameplay villages", () => {
     expect(disposeFlag).toHaveBeenCalledOnce();
     expect(disposeTrim).toHaveBeenCalledOnce();
     expect(disposeSource).toHaveBeenCalledOnce();
-  });
-
-  it("tints cleared site standards with each clearing Aspect row independently", () => {
-    const { model } = fixture("village");
-    model.setCount(aspects.length);
-    for (const [index, aspect] of aspects.entries()) {
-      model.setAspectAt(index, aspect.id);
-    }
-    const [, flag] = model.instancedMeshes;
-    expect(Array.from(flag.geometry.getAttribute("settlementHeraldry").array.slice(0, aspects.length))).toEqual(
-      aspects.map((aspect) => resolveVillageAspectRow(aspect.id)),
-    );
-    model.dispose();
   });
 });
 

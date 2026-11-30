@@ -39,10 +39,10 @@ export function setCampWind(wind?: Pick<WeatherState, "windX" | "windZ">): void 
   campWind.value.set(wind.windX, wind.windZ);
 }
 
-function createCampPennantWaveNode(style: CampStyle) {
-  const speed = uniform(style === "occupied" ? 4.4 : 2.7);
-  const amp = uniform(style === "occupied" ? 0.048 : 0.032);
-  const rippleAmp = uniform(style === "occupied" ? 0.022 : 0.011);
+function createWarPennantWaveNode() {
+  const speed = uniform(4.4);
+  const amp = uniform(0.048);
+  const rippleAmp = uniform(0.022);
 
   const waveWeight = attribute<"float">("campWave", "float");
   const phase = mapAnimationTime.mul(speed).add(hash(instanceIndex).mul(TAU));
@@ -144,7 +144,7 @@ class CampWarPennantNodeMaterial extends FrostedStandardNodeMaterial {
     this.roughness = 0.92;
     this.metalness = 0;
     this.side = DoubleSide;
-    this.positionNode = createCampPennantWaveNode("occupied");
+    this.positionNode = createWarPennantWaveNode();
   }
 
   override customProgramCacheKey(): string {
@@ -212,16 +212,6 @@ export function createCampGlowMaterial(style: CampStyle): FrostedStandardNodeMat
 
 export function createCampWarPennantMaterial(): FrostedStandardNodeMaterial {
   return new CampWarPennantNodeMaterial();
-}
-
-export function createFreedCampPennantMaterial(): FrostedStandardNodeMaterial {
-  const material = new FrostedStandardNodeMaterial({
-    roughness: 0.84,
-    metalness: 0,
-    side: DoubleSide,
-  });
-  material.positionNode = createCampPennantWaveNode("freed");
-  return material;
 }
 
 export function createCampSmokeMaterial(): MeshStandardNodeMaterial {

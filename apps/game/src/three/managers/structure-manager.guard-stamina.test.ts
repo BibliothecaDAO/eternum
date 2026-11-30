@@ -179,14 +179,14 @@ describe("Frontier camp and supply post models", () => {
   const makeModel = (settlement = false) => {
     const matrices: Matrix4[] = [];
     return Object.assign(settlement ? Object.create(SettlementModel.prototype) : {}, {
-      kind: "village",
+      kind: settlement ? "realm" : "village",
       height: settlement ? 0.9 : 0.73,
       matrices,
       setMatrixAt: vi.fn((_index: number, matrix: Matrix4) => {
         matrices.push(matrix.clone());
       }),
       setCount: vi.fn(),
-      setAspectAt: vi.fn(),
+      setOrderAt: vi.fn(),
       setRelationshipAt: vi.fn(),
       setWonderEntityAt: vi.fn(),
     });
@@ -376,7 +376,7 @@ describe("Frontier camp and supply post models", () => {
     expect(unmount).toHaveBeenCalledWith(SITE);
   });
 
-  it("swaps an occupied camp and standing beast guard live to the freed camp with clearing Aspect heraldry on ExpeditionSite.clear", async () => {
+  it("swaps an occupied camp and standing beast guard live to the freed camp flying its holder's Order banner in their Aspect to every viewer", async () => {
     const { store } = campBeside();
     placeSite(store);
     const projection = new WorldSpatialProjection({ store });
@@ -538,13 +538,14 @@ describe("Frontier camp and supply post models", () => {
     expect(freedCamp.getCount()).toBe(1);
     expect(placementOf(freedCamp.matrices[0])).toEqual(placementOf(occupiedCamp.matrices[0]));
     expect(placementOf(freedCamp.matrices[0]).scale).toBe(1);
-    expect(freedCamp.setAspectAt).toHaveBeenCalledWith(0, orderAspect(1));
+    expect(freedCamp.setOrderAt).toHaveBeenLastCalledWith(0, 1, orderAspect(1));
     expect(freedCamp.setRelationshipAt).not.toHaveBeenCalled();
 
     useAccountStore.getState().setGameplayAccount({ address: "0x9999" } as never, null);
     liveManager.structureInfoCache.clear();
     await liveManager.requestVisibleStructuresRefresh({ refreshExisting: true });
-    expect(freedCamp.setRelationshipAt).toHaveBeenCalledWith(0, "enemy");
+    expect(freedCamp.setOrderAt).toHaveBeenLastCalledWith(0, 1, orderAspect(1));
+    expect(freedCamp.setRelationshipAt).not.toHaveBeenCalled();
 
     unsubscribeProjection();
     for (const unsubscribe of liveManager.storeUnsubscribes) unsubscribe();

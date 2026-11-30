@@ -39,7 +39,6 @@ import {
   createRealmBannerAtlas,
   prepareRealmBannerAtlas,
   resolveRealmBannerRow,
-  resolveVillageAspectRow,
   REALM_ATLAS_COLUMNS,
   REALM_ATLAS_ROWS,
   REALM_BANNER_TILE,
@@ -170,12 +169,6 @@ export class SettlementModel extends InstancedModel {
     const group = SETTLEMENT_RELATIONSHIP_ORDER.indexOf(relationship);
     if (group < 0) throw new Error(`Unknown settlement relationship: ${relationship}`);
     this.heraldry.setX(index, group);
-    this.heraldry.needsUpdate = true;
-  }
-
-  setAspectAt(index: number, aspect: AspectId): void {
-    if (this.kind !== "village") throw new Error("Only non-realm standards take an Aspect tint directly");
-    this.heraldry.setX(index, resolveVillageAspectRow(aspect));
     this.heraldry.needsUpdate = true;
   }
 

@@ -19,18 +19,12 @@ export const SETTLEMENT_RELATIONSHIPS = {
 } as const;
 export type SettlementRelationship = keyof typeof SETTLEMENT_RELATIONSHIPS;
 export const SETTLEMENT_RELATIONSHIP_ORDER = Object.keys(SETTLEMENT_RELATIONSHIPS) as SettlementRelationship[];
-export const VILLAGE_BANNER_ROWS = SETTLEMENT_RELATIONSHIP_ORDER.length + aspects.length;
+export const VILLAGE_BANNER_ROWS = SETTLEMENT_RELATIONSHIP_ORDER.length;
 
 const BANNER_TRIM_GOLD = brandPalette.brand["mark-gold"];
 const BANNER_MEDALLION_DARK = "#17141c";
 const BANNER_SHADE_DARK = "rgba(18, 14, 22, 0.24)";
 const BANNER_TOP_SHADOW = "rgba(12, 10, 16, 0.32)";
-
-export function resolveVillageAspectRow(aspect: AspectId): number {
-  const index = aspects.findIndex((entry) => entry.id === aspect);
-  if (index < 0) throw new Error(`Unknown aspect: ${aspect}`);
-  return SETTLEMENT_RELATIONSHIP_ORDER.length + index;
-}
 
 export function resolveRealmBannerColor(orderId: number | undefined, aspect?: AspectId | null): string {
   if (orderId !== undefined) {
@@ -268,10 +262,6 @@ export function createVillageBannerAtlas(): CanvasTexture {
   for (const [row, relationship] of SETTLEMENT_RELATIONSHIP_ORDER.entries()) {
     paintVillageBanner(stamp, SETTLEMENT_RELATIONSHIPS[relationship].color);
     context.drawImage(stamp.image as HTMLCanvasElement, 0, row * 512);
-  }
-  for (const aspect of aspects) {
-    paintVillageBanner(stamp, ASPECT_HEX[aspect.id]);
-    context.drawImage(stamp.image as HTMLCanvasElement, 0, resolveVillageAspectRow(aspect.id) * 512);
   }
   stamp.dispose();
   const atlas = new CanvasTexture(canvas);

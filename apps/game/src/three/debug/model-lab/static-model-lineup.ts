@@ -20,7 +20,7 @@ import {
 import { RewardTileModel } from "../../rewards/reward-tile-model";
 import { isWonderModelPath } from "../../structures/realm-design";
 import { SettlementModel } from "../../structures/settlement-model";
-import { HEX_SIZE, RiftModelPath, isRealmModelPath, isSettlementModelPath } from "../../constants/scene-constants";
+import { HEX_SIZE, RiftModelPath, isSettlementModelPath, settlementModelKind } from "../../constants/scene-constants";
 import { bakeLineupTransforms } from "./bake-lineup-transforms";
 import {
   resolveWorldmapCameraFieldOfViewDegrees,
@@ -241,12 +241,7 @@ export async function mountStaticLineup(
             : part.path === RiftModelPath
               ? new RewardTileModel(gltf, capacity)
               : isSettlementModelPath(part.path)
-                ? new SettlementModel(
-                    gltf,
-                    capacity,
-                    isRealmModelPath(part.path) ? "realm" : "village",
-                    isWonderModelPath(part.path),
-                  )
+                ? new SettlementModel(gltf, capacity, settlementModelKind(part.path), isWonderModelPath(part.path))
                 : new InstancedModel(gltf, capacity, false, asset.label);
           models.push(model);
           if (model instanceof SettlementModel) {
