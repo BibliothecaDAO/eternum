@@ -317,7 +317,10 @@ function stampMotionAttribute(parts: readonly AnimatedKitPart[], rotateY: number
     if (motion) {
       let [mx, my, mz, mw] = motion;
       if (rotateY !== 0) {
-        if (mw >= 2.5 && mw < 3.5) {
+        if (mw >= 0.5 && mw < 1.5) {
+          mx *= c;
+          mz *= c;
+        } else if (mw >= 2.5 && mw < 3.5) {
           const rx = mx * c + my * s;
           const ry = -mx * s + my * c;
           mx = rx;
@@ -342,17 +345,20 @@ function stampMotionAttribute(parts: readonly AnimatedKitPart[], rotateY: number
   });
 }
 
-export function assembleAnimatedHearthBuildingGltf(name: string, parts: AnimatedKitParts): GLTF {
+export function assembleAnimatedHearthBuildingGltf(name: string, parts: AnimatedKitParts, rotateY: number): GLTF {
   const scene = new Group();
   scene.name = name;
   const masonryMesh = new Mesh(
-    combineParts(stampMotionAttribute(parts.masonry, 0)),
+    combineParts(stampMotionAttribute(parts.masonry, rotateY)).rotateY(rotateY),
     createAnimatedBuildingMasonryMaterial(),
   );
   masonryMesh.name = `${name}:masonry`;
   scene.add(masonryMesh);
   if (parts.glow.length > 0) {
-    const glowMesh = new Mesh(combineParts(parts.glow), createProcgenGlowMaterial(BUILDING_HEARTH_GLOW));
+    const glowMesh = new Mesh(
+      combineParts(parts.glow).rotateY(rotateY),
+      createProcgenGlowMaterial(BUILDING_HEARTH_GLOW),
+    );
     glowMesh.name = `${name}:glow`;
     scene.add(glowMesh);
   }

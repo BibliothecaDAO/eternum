@@ -124,7 +124,7 @@ export function isRealmBuildingKitPath(path: string): boolean {
 export function createRealmBuildingKit(family: RealmBuildingFamily, tier: RealmBuildingTier): GLTF {
   const parts: AnimatedKitParts = { masonry: [], glow: [] };
   BUILDING_BUILDERS[family][tier](parts);
-  return assembleAnimatedHearthBuildingGltf(`realm-building-${family}-${tier}`, parts);
+  return assembleAnimatedHearthBuildingGltf(`realm-building-${family}-${tier}`, parts, Math.PI);
 }
 
 export function resolveRealmBuildingKit(path: string): GLTF | null {

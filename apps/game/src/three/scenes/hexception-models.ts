@@ -1,4 +1,6 @@
 import { Box3, Group, Mesh, type AnimationClip } from "three";
+import type { HexPosition } from "@bibliothecadao/types";
+import { hashCoordinates } from "../utils";
 
 interface BuildingModel {
   model: Group;
@@ -14,8 +16,15 @@ export function prepareBuildingModel(source: Group): Group {
   if (!Number.isFinite(base)) throw new Error("Cannot place a building without finite geometry");
   source.position.y = -base;
   model.add(source);
-  model.rotation.y = Math.PI;
+  model.rotation.y = BUILDING_TEMPLATE_YAW;
   return model;
+}
+
+export const BUILDING_TEMPLATE_YAW = Math.PI;
+export const BUILDING_TURN_LIMIT = Math.PI / 6;
+
+export function buildingTurnY(plot: HexPosition): number {
+  return (hashCoordinates(plot.col, plot.row) * 2 - 1) * BUILDING_TURN_LIMIT;
 }
 
 /**

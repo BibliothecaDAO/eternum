@@ -11,7 +11,7 @@ import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buil
 import { buildingTypeTier, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
-import { HexceptionModels, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
+import { HexceptionModels, buildingTurnY, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
 import { SettlementAnimation } from "../structures/settlement-animation";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import {
@@ -409,7 +409,10 @@ export default class HexceptionScene extends HexagonScene {
             const preview = this.getOrCreateBuildingPreview();
             preview.setPreviewBuilding(building as any);
             if (this.pinnedPlot)
-              preview.setBuildingPosition(this.interactiveHexManager.surfacePosition(this.pinnedPlot));
+              preview.setBuildingPosition(
+                this.interactiveHexManager.surfacePosition(this.pinnedPlot),
+                buildingTurnY(this.pinnedPlot),
+              );
             this.renderBuildingPlacementHighlights();
           } else {
             this.interactiveHexManager.setAuraVisibility(true);
@@ -984,7 +987,7 @@ export default class HexceptionScene extends HexagonScene {
 
   /** The unpinned ghost follows the pointer, red over a plot it cannot stand on. */
   private followPointerWithPreview(position: Vector3, hex: HexPosition): void {
-    this.buildingPreview?.setBuildingPosition(position);
+    this.buildingPreview?.setBuildingPosition(position, buildingTurnY(hex));
     if (this.tileManager.isHexOccupied(hex) || (hex.col === BUILDINGS_CENTER[0] && hex.row === BUILDINGS_CENTER[1])) {
       this.buildingPreview?.setBuildingColor(new Color(0xff0000));
     } else {
@@ -1324,7 +1327,7 @@ export default class HexceptionScene extends HexagonScene {
     const worldPosition = localHexPosition(position);
     building.position.copy(worldPosition);
     building.scale.set(HEX_SIZE, HEX_SIZE, HEX_SIZE);
-    building.rotation.y = (Math.floor(this.hashCoordinates(position.col, position.row) * 6) * Math.PI) / 3;
+    building.rotation.y = buildingTurnY(position);
     building.updateMatrix();
     return building.matrix.clone();
   }
