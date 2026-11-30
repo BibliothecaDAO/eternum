@@ -521,22 +521,18 @@ pub mod TroopsLogic {
             if target.troops.count != 0 {
                 crate::troop_management::assert_matching(source.troops, target.troops);
             }
-            let (source_oaths, source_blade, source_ward) = match (command.source, command.target) {
-                (
-                    crate::troop_management::Army::Explorer(source_id), crate::troop_management::Army::Guard(_),
-                ) => {
-                    let source_key = ExplorerKey { game_id, explorer_id: source_id };
-                    (
-                        crate::logic::progression::held_oaths(source_key, game_context),
-                        crate::logic::army_relics::active_boost(
-                            source_key, crate::army_relics::RelicKind::Blade, timestamp,
-                        ),
-                        crate::logic::army_relics::active_boost(
-                            source_key, crate::army_relics::RelicKind::Ward, timestamp,
-                        ),
-                    )
+            let target_is_site = match command.target {
+                crate::troop_management::Army::Guard(slot) => {
+                    crate::logic::deep_garrisons::is_site(game_id, slot.structure_id)
                 },
-                _ => (0_u16, (0_u16, 0_u32), (0_u16, 0_u32)),
+                _ => false,
+            };
+            let seat_loadout = target_is_site && target.troops.count == 0 && source.troops.count == command.amount;
+            let copy_loadout = !target_is_explorer && (!target_is_site || seat_loadout);
+            let (source_oaths, source_blade, source_ward) = if copy_loadout {
+                guard_loadout(game_id, command.source, timestamp, game_context)
+            } else {
+                (0, (0, 0), (0, 0))
             };
             source.troops.count -= command.amount;
             crate::troop_management::merge_timers(ref source.troops, ref target.troops, rules, timestamp);
@@ -565,8 +561,7 @@ pub mod TroopsLogic {
                     let mut guard = crate::guards::Guard { troops: target.troops, ..crate::logic::guards::guard(key) };
                     let empty = guard.troops.count == 0;
                     let mut home = crate::logic::troops::guarded_structure(game_id, slot.structure_id, actor);
-                    let site = crate::logic::deep_garrisons::is_site(game_id, slot.structure_id);
-                    if site {
+                    if target_is_site {
                         home.base.level = source.level;
                         guard.destroyed_tick = 0;
                     }
@@ -575,9 +570,11 @@ pub mod TroopsLogic {
                         guard.oaths = source_oaths;
                         guard.troops.boosts = Default::default();
                     }
-                    merge_guard_boosts(ref guard.troops.boosts, source_blade, source_ward, timestamp);
+                    if copy_loadout {
+                        merge_guard_boosts(ref guard.troops.boosts, source_blade, source_ward, timestamp);
+                    }
                     crate::logic::guards::GuardState::save(key, guard);
-                    if site {
+                    if target_is_site {
                         crate::logic::deep_garrisons::record(key, source.home);
                     }
                 },
@@ -702,6 +699,20 @@ pub mod TroopsLogic {
             guard.troops.count += amount;
             crate::troop_management::assert_size(guard.troops, home.base.level, rules);
         }
+    }
+
+    fn guard_loadout(
+        game_id: u32, source: crate::troop_management::Army, timestamp: u64, context: crate::commands::ExecutionContext,
+    ) -> (u16, (u16, u32), (u16, u32)) {
+        let crate::troop_management::Army::Explorer(explorer_id) = source else {
+            panic!("guard transfer requires a field army");
+        };
+        let key = ExplorerKey { game_id, explorer_id };
+        (
+            crate::logic::progression::held_oaths(key, context),
+            crate::logic::army_relics::active_boost(key, crate::army_relics::RelicKind::Blade, timestamp),
+            crate::logic::army_relics::active_boost(key, crate::army_relics::RelicKind::Ward, timestamp),
+        )
     }
 
     fn merge_guard_boosts(ref boosts: crate::troops::TroopBoosts, blade: (u16, u32), ward: (u16, u32), timestamp: u64) {
