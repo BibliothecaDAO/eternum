@@ -1006,6 +1006,7 @@ export const DEEP_WORDS = {
   keepsLoadout: (loadout: string) => `The slot keeps its own: ${loadout}.`,
   bareSlot: "The slot has no Oaths or relics and gains none.",
   emptyFirst: "To bring in Oaths and active Blade, Ward or Antidote, withdraw its troops first.",
+  undefendedBetween: "The site is undefended between the two.",
   gainsNoLoadout: "This slot gains no Oaths or relics while it holds troops.",
   activateFirst: (names: string, plural: boolean) => `Activate ${names} first to bring ${plural ? "them" : "it"} in.`,
   guardQuestion: (count: number) => `Guard with all ${formatExact(count)}?`,

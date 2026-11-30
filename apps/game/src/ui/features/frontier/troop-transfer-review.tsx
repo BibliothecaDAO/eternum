@@ -70,7 +70,7 @@ export function deepTransferEnds(loadout: TransferLoadout): TransferLoadout {
 export const hasSlotLoadout = (loadout: TransferLoadout) =>
   Boolean(loadout.oaths || loadout.active.some(canGuardWithRelic));
 
-export function reinforceNotice(slot: TransferLoadout, ends: TransferLoadout) {
+export function reinforceNotice(slot: TransferLoadout, ends: TransferLoadout, lastGuard: boolean) {
   if (hasSlotLoadout(slot)) {
     const names = [
       ...heldOaths(slot.oaths).map(oathName),
@@ -79,8 +79,12 @@ export function reinforceNotice(slot: TransferLoadout, ends: TransferLoadout) {
     return { tone: undefined, line: DEEP_WORDS.keepsLoadout(names.join(", ")) };
   }
   if (!hasTransferLoadout(ends)) return null;
-  const line = hasSlotLoadout(ends) ? `${DEEP_WORDS.bareSlot} ${DEEP_WORDS.emptyFirst}` : DEEP_WORDS.bareSlot;
-  return { tone: "warn" as const, line };
+  const lines = [DEEP_WORDS.bareSlot];
+  if (hasSlotLoadout(ends)) {
+    lines.push(DEEP_WORDS.emptyFirst);
+    if (lastGuard) lines.push(DEEP_WORDS.undefendedBetween);
+  }
+  return { tone: "warn" as const, line: lines.join(" ") };
 }
 
 export function activateFirst(loadout: TransferLoadout) {

@@ -338,40 +338,47 @@ describe("a Deep site's card", () => {
     );
   });
 
-  it.each([false, true])("gives the bare-slot withdrawal advice only for transferable losses (%s)", (eligible) => {
-    const fixture = DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"];
-    const guard = deepTransferFixture("reinforce");
-    const view = guard.read(0);
-    const loadout = eligible
-      ? view.source.loadout
-      : { ...emptyTransferLoadout, unused: [{ kind: "Plunder" as const, rank: 2 }] };
-    draw({
-      ...fixture,
-      order: {
-        ...fixture.order,
-        guard: {
-          ...guard,
-          read: () => ({
-            ...view,
-            source: { ...view.source, loadout },
-            target: { ...view.target, loadout: emptyTransferLoadout },
-            lastGuard: true,
-          }),
+  it.each([
+    { eligible: false, lastGuard: true, lines: [DEEP_WORDS.bareSlot] },
+    { eligible: true, lastGuard: false, lines: [DEEP_WORDS.bareSlot, DEEP_WORDS.emptyFirst] },
+    { eligible: true, lastGuard: true, lines: [DEEP_WORDS.bareSlot, DEEP_WORDS.emptyFirst, DEEP_WORDS.undefendedBetween] },
+  ])(
+    "gives the bare-slot Reinforce notice (transferable losses: $eligible, last guard: $lastGuard)",
+    ({ eligible, lastGuard, lines }) => {
+      const fixture = DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"];
+      const guard = deepTransferFixture("reinforce");
+      const view = guard.read(0);
+      const loadout = eligible
+        ? view.source.loadout
+        : { ...emptyTransferLoadout, unused: [{ kind: "Plunder" as const, rank: 2 }] };
+      draw({
+        ...fixture,
+        order: {
+          ...fixture.order,
+          guard: {
+            ...guard,
+            read: () => ({
+              ...view,
+              source: { ...view.source, loadout },
+              target: { ...view.target, loadout: emptyTransferLoadout },
+              lastGuard,
+            }),
+          },
         },
-      },
-    });
-    act(() => labels([DEEP_WORDS.reinforceShort]).at(-1)!.click());
-    const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(range, String(view.source.count));
-      range.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    const textFor = (scope: ParentNode) => scope.querySelector(".ui-notice")?.textContent;
-    const expected = eligible ? [DEEP_WORDS.bareSlot, DEEP_WORDS.emptyFirst].join(" ") : DEEP_WORDS.bareSlot;
-    expect(textFor(document.querySelector("[data-deep-transfer]")!)).toBe(expected);
-    act(() => labels([DEEP_WORDS.reinforceAmount(view.source.count)])[0]!.click());
-    expect(textFor(document.querySelector("[role=alertdialog]")!)).toBe(expected);
-  });
+      });
+      act(() => labels([DEEP_WORDS.reinforceShort]).at(-1)!.click());
+      const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(range, String(view.source.count));
+        range.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const textFor = (scope: ParentNode) => scope.querySelector(".ui-notice")?.textContent;
+      const expected = lines.join(" ");
+      expect(textFor(document.querySelector("[data-deep-transfer]")!)).toBe(expected);
+      act(() => labels([DEEP_WORDS.reinforceAmount(view.source.count)])[0]!.click());
+      expect(textFor(document.querySelector("[role=alertdialog]")!)).toBe(expected);
+    },
+  );
 
   it("refuses a newly held slot before signing and keeps the amount in the picker", async () => {
     const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];

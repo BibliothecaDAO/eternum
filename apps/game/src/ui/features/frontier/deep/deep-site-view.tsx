@@ -750,7 +750,7 @@ const TransferPicker = ({
       : DEEP_WORDS.armyEnds
     : undefined;
 
-  const reinforceLine = reinforce && sourceEnds ? reinforceNotice(target.loadout, ends) : null;
+  const reinforceLine = reinforce && sourceEnds ? reinforceNotice(target.loadout, ends, lastGuard) : null;
   const guardNotice =
     !withdrawing && !reinforce
       ? sourceEnds
