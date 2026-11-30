@@ -4,7 +4,7 @@ import { WorldFxParticlePool, WorldFxRingPool, hashNumber } from "./world-fx-poo
 
 export type WorldFxTone = "arcane" | "physical";
 
-export interface WorldFxImpactCue {
+interface WorldFxImpactCue {
   kind: "impact";
   normal?: Readonly<Vector3>;
   position: Readonly<Vector3>;
@@ -14,7 +14,7 @@ export interface WorldFxImpactCue {
 }
 
 /** A radial dust burst on the ground: a building rising, a guard falling. */
-export interface WorldFxBurstCue {
+interface WorldFxBurstCue {
   kind: "burst";
   /** Puffs in the burst; the motion scale sets it from the moment's intensity. */
   count: number;

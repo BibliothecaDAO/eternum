@@ -44,11 +44,8 @@ import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pool
 import type { TerrainPropLod } from "./terrain-prop-catalog";
 import { TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
 
-export const TERRAIN_QUALITIES = ["balanced", "high"] as const;
+const TERRAIN_QUALITIES = ["balanced", "high"] as const;
 export type TerrainQuality = (typeof TERRAIN_QUALITIES)[number];
-
-export const resolveTerrainQuality = (value: unknown): TerrainQuality =>
-  TERRAIN_QUALITIES.find((quality) => quality === value) ?? "high";
 
 interface TerrainQualityProfile {
   dustInteractionStrength: number;

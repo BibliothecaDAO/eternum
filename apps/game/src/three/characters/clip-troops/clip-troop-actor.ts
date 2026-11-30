@@ -25,9 +25,9 @@ const LOOPING_CLIPS: ReadonlySet<string> = new Set([RESTING_CLIP, "walk", "run"]
 const FINAL_CLIP = "death";
 const CROSSFADE_SECONDS = 0.2;
 
-export const HEADGEARS = ["helmet", "hood"] as const;
+const HEADGEARS = ["helmet", "hood"] as const;
 export type Headgear = (typeof HEADGEARS)[number];
-export const DEFAULT_HEADGEAR: Headgear = "hood";
+const DEFAULT_HEADGEAR: Headgear = "hood";
 
 export interface ClipTroopTemplate {
   scene: Group;

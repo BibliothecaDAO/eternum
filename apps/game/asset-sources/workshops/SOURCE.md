@@ -1,9 +1,8 @@
 # Craft Yard Workshop
 
 The selected Craft Yard is the production `ResourceLabor` building, outside the board's central keep.
-`/lab/biomes?structures=1` shows the same production asset beside the shipped Farm and Workers Hut. The discarded
-hall source, painting, delivery and lab option are removed. The castle GLB remains for Research and its construction
-card.
+`/lab/biomes?structures=1` shows the same production asset beside the shipped Farm and Workers Hut. The discarded hall
+source, painting, delivery and lab option are removed. The castle GLB remains for Research and its construction card.
 
 `craft-yard.png` is the approved painting. `painted-surfaces.png` supplies clay, oak, limestone and limewash.
 `craft-yard.blend` is the packed Blender 4.5 LTS source:

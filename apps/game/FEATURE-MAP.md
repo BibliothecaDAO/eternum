@@ -35,40 +35,40 @@ presses a Feed story and visits the board's second and third realms in turn (`op
 
 What a player can do and how they get there, so a report or a screenshot can be reproduced. Update it in the change that
 adds, moves or removes a feature. Local dev: `pnpm --dir apps/game dev --host 127.0.0.1 --port <port>`. The dev build's
-lab (`/lab`, `src/lab/README.md`) is five rooms, Kit, HUD, Game, Art and Studio, with one Game and one Device
-switch. Kit → Icons → Frontier guards retains the painting review at `/lab/kit/beast-icons`. In it,
-`/lab/app/<screen>/<page>` shows the shell pages over fixtures (`src/shell/lab/app-lab-fixtures.ts`), and `/lab/kit` the
-HUD's style sheet, the HUD scope of `src/tokens.ts` (HUD_TYPE, HUD_SHEET, HUD_MODES, HUD_PHONE): its tokens, editable
-live (Copy gives the changed values); each game as its age of the lore (Blitz I, Frontier II, Eternum III: Blitz torch
-amber, Frontier violet, Eternum gold, each an accent and a surface); the type scale by role; then every element the HUD
-draws (button, action bubble and badge, troop amount (+500, Max and a slider), transfer sliders with quick shares,
-field, select, switch, checkbox and settings, tooltip and the map's order line, panel, tabs, chip, ring badge, meter,
-list row, event row and notice, window, confirm (Frontier only), loading and empty, top bar and portrait, map plate,
-minimap frame) in every state, beside the versions the game draws today; the lab's Game switch changes the age, its
-Device switch a phone. `pnpm --dir apps/game styles:inventory` counts the client's distinct button, input, tab, panel
-and chip looks. `/lab/kit/shell` the shell kit's components (`/lab/kit/tokens` the token file). `/lab/kit/app` the app's
-style sheet (the pages outside a game): the research behind it (shipped game launchers and menus, desktop then mobile),
-its spec, the app scope of `src/tokens.ts` (APP_TYPE, APP_SHEET), every element in every state beside today's (the
-reward chest at each tier, sealed and opened, among them), and links to the real pages on the sheet over the app lab's
-fixtures; `pnpm --dir apps/game prove:app <base-url> <out-dir>` captures those pages on a desktop and a phone and checks
-them (nothing spills out of its block, every picture loads, one gold verb at most, the page's place the one lit, the
-painting and the bar on a desktop, each place's word whole on a phone), the bar with the longest name beside the install
-notice at 1024 and 1440 px (`/lab/app/long-name`), the phone's four places at 360 px, the account's pages on a desktop
-and a phone (`account`: sign-in's steps, You signed in, out and unnamed, Settings and what its Name, Portrait, Payout
-wallet and Sign out rows open, and each window over the page, Realms' and Connect's, closed from its cross as a player
-presses it), the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`, the map booting,
-sign-in, the season awaited, a roster filling, the map failed with the realm to open, the device limit, a Blitz to
-watch, one ended), and every element of the sheet; `prove:app <base-url> <out-dir> end-map`, on the live stack, opens
-the newest finished game's Results, presses **See the end map** and holds the map to its scene being ready, watched and
-finished. `prove:app <base-url> <out-dir> qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop
-and phone: Share on Results, a release picked on What's new, a legal page's places, a Season row's chips, Settings'
-Name, You with no finished game (`/lab/app/no-games`) and a session with no name (`/lab/app/unnamed`), the phone's own
-card and a Results board (see `boards`). The pages: Play (`/`) leads with Frontier (the player's active Realm, day
-countdown, Enter Realm and Season Race) beside the 4-Aspect Hyperstructures grid, Today's quest, Aspect invite strip,
-and any unseen ended-season results (Blitz and retired Eternum games are not offered on Play); Season (`/season`) shows
-the Season 1 4-Hyperstructure Aspect race stage, Aspect standings, Triumph milestones, Your Standing (with the top 10 of
-the player's Aspect by Glory, from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row
-opening that season's Results), or the archived Playtest board (`src/shell/season-tab/archive/`) while no season runs
+lab (`/lab`, `src/lab/README.md`) is five rooms, Kit, HUD, Game, Art and Studio, with one Game and one Device switch.
+Kit → Icons → Frontier guards retains the painting review at `/lab/kit/beast-icons`. In it, `/lab/app/<screen>/<page>`
+shows the shell pages over fixtures (`src/shell/lab/app-lab-fixtures.ts`), and `/lab/kit` the HUD's style sheet, the HUD
+scope of `src/tokens.ts` (HUD_TYPE, HUD_SHEET, HUD_MODES, HUD_PHONE): its tokens, editable live (Copy gives the changed
+values); each game as its age of the lore (Blitz I, Frontier II, Eternum III: Blitz torch amber, Frontier violet,
+Eternum gold, each an accent and a surface); the type scale by role; then every element the HUD draws (button, action
+bubble and badge, troop amount (+500, Max and a slider), transfer sliders with quick shares, field, select, switch,
+checkbox and settings, tooltip and the map's order line, panel, tabs, chip, ring badge, meter, list row, event row and
+notice, window, confirm (Frontier only), loading and empty, top bar and portrait, map plate, minimap frame) in every
+state, beside the versions the game draws today; the lab's Game switch changes the age, its Device switch a phone.
+`pnpm --dir apps/game styles:inventory` counts the client's distinct button, input, tab, panel and chip looks.
+`/lab/kit/shell` the shell kit's components (`/lab/kit/tokens` the token file). `/lab/kit/app` the app's style sheet
+(the pages outside a game): the research behind it (shipped game launchers and menus, desktop then mobile), its spec,
+the app scope of `src/tokens.ts` (APP_TYPE, APP_SHEET), every element in every state beside today's (the reward chest at
+each tier, sealed and opened, among them), and links to the real pages on the sheet over the app lab's fixtures;
+`pnpm --dir apps/game prove:app <base-url> <out-dir>` captures those pages on a desktop and a phone and checks them
+(nothing spills out of its block, every picture loads, one gold verb at most, the page's place the one lit, the painting
+and the bar on a desktop, each place's word whole on a phone), the bar with the longest name beside the install notice
+at 1024 and 1440 px (`/lab/app/long-name`), the phone's four places at 360 px, the account's pages on a desktop and a
+phone (`account`: sign-in's steps, You signed in, out and unnamed, Settings and what its Name, Portrait, Payout wallet
+and Sign out rows open, and each window over the page, Realms' and Connect's, closed from its cross as a player presses
+it), the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`, the map booting, sign-in,
+the season awaited, a roster filling, the map failed with the realm to open, the device limit, a Blitz to watch, one
+ended), and every element of the sheet; `prove:app <base-url> <out-dir> end-map`, on the live stack, opens the newest
+finished game's Results, presses **See the end map** and holds the map to its scene being ready, watched and finished.
+`prove:app <base-url> <out-dir> qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone:
+Share on Results, a release picked on What's new, a legal page's places, a Season row's chips, Settings' Name, You with
+no finished game (`/lab/app/no-games`) and a session with no name (`/lab/app/unnamed`), the phone's own card and a
+Results board (see `boards`). The pages: Play (`/`) leads with Frontier (the player's active Realm, day countdown, Enter
+Realm and Season Race) beside the 4-Aspect Hyperstructures grid, Today's quest, Aspect invite strip, and any unseen
+ended-season results (Blitz and retired Eternum games are not offered on Play); Season (`/season`) shows the Season 1
+4-Hyperstructure Aspect race stage, Aspect standings, Triumph milestones, Your Standing (with the top 10 of the player's
+Aspect by Glory, from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that
+season's Results), or the archived Playtest board (`src/shell/season-tab/archive/`) while no season runs
 (`/lab/app/no-season/season`); Shop (`/shop`) pairs Spend Fragments (Ancient Seal, seal code redemption, in-game
 Fragment uses) with Buy Fragments (packs, custom amount, linked wallet tokens); You (`/profile`, `/profile/settings`) is
 a single-page hub with an anchored identity rail switching Overview & Realms, Referrals & Invite (`/profile#referrals`:
@@ -643,8 +643,8 @@ an eligible player. The lab proof does not establish those live actions.
 - Ruin: Frontier Map → a discovered fallen realm; its beast still follows the same depth table. Ruins are built
   procedurally at runtime in `src/three/structures/ruin-kit.ts` as four deterministic per-hex variants
   (`procedural:ruin:0..3`) sharing `ProcgenMasonryNodeMaterial` and runtime ground mist. `/lab/biomes?structures=1`
-  shows them with every site on each biome and layer. The `verify:fallen-realm` collision gate checks zero masonry contact
-  across all four procedural variants and four runtime beasts.
+  shows them with every site on each biome and layer. The `verify:fallen-realm` collision gate checks zero masonry
+  contact across all four procedural variants and four runtime beasts.
 
 ### Blitz rules a player meets
 
@@ -823,8 +823,8 @@ same `Icon` / `IconMeaning` contract; its page migration needs no icon migration
 
 ## Workshop — Craft Yard
 
-Open `/lab/biomes?structures=1` (Art → Biomes, Structures & sites). The row shows the production Workshop beside
-every other structure the map draws, at scale one on game terrain; drag to orbit and scroll to inspect.
+Open `/lab/biomes?structures=1` (Art → Biomes, Structures & sites). The row shows the production Workshop beside every
+other structure the map draws, at scale one on game terrain; drag to orbit and scroll to inspect.
 
 On a realm board, built Workshops use Craft Yard; the center keeps its realm, village or camp model. Hovering a Workshop
 names it Workshop. Construction cards use its model render. `/lab/kit/construction` includes the Workshop card at
@@ -961,11 +961,10 @@ zoom. The idle motion remains in model-local coordinates.
 
 `/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer.
 
-`verify:beasts` checks every delivery's budgets, footprint and
-exact `sourceSha256`/`fitSha256` hashes against its committed `asset-sources/tripo/` source GLB and `fit.json` through
-`ship-model.mjs`; `verify:fallen-realm` checks decoded triangles for zero masonry contacts at each production scale.
-Every species ships through `pnpm --dir apps/game ship:model --kind beast`, with one production path per species and no
-separate study GLB.
+`verify:beasts` checks every delivery's budgets, footprint and exact `sourceSha256`/`fitSha256` hashes against its
+committed `asset-sources/tripo/` source GLB and `fit.json` through `ship-model.mjs`; `verify:fallen-realm` checks
+decoded triangles for zero masonry contacts at each production scale. Every species ships through
+`pnpm --dir apps/game ship:model --kind beast`, with one production path per species and no separate study GLB.
 
 Training buildings grant their first rank when built: 12,000 Essence + 3,000 Labor, with the lodge's kind chosen on the
 build sheet. Research and building gems run from Common I to Legendary V; the model shows the highest side level.

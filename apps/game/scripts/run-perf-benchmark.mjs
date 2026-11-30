@@ -27,10 +27,7 @@ const scenario = (name, steps, playtestArgs = []) => ({ name, steps, playtestArg
 const PLANS = {
   local: {
     iterations: 3,
-    scenarios: [
-      scenario("lab-game", "lab-perf-session"),
-      scenario("biomes-lab", "biomes-lab-perf"),
-    ],
+    scenarios: [scenario("lab-game", "lab-perf-session"), scenario("biomes-lab", "biomes-lab-perf")],
   },
   device: { iterations: 3, scenarios: [] },
   "device-layers": { iterations: 3, scenarios: [], labScenarios: ["ethereal-depths", "deep-grown"] },

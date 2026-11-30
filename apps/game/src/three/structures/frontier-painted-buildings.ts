@@ -3,7 +3,7 @@ import { BuildingType } from "@bibliothecadao/types";
 import type { RealmBuildingFamily } from "./realm-building-kit";
 import { REALM_SUPPORT_PATHS } from "./realm-support-kit";
 
-export type FrontierPaintedGroup = "farm" | "workshop" | "barracks" | "training" | "sites";
+type FrontierPaintedGroup = "farm" | "workshop" | "barracks" | "training" | "sites";
 
 interface FrontierPaintedBuilding {
   id: string;
@@ -85,11 +85,3 @@ export function tieredBuildingFamily(type: BuildingType): RealmBuildingFamily | 
   const spec = FRONTIER_BUILDING_MODELS[type];
   return spec?.kind === "tiered" ? spec.family : undefined;
 }
-
-export const FRONTIER_PAINTED_GROUPS: readonly { group: FrontierPaintedGroup; label: string }[] = [
-  { group: "farm", label: "Farm I–V" },
-  { group: "workshop", label: "Workshop I–V" },
-  { group: "barracks", label: "Barracks I–V" },
-  { group: "training", label: "Training buildings" },
-  { group: "sites", label: "Map sites" },
-];

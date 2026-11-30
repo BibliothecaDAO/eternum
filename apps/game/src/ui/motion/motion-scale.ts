@@ -4,8 +4,6 @@
  */
 export type Intensity = 0 | 1 | 2 | 3;
 
-export const INTENSITY_LABEL: Record<Intensity, string> = { 0: "Common", 1: "Uncommon", 2: "Rare", 3: "Epic" };
-
 /**
  * World particles per burst, the extra anticipation before a tell, the Android haptic pattern and the held thing's
  * sway.
@@ -27,9 +25,6 @@ export const EASE = {
   outQuart: [0.25, 1, 0.5, 1],
   inOutCubic: [0.65, 0, 0.35, 1],
 } as const;
-
-/** The pop spring: scale in with overshoot, about 280 ms. */
-export const POP_SPRING = { type: "spring", stiffness: 500, damping: 28 } as const;
 
 /** A counter's roll: 300 + 150·log10(Δ) ms, clamped to 300–1,400, shortened by the repeat speed. */
 export const tickDurationMs = (delta: number, speed: number): number => {
