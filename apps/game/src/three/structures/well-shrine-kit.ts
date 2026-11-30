@@ -4,15 +4,13 @@ import {
   BoxGeometry,
   BufferGeometry,
   CircleGeometry,
+  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
-  Float32BufferAttribute,
   Group,
-  IcosahedronGeometry,
   LatheGeometry,
-  Mesh,
-  Path,
+  OctahedronGeometry,
   Shape,
   SphereGeometry,
   TorusGeometry,
@@ -21,22 +19,17 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
-import type NodeBuilder from "three/src/nodes/core/NodeBuilder.js";
 import {
-  attribute,
   bumpMap,
-  cos,
   float,
   max,
   mix,
   mx_noise_float,
   normalView,
   positionGeometry,
-  positionLocal,
   positionViewDirection,
   positionWorld,
   pow,
-  select,
   sin,
   smoothstep,
   vec2,
@@ -45,7 +38,7 @@ import {
 import { mapAnimationTime } from "../effects/endgame/state";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { createStoneMaterial, createTrimMaterial, finishedMesh } from "./procgen-finish";
-import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { createProcgenGlowMaterial, type ProcgenGlowOptions } from "./procgen-glow-material";
 import { seededRandom } from "../utils/seeded-random";
 import { asProceduralGltf, combineParts, cutStoneBlock, type KitPart, piece } from "./realm-kit-primitives";
 
@@ -61,7 +54,6 @@ export const WELL_WATER_LEVEL = 0.345;
 export const WELL_WATER_RADIUS = 0.245;
 
 const WELL_WATER_KEY = "eternum-procgen-well-water-v2";
-const SHRINE_AURA_KEY = "eternum-procgen-shrine-aura-v2";
 const SHRINE_BEAM_KEY = "eternum-procgen-shrine-beam-v1";
 
 const WELL_STONES = ["#8a8b80", "#9c9d90", "#7a7d73", "#a9a99a"];
@@ -74,22 +66,34 @@ const WELL_ROPE = "#c4a873";
 const WELL_IRON = "#3b3f44";
 const WELL_FLAGSTONE = "#8f8c7e";
 
-const SHRINE_MARBLE = "#e4dcc9";
-const SHRINE_MARBLE_LIGHT = "#f2ece0";
-const SHRINE_MARBLE_SHADE = "#bfb59f";
-const SHRINE_MOSS = "#6a7b4d";
-const SHRINE_GOLD = "#d8a83e";
-const SHRINE_GOLD_BRIGHT = "#f0c85e";
-const SHRINE_BRONZE = "#b28130";
+const ALTAR_GRANITE = ["#7d7a76", "#8e8b85", "#6c6a66", "#9a958c"];
+const ALTAR_SLATE = "#3d4b66";
+const ALTAR_GOLD = "#d8a83e";
+const ALTAR_BRONZE = "#9c6a2c";
+const ALTAR_IRON = "#33363b";
+const ALTAR_IVORY = "#efe4c8";
+const ALTAR_LAUREL = "#58753c";
+const ALTAR_FLAGSTONE = "#8b877c";
+const ALTAR_GLOW: ProcgenGlowOptions = {
+  color: "#ffe9a8",
+  emissive: "#ffb43c",
+  emissiveIntensity: 1.9,
+  pulseSpeed: 0.7,
+  pulseDepth: 0.18,
+  fissureWeight: 0.12,
+  fissureHotColor: "#fff6d8",
+  foldLightWeight: 0.2,
+  roughness: 0.3,
+  metalness: 0.1,
+};
+export const SHRINE_SIGIL_HEIGHT = 0.6;
+export const SHRINE_BOWL_HEIGHT = 0.4;
+export const SHRINE_STONE_FRONT = -0.03;
 
 const DEEP_WATER_COLOR = vec3(0.04, 0.44, 0.48);
 const SHALLOW_WATER_COLOR = vec3(0.16, 0.84, 0.78);
 const WATER_CREST_COLOR = vec3(0.76, 0.99, 0.96);
 const WATER_CAUSTIC_COLOR = vec3(0.18, 0.78, 0.74);
-
-const AURA_BASE_COLOR = vec3(1.0, 0.88, 0.48);
-const AURA_CORE_COLOR = vec3(1.0, 0.98, 0.82);
-const AURA_EMISSIVE_COLOR = vec3(1.45, 0.96, 0.28);
 
 const BEAM_COLOR = vec3(1.0, 0.9, 0.56);
 const BEAM_EMISSIVE = vec3(1.15, 0.88, 0.36);
@@ -117,49 +121,6 @@ class WellWaterNodeMaterial extends FrostedStandardNodeMaterial {
 
   override customProgramCacheKey(): string {
     return WELL_WATER_KEY;
-  }
-}
-
-class ShrineAuraNodeMaterial extends MeshStandardNodeMaterial {
-  constructor() {
-    super();
-    this.name = "Procgen shrine aura";
-    this.roughness = 0.16;
-    this.metalness = 0.14;
-    this.flatShading = false;
-
-    const pulse = sin(mapAnimationTime.mul(2.4)).mul(0.18).add(1.0);
-    const shimmer = sin(positionWorld.y.mul(16.0).sub(mapAnimationTime.mul(3.6)))
-      .mul(0.12)
-      .add(1.0);
-    const ndv = normalView.dot(positionViewDirection).abs().clamp(0, 1);
-    const fresnel = pow(max(float(0.0001), ndv.oneMinus()), float(2.0));
-    this.colorNode = mix(AURA_BASE_COLOR, AURA_CORE_COLOR, fresnel.mul(0.65));
-    this.emissiveNode = AURA_EMISSIVE_COLOR.mul(pulse).mul(shimmer).mul(fresnel.mul(0.7).add(0.95));
-  }
-
-  override setupPosition(builder: NodeBuilder): ReturnType<MeshStandardNodeMaterial["setupPosition"]> {
-    const spin = attribute("aSpin", "float");
-    const isOrb = spin.abs().lessThan(0.05);
-    const angle = mapAnimationTime.mul(spin);
-    const c = cos(angle);
-    const s = sin(angle);
-    const rotated = vec3(
-      positionGeometry.x.mul(c).sub(positionGeometry.z.mul(s)),
-      positionGeometry.y,
-      positionGeometry.x.mul(s).add(positionGeometry.z.mul(c)),
-    );
-    const bob = vec3(
-      positionGeometry.x,
-      positionGeometry.y.add(sin(mapAnimationTime.mul(2.2)).mul(0.022)),
-      positionGeometry.z,
-    );
-    positionLocal.assign(select(isOrb, bob, rotated));
-    return super.setupPosition(builder);
-  }
-
-  override customProgramCacheKey(): string {
-    return SHRINE_AURA_KEY;
   }
 }
 
@@ -214,26 +175,26 @@ export function createWellKit(): GLTF {
 }
 
 export function createShrineKit(): GLTF {
-  const masonryParts: KitPart[] = [];
-  addShrineBaseStones(masonryParts);
-  addShrineColumnsAndArchitrave(masonryParts);
-  addShrineAltar(masonryParts);
+  const stone: KitPart[] = [];
+  const trim: KitPart[] = [];
+  const glow: KitPart[] = [];
+  addAltarDais(stone, trim);
+  addOathStone(stone, glow);
+  addOfferingTable(stone, trim, glow);
+  addTorches(stone, trim, glow);
+  addPostsAndChains(stone, trim);
+  addOfferings(stone, trim, glow);
+  addFlagstones(stone, ALTAR_FLAGSTONE, 0.6);
 
   const root = new Group();
   root.name = "shrine-procgen-kit";
-
-  const masonryMesh = new Mesh(combineParts(masonryParts), createProcgenMasonryMaterial());
-  masonryMesh.name = "shrine:masonry";
-
-  const auraMesh = new Mesh(buildShrineAuraGeometry(), new ShrineAuraNodeMaterial());
-  auraMesh.name = "shrine:aura";
-
-  const beamGeometry = new CylinderGeometry(0.115, 0.15, 0.98, 20, 1, true);
-  beamGeometry.translate(0, 0.73, 0);
-  const beamMesh = new Mesh(beamGeometry, new ShrineBeamNodeMaterial());
-  beamMesh.name = "shrine:beam";
-
-  root.add(masonryMesh, auraMesh, beamMesh);
+  const shimmer = new CylinderGeometry(0.03, 0.07, 0.62, 16, 1, true).translate(0, SHRINE_BOWL_HEIGHT + 0.32, 0.13);
+  root.add(
+    finishedMesh(combineParts(stone), createStoneMaterial(), "shrine:stone"),
+    finishedMesh(combineParts(trim), createTrimMaterial(), "shrine:trim"),
+    finishedMesh(combineParts(glow), createProcgenGlowMaterial(ALTAR_GLOW), "shrine:glow"),
+    finishedMesh(shimmer, new ShrineBeamNodeMaterial(), "shrine:beam"),
+  );
   return asProceduralGltf(root);
 }
 
@@ -385,128 +346,164 @@ function lathe(profile: readonly (readonly [number, number])[], segments: number
   );
 }
 
-function addShrineBaseStones(parts: KitPart[]): void {
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2 + (i % 2) * 0.14;
-    const radius = 0.37 + (i % 3) * 0.065;
-    const w = 0.095 + (i % 3) * 0.028;
-    const d = 0.08 + ((i + 1) % 2) * 0.032;
-    const h = 0.02 + (i % 2) * 0.012;
-    const tone = i % 4 === 0 ? SHRINE_MOSS : i % 2 === 0 ? SHRINE_MARBLE_SHADE : SHRINE_MARBLE;
-    parts.push(piece(cutStoneBlock(w, h, d), tone, Math.cos(angle) * radius, h / 2, Math.sin(angle) * radius, angle));
+function addAltarDais(stone: KitPart[], trim: KitPart[]): void {
+  for (const [radius, y, count] of [
+    [0.5, 0, 14],
+    [0.4, 0.08, 11],
+  ] as const) {
+    for (let block = 0; block < count; block += 1) {
+      const angle = (block / count) * Math.PI * 2;
+      const width = ((Math.PI * 2 * radius) / count) * 0.96;
+      const slab = cutStoneBlock(width, 0.078, 0.14).rotateY(-angle - Math.PI / 2);
+      const at = radius - 0.07;
+      stone.push(piece(slab, ALTAR_GRANITE[block % 4], Math.cos(angle) * at, y + 0.039, Math.sin(angle) * at));
+    }
+    stone.push(piece(new CylinderGeometry(radius - 0.12, radius - 0.12, 0.076, 20), ALTAR_GRANITE[2], 0, y + 0.038, 0));
+    trim.push(piece(new TorusGeometry(radius - 0.002, 0.01, 4, 48).rotateX(Math.PI / 2), ALTAR_GOLD, 0, y + 0.078, 0));
+  }
+  for (let step = 0; step < 2; step += 1) {
+    stone.push(
+      piece(
+        cutStoneBlock(0.3 - step * 0.05, 0.075, 0.1),
+        ALTAR_GRANITE[step + 1],
+        0,
+        0.038 + step * 0.078,
+        0.56 - step * 0.09,
+      ),
+    );
   }
 }
 
-function addShrineColumnsAndArchitrave(parts: KitPart[]): void {
-  const columnRadius = 0.37;
-  for (let index = 0; index < 6; index++) {
-    const angle = (index * Math.PI) / 3 + Math.PI / 6;
-    const cx = Math.cos(angle) * columnRadius;
-    const cz = Math.sin(angle) * columnRadius;
-
-    parts.push(piece(cutStoneBlock(0.11, 0.044, 0.11), SHRINE_MARBLE_SHADE, cx, 0.022, cz, angle));
-    parts.push(piece(new CylinderGeometry(0.048, 0.056, 0.032, 10), SHRINE_MARBLE, cx, 0.056, cz));
-    parts.push(piece(new CylinderGeometry(0.034, 0.042, 0.52, 12), SHRINE_MARBLE_LIGHT, cx, 0.33, cz));
-    parts.push(piece(new CylinderGeometry(0.045, 0.038, 0.026, 12), SHRINE_GOLD, cx, 0.59, cz));
-    parts.push(piece(new CylinderGeometry(0.058, 0.042, 0.05, 10), SHRINE_MARBLE, cx, 0.625, cz));
-    parts.push(piece(cutStoneBlock(0.115, 0.032, 0.115), SHRINE_MARBLE_LIGHT, cx, 0.662, cz, angle));
-  }
-
-  parts.push(piece(hollowRing(0.43, 0.31, 0.092, 24), SHRINE_MARBLE, 0, 0.675, 0));
-  parts.push(piece(hollowRing(0.442, 0.302, 0.024, 24), SHRINE_MARBLE_LIGHT, 0, 0.76, 0));
-  parts.push(piece(hollowRing(0.438, 0.304, 0.02, 24), SHRINE_GOLD, 0, 0.672, 0));
-  parts.push(piece(hollowRing(0.445, 0.302, 0.018, 24), SHRINE_GOLD_BRIGHT, 0, 0.78, 0));
-
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    const rx = Math.cos(angle) * 0.434;
-    const rz = Math.sin(angle) * 0.434;
-    parts.push(piece(new BoxGeometry(0.085, 0.036, 0.016), SHRINE_GOLD, rx, 0.722, rz, -angle + Math.PI / 2));
-  }
-}
-
-function addShrineAltar(parts: KitPart[]): void {
-  parts.push(piece(new CylinderGeometry(0.155, 0.19, 0.055, 8), SHRINE_MARBLE_SHADE, 0, 0.0275, 0));
-  parts.push(piece(new CylinderGeometry(0.11, 0.135, 0.18, 8), SHRINE_MARBLE_LIGHT, 0, 0.145, 0));
-  parts.push(piece(new CylinderGeometry(0.155, 0.125, 0.048, 8), SHRINE_MARBLE, 0, 0.255, 0));
-  parts.push(piece(new CylinderGeometry(0.145, 0.135, 0.02, 12), SHRINE_GOLD_BRIGHT, 0, 0.288, 0));
-  parts.push(piece(new CylinderGeometry(0.115, 0.09, 0.022, 12), SHRINE_BRONZE, 0, 0.296, 0));
-
-  for (let index = 0; index < 4; index++) {
-    const angle = (index * Math.PI) / 2 + Math.PI / 4;
-    const rx = Math.cos(angle) * 0.125;
-    const rz = Math.sin(angle) * 0.125;
-    parts.push(piece(new BoxGeometry(0.024, 0.18, 0.024), SHRINE_GOLD, rx, 0.145, rz, angle));
+function addOathStone(stone: KitPart[], glow: KitPart[]): void {
+  const base = 0.16;
+  stone.push(piece(cutStoneBlock(0.38, 0.06, 0.2), ALTAR_GRANITE[3], 0, base + 0.03, SHRINE_STONE_FRONT - 0.07));
+  const tablet = new Shape();
+  tablet.moveTo(-0.14, 0);
+  tablet.lineTo(0.14, 0);
+  tablet.lineTo(0.13, 0.56);
+  tablet.absarc(0, 0.56, 0.13, 0, Math.PI, false);
+  tablet.lineTo(-0.14, 0);
+  const monolith = new ExtrudeGeometry(tablet, {
+    depth: 0.1,
+    bevelEnabled: true,
+    bevelSize: 0.018,
+    bevelThickness: 0.018,
+    bevelSegments: 1,
+    curveSegments: 10,
+  }).translate(0, base + 0.06, SHRINE_STONE_FRONT - 0.118);
+  stone.push(piece(monolith, ALTAR_SLATE));
+  const face = SHRINE_STONE_FRONT + 0.004;
+  const sigil = (geometry: BufferGeometry, x: number, y: number) => glow.push(piece(geometry, ALTAR_GOLD, x, y, face));
+  sigil(new ConeGeometry(0.014, 0.3, 4).rotateZ(Math.PI), 0, SHRINE_SIGIL_HEIGHT - 0.02);
+  sigil(new BoxGeometry(0.1, 0.016, 0.012), 0, SHRINE_SIGIL_HEIGHT + 0.13);
+  sigil(new BoxGeometry(0.018, 0.05, 0.012), 0, SHRINE_SIGIL_HEIGHT + 0.16);
+  sigil(new ConeGeometry(0.02, 0.06, 6), 0, SHRINE_SIGIL_HEIGHT + 0.22);
+  for (const side of [-1, 1]) {
+    sigil(
+      new TorusGeometry(0.075, 0.008, 4, 12, Math.PI * 0.75).rotateZ(side > 0 ? -Math.PI * 0.42 : Math.PI * 0.67),
+      0,
+      SHRINE_SIGIL_HEIGHT - 0.01,
+    );
   }
 }
 
-function buildShrineAuraGeometry(): BufferGeometry {
-  const entries: { geometry: BufferGeometry; spin: number }[] = [];
+function addOfferingTable(stone: KitPart[], trim: KitPart[], glow: KitPart[]): void {
+  const top = SHRINE_BOWL_HEIGHT - 0.05;
+  stone.push(piece(cutStoneBlock(0.32, top - 0.16, 0.17), ALTAR_GRANITE[1], 0, (top + 0.16) / 2, 0.13));
+  stone.push(piece(cutStoneBlock(0.36, 0.03, 0.2), ALTAR_GRANITE[3], 0, top - 0.015, 0.13));
+  trim.push(piece(new BoxGeometry(0.24, 0.012, 0.004), ALTAR_GOLD, 0, top - 0.08, 0.217));
+  trim.push(
+    piece(
+      lathe(
+        [
+          [0, 0],
+          [0.05, 0],
+          [0.06, 0.012],
+          [0.1, 0.035],
+          [0.118, 0.06],
+          [0.104, 0.062],
+          [0.085, 0.045],
+        ],
+        20,
+      ),
+      ALTAR_BRONZE,
+      0,
+      top,
+      0.13,
+    ),
+  );
+  glow.push(piece(new CircleGeometry(0.088, 20).rotateX(-Math.PI / 2), ALTAR_GOLD, 0, top + 0.05, 0.13));
+}
 
-  const orb = new IcosahedronGeometry(0.082, 2);
-  orb.translate(0, 0.425, 0);
-  entries.push({ geometry: orb, spin: 0 });
-
-  const innerRing = new TorusGeometry(0.185, 0.011, 8, 32);
-  innerRing.rotateX(Math.PI / 2);
-  innerRing.translate(0, 0.165, 0);
-  entries.push({ geometry: innerRing, spin: 1.05 });
-
-  const outerRing = new TorusGeometry(0.245, 0.009, 8, 36);
-  outerRing.rotateX(Math.PI / 2);
-  outerRing.translate(0, 0.235, 0);
-  entries.push({ geometry: outerRing, spin: -0.72 });
-
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2;
-    const tick = new BoxGeometry(0.028, 0.012, 0.014);
-    tick.rotateY(-angle);
-    tick.translate(Math.cos(angle) * 0.245, 0.235, Math.sin(angle) * 0.245);
-    entries.push({ geometry: tick, spin: -0.72 });
+function addTorches(stone: KitPart[], trim: KitPart[], glow: KitPart[]): void {
+  for (const side of [-1, 1]) {
+    const x = side * 0.27;
+    const z = -0.02;
+    stone.push(piece(cutStoneBlock(0.07, 0.04, 0.07), ALTAR_GRANITE[0], x, 0.18, z));
+    trim.push(piece(new CylinderGeometry(0.011, 0.015, 0.46, 6), ALTAR_IRON, x, 0.43, z));
+    trim.push(
+      piece(
+        lathe(
+          [
+            [0.012, 0],
+            [0.045, 0.03],
+            [0.055, 0.06],
+          ],
+          8,
+        ),
+        ALTAR_IRON,
+        x,
+        0.66,
+        z,
+      ),
+    );
+    glow.push(piece(new ConeGeometry(0.04, 0.13, 7).translate(0, 0.065, 0), ALTAR_GOLD, x, 0.69, z));
+    glow.push(piece(new ConeGeometry(0.022, 0.08, 6).translate(0, 0.04, 0), ALTAR_IVORY, x + 0.012, 0.75, z));
   }
+}
 
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2;
-    const mote = new SphereGeometry(0.014, 6, 6);
-    mote.translate(Math.cos(angle) * 0.145, 0.34 + (i % 3) * 0.11, Math.sin(angle) * 0.145);
-    entries.push({ geometry: mote, spin: 0.85 });
-  }
-
-  const parts: KitPart[] = entries.map(({ geometry, spin }) => {
-    const count = geometry.getAttribute("position").count;
-    const spins = new Float32Array(count);
-    spins.fill(spin);
-    geometry.setAttribute("aSpin", new Float32BufferAttribute(spins, 1));
-    return { geometry, color: SHRINE_GOLD_BRIGHT };
+function addPostsAndChains(stone: KitPart[], trim: KitPart[]): void {
+  const angles = [Math.PI * 0.22, Math.PI * 0.78, Math.PI * 1.22, Math.PI * 1.78];
+  const tops = angles.map((angle) => {
+    const at = new Vector3(Math.cos(angle) * 0.44, 0, Math.sin(angle) * 0.44);
+    stone.push(piece(cutStoneBlock(0.07, 0.22, 0.07), ALTAR_GRANITE[3], at.x, 0.19, at.z, -angle));
+    trim.push(piece(new OctahedronGeometry(0.035, 0).scale(1, 0.8, 1), ALTAR_GOLD, at.x, 0.32, at.z));
+    return at.setY(0.27);
   });
-  return combineParts(parts);
+  for (const [from, to] of [
+    [1, 2],
+    [2, 3],
+    [3, 0],
+  ] as const) {
+    addChain(trim, tops[from]!, tops[to]!);
+  }
 }
 
-function hollowRing(
-  outerRadius: number,
-  innerRadius: number,
-  height: number,
-  segments: number,
-  phase = 0,
-): BufferGeometry {
-  const shape = new Shape();
-  for (let index = 0; index <= segments; index++) {
-    const angle = phase + (index / segments) * Math.PI * 2;
-    const x = Math.cos(angle) * outerRadius;
-    const y = Math.sin(angle) * outerRadius;
-    if (index === 0) shape.moveTo(x, y);
-    else shape.lineTo(x, y);
+function addChain(trim: KitPart[], from: Vector3, to: Vector3): void {
+  const links = 9;
+  const along = Math.atan2(to.z - from.z, to.x - from.x);
+  for (let link = 1; link < links; link += 1) {
+    const t = link / links;
+    const at = from.clone().lerp(to, t);
+    at.y -= Math.sin(t * Math.PI) * 0.08;
+    const ring = new TorusGeometry(0.014, 0.004, 4, 8).rotateY(-along + (link % 2) * (Math.PI / 2));
+    trim.push(piece(ring, ALTAR_GOLD, at.x, at.y, at.z));
   }
-  const hole = new Path();
-  for (let index = 0; index <= segments; index++) {
-    const angle = phase - (index / segments) * Math.PI * 2;
-    const x = Math.cos(angle) * innerRadius;
-    const y = Math.sin(angle) * innerRadius;
-    if (index === 0) hole.moveTo(x, y);
-    else hole.lineTo(x, y);
+}
+
+function addOfferings(stone: KitPart[], trim: KitPart[], glow: KitPart[]): void {
+  for (const [x, z, height] of [
+    [-0.17, 0.3, 0.06],
+    [-0.12, 0.33, 0.045],
+    [0.15, 0.31, 0.055],
+    [0.2, 0.28, 0.04],
+  ] as const) {
+    stone.push(piece(new CylinderGeometry(0.011, 0.012, height, 6), ALTAR_IVORY, x, 0.16 + height / 2, z));
+    glow.push(piece(new ConeGeometry(0.008, 0.022, 5), ALTAR_GOLD, x, 0.17 + height, z));
   }
-  shape.holes.push(hole);
-  const geometry = new ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 1 });
-  geometry.rotateX(-Math.PI / 2);
-  return geometry;
+  for (const side of [-1, 1]) {
+    trim.push(
+      piece(new TorusGeometry(0.045, 0.012, 5, 12).rotateX(Math.PI / 2 - 0.3), ALTAR_LAUREL, side * 0.22, 0.03, 0.62),
+    );
+  }
 }
