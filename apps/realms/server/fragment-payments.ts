@@ -24,7 +24,7 @@ import { externalPaymentWorldOf, settleExternalPayments } from "./external-payme
 import { json, readBody } from "./http";
 import { isPaymentPendingOnL2, readPaymentReceipt } from "./l2";
 import { readLinkedWallet } from "./linked-wallet";
-import { avnuQuote, type LordsQuoteReader } from "./lords-price";
+import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
 import { isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import {
@@ -103,7 +103,7 @@ export const fragmentPaymentWorldOf = (
     readEntitlements: shopEntitlementsOf(env, now),
     settleExternal:
       evmRpcUrlOf(env) || solanaRpcUrlOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
-    readLordsQuote: avnuQuote,
+    readLordsQuote: ekuboQuote,
     now,
   };
 };

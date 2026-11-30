@@ -27,7 +27,7 @@ import { PlayPage } from "../play/play-page";
 import { SharedLinkPage } from "../share/shared-link-page";
 import { FragmentsPage } from "../shop/fragments-page";
 import { CosmeticsPage } from "../cosmetics/cosmetics-page";
-import { answerAvnuRead, answerTokenBalances, isAvnuRead } from "./lab-pay-tokens";
+import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { PlayerPage, ProfilePage, SettingsRedirect } from "../profile/profile-pages";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
@@ -361,7 +361,7 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
   if (field !== null) answers["/games/1/leaderboard"] = () => json(labFrontierBoard(field, boardReads++));
   window.fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
-    if (isAvnuRead(url)) return Promise.resolve(answerAvnuRead(url, init?.body?.toString()));
+    if (isEkuboRead(url)) return Promise.resolve(answerEkuboRead(url));
     const answer = answers[url.pathname];
     return answer ? Promise.resolve(answer(url)) : network(input, init);
   };

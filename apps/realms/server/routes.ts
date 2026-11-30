@@ -18,7 +18,7 @@ import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { handleOperatorCredit } from "./fragment-credit";
 import { keepBrowser, noteBrowser } from "./browsers";
-import { avnuQuote } from "./lords-price";
+import { ekuboQuote } from "./lords-price";
 import { handleFragmentPrice } from "./fragment-price";
 import {
   fragmentPaymentWorldOf,
@@ -207,7 +207,7 @@ export const routeIdentityRequest = async (
       db: env.DB,
       access: shopAccessOf(env, platform.fetchShard, nowSeconds),
       readEntitlements: shopEntitlementsOf(env, nowSeconds),
-      readLordsQuote: avnuQuote,
+      readLordsQuote: ekuboQuote,
       payee: lordsPayeeOf(env),
       now: nowSeconds,
     });

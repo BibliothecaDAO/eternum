@@ -1,5 +1,5 @@
 import type { FragmentPrice } from "@realms-world/identity";
-import { avnuLordsPurchase, avnuUsdPrices, MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
+import { ekuboLordsCost, ekuboLordsPurchase, MAINNET_TOKENS, withSlippage, type MainnetToken } from "@realms-world/chain";
 import type { Call } from "starknet";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -15,9 +15,7 @@ export const PAY_TOKEN_ICONS = {
   usdc: "brand-usdc",
 } as const satisfies Record<MainnetToken, IconMeaning>;
 
-const SLIPPAGE = 0.01;
-const SLIPPAGE_PERCENT = BigInt(Math.round(SLIPPAGE * 100));
-const USD_SCALE = 1e9;
+const SLIPPAGE_BPS = 50n;
 const FEE_ROOM_PER_FEE_PRICED = 2n;
 
 export type FragmentQuote = NonNullable<FragmentPrice["quote"]>;
@@ -74,14 +72,13 @@ const transferCallsFor = (quote: FragmentQuote): Call[] => {
 export const paymentIn = async (
   token: PayToken,
   quote: FragmentQuote,
-  payer: string,
   passkey: boolean,
 ): Promise<TokenPayment> => {
   const lordsWei = BigInt(quote.lordsWei);
   const transfers = transferCallsFor(quote);
   if (token.key === "lords") return { token, cost: lordsWei, most: lordsWei, calls: transfers, lordsBought: 0n };
   const purchase = (lords: bigint) =>
-    avnuLordsPurchase({ sellToken: token.address, lordsWei: lords, taker: payer, slippage: SLIPPAGE });
+    ekuboLordsPurchase({ sellToken: token.address, lordsWei: lords, slippageBps: SLIPPAGE_BPS });
   const exact = await purchase(lordsWei);
   const priced = passkey ? ((await defaultWalletFeeOf([...exact.calls, ...transfers]))?.max ?? 0n) : 0n;
   const fee = priced * FEE_ROOM_PER_FEE_PRICED;
@@ -95,22 +92,16 @@ export const paymentIn = async (
   };
 };
 
-export const readPayTokenPrices = (tokens: readonly PayToken[]) => avnuUsdPrices(tokens.map(({ address }) => address));
-
-export const estimatedCostIn = (token: PayToken, quote: FragmentQuote, usd: Record<string, number>): bigint => {
+export const readPayTokenCosts = async (tokens: readonly PayToken[], quote: FragmentQuote) => {
   const lordsWei = BigInt(quote.lordsWei);
-  if (token.key === "lords") return lordsWei;
-  const lordsUsd = scaledUsd(usdAt(usd, quote.token));
-  const tokenUsd = scaledUsd(usdAt(usd, token.address));
-  if (lordsUsd === 0n || tokenUsd === 0n) throw new Error(`No price for ${token.symbol}`);
-  const numerator = lordsWei * lordsUsd * (100n + SLIPPAGE_PERCENT) * 10n ** BigInt(token.decimals);
-  const denominator = 100n * tokenUsd * 10n ** BigInt(MAINNET_TOKENS.lords.decimals);
-  return (numerator + denominator - 1n) / denominator;
+  const swapped = tokens.filter(({ key }) => key !== "lords");
+  const costs = await Promise.allSettled(swapped.map(({ address }) => ekuboLordsCost(address, lordsWei)));
+  const known = swapped.flatMap((token, index) => {
+    const cost = costs[index]!;
+    return cost.status === "fulfilled" ? [[token.address, withSlippage(cost.value, SLIPPAGE_BPS)] as const] : [];
+  });
+  if (swapped.length > 0 && known.length === 0) throw (costs[0] as PromiseRejectedResult).reason;
+  return Object.fromEntries(known) as Record<string, bigint>;
 };
-
-const usdAt = (usd: Record<string, number>, address: string) =>
-  Object.entries(usd).find(([priced]) => BigInt(priced) === BigInt(address))?.[1];
-
-const scaledUsd = (usd: number | undefined) => BigInt(Math.round((usd ?? 0) * USD_SCALE));
 
 const isMainnetLords = (address: string) => BigInt(address) === BigInt(MAINNET_TOKENS.lords.address);

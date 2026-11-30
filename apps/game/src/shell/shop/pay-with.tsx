@@ -11,11 +11,10 @@ import { tokenBalanceOf } from "@/ui/modules/identity/wallet-send";
 import { Loading } from "../loading";
 import { lordsOf } from "../value/ledger";
 import {
-  estimatedCostIn,
   PAY_TOKEN_ICONS,
   payTokensFor,
   paymentIn,
-  readPayTokenPrices,
+  readPayTokenCosts,
   type FragmentQuote,
   type PayToken,
 } from "./pay-tokens";
@@ -135,33 +134,33 @@ const useTokenPayments = (
     })),
   });
   const holdsSwappable = tokens.some((token, index) => token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n);
-  const prices = useQuery({
-    queryKey: ["payTokenPrices", quote.id],
-    queryFn: () => readPayTokenPrices(tokens),
+  const costs = useQuery({
+    queryKey: ["payTokenCosts", quote.id],
+    queryFn: () => readPayTokenCosts(tokens, quote),
     enabled: holdsSwappable,
     retry: false,
   });
   const affordable = tokens.flatMap((token, index) => {
     const held = balances[index]?.data;
-    const estimate = estimateOf(token, quote, prices.data);
+    const estimate = estimateOf(token, quote, costs.data);
     return held !== undefined && estimate !== null && held >= estimate ? [{ token, estimate, held }] : [];
   });
   const choice = affordable.find(({ token }) => token.key === chosen) ?? affordable[0];
   const payment = useQuery({
     queryKey: ["payTokenPayment", choice?.token.address, quote.id, payer, passkey],
-    queryFn: () => paymentIn(choice!.token, quote, payer, passkey),
+    queryFn: () => paymentIn(choice!.token, quote, passkey),
     enabled: choice !== undefined,
     retry: false,
   });
-  const pending = balances.some(({ isPending }) => isPending) || prices.isLoading;
+  const pending = balances.some(({ isPending }) => isPending) || costs.isLoading;
   const unread = balances.find(({ error }) => error);
   const failure = unread
     ? { service: "ledger" as const, error: unread.error }
-    : prices.error
-      ? { service: "market" as const, error: prices.error }
+    : costs.error
+      ? { service: "market" as const, error: costs.error }
       : null;
   const retry = () => {
-    for (const query of [...balances, prices, payment]) if (query.error) void query.refetch();
+    for (const query of [...balances, costs, payment]) if (query.error) void query.refetch();
   };
   return {
     pending,
@@ -175,10 +174,8 @@ const useTokenPayments = (
   };
 };
 
-const estimateOf = (token: PayToken, quote: Quote, usd: Record<string, number> | undefined): bigint | null => {
-  if (token.key === "lords") return BigInt(quote.lordsWei);
-  return usd ? estimatedCostIn(token, quote, usd) : null;
-};
+const estimateOf = (token: PayToken, quote: Quote, costs: Record<string, bigint> | undefined): bigint | null =>
+  token.key === "lords" ? BigInt(quote.lordsWei) : (costs?.[token.address] ?? null);
 
 const costOf = (token: PayToken, cost: bigint) =>
   token.key === "lords"

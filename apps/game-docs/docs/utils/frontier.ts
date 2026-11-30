@@ -1028,7 +1028,7 @@ export const FRONTIER = {
     payTokens: allPayTokens,
     ethereumPayTokens: railPayTokens("evm"),
     solanaPayTokens: railPayTokens("solana"),
-    lordsNote: `The Shop takes ${MAINNET_TOKENS.lords.symbol} (or swaps ${swapPayTokens} into ${MAINNET_TOKENS.lords.symbol} through AVNU) for Fragments.`,
+    lordsNote: `The Shop takes ${MAINNET_TOKENS.lords.symbol} (or swaps ${swapPayTokens} into ${MAINNET_TOKENS.lords.symbol} through Ekubo) for Fragments.`,
     statusNote: anySpendEnabled
       ? "Spending Fragments is on."
       : `Spending Fragments is turned off during the final testnet (${SEASON_ONE_CALENDAR.testnetDates} UTC).`,

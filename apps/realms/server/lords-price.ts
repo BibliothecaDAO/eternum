@@ -1,11 +1,11 @@
-import { avnuLordsWeiFor } from "@realms-world/chain";
+import { ekuboLordsWeiFor } from "@realms-world/chain";
 import { roundUpLords } from "@bibliothecadao/types";
 
-/** The market's cost of an amount in LORDS wei, from AVNU; throws when it cannot quote. */
+/** The market's cost of an amount in LORDS wei, from Ekubo; throws when it cannot quote. */
 export type LordsQuoteReader = (cents: number) => Promise<bigint>;
 
-/** AVNU, the one market source. */
-export const avnuQuote: LordsQuoteReader = (cents) => avnuLordsWeiFor(cents);
+/** Ekubo, the one market source. */
+export const ekuboQuote: LordsQuoteReader = (cents) => ekuboLordsWeiFor(cents);
 
 /**
  * The one pricing of a LORDS amount: `cents` dollars-first, quoted by the market at the moment of asking, in whole LORDS
