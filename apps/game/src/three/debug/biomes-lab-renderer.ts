@@ -63,9 +63,16 @@ import { isCoarsePointer } from "@/utils/pointer";
 
 const STORM = { skyDarkness: 0.6, fogDensity: 0.5, sunOcclusion: 0.6, ambientBoost: 0.2 };
 const FOOTPRINT_RADIUS = HEX_SIZE * 0.5;
-const MAP_CAMERA = { height: 22, back: 20 };
-const GROUND_CAMERA = { height: 1.4, back: 7 };
+const MAP_CAMERA = { targetRow: 0, eyeRow: 0, height: 34, back: 30, lift: 0 };
+const GROUND_CAMERA = {
+  targetRow: BIOMES_LAB_BANDS.beasts.firstRow,
+  eyeRow: BIOMES_LAB_BANDS.beasts.firstRow - 2,
+  height: 1.2,
+  back: 0,
+  lift: 0.6,
+};
 const OWN_COLOUR = "#4fae5b";
+const SKY = 0x819997;
 
 interface Placed {
   label: string;
@@ -106,7 +113,7 @@ class BiomesLabGround {
   constructor(scene: Scene) {
     configureWorldSunShadows(this.sun, true, 2048);
     scene.add(this.terrain.object3d, this.sun, this.sun.target, this.ambient, this.hemisphere);
-    this.atmosphere = new WorldAtmosphereController(scene, this.sun, this.hemisphere, this.ambient, new Fog(0x819997));
+    this.atmosphere = new WorldAtmosphereController(scene, this.sun, this.hemisphere, this.ambient, new Fog(SKY));
     this.terrain.setQuality("high");
   }
 
@@ -376,10 +383,11 @@ function aimCamera(
   ground: ProceduralTerrain,
 ) {
   const pose = settings.camera === "ground" ? GROUND_CAMERA : MAP_CAMERA;
-  const targetZ = settings.camera === "ground" ? -1 : 0;
-  const targetY = ground.sampleHeight(0, targetZ);
-  controls.target.set(0, targetY, targetZ);
-  camera.position.set(0, targetY + pose.height, targetZ + pose.back);
+  const target = terrainHexToWorld(0, pose.targetRow);
+  const eye = terrainHexToWorld(0, pose.eyeRow);
+  const groundY = ground.sampleHeight(target.x, target.z);
+  controls.target.set(target.x, groundY + pose.lift, target.z);
+  camera.position.set(eye.x, groundY + pose.height, eye.z + pose.back);
   controls.update();
 }
 
@@ -397,6 +405,7 @@ export async function mountBiomesLab(
   });
   const renderer = runtime.renderer as LoopRenderer;
   const scene = new Scene();
+  scene.background = new Color(SKY);
   const camera = new PerspectiveCamera(34, 1, 0.1, 400);
   const controls = new OrbitControls(camera, renderer.domElement);
   const ground = new BiomesLabGround(scene);
@@ -404,6 +413,8 @@ export async function mountBiomesLab(
   const compile = createPipelineCompiler({
     getRenderer: () => runtime.renderer as PipelineCompilingRenderer,
     getCamera: () => camera,
+    compileObjectAsync: (object, viewer, targetScene) =>
+      runtime.backend.compileObjectAsync?.(object, viewer, targetScene) ?? Promise.resolve(),
   });
   const armies = new BiomesLabArmies(
     scene,
@@ -415,7 +426,7 @@ export async function mountBiomesLab(
   const observer = new ResizeObserver(() => {
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
-    renderer.setSize(width, height);
+    runtime.backend.resize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   });
@@ -492,7 +503,7 @@ export async function mountBiomesLab(
       models.update(delta);
       ground.frame(delta, controls.target, settings);
       controls.update();
-      renderer.render(scene, camera);
+      runtime.backend.renderFrame({ mainCamera: camera, mainScene: scene, sceneName: "biomes-lab" });
     });
 
     return {
