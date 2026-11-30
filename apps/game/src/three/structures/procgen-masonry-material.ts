@@ -34,6 +34,8 @@ import { FrostedStandardNodeMaterial } from "../effects/game-map-material-librar
 import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
 
 const PROCGEN_MASONRY_KEY = "eternum-procgen-masonry-v2";
+const PROCGEN_GILT_KEY = "eternum-procgen-gilt-v1";
+const GILT_METAL_SHARE = 0.2;
 const PROCGEN_MASONRY_FLAG = "procgenMasonryMaterial";
 const STONE_ROUGHNESS = 0.84;
 const STONE_METALNESS = 0.05;
@@ -64,9 +66,9 @@ interface SharedMasonryNodes {
 class ProcgenMasonryNodeMaterial extends FrostedStandardNodeMaterial {
   private readonly sharedNodes: SharedMasonryNodes;
 
-  constructor() {
+  constructor(private readonly gilt: boolean) {
     super();
-    this.name = "Procgen masonry";
+    this.name = gilt ? "Procgen gilt" : "Procgen masonry";
     this.vertexColors = true;
     this.roughness = STONE_ROUGHNESS;
     this.metalness = STONE_METALNESS;
@@ -79,12 +81,13 @@ class ProcgenMasonryNodeMaterial extends FrostedStandardNodeMaterial {
   }
 
   override customProgramCacheKey(): string {
-    return PROCGEN_MASONRY_KEY;
+    return this.gilt ? PROCGEN_GILT_KEY : PROCGEN_MASONRY_KEY;
   }
 
   override setupDiffuseColor(builder: NodeBuilder): void {
     MeshStandardNodeMaterial.prototype.setupDiffuseColor.call(this, builder);
-    masonryMetalMask.assign(computeMetalMask(diffuseColor.rgb));
+    const metalMask = computeMetalMask(diffuseColor.rgb);
+    masonryMetalMask.assign(this.gilt ? metalMask.mul(GILT_METAL_SHARE) : metalMask);
     const weathered = applyMasonryWeathering(diffuseColor.rgb, this.sharedNodes, masonryMetalMask);
     diffuseColor.rgb.assign(applyEndgameFrost(weathered));
   }
@@ -95,7 +98,11 @@ export function isProcgenMasonryMaterial(material: Material | null | undefined):
 }
 
 export function createProcgenMasonryMaterial(): FrostedStandardNodeMaterial {
-  return new ProcgenMasonryNodeMaterial();
+  return new ProcgenMasonryNodeMaterial(false);
+}
+
+export function createProcgenGiltMaterial(): FrostedStandardNodeMaterial {
+  return new ProcgenMasonryNodeMaterial(true);
 }
 
 function createSharedMasonryNodes(): SharedMasonryNodes {

@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { isRealmModelPath, isSettlementModelPath } from "../constants/scene-constants";
 import { REALM_RANKS, wornRealmSkin } from "../cosmetics/realm-skins";
 import { resolveBuildingModelSelection } from "../scenes/hexception-building-model";
+import { devconRealmKitPath } from "./devcon-realm-kit";
 import { requireFlagAnchors } from "./flag-anchors";
 import { withFlagCloth } from "./flag-cloth";
 import {
@@ -34,6 +35,7 @@ import {
   seasonOneRealmKitPath,
 } from "./realm-kit";
 import { resolveStructureRotationY } from "./structure-orientation";
+import { REALM_KIT_HEIGHT_BAND } from "../test-utils/realm-kit-heights";
 
 const MAX_TRIANGLES_BY_LEVEL = {
   0: 8000,
@@ -41,13 +43,6 @@ const MAX_TRIANGLES_BY_LEVEL = {
   2: 16000,
   3: 20000,
 } as const satisfies Record<RealmLevels, number>;
-
-const HEIGHT_BAND_BY_LEVEL = {
-  0: { min: 0.65, max: 0.85 },
-  1: { min: 1.05, max: 1.32 },
-  2: { min: 1.8, max: 2.25 },
-  3: { min: 2.65, max: 3.15 },
-} as const satisfies Record<RealmLevels, { min: number; max: number }>;
 
 const MAX_HEIGHT_TO_WIDTH_BY_LEVEL = {
   0: 0.5,
@@ -84,7 +79,7 @@ describe("Season 1 procedural Aspect Realm kit", () => {
 
     for (const level of SEASON_ONE_REALM_KIT_LEVELS) {
       const signatures = new Set<string>();
-      const heightBand = HEIGHT_BAND_BY_LEVEL[level];
+      const heightBand = REALM_KIT_HEIGHT_BAND[level];
       const maxTriangles = MAX_TRIANGLES_BY_LEVEL[level];
 
       for (const { id: aspect } of aspects) {
@@ -378,14 +373,19 @@ describe("Season 1 procedural Aspect Realm kit", () => {
       }
     }
 
-    for (const family of [REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN, REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN]) {
+    for (const [family, variant] of [
+      [REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN, "devcon"],
+      [REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN, "golden"],
+    ] as const) {
       for (const level of SEASON_ONE_REALM_KIT_LEVELS) {
         const wornFamily = wornRealmSkinFamily(
           { sealHeld: false, aspect: 1, hasWonder: false, goldenDevconHeld: true },
           family,
         );
         expect(wornFamily).toBe(family);
-        expect(realmModelIndex(level, false, 1, wornFamily)).toBe(level);
+        expect(REALM_ASSETS[realmModelIndex(level, false, 1, wornFamily)]!.path).toBe(
+          devconRealmKitPath(variant, level),
+        );
         const hexSelection = resolveBuildingModelSelection(keepBuilding, {
           stage: level,
           mainStructureType: StructureType.Realm,
@@ -394,7 +394,7 @@ describe("Season 1 procedural Aspect Realm kit", () => {
           frontier: true,
           realmSkin: wornFamily,
         });
-        expect(hexSelection.tierPath).toBeUndefined();
+        expect(hexSelection.tierPath).toBe(devconRealmKitPath(variant, level));
       }
     }
   });

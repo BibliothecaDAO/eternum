@@ -30,33 +30,6 @@ vi.mock("@bibliothecadao/eternum", () => {
   );
 });
 
-vi.mock("@bibliothecadao/types", () => {
-  const enumProxy = new Proxy(
-    {},
-    {
-      get: (_, key) => key,
-    },
-  );
-
-  return new Proxy(
-    {
-      TroopTier: { T1: "T1", T2: "T2", T3: "T3" },
-      TroopType: { Knight: "Knight", Archer: "Archer", Paladin: "Paladin" },
-      StructureType: { Realm: "Realm", Hyperstructure: "Hyperstructure", Bank: "Bank", FragmentMine: "FragmentMine" },
-      ResourcesIds: { StaminaRelic1: 1, Copper: 2, ColdIron: 3 },
-      BiomeType: enumProxy,
-      BuildingType: enumProxy,
-      RealmLevelNames: enumProxy,
-      RealmLevels: enumProxy,
-      ResourceMiningTypes: enumProxy,
-    } as Record<string, unknown>,
-    {
-      get: (target, prop) => (prop in target ? target[prop as string] : enumProxy),
-      has: () => true,
-    },
-  );
-});
-
 Object.defineProperty(navigator, "getBattery", {
   configurable: true,
   value: vi.fn(async () => ({ charging: true })),

@@ -17,8 +17,11 @@ export function RealmSeriesLab() {
     distance: Number(params.get("distance") ?? 20),
     lineup: params.get("lineup") === "1",
     s1: params.get("s1") === "1",
+    devcon: params.get("devcon") === "1",
     reference:
-      params.get("wonder") === "1" || params.get("s1") === "1" ? undefined : (params.get("reference") ?? undefined),
+      params.get("wonder") === "1" || params.get("s1") === "1" || params.get("devcon") === "1"
+        ? undefined
+        : (params.get("reference") ?? undefined),
     comparison:
       params.get("comparison") === "before" ? "before" : params.get("comparison") === "pair" ? "pair" : "after",
   };
