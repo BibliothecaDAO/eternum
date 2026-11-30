@@ -195,4 +195,41 @@ describe("terrain dressed ground", () => {
     expect(sharedBladeMatDispose).toHaveBeenCalledOnce();
     expect(sharedRockMatDispose).toHaveBeenCalledOnce();
   });
+
+  it("skips dressed-ground worker buffers, scatter pools, and blanket meshes when disabled on a terrain instance", async () => {
+    const cells = [cell(0, 0, BiomeType.Grassland), cell(1, 0, BiomeType.Scorched), cell(2, 0, BiomeType.Snow)];
+    const dressedPage = prepareTerrainPage(pageRequest(cells));
+    const bareRequest = pageRequest(cells, { dressedGround: false });
+    const barePage = prepareTerrainPage(bareRequest);
+
+    expect(dressedPage.dressedGround).not.toBeNull();
+    expect(barePage.dressedGround).toBeNull();
+    expect(barePage.diagnostics.geometryBytes).toBeLessThan(dressedPage.diagnostics.geometryBytes);
+    expect(barePage.fingerprint).not.toBe(dressedPage.fingerprint);
+
+    const terrain = new ProceduralTerrain({ dressedGround: false });
+    expect(terrain.object3d.getObjectByName("terrain-dressed-pools")).toBeUndefined();
+    expect(terrain.object3d.getObjectByName("terrain-dressed-blades")).toBeUndefined();
+
+    const preparedFromAsync = await terrain.preparePageAsync(pageRequest(cells));
+    expect(preparedFromAsync.dressedGround).toBeNull();
+
+    terrain.present([dressedPage]);
+    const dressedObjects: string[] = [];
+    terrain.object3d.traverse((object) => {
+      if (object.name.startsWith("terrain-dressed-")) dressedObjects.push(object.name);
+    });
+    expect(dressedObjects).toEqual([]);
+    expect(terrain.getPropStats().groundCoverInstances).toBe(0);
+    expect(terrain.getUploadMetrics()).toMatchObject({
+      dressedBlanketIndexWrites: 0,
+      dressedInstancesUploaded: 0,
+      dressedPoolRewrites: 0,
+    });
+    expect(terrain.summarize([dressedPage]).triangles).toBe(dressedPage.diagnostics.triangles);
+
+    terrain.setQuality("balanced");
+    terrain.refreshPropOccupancy(() => true);
+    terrain.dispose();
+  });
 });

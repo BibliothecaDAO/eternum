@@ -148,7 +148,8 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   const basaltInstances = basalt.length ? new Float32Array(basalt) : null;
   const borderBuffers = borders.positions.length ? finalizeBorders(borders) : null;
   const propInstances = request.plain ? [] : prepareTerrainPropInstances(request, field);
-  const dressedGround = request.plain ? null : prepareTerrainDressedGround(request, field);
+  const dressedGround =
+    request.plain || request.dressedGround === false ? null : prepareTerrainDressedGround(request, field);
   const shroudInstances = prepareTerrainShroudInstances(request, field);
   const geometryBytes =
     countGeometryBytes(buffers) +
@@ -664,6 +665,7 @@ function fingerprintPreparedPage(
     JSON.stringify({
       cells: canonicalCells(request.cells),
       climate: request.climate,
+      dressedGround: !request.plain && request.dressedGround !== false,
       surfacePresentation: request.surfacePresentation,
       halo: canonicalCells(request.halo),
       mapCenter: request.mapCenter,

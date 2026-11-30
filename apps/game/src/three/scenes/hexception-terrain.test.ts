@@ -3,6 +3,7 @@ import { BiomeType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { createLocalTerrainLabRequest } from "@/three/debug/local-terrain-lab";
 import { TerrainField } from "@/three/terrain/terrain-field";
+import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { getTerrainPropPlacementLayer } from "@/three/terrain/terrain-prop-catalog";
 import { prepareTerrainPropInstances } from "@/three/terrain/terrain-props";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
@@ -74,6 +75,26 @@ describe("local plant density", () => {
     expect(localTrees).toBeGreaterThan(0);
     expect(localTrees * span).toBeGreaterThan(mapTrees * 0.6);
     expect(localTrees * span).toBeLessThan(mapTrees * 1.4);
+  });
+
+  it("omits dressed-ground blankets and scatter from local realm terrain pages", () => {
+    const biomes = [BiomeType.Grassland, BiomeType.Scorched, BiomeType.Snow, BiomeType.Taiga] as const;
+    const cells = getLocalHexDisk({ col: 0, row: 0 }, 3).map(({ col, row }, index) => {
+      const biome = biomes[index % biomes.length]!;
+      return {
+        biome,
+        col,
+        explored: true,
+        occupied: false,
+        previewBiome: biome,
+        row,
+      };
+    });
+    const local = createHexceptionTerrainRequest(cells, NEUTRAL_BIOME_CLIMATE, "local-undressed");
+    const prepared = prepareTerrainPage(local);
+
+    expect(local.dressedGround).toBe(false);
+    expect(prepared.dressedGround).toBeNull();
   });
 });
 
