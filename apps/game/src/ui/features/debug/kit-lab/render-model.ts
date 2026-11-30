@@ -4,6 +4,7 @@ import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { SPIRE_MODEL_PATH } from "@/three/structures/spire-kit";
 import { gltfLoader, configureGltfTextureSupport } from "@/three/utils/gltf-loader";
 import { PROCEDURAL_CHEST_PATH } from "@/three/structures/reward-tile-kit";
+import { isGroundLight } from "@/three/structures/procgen-ground-light";
 
 export async function renderModel(model: string, pixels = 384) {
   const Renderer = WebGPURenderer as unknown as new (options: {
@@ -57,8 +58,7 @@ export async function renderModel(model: string, pixels = 384) {
     object.traverse((part) => {
       if (!(part instanceof T.Mesh)) return;
       const materials = Array.isArray(part.material) ? part.material : [part.material];
-      if (materials.every((material) => material.name === "Earth") || part.name.startsWith("OUTCROP"))
-        terrain.push(part);
+      if (materials.every((material) => material.name === "Earth") || isGroundLight(part)) terrain.push(part);
     });
     for (const part of terrain) part.removeFromParent();
     const bounds = new T.Box3().setFromObject(object);

@@ -15,10 +15,10 @@ type CompareRow = {
 };
 
 /** One row's cells: the thing's word takes what is left, each figure a fixed column so the rows read across. */
-const ROW = "flex items-center gap-2";
+const ROW = "flex items-center gap-1.5";
 const WORD = "flex min-w-0 flex-1 items-center gap-1.5";
-const FIGURE = "min-w-16 shrink-0 whitespace-nowrap text-center";
-const ARROW = "w-4 shrink-0 text-center";
+const FIGURE = "min-w-14 shrink-0 whitespace-nowrap text-center";
+const ARROW = "w-3.5 shrink-0 text-center";
 
 /**
  * What a card gives now beside what its next step gives, read across one table (the owner's pick A, 26 October: "the
@@ -38,8 +38,8 @@ export const CompareRows = ({
   rows: readonly CompareRow[];
 }) => {
   return (
-    <div data-compare className="flex flex-col gap-1 text-hud-body tabular-nums">
-      <div className={cn(ROW, "px-2 text-hud-label text-hud-muted")}>
+    <div data-compare className="flex flex-col gap-0.5 text-hud-body tabular-nums">
+      <div className={cn(ROW, "px-1 text-hud-label text-hud-muted")}>
         <span className="flex min-w-0 flex-1">{corner}</span>
         <span className={cn(FIGURE, "flex justify-center")}>{now}</span>
         {next !== undefined && (
@@ -53,7 +53,7 @@ export const CompareRows = ({
         const face = (
           <>
             <span className={cn(WORD, "text-hud-ink")}>
-              <IconGroup name={row.icon} size={24} />
+              <IconGroup name={row.icon} size={20} />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate">{row.word}</span>
                 {row.line && (
@@ -79,7 +79,7 @@ export const CompareRows = ({
           </>
         );
         return (
-          <div key={row.word} className={cn(ROW, "px-2 py-0.5")}>
+          <div key={row.word} className={cn(ROW, "px-1 py-0")}>
             {face}
           </div>
         );
