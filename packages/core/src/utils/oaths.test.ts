@@ -2,7 +2,14 @@ import { orders, TroopTier, TroopType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeOathConstants as oaths } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { chooseOath, oathCards, oathRerollIndex, rerollOath } from "./oaths";
+import {
+  chooseOath,
+  isOathSlotRerolled,
+  oathCards,
+  oathRerollIndex,
+  rerollOath,
+  supportsPerSlotOathReroll,
+} from "./oaths";
 
 const pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
 const progress: NativeRows["ArmyProgress"] = {
@@ -52,24 +59,71 @@ describe("Oath picks", () => {
     expect(() => chooseOath(progress, pick, oaths.GIANTS, null)).toThrow("not offered");
     expect(() => chooseOath(progress, pick, oaths.FOX, oaths.POWER)).toThrow("Empty");
   });
-  it("redraws one card of a pick once, to an Oath neither held nor shown, and the redrawn card can be taken", () => {
+  it("redraws one card a pick before release 34, and each card slot independently from release 34", () => {
     const bit = (oath: number) => 1 << (oath - 1);
-    const rerolled = rerollOath(progress, pick, 1, oaths.SKILL);
-    expect(rerolled.oath_pick).toBe(
+    expect(supportsPerSlotOathReroll(undefined)).toBe(false);
+    expect(supportsPerSlotOathReroll(33)).toBe(false);
+    expect(supportsPerSlotOathReroll(34)).toBe(true);
+
+    const legacy = rerollOath(progress, pick, 1, oaths.SKILL, false);
+    expect(legacy.oath_pick).toBe(
       oaths.POWER - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED,
     );
-    expect(oathCards(rerolled.oath_pick)).toEqual([oaths.POWER, oaths.SKILL, oaths.RAGE]);
-    expect(oathRerollIndex(pick, 0, oaths.RAGE)).toBe(2);
-    expect(oathRerollIndex(rerolled.oath_pick, 0, oaths.SKILL)).toBeNull();
-    expect(oathRerollIndex(rerolled.oath_pick, 0, oaths.RAGE)).toBeNull();
-    expect(() => rerollOath(rerolled, rerolled.oath_pick, 2, oaths.GIANTS)).toThrow("not rerollable");
-    expect(() => rerollOath(progress, pick, 0, oaths.FOX)).toThrow("not drawable");
-    expect(() => rerollOath({ ...progress, oaths: bit(oaths.SKILL) }, pick, 0, oaths.SKILL)).toThrow("not drawable");
-    expect(() => rerollOath(progress, rerolled.oath_pick, 0, oaths.GIANTS)).toThrow("changed");
+    expect(oathRerollIndex(legacy.oath_pick, 0, oaths.POWER, false)).toBeNull();
+    expect(oathRerollIndex(legacy.oath_pick, 0, oaths.SKILL, false)).toBeNull();
+    expect(oathRerollIndex(legacy.oath_pick, 0, oaths.RAGE, false)).toBeNull();
+    expect(() => rerollOath(legacy, legacy.oath_pick, 2, oaths.GIANTS, false)).toThrow("not rerollable");
+
+    const afterSlot1 = rerollOath(progress, pick, 1, oaths.SKILL, true);
+    expect(afterSlot1.oath_pick).toBe(
+      oaths.POWER - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + (oaths.REROLLED << 1),
+    );
+    expect(oathCards(afterSlot1.oath_pick)).toEqual([oaths.POWER, oaths.SKILL, oaths.RAGE]);
+    expect(isOathSlotRerolled(afterSlot1.oath_pick, 0)).toBe(false);
+    expect(isOathSlotRerolled(afterSlot1.oath_pick, 1)).toBe(true);
+    expect(isOathSlotRerolled(afterSlot1.oath_pick, 2)).toBe(false);
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.POWER, true)).toBe(0);
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.SKILL, true)).toBeNull();
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.RAGE, true)).toBe(2);
+    expect(() => rerollOath(afterSlot1, afterSlot1.oath_pick, 1, oaths.GIANTS, true)).toThrow("not rerollable");
+
+    const afterSlot0 = rerollOath(afterSlot1, afterSlot1.oath_pick, 0, oaths.GIANTS, true);
+    expect(afterSlot0.oath_pick).toBe(
+      oaths.GIANTS -
+        1 +
+        ((oaths.SKILL - 1) << 4) +
+        ((oaths.RAGE - 1) << 8) +
+        (oaths.REROLLED << 0) +
+        (oaths.REROLLED << 1),
+    );
+    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.GIANTS, true)).toBeNull();
+    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.SKILL, true)).toBeNull();
+    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.RAGE, true)).toBe(2);
+
+    const afterAll = rerollOath(afterSlot0, afterSlot0.oath_pick, 2, oaths.TITANS, true);
+    expect(oathCards(afterAll.oath_pick)).toEqual([oaths.GIANTS, oaths.SKILL, oaths.TITANS]);
+    expect(oathRerollIndex(afterAll.oath_pick, 0, oaths.GIANTS, true)).toBeNull();
+    expect(oathRerollIndex(afterAll.oath_pick, 0, oaths.SKILL, true)).toBeNull();
+    expect(oathRerollIndex(afterAll.oath_pick, 0, oaths.TITANS, true)).toBeNull();
+    expect(() => rerollOath(afterAll, afterAll.oath_pick, 2, oaths.FURY, true)).toThrow("not rerollable");
+
+    const legacyBitPick = pick + oaths.REROLLED;
+    expect(isOathSlotRerolled(legacyBitPick, 0)).toBe(true);
+    expect(isOathSlotRerolled(legacyBitPick, 1)).toBe(false);
+    expect(isOathSlotRerolled(legacyBitPick, 2)).toBe(false);
+    expect(oathRerollIndex(legacyBitPick, 0, oaths.POWER, true)).toBeNull();
+    expect(oathRerollIndex(legacyBitPick, 0, oaths.FOX, true)).toBe(1);
+    expect(oathRerollIndex(legacyBitPick, 0, oaths.RAGE, true)).toBe(2);
+
+    expect(() => rerollOath(progress, pick, 0, oaths.FOX, true)).toThrow("not drawable");
+    expect(() => rerollOath({ ...progress, oaths: bit(oaths.SKILL) }, pick, 0, oaths.SKILL, true)).toThrow(
+      "not drawable",
+    );
+    expect(() => rerollOath(progress, afterSlot1.oath_pick, 0, oaths.GIANTS, true)).toThrow("changed");
     const allButShown = 65535 ^ bit(oaths.POWER) ^ bit(oaths.FOX) ^ bit(oaths.RAGE);
-    expect(oathRerollIndex(pick, allButShown, oaths.POWER)).toBeNull();
-    expect(chooseOath(rerolled, rerolled.oath_pick, oaths.SKILL, null).oaths).toBe(bit(oaths.SKILL));
-    expect(() => oathCards(oaths.REROLLED * 2)).toThrow("Invalid");
+    expect(oathRerollIndex(pick, allButShown, oaths.POWER, true)).toBeNull();
+    expect(chooseOath(afterAll, afterAll.oath_pick, oaths.SKILL, null).oaths).toBe(bit(oaths.SKILL));
+    expect(() => oathCards(oaths.REROLLED << 3)).toThrow("Invalid");
   });
 });
 

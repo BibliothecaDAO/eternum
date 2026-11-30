@@ -633,10 +633,12 @@ capacity.
 An earned Oath offers three cards, drawn at random from the Oaths the army does not hold, and blocks that army's
 commands until answered. It waits as a shrine on the army's token (the clear's Victory banner goes by itself first) and
 opens when the army is picked. Choose a card and Swear it with the gold button; with full slots, choose the held Oath it
-replaces, or Discard the pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. One
-Swap a pick replaces the card it is on with an Oath neither held nor shown, for the Fragments its own button shows (none
-in the Deep), while the head says the pick has one swap; the swapped card reads New, every other Swap goes and the head
-reads Reroll used. The playtest swaps the first card before it chooses. `lab-actions-oath-pick` and
+replaces, or Discard the pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Swap
+replaces the card it is on with an Oath neither held nor shown, for the Fragments its own button shows (none in the
+Deep): on releases before 34 (`GameRelease.release_id < 34`) one Swap a pick marks that card New, removes every other
+Swap and marks the head Reroll used; from Release 34 (`GameRelease.release_id >= 34`) each card slot has one independent
+Swap (`REROLLED << index`), marking only that slot New while un-swapped slots keep their Swap, and marking the head
+Rerolls used once all slots are spent. The playtest swaps the first card before it chooses. `lab-actions-oath-pick` and
 `lab-actions-oath-replace` play `/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the
 signed choice and resulting held Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army,
 then confirms and checks the army and Oath record disappear. The freed slot retains its stamina. Native tests cover
