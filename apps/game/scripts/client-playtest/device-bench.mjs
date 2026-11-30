@@ -54,6 +54,17 @@ async function openDeviceTab(cdpUrl, owner) {
     tab,
     evaluate,
     sleep: (ms) => owner.sleep(ms),
+    awayFor: async (ms) => {
+      const away = await send("Target.createTarget", { url: "about:blank" });
+      await send("Target.activateTarget", { targetId: away.targetId });
+      try {
+        await owner.sleep(ms);
+      } finally {
+        await send("Target.activateTarget", { targetId });
+        await tab("Page.bringToFront");
+        await send("Target.closeTarget", { targetId: away.targetId }).catch(() => undefined);
+      }
+    },
     targetId,
     browserUrl: address.href,
     close: async () => {
@@ -218,6 +229,27 @@ async function programsAroundEntry(device, interactiveAt) {
   };
 }
 
+async function comeBackAfter(device, minutes) {
+  const pageBefore = await device.evaluate("performance.timeOrigin");
+  await device.awayFor(minutes * 60_000);
+  const pageAfter = await device.evaluate("performance.timeOrigin");
+  if (pageAfter !== pageBefore) {
+    const entered = await waitFor(device, ENTERED, ENTRY_WAIT_MS);
+    return { reloaded: true, interactiveMs: entered?.interactiveMs ?? null };
+  }
+  const backAt = await device.evaluate("performance.now()");
+  const heardAt = await waitFor(
+    device,
+    `window.__playtest.read(${backAt}).messages.find((message) => message.arrived >= ${backAt})?.arrived ?? null`,
+    SCENE_WAIT_MS,
+  );
+  return {
+    reloaded: false,
+    firstHeraldMessageMs: heardAt === null ? null : Math.round(heardAt - backAt),
+    still: await attempt(() => holdStill(device)),
+  };
+}
+
 async function saveStill(device, dir, name) {
   const { data } = await device.tab("Page.captureScreenshot", { format: "png" });
   mkdirSync(dir, { recursive: true });
@@ -273,7 +305,7 @@ const unlessCancelled = (error) => {
 
 const attempt = (measure) => measure().catch(unlessCancelled);
 
-async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir, stillsDir }) {
+async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinutes, distDir, stillsDir }) {
   const device = await openDeviceTab(cdpUrl, owner);
   const keepStill = (name) => attempt(() => saveStill(device, stillsDir, name));
   const build = distDir
@@ -300,7 +332,21 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, distDir, s
     const map = await attempt(() => switchScene(device, [wordAt("WORLD"), LAYER_NAMES[0]], "map"));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverTime(device, heapMinutes));
-    return { cold, mapStill, entryPrograms, mapStillAgain, layers, realm, realmStill, map, warm, heap };
+    const returns = {};
+    for (const minutes of awayMinutes) returns[`${minutes}min`] = await attempt(() => comeBackAfter(device, minutes));
+    return {
+      returns,
+      cold,
+      mapStill,
+      entryPrograms,
+      mapStillAgain,
+      layers,
+      realm,
+      realmStill,
+      map,
+      warm,
+      heap,
+    };
   } finally {
     await build?.stop();
     await device.close();
@@ -335,6 +381,7 @@ export async function runDevicePasses({
   baseUrl,
   iterations,
   heapMinutes,
+  awayMinutes = [],
   distDir,
   labScenarios,
   benchDir,
@@ -360,6 +407,7 @@ export async function runDevicePasses({
         cdpUrl,
         gameUrl: game.url,
         heapMinutes,
+        awayMinutes,
         distDir,
         stillsDir: join(benchDir, `stills-${game.name}-${iteration}`),
       }).catch(unlessCancelled);

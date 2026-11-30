@@ -42,6 +42,12 @@ describe("the benchmark command", () => {
     expect(options).toMatchObject({ games: ["frontier-1", "lab-deep"], cdpUrl: "http://phone", forwarded: [] });
   });
 
+  it("leaves the device's game for each time it is given before coming back", () => {
+    const options = readBenchmarkOptions(["--plan", "device", "--away-minutes", "1,5"]);
+
+    expect(options).toMatchObject({ awayMinutes: [1, 5], forwarded: [] });
+  });
+
   it("refuses a plan it does not know", () => {
     expect(() => readBenchmarkOptions(["--plan", "everything"])).toThrow(/--plan takes/);
   });

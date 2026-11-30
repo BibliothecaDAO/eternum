@@ -72,6 +72,7 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     cdpUrl: option("--cdp", null),
     heapMinutes: Number(option("--heap-minutes", "10")),
     games: option("--games", null)?.split(",") ?? null,
+    awayMinutes: (option("--away-minutes", null)?.split(",") ?? []).map(Number),
     forwarded: forwardedArguments(argv),
   };
 }
@@ -85,6 +86,7 @@ const OWN_OPTIONS = new Set([
   "--cdp",
   "--heap-minutes",
   "--games",
+  "--away-minutes",
 ]);
 
 function forwardedArguments(argv) {
@@ -131,6 +133,7 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
     iterations: Number(options.iterations),
     heapMinutes: options.heapMinutes,
     games: options.games,
+    awayMinutes: options.awayMinutes,
     labScenarios: PLANS[options.plan].labScenarios ?? null,
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
