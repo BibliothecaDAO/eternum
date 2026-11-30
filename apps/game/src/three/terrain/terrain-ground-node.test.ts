@@ -1,4 +1,5 @@
 import { BiomeType } from "@bibliothecadao/types/terrain";
+import { TerrainVillageMap } from "./terrain-village-map";
 import { Color } from "three";
 import { describe, expect, it } from "vitest";
 
@@ -13,7 +14,7 @@ describe("WebGL fallback terrain fragment shaders", () => {
   it("index uniform arrays with integer expressions in surface, layer and Deep terrain shaders", () => {
     const biomeMap = new TerrainBiomeMap();
     const lights = new GroundLights();
-    const surface = createTerrainMaterials(biomeMap.texture, lights);
+    const surface = createTerrainMaterials(biomeMap.texture, new TerrainVillageMap().texture, lights);
     const deep = createDeepFloorMaterial(DEEP_FLOOR);
 
     try {

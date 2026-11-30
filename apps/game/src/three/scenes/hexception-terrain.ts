@@ -3,6 +3,8 @@ import { StructureType, getNeighborHexes } from "@bibliothecadao/types";
 import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 import { resolveSettlementLandCell } from "@/three/terrain/terrain-settlement-ground";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER } from "@/three/terrain/terrain-props";
+import { villageCells } from "@/three/terrain/village-lanes";
+import { realmGateOffset } from "@/three/structures/realm-view-kit";
 import { worldOrigin } from "@/three/world-origin";
 
 export const LOCAL_REGION_RADIUS = 4;
@@ -71,8 +73,15 @@ export function createHexceptionTerrainRequest(
   cells: Iterable<TerrainCellInput>,
   climate: TerrainPageRequest["climate"],
   pageKey: string,
+  village?: {
+    castle: { col: number; row: number };
+    boardRadius: number;
+    built: readonly { col: number; row: number }[];
+    paving: number;
+  },
 ): TerrainPageRequest {
   const origin = worldOrigin();
+  const onMap = (hex: { col: number; row: number }) => ({ col: hex.col + origin.col, row: hex.row + origin.row });
   const ordered = [...cells]
     .map((cell) => resolveSettlementLandCell({ ...cell, col: cell.col + origin.col, row: cell.row + origin.row }))
     .sort((left, right) => left.row - right.row || left.col - right.col);
@@ -84,6 +93,15 @@ export function createHexceptionTerrainRequest(
     pageKey,
     propDensityMultiplier: LOCAL_PROP_DENSITY_MULTIPLIER,
     roadSegments: [],
+    village: village && {
+      paving: village.paving,
+      cells: villageCells({
+        board: getLocalHexDisk(village.castle, village.boardRadius).map(onMap),
+        castle: onMap(village.castle),
+        built: village.built.map(onMap),
+        gate: realmGateOffset(village.boardRadius),
+      }),
+    },
     settlementAnchors: ordered
       .filter((cell) => cell.occupied)
       .map(({ col, row }) => ({

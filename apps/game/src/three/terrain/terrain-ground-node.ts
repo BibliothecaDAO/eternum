@@ -5,6 +5,11 @@ import {
   Fn,
   If,
   abs,
+  atan,
+  cos,
+  exp2,
+  floor,
+  sin,
   clamp,
   dot,
   float,
@@ -32,12 +37,14 @@ import { BIOMES_BY_ID, BIOME_MAP_SIZE, groundNumber } from "./terrain-biome-map"
 import { TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
+import { VILLAGE_BUILT, VILLAGE_CELL } from "./terrain-village-map";
 import { terrainBiomeTones, type TerrainGround } from "./terrain-palette";
 
 const GroundSurface = struct({ albedo: "vec3", slope: "vec2", gloss: "float", glow: "vec3" });
 
 export interface GroundSurfaceInput {
   biomeMap: Texture;
+  villageMap: Texture;
   at: Node<"vec2">;
   world: Node<"vec3">;
   meshColour: Node<"vec3">;
@@ -193,8 +200,73 @@ export function groundSurface(input: GroundSurfaceInput) {
 
     const wet = smoothstep(TERRAIN_WATER_LEVEL + 0.05, TERRAIN_WATER_LEVEL, input.world.y);
     albedo.mulAssign(mix(1, 0.74, wet));
+    albedo.assign(villageGround(input.villageMap, at, albedo));
     return GroundSurface(albedo, slope.mul(input.top), gloss, glow.mul(input.top));
   })();
+}
+
+const HEX_INRADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / 2;
+const LANE_HALF_WIDTH = 0.1;
+const TIMBER_WIDTH = 0.035;
+const tone = (hex: string) => {
+  const colour = new Color(hex);
+  return vec3(colour.r, colour.g, colour.b);
+};
+const VILLAGE = {
+  yard: tone("#a8875c"),
+  earth: [tone("#a98157"), tone("#d0ab7a")],
+  gravel: [tone("#948e84"), tone("#cdc6b8")],
+  cobble: [tone("#6f6c69"), tone("#a9a49c")],
+  flagstone: [tone("#b9a27e"), tone("#e2d2b0")],
+  joint: tone("#3f3a35"),
+  timber: tone("#5a3e28"),
+} as const;
+
+function stones(at: Node<"vec2">, scale: number, dark: Node<"vec3">, light: Node<"vec3">): Node<"vec3"> {
+  const cell = mx_worley_noise_vec2(at.mul(scale), 1);
+  const face = mix(dark, light, mx_noise_float(at.mul(scale).floor().add(0.5)).mul(0.5).add(0.5));
+  return mix(VILLAGE.joint, face, smoothstep(0, 0.09, cell.y.sub(cell.x)));
+}
+
+function paving(at: Node<"vec2">, tier: Node<"float">): Node<"vec3"> {
+  const earth = mix(VILLAGE.earth[0], VILLAGE.earth[1], mx_noise_float(at.mul(6)).mul(0.5).add(0.5));
+  const gravel = mix(VILLAGE.gravel[0], VILLAGE.gravel[1], step(0.1, mx_noise_float(at.mul(48))));
+  const cobble = stones(at, 14, VILLAGE.cobble[0], VILLAGE.cobble[1]);
+  const flagstone = stones(at, 7, VILLAGE.flagstone[0], VILLAGE.flagstone[1]);
+  return select(
+    tier.lessThan(0.5),
+    earth,
+    select(tier.lessThan(1.5), gravel, select(tier.lessThan(2.5), cobble, flagstone)),
+  );
+}
+
+function villageGround(villageMap: Texture, at: Node<"vec2">, albedo: Node<"vec3">): Node<"vec3"> {
+  const texel = textureLoad(villageMap, biomeMapCoordAt(at));
+  const flags = texel.r.mul(255).round();
+  const lanes = texel.g.mul(255).round();
+  const tier = texel.b.mul(255).round();
+  const local = nearestHexLocalPosition(at);
+  const turn = atan(local.y, local.x)
+    .sub(Math.PI / 6)
+    .add(Math.PI * 2)
+    .mod(Math.PI * 2);
+  const edge = floor(turn.div(Math.PI / 3));
+  const normalTurn = edge.add(1).mul(Math.PI / 3);
+  const fromEdge = float(HEX_INRADIUS).sub(dot(local, vec2(cos(normalTurn), sin(normalTurn))));
+  const onLane = floor(lanes.div(exp2(edge)))
+    .mod(2)
+    .greaterThan(0.5);
+  const soft = fwidth(fromEdge).max(0.002);
+  const laneEdge = float(LANE_HALF_WIDTH);
+  const timberEdge = float(LANE_HALF_WIDTH + TIMBER_WIDTH);
+  const laneMask = smoothstep(laneEdge.add(soft), laneEdge.sub(soft), fromEdge);
+  const timberMask = smoothstep(timberEdge.add(soft), timberEdge.sub(soft), fromEdge)
+    .sub(laneMask)
+    .mul(step(0.5, tier));
+  const flagged = (bit: number) => floor(flags.div(bit)).mod(2).greaterThan(0.5);
+  const yard = select(flagged(VILLAGE_BUILT), mix(albedo, VILLAGE.yard, 0.55), albedo);
+  const laid = mix(mix(yard, VILLAGE.timber, timberMask), paving(at, tier), laneMask);
+  return select(flagged(VILLAGE_CELL), select(onLane, laid, yard), albedo);
 }
 
 interface Tones {

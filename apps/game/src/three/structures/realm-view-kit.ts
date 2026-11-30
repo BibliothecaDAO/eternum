@@ -146,6 +146,10 @@ function wallModulesOf(blueprint: RealmKitBlueprint): WallModules {
   };
 }
 
+export function realmGateOffset(radius: number): Planar {
+  return gateVertexOf(boardOutline(radius));
+}
+
 function boardOutline(radius: number): BoardEdge[] {
   const plots = plotCentres(radius);
   const hasPlotAt = (x: number, z: number) => plots.some((plot) => Math.hypot(plot.x - x, plot.z - z) < 0.1);

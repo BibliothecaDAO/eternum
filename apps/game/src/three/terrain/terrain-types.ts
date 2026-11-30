@@ -39,6 +39,18 @@ export interface TerrainSettlementAnchor {
   structureType: StructureType;
 }
 
+export interface TerrainVillageCell {
+  col: number;
+  row: number;
+  built: boolean;
+  lanes: number;
+}
+
+export interface TerrainVillage {
+  paving: number;
+  cells: readonly TerrainVillageCell[];
+}
+
 export interface TerrainPageRequest {
   surfacePresentation?: "world" | "ethereal";
   cells: readonly TerrainCellInput[];
@@ -50,6 +62,7 @@ export interface TerrainPageRequest {
   plain?: true;
   propDensityMultiplier?: number;
   roadSegments: readonly TerrainRoadSegment[];
+  village?: TerrainVillage;
   settlementAnchors: readonly TerrainSettlementAnchor[];
   strictBiomeParity?: boolean;
   subdivisions?: number;

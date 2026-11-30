@@ -1481,10 +1481,20 @@ export default class HexceptionScene extends HexagonScene {
       });
     });
 
+    const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
     return createHexceptionTerrainRequest(
       cellsByKey.values(),
       configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE,
       `hexception:${realmCenter.col},${realmCenter.row}`,
+      {
+        castle,
+        boardRadius: buildableRadius(this.structureStage),
+        paving: Math.min(3, Math.max(0, Number(this.structureStage))),
+        built: [...builtKeys]
+          .map((key) => key.split(":").map(Number))
+          .map(([col, row]) => ({ col: col!, row: row! }))
+          .filter((cell) => cell.col !== castle.col || cell.row !== castle.row),
+      },
     );
   }
 
