@@ -38,7 +38,7 @@ import { TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
 import { VILLAGE_CELL, type TerrainVillageMap } from "./terrain-village-map";
-import { VILLAGE_PATH } from "./village-lanes";
+import { VILLAGE_GATE_LANE_LENGTH, VILLAGE_PATH } from "./village-lanes";
 import { terrainBiomeTones, type TerrainGround } from "./terrain-palette";
 
 const GroundSurface = struct({ albedo: "vec3", slope: "vec2", gloss: "float", glow: "vec3" });
@@ -207,7 +207,6 @@ export function groundSurface(input: GroundSurfaceInput) {
 }
 
 const HEX_INRADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / 2;
-const GATE_LANE_LENGTH = 1.5;
 const LANE_FAR = 99;
 const tone = (hex: string) => {
   const colour = new Color(hex);
@@ -251,9 +250,12 @@ function villageGround(village: TerrainVillageMap, at: Node<"vec2">, albedo: Nod
   const edge = floor(turn.div(Math.PI / 3));
   const facing = edge.add(1).mul(Math.PI / 3);
   const fromEdge = float(HEX_INRADIUS).sub(dot(local, vec2(cos(facing), sin(facing))));
-  const edgeHasLane = floor(lanes.div(exp2(edge))).mod(2).greaterThan(0.5).and(inVillage);
+  const edgeHasLane = floor(lanes.div(exp2(edge)))
+    .mod(2)
+    .greaterThan(0.5)
+    .and(inVillage);
   const outward = village.gate.sub(village.centre).normalize();
-  const fromGateLane = distanceToSegment(at, village.gate, village.gate.add(outward.mul(GATE_LANE_LENGTH)));
+  const fromGateLane = distanceToSegment(at, village.gate, village.gate.add(outward.mul(VILLAGE_GATE_LANE_LENGTH)));
   const fromLane = select(edgeHasLane, fromEdge, float(LANE_FAR)).min(fromGateLane);
   const tier = village.paving;
   const width = float(VILLAGE_PATH.halfWidth).add(mx_noise_float(at.mul(3.1)).mul(VILLAGE_PATH.swing));

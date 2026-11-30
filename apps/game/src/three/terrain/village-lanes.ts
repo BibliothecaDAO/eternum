@@ -20,6 +20,7 @@ interface Corner {
 
 export const VILLAGE_PATH = { halfWidth: 0.06, swing: 0.015 } as const;
 export const VILLAGE_PATH_REACH = VILLAGE_PATH.halfWidth + VILLAGE_PATH.swing;
+export const VILLAGE_GATE_LANE_LENGTH = 1.5;
 
 const SHARED_EDGE_COST = 0.35;
 

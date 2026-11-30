@@ -3,7 +3,8 @@ import { StructureType, getNeighborHexes } from "@bibliothecadao/types";
 import type { TerrainCellInput, TerrainPageRequest, TerrainVillage } from "@/three/terrain/terrain-types";
 import { resolveSettlementLandCell } from "@/three/terrain/terrain-settlement-ground";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER } from "@/three/terrain/terrain-props";
-import { villageCells } from "@/three/terrain/village-lanes";
+import { TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+import { VILLAGE_GATE_LANE_LENGTH, villageCells } from "@/three/terrain/village-lanes";
 import { realmGateOffset } from "@/three/structures/realm-view-kit";
 import { worldOrigin } from "@/three/world-origin";
 
@@ -69,6 +70,11 @@ interface HexCell {
   row: number;
 }
 
+interface Planar {
+  x: number;
+  z: number;
+}
+
 interface RealmVillageInput {
   castle: HexCell;
   boardRadius: number;
@@ -92,6 +98,7 @@ export function createHexceptionTerrainRequest(
   const ordered = [...cells]
     .map((cell) => resolveSettlementLandCell({ ...cell, col: cell.col + origin.col, row: cell.row + origin.row }))
     .sort((left, right) => left.row - right.row || left.col - right.col);
+  const settled = settledCells(village, ordered, onMap);
   return {
     cells: ordered,
     climate,
@@ -102,7 +109,7 @@ export function createHexceptionTerrainRequest(
     roadSegments: [],
     village: village && realmVillage(village, onMap),
     settlementAnchors: ordered
-      .filter((cell) => cell.occupied)
+      .filter((cell) => (settled ? settled.has(`${cell.col}:${cell.row}`) : cell.occupied))
       .map(({ col, row }) => ({
         col,
         row,
@@ -113,6 +120,36 @@ export function createHexceptionTerrainRequest(
     strictBiomeParity: false,
     subdivisions: 2,
   };
+}
+
+function settledCells(
+  village: RealmVillageInput | undefined,
+  cells: readonly HexCell[],
+  onMap: (hex: HexCell) => HexCell,
+): Set<string> | null {
+  if (!village) return null;
+  const board = getLocalHexDisk(village.castle, village.boardRadius).map(onMap);
+  const castle = onMap(village.castle);
+  const centre = terrainHexToWorld(castle.col, castle.row);
+  const gate = realmGateOffset(village.boardRadius);
+  const outward = Math.hypot(gate.x, gate.z) || 1;
+  const from = { x: centre.x + gate.x, z: centre.z + gate.z };
+  const to = {
+    x: from.x + (gate.x / outward) * VILLAGE_GATE_LANE_LENGTH,
+    z: from.z + (gate.z / outward) * VILLAGE_GATE_LANE_LENGTH,
+  };
+  const onGateLane = cells.filter((cell) => {
+    const at = terrainHexToWorld(cell.col, cell.row);
+    return distanceToSegment(at, from, to) < TERRAIN_HEX_HORIZONTAL_SPACING;
+  });
+  return new Set([...board, ...onGateLane].map((cell) => `${cell.col}:${cell.row}`));
+}
+
+function distanceToSegment(point: Planar, from: Planar, to: Planar): number {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const share = Math.max(0, Math.min(1, ((point.x - from.x) * dx + (point.z - from.z) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(point.x - from.x - dx * share, point.z - from.z - dz * share);
 }
 
 function realmVillage(village: RealmVillageInput, onMap: (hex: HexCell) => HexCell): TerrainVillage {
