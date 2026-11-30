@@ -203,6 +203,22 @@ it("builds setup's own page when it shows another realm than the one flown to, n
   expect(await shown).toEqual({ pageKey: "hexception:3,4" });
 });
 
+it("builds a Kingdom realm's page ahead at the Kingdom's own stage, the page its setup then shows", async () => {
+  const kingdom = {
+    ...realmB,
+    stage: RealmLevels.Kingdom,
+    tiles: { ...realmB.tiles, getRealmLevel: () => RealmLevels.Kingdom },
+  };
+  const { scene, preparePageAsync, setUpGrid } = sceneShowing(realmA);
+
+  scene.preparePageAhead(kingdom);
+  const flown = preparePageAsync.mock.results[0].value;
+  const shown = setUpGrid(kingdom);
+
+  expect(shown).toBe(flown);
+  expect(preparePageAsync).toHaveBeenCalledTimes(1);
+});
+
 it("asks for no page ahead when the realm shown is the one the camera flies to", () => {
   const { scene, preparePageAsync } = sceneShowing(realmA);
 
