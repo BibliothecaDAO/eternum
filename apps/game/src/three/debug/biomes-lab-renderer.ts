@@ -112,7 +112,13 @@ class BiomesLabGround {
   constructor(scene: Scene) {
     configureWorldSunShadows(this.sun, true, 2048);
     scene.add(this.terrain.object3d, this.sun, this.sun.target, this.ambient, this.hemisphere);
-    this.atmosphere = new WorldAtmosphereController(scene, this.sun, this.hemisphere, this.ambient, new Fog(new Color()));
+    this.atmosphere = new WorldAtmosphereController(
+      scene,
+      this.sun,
+      this.hemisphere,
+      this.ambient,
+      new Fog(new Color()),
+    );
     this.terrain.setQuality("high");
   }
 
@@ -266,7 +272,7 @@ class BiomesLabModels {
         const { name, scale } = beastOfModel(species);
         const gltf = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
         if (!isCurrent()) return { label: name, position };
-        if (isRiggedBeastSpecies(species)) this.standRigged(gltf, species, position, scale);
+        if (isRiggedBeastSpecies(species)) this.standRigged(gltf, species, position, scale, layer);
         else {
           const model = new FrontierModel(gltf, 1, species);
           model.setLayerAt(0, layer);
@@ -324,9 +330,15 @@ class BiomesLabModels {
     this.models.push(model);
   }
 
-  private standRigged(template: GLTF, species: RiggedBeastSpecies, position: Vector3, scale: number): void {
+  private standRigged(
+    template: GLTF,
+    species: RiggedBeastSpecies,
+    position: Vector3,
+    scale: number,
+    layer: BeastLayer,
+  ): void {
     const actor = new RiggedBeastActor(template, species, { castShadow: true });
-    actor.setPlacement(position, 0, scale);
+    actor.setPlacement(position, 0, scale, layer);
     actor.playAction("idle");
     this.group.add(actor.root);
     this.actors.push({ actor, template });
