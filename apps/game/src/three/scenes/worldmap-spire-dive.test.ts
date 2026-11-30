@@ -3,7 +3,13 @@ import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { endCameraMove, startCameraMove, stopCameraMove, type CameraClaim } from "./camera-moves";
-import { diveThroughSpire, spireCrossing, type SpireCrossing, type SpireDiveStage } from "./worldmap-spire-dive";
+import {
+  diveThroughSpire,
+  isCrossLayerExpeditionMove,
+  resolveSpireCrossingPortal,
+  type SpireCrossing,
+  type SpireDiveStage,
+} from "./worldmap-spire-dive";
 
 type Hex = { col: number; row: number };
 
@@ -167,27 +173,27 @@ describe("a view through a spire between any two layers", () => {
       ]) {
         const from = viewInLayer(rules, start, fromLayer);
         const to = viewInLayer(rules, start, toLayer);
-        const scene = sceneAround(from);
-        expect(
-          await landed(
-            scene.dive(spireCrossing(rules, from, to, regionSpire(rules, fromLayer < toLayer ? from : to))).done,
-          ),
-        ).toBe(true);
+        const upper = fromLayer < toLayer ? from : to;
+        const upperDepth = Math.min(fromLayer, toLayer);
+        const spire = { ...regionSpire(rules, upper), targetDepth: upperDepth + 1 };
+        for (const spires of [[spire], []]) {
+          const scene = sceneAround(from);
+          expect(await landed(scene.dive(resolveSpireCrossingPortal(rules, from, to, spires)).done)).toBe(true);
 
-        // Replay the steps: a flight while the canvas shows must start and end in one region; a jump happens veiled.
-        let looking = region(from);
-        let veiled = false;
-        for (const step of scene.steps) {
-          const [verb, place] = step.split(" ");
-          if (verb === "veil") veiled = place === "1";
-          if (verb !== "fly" && verb !== "place" && verb !== "cut") continue;
-          const [col, row] = place.split(",").map(Number);
-          const next = region({ col, row });
-          if (!veiled) expect({ step, from: looking, to: next }).toEqual({ step, from: looking, to: looking });
-          looking = next;
+          let looking = region(from);
+          let veiled = false;
+          for (const step of scene.steps) {
+            const [verb, place] = step.split(" ");
+            if (verb === "veil") veiled = place === "1";
+            if (verb !== "fly" && verb !== "place" && verb !== "cut") continue;
+            const [col, row] = place.split(",").map(Number);
+            const next = region({ col, row });
+            if (!veiled) expect({ step, from: looking, to: next }).toEqual({ step, from: looking, to: looking });
+            looking = next;
+          }
+          expect(scene.looksAt()).toEqual(to);
+          expect(region(scene.looksAt())).toBe(region(to));
         }
-        expect(scene.looksAt()).toEqual(to);
-        expect(region(scene.looksAt())).toBe(region(to));
       }
     },
   );
@@ -195,16 +201,48 @@ describe("a view through a spire between any two layers", () => {
   it("dives into the surface spire from the surface, and comes out of it onto the surface", () => {
     const surface = { col: 137, row: 63 };
     const ethereal = viewInLayer(rules, surface, 2);
-    expect(spireCrossing(rules, surface, ethereal, regionSpire(rules, surface))).toEqual({
-      spire: regionSpire(rules, surface),
+    const spire = { ...regionSpire(rules, surface), targetDepth: 1 };
+    expect(resolveSpireCrossingPortal(rules, surface, ethereal, [spire])).toEqual({
+      spire,
       arrival: ethereal,
       down: true,
     });
-    expect(spireCrossing(rules, ethereal, surface, regionSpire(rules, surface))).toEqual({
-      spire: regionSpire(rules, surface),
+    expect(resolveSpireCrossingPortal(rules, ethereal, surface, [spire])).toEqual({
+      spire,
       arrival: surface,
       down: false,
     });
+  });
+
+  it("falls back to the upper tile when no uncovered spire sits in the upper region", () => {
+    const surface = { col: 137, row: 63 };
+    const deep = { col: 50, row: 350 };
+    expect(resolveSpireCrossingPortal(rules, deep, surface, [])).toEqual({
+      spire: surface,
+      arrival: surface,
+      down: false,
+    });
+    expect(resolveSpireCrossingPortal(rules, surface, deep, [])).toEqual({
+      spire: surface,
+      arrival: deep,
+      down: true,
+    });
+  });
+
+  it("distinguishes cross-layer moves from same-layer moves", () => {
+    const surface = { col: 137, row: 63 };
+    const sameRegion = { col: 145, row: 70 };
+    const otherBandSameLayer = { col: 237, row: 63 };
+    const veil = viewInLayer(rules, surface, 1);
+    const hollow = viewInLayer(rules, surface, 2);
+    const deep = { col: 50, row: 350 };
+
+    expect(isCrossLayerExpeditionMove(rules, surface, sameRegion)).toBe(false);
+    expect(isCrossLayerExpeditionMove(rules, surface, otherBandSameLayer)).toBe(false);
+    expect(isCrossLayerExpeditionMove(rules, veil, surface)).toBe(true);
+    expect(isCrossLayerExpeditionMove(rules, hollow, surface)).toBe(true);
+    expect(isCrossLayerExpeditionMove(rules, deep, surface)).toBe(true);
+    expect(isCrossLayerExpeditionMove(rules, surface, deep)).toBe(true);
   });
 });
 
