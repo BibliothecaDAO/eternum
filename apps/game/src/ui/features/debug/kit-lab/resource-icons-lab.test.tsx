@@ -7,8 +7,6 @@ import history from "../../../../../asset-sources/rss-icons/history.json";
 
 import { ResourceIconsLab } from "./resource-icons-lab";
 
-const PRE_FACETS_SIZES = 4;
-
 it("draws each resource's Pre-Facets art in Inventory: its archived painting, or its glyph where none was kept", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
@@ -20,15 +18,15 @@ it("draws each resource's Pre-Facets art in Inventory: its archived painting, or
 
   for (const [id, { meaning }] of Object.entries(resources)) {
     const entry = history.entries[meaning as keyof typeof history.entries];
-    const row = host.querySelector(`[data-resource-id="${id}"]`)!;
-    const paintings = [...row.querySelectorAll("img")].map((image) => image.getAttribute("src"));
-    const glyphs = [...row.querySelectorAll(".rss-history-glyph")].map((glyph) => glyph.textContent);
+    const preFacets = host.querySelector(`[data-resource-id="${id}"] figure[data-version="old"]`)!;
+    const paintings = [...preFacets.querySelectorAll("img")].map((image) => image.getAttribute("src"));
+    const glyphs = [...preFacets.querySelectorAll(".rss-history-glyph")].map((glyph) => glyph.textContent);
     if (entry.url) {
-      expect(paintings.filter((src) => src === `/lab${entry.url}`), meaning).toHaveLength(PRE_FACETS_SIZES);
+      expect(new Set(paintings), meaning).toEqual(new Set([`/lab${entry.url}`]));
       expect(glyphs, meaning).toEqual([]);
     } else {
-      expect(paintings.filter((src) => src?.startsWith("/lab")), meaning).toEqual([]);
-      expect(glyphs, meaning).toEqual(Array(PRE_FACETS_SIZES).fill(entry.glyph));
+      expect(paintings, meaning).toEqual([]);
+      expect(new Set(glyphs), meaning).toEqual(new Set([entry.glyph]));
     }
   }
   act(() => root.unmount());
