@@ -40,3 +40,21 @@ fn fixture_grants_preserve_the_existing_production_clock() {
     assert_eq!(resources.resource_balance(slot), settled + 10);
     assert_eq!(resources.resource_production(slot), production);
 }
+
+#[test]
+fn a_grant_dated_before_the_last_settlement_stores_the_amount_and_keeps_the_production_clock() {
+    let (deployment, source, _) = setup();
+    let resources = IResourceOperationsDispatcher { contract_address: deployment.games };
+    let slot = ResourceSlot {
+        game_id: source.game_id, entity_id: source.entity_id, resource_type: crate::resources::LABOR,
+    };
+    let resource_context = crate::commands::resource_context(context(deployment.games, source.game_id));
+    start_cheat_caller_address(deployment.games, deployment.games);
+    resources.settle_production(source, FIXTURE_START + 40, resource_context);
+    let production = resources.resource_production(slot);
+    let settled = resources.resource_balance(slot);
+    resources.grant_resource(source, crate::resources::LABOR, 7, FIXTURE_START + 10, resource_context);
+    stop_cheat_caller_address(deployment.games);
+    assert_eq!(resources.resource_balance(slot), settled + 7);
+    assert_eq!(resources.resource_production(slot), production);
+}

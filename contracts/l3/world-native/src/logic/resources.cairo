@@ -328,13 +328,13 @@ pub mod ResourceState {
                 since = core::cmp::max(since, core::cmp::min(now, main));
                 resource.production.last_settled_at = since;
             }
-            if since != now && resource.production.building_count != 0 {
+            if since < now && resource.production.building_count != 0 {
                 let effects = crate::logic::banes::effects(key, since.into(), now.into());
                 crate::resources::settle_windows(
                     resource_type, ref resource, unit_weight, now, effects.windows, effects.production_percent,
                 );
             } else {
-                resource.production.last_settled_at = now;
+                resource.production.last_settled_at = core::cmp::max(since, now);
             }
             (previous, resource)
         }

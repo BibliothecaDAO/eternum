@@ -490,6 +490,30 @@ fn reroll_oath_prefers_held_item_before_fragments_and_use_item_requires_oath_ans
 }
 
 #[test]
+fn three_oath_reroll_items_reroll_each_offered_card_once_before_fragments_are_spent() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    earn(d, game_id, ITEM_PRICE_OATH_REROLL.into() * 3);
+    buy_item(d, game_id, ShopItemKind::OathReroll, 3);
+    earn(d, game_id, ITEM_PRICE_OATH_REROLL.into());
+    open_pick(d, key, reroll_offer());
+    for index in 0_u8..3 {
+        let pick = super::progression::read_progress(d, key).oath_pick;
+        snforge_std::interact_with_state(
+            d.games,
+            || crate::logic::oaths::reroll(
+                game_id,
+                d.actor,
+                crate::oaths::RerollOath { explorer_id: key.explorer_id, expected_pick: pick, index },
+                action(game_id),
+            ),
+        );
+    }
+    assert_eq!(super::progression::read_progress(d, key).oath_pick / crate::oaths::REROLLED, 7);
+    assert_eq!(held_items(d, game_id, ShopItemKind::OathReroll), 0);
+    assert_eq!(balance(d, game_id), ITEM_PRICE_OATH_REROLL.into());
+}
+
+#[test]
 fn buy_gift_seal_records_monotonic_persistent_rows_and_emits_story_even_when_holding_seal() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();
     earn(d, game_id, SEAL_FRAGMENTS.into() * 3);
