@@ -1,10 +1,10 @@
-import { formatDuration } from "@bibliothecadao/types";
+import { formatDuration, formatPercent } from "@bibliothecadao/types";
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
 import { FULL_IN } from "@/ui/design-system/kit/words";
 
-/** How long until a store or a stamina bar is full: "Full in 3h 10m", never days. */
-export const FullIn = ({ seconds }: { seconds: number | undefined }) => (
-  <HudChip>
+export const FullIn = ({ seconds, tone, share }: { seconds: number | undefined; tone?: "warn"; share?: number }) => (
+  <HudChip tone={tone}>
     {FULL_IN} {formatDuration(seconds)}
+    {share !== undefined ? ` · ${formatPercent(share)}` : ""}
   </HudChip>
 );

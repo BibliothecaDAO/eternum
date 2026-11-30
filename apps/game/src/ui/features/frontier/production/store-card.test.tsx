@@ -74,4 +74,14 @@ describe("a store's card", () => {
     expect(onBuild).toHaveBeenCalled();
     card.done();
   });
+
+  it("shows fill share on a warn Full-in chip when a filling store is amber at 80%+ and never rounds a filling store to 100%", () => {
+    const card = renderCard(line({ kind: "wheat", held: 14_400, limit: 18_000, tone: "amber", fullIn: 900 }));
+    expect(card.text()).toBe("WheatFull in 15m · 80%+8.3/min14.4K / 18K");
+    expect(document.querySelector('[data-tone="warn"]')?.textContent).toBe("Full in 15m · 80%");
+    card.done();
+    const almostFull = renderCard(line({ kind: "wheat", held: 17_950, limit: 18_000, tone: "amber", fullIn: 300 }));
+    expect(document.querySelector('[data-tone="warn"]')?.textContent).toBe("Full in 5m · 99%");
+    almostFull.done();
+  });
 });

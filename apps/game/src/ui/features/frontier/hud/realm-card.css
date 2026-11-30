@@ -110,6 +110,10 @@ button.frontier-realm-card__cell {
 button.frontier-realm-card__cell:hover {
   background: var(--hud-hover);
 }
+button.frontier-realm-card__cell[data-open="true"] {
+  background: var(--hud-hover);
+  box-shadow: inset 0 0 0 1.5px var(--hud-selected);
+}
 .frontier-realm-card__figures {
   display: flex;
   min-width: 0;
@@ -151,7 +155,8 @@ button.frontier-realm-card__cell:hover {
 .frontier-realm-card__cells > li[data-row] .frontier-realm-card__cell {
   flex-direction: row;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 6px 2px;
 }
 .frontier-realm-card__cells > li[data-row] .frontier-realm-card__figures {
   align-items: flex-start;

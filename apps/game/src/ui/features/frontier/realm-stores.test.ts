@@ -166,4 +166,63 @@ describe("the realm's stores", () => {
     expect(readRealmStore(store, row, rules, "essence", { now: 360 }).amount).toBe(700);
     expect(readRealmStore(store, row, rules, "essence", { now: 480 }).amount).toBe(700);
   });
+
+  it("keeps a filling store calm below 80% even within an hour of full, amber at 80%+ while filling, and ember at 100%", () => {
+    const { store, row } = frontierDay();
+    const rules = readExpeditionRules(store, 1)!;
+    const precision = BigInt(RESOURCE_PRECISION);
+    const clock = { now: 350 };
+    const setWheat = (amount: bigint, ratePerSecond: bigint) => {
+      store.applyFacts([
+        {
+          model: "ResourceBalance",
+          key: "0xc",
+          value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Wheat, balance: String(amount * precision) },
+        },
+        {
+          model: "ResourceProduction",
+          key: "0xc1",
+          value: {
+            game_id: 1,
+            entity_id: 7,
+            resource_type: ResourcesIds.Wheat,
+            building_count: ratePerSecond > 0n ? 5 : 0,
+            production_rate: String(ratePerSecond * precision),
+            output_amount_left: "0",
+            last_settled_at: clock.now,
+            remainder: 0,
+          },
+        },
+      ] as never);
+    };
+
+    const limit = readRealmStore(store, row, rules, "wheat", clock).limit!;
+    const thirtySixPercent = BigInt(Math.round(limit * 0.36));
+    const seventyNinePercent = BigInt(Math.floor(limit * 0.79));
+    const eightyPercent = BigInt(Math.ceil(limit * 0.8));
+    const ninetyPercent = BigInt(Math.ceil(limit * 0.9));
+
+    setWheat(thirtySixPercent, 2n);
+    const fillingMid = readRealmStore(store, row, rules, "wheat", clock);
+    expect(fillingMid.fullIn).toBeGreaterThan(0);
+    expect(fillingMid.fullIn).toBeLessThan(3_600);
+    expect(fillingMid.tone).toBe("calm");
+
+    setWheat(seventyNinePercent, 2n);
+    expect(readRealmStore(store, row, rules, "wheat", clock).tone).toBe("calm");
+
+    setWheat(eightyPercent, 2n);
+    const fillingNearCap = readRealmStore(store, row, rules, "wheat", clock);
+    expect(fillingNearCap.fullIn).toBeGreaterThan(0);
+    expect(fillingNearCap.tone).toBe("amber");
+
+    setWheat(ninetyPercent, 0n);
+    const pausedNearCap = readRealmStore(store, row, rules, "wheat", clock);
+    expect(pausedNearCap.fullIn).toBeUndefined();
+    expect(pausedNearCap.tone).toBe("calm");
+
+    setWheat(BigInt(limit), 2n);
+    const capped = readRealmStore(store, row, rules, "wheat", clock);
+    expect(capped).toMatchObject({ amount: limit, fullIn: 0, tone: "ember" });
+  });
 });

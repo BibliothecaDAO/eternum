@@ -10,8 +10,7 @@ import { RESOURCE_PRECISION, type ResourcesIds } from "@bibliothecadao/types";
 import { realmPerHour, secondsUntilHeld } from "./hud/army-order";
 import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "./stores";
 
-/** A store turns amber when it fills within the hour. */
-const AMBER_SECONDS = 3_600;
+const AMBER_FILL_SHARE = 0.8;
 
 /** One of the realm's stores as the strip and Production read it, in whole units; unknown is undefined. */
 type RealmStore = {
@@ -26,10 +25,6 @@ type RealmStore = {
   tone: Tone;
 };
 
-/**
- * A store of the realm read once for every surface: what it holds, its limit, its rate an hour, when it is full, and
- * its tone (amber within the hour of full, ember at the limit).
- */
 export const readRealmStore = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
@@ -45,7 +40,7 @@ export const readRealmStore = (
   const perHour = realmPerHour(store, realmId, stock, clock.now);
   const fullIn = secondsUntilFull(amount, limit, perHour);
   const nextIn = secondsUntilNextUnit(store, realmId, stock, clock.now, perHour, realm.game_id);
-  return { amount, limit, perHour, nextIn, fullIn, tone: storeTone(fullIn) };
+  return { amount, limit, perHour, nextIn, fullIn, tone: storeTone(amount, limit, fullIn) };
 };
 
 const wholeBalance = (
@@ -83,8 +78,18 @@ const secondsUntilFull = (
   return Math.ceil(((limit - amount) / perHour) * 3_600);
 };
 
-const storeTone = (fullIn: number | undefined): Tone =>
-  fullIn === undefined ? "calm" : fullIn === 0 ? "ember" : fullIn <= AMBER_SECONDS ? "amber" : "calm";
+export const nearFullShare = (amount: number | undefined, limit: number | undefined): number | undefined =>
+  amount !== undefined && limit !== undefined && limit > 0
+    ? Math.min(0.99, Math.floor((amount / limit) * 100) / 100)
+    : undefined;
+
+const storeTone = (amount: number | undefined, limit: number | undefined, fullIn: number | undefined): Tone => {
+  if (fullIn === undefined) return "calm";
+  if (fullIn === 0) return "ember";
+  return amount !== undefined && limit !== undefined && limit > 0 && amount / limit >= AMBER_FILL_SHARE
+    ? "amber"
+    : "calm";
+};
 
 const STORE_MODELS = [
   ...DEEP_PAYOUT_MODELS,
