@@ -28,6 +28,7 @@ import {
   sin,
   smoothstep,
   vec2,
+  varying,
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
@@ -45,6 +46,7 @@ type MotionTag = readonly [number, number, number, number];
 
 export interface AnimatedKitPart extends KitPart {
   readonly motion?: MotionTag;
+  readonly matte?: boolean;
 }
 
 export interface AnimatedKitParts {
@@ -360,7 +362,7 @@ function applyAnimatedMasonryBehavior(material: FrostedStandardNodeMaterial): Fr
     return baseSetupPosition(builder);
   };
   material.clone = () => {
-    const cloned = applyAnimatedMasonryBehavior(createProcgenMasonryMaterial());
+    const cloned = applyAnimatedMasonryBehavior(createProcgenMasonryMaterial(matteMask()));
     cloned.copy(material);
     return cloned;
   };
@@ -368,13 +370,17 @@ function applyAnimatedMasonryBehavior(material: FrostedStandardNodeMaterial): Fr
 }
 
 function createAnimatedBuildingMasonryMaterial(): FrostedStandardNodeMaterial {
-  return applyAnimatedMasonryBehavior(createProcgenMasonryMaterial());
+  return applyAnimatedMasonryBehavior(createProcgenMasonryMaterial(matteMask()));
+}
+
+function matteMask(): Node<"float"> {
+  return varying(attribute<"float">("aMatte", "float")).setInterpolation("flat");
 }
 
 function stampMotionAttribute(parts: readonly AnimatedKitPart[], rotateY: number): KitPart[] {
   const c = Math.cos(rotateY);
   const s = Math.sin(rotateY);
-  return parts.map(({ geometry, color, motion }) => {
+  return parts.map(({ geometry, color, motion, matte }) => {
     const count = geometry.getAttribute("position").count;
     const values = new Float32Array(count * 4);
     if (motion) {
@@ -404,6 +410,7 @@ function stampMotionAttribute(parts: readonly AnimatedKitPart[], rotateY: number
       }
     }
     geometry.setAttribute("aMotion", new Float32BufferAttribute(values, 4));
+    geometry.setAttribute("aMatte", new Float32BufferAttribute(new Float32Array(count).fill(matte ? 1 : 0), 1));
     return { geometry, color };
   });
 }

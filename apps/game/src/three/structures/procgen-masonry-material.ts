@@ -35,6 +35,7 @@ import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
 
 const PROCGEN_MASONRY_KEY = "eternum-procgen-masonry-v2";
 const PROCGEN_GILT_KEY = "eternum-procgen-gilt-v1";
+const PROCGEN_MATTE_KEY = "-matte";
 const GILT_METAL_SHARE = 0.2;
 const PROCGEN_MASONRY_FLAG = "procgenMasonryMaterial";
 const STONE_ROUGHNESS = 0.84;
@@ -65,8 +66,12 @@ interface SharedMasonryNodes {
 
 class ProcgenMasonryNodeMaterial extends FrostedStandardNodeMaterial {
   private readonly sharedNodes: SharedMasonryNodes;
+  private readonly plain: Node<"float">;
 
-  constructor(private readonly gilt: boolean) {
+  constructor(
+    private readonly gilt = false,
+    private readonly matte: Node<"float"> | null = null,
+  ) {
     super();
     this.name = gilt ? "Procgen gilt" : "Procgen masonry";
     this.vertexColors = true;
@@ -74,22 +79,23 @@ class ProcgenMasonryNodeMaterial extends FrostedStandardNodeMaterial {
     this.metalness = STONE_METALNESS;
     this.flatShading = false;
     this.userData[PROCGEN_MASONRY_FLAG] = true;
+    this.plain = matte ?? float(0);
     this.sharedNodes = createSharedMasonryNodes();
-    this.normalNode = bumpMap(this.sharedNodes.reliefHeight, float(0.06));
+    this.normalNode = bumpMap(this.sharedNodes.reliefHeight.mul(this.plain.oneMinus()), float(0.06));
     this.roughnessNode = buildMasonryRoughness(this.sharedNodes, masonryMetalMask);
     this.metalnessNode = buildMasonryMetalness(masonryMetalMask);
   }
 
   override customProgramCacheKey(): string {
-    return this.gilt ? PROCGEN_GILT_KEY : PROCGEN_MASONRY_KEY;
+    return `${this.gilt ? PROCGEN_GILT_KEY : PROCGEN_MASONRY_KEY}${this.matte ? PROCGEN_MATTE_KEY : ""}`;
   }
 
   override setupDiffuseColor(builder: NodeBuilder): void {
     MeshStandardNodeMaterial.prototype.setupDiffuseColor.call(this, builder);
-    const metalMask = computeMetalMask(diffuseColor.rgb);
+    const metalMask = computeMetalMask(diffuseColor.rgb).mul(this.plain.oneMinus());
     masonryMetalMask.assign(this.gilt ? metalMask.mul(GILT_METAL_SHARE) : metalMask);
     const weathered = applyMasonryWeathering(diffuseColor.rgb, this.sharedNodes, masonryMetalMask);
-    diffuseColor.rgb.assign(applyEndgameFrost(weathered));
+    diffuseColor.rgb.assign(applyEndgameFrost(mix(weathered, diffuseColor.rgb, this.plain)));
   }
 }
 
@@ -97,8 +103,8 @@ export function isProcgenMasonryMaterial(material: Material | null | undefined):
   return Boolean(material?.userData?.[PROCGEN_MASONRY_FLAG]);
 }
 
-export function createProcgenMasonryMaterial(): FrostedStandardNodeMaterial {
-  return new ProcgenMasonryNodeMaterial(false);
+export function createProcgenMasonryMaterial(matte: Node<"float"> | null = null): FrostedStandardNodeMaterial {
+  return new ProcgenMasonryNodeMaterial(false, matte);
 }
 
 export function createProcgenGiltMaterial(): FrostedStandardNodeMaterial {

@@ -61,7 +61,7 @@
   },
   "/images/buildings/construction/essence-rift.png": {
     "model": "procedural:reward-tile:rift-tile",
-    "modelSha256": "093559ce1ad9ccb28fa828cf1f876ee3d2de2877d5df8261366cb329842b9750",
+    "modelSha256": "0db637b6a4a224dcc4bf8818040addb32ed296a38fc728bb85c4132e2ef9f777",
     "imageSha256": "5409227f14f6389f895d811da5db1adf691bb04859c14d373ce4ce806b4067cd"
   },
   "/images/buildings/construction/stable.png": {
@@ -77,6 +77,6 @@
   "/images/buildings/construction/rations-depot.png": {
     "model": "procedural:realm-support:rations-depot",
     "imageSha256": "d64682d70abdb4adf56bf7b63b3b1df6883f87afa5db91bcb473bd933d2a2dd4",
-    "modelSha256": "7069b7c36d718c91a948aee0d03bcc88ced157a80ada549216e32198b61149dc"
+    "modelSha256": "fb7cb92ba58d907efea21d319b5af9af6fd42bf9ce03877138b12e14113994a1"
   }
 }

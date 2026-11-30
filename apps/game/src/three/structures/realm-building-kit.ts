@@ -26,6 +26,7 @@ import {
   windmillMotion,
 } from "./building-motion-material";
 import { beamBetween, cutStoneBlock, extrudedGable, piece } from "./realm-kit-primitives";
+import { seededRandom } from "../utils/seeded-random";
 
 export const REALM_BUILDING_FAMILIES = ["farm", "workshop", "barracks"] as const;
 export type RealmBuildingFamily = (typeof REALM_BUILDING_FAMILIES)[number];
@@ -37,12 +38,9 @@ const REALM_BUILDING_KIT_PREFIX = "procedural:realm-building:";
 
 const PALETTE = {
   ...SHARED_PROP_PALETTE,
-  soilDark: "#5b4024",
-  soilRich: "#6e4f2d",
   wheatGold: "#deb042",
   wheatBright: "#f0cb62",
   wheatShade: "#bc8e2f",
-  thatchLight: "#e0be80",
   plaster: "#e6dac2",
   plasterShade: "#d0c0a2",
   travertine: "#e1d7c4",
@@ -60,15 +58,12 @@ const PALETTE = {
   slateLight: "#546d86",
   tealCrown: "#226564",
   canvas: "#f0e7d4",
-  canvasShade: "#d9ccb2",
   crimson: "#a22c2a",
   crimsonDark: "#791f1e",
   bronze: "#aa7840",
   gold: "#d4aa4c",
   goldBright: "#e8c264",
   water: "#4c89a0",
-  foliage: "#4f7a36",
-  foliageLight: "#6d9a48",
   windowAmber: "#ffc058",
   forgeEmber: "#ff7e22",
   forgeCore: "#ffd66b",
@@ -196,10 +191,11 @@ function addGabledHall(
     ly = 0,
     lz = 0,
     lyaw = 0,
+    matte = false,
   ) => {
     geometry.rotateY(lyaw).translate(lx, ly, lz);
     geometry.rotateY(yaw).translate(x, y, z);
-    target.push({ geometry, color });
+    target.push({ geometry, color, matte });
   };
 
   const footingH = Math.min(0.068, wallHeight * 0.25);
@@ -285,6 +281,8 @@ function addGabledHall(
       side * (halfSpan * 0.5),
       wallHeight + roofHeight * 0.48,
       0,
+      0,
+      true,
     );
     const upperCourse = new BoxGeometry(slopeLength * 0.62, 0.024, overhangZ - 0.012).rotateZ(-side * slopeAngle);
     addLocal(
@@ -294,6 +292,8 @@ function addGabledHall(
       side * (halfSpan * 0.34),
       wallHeight + roofHeight * 0.68,
       0,
+      0,
+      true,
     );
     const eaveTrim = new BoxGeometry(0.026, 0.028, overhangZ + 0.014).rotateZ(-side * slopeAngle);
     addLocal(parts.masonry, eaveTrim, PALETTE.timberDark, side * (halfSpan * 0.96), wallHeight + 0.01, 0);
@@ -425,7 +425,16 @@ function addRoundTower(
       y + shaftHeight * 0.52,
       z,
     ),
-    piece(new ConeGeometry(radiusTop + 0.058, roofHeight, segments), roofColor, x, y + shaftHeight + roofHeight / 2, z),
+    {
+      ...piece(
+        new ConeGeometry(radiusTop + 0.058, roofHeight, segments),
+        roofColor,
+        x,
+        y + shaftHeight + roofHeight / 2,
+        z,
+      ),
+      matte: true,
+    },
     piece(new OctahedronGeometry(0.03, 0), finialColor, x, y + shaftHeight + roofHeight + 0.02, z),
   );
   if (glowWindow) {
@@ -523,93 +532,225 @@ function addSquareTower(
   }
 }
 
-function addWindmillSails(
+const WHEAT_FIELD_RADIUS = 0.7;
+const WHEAT_SPACING = 0.062;
+const WHEAT_TONES = [PALETTE.wheatGold, PALETTE.wheatBright, PALETTE.wheatShade] as const;
+
+interface FarmLook {
+  readonly x: number;
+  readonly z: number;
+  readonly scale: number;
+  readonly body: string;
+  readonly roof: string;
+  readonly roofShade: string;
+  readonly foundation?: string;
+  readonly trim?: string;
+  readonly speed: number;
+  readonly seed: number;
+}
+
+function addFarm(parts: AnimatedKitParts, look: FarmLook): void {
+  const mill = addPostMill(parts, look);
+  addWheatField(parts, mill, look.seed);
+}
+
+function addWheatField(
   parts: AnimatedKitParts,
-  options: {
-    x: number;
-    y: number;
-    z: number;
-    radius: number;
-    frameColor?: string;
-    sailColor?: string;
-    tilt?: number;
-    speed?: number;
-  },
+  mill: { x: number; z: number; reach: number; front: number; back: number },
+  seed: number,
 ): void {
-  const {
-    x,
-    y,
-    z,
-    radius,
-    frameColor = PALETTE.timberDark,
-    sailColor = PALETTE.canvas,
-    tilt = 0.42,
-    speed = 1.25,
-  } = options;
-  const rotor = windmillMotion(x, y, speed);
-  parts.masonry.push(
-    piece(new CylinderGeometry(0.046, 0.052, 0.068, 8).rotateX(Math.PI / 2), PALETTE.iron, x, y, z),
-    piece(new CylinderGeometry(0.02, 0.02, 0.12, 8).rotateX(Math.PI / 2), PALETTE.iron, x, y, z - 0.07),
-    piece(new CylinderGeometry(0.026, 0.026, 0.088, 8).rotateX(Math.PI / 2), PALETTE.gold, x, y, z + 0.014),
-  );
-  for (let i = 0; i < 4; i++) {
-    const angle = tilt + (i * Math.PI) / 2;
-    const spar = new BoxGeometry(radius, 0.024, 0.022).translate(radius / 2, 0, 0).rotateZ(angle);
-    addMotionPiece(parts.masonry, spar, frameColor, rotor, x, y, z + 0.024);
-    const sailLen = radius * 0.74;
-    const sailW = radius * 0.25;
-    const sail = new BoxGeometry(sailLen, sailW, 0.012).translate(radius * 0.56, sailW * 0.44, 0.01).rotateZ(angle);
-    addMotionPiece(parts.masonry, sail, i % 2 === 0 ? sailColor : PALETTE.canvasShade, rotor, x, y, z + 0.024);
-    const midBar = new BoxGeometry(0.016, sailW + 0.018, 0.018)
-      .translate(radius * 0.56, sailW * 0.44, 0.012)
-      .rotateZ(angle);
-    addMotionPiece(parts.masonry, midBar, frameColor, rotor, x, y, z + 0.024);
-    const tipBar = new BoxGeometry(0.016, sailW + 0.018, 0.018)
-      .translate(radius * 0.91, sailW * 0.44, 0.012)
-      .rotateZ(angle);
-    addMotionPiece(parts.masonry, tipBar, frameColor, rotor, x, y, z + 0.024);
+  const sway = wheatMotion(0.024, 0.016);
+  const random = seededRandom(seed);
+
+  const rowStep = WHEAT_SPACING * (Math.sqrt(3) / 2);
+  const rows = Math.floor((WHEAT_FIELD_RADIUS * Math.sqrt(3)) / rowStep);
+  for (let row = 0; row <= rows; row++) {
+    const z = -WHEAT_FIELD_RADIUS * (Math.sqrt(3) / 2) + row * rowStep;
+    const half = WHEAT_FIELD_RADIUS - Math.abs(z) / Math.sqrt(3) - 0.03;
+    for (let x = -half + (row % 2) * (WHEAT_SPACING / 2); x <= half; x += WHEAT_SPACING) {
+      const tx = x + (random() - 0.5) * WHEAT_SPACING * 0.6;
+      const tz = z + (random() - 0.5) * rowStep * 0.6;
+      if (Math.abs(tx - mill.x) < mill.reach && tz > mill.back && tz < mill.front) continue;
+      const height = 0.09 + random() * 0.04;
+      const tuft = new ConeGeometry(0.042, height, 4, 1, true)
+        .translate(0, 0.02 + height / 2, 0)
+        .rotateY(random() * Math.PI);
+      parts.masonry.push({
+        ...piece(tuft, WHEAT_TONES[Math.floor(random() * WHEAT_TONES.length)]!, tx, 0, tz),
+        motion: sway,
+        matte: true,
+      });
+    }
   }
 }
 
-function addWheatBed(parts: AnimatedKitParts, x: number, z: number, width: number, depth: number, yaw = 0): void {
-  const sway = wheatMotion(0.024, 0.016);
-  const rows = Math.max(3, Math.round(depth / 0.08));
-  for (let i = 0; i < rows; i++) {
-    const rz = -depth / 2 + ((i + 0.5) / rows) * depth;
-    const furrow = new BoxGeometry(width, 0.022, 0.052).translate(0, 0.011, rz).rotateY(yaw).translate(x, 0, z);
-    parts.masonry.push({ geometry: furrow, color: i % 2 === 0 ? PALETTE.soilDark : PALETTE.soilRich });
-    const stalkH = 0.092 + (i % 2) * 0.02;
-    const wheat = new BoxGeometry(width - 0.02, stalkH, 0.044, 3, 2, 1)
-      .translate(0, 0.016 + stalkH / 2, rz)
-      .rotateY(yaw)
-      .translate(x, 0, z);
+function addPostMill(
+  parts: AnimatedKitParts,
+  look: FarmLook,
+): { x: number; z: number; reach: number; front: number; back: number } {
+  const { x, z, scale: s } = look;
+  const base = look.foundation ? 0.06 : 0;
+  if (look.foundation) parts.masonry.push(piece(cutStoneBlock(0.36 * s, 0.06, 0.36 * s), look.foundation, x, 0.03, z));
+  const postTop = base + 0.34 * s;
+  for (const yaw of [Math.PI / 4, -Math.PI / 4]) {
+    parts.masonry.push(
+      piece(new BoxGeometry(0.42 * s, 0.035 * s, 0.035 * s).rotateY(yaw), PALETTE.timberDark, x, base + 0.018 * s, z),
+    );
+  }
+  parts.masonry.push(
+    piece(new BoxGeometry(0.05 * s, postTop - base, 0.05 * s), PALETTE.timberDark, x, (postTop + base) / 2, z),
+  );
+  for (let leg = 0; leg < 4; leg++) {
+    const angle = Math.PI / 4 + (leg * Math.PI) / 2;
+    const foot = new Vector3(x + Math.cos(angle) * 0.17 * s, base + 0.03 * s, z + Math.sin(angle) * 0.17 * s);
     parts.masonry.push({
-      geometry: wheat,
-      color: i % 2 === 0 ? PALETTE.wheatGold : PALETTE.wheatBright,
-      motion: sway,
+      geometry: beamBetween(foot, new Vector3(x, base + 0.24 * s, z), 0.03 * s),
+      color: PALETTE.timberDark,
     });
   }
-}
-
-function addHayBale(parts: AnimatedKitParts, x: number, z: number, yaw = 0): void {
+  const width = 0.32 * s;
+  const height = 0.36 * s;
+  const depth = 0.3 * s;
+  const middle = postTop + height / 2;
+  parts.masonry.push(piece(new BoxGeometry(width, height, depth), look.body, x, middle, z));
+  for (let board = 0; board < 5; board++) {
+    const along = -width / 2 + ((board + 0.5) * width) / 5;
+    const across = -depth / 2 + ((board + 0.5) * depth) / 5;
+    const tone = board % 2 === 0 ? PALETTE.timberDark : PALETTE.timber;
+    for (const face of [-1, 1]) {
+      parts.masonry.push(
+        piece(
+          new BoxGeometry((width / 5) * 0.62, height * 0.96, 0.01),
+          tone,
+          x + along,
+          middle,
+          z + face * (depth / 2 + 0.004),
+        ),
+      );
+      parts.masonry.push(
+        piece(
+          new BoxGeometry(0.01, height * 0.96, (depth / 5) * 0.62),
+          tone,
+          x + face * (width / 2 + 0.004),
+          middle,
+          z + across,
+        ),
+      );
+    }
+  }
   parts.masonry.push(
-    piece(new CylinderGeometry(0.052, 0.052, 0.115, 8).rotateZ(Math.PI / 2), PALETTE.wheatShade, x, 0.054, z, yaw),
-    piece(new CylinderGeometry(0.054, 0.054, 0.014, 8).rotateZ(Math.PI / 2), PALETTE.timber, x, 0.054, z, yaw),
+    piece(new BoxGeometry(0.07 * s, 0.13 * s, 0.012), PALETTE.timberDark, x, postTop + 0.07 * s, z + depth / 2 + 0.01),
   );
-}
-
-function addOrchardTree(parts: AnimatedKitParts, x: number, z: number, scale = 1): void {
-  parts.masonry.push(
-    piece(new CylinderGeometry(0.022 * scale, 0.034 * scale, 0.15 * scale, 6), PALETTE.timberDark, x, 0.075 * scale, z),
-    piece(new SphereGeometry(0.095 * scale, 7, 5), PALETTE.foliage, x, 0.18 * scale, z),
+  parts.glow.push(
     piece(
-      new SphereGeometry(0.072 * scale, 7, 5),
-      PALETTE.foliageLight,
-      x + 0.028 * scale,
-      0.22 * scale,
-      z + 0.02 * scale,
+      new BoxGeometry(0.05 * s, 0.05 * s, 0.012),
+      PALETTE.windowAmber,
+      x + width * 0.28,
+      middle + height * 0.18,
+      z + depth / 2 + 0.01,
     ),
   );
+  addMillRoof(parts, look, { x, z, eave: postTop + height, width, depth });
+  parts.masonry.push({
+    geometry: beamBetween(
+      new Vector3(x, postTop + 0.04 * s, z - depth / 2),
+      new Vector3(x, base + 0.02, z - depth / 2 - 0.18 * s),
+      0.03 * s,
+    ),
+    color: PALETTE.timberDark,
+  });
+  const hubY = postTop + height * 0.62;
+  const hubZ = z + depth / 2 + 0.07 * s;
+  const reach = 0.4 * s;
+  addLatticeSails(parts, look, { x, y: hubY, z: hubZ, reach });
+  return { x, z, reach: reach + 0.04, front: hubZ + 0.06, back: z - 0.22 * s };
+}
+
+function addMillRoof(
+  parts: AnimatedKitParts,
+  look: FarmLook,
+  at: { x: number; z: number; eave: number; width: number; depth: number },
+): void {
+  const s = look.scale;
+  const rise = 0.16 * s;
+  const halfSpan = at.width / 2 + 0.03 * s;
+  const length = at.depth + 0.02 * s;
+  const angle = Math.atan2(rise, halfSpan);
+  const slope = Math.hypot(halfSpan, rise);
+  parts.masonry.push(piece(extrudedGable(at.width, rise * 0.95, at.depth), look.body, at.x, at.eave, at.z));
+  for (const side of [-1, 1]) {
+    parts.masonry.push({
+      ...piece(
+        new BoxGeometry(slope + 0.02, 0.026 * s, length).rotateZ(-side * angle),
+        side < 0 ? look.roof : look.roofShade,
+        at.x + (side * halfSpan) / 2,
+        at.eave + rise / 2,
+        at.z,
+      ),
+      matte: true,
+    });
+    for (const t of [0.22, 0.48, 0.74]) {
+      const bx = at.x + side * halfSpan * (1 - t);
+      const by = at.eave + rise * t + 0.018 * s;
+      parts.masonry.push(piece(new BoxGeometry(0.014 * s, 0.014 * s, length), PALETTE.timberDark, bx, by, at.z));
+    }
+  }
+  parts.masonry.push(
+    piece(
+      new BoxGeometry(0.032 * s, 0.032 * s, length + 0.02 * s),
+      look.trim ?? PALETTE.timberDark,
+      at.x,
+      at.eave + rise,
+      at.z,
+    ),
+  );
+}
+
+function addLatticeSails(
+  parts: AnimatedKitParts,
+  look: FarmLook,
+  hub: { x: number; y: number; z: number; reach: number },
+): void {
+  const s = look.scale;
+  const rotor = windmillMotion(hub.x, hub.y, look.speed);
+  const frame = look.trim ?? PALETTE.timberDark;
+  parts.masonry.push(
+    piece(
+      new CylinderGeometry(0.035 * s, 0.04 * s, 0.07 * s, 8).rotateX(Math.PI / 2),
+      PALETTE.iron,
+      hub.x,
+      hub.y,
+      hub.z - 0.02 * s,
+    ),
+    piece(
+      new CylinderGeometry(0.018 * s, 0.018 * s, 0.1 * s, 6).rotateX(Math.PI / 2),
+      PALETTE.iron,
+      hub.x,
+      hub.y,
+      hub.z - 0.08 * s,
+    ),
+  );
+  const start = 0.22 * hub.reach;
+  const span = hub.reach - start;
+  const breadth = 0.26 * hub.reach;
+  for (let arm = 0; arm < 4; arm++) {
+    const angle = 0.42 + (arm * Math.PI) / 2;
+    const add = (geometry: BufferGeometry, color: string) =>
+      addMotionPiece(parts.masonry, geometry.rotateZ(angle), color, rotor, hub.x, hub.y, hub.z);
+    add(new BoxGeometry(hub.reach, 0.022 * s, 0.02 * s).translate(hub.reach / 2, 0, 0), frame);
+    add(new BoxGeometry(span, 0.012 * s, 0.014 * s).translate(start + span / 2, breadth, 0), frame);
+    for (let bar = 0; bar < 6; bar++) {
+      add(new BoxGeometry(0.012 * s, breadth, 0.014 * s).translate(start + (bar * span) / 5, breadth / 2, 0), frame);
+    }
+    add(
+      new BoxGeometry(span * 0.55, breadth * 0.92, 0.006).translate(
+        start + span * 0.45 + (span * 0.55) / 2,
+        breadth / 2,
+        -0.006,
+      ),
+      PALETTE.canvas,
+    );
+  }
 }
 
 function addChimneyStack(
@@ -746,244 +887,71 @@ function addFirewoodStack(parts: AnimatedKitParts, x: number, z: number, yaw = 0
 }
 
 function buildFarmTier1(parts: AnimatedKitParts): void {
-  addWheatBed(parts, -0.42, -0.42, 0.26, 0.2, 0.5);
-  addHayBale(parts, -0.56, 0.02, 1.1);
-  addWheatBed(parts, -0.26, 0.16, 0.34, 0.38, 0.08);
-  addWheatBed(parts, 0.24, 0.28, 0.28, 0.24, -0.06);
-  addGabledHall(parts, {
-    x: 0.22,
-    z: -0.16,
-    width: 0.36,
-    depth: 0.36,
-    wallHeight: 0.24,
-    roofHeight: 0.23,
-    yaw: -0.14,
-    wallColor: PALETTE.plaster,
-    gableColor: PALETTE.plasterShade,
-    footingColor: PALETTE.rubble,
-    roofColor: PALETTE.thatch,
+  addFarm(parts, {
+    x: -0.26,
+    z: -0.28,
+    scale: 0.8,
+    body: PALETTE.timberLight,
+    roof: PALETTE.thatch,
     roofShade: PALETTE.thatchShade,
-    roofHighlight: PALETTE.thatchLight,
-    glowWindows: true,
+    speed: 1.35,
+    seed: 11,
   });
-  addRoundTower(parts, {
-    x: -0.3,
-    z: -0.24,
-    radiusBottom: 0.14,
-    radiusTop: 0.1,
-    shaftHeight: 0.44,
-    roofHeight: 0.16,
-    wallColor: PALETTE.timberLight,
-    bandColor: PALETTE.timberDark,
-    roofColor: PALETTE.thatchShade,
-    finialColor: PALETTE.timberDark,
-    segments: 8,
-  });
-  addWindmillSails(parts, { x: -0.3, y: 0.39, z: -0.06, radius: 0.22, speed: 1.35 });
-  addHayBale(parts, 0.42, 0.12, 0.35);
-  addWoodBarrel(parts.masonry, -0.02, 0.36, 0.048, 0.105);
-  addCornerFieldstones(parts.masonry, 0.02, -0.04, 0.56, 0.48, 5);
 }
 
 function buildFarmTier2(parts: AnimatedKitParts): void {
-  addWheatBed(parts, 0.02, -0.5, 0.3, 0.18, 0);
-  addHayBale(parts, -0.56, 0.04, 1.1);
-  addWheatBed(parts, -0.3, 0.2, 0.34, 0.36, 0.06);
-  addWheatBed(parts, 0.28, 0.24, 0.3, 0.32, -0.06);
-  parts.masonry.push(
-    piece(cutStoneBlock(0.1, 0.055, 0.44), PALETTE.rubble, 0, 0.0275, 0.22),
-    piece(new BoxGeometry(0.062, 0.02, 0.4), PALETTE.water, 0, 0.056, 0.22),
-  );
-  addGabledHall(parts, {
-    x: 0.24,
-    z: -0.2,
-    width: 0.46,
-    depth: 0.38,
-    wallHeight: 0.3,
-    roofHeight: 0.28,
-    wallColor: PALETTE.plaster,
-    gableColor: PALETTE.plasterShade,
-    footingColor: PALETTE.rubbleDark,
-    roofColor: PALETTE.terracotta,
-    roofShade: PALETTE.terracottaShade,
-    roofHighlight: PALETTE.terracottaLight,
-    glowWindows: true,
+  addFarm(parts, {
+    x: -0.27,
+    z: -0.28,
+    scale: 0.9,
+    body: PALETTE.timber,
+    roof: PALETTE.thatch,
+    roofShade: PALETTE.thatchShade,
+    speed: 1.25,
+    seed: 12,
   });
-  addRoundTower(parts, {
-    x: -0.36,
-    z: -0.22,
-    radiusBottom: 0.16,
-    radiusTop: 0.115,
-    shaftHeight: 0.58,
-    roofHeight: 0.2,
-    wallColor: PALETTE.plaster,
-    bandColor: PALETTE.timberDark,
-    roofColor: PALETTE.slate,
-    finialColor: PALETTE.gold,
-    segments: 8,
-  });
-  addWindmillSails(parts, { x: -0.36, y: 0.52, z: -0.025, radius: 0.26, speed: 1.25 });
-  addHayBale(parts, 0.44, 0.02, -0.3);
-  addWoodBarrel(parts.masonry, -0.08, 0.04, 0.048, 0.11);
-  addCornerFieldstones(parts.masonry, 0, 0, 0.62, 0.54, 6);
 }
 
 function buildFarmTier3(parts: AnimatedKitParts): void {
-  addWheatBed(parts, 0.02, -0.52, 0.3, 0.18, 0);
-  addHayBale(parts, -0.58, 0.18, 1.1);
-  addWheatBed(parts, -0.3, 0.24, 0.34, 0.32, 0.05);
-  addWheatBed(parts, 0.28, 0.26, 0.32, 0.28, -0.05);
-  addGabledHall(parts, {
-    x: 0.22,
-    z: -0.16,
-    width: 0.44,
-    depth: 0.38,
-    wallHeight: 0.34,
-    roofHeight: 0.28,
-    wallColor: PALETTE.travertine,
-    gableColor: PALETTE.travertineShade,
-    footingColor: PALETTE.rubbleDark,
-    roofColor: PALETTE.terracotta,
-    roofShade: PALETTE.terracottaShade,
-    roofHighlight: PALETTE.terracottaLight,
-    glowWindows: true,
+  addFarm(parts, {
+    x: -0.28,
+    z: -0.28,
+    scale: 1,
+    body: PALETTE.timber,
+    roof: PALETTE.slate,
+    roofShade: PALETTE.slateShade,
+    speed: 1.15,
+    seed: 13,
   });
-  addRoundTower(parts, {
-    x: -0.4,
-    z: -0.2,
-    radiusBottom: 0.19,
-    radiusTop: 0.135,
-    shaftHeight: 0.76,
-    roofHeight: 0.28,
-    wallColor: PALETTE.travertine,
-    bandColor: PALETTE.timberDark,
-    roofColor: PALETTE.slate,
-    glowWindow: true,
-  });
-  addWindmillSails(parts, { x: -0.4, y: 0.68, z: 0.015, radius: 0.3, speed: 1.15 });
-  addRoundTower(parts, {
-    x: 0.46,
-    z: -0.26,
-    radiusBottom: 0.125,
-    radiusTop: 0.12,
-    shaftHeight: 0.46,
-    roofHeight: 0.18,
-    wallColor: PALETTE.rubble,
-    bandColor: PALETTE.timber,
-    roofColor: PALETTE.thatch,
-  });
-  addOrchardTree(parts, -0.62, 0.18, 0.9);
-  addHayBale(parts, 0.04, 0.34, 0.2);
 }
 
 function buildFarmTier4(parts: AnimatedKitParts): void {
-  addWheatBed(parts, -0.32, 0.28, 0.32, 0.28, 0.06);
-  addWheatBed(parts, 0.32, 0.28, 0.32, 0.28, -0.06);
-  addOrchardTree(parts, -0.5, -0.02, 0.95);
-  addOrchardTree(parts, 0.5, -0.02, 0.95);
-  addOrchardTree(parts, 0, 0.42, 0.85);
-  addGabledHall(parts, {
-    x: 0.14,
-    z: -0.16,
-    width: 0.48,
-    depth: 0.4,
-    wallHeight: 0.4,
-    roofHeight: 0.3,
-    wallColor: PALETTE.travertine,
-    gableColor: PALETTE.travertineLight,
-    footingColor: PALETTE.rubbleDark,
-    roofColor: PALETTE.terracotta,
-    roofShade: PALETTE.terracottaShade,
-    roofHighlight: PALETTE.terracottaLight,
-    glowWindows: true,
+  addFarm(parts, {
+    x: -0.28,
+    z: -0.28,
+    scale: 1.1,
+    body: PALETTE.timber,
+    roof: PALETTE.slate,
+    roofShade: PALETTE.slateShade,
+    foundation: PALETTE.rubble,
+    speed: 1.05,
+    seed: 14,
   });
-  addRoundTower(parts, {
-    x: -0.44,
-    z: -0.24,
-    radiusBottom: 0.2,
-    radiusTop: 0.145,
-    shaftHeight: 0.92,
-    roofHeight: 0.32,
-    wallColor: PALETTE.travertine,
-    bandColor: PALETTE.gold,
-    roofColor: PALETTE.slate,
-    glowWindow: true,
-  });
-  addWindmillSails(parts, { x: -0.44, y: 0.82, z: -0.05, radius: 0.34, speed: 1.05 });
-  addRoundTower(parts, {
-    x: 0.4,
-    z: -0.26,
-    radiusBottom: 0.145,
-    radiusTop: 0.14,
-    shaftHeight: 0.58,
-    roofHeight: 0.22,
-    wallColor: PALETTE.travertineLight,
-    bandColor: PALETTE.bronze,
-    roofColor: PALETTE.terracotta,
-  });
-  addRoundTower(parts, {
-    x: 0.14,
-    z: -0.46,
-    radiusBottom: 0.125,
-    radiusTop: 0.12,
-    shaftHeight: 0.54,
-    roofHeight: 0.2,
-    wallColor: PALETTE.travertine,
-    bandColor: PALETTE.bronze,
-    roofColor: PALETTE.terracottaShade,
-  });
-  addCornerFieldstones(parts.masonry, 0, -0.08, 0.62, 0.56, 8);
 }
 
 function buildFarmTier5(parts: AnimatedKitParts): void {
-  addWheatBed(parts, -0.34, 0.32, 0.28, 0.26, 0.12);
-  addWheatBed(parts, 0.34, 0.32, 0.28, 0.26, -0.12);
-  addOrchardTree(parts, -0.52, -0.04, 0.92);
-  addOrchardTree(parts, 0.52, -0.04, 0.92);
-  for (const side of [-1, 1]) {
-    addGabledHall(parts, {
-      x: side * 0.34,
-      z: -0.22,
-      width: 0.3,
-      depth: 0.4,
-      wallHeight: 0.38,
-      roofHeight: 0.26,
-      yaw: side * -0.16,
-      wallColor: PALETTE.alabaster,
-      gableColor: PALETTE.travertineLight,
-      footingColor: PALETTE.travertineShade,
-      roofColor: PALETTE.terracotta,
-      roofShade: PALETTE.terracottaShade,
-      roofHighlight: PALETTE.terracottaLight,
-      glowWindows: true,
-    });
-  }
-  addRoundTower(parts, {
+  addFarm(parts, {
     x: 0,
-    z: -0.12,
-    radiusBottom: 0.24,
-    radiusTop: 0.175,
-    shaftHeight: 1.12,
-    roofHeight: 0.42,
-    wallColor: PALETTE.alabaster,
-    bandColor: PALETTE.gold,
-    roofColor: PALETTE.tealCrown,
-    finialColor: PALETTE.goldBright,
-    segments: 8,
-    glowWindow: true,
-  });
-  addWindmillSails(parts, {
-    x: 0,
-    y: 0.96,
-    z: 0.135,
-    radius: 0.5,
-    frameColor: PALETTE.gold,
-    sailColor: PALETTE.canvas,
+    z: -0.24,
+    scale: 1.25,
+    body: PALETTE.timber,
+    roof: PALETTE.tealCrown,
+    roofShade: PALETTE.tealCrown,
+    foundation: PALETTE.travertine,
+    trim: PALETTE.gold,
     speed: 0.95,
+    seed: 15,
   });
-  addBrazier(parts, -0.18, 0.5);
-  addBrazier(parts, 0.18, 0.5);
-  addCornerFieldstones(parts.masonry, 0, -0.06, 0.64, 0.58, 8);
 }
 
 function buildWorkshopTier1(parts: AnimatedKitParts): void {
