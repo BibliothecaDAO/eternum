@@ -54,7 +54,6 @@ const IdentityVars = Schema.Struct({
   STRIPE_SECRET_KEY: Schema.optional(Schema.String),
   STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
   STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),
-  /** The Privy app the shop connects Ethereum and Solana wallets through: a public value, set per environment. */
   PRIVY_APP_ID: Schema.optional(Schema.NonEmptyString),
 });
 
