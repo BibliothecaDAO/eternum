@@ -181,7 +181,7 @@ const WardrobeShelf = ({
   onPick: (family: WardrobeSkinFamily) => void;
 }) => (
   <AppPanel title={title} cue={cue}>
-    <CardGrid className="cosmetics__cards" data-shelf={shelf}>
+    <CardGrid className="cosmetics__cards" data-shelf={shelf} data-equal-rows="">
       {families.map((family) => {
         const standing = wardrobeFamilyStanding(family, facts);
         return (

@@ -364,4 +364,95 @@ describe("panel sweep in-browser collector", () => {
     const overlayVerdict = judgePanelGeometry(collect("[data-kit-sheet]"), { category: "overlay-sheet" });
     expect(overlayVerdict).toEqual({ ok: true, failures: [] });
   });
+
+  it("measures RealmCard cells even alongside an absolute LandingDelta and catches 2.3px and cross-row card mismatches", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 430 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 932 });
+    document.body.innerHTML = `
+      <section class="frontier-realm-card" aria-label="Realm">
+        <ul class="card-grid frontier-realm-card__cells" style="display: grid;">
+          <li data-store="essence">
+            <span id="delta" style="position: absolute;">+100</span>
+            <button id="essence-cell" type="button" class="frontier-realm-card__cell">Essence</button>
+          </li>
+          <li data-store="lords">
+            <span id="lords-cell" role="img" class="frontier-realm-card__cell" aria-label="LORDS">LORDS</span>
+          </li>
+        </ul>
+      </section>
+    `;
+    const card = document.querySelector(".frontier-realm-card")!;
+    const grid = document.querySelector(".frontier-realm-card__cells")!;
+    const [liA, liB] = [...document.querySelectorAll("li")];
+    const delta = document.querySelector("#delta")!;
+    const essenceCell = document.querySelector("#essence-cell")!;
+    const lordsCell = document.querySelector("#lords-cell")!;
+
+    setRect(card, 8, 60, 414, 180);
+    setRect(grid, 18, 120, 394, 80);
+    setRect(liA, 18, 120, 197, 78.3);
+    setRect(liB, 215, 120, 197, 78.3);
+    setRect(delta, 160, 100, 32, 18);
+    setRect(essenceCell, 18, 120, 197, 76);
+    setRect(lordsCell, 215, 120, 197, 78.3);
+
+    const realmFail = judgePanelGeometry(collect(".frontier-realm-card"));
+    expect(realmFail.ok).toBe(false);
+    expect(realmFail.failures[0]).toMatchObject({
+      kind: "card-grid-unequal-height",
+      grid: "frontier-realm-card__cells",
+      diffPx: 2.3,
+    });
+
+    setRect(essenceCell, 18, 120, 197, 78.3);
+    expect(judgePanelGeometry(collect(".frontier-realm-card"))).toEqual({ ok: true, failures: [] });
+
+    document.body.innerHTML = `
+      <div data-surface="shell">
+        <ul class="card-grid cosmetics__cards" data-shelf="locked" style="display: grid;">
+          <li><button type="button" id="s1">Season 1</button></li>
+          <li><button type="button" id="gd">Golden Devcon</button></li>
+          <li><button type="button" id="dc">Devcon</button></li>
+          <li><button type="button" id="wd">Wonder</button></li>
+        </ul>
+      </div>
+    `;
+    const shell = document.querySelector('[data-surface="shell"]')!;
+    const locked = document.querySelector("ul")!;
+    const lis = [...document.querySelectorAll("li")];
+    const [s1, gd, dc, wd] = [...document.querySelectorAll("button")];
+    setRect(shell, 0, 0, 430, 932);
+    setRect(locked, 16, 400, 398, 360);
+    setRect(lis[0]!, 16, 400, 194, 182);
+    setRect(lis[1]!, 220, 400, 194, 182);
+    setRect(lis[2]!, 16, 592, 194, 160);
+    setRect(lis[3]!, 220, 592, 194, 160);
+    setRect(s1, 16, 400, 194, 182);
+    setRect(gd, 220, 400, 194, 182);
+    setRect(dc, 16, 592, 194, 160);
+    setRect(wd, 220, 592, 194, 160);
+
+    expect(judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" })).toEqual({
+      ok: true,
+      failures: [],
+    });
+
+    locked.setAttribute("data-equal-rows", "");
+    const cosmeticsFail = judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" });
+    expect(cosmeticsFail.ok).toBe(false);
+    expect(cosmeticsFail.failures[0]).toMatchObject({
+      kind: "card-grid-unequal-height",
+      grid: "cosmetics__cards[data-shelf=locked]",
+      diffPx: 22,
+    });
+
+    setRect(lis[2]!, 16, 592, 194, 182);
+    setRect(lis[3]!, 220, 592, 194, 182);
+    setRect(dc, 16, 592, 194, 182);
+    setRect(wd, 220, 592, 194, 182);
+    expect(judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" })).toEqual({
+      ok: true,
+      failures: [],
+    });
+  });
 });

@@ -3,6 +3,9 @@
   align-items: stretch;
   list-style: none;
 }
+.card-grid[data-equal-rows] {
+  grid-auto-rows: 1fr;
+}
 :where(.card-grid) {
   margin: 0;
   padding: 0;
