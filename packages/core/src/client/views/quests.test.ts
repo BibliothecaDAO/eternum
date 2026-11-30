@@ -847,12 +847,15 @@ describe("quest reward storage overflow", () => {
         value: {
           game_id: 1,
           demolition_refund_bps: 0,
-          storage_step_bps: 5000,
+          workshop_rate: 0n,
+          output_step_bps: 2500,
+          troop_store_deploys: 3,
           settlement_resource_cap: 5000,
           city_resource_cap: 10000,
           kingdom_resource_cap: 20000,
           empire_resource_cap: 40000,
-          troop_store_deploys: 3,
+          storage_step_bps: 5000,
+          ration_step: precision / 4n,
         },
       },
       {
