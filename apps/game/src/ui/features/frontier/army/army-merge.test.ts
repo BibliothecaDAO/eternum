@@ -32,7 +32,14 @@ describe("army merge choice", () => {
         sourceProgress: { ...common, logistics: source },
         targetProgress: { ...common, logistics: target },
       }),
-    ).toEqual({ known: true, confirmLoss, fullFits: true, partialMax: 2 });
+    ).toEqual({
+      known: true,
+      losesProgress: confirmLoss,
+      losesRelics: false,
+      confirmLoss,
+      fullFits: true,
+      partialMax: 2,
+    });
   });
   it("refuses a full merge that exceeds the target cap even when the source has more progression", () => {
     expect(explorerTransferPlan({ ...base, targetCap: 3, sourceProgress: { ...common, logistics: 5 } })).toMatchObject({
@@ -69,4 +76,34 @@ it("warns when a merge discards held Oaths", () => {
     explorerTransferPlan({ ...base, sourceProgress: { ...common, oaths: 1 }, targetProgress: { ...common, oaths: 1 } })
       .confirmLoss,
   ).toBe(true);
+});
+
+it("warns when a merge destroys carried or active relics and waits while relic facts are unknown", () => {
+  expect(explorerTransferPlan({ ...base, sourceHasRelics: true })).toEqual({
+    known: true,
+    losesProgress: false,
+    losesRelics: true,
+    confirmLoss: true,
+    fullFits: true,
+    partialMax: 2,
+  });
+  expect(
+    explorerTransferPlan({
+      ...base,
+      sourceProgress: { ...common, logistics: 3 },
+      targetProgress: { ...common, logistics: 1 },
+      sourceHasRelics: true,
+    }),
+  ).toMatchObject({
+    known: true,
+    losesProgress: true,
+    losesRelics: true,
+    confirmLoss: true,
+  });
+  expect(explorerTransferPlan({ ...base, sourceHasRelics: null })).toMatchObject({
+    known: false,
+    losesRelics: false,
+    confirmLoss: false,
+    fullFits: false,
+  });
 });

@@ -152,12 +152,9 @@ const useEnemyArmyCombat = (
 
 const OwnArmyFoot = ({ army, onDelete }: { army: DockArmy; onDelete: () => void }) => {
   const spire = useArmySpireStatus(army.explorerId);
-  const canRefill = useArmyRefillAvailable(army);
-  const refill = canRefill ? <ArmyRefill army={army} /> : undefined;
   return (
     <HudWindowFoot>
       <span className="army-foot__verbs">
-        {refill}
         {spire}
         <ArmyDeleteButton army={army} onPress={onDelete} />
       </span>
@@ -188,6 +185,7 @@ const ArmyPanel = ({
 }) => {
   const isOwn = side === "own";
   const [deleting, setDeleting] = useState(false);
+  const canRefill = useArmyRefillAvailable(army);
   if (isOwn && !army.stamina) return null;
   const cue =
     side === "ally" || side === "enemy" ? (
@@ -200,6 +198,7 @@ const ArmyPanel = ({
         ownerAspect={isOwn ? null : ownerAspect}
         side={side}
         army={{ ...army, category: army.troopsFact.category, figures, staminaCosts, stamina: army.stamina }}
+        refill={isOwn && canRefill ? <ArmyRefill army={army} /> : undefined}
       />
       <ArmyOathSockets explorerId={army.explorerId} readOnly={!isOwn} />
       <ArmyOathEffects explorerId={army.explorerId} />

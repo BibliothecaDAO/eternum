@@ -143,4 +143,24 @@ it("keeps Full in on its own row below stamina and renders the portrait combat m
   expect(host.querySelector(".army-detail__row > .army-detail__full")?.textContent).toBe(
     `${FULL_IN} ${formatDuration(partialSeconds)}`,
   );
+
+  act(() =>
+    root.render(
+      <ArmyDetail
+        army={{
+          ...EARLY_ARMY,
+          stamina: { current: 100, max: 324, perExplore: 20 },
+          secondsToFull: partialSeconds,
+        }}
+        refill={
+          <button type="button" data-use-stamina-refill="">
+            Refill
+          </button>
+        }
+      />,
+    ),
+  );
+  const row = host.querySelector(".army-detail__row")!;
+  expect(row.querySelector("[data-use-stamina-refill]")).not.toBeNull();
+  expect(row.querySelector(".army-detail__full")?.textContent).toBe(`${FULL_IN} ${formatDuration(partialSeconds)}`);
 });

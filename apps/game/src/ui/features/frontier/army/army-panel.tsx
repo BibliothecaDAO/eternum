@@ -1,5 +1,6 @@
 import "./army-panel.css";
 
+import type { ReactNode } from "react";
 import { usePlayerName } from "@/hooks/use-player-profile";
 import { PlayerSeatMark } from "@/hooks/use-watched-side";
 import type { Side } from "@/tokens";
@@ -32,11 +33,13 @@ export const ArmyDetail = ({
   owner,
   ownerAspect = null,
   side = "own",
+  refill,
 }: {
   army: ArmyView;
   owner?: bigint | string | null;
   ownerAspect?: AspectId | null;
   side?: Side | null;
+  refill?: ReactNode;
 }) => {
   const portrait = (
     <span className="army-detail__portrait">
@@ -84,7 +87,12 @@ export const ArmyDetail = ({
               </span>
             </span>
           )}
-          {fullIn && <span className="army-detail__row">{fullIn}</span>}
+          {(refill || fullIn) && (
+            <span className="army-detail__row">
+              {refill}
+              {fullIn}
+            </span>
+          )}
         </div>
       </div>
       <BaneLine figure="stamina" />

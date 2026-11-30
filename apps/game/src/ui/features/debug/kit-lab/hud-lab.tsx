@@ -1157,11 +1157,12 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
   const stamina = base.stamina ? { ...base.stamina, current: army.stamina ?? base.stamina.current } : undefined;
   const view = { ...base, stamina, ethereal: army.ethereal };
+  const refill =
+    army.fragments !== undefined && army.fragments > 0 ? <RefillButton held={2} onRefill={noop} /> : undefined;
   return (
     <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
-      <ArmyDetail army={view} />
+      <ArmyDetail army={view} refill={refill} />
       <HudWindowFoot>
-        {army.fragments !== undefined && <RefillButton held={army.fragments > 0 ? 2 : 0} onRefill={noop} />}
         <HudIconButton icon="trash" label={ARMY_MANAGEMENT.remove} kind="danger" size="sm" onClick={noop} />
       </HudWindowFoot>
     </HudSheet>

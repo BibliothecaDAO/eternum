@@ -1,3 +1,4 @@
+import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { explorerTransferPlan } from "./army-merge";
 import { useGame } from "@/hooks/context/game-context";
@@ -18,6 +19,7 @@ import type { Account } from "starknet";
 
 import { AmountRange } from "../amount-range";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
+import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics } from "../relics/army-relics";
 import { playOnApplied } from "@/audio/sound-cues";
 
 /** Two of the realm's armies standing side by side: the one picked, the one tapped, and where the tapped one stands. */
@@ -95,6 +97,7 @@ const TransferAmount = ({
   const {
     setup: { systemCalls, store },
   } = useGame();
+  const now = useCurrentBlockTimestamp();
   useNativeRevision([
     "ExplorerTroops",
     "ArmyProgress",
@@ -103,33 +106,39 @@ const TransferAmount = ({
     "Structure",
     "SliceRules",
     "GameRegistry",
+    ...ARMY_RELIC_MODELS,
   ]);
   const game_id = configManager.getActiveGameId();
   const progress = (id: number) => store.get("ArmyProgress", { game_id, explorer_id: id });
-  // Immutable facts behind the rendered choice, read again synchronously before signing.
-  const readChoice = () => [
-    store.subscriptionScope().known?.expedition?.day,
-    store.get("SliceRules", { game_id }),
-    store.get("GameRegistry", { game_id }),
-    ...[picked, tapped].flatMap((army) => {
-      const row = store.get("ExplorerTroops", { game_id, explorer_id: army.explorerId });
-      const epoch = store.subscriptionScope().known?.expedition?.day;
-      return [
-        row,
-        progress(army.explorerId),
-        store.entityOccupancy(game_id, army.explorerId),
-        row && store.get("Structure", { game_id, entity_id: row.owner }),
-        row && "Slot" in row.troops.stamina && epoch !== undefined && epoch >= 0
-          ? store.get("ArmySlot", {
-              game_id,
-              structure_id: row.owner,
-              epoch: BigInt(epoch),
-              slot: row.troops.stamina.Slot,
-            })
-          : undefined,
-      ];
-    }),
-  ];
+  const sourceRelics = readArmyRelics(store, game_id, picked.explorerId, now);
+  const readChoice = () => {
+    const currentRelics = readArmyRelics(store, game_id, picked.explorerId, now);
+    return [
+      store.subscriptionScope().known?.expedition?.day,
+      store.get("SliceRules", { game_id }),
+      store.get("GameRegistry", { game_id }),
+      currentRelics?.loadout,
+      currentRelics?.running.map((entry) => `${entry.kind}:${entry.rank}`).join(","),
+      ...[picked, tapped].flatMap((army) => {
+        const row = store.get("ExplorerTroops", { game_id, explorer_id: army.explorerId });
+        const epoch = store.subscriptionScope().known?.expedition?.day;
+        return [
+          row,
+          progress(army.explorerId),
+          store.entityOccupancy(game_id, army.explorerId),
+          row && store.get("Structure", { game_id, entity_id: row.owner }),
+          row && "Slot" in row.troops.stamina && epoch !== undefined && epoch >= 0
+            ? store.get("ArmySlot", {
+                game_id,
+                structure_id: row.owner,
+                epoch: BigInt(epoch),
+                slot: row.troops.stamina.Slot,
+              })
+            : undefined,
+        ];
+      }),
+    ];
+  };
   const choice = readChoice();
   const account = useAccountStore((state) => state.account);
   const sending = useInFlight("army", picked.explorerId) !== undefined;
@@ -153,6 +162,7 @@ const TransferAmount = ({
     targetCap: capOf(tapped),
     sourceProgress: progress(picked.explorerId),
     targetProgress: progress(tapped.explorerId),
+    sourceHasRelics: sourceRelics === null ? null : hasArmyRelics(sourceRelics),
   });
   const fullMerge = sent > 0 && sent === picked.troops;
   const mergedStamina =
@@ -210,7 +220,18 @@ const TransferAmount = ({
         <Icon name="transfer" size={28} />
         {side(tapped)}
       </div>
-      {merge && plan.confirmLoss && <HudNotice tone="warn" line={TRANSFER_TROOPS.losesProgress(merge.loser.label)} />}
+      {merge && plan.confirmLoss && (
+        <HudNotice
+          tone="warn"
+          line={
+            plan.losesProgress && plan.losesRelics
+              ? TRANSFER_TROOPS.losesProgressAndRelics(merge.loser.label)
+              : plan.losesRelics
+                ? TRANSFER_TROOPS.losesRelics(merge.loser.label)
+                : TRANSFER_TROOPS.losesProgress(merge.loser.label)
+          }
+        />
+      )}
       {/* How many the picked army sends: typed, or dragged between none and all it holds, each end labelled. */}
       <div className="flex items-center gap-2">
         <AmountInput

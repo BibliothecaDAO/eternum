@@ -637,3 +637,65 @@ it("confirms loss of held Oaths even with equal capacity", async () => {
     expect.objectContaining({ from_explorer_id: 201, to_explorer_id: 202, count: 600 * Number(PRECISION) }),
   );
 });
+
+it("warns and confirms before a full merge destroys carried relics, and stays quiet on partial transfer", async () => {
+  const store = transferArmies(1, 1);
+  store.applyFacts([
+    {
+      model: "ArmyRelics",
+      key: "0xa1",
+      value: { game_id: 1, explorer_id: 201, blade: 2, ward: 0, plunder: 0, stamina_regen: 0, antidote: 0 },
+    },
+  ] as never);
+  const { swap } = render(store);
+  expect(host.textContent).toContain(TRANSFER_TROOPS.losesRelics("600 Knights"));
+  slide(100);
+  expect(host.textContent).not.toContain(TRANSFER_TROOPS.losesRelics("600 Knights"));
+  slide(600);
+  expect(host.textContent).toContain(TRANSFER_TROOPS.losesRelics("600 Knights"));
+  await act(async () => button("Merge into 500 Knights")!.click());
+  expect(swap).not.toHaveBeenCalled();
+  await act(async () => button(TRANSFER_TROOPS.confirmMerge("500 Knights"))!.click());
+  expect(swap).toHaveBeenCalledOnce();
+});
+
+it("warns about both progression and active relics together when a merge destroys both", async () => {
+  setBlockTimestampSource(() => 350);
+  const store = transferArmies(3, 1);
+  store.applyFacts([
+    {
+      model: "ArmyRelicEffect",
+      key: "0xa2",
+      value: { game_id: 1, explorer_id: 201, kind: "Ward", rank: 3, expires_at: "1550" },
+    },
+  ] as never);
+  const { swap } = render(store);
+  expect(host.textContent).toContain(TRANSFER_TROOPS.losesProgressAndRelics("600 Knights"));
+  await act(async () => button("Merge into 500 Knights")!.click());
+  expect(swap).not.toHaveBeenCalled();
+  await act(async () => button(TRANSFER_TROOPS.confirmMerge("500 Knights"))!.click());
+  expect(swap).toHaveBeenCalledOnce();
+});
+
+it("refuses a stale confirmation when a relic arrives on the source army right before the final click", async () => {
+  const store = transferArmies(2, 0);
+  const { swap } = render(store);
+  const failed = vi.spyOn(toast, "failed").mockReturnValue("changed");
+  await act(async () => button("Merge into 500 Knights")!.click());
+  const confirm = button(TRANSFER_TROOPS.confirmMerge("500 Knights"))!;
+  await act(async () => {
+    store.applyFacts([
+      {
+        model: "ArmyRelics",
+        key: "0xa1",
+        value: { game_id: 1, explorer_id: 201, blade: 1, ward: 0, plunder: 0, stamina_regen: 0, antidote: 0 },
+      },
+    ] as never);
+    confirm.click();
+  });
+  expect(swap).not.toHaveBeenCalled();
+  expect(failed).toHaveBeenCalledWith(
+    expect.objectContaining({ message: TRANSFER_TROOPS.stale }),
+    TRANSFER_TROOPS.failed,
+  );
+});

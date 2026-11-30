@@ -1458,6 +1458,10 @@ export const TRANSFER_TROOPS = {
   stale: "Armies changed. Review merge.",
   merge: (army: string) => `Merge into ${army}`,
   losesProgress: (army: string) => `${army} will lose its Logistics, Oath slots, and Oaths.`,
+  losesRelics: (army: string) =>
+    `${army} will lose its carried and active relics. Relics do not transfer between armies.`,
+  losesProgressAndRelics: (army: string) =>
+    `${army} will lose its Logistics, Oath slots, Oaths, and relics (carried and active).`,
   /** A second press confirms the loss of stronger Logistics training. */
   confirmMerge: (army: string) => `Confirm merge into ${army}`,
   amount: (from: string, to: string) => `Troops ${from} sends to ${to}`,
@@ -2718,7 +2722,7 @@ export const ARMY_MANAGEMENT = {
   deleteArmy: "Delete army",
   deleting: "Deleting…",
   confirmDelete: "Delete this army?",
-  loss: "Its troops, carried resources and held Oaths are lost. Its slot keeps its stamina.",
+  loss: "Its troops, carried resources, held Oaths and relics are lost. Its slot keeps its stamina.",
   deleteFailed: "Could not delete army.",
   noTroopsAvailable: (troop: string) => `No ${troop} available.`,
 } as const;
