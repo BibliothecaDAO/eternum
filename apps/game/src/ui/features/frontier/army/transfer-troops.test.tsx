@@ -1,3 +1,6 @@
+import { ActionNotAppliedError } from "@/sync/action-outcome";
+import { toast } from "@/ui/features/event-feed/notify";
+import { ActionRefusedError } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -628,4 +631,32 @@ it("confirms loss of held Oaths even with equal capacity", async () => {
   expect(swap).toHaveBeenCalledWith(
     expect.objectContaining({ from_explorer_id: 201, to_explorer_id: 202, count: 600 * Number(PRECISION) }),
   );
+});
+
+it.each(["outcome", "refused", "unanswered"])("handles a %s field transfer send", async (status) => {
+  const { swap, close } = render(transferTrainedArmies());
+  const failed = vi.spyOn(toast, "failed").mockReturnValue("failure");
+  const warning = vi.spyOn(toast, "warning").mockReturnValue("warning");
+  const error =
+    status === "outcome"
+      ? new ActionNotAppliedError("transfer loadout changed")
+      : status === "refused"
+        ? new ActionRefusedError("Wallet declined")
+        : new Error("Timed out");
+  swap.mockRejectedValueOnce(error);
+  slide(100);
+  const verb = TRANSFER_TROOPS.move(100, "1,500 Knights");
+  await act(async () => button(verb)!.click());
+  expect(swap).toHaveBeenCalledOnce();
+  if (status === "unanswered") {
+    expect(close).toHaveBeenCalledOnce();
+    expect(warning).toHaveBeenCalledWith(TRANSFER_TROOPS.noAnswer);
+  } else {
+    expect(close).not.toHaveBeenCalled();
+    expect(amount()).toBe("100");
+    expect(button(verb)?.disabled).toBe(false);
+  }
+  expect(host.textContent?.includes(TRANSFER_TROOPS.changed)).toBe(status === "outcome");
+  if (status === "refused") expect(failed).toHaveBeenCalledWith(error, TRANSFER_TROOPS.failed);
+  else expect(failed).not.toHaveBeenCalled();
 });

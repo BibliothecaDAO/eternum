@@ -1482,6 +1482,7 @@ export const TRANSFER_TROOPS = {
   slotNowEmpty: "Not sent: your slot is empty now.",
   slotNowHeld: "Not sent: your slot holds troops now.",
   changed: "Not sent: this transfer changed. Check it again.",
+  noAnswer: "No answer yet for this transfer. Check the army before sending again.",
   army: "this army",
   slot: "your slot",
   noTroops: (body: string, refused: boolean) =>

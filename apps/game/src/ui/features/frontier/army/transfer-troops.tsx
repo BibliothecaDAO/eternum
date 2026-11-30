@@ -35,6 +35,8 @@ import {
   readArmyTransferLoadout,
   TransferLoadoutRow,
   transferRefusal,
+  handleTransferFailure,
+  isTransferOutcomeRefusal,
 } from "../troop-transfer-review";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -208,7 +210,7 @@ const TransferAmount = ({
         transferRefusal(
           !fullMerge && freshOutcome.expectation.expected_source_ends ? "transfer source now ends" : "",
           fresh.source.count,
-        ),
+        ) ?? TRANSFER_TROOPS.changed,
       );
       return;
     }
@@ -238,7 +240,9 @@ const TransferAmount = ({
       if (applied !== null) onClose();
     } catch (error) {
       setConfirmed(null);
-      setRefusal(transferRefusal(error, sent, false, tapped.label));
+      const notice = isTransferOutcomeRefusal(error) ? transferRefusal(error, sent, false, tapped.label) : undefined;
+      setRefusal(notice ?? null);
+      if (!notice) handleTransferFailure(error, TRANSFER_TROOPS.failed, onClose);
     }
   };
 

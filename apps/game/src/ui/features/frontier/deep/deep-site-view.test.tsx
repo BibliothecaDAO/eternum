@@ -1,3 +1,6 @@
+import { ActionNotAppliedError } from "@/sync/action-outcome";
+import { toast } from "@/ui/features/event-feed/notify";
+import { ActionRefusedError } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -386,6 +389,35 @@ describe("a Deep site's card", () => {
       expect(textFor(document.querySelector("[role=alertdialog]")!)).toBe(expected);
     },
   );
+
+  it.each(["outcome", "refused", "unanswered"])("handles a %s Deep transfer send", async (status) => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
+    const guard = deepTransferFixture("guard");
+    const failed = vi.spyOn(toast, "failed").mockReturnValue("failure");
+    const warning = vi.spyOn(toast, "warning").mockReturnValue("warning");
+    const error =
+      status === "outcome"
+        ? new ActionNotAppliedError("transfer loadout changed")
+        : status === "refused"
+          ? new ActionRefusedError("Wallet declined")
+          : new Error("Timed out");
+    const send = vi.fn().mockRejectedValue(error);
+    draw({ ...fixture, order: { ...fixture.order, guard: { ...guard, onSend: send } } });
+    act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
+    await act(async () => labels([DEEP_WORDS.guardAmount(1)])[0]!.click());
+    expect(send).toHaveBeenCalledOnce();
+    if (status === "unanswered") {
+      expect(document.querySelector("[data-deep-transfer]")).toBeNull();
+      expect(warning).toHaveBeenCalledWith(TRANSFER_TROOPS.noAnswer);
+    } else {
+      expect(labels([DEEP_WORDS.guardAmount(1)])[0]?.disabled).toBe(false);
+    }
+    expect(text().includes(TRANSFER_TROOPS.changed)).toBe(status === "outcome");
+    if (status === "refused") expect(failed).toHaveBeenCalledWith(error, DEEP_WORDS.orderFailed);
+    else expect(failed).not.toHaveBeenCalled();
+    failed.mockRestore();
+    warning.mockRestore();
+  });
 
   it("refuses a newly held slot before signing and keeps the amount in the picker", async () => {
     const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];

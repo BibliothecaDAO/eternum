@@ -60,6 +60,8 @@ import {
   reinforceNotice,
   TransferLoadoutRow,
   transferRefusal,
+  handleTransferFailure,
+  isTransferOutcomeRefusal,
 } from "../troop-transfer-review";
 
 import { DEEP_SITE_FACES } from "./deep-site-faces";
@@ -786,7 +788,7 @@ const TransferPicker = ({
               ? "transfer slot is now empty"
               : "transfer slot now holds troops"
             : "";
-      setRefusal(transferRefusal(reason, fresh.source.count, withdrawing));
+      setRefusal(transferRefusal(reason, fresh.source.count, withdrawing) ?? TRANSFER_TROOPS.changed);
       setConfirmation(null);
       return;
     }
@@ -799,7 +801,11 @@ const TransferPicker = ({
       if ((await transfer.onSend(sent, picking.slot, outcome.expectation)) !== null) onCancel();
     } catch (error) {
       setConfirmation(null);
-      setRefusal(transferRefusal(error, sent, withdrawing, withdrawing ? armyLabel : undefined));
+      const notice = isTransferOutcomeRefusal(error)
+        ? transferRefusal(error, sent, withdrawing, withdrawing ? armyLabel : undefined)
+        : undefined;
+      setRefusal(notice ?? null);
+      if (!notice) handleTransferFailure(error, DEEP_WORDS.orderFailed, onCancel);
     } finally {
       setSending(false);
     }

@@ -1,3 +1,5 @@
+import { ActionNotAppliedError, isDefinitelyNotApplied } from "@/sync/action-outcome";
+import { toast } from "@/ui/features/event-feed/notify";
 import { HudRanked } from "@/ui/design-system/kit/hud-elements";
 import { DEEP_WORDS, RELIC_WORDS, RESEARCH_TREE, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 import {
@@ -9,7 +11,7 @@ import {
   type TransferRelicEffect,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { formatDuration, rankedText } from "@bibliothecadao/types";
+import { ActionRefusedError, formatDuration, rankedText } from "@bibliothecadao/types";
 import { oathName } from "./army/oath-details";
 import { readArmyRelics } from "./relics/army-relics";
 import { relicRankedName } from "./relics/relic-catalog";
@@ -103,8 +105,27 @@ export function transferRefusal(reason: unknown, count: number, withdraw = false
   if (recipient && message.includes("target explorer is dead")) return TRANSFER_TROOPS.noTroops(recipient, true);
   if (message.includes("transfer source has no troops"))
     return TRANSFER_TROOPS.noTroops(withdraw ? TRANSFER_TROOPS.slot : TRANSFER_TROOPS.army, true);
-  return TRANSFER_TROOPS.changed;
+  if (
+    message.includes("transfer source no longer ends") ||
+    message.includes("transfer loadout changed") ||
+    message.includes("insufficient source troops") ||
+    message.includes("transfer source now ends") ||
+    message.includes("target explorer is dead")
+  )
+    return TRANSFER_TROOPS.changed;
 }
+
+export function handleTransferFailure(error: unknown, failed: string, close: () => void) {
+  if (error instanceof ActionRefusedError || isDefinitelyNotApplied(error)) {
+    toast.failed(error, failed);
+    return;
+  }
+  close();
+  toast.warning(TRANSFER_TROOPS.noAnswer);
+}
+
+export const isTransferOutcomeRefusal = (error: unknown) =>
+  error instanceof ActionNotAppliedError || error instanceof ActionRefusedError;
 
 export const plainTransferBody = (kind: "army" | "slot", count: number) => ({
   kind,
