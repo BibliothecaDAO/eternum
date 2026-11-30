@@ -79,7 +79,6 @@ export function createHexceptionTerrainRequest(
   return {
     cells: ordered,
     climate,
-    dressedGround: false,
     halo: [],
     mapCenter: 0,
     pageKey,
