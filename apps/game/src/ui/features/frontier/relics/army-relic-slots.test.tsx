@@ -3,13 +3,14 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
+const clock = vi.hoisted(() => ({ now: 1_000 }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentBlockTimestamp: () => 1_000,
-  useCurrentDefaultTick: () => 1_000,
-  useCoarseCurrentDefaultTick: () => 1_000,
-  useNowSeconds: () => 1_000,
-  useCoarseNowSeconds: () => 1_000,
-  useNowMs: () => 1_000_000,
+  useCurrentBlockTimestamp: () => clock.now,
+  useCurrentDefaultTick: () => clock.now,
+  useCoarseCurrentDefaultTick: () => clock.now,
+  useNowSeconds: () => clock.now,
+  useCoarseNowSeconds: () => clock.now,
+  useNowMs: () => clock.now * 1_000,
 }));
 
 import { GameProvider } from "@/hooks/context/game-context";
@@ -34,6 +35,7 @@ let root: ReturnType<typeof createRoot> | null = null;
 afterEach(() => {
   act(() => root?.unmount());
   resetGameSyncStoryEvents();
+  clock.now = 1_000;
   vi.useRealTimers();
 });
 
@@ -270,6 +272,7 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
 });
 
 it("unlocks relic-slots through useOpening when AccountItem FillRelics updates 0 -> 11 with 0 found relics", async () => {
+  clock.now = 350;
   const { store } = campBeside();
   configManager.setActiveGame(1);
   configManager.setStore(store);
