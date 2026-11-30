@@ -12,7 +12,14 @@ import { type NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 import { nativeOathConstants as oathRules } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { readDeepSite, readDeepSiteDefender, type DeepGarrison } from "../client/views/deep-sites";
-import { inlineTroops, resolveExplorerCombatTroops, resolveExplorerTroops, staminaAt } from "../managers/troop-stamina";
+import {
+  inlineTroops,
+  resolveExplorerCombatTroops,
+  resolveExplorerTroops,
+  staminaAt,
+  staminaWaitStatus,
+  troopStaminaLimits,
+} from "../managers/troop-stamina";
 import { STAMINA_MODELS } from "../client/views/stamina";
 import { getDefendingGuards, getGuardsByStructure, GUARD_MODELS } from "./army";
 import { armyCombatRefusal, commandRefusal, sharesAspect } from "./army-opponents";
@@ -85,8 +92,29 @@ type FightSides = AttackSides & { defender: Combatant };
 type Exchange = Extract<ReturnType<typeof resolveExchange>, { ok: true }>;
 type Fight = Exclude<ReturnType<typeof forecastFight>, { outcome: "refused" }>;
 
+export interface ReadyFight {
+  exchange: Exchange;
+  fight: Fight;
+  certainLoss: boolean;
+  assumesRefill: boolean;
+}
+
+export const projectedFightOf = (forecast: AttackForecast | undefined): ReadyFight | undefined => {
+  if (!forecast) return undefined;
+  if (forecast.outcome === "fights") {
+    return {
+      exchange: forecast.exchange,
+      fight: forecast.fight,
+      certainLoss: forecast.certainLoss,
+      assumesRefill: false,
+    };
+  }
+  if (forecast.outcome === "refused" && forecast.refusal === "insufficient-stamina") return forecast.readyFight;
+  return undefined;
+};
+
 export type AttackForecast =
-  | { outcome: "refused"; refusal: AttackRefusal; sides?: AttackSides }
+  | { outcome: "refused"; refusal: AttackRefusal; sides?: AttackSides; readyFight?: ReadyFight }
   | { outcome: "claims"; sides: AttackSides }
   | {
       outcome: "fights";
@@ -151,11 +179,56 @@ function fightOf(scene: Scene, sides: FightSides): AttackForecast | undefined {
   const twin = twinsCompanion(scene.store, scene.gameId, scene.chainSecond, sides.attacker);
   const context = exchangeContext(scene.chainSecond, sides.attacker, sides.defender, biome, twin);
   const exchange = resolveExchange(sides.attacker.troops, sides.defender.troops, context, scene.rules);
-  if (!exchange.ok) return { outcome: "refused", refusal: exchange.refusal, sides };
+  if (!exchange.ok) {
+    const readyFight =
+      exchange.refusal === "insufficient-stamina" ? forecastWhenStaminaReady(scene, sides, biome, twin) : undefined;
+    return { outcome: "refused", refusal: exchange.refusal, sides, ...(readyFight ? { readyFight } : {}) };
+  }
   const fight = forecastFight(sides.attacker.troops, sides.defender.troops, context, scene.rules);
   if (fight.outcome === "refused") return { outcome: "refused", refusal: fight.refusal, sides };
   const certainLoss = exchange.attacker.count < BigInt(RESOURCE_PRECISION);
   return { outcome: "fights", sides, biome, exchange, fight, certainLoss };
+}
+
+function forecastWhenStaminaReady(
+  scene: Scene,
+  sides: FightSides,
+  biome: BiomeType,
+  twin: Troops | null,
+): ReadyFight | undefined {
+  const need = oathAttackStamina(sides.attacker.oaths, scene.rules.stamina.stamina_attack_req);
+  const wait = staminaWaitStatus(
+    sides.attacker.troops,
+    scene.chainSecond,
+    scene.rules.stamina,
+    scene.rules.tickSeconds,
+    need,
+  );
+  if (wait.kind === "unreachable") return undefined;
+  const fightAt = wait.kind === "ready" ? wait.readyAt : scene.chainSecond;
+  const attackerTroops =
+    wait.kind === "ready"
+      ? sides.attacker.troops
+      : refilledTroops(sides.attacker.troops, scene.chainSecond, scene.rules.stamina);
+  const readyContext = exchangeContext(fightAt, sides.attacker, sides.defender, biome, twin);
+  const exchange = resolveExchange(attackerTroops, sides.defender.troops, readyContext, scene.rules);
+  if (!exchange.ok) return undefined;
+  const fight = forecastFight(attackerTroops, sides.defender.troops, readyContext, scene.rules);
+  if (fight.outcome === "refused") return undefined;
+  return {
+    exchange,
+    fight,
+    certainLoss: exchange.attacker.count < BigInt(RESOURCE_PRECISION),
+    assumesRefill: wait.kind === "day-ends-first",
+  };
+}
+
+function refilledTroops(troops: Troops, timestamp: number, rules: CombatRules["stamina"]): Troops {
+  const maximum = troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax;
+  return {
+    ...troops,
+    stamina: { amount: BigInt(maximum), settled_at: timestamp, remainder: 0 },
+  };
 }
 
 const exchangeContext = (

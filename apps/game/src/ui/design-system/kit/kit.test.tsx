@@ -1,3 +1,4 @@
+import { formatDuration } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,7 +13,7 @@ import { Portrait } from "./portrait";
 import { shortfallLine, staminaShortfall } from "./reasons";
 import { Sheet } from "./sheet";
 import { StoreBar } from "./store-bar";
-import { dayEnds, dayLeft, needsOverLimit, phraseText, tomorrowLasts } from "./words";
+import { dayEnds, dayLeft, needsOverLimit, OPENING_WORDS, phraseText, tomorrowLasts, type OpeningRules } from "./words";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
 
@@ -75,7 +76,28 @@ describe("a shortfall's line", () => {
   it("says an army's stamina shortfall in the same line, its short wait to the second", () => {
     expect(staminaShortfall(13, 50, 111)).toBe("Needs 50 stamina, have 13 · in 1m 51s");
     expect(staminaShortfall(13, 50, 47)).toBe("Needs 50 stamina, have 13 · in 47s");
+    expect(staminaShortfall(2, 30, 28 * 120)).toBe("Needs 30 stamina, have 2 · in 56m");
     expect(staminaShortfall(5, 20)).toBe("Needs 20 stamina, have 5");
+  });
+
+  it("formats Deep tutorial tick duration with formatDuration instead of raw seconds", () => {
+    const rules: OpeningRules = {
+      ownAspect: 1,
+      knightsPerSecond: 1,
+      troopsAtHome: 500,
+      deepTickSeconds: 3_600,
+      deepLossPerTick: 200,
+      spireDepthFactor: 2,
+      staminaPerSecond: 1 / 120,
+      staminaRefillFragments: 10,
+      relicMinutesPerTier: 15,
+      scoutExploreStamina: 15,
+      exploreStamina: 30,
+    };
+    const deepLine = OPENING_WORDS.lines.deep(rules);
+    expect(deepLine).toContain(formatDuration(3_600));
+    expect(deepLine).not.toContain("3,600");
+    expect(deepLine).not.toContain("seconds");
   });
 
   it("counts a store's own limit in the same line", () => {

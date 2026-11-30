@@ -1,5 +1,6 @@
 import { StaminaManager } from "@bibliothecadao/eternum";
 import type { Troops } from "@bibliothecadao/types";
+import { staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 
 import { selectFreshestArmyStaminaSource } from "./source-resolution";
 import type { ArmyStaminaSourceKind } from "./types";
@@ -12,6 +13,7 @@ export interface MovementStaminaResolution {
   canAfford: boolean;
   staminaCost: number;
   currentStamina: number;
+  staminaWait?: number;
   timestamp: number;
   source: ArmyStaminaSourceKind | "none";
   diagnostics: {
@@ -49,10 +51,16 @@ export const resolveMovementStamina = (input: {
 
   if (selectedSource?.troops) {
     const stamina = StaminaManager.getStamina(selectedSource.troops, input.timestamp);
+    const currentStamina = Number(stamina.amount);
+    const canAfford = canAffordStaminaCost(currentStamina, staminaCost);
+    const staminaWait = canAfford
+      ? undefined
+      : staminaWaitSeconds(StaminaManager.getStaminaWait(selectedSource.troops, staminaCost, input.timestamp));
     return {
-      canAfford: canAffordStaminaCost(Number(stamina.amount), staminaCost),
+      canAfford,
       staminaCost,
-      currentStamina: Number(stamina.amount),
+      currentStamina,
+      staminaWait,
       timestamp: input.timestamp,
       source: selectedSource.source,
       diagnostics,

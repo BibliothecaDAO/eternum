@@ -878,6 +878,7 @@ export const FIGHT_WORDS = {
   holds: "The guard survives",
   armyHolds: "Their army survives",
   defeated: "Defeated",
+  withRefill: "With a Stamina Refill",
 } as const;
 export const FIGHT_RESULT = {
   victory: "Victory",
@@ -1150,7 +1151,7 @@ export const OPENING_WORDS = {
       `${rules.bane ? rules.bane.name : "A bane"} is active. Finish today's quest with your Aspect to break it.`,
     "day-end": () => "Today's map and armies go at day end.",
     deep: (rules: OpeningRules) =>
-      `Every ${formatExact(rules.deepTickSeconds)} seconds here, armies lose ${formatAmount(rules.deepLossPerTick)} troops. Hold sites to earn.`,
+      `Every ${formatDuration(rules.deepTickSeconds)} here, armies lose ${formatAmount(rules.deepLossPerTick)} troops. Hold sites to earn.`,
     aspects: (rules: OpeningRules) =>
       `${ownAspectLabel(rules.ownAspect)} races to finish its hyperstructure first. Standings update live.`,
     spire: (rules: OpeningRules) =>

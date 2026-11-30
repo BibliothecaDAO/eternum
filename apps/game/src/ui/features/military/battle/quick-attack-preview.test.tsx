@@ -92,26 +92,25 @@ const preview = (armyStamina: bigint, aimAt: typeof target = target) => {
 };
 
 describe("Blitz's attack preview for the selected army", () => {
-  it("opens with the stamina the attack needs and Attack disabled when the army lacks it", () => {
+  it("opens with the stamina the attack needs, projected forecast, and Attack disabled when the army lacks it", () => {
     const { host, attack, attackButton, sides } = preview(5n);
 
     expect(host.querySelector("[role=alert]")?.textContent).toMatch(/^Needs \d+ stamina, have 5( · in .+)?$/);
-    // The same two fight sides as every state: each side's troops now, a dash where no forecast is known.
     expect(sides()).toEqual([
-      expect.stringMatching(/^Your forces [\d,]+ → —$/),
-      expect.stringMatching(/^Enemy army [\d,]+ → —$/),
+      expect.stringMatching(/^Your forces [\d,]+ → [\d,]+, −[\d,]+ · \d+% lost$/),
+      expect.stringMatching(/^Enemy army [\d,]+ → [\d,]+, −[\d,]+ · \d+% lost$/),
     ]);
     expect(attackButton().disabled).toBe(true);
     act(() => attackButton().click());
     expect(attack).not.toHaveBeenCalled();
   });
 
-  it("draws the same two sides against a camp's guard short of stamina, the guard's troops now and a dash", () => {
+  it("draws the projected fight sides against a camp's guard short of stamina while Attack stays disabled", () => {
     const { attackButton, sides } = preview(5n, camp);
 
     expect(sides()).toEqual([
-      expect.stringMatching(/^Your forces [\d,]+ → —$/),
-      expect.stringMatching(/^Active guard [\d,]+ → —$/),
+      expect.stringMatching(/^Your forces [\d,]+ → [\d,]+, −[\d,]+ · \d+% lost$/),
+      expect.stringMatching(/^Active guard [\d,]+ → [\d,]+, −[\d,]+ · \d+% lost$/),
     ]);
     expect(attackButton().disabled).toBe(true);
   });

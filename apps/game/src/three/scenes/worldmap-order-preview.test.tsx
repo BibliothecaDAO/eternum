@@ -612,13 +612,18 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     expect(sent).toEqual([BESIDE]);
   });
 
-  it("a move its stamina no longer pays for when sent says so and keeps the army", () => {
+  it("a move its stamina no longer pays for when sent says so with the wait countdown and keeps the army", () => {
     screen(true);
     const { scene, sent, cleared } = lowStaminaMap(false);
     const dropped: number[] = [];
     Object.assign(scene, {
       hasOrderInFlight: () => false,
-      resolveMovementStaminaForAction: () => ({ canAfford: false, currentStamina: 5, staminaCost: 20 }),
+      resolveMovementStaminaForAction: () => ({
+        canAfford: false,
+        currentStamina: 5,
+        staminaCost: 20,
+        staminaWait: 120,
+      }),
       logBlockedMovementStamina: () => {},
       clearSelection: () => dropped.push(1),
     });

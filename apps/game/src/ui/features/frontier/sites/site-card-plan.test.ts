@@ -40,11 +40,26 @@ describe("Frontier's tile card", () => {
     expect(plan.fight).toEqual({ troopsLost: 457, guardLeft: 478 });
   });
 
-  it("refuses the attack of an army short of its stamina as the contract does, with no figures of a later fight", () => {
+  it("projects the battle forecast at readyAt when short of stamina, and refuses when stamina cannot regenerate", () => {
     const { store, site, structure, attack } = campBeside("Camp", true, 0n);
     const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 12, alt: false }));
-    expect(plan.fight).toEqual({ refused: true });
+    expect(plan.fight).toEqual({ troopsLost: 457, guardLeft: 478 });
+    expect(plan.blocked).toBeUndefined();
     expect(plan.attackStamina).toBe(release.definition.rules.troop_stamina_config.stamina_attack_req);
+
+    const rules = store.require("SliceRules", { game_id: 1 });
+    store.applyFacts([
+      {
+        model: "SliceRules",
+        key: store.wireKeyOf("SliceRules", { game_id: 1 })!,
+        value: {
+          ...rules,
+          troop_stamina_config: { ...rules.troop_stamina_config, stamina_gain_per_tick: 0 },
+        },
+      },
+    ]);
+    const unregenable = readSiteCard(store, site, structure, attack({ col: 41, row: 12, alt: false }));
+    expect(unregenable.fight).toEqual({ refused: true });
   });
 
   it("forecasts an army out of reach as it would attack from beside the site, and none with no army selected", () => {
@@ -225,9 +240,9 @@ describe("the recorded Blightglow Rift under Frontier's current combat rules", (
     expect(card(793n, 39n).fight).toEqual({ troopsLost: 511, guardLeft: 1_279 });
   });
 
-  it("refuses the attack of an army below the attack's stamina, as the contract does", () => {
-    const refused = card(794n, 120n, 29n);
-    expect(refused.fight).toEqual({ refused: true });
+  it("projects the battle forecast when below attack stamina and matches the fight once ready", () => {
+    const short = card(794n, 120n, 29n);
+    expect(short.fight).toEqual({ troopsLost: 511, guardLeft: 1_278, assumesRefill: true });
     expect(card(794n, 120n, 30n).fight).toEqual({ troopsLost: 511, guardLeft: 1_278 });
   });
 });

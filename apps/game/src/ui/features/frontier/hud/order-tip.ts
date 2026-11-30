@@ -131,7 +131,13 @@ export const orderRefusalReason = (
   short?: { held: number | undefined; wait: number | undefined },
 ): Reason =>
   refusal.reason === "stamina"
-    ? { kind: "short", of: "stamina", held: short?.held, need: refusal.need, wait: short?.wait }
+    ? {
+        kind: "short",
+        of: "stamina",
+        held: short?.held,
+        need: refusal.need,
+        wait: short?.wait,
+      }
     : { kind: "failed", line: ORDER_REFUSAL_WORDS[refusal.reason] };
 
 /** The wheat and fish an order burns from its army's realm. */

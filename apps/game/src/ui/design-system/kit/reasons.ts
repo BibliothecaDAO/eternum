@@ -1,3 +1,4 @@
+import type { StaminaWaitStatus } from "@bibliothecadao/eternum/troop-stamina";
 import { formatHeldAgainst, formatWait } from "@bibliothecadao/types";
 
 import { PRICE_FACES, type PriceKind } from "./price-faces";
@@ -8,15 +9,11 @@ import { inTime, needsHave, needsOverLimit } from "./words";
  * wait when it fills by itself), or the one line naming what failed.
  */
 export type Reason =
-  | {
-      kind: "short";
-      of: PriceKind;
-      held: number | undefined;
-      need: number;
-      counted?: "limit";
-      wait?: number;
-    }
+  | { kind: "short"; of: PriceKind; held: number | undefined; need: number; counted?: "limit"; wait?: number }
   | { kind: "failed"; line: string };
+
+export const staminaWaitSeconds = (status: StaminaWaitStatus): number | undefined =>
+  status.kind === "unreachable" ? undefined : status.waitSeconds;
 
 export const shortfallLine = ({ of, held, need, counted, wait }: Extract<Reason, { kind: "short" }>): string => {
   const noun = PRICE_FACES[of].word;

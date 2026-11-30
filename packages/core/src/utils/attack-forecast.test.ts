@@ -17,7 +17,7 @@ import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/
 import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
-import { forecastAttack, type AttackForecast } from "./attack-forecast";
+import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { logisticsStamina } from "./attribute-tiers";
@@ -143,11 +143,12 @@ function frontier() {
       cooldownEnd = 0,
       bladeRank = 0,
       logistics = 0,
+      slotted = logistics > 0,
       stamina = 100n,
+      settledAt = NOW,
       oaths = 0,
     } = {},
   ) => {
-    const slotted = logistics > 0;
     write("ExplorerTroops", {
       game_id: GAME_ID,
       explorer_id,
@@ -156,7 +157,7 @@ function frontier() {
         category,
         tier: "T1",
         count: troops(count),
-        stamina: slotted ? { Slot: 0 } : { Inline: { amount: stamina, settled_at: NOW, remainder: 0 } },
+        stamina: slotted ? { Slot: 0 } : { Inline: { amount: stamina, settled_at: settledAt, remainder: 0 } },
         boosts: NO_BOOSTS,
         battle_cooldown_end: cooldownEnd,
       },
@@ -168,7 +169,7 @@ function frontier() {
         epoch: BigInt(day),
         slot: 0,
         explorer_id,
-        stamina: { amount: stamina, settled_at: NOW, remainder: 0 },
+        stamina: { amount: stamina, settled_at: settledAt, remainder: 0 },
       });
     occupy(explorer_id, tile, TileOccupier.ExplorerKnightT1, false);
     write("ArmyProgress", {
@@ -518,5 +519,73 @@ describe("one attack forecast for every combat surface", () => {
     const forecast = game.forecast(10, 50);
     expect(forecast?.sides?.attacker.troops.staminaMax).toBe(maximum);
     expect(forecast?.outcome === "fights" && forecast.exchange.attacker.stamina.amount).toBeGreaterThan(base);
+  });
+
+  it("projects insufficient-stamina fights at readyAt before day end, and at Refill max when day ends first", () => {
+    const site = { col: 100, row: 100 };
+    const campWorld = () => {
+      const game = frontier();
+      game.home(1, PLAYER, 1);
+      game.camp(40, site, [[5_000, "Knight"]]);
+      return game;
+    };
+    const skill = 1 << (nativeOathConstants.SKILL - 1);
+    const maxKnight = release.definition.rules.troop_stamina_config.stamina_knight_max;
+
+    const shortGame = campWorld();
+    shortGame.army(10, 1, beside(site), { stamina: 2n, oaths: skill });
+    const short = shortGame.forecast(10, 40);
+    expect(short?.outcome).toBe("refused");
+    if (short?.outcome !== "refused") throw new Error("expected refused");
+    expect(short.refusal).toBe("insufficient-stamina");
+    const shortProjected = projectedFightOf(short);
+    expect(shortProjected).toBeDefined();
+    expect(shortProjected!.assumesRefill).toBe(false);
+    expect(shortProjected!.exchange.defenderLoss).toBeGreaterThan(0n);
+
+    const readyGame = campWorld();
+    readyGame.army(10, 1, beside(site), { stamina: 10n, oaths: skill });
+    const readyWithSkill = readyGame.forecast(10, 40);
+    expect(readyWithSkill?.outcome).toBe("fights");
+    if (readyWithSkill?.outcome === "fights") {
+      expect(projectedFightOf(readyWithSkill)?.assumesRefill).toBe(false);
+      expect(projectedFightOf(readyWithSkill)?.exchange.attackerLoss).toBe(readyWithSkill.exchange.attackerLoss);
+      expect(shortProjected!.exchange.attackerLoss).toBe(readyWithSkill.exchange.attackerLoss);
+      expect(shortProjected!.exchange.defenderLoss).toBe(readyWithSkill.exchange.defenderLoss);
+    }
+
+    const dayEnd = dayAtIndex(
+      { seed: 0n, startMainAt: START, scheduledEndAt: START + DAY * 50, endAt: START + DAY * 50, dayUnitSeconds: DAY },
+      0,
+    ).end;
+    const nearDayEnd = dayEnd - 60;
+    const endingGame = campWorld();
+    endingGame.army(10, 1, beside(site), { slotted: true, stamina: 2n, settledAt: nearDayEnd, oaths: skill });
+    const endingSoon = endingGame.forecast(10, 40, nearDayEnd);
+    expect(endingSoon?.outcome).toBe("refused");
+    if (endingSoon?.outcome !== "refused") throw new Error("expected refused");
+    expect(endingSoon.refusal).toBe("insufficient-stamina");
+    const endingProjected = projectedFightOf(endingSoon);
+    expect(endingProjected).toBeDefined();
+    expect(endingProjected!.assumesRefill).toBe(true);
+
+    const refilledGame = campWorld();
+    refilledGame.army(10, 1, beside(site), {
+      slotted: true,
+      stamina: BigInt(maxKnight),
+      settledAt: nearDayEnd,
+      oaths: skill,
+    });
+    const refilled = refilledGame.forecast(10, 40, nearDayEnd);
+    expect(refilled?.outcome).toBe("fights");
+    if (refilled?.outcome === "fights" && readyWithSkill?.outcome === "fights") {
+      expect(endingProjected!.exchange.attackerLoss).toBe(refilled.exchange.attackerLoss);
+      expect(endingProjected!.exchange.defenderLoss).toBe(refilled.exchange.defenderLoss);
+      expect(endingProjected!.exchange.defenderLoss).toBeLessThan(readyWithSkill.exchange.defenderLoss);
+    }
+
+    const distantGame = campWorld();
+    distantGame.army(10, 1, beside(site, 3), { stamina: 2n });
+    expect(projectedFightOf(distantGame.forecast(10, 40))).toBeUndefined();
   });
 });
