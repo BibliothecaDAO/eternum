@@ -34,45 +34,25 @@ export const StartStep = ({
     event.preventDefault();
     onEmail(email.trim());
   };
-  const [leadProvider, ...otherProviders] = providers;
   return (
     <div className="flex flex-col gap-3.5">
-      {leadProvider && (
+      {providers.length > 0 && (
         <div className="signin-providers">
-          <AppButton
-            key={leadProvider}
-            kind="primary"
-            size="lg"
-            icon={SIGN_IN_PROVIDER_MARKS[leadProvider]}
-            className="w-full"
-            onClick={() => onProvider(leadProvider)}
-            disabled={sending}
-            busy={busyWord(leadProvider)}
-          >
-            {SIGN_IN_WORDS.continueWith(leadProvider)}
-          </AppButton>
-          {otherProviders.length > 0 && (
-            <>
-              <div className="signin-divider">{SIGN_IN_WORDS.or}</div>
-              <div className="signin-providers__grid">
-                {otherProviders.map((provider) => (
-                  <AppButton
-                    key={provider}
-                    kind="secondary"
-                    size="md"
-                    icon={SIGN_IN_PROVIDER_MARKS[provider]}
-                    className="w-full"
-                    onClick={() => onProvider(provider)}
-                    disabled={sending}
-                    busy={busyWord(provider)}
-                  >
-                    {SIGN_IN_WORDS.continueWith(provider)}
-                  </AppButton>
-                ))}
-              </div>
-            </>
-          )}
-          <div className="signin-divider">{SIGN_IN_WORDS.email}</div>
+          {providers.map((provider) => (
+            <AppButton
+              key={provider}
+              kind="secondary"
+              size="lg"
+              icon={SIGN_IN_PROVIDER_MARKS[provider]}
+              className="w-full"
+              onClick={() => onProvider(provider)}
+              disabled={sending}
+              busy={busyWord(provider)}
+            >
+              {SIGN_IN_WORDS.continueWith(provider)}
+            </AppButton>
+          ))}
+          <div className="signin-divider">{SIGN_IN_WORDS.or}</div>
         </div>
       )}
       <form onSubmit={submit} className="flex flex-col gap-2.5">
@@ -88,7 +68,7 @@ export const StartStep = ({
           placeholder="you@mail.com"
         />
         <AppButton
-          kind={leadProvider ? "secondary" : "primary"}
+          kind={providers.length > 0 ? "secondary" : "primary"}
           size="lg"
           type="submit"
           icon="mail"
