@@ -27,7 +27,7 @@ const CROSSFADE_SECONDS = 0.2;
 
 export const HEADGEARS = ["helmet", "hood"] as const;
 export type Headgear = (typeof HEADGEARS)[number];
-export const DEFAULT_HEADGEAR: Headgear = "helmet";
+export const DEFAULT_HEADGEAR: Headgear = "hood";
 
 export interface ClipTroopTemplate {
   scene: Group;
