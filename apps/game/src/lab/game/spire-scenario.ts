@@ -42,11 +42,6 @@ const frontierRules = (rules: NativeRows["SliceRules"]) => {
   };
 };
 
-/**
- * The spire card's day (spire-fixture.ts) as a game to play: realm 7's lit spire with Ethereal I and II researched,
- * its 1,498-knight army beside it holding 100 stamina, the land around the realm revealed, on Frontier's rules. The chain answers EnterDepth as movement.cairo's enter_depth applies it: the army leaves
- * its tile for the one straight below it, one region down per depth, revealed, keeping its stamina.
- */
 export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
   // The HUD's whole game (its buildings, rules and recipes) on the spire's day.
   // Frontier's own regions, a hundred tiles wide (config/source/frontier/native.ts).

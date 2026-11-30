@@ -7606,6 +7606,18 @@ export const STEP_SETS = {
     ],
   },
   "lab-deep": { game: labSpireGame("deep"), steps: deepSitesSteps() },
+  ...Object.fromEntries(
+    [
+      [1, "deep"],
+      [2, "deep-middle"],
+    ].map(([size, lab]) => [
+      `lab-deep-rings-${size}`,
+      {
+        game: labSpireGame(lab),
+        steps: deepBoardSteps(`rings-${size}`, ({ day }) => day?.size === size, showDeepBoard),
+      },
+    ]),
+  ),
   "lab-deep-grown": {
     game: labSpireGame("deep-grown"),
     steps: deepBoardSteps("size-3", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 3), showDeepBoard),
