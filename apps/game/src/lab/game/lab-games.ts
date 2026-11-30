@@ -2,11 +2,20 @@ import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecad
 import { TroopType } from "@bibliothecadao/types";
 import { oathPickScenario } from "./oath-pick-scenario";
 import { oathSlotsScenario } from "./oath-slots-scenario";
-import { battleTargetScenario, deepArmyBattleScenario, deepBattleTargetScenario } from "../../testing/frontier/battle-target-scenario";
+import {
+  battleTargetScenario,
+  deepArmyBattleScenario,
+  deepBattleTargetScenario,
+} from "../../testing/frontier/battle-target-scenario";
 import { townScenario } from "./town-scenario";
 import { scoutsScenario } from "../../testing/frontier/scouts-scenario";
 import { siteEffectsScenario } from "../../testing/frontier/site-effects-scenario";
-import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } from "../../testing/frontier/bane-scenario";
+import {
+  baneEconomyScenario,
+  baneScenario,
+  bloodMoonScenario,
+  withWorldBane,
+} from "../../testing/frontier/bane-scenario";
 import { staminaScenario } from "../../testing/frontier/stamina-scenario";
 import { questScenario } from "../../testing/frontier/quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
@@ -19,7 +28,12 @@ import { panelsScenario } from "./panels-scenario";
 import { relicsScenario } from "../../testing/frontier/relics-scenario";
 import { etherealDepthsScenario } from "./ethereal-depths-scenario";
 import { dayEndScenario } from "../../testing/frontier/day-end-scenario";
-import { afterBattleScenario, fightLostScenario, fightScenario, pointSpentScenario } from "../../testing/frontier/after-battle-scenario";
+import {
+  afterBattleScenario,
+  fightLostScenario,
+  fightScenario,
+  pointSpentScenario,
+} from "../../testing/frontier/after-battle-scenario";
 import { campScenario } from "./camp-scenario";
 import { clearedCampScenario } from "./cleared-camp-scenario";
 import { dayTurnScenario } from "../../testing/frontier/day-turn-scenario";

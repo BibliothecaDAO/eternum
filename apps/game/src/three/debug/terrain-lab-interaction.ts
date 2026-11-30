@@ -39,7 +39,11 @@ import { isTerrainWaterBiome } from "@/three/terrain/terrain-water";
 import { gltfLoader } from "@/three/utils/utils";
 import { getArmyGroundOffset, groundModelMatrix } from "@/three/utils/model-grounding";
 
-import { DEFAULT_TERRAIN_LAB_PREVIEW, buildTerrainLabRequest, type TerrainLabPreview } from "../../testing/terrain/terrain-lab-preview";
+import {
+  DEFAULT_TERRAIN_LAB_PREVIEW,
+  buildTerrainLabRequest,
+  type TerrainLabPreview,
+} from "../../testing/terrain/terrain-lab-preview";
 
 /** Lab inputs change the fixture; terrain, selection and models use production renderers. */
 export class TerrainLabInteraction {

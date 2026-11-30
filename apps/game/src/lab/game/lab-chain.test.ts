@@ -36,7 +36,8 @@ it("serializes /games and /api/directory cleanly when RaceRules and QuestRules a
     "fetch",
     vi.fn(async () => new Response(JSON.stringify({ shard: { chainId: "0x1" } }), { status: 200 })),
   );
-  const { installLabChain: installFresh, LAB_GAME: freshGame } = await import("./lab-chain");
+  const { installLabChain: installFresh } = await import("./lab-chain");
+  const { LAB_GAME: freshGame } = await import("@/testing/frontier/facts");
   const { LAB_SCENARIOS: freshScenarios } = await import("./lab-games");
   await installFresh(freshScenarios.race!, Date.now());
   const listed = (await (await window.fetch(`${freshGame.url}/games`)).json()) as {

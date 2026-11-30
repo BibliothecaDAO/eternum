@@ -67,9 +67,6 @@ const LAB_ACCOUNT_CLASS = "0x2";
 /** The lab shard's one gas bound, as its manifest names it. */
 const LAB_L2_GAS_BOUND = "0x47868c00";
 
-
-
-
 interface LabChainRecord {
   /** Every command the game signed, in order, with the facts the lab answered it with. */
   sent: { hash: string; command: LabCommand; answered: LabFact[]; before: (Record<string, unknown> | null)[] }[];
@@ -94,7 +91,6 @@ declare global {
     __labChain?: LabChainRecord;
   }
 }
-
 
 /**
  * The rows a selection's scope holds, as Herald derives it from the same facts (deriveGameSyncScope over the chain's
