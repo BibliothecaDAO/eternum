@@ -47,7 +47,7 @@ vi.mock("@/runtime/world/store", () => ({
   getActiveGame: () => ({ chainId: "0x1", gameId: 1, name: "Frontier 1" }),
 }));
 
-const { playerAspectOf, readPlayerAspects } = await import("./use-player-aspect");
+const { playerAspectOf, readHomeAspect, readPlayerAspects } = await import("./use-player-aspect");
 const { GLOBAL_ROOM } = await import("@/ui/features/social/realtime-chat/model/chat-rooms");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
 const { GameChatMap } = await import("@/ui/features/social/realtime-chat/ui/shared/chat-map");
@@ -108,6 +108,18 @@ describe("readPlayerAspects and playerAspectOf", () => {
     const store = new NativeFactStore();
     store.applyFacts([realmRow(10, SELF_ACCOUNT), aspectRow(10, 99)] as never);
     expect(() => readPlayerAspects(store, 1)).toThrow("Unknown Aspect 99");
+  });
+
+  it("reads shared HomeAspect rows directly by home entity id", () => {
+    const store = new NativeFactStore();
+    store.applyFacts([aspectRow(501, 3), aspectRow(502, 99)] as never);
+    expect(readHomeAspect(store, 1, 501)).toBe(3);
+    expect(readHomeAspect(store, 1, 501n)).toBe(3);
+    expect(readHomeAspect(store, 1, 999)).toBeNull();
+    expect(readHomeAspect(store, 1, -1)).toBeNull();
+    expect(readHomeAspect(store, 1, 1.5)).toBeNull();
+    expect(readHomeAspect(store, 1, null)).toBeNull();
+    expect(() => readHomeAspect(store, 1, 502)).toThrow("Unknown Aspect 99");
   });
 });
 

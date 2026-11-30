@@ -10,7 +10,12 @@ export * from "./story-participants";
 export { waitForConfirmedActionReceipt } from "./transaction-outcome";
 export { TransactionNoAnswerError } from "./transaction-answer";
 
-export type { NativeRows, NativeKeys, NativeModelName } from "../../../../contracts/l3/world-native/schema/client.gen";
+export type {
+  NativeRows,
+  NativeKeys,
+  NativeModelName,
+  NativeStoryVariant,
+} from "../../../../contracts/l3/world-native/schema/client.gen";
 export {
   nativeResearchConstants,
   nativeOathConstants,

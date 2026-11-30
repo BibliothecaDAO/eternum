@@ -538,3 +538,32 @@ it("allows mobile feed rows to wrap so battle outcomes are never truncated mid-w
     sheet.remove();
   }
 });
+
+it("colours an out-of-scope rival player's realm-home story directly from shared HomeAspect", async () => {
+  const RIVAL_HOME = 7701;
+  game.store.applyFacts([
+    { model: "HomeAspect", key: `0x1:${RIVAL_HOME}`, value: { game_id: 1, home: RIVAL_HOME, aspect: 3 } },
+  ] as never);
+  const row = {
+    ...story(KRUMP, "StructureLevelUpStory", { new_level: 1 }),
+    entity_id: RIVAL_HOME,
+  };
+  await draw(row);
+  const name = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
+  expect(name.textContent).toBe("Krump");
+  expect(name.getAttribute("data-aspect")).toBe("3");
+  expect(name.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(3)["--hud-aspect"]);
+});
+
+it("does not attribute a captured target realm's HomeAspect to the capturer", async () => {
+  const TARGET_HOME = 7704;
+  game.store.applyFacts([
+    { model: "HomeAspect", key: `0x1:${TARGET_HOME}`, value: { game_id: 1, home: TARGET_HOME, aspect: 4 } },
+  ] as never);
+  const row = {
+    ...story(KRUMP, "StructureCapturedStory", { category: StructureType.Hyperstructure }),
+    entity_id: TARGET_HOME,
+  };
+  await draw(row);
+  expect(host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")?.getAttribute("data-aspect")).toBeNull();
+});
