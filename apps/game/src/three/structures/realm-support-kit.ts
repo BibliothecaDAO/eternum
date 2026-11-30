@@ -265,7 +265,7 @@ function buildStorehouseTier3(parts: AnimatedKitParts): void {
   addCrateStack(parts.masonry, 0.4, 0, 0.26);
   addGrainSack(parts.masonry, -0.1, 0, 0.34, 0.075);
   addWoodBarrel(parts.masonry, 0.04, 0.34, 0.066, 0.145);
-  addTierBanner(parts.masonry, -0.02, 0.94, -0.14, 3, PALETTE.goldBright);
+  addTierBanner(parts.masonry, -0.02, 0.98, -0.14, 3, PALETTE.goldBright);
   addWindowGlow(parts, -0.14, 0.59, 0.056, 0.08, 0.1);
   addWindowGlow(parts, 0.1, 0.59, 0.056, 0.08, 0.1);
   addLanternSconce(parts, 0, 0.28, 0.16);
@@ -332,9 +332,9 @@ function buildArcherRange(parts: AnimatedKitParts): void {
   addTrainingDummy(parts.masonry, -0.44, 0.34);
   addTrainingDummy(parts.masonry, 0.44, 0.34);
   addFlutteringPennant(parts.masonry, {
-    x: -0.44,
+    x: -0.56,
     y: 0,
-    z: -0.44,
+    z: -0.3,
     poleHeight: 0.72,
     clothColor: PALETTE.crimson,
     trimColor: PALETTE.goldBright,
