@@ -35,7 +35,7 @@ import {
 import { env } from "../../../env";
 import { ClipTroopArmyLayer, resolveClipTroopModel } from "../characters/clip-troops/clip-troop-army-layer";
 import { reconcileProceduralArmyRepresentations } from "../characters/procedural-army-representation";
-import { ARMY_MODEL_SCALE } from "../constants/army-constants";
+import { ARMY_MODEL_SCALE, isShipModel } from "../constants/army-constants";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "../effects/world-sun-shadows";
@@ -172,10 +172,11 @@ class BiomesLabArmies {
     this.clipTroops.setShadowsEnabled(true);
   }
 
-  async show(biome: BiomeType, isCurrent: () => boolean): Promise<Placed[]> {
-    const types = BIOMES_LAB_TROOPS.map((troop, index) =>
-      this.model.getModelTypeForEntity(index + 1, troop.category, troop.tier, biome),
-    );
+  async show(biomeAt: (col: number, row: number) => BiomeType, isCurrent: () => boolean): Promise<Placed[]> {
+    const types = BIOMES_LAB_TROOPS.map((troop, index) => {
+      const { col, row } = ARMY_SLOTS[index];
+      return this.model.getModelTypeForEntity(index + 1, troop.category, troop.tier, biomeAt(col, row));
+    });
     await Promise.all([this.model.preloadModels(new Set(types)), this.clipTroops.prewarmTemplates()]);
     if (!isCurrent()) return [];
     BIOMES_LAB_TROOPS.forEach((troop, index) => {
@@ -211,7 +212,8 @@ class BiomesLabArmies {
     this.clipTroops.sync(
       [...this.placed.entries()].flatMap(([entityId, { troop }]) => {
         const instance = this.model.getInstanceData(entityId);
-        if (!instance || !resolveClipTroopModel(troop.category, troop.tier, false)) return [];
+        const modelType = this.model.getAssignedModelType(entityId);
+        if (!instance || !resolveClipTroopModel(troop.category, troop.tier, isShipModel(modelType))) return [];
         return [
           {
             entityId,
@@ -464,7 +466,7 @@ export async function mountBiomesLab(
       shown = "";
       const layer = next.layer as BeastLayer;
       const groups = await Promise.all([
-        next.armies ? armies.show(biomesLabBiomeAt(next.biome, 0, -4), isCurrent) : [],
+        next.armies ? armies.show((col, row) => biomesLabBiomeAt(next.biome, col, row), isCurrent) : [],
         next.beasts ? models.showBeasts(layer, isCurrent) : [],
         next.structures ? models.showStructures(layer, isCurrent) : [],
       ]);
