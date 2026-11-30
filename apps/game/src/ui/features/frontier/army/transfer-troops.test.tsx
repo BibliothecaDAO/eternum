@@ -707,3 +707,27 @@ it("names an army that runs out of troops while the merge confirmation is open",
   expect(host.textContent).toContain(TRANSFER_TROOPS.noTroops("1,500 Knights", true));
   expect(swap).not.toHaveBeenCalled();
 });
+
+it("explains the receiving army's cap when Max cannot send the whole source", () => {
+  render(twoArmies(), { picked: 202 });
+  expect(slider().value).toBe("300");
+  expect(host.textContent).not.toContain(TRANSFER_TROOPS.cap(3000));
+  act(() => root.unmount());
+  root = createRoot(host);
+  const store = twoArmies();
+  const tapped = store.require("ExplorerTroops", { game_id: 1, explorer_id: 202 });
+  store.applyFacts([
+    {
+      model: "ExplorerTroops",
+      key: "0x92",
+      value: JSON.parse(
+        JSON.stringify({ ...tapped, troops: { ...tapped.troops, count: 2800n * PRECISION } }, (_, value) =>
+          typeof value === "bigint" ? value.toString() : value,
+        ),
+      ),
+    },
+  ]);
+  render(store);
+  expect(amount()).toBe("200");
+  expect(host.textContent).toContain(TRANSFER_TROOPS.cap(3000));
+});

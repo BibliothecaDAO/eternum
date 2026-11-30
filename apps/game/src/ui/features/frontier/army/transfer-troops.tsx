@@ -327,7 +327,7 @@ const TransferAmount = ({
           <TransferLoadoutRow tone="bad" loadout={outcome.ends} />
         </>
       )}
-      <HudWindowFoot>
+      <HudWindowFoot note={most < source.count ? TRANSFER_TROOPS.cap(cap) : undefined}>
         <HudButton kind="quiet" onClick={onClose}>
           {CANCEL}
         </HudButton>
