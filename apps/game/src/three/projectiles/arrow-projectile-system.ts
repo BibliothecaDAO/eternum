@@ -182,6 +182,13 @@ export class ArrowProjectileSystem {
     this.group.add(this.arrowMesh, this.cannonballMesh);
   }
 
+  public hasFlying(presentationId: string): boolean {
+    for (let slot = 0; slot < this.config.capacity; slot++) {
+      if (this.states[slot] === STATE_FLYING && this.presentationIds[slot] === presentationId) return true;
+    }
+    return false;
+  }
+
   public spawnVolley(request: ArrowVolleySpawnRequest): number {
     if (this.disposed) return 0;
     const count = Math.max(0, Math.min(32, Math.floor(request.count)));

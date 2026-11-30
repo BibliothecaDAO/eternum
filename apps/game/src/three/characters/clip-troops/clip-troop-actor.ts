@@ -67,6 +67,7 @@ export class ClipTroopActor {
   private readonly clothColor = new Color(0xffffff);
   private playing: AnimationAction | null = null;
   private fallen = false;
+  private settle: (() => void) | null = null;
 
   constructor(
     template: ClipTroopTemplate,
@@ -103,9 +104,19 @@ export class ClipTroopActor {
     return this.playing?.getClip().name ?? null;
   }
 
+  playOnce(clip: string): Promise<void> {
+    if (!this.actions.has(clip) || LOOPING_CLIPS.has(clip)) return Promise.resolve();
+    this.play(clip);
+    return new Promise((resolve) => {
+      this.settle?.();
+      this.settle = resolve;
+    });
+  }
+
   play(clip: string): void {
     const next = this.actions.get(clip) ?? this.actions.get(RESTING_CLIP);
     if (!next || next === this.playing) return;
+    this.settleOneShot();
     next.reset().play();
     if (this.playing) this.playing.crossFadeTo(next, CROSSFADE_SECONDS, false);
     this.playing = next;
@@ -142,6 +153,7 @@ export class ClipTroopActor {
   }
 
   dispose(): void {
+    this.settleOneShot();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.object);
     this.shieldLogo?.dispose();
@@ -149,8 +161,15 @@ export class ClipTroopActor {
     releaseDrawnObject(this.object);
   }
 
+  private settleOneShot(): void {
+    const settle = this.settle;
+    this.settle = null;
+    settle?.();
+  }
+
   private returnToRest(finished: AnimationAction): void {
     if (finished !== this.playing) return;
+    this.settleOneShot();
     if (finished.getClip().name === FINAL_CLIP) {
       this.fallen = true;
       return;

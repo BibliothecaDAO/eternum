@@ -11,6 +11,7 @@ import { formatShort } from "@bibliothecadao/types";
 import { useEffect, type CSSProperties } from "react";
 import { create } from "zustand";
 
+import { skipFightPlayback, useFightResultsHeld } from "./fight-playback";
 import type { SiteClear } from "./site-outcome";
 
 const FIGHT_BANNER_MS = 3_000;
@@ -23,12 +24,18 @@ const hideClearBanner = (): void => useFightBannerStore.setState({ clear: null }
 
 export const FightBanner = () => {
   const clear = useFightBannerStore((state) => state.clear);
+  const held = useFightResultsHeld();
   useEffect(() => {
-    if (!clear) return;
+    if (!held) return;
+    window.addEventListener("pointerdown", skipFightPlayback, { once: true, capture: true });
+    return () => window.removeEventListener("pointerdown", skipFightPlayback, { capture: true });
+  }, [held]);
+  useEffect(() => {
+    if (!clear || held) return;
     const goes = setTimeout(hideClearBanner, FIGHT_BANNER_MS);
     return () => clearTimeout(goes);
-  }, [clear]);
-  return clear ? <ClearBanner clear={clear} /> : null;
+  }, [clear, held]);
+  return clear && !held ? <ClearBanner clear={clear} /> : null;
 };
 
 const BANNER_TIME = { "--fight-banner-ms": `${FIGHT_BANNER_MS}ms` } as CSSProperties;
