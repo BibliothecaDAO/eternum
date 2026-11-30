@@ -186,7 +186,7 @@ export const OPENING = {
   relic: {
     icon: "relics",
     teacher: 4,
-    parts: ["relic-slots"],
+    parts: [],
     reachedWhen: (ctx) => ctx.hasRelic || ctx.canFillRelics,
     showsWhen: (ctx) => ctx.hasRelic || ctx.canFillRelics,
     completesWhileShowing: (ctx) => ctx.openedArmy,

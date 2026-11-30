@@ -625,6 +625,7 @@ describe("panel sweep CLI, expression, and gallery", () => {
     const expr = buildPanelAuditExpression("[data-kit-sheet]");
     expect(expr).toContain("[data-oath-slots]");
     expect(expr).toContain("[data-use-stamina-refill]");
+    expect(expr).toContain("[data-relic-slot]");
 
     const html = renderSweepGalleryHtml({
       target: "dev",
@@ -689,5 +690,57 @@ describe("panel sweep CLI, expression, and gallery", () => {
     expect(html).toContain("Oath slots overlap Use Refill");
     expect(html).toContain("army-desktop.png");
     expect(html).toContain("shell-shop-desktop.png");
+  });
+
+  it("fails when relic tile text overlaps icon/tier or overflows tile bounds and passes when clean", () => {
+    const broken = judgePanelGeometry({
+      found: true,
+      viewport: { width: 360, height: 740, scrollWidth: 360 },
+      panel: { tag: "section", label: "1,000 Knights", rect: box(8, 220, 344, 420) },
+      controls: [],
+      overflows: [],
+      tileParts: [
+        {
+          label: "Common Blade",
+          rect: box(20, 360, 58, 36),
+          parts: [
+            { role: "visual", label: "span.relic-slot__art", rect: box(37, 364, 24, 24) },
+            { role: "visual", label: "I", rect: box(66, 356, 16, 13) },
+            { role: "text", label: "3m", rect: box(40, 384, 18, 18), clientWidth: 18, scrollWidth: 18 },
+          ],
+        },
+      ],
+    });
+    expect(broken.ok).toBe(false);
+    expect(broken.failures.map((f) => f.kind)).toEqual([
+      "tile-content-overflow",
+      "tile-content-overflow",
+      "tile-content-overlap",
+    ]);
+    expect(broken.failures[0].detail).toContain("right");
+    expect(broken.failures[0].detail).toContain("top");
+    expect(broken.failures[1].detail).toContain("bottom");
+    expect(broken.failures[2].message).toContain("3m");
+
+    const clean = judgePanelGeometry({
+      found: true,
+      viewport: { width: 360, height: 740, scrollWidth: 360 },
+      panel: { tag: "section", label: "1,000 Knights", rect: box(8, 220, 344, 420) },
+      controls: [],
+      overflows: [],
+      tileParts: [
+        {
+          label: "Common Blade",
+          rect: box(20, 360, 58, 70),
+          parts: [
+            { role: "visual", label: "span.relic-slot__art", rect: box(29, 367, 22, 22) },
+            { role: "visual", label: "I", rect: box(53, 371, 16, 13) },
+            { role: "text", label: "Blade", rect: box(24, 392, 50, 14), clientWidth: 50, scrollWidth: 34 },
+            { role: "text", label: "3m", rect: box(40, 408, 18, 13), clientWidth: 18, scrollWidth: 18 },
+          ],
+        },
+      ],
+    });
+    expect(clean).toEqual({ ok: true, failures: [] });
   });
 });

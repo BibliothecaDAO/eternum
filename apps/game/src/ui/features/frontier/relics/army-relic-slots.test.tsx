@@ -88,8 +88,11 @@ it("renders the 5-slot dock with Roman tier gems, active summary, and selected a
   const rules = store.require("SliceRules", { game_id: 1 });
   const { host } = draw(store);
   expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(RELIC_WORDS.activeCount(1, 5));
-  const slots = [...host.querySelectorAll("[data-relic-slot]")].map((node) => node.getAttribute("data-relic-slot"));
+  expect(host.querySelector("[data-relics-summary]")?.textContent).toBe("1/5 active");
+  const slotNodes = [...host.querySelectorAll<HTMLButtonElement>("[data-relic-slot]")];
+  const slots = slotNodes.map((node) => node.getAttribute("data-relic-slot"));
   expect(slots).toEqual(["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"]);
+  expect(slotNodes.every((node) => node.querySelector(".relic-slot__head") !== null)).toBe(true);
   expect(host.querySelector('[data-relic-running="Ward"]')?.textContent).toBe("30m");
   expect(host.querySelector('[data-relic-carried-duration="Blade"]')?.textContent).toBe(
     formatShortDuration(relicSeconds({ kind: "Blade", rank: 2 }, rules)),
@@ -258,7 +261,7 @@ it.each([
   );
 });
 
-it("shows nothing for an army that carries and runs no relic", () => {
+it("always shows the 5 empty relic slots on own armies with 0 relics and hides empty slots on readOnly armies", () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
   store.applyFacts([
@@ -269,7 +272,38 @@ it("shows nothing for an army that carries and runs no relic", () => {
     },
   ] as never);
   const { host } = draw(store as never);
-  expect(host.innerHTML).toBe("");
+  expect(host.querySelector("[data-army-relics]")).not.toBeNull();
+  expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(RELIC_WORDS.activeCount(0, 5));
+  const emptySlots = [...host.querySelectorAll<HTMLButtonElement>("[data-relic-slot]")];
+  expect(emptySlots.map((node) => node.getAttribute("data-relic-slot"))).toEqual([
+    "Blade",
+    "Ward",
+    "Plunder",
+    "StaminaRegen",
+    "Antidote",
+  ]);
+  expect(emptySlots.every((node) => node.getAttribute("data-empty") === "true")).toBe(true);
+  expect(host.querySelector("[data-relic-tray]")).toBeNull();
+
+  act(() => emptySlots[0]!.click());
+  expect(host.querySelector('[data-relic-tray="Blade"]')?.textContent).toContain(RELIC_WORDS.mergeHint);
+  act(() => emptySlots[0]!.click());
+  expect(host.querySelector("[data-relic-tray]")).toBeNull();
+
+  act(() => root?.unmount());
+  const readOnlyHost = document.createElement("div");
+  root = createRoot(readOnlyHost);
+  act(() =>
+    root!.render(
+      <GameProvider
+        value={{ store, systemCalls: { apply_relic: vi.fn(), use_item: vi.fn() } } as unknown as GameClientSetup}
+        account={{ address: "0x111", account: { address: "0x111" } } as never}
+      >
+        <ArmyRelicSlots explorerId={201} readOnly />
+      </GameProvider>,
+    ),
+  );
+  expect(readOnlyHost.innerHTML).toBe("");
 });
 
 it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(FillRelics), and hides in Deep", async () => {
@@ -304,7 +338,7 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
   expect(sealOnly.host.querySelector("[data-use-fill-relics]")).toBeNull();
 });
 
-it("unlocks relic-slots through useOpening when AccountItem FillRelics updates 0 -> 11 with 0 found relics", async () => {
+it("shows the 5 empty relic slots before FillRelics arrives and unlocks the relic moment when FillRelics updates 0 -> 11", async () => {
   clock.now = 350;
   const { store } = campBeside();
   configManager.setActiveGame(1);
@@ -370,7 +404,8 @@ it("unlocks relic-slots through useOpening when AccountItem FillRelics updates 0
   );
   expect(lastOpened).toBeInstanceOf(Set);
   expect((lastOpened as Set<string>).has("relic")).toBe(false);
-  expect(host.querySelector("[data-army-relics]")).toBeNull();
+  expect(host.querySelectorAll("[data-relic-slot]")).toHaveLength(5);
+  expect(host.querySelector("[data-use-fill-relics]")).toBeNull();
 
   act(() => {
     store.applyFacts([

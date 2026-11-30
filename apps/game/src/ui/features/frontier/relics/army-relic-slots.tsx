@@ -17,7 +17,6 @@ import { HudButton, HudTier } from "@/ui/design-system/kit/hud-elements";
 import { type Rank, RELIC_WORDS } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
-import { usePartShown } from "../opening/opening-context";
 import { usePickEffectBase } from "../pick-effect-text";
 import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
@@ -61,7 +60,6 @@ export const ArmyRelicSlots = ({
   const { setup, account } = useGame();
   const now = useCurrentBlockTimestamp();
   useNativeRevision(ARMY_RELIC_MODELS);
-  const shown = usePartShown("relic-slots");
   const canUseItem = useFragmentCommandEnabled("UseItem");
   const fillRelicsHeld = useAccountItemCount("FillRelics");
   const pickBase = usePickEffectBase(explorerId)();
@@ -80,19 +78,20 @@ export const ArmyRelicSlots = ({
     if (!readOnly && moment) setSelectedKind(moment.kind);
   }, [moment, readOnly]);
 
-  if ((!shown && !readOnly) || !relics) return null;
+  if (!relics) return null;
+
+  const hasAnyRelics = hasArmyRelics(relics);
+  if (readOnly && !hasAnyRelics) return null;
 
   const emptySlotCount = emptyRelicSlotCount(relics);
   const canFillRelics = !readOnly && canFillArmyRelics(relics, canUseItem, ethereal, fillRelicsHeld);
 
-  if (!hasArmyRelics(relics) && !canFillRelics) return null;
-
   const fallbackKind =
     relics.byKind.find((slot) => slot.carriedRank > 0)?.kind ??
     relics.byKind.find((slot) => slot.active !== null)?.kind ??
-    RELIC_KINDS[0]!;
+    null;
   const activeKind = selectedKind ?? fallbackKind;
-  const selected = relics.byKind.find((slot) => slot.kind === activeKind) ?? relics.byKind[0]!;
+  const selected = activeKind ? (relics.byKind.find((slot) => slot.kind === activeKind) ?? null) : null;
 
   const activate = (kind: RelicKind, rank: number) => {
     setPressingKind(kind);
@@ -133,10 +132,10 @@ export const ArmyRelicSlots = ({
             key={slot.kind}
             slot={slot}
             secondsPerRank={rules?.relic_seconds_per_rank}
-            selected={slot.kind === selected.kind}
+            selected={selected !== null && slot.kind === selected.kind}
             mergeBeat={moment?.kind === slot.kind && moment.outcome === "Merged" ? mergeBeat : null}
             onSelect={() => {
-              setSelectedKind(slot.kind);
+              setSelectedKind((current) => (!hasAnyRelics && current === slot.kind ? null : slot.kind));
               setLadderOpen(false);
             }}
           />
@@ -169,18 +168,20 @@ export const ArmyRelicSlots = ({
           onActivate={() => activate(moment.kind, moment.resultRank)}
         />
       )}
-      <RelicActionTray
-        slot={selected}
-        pickBase={pickBase}
-        secondsPerRank={rules?.relic_seconds_per_rank}
-        readOnly={readOnly}
-        switching={switching}
-        pressing={switching && pressingKind === selected.kind}
-        ladderOpen={ladderOpen}
-        onToggleLadder={() => setLadderOpen((open) => !open)}
-        onCloseLadder={() => setLadderOpen(false)}
-        onActivate={() => activate(selected.kind, selected.carriedRank)}
-      />
+      {selected && (
+        <RelicActionTray
+          slot={selected}
+          pickBase={pickBase}
+          secondsPerRank={rules?.relic_seconds_per_rank}
+          readOnly={readOnly}
+          switching={switching}
+          pressing={switching && pressingKind === selected.kind}
+          ladderOpen={ladderOpen}
+          onToggleLadder={() => setLadderOpen((open) => !open)}
+          onCloseLadder={() => setLadderOpen(false)}
+          onActivate={() => activate(selected.kind, selected.carriedRank)}
+        />
+      )}
     </section>
   );
 };
@@ -224,25 +225,29 @@ const RelicSlotButton = ({
       onClick={onSelect}
     >
       {mergeBeat === 2 && <span className="relic-slot__burst" aria-hidden="true" />}
-      <span className="relic-slot__art">
-        <Icon name={relicMeaning(slot.kind)} size={24} />
-      </span>
-      {displayRank > 0 && (
-        <span className="relic-slot__tier">
-          <HudTier tier={displayRank as Rank} size="line" />
+      <span className="relic-slot__head">
+        <span className="relic-slot__art">
+          <Icon name={relicMeaning(slot.kind)} size={22} />
         </span>
-      )}
+        {displayRank > 0 && (
+          <span className="relic-slot__tier">
+            <HudTier tier={displayRank as Rank} size="line" />
+          </span>
+        )}
+      </span>
       <span className="relic-slot__name">{kindLabel}</span>
       {slot.active ? (
         <span className="relic-slot__timer" data-relic-running={slot.kind}>
           {formatShortDuration(slot.active.secondsLeft)}
         </span>
+      ) : carriedDuration ? (
+        <span className="relic-slot__duration" data-relic-carried-duration={slot.kind}>
+          {carriedDuration}
+        </span>
       ) : (
-        carriedDuration && (
-          <span className="relic-slot__duration" data-relic-carried-duration={slot.kind}>
-            {carriedDuration}
-          </span>
-        )
+        <span className="relic-slot__duration" data-relic-empty-duration="">
+          {RELIC_WORDS.empty}
+        </span>
       )}
     </button>
   );
@@ -274,33 +279,34 @@ const RelicActionTray = ({
   const displayRank = slot.carriedRank || slot.active?.rank || 0;
   const kindLabel = RELIC_WORDS.kinds[slot.kind];
   const title = displayRank > 0 ? relicName({ kind: slot.kind, rank: displayRank }) : kindLabel;
-  const duration =
+  const carriedDuration =
     slot.carriedRank > 0 && secondsPerRank !== undefined
       ? RELIC_WORDS.lasts(
           relicDuration({ kind: slot.kind, rank: slot.carriedRank }, { relic_seconds_per_rank: secondsPerRank }),
         )
       : undefined;
-  const detail =
+  const effectText =
     displayRank === 0
       ? readOnly
         ? RELIC_WORDS.empty
         : RELIC_WORDS.mergeHint
       : slot.carriedRank > 0
-        ? [relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase), duration].filter(Boolean).join(" · ")
-        : `${relicEffect({ kind: slot.kind, rank: slot.active!.rank }, pickBase)} · ${RELIC_WORDS.timeLeft(
-            formatDuration(slot.active!.secondsLeft, { days: false }),
-          )}`;
+        ? relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase)
+        : relicEffect({ kind: slot.kind, rank: slot.active!.rank }, pickBase);
+  const metaText =
+    slot.carriedRank > 0
+      ? carriedDuration
+      : slot.active
+        ? RELIC_WORDS.timeLeft(formatDuration(slot.active.secondsLeft, { days: false }))
+        : undefined;
 
   return (
     <div className="relic-tray" data-relic-tray={slot.kind}>
-      <div className="relic-tray__main">
-        <Icon name={relicMeaning(slot.kind)} size={22} />
-        <div className="relic-tray__info">
-          <div className="relic-tray__title">
-            <span>{title}</span>
-            {displayRank > 0 && <HudTier tier={displayRank as Rank} size="line" />}
-          </div>
-          <div className="relic-tray__detail">{detail}</div>
+      <div className="relic-tray__head">
+        <div className="relic-tray__title">
+          <Icon name={relicMeaning(slot.kind)} size={20} />
+          <span className="relic-tray__name">{title}</span>
+          {displayRank > 0 && <HudTier tier={displayRank as Rank} size="line" />}
         </div>
         <div className="relic-tray__actions">
           <div className="relic-tray__ladder-wrap" onMouseLeave={onCloseLadder}>
@@ -332,6 +338,14 @@ const RelicActionTray = ({
             </HudButton>
           )}
         </div>
+      </div>
+      <div className="relic-tray__detail">
+        <span className="relic-tray__effect">{effectText}</span>
+        {metaText && (
+          <span className="relic-tray__meta" data-active={slot.active && slot.carriedRank === 0 ? "true" : undefined}>
+            {metaText}
+          </span>
+        )}
       </div>
     </div>
   );

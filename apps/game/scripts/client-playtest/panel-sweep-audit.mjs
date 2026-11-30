@@ -1,6 +1,8 @@
 const OVERLAP_TOLERANCE_PX = 2;
 const OVERFLOW_TOLERANCE_PX = 2;
 const BUTTON_CLIP_TOLERANCE_PX = 1;
+const TILE_OVERFLOW_TOLERANCE_PX = 1;
+const TILE_OVERLAP_TOLERANCE_PX = 1;
 const VIEWPORT_TOLERANCE_PX = 2;
 const STRIP_ROW_TOLERANCE_PX = 4;
 const CARD_ROW_TOP_TOLERANCE_PX = 4;
@@ -482,6 +484,51 @@ export function buildPanelAuditExpression(selector) {
       };
     }
 
+    const tileParts = [];
+    for (const tile of panel.querySelectorAll("[data-relic-slot]")) {
+      if (!isShown(tile)) continue;
+      if (tile.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
+      const tileRect = toBox(tile.getBoundingClientRect());
+      const parts = [];
+      const seenParts = new Set();
+      const addPart = (element, role) => {
+        if (!element || seenParts.has(element) || !isShown(element)) return;
+        seenParts.add(element);
+        const style = getComputedStyle(element);
+        const intentionalEllipsis = style.textOverflow === "ellipsis" && style.whiteSpace === "nowrap";
+        parts.push({
+          role,
+          label: describeElement(element),
+          rect: toBox(element.getBoundingClientRect()),
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+          intentionalEllipsis,
+        });
+      };
+      for (const visual of tile.querySelectorAll(".relic-slot__art, .relic-slot__tier")) {
+        addPart(visual, "visual");
+      }
+      for (const text of tile.querySelectorAll(".relic-slot__name, .relic-slot__timer, .relic-slot__duration")) {
+        addPart(text, "text");
+      }
+      for (const child of tile.querySelectorAll("*")) {
+        if (seenParts.has(child) || !isShown(child)) continue;
+        if (child.matches("svg, svg *, img, .relic-slot__burst, .relic-slot__head")) continue;
+        if ([...seenParts].some((part) => part.contains(child))) continue;
+        const ownText = [...child.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent || "")
+          .join("")
+          .trim();
+        if (ownText.length > 0) addPart(child, "text");
+      }
+      tileParts.push({
+        label: describeElement(tile),
+        rect: tileRect,
+        parts,
+      });
+    }
+
     return {
       found: true,
       notFound: Boolean(panel.querySelector('[data-state-card="not-found"]')),
@@ -503,6 +550,7 @@ export function buildPanelAuditExpression(selector) {
       tabBar,
       clippedControls,
       floating,
+      tileParts,
     };
   })())`;
 }
@@ -841,6 +889,69 @@ function findFloatingOverflowFailures(floating, viewport) {
   return failures;
 }
 
+function findTileContentFailures(tileParts) {
+  const failures = [];
+  for (const tile of tileParts ?? []) {
+    const box = tile?.rect;
+    if (!box) continue;
+    const parts = (tile.parts ?? []).filter((part) => part?.rect && part.rect.width >= 1 && part.rect.height >= 1);
+    for (const part of parts) {
+      const edges = [];
+      if (part.rect.left < box.left - TILE_OVERFLOW_TOLERANCE_PX)
+        edges.push(`left ${Math.round(box.left - part.rect.left)}px`);
+      if (part.rect.right > box.right + TILE_OVERFLOW_TOLERANCE_PX)
+        edges.push(`right ${Math.round(part.rect.right - box.right)}px`);
+      if (part.rect.top < box.top - TILE_OVERFLOW_TOLERANCE_PX)
+        edges.push(`top ${Math.round(box.top - part.rect.top)}px`);
+      if (part.rect.bottom > box.bottom + TILE_OVERFLOW_TOLERANCE_PX)
+        edges.push(`bottom ${Math.round(part.rect.bottom - box.bottom)}px`);
+      if (edges.length > 0) {
+        failures.push({
+          kind: "tile-content-overflow",
+          tile: tile.label,
+          part: part.label,
+          detail: edges.join(", "),
+          message: `Tile "${tile.label}" child "${part.label}" overflows tile bounds (${edges.join(", ")})`,
+        });
+      }
+      if (
+        part.role === "text" &&
+        !part.intentionalEllipsis &&
+        typeof part.clientWidth === "number" &&
+        typeof part.scrollWidth === "number" &&
+        part.clientWidth > 0 &&
+        part.scrollWidth > part.clientWidth + TILE_OVERFLOW_TOLERANCE_PX
+      ) {
+        failures.push({
+          kind: "tile-text-clipped",
+          tile: tile.label,
+          part: part.label,
+          detail: `scrollWidth ${part.scrollWidth} > clientWidth ${part.clientWidth}`,
+          message: `Tile "${tile.label}" text "${part.label}" is clipped horizontally (scrollWidth ${part.scrollWidth} > clientWidth ${part.clientWidth})`,
+        });
+      }
+    }
+    for (let i = 0; i < parts.length; i += 1) {
+      for (let j = i + 1; j < parts.length; j += 1) {
+        const first = parts[i];
+        const second = parts[j];
+        const overlap = overlapAmount(first.rect, second.rect);
+        if (overlap.x > TILE_OVERLAP_TOLERANCE_PX && overlap.y > TILE_OVERLAP_TOLERANCE_PX) {
+          failures.push({
+            kind: "tile-content-overlap",
+            tile: tile.label,
+            first: first.label,
+            second: second.label,
+            overlap,
+            message: `Tile "${tile.label}" parts "${first.label}" and "${second.label}" overlap by ${overlap.x}x${overlap.y}px`,
+          });
+        }
+      }
+    }
+  }
+  return failures;
+}
+
 export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) {
   if (!snapshot || !snapshot.found) {
     return {
@@ -864,6 +975,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     ...findTabBarOverlapFailures(snapshot, category),
     ...findClippedControlFailures(snapshot.clippedControls ?? []),
     ...findFloatingOverflowFailures(snapshot.floating ?? [], snapshot.viewport),
+    ...findTileContentFailures(snapshot.tileParts ?? []),
   ];
   return { ok: failures.length === 0, failures };
 }

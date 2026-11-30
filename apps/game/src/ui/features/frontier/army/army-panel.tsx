@@ -12,7 +12,6 @@ import { LordName } from "../board/realm-marks";
 import { BaneFigure, BaneLine } from "../day/bane-mark";
 import { DeepDrain, EtherealMark } from "../hud/army-token";
 import { CombatMarkBadge } from "../sites/combat-mark";
-import { TroopTraitStrip } from "../troops/troop-traits-card";
 import { UnitDetailsTrigger } from "../troops/unit-details-popover";
 import type { ArmyView } from "./army-detail";
 
@@ -74,11 +73,6 @@ export const ArmyDetail = ({
           portrait
         )}
         <div className="army-detail__body">
-          {army.category && army.figures ? (
-            <TroopTraitStrip category={army.category} figures={army.figures} aside={fullIn} />
-          ) : fullIn ? (
-            <span className="army-detail__row">{fullIn}</span>
-          ) : null}
           {army.stamina && (
             <span data-stamina-line className="army-detail__stamina">
               <Icon name="stamina" size={14} alt={STAMINA} />
@@ -90,6 +84,7 @@ export const ArmyDetail = ({
               </span>
             </span>
           )}
+          {fullIn && <span className="army-detail__row">{fullIn}</span>}
         </div>
       </div>
       <BaneLine figure="stamina" />

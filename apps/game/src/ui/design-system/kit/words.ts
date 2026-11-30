@@ -1374,14 +1374,6 @@ const troopLines = ({ mark, damageCut, guard, scout }: TroopTraits, figures: Tro
 };
 export const TROOP_TRAIT_WORDS = {
   lines: troopLines,
-  pills: ({ mark, damageCut, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
-    const result: string[] = [];
-    if (mark === "bow") result.push(STRIKE_RULE_WORDS.bow);
-    if (scout) result.push(scoutRevealLine(figures));
-    if (guard) result.push(`${lessPercent(figures.guardCut)} less guarding`);
-    if (damageCut) result.push(reducedDamageLine(damageCut, figures));
-    return result;
-  },
   damageValue: reducedDamageLine,
   guardValue: guardDeepLine,
 } as const;
@@ -2777,8 +2769,7 @@ export const RELIC_WORDS = {
   empty: "Empty",
   switchOn: "Activate",
   switching: "Activating…",
-  activeCount: (active: number, max: number) =>
-    `${formatExact(active)} active · up to ${formatExact(max)} at once (1 per kind)`,
+  activeCount: (active: number, max: number) => `${formatExact(active)}/${formatExact(max)} active`,
   timeLeft: (left: string) => `${left} left`,
   lasts: (duration: string) => `Lasts ${duration}`,
   lastsOnceUsed: (duration: string) => `Lasts ${duration} once used`,
