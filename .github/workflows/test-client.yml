@@ -29,7 +29,6 @@ jobs:
             apps/game/asset-sources/lab/realm-level-icons
             apps/game/asset-sources/lab/rss-icons/before
             apps/game/asset-sources/lab/rss-icons/history
-            apps/game/asset-sources/realms/devcon
             apps/game/asset-sources/reward-chests/originals
             apps/game/asset-sources/rss-icons/selected
             apps/game/asset-sources/tripo
