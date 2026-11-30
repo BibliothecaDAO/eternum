@@ -67,9 +67,6 @@ export function StudioLabView() {
       stage,
       gameMode,
       forceWebGL,
-      qualityTier: "high",
-      revealProgress: 0,
-      sceneId: "all-biomes",
       onError: (reason) => active && setError(String(reason)),
       onReady: () => {},
     })

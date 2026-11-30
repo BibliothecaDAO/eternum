@@ -53,9 +53,6 @@ function WorldComparison() {
         mapSheet: { chapter, overlay: overlay.current! },
         gameMode: "blitz",
         forceWebGL,
-        qualityTier: "high",
-        revealProgress: 0,
-        sceneId: "all-biomes",
         onReady: () => {},
         onError: (reason) => {
           if (active) setError(reason instanceof Error ? (reason.stack ?? reason.message) : String(reason));

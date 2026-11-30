@@ -30,8 +30,6 @@ export const PREVIEW_BUILD_COLOR_INVALID = 0xff0000;
 
 const BUILDINGS_MODELS_PATH = modelPath("new-buildings-opt/");
 
-const buildUniqueAssetPaths = (assetPaths: readonly string[]) => Object.freeze(Array.from(new Set(assetPaths)));
-
 enum BuildingFilenames {
   Bank = "bank.glb",
   ArcheryRange = "archerrange.glb",
@@ -75,15 +73,6 @@ export function isSettlementModelPath(path: string): boolean {
 export function settlementModelKind(path: string): "realm" | "village" {
   return isRealmModelPath(path) || path === SUPPLY_POST_MODEL_PATH ? "realm" : "village";
 }
-
-export const SHARED_BUILDING_MODEL_PATHS = buildUniqueAssetPaths([
-  ...Object.values(BuildingFilenames).map((fileName) => `${BUILDINGS_MODELS_PATH}${fileName}`),
-  RiftModelPath,
-  ...REALM_PATHS,
-  VILLAGE_MODEL_PATH,
-  CAMP_MODEL_PATH,
-  HYPERSTRUCTURE_MODEL_PATH,
-]);
 
 export const structureTypeToBuildingType: Record<StructureType, BuildingType> = {
   [StructureType.Bank]: BuildingType.ResourceDonkey,

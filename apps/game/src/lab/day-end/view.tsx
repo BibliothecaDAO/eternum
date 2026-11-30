@@ -59,9 +59,6 @@ export function DayEndLabView() {
       stage: dayEnd,
       gameMode: "frontier",
       forceWebGL,
-      qualityTier: "high",
-      revealProgress: 0,
-      sceneId: "all-biomes",
       onError: (reason) => active && setError(String(reason)),
       onReady: () => {},
     })

@@ -89,7 +89,6 @@ describe("settlement ground", () => {
         createLocalTerrainLabRequest(1),
         { ...DEFAULT_TERRAIN_LAB_PREVIEW, biome },
         { col: 0, row: 0 },
-        [],
         true,
       );
       expect(preview.cells.every((cell) => cell.biome === BiomeType.Beach)).toBe(true);

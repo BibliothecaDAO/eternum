@@ -3,7 +3,7 @@ import type { ShipArmyClass } from "./ship-design";
 
 export const SAIL_STRIPE_U = { start: 150 / 512, end: 362 / 512 } as const;
 
-export type SailPrint = "army" | "crown" | "chevron" | "sun";
+type SailPrint = "army" | "crown" | "chevron" | "sun";
 export interface SailIdentity {
   army: ShipArmyClass;
   color: string;

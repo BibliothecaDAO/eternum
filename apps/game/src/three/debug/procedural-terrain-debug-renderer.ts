@@ -1,8 +1,5 @@
 import { createMapSheetFixture, type MapChapter } from "@/lab/sheet-map/fixture";
 import { MapSheetPresentation } from "@/lab/sheet-map/presentation";
-import { EndgameFixtureScene } from "@/lab/endgame-mist/fixture-scene";
-import { createEndgameFixture } from "@/lab/endgame-mist/fixture";
-import type { EndgameLabSettings } from "@/lab/endgame-mist/fixture";
 import type { GameModeId } from "@/config/game-modes";
 import { createPipelineCompiler, type PipelineCompiler } from "@/three/pipeline-compiler";
 import { WeatherLabRuntime } from "./weather-lab-runtime";
@@ -12,10 +9,6 @@ import { WeatherType } from "../managers/weather-manager";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { configureRendererColorOutput } from "@/three/renderer-color-output";
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
-import { createLocalTerrainLabRequest } from "../../testing/terrain/local-terrain-lab";
-import { createTerrainLabRealGround, type TerrainLabRealGround } from "./terrain-lab-real-ground";
-import { terrainLabRealGroundRequested } from "./terrain-lab-trials";
-import { StructureType } from "@bibliothecadao/types";
 import {
   AmbientLight,
   Color,
@@ -23,10 +16,7 @@ import {
   HemisphereLight,
   Fog,
   PCFShadowMap,
-  InstancedMesh,
-  Matrix4,
   PerspectiveCamera,
-  Quaternion,
   RenderTarget,
   Scene,
   Vector3,
@@ -34,47 +24,24 @@ import {
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { resolveWebGpuRendererActiveMode } from "@/three/webgpu-renderer-backend";
 import { WebGPURenderer } from "three/webgpu";
-
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
-import { getStructureModelPaths } from "@/three/constants/scene-constants";
-import InstancedModel from "@/three/managers/instanced-model";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
-import type { TerrainQuality } from "@/three/terrain/procedural-terrain";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { PreparedTerrainPage, TerrainPageRequest } from "@/three/terrain/terrain-types";
 import { TERRAIN_SHALLOW_WATER_DEPTH } from "@/three/terrain/terrain-water";
-import type { TerrainMovementInteraction } from "@/three/terrain/terrain-movement-effects";
-import {
-  createTerrainRevealVerificationRequest,
-  createTerrainVerificationRequest,
-  TERRAIN_REVEAL_TARGET,
-  TERRAIN_SETTLEMENT_REGROWTH_SITES,
-  type TerrainVerificationSceneId,
-} from "@/three/terrain/verification/terrain-verification-fixtures";
-import { TERRAIN_FOG_REVEAL_DURATION_SECONDS } from "@/three/terrain/terrain-fog-field";
 import { measureTerrainEcologyTransects } from "@/three/terrain/verification/terrain-ecology-transects";
 import { TERRAIN_DEEP_FOG_COLOR, TERRAIN_DEEP_FOG_OPACITY } from "@/three/terrain/terrain-fog-style";
-import { configureGltfTextureSupport, gltfLoader } from "@/three/utils/utils";
-
-import { TerrainLabInteraction } from "./terrain-lab-interaction";
-import { DEFAULT_TERRAIN_LAB_PREVIEW, type TerrainLabPreview } from "../../testing/terrain/terrain-lab-preview";
+import { configureGltfTextureSupport } from "@/three/utils/utils";
 
 const LAB_LIGHTING_OPTIONS = {
   world: { snap: true, environment: "world" },
   ethereal: { snap: true, environment: "ethereal" },
 } as const;
 
-export interface ProceduralTerrainDebugStats {
-  endgame?: ReturnType<EndgameFixtureScene["getSnapshot"]> & {
-    renderSubmissionP50Ms: number;
-    renderSubmissionP95Ms: number;
-    renderSubmissionSamples: number;
-    rendererTriangles: number;
-  };
+interface ProceduralTerrainDebugStats {
   gameMode: GameModeId;
   activeMode: "webgl2-fallback" | "webgpu";
   biomeCount: number;
-  buildingInstances: number;
   cellCount: number;
   commitMs: number;
   drawCalls: number;
@@ -98,14 +65,10 @@ export interface ProceduralTerrainDebugStats {
   groundCoverInstances: number;
   prepareMs: number;
   propInstances: number;
-  qualityTier: TerrainQuality;
-  realmInstances: number;
-  revealProgress: number;
   roadSegments: number;
   roadCoreDisturbance: number;
   roadNaturalDisturbance: number;
   roadVergeSuccession: number;
-  sceneId: TerrainVerificationSceneId;
   settlementSites: number;
   settlementCoreDisturbance: number;
   settlementEdgeSuccession: number;
@@ -159,46 +122,23 @@ export interface LabClock {
 
 export interface ProceduralTerrainDebugRendererHandle {
   dispose(): void;
-  getStats(): ProceduralTerrainDebugStats;
-  resetCamera(): void;
-  focusSelection(): void;
-  previewExploration(entryEdge: number): Promise<void>;
-  placeBuilding(
-    path: string,
-    yaw: number,
-    hyperstructureId?: number,
-    constructionProgress?: number,
-    dormant?: boolean,
-  ): Promise<void>;
-  removeBuilding(clearAll?: boolean): Promise<void>;
-  setPreview(preview: TerrainLabPreview): Promise<void>;
   setCycleProgress(progress: number): void;
-  playEndgame(): void;
-  resetEndgame(): void;
-  skipEndgame(): void;
-  focusEndgameSpire(): void;
-  setMoonEnabled(enabled: boolean): void;
   setClock(clock: LabClock): void;
   setWeather(type: WeatherType): void;
-  setWeatherEvolving(enabled: boolean): void;
   strike(): void;
 }
 
-interface MountProceduralTerrainDebugRendererInput {
-  mapSheet?: { chapter: MapChapter; overlay: HTMLDivElement };
-  endgame?: EndgameLabSettings;
-  stage?: LabStage;
+type MountProceduralTerrainDebugRendererInput = {
   gameMode?: GameModeId;
   canvas: HTMLCanvasElement;
   captureMode: boolean;
-  localRadius?: number;
   forceWebGL: boolean;
-  qualityTier: TerrainQuality;
-  revealProgress: number;
-  sceneId: TerrainVerificationSceneId;
   onError(error: unknown): void;
   onReady(stats: ProceduralTerrainDebugStats): void;
-}
+} & (
+  | { mapSheet: { chapter: MapChapter; overlay: HTMLDivElement }; stage?: undefined }
+  | { stage: LabStage; mapSheet?: undefined }
+);
 
 interface TerrainDebugRendererSurface extends RendererSurfaceLike {
   library: GameMapMaterialLibrary;
@@ -228,10 +168,8 @@ type TerrainDebugRendererConstructor = new (options: {
 
 interface TerrainDebugRuntime {
   mapSheet: MapSheetPresentation | null;
-  endgame: EndgameFixtureScene | null;
   stage: LabStage | null;
   clock: LabClock;
-  renderSubmissionMs: number[];
   gameMode: GameModeId;
   atmosphere: WorldAtmosphereController;
   weather: WeatherLabRuntime;
@@ -239,12 +177,9 @@ interface TerrainDebugRuntime {
   camera: PerspectiveCamera;
   cameraFrame: TerrainDebugCameraFrame;
   controls: MapControls;
-  interaction: TerrainLabInteraction | null;
   firstRenderMs: number;
   frameSamplesMs: number[];
-  realGround: TerrainLabRealGround | null;
   renderer: TerrainDebugRendererSurface;
-  realmModel: InstancedModel | null;
   scene: Scene;
   terrain: ProceduralTerrain;
 }
@@ -258,7 +193,6 @@ type TerrainVerificationWindow = Window & {
   __terrainVerification?: {
     error?: string;
     getSnapshot?: () => ProceduralTerrainDebugStats;
-    getInteraction?: () => ReturnType<TerrainLabInteraction["getState"]>;
     captureFrame?: () => Promise<CapturedTerrainFrame>;
     status: "booting" | "error" | "ready";
     version: 1;
@@ -314,7 +248,6 @@ async function mountOnCanvas(
     const stats = readStats(runtime);
     Object.assign(verification, {
       getSnapshot: () => readStats(runtime),
-      getInteraction: () => runtime.interaction?.getState(),
       captureFrame: () => captureDrawnFrame(runtime, input.canvas),
       status: "ready",
       version: 1,
@@ -326,12 +259,8 @@ async function mountOnCanvas(
         stopAnimation();
         resizeObserver.disconnect();
         runtime.controls.dispose();
-        runtime.interaction?.dispose();
         runtime.mapSheet?.dispose();
-        runtime.endgame?.dispose();
         runtime.stage?.dispose();
-        runtime.realmModel?.dispose();
-        runtime.realGround?.dispose();
         runtime.terrain.dispose();
         runtime.weather.dispose();
         runtime.atmosphere.dispose();
@@ -341,43 +270,13 @@ async function mountOnCanvas(
           delete debugWindow.__terrainVerification;
         }
       },
-      getStats: () => readStats(runtime),
-      resetCamera: () => positionCamera(runtime.camera, runtime.controls, runtime.cameraFrame),
-      previewExploration: async (entryEdge) => runtime.interaction?.previewExploration(entryEdge),
-      placeBuilding: async (path, yaw, id, progress, dormant) =>
-        runtime.interaction?.placeBuilding(path, yaw, id, progress, dormant),
-      removeBuilding: async (clearAll) => runtime.interaction?.removeBuilding(clearAll),
-      setPreview: async (preview) => runtime.interaction?.configure(preview),
-      setWeatherEvolving: (enabled) => runtime.weather.setEvolving(enabled),
-      playEndgame: () => runtime.endgame?.play(),
-      resetEndgame: () => runtime.endgame?.reset(),
-      skipEndgame: () => runtime.endgame?.skip(),
-      focusEndgameSpire: () => {
-        const origin = runtime.endgame?.getSnapshot().orbOrigins?.[0];
-        if (!origin) return;
-        runtime.controls.target.set(origin.x, origin.y, origin.z);
-        runtime.camera.position.set(origin.x + 3.2, origin.y + 3.5, origin.z + 5);
-        runtime.camera.lookAt(runtime.controls.target);
-        runtime.controls.update();
-      },
       setWeather: (type) => runtime.weather.setWeather(type),
       strike: () => runtime.weather.strike(),
-      setMoonEnabled: (enabled) => {
-        runtime.atmosphere.params.moonEnabled = enabled;
-      },
       setClock: (clock) => {
         runtime.clock = clock;
       },
       setCycleProgress: (progress) => {
         runtime.cycleProgress = progress;
-      },
-      focusSelection: () => {
-        const target = runtime.interaction?.getSelectedPosition();
-        if (!target) return;
-        positionCamera(runtime.camera, runtime.controls, {
-          target,
-          position: target.clone().addScaledVector(CAMERA_DIRECTION, 8),
-        });
       },
     };
   } catch (error) {
@@ -394,7 +293,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   resetGameEnd();
   const Renderer = WebGPURenderer as unknown as TerrainDebugRendererConstructor;
   const renderer = new Renderer({ canvas: input.canvas, antialias: true, forceWebGL: input.forceWebGL });
-  const endgame = input.endgame ? new EndgameFixtureScene(input.endgame) : null;
   renderer.library = new GameMapMaterialLibrary();
   const background = new Color(TERRAIN_DEEP_FOG_COLOR);
   configureRendererColorOutput(renderer);
@@ -411,15 +309,7 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
 
   const scene = new Scene();
   scene.background = background;
-  let request = input.mapSheet
-    ? createMapSheetFixture(input.mapSheet.chapter)
-    : input.endgame
-      ? createEndgameFixture(input.endgame).request
-      : input.stage
-        ? input.stage.request
-        : input.localRadius === undefined
-          ? createTerrainVerificationRequest(input.sceneId)
-          : createLocalTerrainLabRequest(input.localRadius);
+  const request = input.mapSheet ? createMapSheetFixture(input.mapSheet.chapter) : input.stage.request;
   const camera = new PerspectiveCamera(36, width / height, 0.1, 300);
   const controls = new MapControls(camera, input.canvas);
   controls.enableDamping = false;
@@ -430,35 +320,21 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
 
   const terrain = new ProceduralTerrain({ streaming: true, gameMode: input.gameMode });
   await terrain.loadProps();
-  terrain.setQuality(input.qualityTier);
-  let prepared = await terrain.preparePageAsync(request);
-  let fogMask = await terrain.prepareFogMaskAsync([prepared]);
-  let commitStartedAt = performance.now();
+  terrain.setQuality("high");
+  const prepared = await terrain.preparePageAsync(request);
+  const fogMask = await terrain.prepareFogMaskAsync([prepared]);
+  const commitStartedAt = performance.now();
   terrain.present([prepared], fogMask);
-  let commitMs = performance.now() - commitStartedAt;
-  terrain.setMovementInteractions(createMovementInteractionVerification(input.sceneId, terrain));
+  const commitMs = performance.now() - commitStartedAt;
   await terrain.loadWildlife();
   terrain.update(0);
-  if (input.sceneId === "fog-reveal" && input.revealProgress > 0) {
-    terrain.queueShroudReveal(TERRAIN_REVEAL_TARGET.col, TERRAIN_REVEAL_TARGET.row);
-    request = createTerrainRevealVerificationRequest(true);
-    prepared = await terrain.preparePageAsync(request);
-    fogMask = await terrain.prepareFogMaskAsync([prepared]);
-    commitStartedAt = performance.now();
-    terrain.present([prepared], fogMask);
-    commitMs = Math.max(commitMs, performance.now() - commitStartedAt);
-    advanceRevealToProgress(terrain, input.revealProgress);
-  }
   const propStats = terrain.getPropStats();
   const shroudStats = terrain.getShroudStats();
-  const realmModel = await createSettlementRealmModel(input.sceneId, terrain);
-  const realmGeometry = measureInstancedModelGeometry(realmModel);
   const ecologyTransects = measureTerrainEcologyTransects(request);
   const waterGeometry = measureWaterGeometry(prepared.waterBuffers);
   const movementInteractionStats = terrain.getMovementInteractionStats();
   terrain.object3d.userData.verification = {
     biomeCount: new Set(prepared.request.cells.map(({ biome }) => biome).filter(Boolean)).size,
-    buildingInstances: 0,
     cellCount: prepared.request.cells.length,
     commitMs,
     fingerprint: prepared.fingerprint,
@@ -472,23 +348,15 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
     groundCoverInstances: propStats.groundCoverInstances,
     prepareMs: prepared.diagnostics.prepareMs,
     propInstances: propStats.instances,
-    qualityTier: input.qualityTier,
-    realmInstances: realmModel?.getCount() ?? 0,
-    revealProgress: input.revealProgress,
     roadSegments: prepared.diagnostics.roadSegments,
-    sceneId: input.sceneId,
     settlementSites: prepared.diagnostics.settlementSites,
     shroudActiveReveals: shroudStats.activeReveals,
     shroudFrontierInstances: shroudStats.frontierInstances,
     shroudInstances: shroudStats.instances,
     shroudTriangles: shroudStats.triangles,
     triangles:
-      prepared.diagnostics.triangles +
-      propStats.triangles +
-      shroudStats.triangles +
-      realmGeometry.triangles +
-      movementInteractionStats.triangles,
-    vertices: prepared.diagnostics.vertices + realmGeometry.vertices,
+      prepared.diagnostics.triangles + propStats.triangles + shroudStats.triangles + movementInteractionStats.triangles,
+    vertices: prepared.diagnostics.vertices,
     dustActiveParticles: movementInteractionStats.dust.activeParticles,
     dustCapacity: movementInteractionStats.dust.capacity,
     dustEmitterCount: movementInteractionStats.dust.emitters,
@@ -511,27 +379,19 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
     | "textures"
   >;
   scene.add(terrain.object3d);
-  const realGround = terrainLabRealGroundRequested()
-    ? createTerrainLabRealGround(terrain, prepared.request.cells)
-    : null;
-  if (realGround) scene.add(realGround.object3d);
-  if (realmModel) scene.add(realmModel.group);
   const { atmosphere, sun } = createGameLighting(scene, input.gameMode);
   const weather = new WeatherLabRuntime(scene, sun, controls, (x, z) => terrain.sampleHeight(x, z));
   atmosphere.update(50, controls.target, { snap: true });
-  if (endgame || input.stage) {
+  if (input.stage) {
     const compile = createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => camera });
     try {
-      await endgame?.prepare(scene, terrain, camera, compile);
-      await input.stage?.prepare({ scene, terrain, camera, controls, compile });
+      await input.stage.prepare({ scene, terrain, camera, controls, compile });
     } catch (error) {
-      endgame?.dispose();
-      input.stage?.dispose();
+      input.stage.dispose();
       terrain.dispose();
       weather.dispose();
       atmosphere.dispose();
       controls.dispose();
-      realmModel?.dispose();
       await renderer.dispose();
       throw error;
     }
@@ -543,150 +403,23 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   renderer.render(scene, camera);
   const firstRenderMs = performance.now() - firstRenderStartedAt;
 
-  const interaction = input.stage
-    ? null
-    : new TerrainLabInteraction(
-        input.canvas,
-        camera,
-        scene,
-        terrain,
-        request,
-        input.onError,
-        (page, duration) => updateTerrainVerification(terrain, page, duration, realmGeometry),
-        createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => camera }),
-        input.localRadius !== undefined,
-      );
-  if (input.mapSheet) await interaction?.configure({ ...DEFAULT_TERRAIN_LAB_PREVIEW, selection: false });
   return {
     mapSheet,
-    endgame,
     stage: input.stage ?? null,
     clock: { scale: 1, fixedStep: false },
-    renderSubmissionMs: [],
     atmosphere,
     weather,
     cycleProgress: 50,
     gameMode: input.gameMode ?? "blitz",
-    interaction,
     camera,
     cameraFrame,
     controls,
     frameSamplesMs: [],
-    realGround,
-    realmModel,
     renderer,
     scene,
     terrain,
     firstRenderMs,
   };
-}
-
-function updateTerrainVerification(
-  terrain: ProceduralTerrain,
-  prepared: PreparedTerrainPage,
-  commitMs: number,
-  realmGeometry: { triangles: number; vertices: number },
-): void {
-  const props = terrain.getPropStats();
-  const shroud = terrain.getShroudStats();
-  const movement = terrain.getMovementInteractionStats();
-  Object.assign(terrain.object3d.userData.verification, {
-    fingerprint: prepared.fingerprint,
-    biomeCount: new Set(prepared.request.cells.map((cell) => cell.biome).filter(Boolean)).size,
-    prepareMs: prepared.diagnostics.prepareMs,
-    commitMs,
-    fogTerrainCells: prepared.diagnostics.fogTerrainCells,
-    preparedFrontierCells: countPreparedFrontierCells(prepared),
-    groundCoverInstances: props.groundCoverInstances,
-    settlementSites: prepared.request.settlementAnchors.length,
-    triangles:
-      prepared.diagnostics.triangles +
-      props.triangles +
-      shroud.triangles +
-      realmGeometry.triangles +
-      movement.triangles,
-    vertices: prepared.diagnostics.vertices + realmGeometry.vertices,
-    ...measureWaterGeometry(prepared.waterBuffers),
-    ...measureTerrainEcologyTransects(prepared.request),
-  });
-}
-
-function createMovementInteractionVerification(
-  sceneId: TerrainVerificationSceneId,
-  terrain: ProceduralTerrain,
-): TerrainMovementInteraction[] {
-  if (sceneId === "tropical-coast") {
-    return [
-      createMovementInteraction(101, 1, 3, true, "naval", Math.PI / 5, terrain),
-      createMovementInteraction(202, 3, 6, true, "naval", -Math.PI / 3, terrain),
-      createMovementInteraction(303, 2, 9, false, "naval", 0, terrain),
-    ];
-  }
-  if (sceneId === "settlement-regrowth") {
-    return TERRAIN_SETTLEMENT_REGROWTH_SITES.map(({ col, row }, index) =>
-      createMovementInteraction(401 + index, col, row, true, "ground", (index * Math.PI) / 3, terrain),
-    );
-  }
-  return [];
-}
-
-function createMovementInteraction(
-  entityId: number,
-  col: number,
-  row: number,
-  isMoving: boolean,
-  mode: TerrainMovementInteraction["mode"],
-  yaw: number,
-  terrain: ProceduralTerrain,
-): TerrainMovementInteraction {
-  const center = terrainHexToWorld(col, row);
-  return {
-    entityId,
-    isMoving,
-    mode,
-    worldX: center.x,
-    worldY: terrain.sampleHeight(center.x, center.z),
-    worldZ: center.z,
-    yaw,
-  };
-}
-
-async function createSettlementRealmModel(
-  sceneId: TerrainVerificationSceneId,
-  terrain: ProceduralTerrain,
-): Promise<InstancedModel | null> {
-  if (sceneId !== "settlement-regrowth") return null;
-  const realmPath = getStructureModelPaths()[StructureType.Realm][0];
-  const gltf = await gltfLoader.loadAsync(realmPath);
-  const model = new InstancedModel(gltf, TERRAIN_SETTLEMENT_REGROWTH_SITES.length, false, "Realm");
-  const matrix = new Matrix4();
-  const quaternion = new Quaternion();
-  const scale = new Vector3(1, 1, 1);
-  const up = new Vector3(0, 1, 0);
-
-  TERRAIN_SETTLEMENT_REGROWTH_SITES.forEach(({ col, row }, index) => {
-    const center = terrainHexToWorld(col, row);
-    const position = new Vector3(center.x, terrain.sampleHeight(center.x, center.z) + 0.05, center.z);
-    quaternion.setFromAxisAngle(up, (index * Math.PI * 2) / TERRAIN_SETTLEMENT_REGROWTH_SITES.length);
-    matrix.compose(position, quaternion, scale);
-    model.setMatrixAt(index, matrix);
-  });
-  model.setCount(TERRAIN_SETTLEMENT_REGROWTH_SITES.length);
-  model.needsUpdate();
-  return model;
-}
-
-function measureInstancedModelGeometry(model: InstancedModel | null): { triangles: number; vertices: number } {
-  let triangles = 0;
-  let vertices = 0;
-  model?.group.traverse((object) => {
-    if (!(object instanceof InstancedMesh)) return;
-    const positionCount = object.geometry.getAttribute("position")?.count ?? 0;
-    const triangleCount = (object.geometry.index?.count ?? positionCount) / 3;
-    triangles += triangleCount * object.count;
-    vertices += positionCount * object.count;
-  });
-  return { triangles, vertices };
 }
 
 function measureWaterGeometry(
@@ -720,12 +453,6 @@ function measureWaterGeometry(
     waterTriangles: buffers.indices.length / 3,
     waterVertices: buffers.positions.length / 3,
   };
-}
-
-function advanceRevealToProgress(terrain: ProceduralTerrain, progress: number): void {
-  const targetSeconds = Math.min(1, Math.max(0, progress)) * TERRAIN_FOG_REVEAL_DURATION_SECONDS;
-  const steps = Math.ceil(targetSeconds / 0.05);
-  for (let step = 0; step < steps; step += 1) terrain.update(Math.min(0.05, targetSeconds - step * 0.05));
 }
 
 function createGameLighting(
@@ -810,26 +537,18 @@ function startAnimation(runtime: TerrainDebugRuntime, input: MountProceduralTerr
     const frameSeconds = runtime.clock.fixedStep
       ? 1 / 60
       : Math.min(0.05, Math.max(0, (runtime.frameSamplesMs.at(-1) ?? 0) / 1_000));
-    const deltaSeconds = input.captureMode && input.sceneId === "fog-reveal" ? 0 : frameSeconds * runtime.clock.scale;
-    const endgameFrozen = runtime.endgame?.getSnapshot().finished === true;
+    const deltaSeconds = frameSeconds * runtime.clock.scale;
     runtime.controls.update();
     runtime.atmosphere.update(
       runtime.cycleProgress,
       runtime.controls.target,
       LAB_LIGHTING_OPTIONS[runtime.terrain.getSurfacePresentation()],
     );
-    runtime.endgame?.update(Math.max(0, (runtime.frameSamplesMs.at(-1) ?? 0) / 1000), runtime.terrain, runtime.camera);
-    if (!endgameFrozen) {
-      runtime.terrain.update(deltaSeconds);
-      runtime.weather.update(deltaSeconds, runtime.atmosphere);
-      runtime.interaction?.update(deltaSeconds, runtime.weather.getWind());
-      runtime.stage?.update(deltaSeconds);
-    }
+    runtime.terrain.update(deltaSeconds);
+    runtime.weather.update(deltaSeconds, runtime.atmosphere);
+    runtime.stage?.update(deltaSeconds);
     runtime.mapSheet?.update(deltaSeconds, runtime.camera, input.canvas.clientWidth, input.canvas.clientHeight);
-    const submittedAt = performance.now();
     runtime.renderer.render(runtime.scene, runtime.camera);
-    runtime.renderSubmissionMs.push(performance.now() - submittedAt);
-    if (runtime.renderSubmissionMs.length > 240) runtime.renderSubmissionMs.shift();
   });
   return () => runtime.renderer.setAnimationLoop(null);
 }
@@ -939,20 +658,8 @@ function readStats(runtime: TerrainDebugRuntime): ProceduralTerrainDebugStats {
   >;
   return {
     ...verification,
-    ...(runtime.endgame
-      ? {
-          endgame: {
-            ...runtime.endgame.getSnapshot(),
-            renderSubmissionP50Ms: percentile(runtime.renderSubmissionMs, 0.5),
-            renderSubmissionP95Ms: percentile(runtime.renderSubmissionMs, 0.95),
-            renderSubmissionSamples: runtime.renderSubmissionMs.length,
-            rendererTriangles: runtime.renderer.info.render.triangles,
-          },
-        }
-      : {}),
     gameMode: runtime.gameMode,
     wildlife: runtime.terrain.getWildlifeStats(),
-    buildingInstances: runtime.interaction?.getState().buildings.length ?? 0,
     propInstances: runtime.terrain.getPropStats().instances,
     fogMaskBytes: runtime.terrain.getShroudStats().maskBytes,
     fogMaskHeight: runtime.terrain.getShroudStats().maskHeight,

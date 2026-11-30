@@ -4,13 +4,7 @@ import type { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card"
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 
-import { createEndgameFixture, type EndgameLabSettings } from "../endgame-mist/fixture";
-
-/**
- * The day-end lab's world: the endgame lab's land, its two dormant spires and the player's realm in the middle, which
- * the mist spares as the realm is kept. A Frontier day's veil is the game end's own, played from the same spires.
- */
-export const DAY_END_VEIL: EndgameLabSettings = { busy: false, spires: "awaken", spared: "realm" };
+import { createEndgameFixture } from "../endgame-mist/fixture";
 
 export const dayEndSummary = (onContinue: () => void): Parameters<typeof DayDoneCard>[0] => ({
   endedDay: 1,
@@ -37,7 +31,7 @@ const NEW_DAY_BIOMES = [
 ];
 
 export function createDayEndLand() {
-  const fixture = createEndgameFixture(DAY_END_VEIL);
+  const fixture = createEndgameFixture();
   const newDay = (known: number, key: string): TerrainPageRequest => ({
     ...fixture.request,
     pageKey: `day-end-${key}`,

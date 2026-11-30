@@ -9,7 +9,7 @@ each page link to see the painting on its real component with local app fixtures
 
 ## Rooms
 
-Open `/lab` in the dev environment: it opens on Kit → HUD sheet. The header's first row holds the six rooms and the two
+Open `/lab` in the dev environment: it opens on Kit → HUD sheet. The header's first row holds the rooms and the two
 switches; the second row holds the room's pages and, when a page has several, its views. `src/lab/rooms.ts` lists every
 room, page and view; the header and the routes are drawn from it, and every page loads only when opened. A lane adds a
 page by adding its entry there.
@@ -29,21 +29,12 @@ restore their network and identity overrides when you leave them.
 | Kit    | App sheet                               | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                      | Owner; `prove:app`                                      |
 | Kit    | Icons                                   | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests` | Owner; `icons:prove`                                    |
 | Kit    | Words                                   | `/lab/kit/words`                                                                                    | Owner                                                   |
-| Kit    | Motion                                  | `/lab/motion`                                                                                       | UI                                                      |
 | HUD    | In game                                 | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                           | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat` |
 | HUD    | App pages                               | `/lab/app/:screen/*`                                                                                | Owner; `prove:app`, `prove:shell`, `prove:play`         |
 | Game   | Spire, Realm upgrade, Painted buildings | `/lab/game?scenario=spire`, `realm`, `painted-buildings`: the game itself on a lab chain            | Owner; `playtest --steps lab-spire`                     |
 | Game   | Day end                                 | `/lab/day-end`                                                                                      | Owner; `prove:day-end`                                  |
-| Game   | Game end                                | `/lab/endgame`                                                                                      | `prove:endgame`                                         |
-| Game   | Map labels & sites                      | `/lab/map-labels`                                                                                   | Owner; lanes                                            |
 | Art    | Biomes                                  | `/lab/biomes`: every layer, biome, army, beast, structure and site on the game's renderers          | Art; owner; `scripts/icons/render-models.mjs`           |
-| Art    | Terrain                                 | Terrain & buildings `/lab/terrain`, Props `/lab/terrain-props`                                      | Art                                                     |
-| Art    | Models                                  | `/lab/models` and its families (`family=`)                                                          | Art; owner                                              |
-| Art    | Effects                                 | `/lab/world-fx`                                                                                     | Art                                                     |
-| Art    | Bench                                   | Chunks `/lab/chunks`, Terrain `/lab/terrain-benchmark`                                              | Art; perf                                               |
-| Data   | Balance & data                          | `/lab/data` (`mode`): see Balance & data below                                                      | Owner; perf, rules                                      |
 | Studio | Set                                     | `/lab/studio`: see Film studio below                                                                | Reels                                                   |
-| Studio | Footage                                 | `/lab/footage`: the footage and marketing pages the showcase serves beside the lab                  | Owner                                                   |
 
 `/lab/kit/standings` shows the Blitz player list. Open a player, then press Players to return; on desktop the list stays
 beside the card. `pnpm --dir apps/game prove:app <base-url> <out-dir> phone` includes this path. The retired long-format
@@ -68,14 +59,6 @@ its parts; Blitz's HUD as mounted (`/lab/kit/unified/<view>`) and its parts (gui
 construction cards, deploy, panels, area D, windows, chat). The picked one (`show`) is drawn in a desktop frame (1440
 × 900) and a phone frame (390 × 844) side by side, or one of them (`device`). Each frame is the state's own address with
 `capture=1` at that size, so the phone's layout and CSS are the game's own; "open alone" opens it in the lab.
-
-### Balance & data
-
-Data → Balance & data reads perf's newest pull at `/live-data/analysis.md`: the output of `live-data.py all` (in
-`evidence/perf/frontier-live-data-1`), which `showcase.sh` links from the newest analysis. Frontier shows Frontier's
-tables, Blitz shows Blitz's, both the value ledger; a server without a pull says how to make one.
-
-The in-game battle calculator stays in the player interface. Physics behavior is unchanged.
 
 ## Run and verify
 
@@ -111,86 +94,11 @@ restoration of real network/identity behavior:
 pnpm --dir apps/game test src/lab/lab-app.test.tsx src/shell/lab/app-lab.test.tsx
 ```
 
-## Release atmosphere comparison
-
-In Art → Terrain (`/lab/terrain`), the lab's **Game** switch compares Blitz (shipped lighting, new ordinary edge mist)
-with Frontier (Ember lighting, darker mist). Both use the production `ProceduralTerrain` and
-`WorldAtmosphereController`; biomes, props and ground textures remain shipped. The existing Time, Weather, Exploration
-and quality controls still apply. This switch belongs to the dev lab; live games select their presentation from the
-synced game mode. Live proof uses the existing `playtest` command after the dev stack is available.
-
-## Production realms
-
-Open **Models & motion → Realm ladder**, or `/lab/models?family=realms`. Age, normal/wonder, entity, Order and ownership
-controls exercise the same `SettlementModel` used by the world map. All ages compares the ladder at true scale; Close,
-Gameplay and Far use distances 6, 20 and 45. The default is Gameplay; field of view and pitch come from the world-map
-camera profile, along +Z. Drag to orbit and scroll to zoom. The Order picker chooses the Aspect for Wonder and Season 1
-kits, and the entity picker reseeds wonder aura phase.
-
-`/lab/terrain-benchmark?realms=1` adds 48 production realm placements (24 normal, 24 wonder) to the existing terrain
-trace. The checkbox is also available in the benchmark UI. Its fingerprint ends in `:realms48`; compare identical
-fingerprints for regression claims. The terrain-only trace remains unchanged.
-
-### Realm revision comparison
-
-Preserve the previous `settlement.glb`, `city.glb`, `kingdom.glb` and `empire.glb` outside the checkout, then link that
-directory at `apps/game/public/.context/realm-review` (ignored). Open
-`/lab/models?family=realms&reference=/.context/realm-review&comparison=pair&level=1&distance=6`. **Revision** switches
-Before / After / Before–After; **Age** chooses the matching file in the reference directory. The two versions use the
-same scale, lighting, Order and ownership. Reference comparison is for normal realms; the wonder picker continues to use
-the delivered series. Old assets stay in review evidence, never in production.
-
 ## Facets icons
 
 The Facets catalog at `/lab/kit/icons` uses production artwork and the shared renderer. It includes size, family and
 search controls, action buttons, all nine soldier portraits and interactive hex minimap badges. Run
 `pnpm icons:prove <evidence-dir> https://127.0.0.1:<port>` to exercise it alongside the HUD and shell fixtures.
-
-## T1 Knight production review
-
-`/lab/models?family=knight&source=comparison&tier=1&compare=0&detail=crowd` shows the previous default GLB beside the
-production Knight, at a common inspection height. Choose **Skin detail → Near** to inspect the near export; only the
-selected LOD is requested. **Current character runtime** shows the production model alone; **Move** and **Run** inspect
-its procedural motion. Orbit and RTS scale share the environment and lighting. The terrain lab's **Army model →
-knight1** uses the actual map scale and automatic camera-distance LOD through the production character layer.
-
-## Endgame production smoke fixture
-
-`/lab/endgame` exercises the production **Fractured veil** with offline native facts. **End game** changes the fixture's
-GameRegistry settled fact; the production SpireManager and shared timeline render the event. **Reset map** restores a
-live fixture. **Inspect orb** focuses a source and **Whole map** restores the camera. **See the results** immediately
-skips to a labelled Results fixture; **Escape** or **Skip** goes straight to the frozen map. The real Results route is
-covered by its component test and remains accessible immediately in production.
-
-The nine-second sequence materialises in place (0–0.8 s), contracts the existing orb into a singularity (1–2 s), bursts
-at 2 s, spreads the fractured mist (2–7.5 s), then settles and holds (7.5–9 s). The spire never changes its hex's
-terrain. Orb origins use the model's authored spherical-core transform. There is one production end path; the old global
-frost, variation selector, alternate material library and timeline seeking are deleted.
-
-- `mode=frontier` spares the central fixture realm and uses production Frontier lighting. Blitz spares no hex.
-- `spires=materialise` (default) supplies no native spires. Production chooses two actual empty Tile rows on opposite
-  sides of the observed map. `spires=awaken` supplies discovered dormant spires. Both have identical terrain.
-- `busy=1` uses 1,008 hexes, 25 realms and 50 armies; the smaller fixture uses 320 hexes, 5 realms and 10 armies.
-- `rendererMode=webgpu-force-webgl` selects WebGL. Default is WebGPU.
-
-Start and exercise the app with one command (the port must be free):
-
-```sh
-flock /tmp/eternum-lanes-heavy.lock pnpm --dir apps/game prove:endgame --port 4199 --mode gallery --out <fresh-output-directory>
-flock /tmp/eternum-lanes-heavy.lock pnpm --dir apps/game prove:endgame --port 4199 --mode cost --iterations 3 --out <fresh-output-directory>
-```
-
-The runner owns its server and browser/profile. It drives visible controls, records full-map and orb videos plus stage
-frames, and stops what it starts. Gallery covers both entrances in both worlds; `--spires awaken|materialise` narrows
-it. For a client already served by you, pass `--base-url https://127.0.0.1:4199`. The separate showcase on 4198 is
-rebuilt manually.
-
-Cost mode asserts a 1920×1080 drawing buffer, distinct sites, hardware backend and load; it records raw live, active and
-frozen frame intervals and draw snapshots. Frame intervals include refresh pacing; submission cost measures CPU work,
-not GPU duration. This fixture is not a live match or a phone profile.
-
-For an entry stall, add `--trace` to cost mode to retain a browser timeline and CPU profile beside the raw intervals.
-Tracing runs are diagnostic evidence; compare ordinary runs for the frame budget.
 
 ## HUD sheet · Map context, 3D
 

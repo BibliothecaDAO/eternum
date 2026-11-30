@@ -578,7 +578,7 @@ type DeepKind = (typeof deepSites)[number];
 
 const troopsOf = (troops: { count: bigint }): number => Math.floor(Number(troops.count) / RESOURCE_PRECISION);
 
-export const plainPlate = (kind: DeepKind, icon: IconMeaning, reward?: string): MapPlate => ({
+const plainPlate = (kind: DeepKind, icon: IconMeaning, reward?: string): MapPlate => ({
   kind: "structure",
   relation: "neutral",
   name: kind.name,
@@ -620,7 +620,7 @@ const beastPlate = (
   };
 };
 
-export const gatePlate = (aspect: AspectId, own: boolean): MapPlate => ({
+const gatePlate = (aspect: AspectId, own: boolean): MapPlate => ({
   kind: "structure",
   relation: own ? "own" : "neutral",
   name: aspectName(aspect),

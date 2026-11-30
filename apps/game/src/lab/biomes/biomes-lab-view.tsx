@@ -49,6 +49,7 @@ export function BiomesLabView() {
   latestRef.current = settings;
   const [stats, setStats] = useState<BiomesLabStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -56,7 +57,7 @@ export function BiomesLabView() {
       .then((handle) => {
         if (controller.signal.aborted) return handle.dispose();
         handleRef.current = handle;
-        return handle.update(latestRef.current);
+        return handle.update(latestRef.current).then(() => setReady(true));
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
@@ -82,7 +83,7 @@ export function BiomesLabView() {
   const heightPlane = stats?.heightPlane;
 
   return (
-    <div className="biomes-lab">
+    <div className="biomes-lab" data-debug-route="biomes" data-ready={ready ? "true" : "false"}>
       <div ref={stageRef} className="biomes-lab-stage" />
       <aside className="biomes-lab-rail" aria-label="Biomes lab controls">
         <section aria-label="Layer">

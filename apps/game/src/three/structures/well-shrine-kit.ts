@@ -42,8 +42,8 @@ import { createProcgenGlowMaterial, type ProcgenGlowOptions } from "./procgen-gl
 import { seededRandom } from "../utils/seeded-random";
 import { asProceduralGltf, combineParts, cutStoneBlock, type KitPart, piece } from "./realm-kit-primitives";
 
-export const WELL_SITE_MODEL_PATH = "procedural:well-shrine:well";
-export const SHRINE_SITE_MODEL_PATH = "procedural:well-shrine:shrine";
+const WELL_SITE_MODEL_PATH = "procedural:well-shrine:well";
+const SHRINE_SITE_MODEL_PATH = "procedural:well-shrine:shrine";
 
 export const WELL_SHRINE_PATHS = {
   Well: WELL_SITE_MODEL_PATH,

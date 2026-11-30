@@ -10,7 +10,7 @@ export const STRUCTURE_SURFACE_LIFT = 0.05;
  */
 export const PLATE_CLEARANCE = 0.45;
 
-export function sitsDirectlyOnTerrain(structureType: unknown): boolean {
+function sitsDirectlyOnTerrain(structureType: unknown): boolean {
   return structureType === StructureType.Realm;
 }
 

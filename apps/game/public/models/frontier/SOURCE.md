@@ -23,8 +23,7 @@ pnpm --dir apps/game verify:beasts
 `verify:beasts` runs `assertDeliveredAsset` from `apps/game/scripts/tripo/ship-model.mjs` against `BEAST_BUDGET`,
 checking budgets, grounded footprint at each species' maximum runtime scale, unit transforms, UVs, KTX2 encoding,
 `tripoMaterial` tags, and exact `sourceSha256`/`fitSha256` equality against the committed files in
-`asset-sources/tripo/`. The lab is `/lab/models?family=beasts`; its Set, View, Turn and Light controls expose the
-current species and site compositions.
+`asset-sources/tripo/`. The lab is `/lab/biomes?beasts=1&structures=1`: every species and site on each biome and layer.
 
 ## Runtime identity and placement
 

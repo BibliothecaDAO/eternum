@@ -7669,8 +7669,7 @@ export const STEP_SETS = {
     game: { ...LAB_SPIRE, lab: "painted-buildings" },
     steps: perfSessionSteps(GAME_SESSION_MOVES, "painted-buildings"),
   },
-  "terrain-lab-perf": { game: { page: "/lab/terrain?mode=frontier" }, steps: LAB_PAGE_PERF_STEPS },
-  "terrain-lab-dressed-perf": { game: { page: "/lab/terrain?mode=frontier&real=1" }, steps: LAB_PAGE_PERF_STEPS },
+  "biomes-lab-perf": { game: { page: "/lab/biomes?armies=1&beasts=1&structures=1" }, steps: LAB_PAGE_PERF_STEPS },
   "reload-watch": { game: FRONTIER, steps: reloadWatchSteps(LIVE_SESSION_MOVES) },
   resume: {
     game: FRONTIER,
