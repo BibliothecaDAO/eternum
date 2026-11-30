@@ -12,11 +12,17 @@ export const readJsonWithin = async (
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       abort.abort();
-      reject(new Error(`${service} ${path}: no answer in ${READ_DEADLINE_MS} ms`));
+      reject(
+        new Error(`${service} ${path}: no answer in ${READ_DEADLINE_MS} ms`),
+      );
     }, READ_DEADLINE_MS);
   });
   const read = async () => {
-    const response = await get(url, { ...init, redirect: "manual", signal: abort.signal });
+    const response = await get(url, {
+      ...init,
+      redirect: "manual",
+      signal: abort.signal,
+    });
     if (!response.ok) throw new Error(`${service} ${path}: ${response.status}`);
     return response.json();
   };

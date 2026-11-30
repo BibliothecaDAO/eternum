@@ -58,7 +58,9 @@ describe("AVNU prices", () => {
       json: () => new Promise(() => undefined),
     })) as unknown as typeof fetch;
     for (const get of [headerStall, bodyStall]) {
-      const settled = expect(avnuUsdPrices([LORDS_ADDRESS], get)).rejects.toThrow("no answer in 10000 ms");
+      const settled = expect(
+        avnuUsdPrices([LORDS_ADDRESS], get),
+      ).rejects.toThrow("no answer in 10000 ms");
       await vi.advanceTimersByTimeAsync(10_000);
       await settled;
     }

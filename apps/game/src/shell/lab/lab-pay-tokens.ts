@@ -38,7 +38,13 @@ export const answerEkuboRead = (url: URL): Response => {
       {
         amount_specified: specified,
         amount_calculated: String(-sold),
-        route: [{ pool_key: { token0, token1, fee: "1", tick_spacing: 1, extension: "0x0" }, sqrt_ratio_limit: "0x0", skip_ahead: 0 }],
+        route: [
+          {
+            pool_key: { token0, token1, fee: "1", tick_spacing: 1, extension: "0x0" },
+            sqrt_ratio_limit: "0x0",
+            skip_ahead: 0,
+          },
+        ],
       },
     ],
   });

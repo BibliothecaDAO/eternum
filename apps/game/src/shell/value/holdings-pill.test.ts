@@ -36,14 +36,20 @@ describe("the top bar's Fragments and Ancient Seal", () => {
   it("are the shop's game's while the shop sells for one, the game its purchases credit", () => {
     const season = game(1, "frontier-1", 40, false);
     const testnet = game(3, "testnet-3", 1_800, false, true);
-    expect(holdingsOf([testnet, season], { chainId: "0xa", gameId: 3 })).toEqual({ fragments: 1_800, ancientSeal: false });
+    expect(holdingsOf([testnet, season], { chainId: "0xa", gameId: 3 })).toEqual({
+      fragments: 1_800,
+      ancientSeal: false,
+    });
     expect(holdingsOf([testnet, season], { chainId: "0xb", gameId: 3 })).toBeNull();
   });
 
   it("are the game the shop sells for when its link names none: the season, even before it is live", () => {
     const upcoming = { ...game(3, "frontier-3", 0, false), status: "Registration" } as DirectoryGame;
     const live = game(2, "testnet-2", 1_500, true, true);
-    expect(holdingsOf([upcoming, live], shopGameOf("", [upcoming, live]))).toEqual({ fragments: 0, ancientSeal: false });
+    expect(holdingsOf([upcoming, live], shopGameOf("", [upcoming, live]))).toEqual({
+      fragments: 0,
+      ancientSeal: false,
+    });
     expect(holdingsOf([upcoming, live], shopGameOf("?chain=0xa&game=2", [upcoming, live]))).toEqual({
       fragments: 1_500,
       ancientSeal: true,

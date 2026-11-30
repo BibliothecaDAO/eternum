@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { EKUBO_ROUTER, ekuboLordsCost, ekuboLordsPurchase, ekuboLordsWeiFor, LORDS_ADDRESS, withSlippage } from "./ekubo";
+import {
+  EKUBO_ROUTER,
+  ekuboLordsCost,
+  ekuboLordsPurchase,
+  ekuboLordsWeiFor,
+  LORDS_ADDRESS,
+  withSlippage,
+} from "./ekubo";
 import lordsForUsdc from "./fixtures/ekubo-lords-usdc-quote.json";
 import strkForLords from "./fixtures/ekubo-strk-lords-quote.json";
 import { MAINNET_TOKENS } from "./tokens";
@@ -19,7 +26,9 @@ const answering = (body: unknown, status = 200) => {
   return { get, asked };
 };
 
-const withSplit = (change: (split: Record<string, unknown>) => Record<string, unknown>) => ({
+const withSplit = (
+  change: (split: Record<string, unknown>) => Record<string, unknown>,
+) => ({
   ...strkForLords,
   splits: [change({ ...strkForLords.splits[0] })],
 });
@@ -28,7 +37,9 @@ describe("Ekubo LORDS price", () => {
   it("asks what LORDS buys exactly the dollars asked in USDC, and answers the LORDS it takes", async () => {
     const { get, asked } = answering(lordsForUsdc);
     expect(await ekuboLordsWeiFor(100, get)).toBe(272_351_834_878_586_029_200n);
-    expect(asked[0]!.url).toBe(`${QUOTER}/-1000000/${MAINNET_TOKENS.usdc.address}/${LORDS_ADDRESS}`);
+    expect(asked[0]!.url).toBe(
+      `${QUOTER}/-1000000/${MAINNET_TOKENS.usdc.address}/${LORDS_ADDRESS}`,
+    );
     expect(asked[0]!.init?.redirect).toBe("manual");
   });
 });
@@ -36,14 +47,23 @@ describe("Ekubo LORDS price", () => {
 describe("Ekubo LORDS purchase", () => {
   it("buys exactly the LORDS asked on one route, capped at the quote plus the slippage bound, and returns what is left", async () => {
     const { get, asked } = answering(strkForLords);
-    const bought = await ekuboLordsPurchase({ sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n }, get);
-    expect(asked[0]!.url).toBe(`${QUOTER}/-${LORDS_300}/${LORDS_ADDRESS}/${STRK}`);
+    const bought = await ekuboLordsPurchase(
+      { sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n },
+      get,
+    );
+    expect(asked[0]!.url).toBe(
+      `${QUOTER}/-${LORDS_300}/${LORDS_ADDRESS}/${STRK}`,
+    );
     const most = 39_890_309_601_345_178_102n;
     expect(bought).toEqual({
       sellAmount: STRK_IN,
       maxSellAmount: most,
       calls: [
-        { contractAddress: STRK, entrypoint: "transfer", calldata: [EKUBO_ROUTER, `0x${most.toString(16)}`, "0x0"] },
+        {
+          contractAddress: STRK,
+          entrypoint: "transfer",
+          calldata: [EKUBO_ROUTER, `0x${most.toString(16)}`, "0x0"],
+        },
         {
           contractAddress: EKUBO_ROUTER,
           entrypoint: "multihop_swap",
@@ -67,35 +87,62 @@ describe("Ekubo LORDS purchase", () => {
           entrypoint: "clear_minimum",
           calldata: [LORDS_ADDRESS, `0x${LORDS_300.toString(16)}`, "0x0"],
         },
-        { contractAddress: EKUBO_ROUTER, entrypoint: "clear", calldata: [STRK] },
+        {
+          contractAddress: EKUBO_ROUTER,
+          entrypoint: "clear",
+          calldata: [STRK],
+        },
       ],
     });
   });
 
   it("costs a token exactly the quote's input for the LORDS asked", async () => {
-    expect(await ekuboLordsCost(STRK, LORDS_300, answering(strkForLords).get)).toBe(STRK_IN);
+    expect(
+      await ekuboLordsCost(STRK, LORDS_300, answering(strkForLords).get),
+    ).toBe(STRK_IN);
   });
 
   it("refuses split routes, another amount, a route that does not join the tokens, and a quote that pays nothing", async () => {
     const refused = [
-      { ...strkForLords, splits: [strkForLords.splits[0], strkForLords.splits[0]] },
-      withSplit((split) => ({ ...split, amount_specified: "-299000000000000000000" })),
+      {
+        ...strkForLords,
+        splits: [strkForLords.splits[0], strkForLords.splits[0]],
+      },
+      withSplit((split) => ({
+        ...split,
+        amount_specified: "-299000000000000000000",
+      })),
       withSplit((split) => ({ ...split, route: [] })),
       withSplit((split) => ({
         ...split,
-        route: [{ ...strkForLords.splits[0]!.route[0], pool_key: { ...strkForLords.splits[0]!.route[0]!.pool_key, token1: "0x1" } }],
+        route: [
+          {
+            ...strkForLords.splits[0]!.route[0],
+            pool_key: {
+              ...strkForLords.splits[0]!.route[0]!.pool_key,
+              token1: "0x1",
+            },
+          },
+        ],
       })),
       { ...strkForLords, total_calculated: "39691850349597192141" },
     ];
     for (const answer of refused)
       await expect(
-        ekuboLordsPurchase({ sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n }, answering(answer).get),
+        ekuboLordsPurchase(
+          { sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n },
+          answering(answer).get,
+        ),
       ).rejects.toThrow("no single route");
   });
 
   it("refuses an error status and a redirect", async () => {
-    await expect(ekuboLordsCost(STRK, LORDS_300, answering({}, 503).get)).rejects.toThrow("503");
-    await expect(ekuboLordsCost(STRK, LORDS_300, answering(strkForLords, 302).get)).rejects.toThrow("302");
+    await expect(
+      ekuboLordsCost(STRK, LORDS_300, answering({}, 503).get),
+    ).rejects.toThrow("503");
+    await expect(
+      ekuboLordsCost(STRK, LORDS_300, answering(strkForLords, 302).get),
+    ).rejects.toThrow("302");
   });
 });
 

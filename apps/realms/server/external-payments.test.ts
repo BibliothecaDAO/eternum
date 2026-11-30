@@ -221,10 +221,7 @@ it("quotes, settles, and idempotently credits EVM mainnet USDC with receipt evm:
   await settleExternalPayments(world);
   await settleExternalPayments(world);
   expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
-  expect(await pay(offer.id, EVM_HASH.toUpperCase().replace("0X", "0x"))).toEqual([
-    200,
-    deliveredFragments(1_000),
-  ]);
+  expect(await pay(offer.id, EVM_HASH.toUpperCase().replace("0X", "0x"))).toEqual([200, deliveredFragments(1_000)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
 });
 
@@ -327,10 +324,7 @@ it("excludes unfulfilled external receipts and abandoned Stripe intents from dai
     paidUnits: 10_000_000n,
     timestamp: NOW + 60,
   });
-  expect(await pay((validQuote.quote as { id: string }).id, EVM_HASH)).toEqual([
-    200,
-    deliveredFragments(1_000),
-  ]);
+  expect(await pay((validQuote.quote as { id: string }).id, EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
 });
 

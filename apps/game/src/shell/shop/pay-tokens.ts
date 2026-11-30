@@ -1,5 +1,11 @@
 import type { FragmentPrice } from "@realms-world/identity";
-import { ekuboLordsCost, ekuboLordsPurchase, MAINNET_TOKENS, withSlippage, type MainnetToken } from "@realms-world/chain";
+import {
+  ekuboLordsCost,
+  ekuboLordsPurchase,
+  MAINNET_TOKENS,
+  withSlippage,
+  type MainnetToken,
+} from "@realms-world/chain";
 import type { Call } from "starknet";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -69,11 +75,7 @@ const transferCallsFor = (quote: FragmentQuote): Call[] => {
   ];
 };
 
-export const paymentIn = async (
-  token: PayToken,
-  quote: FragmentQuote,
-  passkey: boolean,
-): Promise<TokenPayment> => {
+export const paymentIn = async (token: PayToken, quote: FragmentQuote, passkey: boolean): Promise<TokenPayment> => {
   const lordsWei = BigInt(quote.lordsWei);
   const transfers = transferCallsFor(quote);
   if (token.key === "lords") return { token, cost: lordsWei, most: lordsWei, calls: transfers, lordsBought: 0n };

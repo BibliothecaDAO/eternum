@@ -287,7 +287,10 @@ async function serverStages(browser, paid) {
     .then((response) => response.json())
     .then((body) => (window.__proofPaymentStages = body.stages ?? null)), true)`);
   return until(
-    () => browser.read(`JSON.stringify(window.__proofPaymentStages === undefined ? null : { stages: window.__proofPaymentStages })`),
+    () =>
+      browser.read(
+        `JSON.stringify(window.__proofPaymentStages === undefined ? null : { stages: window.__proofPaymentStages })`,
+      ),
     Date.now() + WAIT_MS,
   ).then((answer) => answer?.stages ?? null);
 }
