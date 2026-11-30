@@ -2498,7 +2498,7 @@ export const HudPortrait = ({
     }
 )) => (
   <span className="ui-portrait" role="img" aria-label={label}>
-    {icon && <Icon name={icon} size={30} />}
+    {icon && <Icon name={icon} size={52} className="ui-portrait__image" />}
     {src && <img className="ui-portrait__image" src={src} alt="" />}
     {initial && <span className="ui-portrait__initial">{initial}</span>}
   </span>

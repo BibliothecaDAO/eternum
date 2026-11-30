@@ -2,6 +2,7 @@ import "./unit-details-popover.css";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { relicMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { HOLD_MS, HOLD_SLOP_PX } from "@/ui/design-system/kit/named-tips";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { useSystemBackCloses } from "@/ui/design-system/kit/sheet-closes";
@@ -302,9 +303,7 @@ const UnitDetailsCard = ({
       {pinned && <PinnedBackClose onClose={onClose} />}
       <div className="unit-details-popover__head">
         <span className="unit-details-popover__portrait">
-          <span className="unit-details-popover__portrait-frame">
-            <Icon name={subject.art} size={44} className="size-full object-cover" />
-          </span>
+          <HudPortrait icon={subject.art} label={subject.name} />
           <CombatMarkBadge category={subject.category} />
         </span>
         <span className="unit-details-popover__title-wrap">
