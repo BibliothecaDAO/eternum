@@ -105,6 +105,7 @@ export function deepTransferFixture(mode: "guard" | "reinforce" | "withdraw"): D
       target,
       most: source.count,
       known: true,
+      taken: false,
       waiting: false,
       lastGuard: false,
       armyLabel: "1,200 Knights",

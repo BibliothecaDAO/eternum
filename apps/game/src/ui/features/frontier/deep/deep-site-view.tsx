@@ -127,6 +127,7 @@ export type DeepTransfer = {
     source: TransferBody;
     target: TransferBody;
     known: boolean;
+    taken: boolean;
     waiting: boolean;
     most: number;
     lastGuard: boolean;
@@ -712,7 +713,7 @@ const TransferPicker = ({
   const body = useRef<HTMLDivElement>(null);
   const withdrawing = picking.kind === "withdraw";
   const state = transfer.read(picking.slot);
-  const { source, target, most, waiting, lastGuard, known, armyLabel } = state;
+  const { source, target, most, waiting, lastGuard, known, taken, armyLabel } = state;
   const sent = Math.min(most, amount);
   const outcome = troopTransferOutcome(source, target, sent);
   const reinforce = !withdrawing && !outcome.expectation.expected_target_empty;
@@ -806,7 +807,7 @@ const TransferPicker = ({
       setSending(false);
     }
   };
-  if (noTroops && !sending)
+  if (noTroops && !sending && !taken)
     return (
       <>
         <HudNotice tone="warn" line={TRANSFER_TROOPS.noTroops(noTroops, refusal !== null)} />
@@ -836,6 +837,7 @@ const TransferPicker = ({
   return (
     <div ref={body} data-deep-transfer={picking.kind} className="deep-transfer">
       {refusal && <HudNotice tone="warn" line={refusal} />}
+      {!known && <HudNotice tone="warn" line={taken ? DEEP_WORDS.slotTaken : TRANSFER_TROOPS.waiting} />}
       {waiting ? (
         <HudNotice
           tone="warn"

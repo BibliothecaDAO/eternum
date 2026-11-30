@@ -238,6 +238,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
         lastGuard: currentSite?.garrisons.length === 1,
         waiting: withdrawing && army.waiting === true,
         known: loadout !== null && Boolean(currentSite) && (!holder || own),
+        taken: Boolean(holder && !own),
         armyLabel:
           count > 0
             ? DEEP_WORDS.transferArmy(count, selected.army.troops.category)

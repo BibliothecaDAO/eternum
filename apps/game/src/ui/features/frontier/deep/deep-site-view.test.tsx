@@ -487,6 +487,20 @@ describe("a Deep site's card", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])("explains a disabled Deep transfer when the picked slot is taken (%s)", (taken) => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
+    const guard = deepTransferFixture("guard");
+    const open = guard.read(3);
+    let current = open;
+    const props = { ...fixture, order: { ...fixture.order, guard: { ...guard, read: () => current } } };
+    draw(props);
+    act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
+    current = { ...open, known: false, taken, target: { ...open.target, count: taken ? 300 : 0 } };
+    draw(props);
+    expect(text()).toContain(taken ? DEEP_WORDS.slotTaken : TRANSFER_TROOPS.waiting);
+    expect(labels([(taken ? DEEP_WORDS.reinforceAmount : DEEP_WORDS.guardAmount)(1)])[0]?.disabled).toBe(true);
+  });
+
   it("marks an owned site with zero guards as undefended, shows the empty warning, and labels the CTA Add guard", () => {
     draw(DEEP_SITE_CASES["Hyperstructure archive held and undefended"]);
     expect(cueChip().textContent).toBe(DEEP_WORDS.tag.heart);
