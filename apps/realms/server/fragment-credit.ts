@@ -1,4 +1,5 @@
 import type { IdentityEnv } from "./env";
+import { json, readBody } from "./http";
 
 export interface FragmentCredit {
   chainId: string;
@@ -32,10 +33,31 @@ export interface SealGrant {
 type RelayAnswer = { entry: unknown } | { error: { status: number; code: string } };
 
 export interface ValueOperatorPort {
-  creditFragments(credit: FragmentCredit): Promise<RelayAnswer>;
-  creditPack(credit: PackCredit): Promise<RelayAnswer>;
-  grantDirectSeal(grant: DirectSealGrant): Promise<RelayAnswer>;
-  grantSeal(grant: SealGrant): Promise<RelayAnswer>;
+  creditFragments(credit: unknown): Promise<RelayAnswer>;
+  creditPack(credit: unknown): Promise<RelayAnswer>;
+  grantDirectSeal(grant: unknown): Promise<RelayAnswer>;
+  grantSeal(grant: unknown): Promise<RelayAnswer>;
+}
+
+const OPERATOR_CREDITS = {
+  fragments: "creditFragments",
+  pack: "creditPack",
+  "direct-seal": "grantDirectSeal",
+  seal: "grantSeal",
+} as const satisfies Record<string, keyof ValueOperatorPort>;
+const OPERATOR_CREDIT_BODY_BYTES = 1024;
+
+export async function handleOperatorCredit(
+  request: Request,
+  env: Pick<IdentityEnv, "VALUE_RELAY">,
+  credit: string,
+): Promise<Response> {
+  if (request.method !== "POST" || !Object.hasOwn(OPERATOR_CREDITS, credit)) return json({ error: "not_found" }, 404);
+  const operation = OPERATOR_CREDITS[credit as keyof typeof OPERATOR_CREDITS];
+  const body = await readBody(request, OPERATOR_CREDIT_BODY_BYTES)
+    .then((text) => JSON.parse(text) as unknown)
+    .catch(() => null);
+  return relayResponse(() => env.VALUE_RELAY[operation](body));
 }
 
 export const creditFragmentsOf =
