@@ -91,12 +91,15 @@ export interface NativePreset {
     bonusPercent: number;
   };
   discovery: null | {
-    beastsBps: number;
-    campBps: number;
-    riftBps: number;
-    ruinBps: number;
-    shrineBps: number;
-    wellBps: number;
+    layers: ReadonlyArray<{
+      herdBps: number;
+      bandBps: number;
+      campBps: number;
+      riftBps: number;
+      ruinBps: number;
+      shrineBps: number;
+      wellBps: number;
+    }>;
     emptyRevealLimit: number;
   };
   labor: null | { amount: number; campaignEssence: number; goldenAmount: number; goldenEssence: number };

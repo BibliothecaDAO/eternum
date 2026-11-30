@@ -83,6 +83,12 @@ test("the rendered armies check rejects the Knight reveal cost for Scouts", () =
   );
 });
 
+test("the rendered Deep guide rejects the base poison rate for a Vitriol guard", () => {
+  const base = current.deep.lossPerTick;
+  const reduced = Math.max(0, base - nativeOaths.VITRIOL_TROOPS_PER_TICK);
+  rejectsStaleValue("frontier/deep", `${n(reduced)} with Vitriol`, `${n(base)} with Vitriol`);
+});
+
 test("no built HTML page or llm.txt names Blitz, Devcon or Season 0, and synthetic regressions fail", () => {
   const llm = readFileSync(join(dist, "llm.txt"), "utf8");
   assert.deepEqual(forbiddenModePages(dist, llm), []);

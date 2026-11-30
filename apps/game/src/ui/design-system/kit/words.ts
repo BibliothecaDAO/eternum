@@ -326,6 +326,7 @@ import {
   sharerName,
   type InvitedFriendState,
   type SealCodeRefusal,
+  type ShopRelayRefusal,
   type SocialProvider,
 } from "@realms-world/identity";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
@@ -960,10 +961,11 @@ export const DEEP_WORDS = {
   poisonCompact: (troops: number, cadence: string, time: string) =>
     `−${formatExact(troops)} / ${cadence} · ${time} left`,
   poisonToken: (troops: number) => `−${formatExact(troops)}`,
+  poisonTitle: `${DEEP} poison`,
   poisonBreakdownLabel: `${DEEP} poison breakdown`,
   poisonBase: `${DEEP} base drain`,
-  poisonVitriol: (percent: number) => `Vitriol Oath (−${formatExact(percent)}%)`,
-  poisonAntidote: (tier: string, percent: number) => `Antidote ${tier} (−${formatExact(percent)}%)`,
+  poisonVitriol: (troops: number) => `Vitriol Oath (−${formatExact(troops)} troops)`,
+  poisonAntidote: (tier: string, troops: number) => `Antidote ${tier} (−${formatExact(troops)} troops)`,
   poisonTotal: "Active total",
   poisonRate: (troops: number, cadence: string) => `${formatExact(troops)} / ${cadence}`,
   poisonTotalRate: (troops: number, cadence: string) => `${formatExact(troops)} troops / ${cadence}`,
@@ -984,17 +986,18 @@ export const DEEP_WORDS = {
       ? `${formatPercent(share / 100)} (+${formatExact(gloryRate)} Glory/${cadence})`
       : formatPercent(share / 100),
   beastTip: (beast: string, mark: string) => `${beast} · ${mark}`,
-  slotDrain: (drain: number, cadence: string) => `−${formatExact(drain)}/${cadence}`,
+  slotDrain: (drain: number, cadence: string) => `${drain > 0 ? "−" : ""}${formatExact(drain)}/${cadence}`,
   openSlotTip: (aspect: string) => `Open slot · Owner & ${aspect} allies may guard (one slot per player)`,
   openOwnerSlotTip: "Open slot · Owner may guard (one slot per player)",
   oneSlotPerPlayer: "One slot per player · reinforce your slot",
   guardAmount: (count: number) => `Guard ${formatExact(count)}`,
   reinforceAmount: (count: number) => `Reinforce ${formatExact(count)}`,
   withdrawAmount: (count: number) => `Withdraw ${formatExact(count)}`,
-  guardAll: "Sending every troop removes this army and its Oaths.",
+  guardAll: "Sending every troop removes the army. The new guard keeps the army's Oaths.",
+  reinforceAll: "Sending every troop removes the army. The guard keeps its current Oaths.",
   undefendedLine: "Place a guard to earn & defend.",
-  dayEndPoison: (drain: number, cadence: string) => `−${formatExact(drain)}/${cadence} poison per slot`,
-  dayEndLost: "lost at day's end",
+  dayEndLost: "Guards are lost at day's end.",
+  dayEndPoison: "Poison drains each guard at the rate on its tile",
   addGuard: "Add guard",
   guardWith: (troop: string | undefined) => (troop ? `Guard with ${troop}` : "Add guard"),
   guardShort: "Guard",
@@ -1067,6 +1070,27 @@ export const DAY_BANNER_WORDS = {
   twiceIfBroken: "2× reward if broken",
   twiceUnlocked: "2× reward unlocked",
   rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
+  fragmentReward: ({ min, max }: { min: number; max: number }) =>
+    min === max
+      ? `+${formatCount(max, FRAGMENT, FRAGMENTS)}`
+      : min > 0
+        ? `+${formatExact(min)}–${formatCount(max, FRAGMENT, FRAGMENTS)}`
+        : `Up to +${formatCount(max, FRAGMENT, FRAGMENTS)}`,
+  fragmentRewardShort: ({ min, max }: { min: number; max: number }) =>
+    min === max
+      ? `+${formatExact(max)}`
+      : min > 0
+        ? `+${formatExact(min)}–${formatExact(max)}`
+        : `Up to +${formatExact(max)}`,
+  questFragmentDrip: (drip: { min: number; max: number }) => `${DAY_BANNER_WORDS.fragmentReward(drip)} / quest`,
+  collectAnyway: "Collect anyway",
+  storageOverflow: ({ labor, essence }: { labor: number; essence: number }) => {
+    const lost = [
+      labor > 0 ? `${formatAmount(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
+      essence > 0 ? `${formatAmount(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
+    ].filter((part): part is string => part !== null);
+    return `Storage full: ${lost.join(" and ")} will be lost`;
+  },
   summary: (objective: string, progress: number, target: number, labor: number) =>
     `${objective} · ${formatExact(progress)} of ${formatExact(target)} · +${formatExact(labor)} ${LABOR}`,
   triumphRule: {
@@ -1398,6 +1422,7 @@ export const UNIT_DETAILS_WORDS = {
     matchup: "Matchup",
     share: "Pay share",
     timeLeft: "Time left",
+    poison: DEEP_WORDS.poisonTitle,
   },
   oaths: "Oaths",
   noOaths: "No Oaths",
@@ -1696,6 +1721,14 @@ export const SHOP_WORDS = {
     packs: "Packs",
     seal: "Seal",
   },
+  refused: {
+    seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
+    pack_already_claimed: "You already bought this once-only pack.",
+    already_credited: "This purchase was already delivered.",
+    game_ended: "This season has already ended.",
+    game_not_found: "This season could not be found.",
+    item_count_overflow: "Your bag cannot hold more of this item.",
+  } satisfies Record<ShopRelayRefusal, string>,
 } as const;
 
 export const FRAGMENTS_PAGE_WORDS = {
@@ -1774,8 +1807,7 @@ export const FRAGMENTS_PAGE_WORDS = {
     quote_paid: "This price was already paid.",
     transaction_used: `That payment already bought ${FRAGMENTS}.`,
     unknown_quote: "This price expired. Choose again.",
-    seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
-    pack_already_claimed: "You already bought this once-only pack.",
+    ...SHOP_WORDS.refused,
   },
 } as const;
 
@@ -2325,6 +2357,7 @@ export const NOTIFICATION_KIND_WORDS = {
   results: "results",
   messages: "messages",
   deliveries: "deliveries",
+  relics: "relic finds",
 } as const satisfies Record<NotificationKind, string>;
 
 /** Kinds of alert as one list, in the table's order ("fights, results and messages"). */
@@ -2748,20 +2781,28 @@ export const RELIC_WORDS = {
     `${formatExact(active)} active · up to ${formatExact(max)} at once (1 per kind)`,
   timeLeft: (left: string) => `${left} left`,
   lasts: (duration: string) => `Lasts ${duration}`,
-  replacesRunning: "Replaces active relic",
+  lastsOnceUsed: (duration: string) => `Lasts ${duration} once used`,
   guards: (relic: string) => `Reward: ${relic}`,
   reading: "Loading relics…",
   readingRuin: "Loading ruin reward…",
-  mergeHint: "Collect a matching tier to merge upward.",
+  mergeHint: "Matching finds merge carried relics or extend active ones.",
   tierLadderTitle: (kind: string) => `${kind} tiers`,
   tierInfoLabel: (kind: string) => `${kind} tier ladder`,
-  outcomeCollected: "Stored in slot",
+  outcomeCollected: "Carried in slot",
   outcomeReplaced: (from: string, to: string) => `${from} → ${to} · Replaced with higher tier`,
-  outcomeDiscarded: "Lower tier discarded",
+  outcomeDiscarded: "Found relic lost",
+  outcomeExtended: "Time added to active relic",
+  outcomeReplacedActive: (from: string, to: string) => `Active ${from} ended · ${to} carried unused`,
+  outcomeDiscardedActive: "Lower tier lost · Active relic kept",
   previewCollected: (kind: string) => `Fills your ${kind} slot`,
   previewMerged: (from: string, to: string) => `Merges ${from} → ${to}`,
   previewReplaced: (from: string, to: string) => `Replaces ${from} → ${to}`,
-  previewDiscarded: (held: string) => `Lower tier discarded (keeping ${held})`,
+  previewDiscarded: (held: string) => `Lost on clear: you already carry ${held}`,
+  previewExtended: (held: string) => `Adds time to active ${held}`,
+  previewReplacedActive: (from: string, to: string, left: string) =>
+    `Ends active ${from} now, losing its ${left} left · Carries ${to} unused`,
+  previewDiscardedActive: (held: string) => `Lost on clear: active ${held} continues`,
+  timeAdded: (duration: string) => `+${duration}`,
   mergedCallout: (from: string, to: string) => `Merged ${from} → ${to}`,
   fillEmpty: (empty: number, held: number) =>
     `Fill ${formatCount(empty, "empty slot", "empty slots")} (×${formatExact(held)} held)`,
@@ -2795,7 +2836,9 @@ export const PICK_EFFECT_WORDS = {
   titansMax: (from: string, to: string) => `max ${STAMINA} & now (${from} → ${to})`,
   titansMaxGain: `max ${STAMINA} & now`,
   deepPoison: `${DEEP} poison drain`,
-  deepPoisonTitle: `${DEEP} poison`,
+  deepPoisonTitle: DEEP_WORDS.poisonTitle,
+  deepPoisonTroops: (troops: number) => `${DEEP} poison −${formatExact(troops)} troops / tick`,
+  troopsLostPerTick: "troops lost per tick",
   attackStaminaCost: `attack ${STAMINA}`,
 } as const;
 

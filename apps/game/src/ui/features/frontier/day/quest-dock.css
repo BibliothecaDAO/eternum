@@ -127,6 +127,24 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.quest-dock__reward--fragments {
+  border-color: rgb(var(--hud-gold) / 0.55);
+  background: rgb(var(--hud-gold) / 0.12);
+  color: rgb(var(--hud-gold));
+}
+.quest-dock__warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--hud-warn) 55%, transparent);
+  border-radius: var(--hud-radius-control);
+  background: color-mix(in srgb, var(--hud-warn) 14%, var(--hud-well));
+  padding: 5px 8px;
+  color: var(--hud-warn);
+  font-size: var(--hud-text-label);
+  line-height: var(--hud-leading-label);
+  font-weight: var(--hud-weight-strong);
+}
 .quest-dock__twice {
   display: inline-flex;
   height: 22px;
@@ -148,6 +166,7 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 .quest-dock__stamp {
   display: inline-flex;
@@ -184,7 +203,7 @@
   color: rgb(var(--hud-dark));
 }
 .emissary-dock--phone .quest-dock__foot {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 .emissary-dock--phone .quest-dock__reward {
   padding: 0 6px;

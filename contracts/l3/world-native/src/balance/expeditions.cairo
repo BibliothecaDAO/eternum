@@ -56,6 +56,35 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
     },
 ];
 
-pub const FRONTIER_DISCOVERY: FrontierDiscoveryRules = FrontierDiscoveryRules {
-    beasts_bps: 900, camp_bps: 400, rift_bps: 400, ruin_bps: 300, shrine_bps: 300, well_bps: 300, empty_reveal_limit: 7,
-};
+pub const FRONTIER_DISCOVERY: [FrontierDiscoveryRules; 3] = [
+    FrontierDiscoveryRules {
+        herd_bps: 300,
+        band_bps: 300,
+        camp_bps: 300,
+        rift_bps: 300,
+        ruin_bps: 200,
+        shrine_bps: 200,
+        well_bps: 200,
+        empty_reveal_limit: 7,
+    },
+    FrontierDiscoveryRules {
+        herd_bps: 300,
+        band_bps: 500,
+        camp_bps: 300,
+        rift_bps: 300,
+        ruin_bps: 300,
+        shrine_bps: 200,
+        well_bps: 200,
+        empty_reveal_limit: 7,
+    },
+    FrontierDiscoveryRules {
+        herd_bps: 300,
+        band_bps: 700,
+        camp_bps: 300,
+        rift_bps: 300,
+        ruin_bps: 400,
+        shrine_bps: 200,
+        well_bps: 200,
+        empty_reveal_limit: 7,
+    },
+];

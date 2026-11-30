@@ -54,7 +54,7 @@ it("offers three levels, lights the saved one with what it brings, and saves the
 
 it("says what each level brings in words the server delivers by", () => {
   expect(levelMeaning("off")).toBe("No alerts");
-  expect(levelMeaning("all")).toBe("Important, plus deliveries");
+  expect(levelMeaning("all")).toBe("Important, plus deliveries and relic finds");
 });
 
 /** Every kind a level's line names, with the lines of the levels below it, which it carries too. */
@@ -74,7 +74,8 @@ it("names, at each level, exactly the kinds the server pushes at that level", ()
     for (const story of [...nativeStoryVariants, "BattleEvent", "RaidEvent"]) {
       const rule = storyNotificationRule(story);
       if ("excluded" in rule) continue;
-      expect(includesStoryNotification(level, story, "blitz"), `${story} at ${level}`).toBe(pushed.includes(rule.kind));
+      const mode = rule.modes?.[0] ?? "blitz";
+      expect(includesStoryNotification(level, story, mode), `${story} at ${level}`).toBe(pushed.includes(rule.kind));
     }
     expect(includesArmyRestedNotification(level)).toBe(pushed.includes("army-rested"));
   }

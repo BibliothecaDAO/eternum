@@ -967,6 +967,7 @@ const FragmentBundleCheckout = ({
     purchase: fragments,
     onPriced,
   });
+  const refusal = shopRefusalOf(price.error);
 
   return (
     <div className="shop-stage" data-fragment-checkout>
@@ -994,8 +995,11 @@ const FragmentBundleCheckout = ({
       </div>
       {rails.length > 1 && <RailSelector rails={rails} active={activeRail} onSelect={setChosenRail} />}
       {price.data && !price.data.quote && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.noPrice} />}
+      {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
       {isDailyCap(price.error) && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.dailyCap} />}
-      {price.isError && !isDailyCap(price.error) && <ServiceFailure service="season" error={price.error} retry={pay} />}
+      {price.isError && !refusal && !isDailyCap(price.error) && (
+        <ServiceFailure service="season" error={price.error} retry={pay} />
+      )}
       <CheckoutFoot
         summary={purchaseSummary(fragments)}
         activeRail={activeRail}

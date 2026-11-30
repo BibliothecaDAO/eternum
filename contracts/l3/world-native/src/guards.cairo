@@ -41,3 +41,15 @@ pub trait IGuardInitialization<T> {
         ref self: T, key: crate::resources::ResourceKey, seed: u256, timestamp: u64, rules: crate::rules::SliceRules,
     );
 }
+
+#[starknet::interface]
+pub trait IFrontierGuardInitialization<T> {
+    fn initialize_structure_guards(
+        ref self: T,
+        key: crate::resources::ResourceKey,
+        seed: u256,
+        timestamp: u64,
+        rules: crate::rules::SliceRules,
+        band: bool,
+    );
+}

@@ -17,6 +17,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import {
   armyOaths,
   configManager,
+  deepLossForArmy,
   isViewerOwner,
   multiplyByPrecision,
   oathAttackStamina,
@@ -305,7 +306,7 @@ function siteRates(store: NativeFactStore, game_id: number, site: Site, selected
   }
   return {
     tickSeconds: Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds),
-    drain: Number(deep.loss_per_tick) / RESOURCE_PRECISION,
+    baseDrain: Number(deep.loss_per_tick) / RESOURCE_PRECISION,
     glory: pays.includes("glory") ? site.buildingPay : 0,
     height: pays.includes("height") ? site.buildingPay : 0,
     essence: pays.includes("essence") ? Number(deep.core_per_tick) / RESOURCE_PRECISION : 0,
@@ -342,10 +343,14 @@ function guardView(
       category: site.beastCategory,
     };
   if (site.aspect === 0) return { kind: "open" };
-  const loss = store.require("DeepRules", { game_id }).loss_per_tick;
-  const paid = ({ troops }: DeepGarrison) => (troops.count > loss ? troops.count - loss : 0n);
-  const total = site.garrisons.reduce((sum, garrison) => sum + paid(garrison), 0n);
-  const slot = (garrison: DeepGarrison): DeepGarrisonSlot => {
+  const baseLoss = store.require("DeepRules", { game_id }).loss_per_tick;
+  const projections = site.garrisons.map((garrison) => {
+    const loss = deepLossForArmy(garrison.oaths, baseLoss, 0);
+    const paid = garrison.troops.count > loss ? garrison.troops.count - loss : 0n;
+    return { garrison, loss, paid };
+  });
+  const total = projections.reduce((sum, { paid }) => sum + paid, 0n);
+  const slots = projections.map(({ garrison, loss, paid }): DeepGarrisonSlot => {
     const homeOwner = store.require("Structure", { game_id, entity_id: garrison.home }).owner;
     const aspect = homeAspect(store, game_id, garrison.home);
     return {
@@ -357,12 +362,12 @@ function guardView(
       oaths: garrison.oaths,
       relics: activeGuardRelics(garrison.troops.boosts, now),
       count: Number(garrison.troops.count) / RESOURCE_PRECISION,
+      drain: Number(loss) / RESOURCE_PRECISION,
       cap: slotCap(store, game_id, garrison.home, garrison.troops.tier),
-      share: total === 0n ? 0 : Number((paid(garrison) * 100n) / total),
+      share: total === 0n ? 0 : Number((paid * 100n) / total),
       timeLeft: formatDuration(deepTroopsLife(store, game_id, garrison.troops.count, loss, now).secondsLeft),
     };
-  };
-  const slots = site.garrisons.map(slot);
+  });
   const owner = site.holder;
   const mine = site.garrisons.find((_, index) => slots[index]!.side === "own");
   const side = mine ? "own" : sideFor(owner, site.aspect, viewer);

@@ -1,6 +1,6 @@
 import "./army-relic-slots.css";
 
-import { configManager, DEEP_DEPTH, type RelicCollectOutcome } from "@bibliothecadao/eternum";
+import { configManager, type RelicCollectOutcome } from "@bibliothecadao/eternum";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { formatDuration, formatShortDuration, tierNumeral } from "@bibliothecadao/types";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,7 +21,14 @@ import { usePartShown } from "../opening/opening-context";
 import { usePickEffectBase } from "../pick-effect-text";
 import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
-import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
+import {
+  ARMY_RELIC_MODELS,
+  canFillArmyRelics,
+  emptyRelicSlotCount,
+  hasArmyRelics,
+  readArmyRelics,
+  type ArmyRelicSlot,
+} from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -73,10 +80,10 @@ export const ArmyRelicSlots = ({
     if (!readOnly && moment) setSelectedKind(moment.kind);
   }, [moment, readOnly]);
 
-  if (!shown || !relics) return null;
+  if ((!shown && !readOnly) || !relics) return null;
 
-  const emptySlotCount = relics.byKind.filter((slot) => slot.carriedRank === 0 && slot.active === null).length;
-  const canFillRelics = !readOnly && canUseItem && ethereal !== DEEP_DEPTH && emptySlotCount > 0 && fillRelicsHeld > 0;
+  const emptySlotCount = emptyRelicSlotCount(relics);
+  const canFillRelics = !readOnly && canFillArmyRelics(relics, canUseItem, ethereal, fillRelicsHeld);
 
   if (!hasArmyRelics(relics) && !canFillRelics) return null;
 
@@ -279,13 +286,7 @@ const RelicActionTray = ({
         ? RELIC_WORDS.empty
         : RELIC_WORDS.mergeHint
       : slot.carriedRank > 0
-        ? [
-            relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase),
-            duration,
-            !readOnly && slot.active ? RELIC_WORDS.replacesRunning : undefined,
-          ]
-            .filter(Boolean)
-            .join(" · ")
+        ? [relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase), duration].filter(Boolean).join(" · ")
         : `${relicEffect({ kind: slot.kind, rank: slot.active!.rank }, pickBase)} · ${RELIC_WORDS.timeLeft(
             formatDuration(slot.active!.secondsLeft, { days: false }),
           )}`;
@@ -413,15 +414,19 @@ const RelicCollectMoment = ({
       </div>
     );
   }
-  const badgeText =
-    moment.outcome === "Collected"
-      ? RELIC_WORDS.outcomeCollected
-      : moment.outcome === "Replaced"
-        ? RELIC_WORDS.outcomeReplaced(tierNumeral(moment.previousRank as Rank), tierNumeral(moment.resultRank as Rank))
-        : RELIC_WORDS.outcomeDiscarded;
+  const fromTier = () => tierNumeral(moment.previousRank as Rank);
+  const toTier = () => tierNumeral(moment.resultRank as Rank);
+  const badges = {
+    Collected: () => RELIC_WORDS.outcomeCollected,
+    Replaced: () => RELIC_WORDS.outcomeReplaced(fromTier(), toTier()),
+    Discarded: () => RELIC_WORDS.outcomeDiscarded,
+    ExtendedActive: () => RELIC_WORDS.outcomeExtended,
+    ReplacedActive: () => RELIC_WORDS.outcomeReplacedActive(fromTier(), toTier()),
+    DiscardedActive: () => RELIC_WORDS.outcomeDiscardedActive,
+  } satisfies Record<Exclude<RelicCollectOutcome, "Merged">, () => string>;
   return (
     <div className="relic-moment" data-relic-collect-badge={moment.outcome}>
-      <span>{`${RELIC_WORDS.kinds[moment.kind]} · ${badgeText}`}</span>
+      <span>{`${RELIC_WORDS.kinds[moment.kind]} · ${badges[moment.outcome]()}`}</span>
     </div>
   );
 };

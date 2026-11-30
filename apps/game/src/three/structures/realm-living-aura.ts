@@ -24,18 +24,15 @@ import {
   float,
   hash,
   instanceIndex,
-  instancedMesh,
   max,
   mix,
   normalView,
   positionGeometry,
-  positionLocal,
   positionViewDirection,
   pow,
   select,
   sin,
   smoothstep,
-  subBuild,
   uniform,
   uv,
   varying,
@@ -43,24 +40,11 @@ import {
 } from "three/tsl";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { createInstancedMeshWithSharedMatrices } from "../utils/create-instanced-mesh";
+import { setupPreInstancePosition } from "../utils/pre-instance-position";
 
 const TAU = Math.PI * 2;
 const WONDER_AURA_BASIC_KEY = "eternum-wonder-aura-local-basic-v1";
 const WONDER_AURA_STANDARD_KEY = "eternum-wonder-aura-local-standard-v1";
-
-function setupPreInstancePosition(
-  positionNode: MeshBasicNodeMaterial["positionNode"],
-  builder: Parameters<MeshBasicNodeMaterial["setupPosition"]>[0],
-) {
-  if (positionNode !== null) {
-    positionLocal.assign(subBuild(positionNode, "POSITION", "vec3"));
-  }
-  const { object } = builder;
-  if (object instanceof InstancedMesh && object.instanceMatrix?.isInstancedBufferAttribute) {
-    instancedMesh(object);
-  }
-  return positionLocal;
-}
 
 class LocalSpaceBasicNodeMaterial extends MeshBasicNodeMaterial {
   private readonly cacheKey: string;

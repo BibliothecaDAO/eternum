@@ -2371,12 +2371,6 @@
       ],
       "members": [
         {
-          "name": "empty_reveals",
-          "type": "core::integer::u8",
-          "id": "0x656d7074795f72657665616c73",
-          "feltLength": 1
-        },
-        {
           "name": "ruin_cleared",
           "type": "core::bool",
           "id": "0x7275696e5f636c6561726564",
@@ -2384,7 +2378,7 @@
         }
       ],
       "keyLength": 3,
-      "valueLength": 2,
+      "valueLength": 1,
       "absence": {
         "parent": "Structure",
         "parentKeys": {
@@ -2392,7 +2386,7 @@
           "entity_id": "structure_id"
         },
         "value": "zero",
-        "meaning": "No empty player reveals in this expedition yet."
+        "meaning": "No cleared ruin is recorded for this home and day."
       }
     },
     {
@@ -4621,6 +4615,42 @@
       ],
       "keyLength": 2,
       "valueLength": 4
+    },
+    {
+      "name": "ArmyDiscovery",
+      "identity": "0x41726d79446973636f76657279",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "empty_reveals",
+          "type": "core::integer::u8",
+          "id": "0x656d7074795f72657665616c73",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "ExplorerTroops",
+        "value": "zero",
+        "meaning": "This army has no published discovery streak.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "explorer_id": "explorer_id"
+        }
+      }
     },
     {
       "name": "ArmyDay",
@@ -6862,6 +6892,18 @@
         {
           "name": "Discarded",
           "type": "()"
+        },
+        {
+          "name": "ExtendedActive",
+          "type": "()"
+        },
+        {
+          "name": "ReplacedActive",
+          "type": "()"
+        },
+        {
+          "name": "DiscardedActive",
+          "type": "()"
         }
       ]
     },
@@ -7970,10 +8012,6 @@
       "type": "struct",
       "name": "world_native::expeditions::ExpeditionDiscovery",
       "members": [
-        {
-          "name": "empty_reveals",
-          "type": "core::integer::u8"
-        },
         {
           "name": "ruin_cleared",
           "type": "core::bool"
@@ -10894,5 +10932,5 @@
       ]
     }
   },
-  "identity": "a06937496762a08e6e896b5242f7c7878c9cf227f9bd0cb75180ee21ebc7459d"
+  "identity": "9c65a148e9954e3a14b671dbdd54edd9b6e47c1507bbdfe41ce0dcba9dac82f0"
 }

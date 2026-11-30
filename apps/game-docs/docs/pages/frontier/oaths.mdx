@@ -17,12 +17,12 @@ Aspect can be offered any of the {FRONTIER.oaths.count} Oaths. All Oaths reset w
 There are two ways an army triggers an Oath pick on the {FRONTIER.layers.personalOr}:
 
 1. **<GameIcon name="shrine" /> Use a shrine.** Research **Shrine lore** at your castle (it unlocks at
-   {FRONTIER.research.lore[1].opensAt}) so reveals can uncover shrines ({FRONTIER.discovery.shrine} chance per reveal).
-   Uncovered shrines stand on the map; move any army beside one and press **Use** to open a pick of
+   {FRONTIER.research.lore[1].opensAt}) so reveals can uncover shrines ({FRONTIER.discovery.layers[0].shrine} chance per
+   reveal). Uncovered shrines stand on the map; move any army beside one and press **Use** to open a pick of
    {FRONTIER.oaths.drawCount} Oaths and remove the shrine.
 2. **<GameIcon name={FRONTIER.beastFamilies[1].icon} /> Clear a band.** Bands — {FRONTIER.oaths.bandSummary}
-   ({FRONTIER.discovery.band} chance per reveal) — award a pick of {FRONTIER.oaths.drawCount} Oaths to the army that
-   lands the last hit.
+   ([odds by layer](/frontier/expedition)) — award a pick of {FRONTIER.oaths.drawCount} Oaths to the army that lands the
+   last hit.
 
 <Shot
   name="frontier/shrine"
@@ -87,8 +87,8 @@ card adapts its figures and combat icon to the army taking it (for example, Fox 
 | <GameIcon name={FRONTIER.oaths.rows[14].icon} /> **{FRONTIER.oaths.rows[14].name}** | {FRONTIER.oaths.rows[14].aspect} | {FRONTIER.oaths.rows[14].effect} |
 | <GameIcon name={FRONTIER.oaths.rows[15].icon} /> **{FRONTIER.oaths.rows[15].name}** | {FRONTIER.oaths.rows[15].aspect} | {FRONTIER.oaths.rows[15].effect} |
 
-The Detection Oath lowers the guaranteed-find limit from {FRONTIER.discovery.emptyRevealLimit} empty reveals to
-{FRONTIER.oaths.detectionLimit}.
+The Detection Oath lowers its army's guaranteed-find limit from {FRONTIER.discovery.emptyRevealLimit} empty reveals to
+{FRONTIER.oaths.detectionLimit}. Other armies keep their own streaks and limits.
 
 ### How key Oaths work
 
@@ -113,7 +113,9 @@ The Detection Oath lowers the guaranteed-find limit from {FRONTIER.discovery.emp
 ## Strong Oath pairs
 
 No single set of Oaths is best at every job. Match your Oaths to what that army will do today: breaking a rival Deep
-site, holding a Deep slot, clearing camps on the {FRONTIER.layers.personalOr}, or exploring for Spires and ruins.
+site, holding a Deep slot, clearing camps on the {FRONTIER.layers.personalOr}, or exploring for Spires and ruins. In
+[the Deep](/frontier/deep), Vitriol cuts poison by {FRONTIER.oaths.vitriolReduction} troops per tick in the field and in
+a guard slot that keeps the Oath.
 
 | Job                           | No Oath                        | One Oath                        | Other Oath                       | Both together                      |
 | ----------------------------- | ------------------------------ | ------------------------------- | -------------------------------- | ---------------------------------- |

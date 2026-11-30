@@ -1,5 +1,5 @@
 use snforge_std::fs::{FileTrait, read_txt};
-use crate::army_relics::{ArmyRelic, ArmyRelics, RelicCollectOutcome, RelicKind, collect, decode, encode, rank_of};
+use crate::army_relics::{ArmyRelic, ArmyRelics, RelicKind, decode, encode, pickup, rank_of};
 
 #[test]
 fn all_twenty_five_relics_round_trip_without_an_empty_code() {
@@ -13,35 +13,44 @@ fn all_twenty_five_relics_round_trip_without_an_empty_code() {
     }
 }
 
-#[test]
-fn per_kind_slots_collect_merge_replace_and_discard_deterministically() {
-    let data = read_txt(@FileTrait::new("../fixtures/relic-collect.txt"));
-    let mut fields = data.span();
-    let mut rows: u32 = 0;
-    while !fields.is_empty() {
-        let (previous, found, expected_result, outcome_code): (u8, u8, u8, u8) = Serde::deserialize(ref fields)
-            .unwrap();
-        let expected_outcome = match outcome_code {
-            0 => RelicCollectOutcome::Collected,
-            1 => RelicCollectOutcome::Replaced,
-            2 => RelicCollectOutcome::Merged,
-            _ => RelicCollectOutcome::Discarded,
-        };
-        let mut loadout: ArmyRelics = Default::default();
-        crate::army_relics::set_rank(ref loadout, RelicKind::Antidote, previous);
-        assert_eq!(
-            collect(ref loadout, ArmyRelic { kind: RelicKind::Antidote, rank: found }),
-            (previous, expected_result, expected_outcome),
-        );
-        assert_eq!(rank_of(loadout, RelicKind::Antidote), expected_result);
-        rows += 1;
+fn effect_at(rank: u8, expires_at: u64) -> Option<crate::army_relics::ArmyRelicEffect> {
+    if rank == 0 {
+        None
+    } else {
+        Some(crate::army_relics::ArmyRelicEffect { rank, expires_at })
     }
-    let cap: u32 = crate::rules::ATTRIBUTE_CAP.into();
-    assert_eq!(rows, (cap + 1) * cap);
 }
 
 #[test]
-fn antidote_scales_five_percent_per_rank_and_stacks_additively_with_vitriol() {
+fn relic_pickups_match_all_shared_cases_and_permanent_outcome_tags() {
+    let data = read_txt(@FileTrait::new("../fixtures/relic-pickup.txt"));
+    let mut fields = data.span();
+    let mut rows = 0_u32;
+    while !fields.is_empty() {
+        let (
+            seconds, now, rank, end, carried, found, rank_after, end_after, carried_after, tag,
+        ): (u32, u64, u8, u64, u8, u8, u8, u64, u8, felt252) =
+            Serde::deserialize(
+            ref fields,
+        )
+            .unwrap();
+        let kind = RelicKind::Antidote;
+        let mut loadout: ArmyRelics = Default::default();
+        let mut effect = effect_at(rank, end);
+        crate::army_relics::set_rank(ref loadout, kind, carried);
+        let (_, _, outcome) = pickup(ref loadout, ref effect, ArmyRelic { kind, rank: found }, now, seconds);
+        let mut wire = array![];
+        outcome.serialize(ref wire);
+        assert_eq!(wire.span(), array![tag].span());
+        assert_eq!(rank_of(loadout, kind), carried_after);
+        assert_eq!(effect, effect_at(rank_after, end_after));
+        rows += 1;
+    }
+    assert_eq!(rows, 760);
+}
+
+#[test]
+fn antidote_and_vitriol_loss_match_the_client_vectors() {
     let data = read_txt(@FileTrait::new("../fixtures/antidote-deep-loss.txt"));
     let mut fields = data.span();
     let mut rows: u32 = 0;
@@ -70,7 +79,7 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
     for kind_id in 0_u8..5 {
         let kind = crate::army_relics::kind_at(kind_id);
         crate::logic::army_relics::store_ruin(site, ArmyRelic { kind, rank: 3 });
-        crate::logic::army_relics::award(key, site, 100);
+        crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
         crate::logic::army_relics::activate(key, kind, 3, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     }
     let mut boosts: crate::troops::TroopBoosts = Default::default();
@@ -80,16 +89,22 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
     assert_eq!(boosts.decr_damage_gotten_percent_num, 1500);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Plunder, 5499), 6000);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::StaminaRegen, 5499), 6000);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Antidote, 5499), 1500);
+    let antidote = crate::army_relics::ArmyRelicEffectKey {
+        game_id: key.game_id, explorer_id: key.explorer_id, kind: RelicKind::Antidote,
+    };
+    assert_eq!(
+        crate::logic::army_relics::effect(antidote),
+        Some(crate::army_relics::ArmyRelicEffect { rank: 3, expires_at: 5500 }),
+    );
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5500), 0);
     crate::logic::army_relics::store_ruin(site, decode(1));
-    crate::logic::army_relics::award(key, site, 101);
-    crate::logic::army_relics::activate(key, RelicKind::Blade, 1, 101, crate::balance::rules::RELIC_SECONDS_PER_RANK);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 102), 1000);
+    crate::logic::army_relics::award(key, site, 5500, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    crate::logic::army_relics::activate(key, RelicKind::Blade, 1, 5500, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5501), 1000);
     crate::logic::army_relics::destroy(key);
     assert_eq!(crate::logic::army_relics::read(key), Default::default());
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 102), 0);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Antidote, 102), 0);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5501), 0);
+    assert!(crate::logic::army_relics::effect(antidote).is_none());
 }
 
 #[test]
@@ -97,7 +112,7 @@ fn plunder_doubles_only_labor_and_essence_at_legendary() {
     let key = crate::troops::ExplorerKey { game_id: 1, explorer_id: 7 };
     let site = crate::resources::ResourceKey { game_id: 1, entity_id: 9 };
     crate::logic::army_relics::store_ruin(site, ArmyRelic { kind: RelicKind::Plunder, rank: 5 });
-    crate::logic::army_relics::award(key, site, 100);
+    crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     crate::logic::army_relics::activate(key, RelicKind::Plunder, 5, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     for resource_type in array![crate::resources::LABOR, crate::resources::ESSENCE, crate::resources::WHEAT] {
         let reward = crate::resources::ResourceAmount { resource_type, amount: 500 };
@@ -112,4 +127,22 @@ fn plunder_doubles_only_labor_and_essence_at_legendary() {
         assert_eq!(crate::logic::army_relics::site_reward(key, reward, 9100), reward);
     }
     assert_eq!(rank_of(crate::logic::army_relics::read(key), RelicKind::Plunder), 0);
+}
+
+#[test]
+fn deep_protection_subtracts_whole_troops_at_every_rank_and_clamps_at_zero() {
+    let precision = crate::rules::RESOURCE_PRECISION;
+    let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
+    let ordinary = array![200_u128, 190, 180, 170, 160, 150];
+    let oath = array![150_u128, 140, 130, 120, 110, 100];
+    for rank in 0_u8..6 {
+        assert_eq!(
+            crate::army_relics::deep_loss_for_army(0, 200 * precision, rank), *ordinary.at(rank.into()) * precision,
+        );
+        assert_eq!(
+            crate::army_relics::deep_loss_for_army(vitriol, 200 * precision, rank), *oath.at(rank.into()) * precision,
+        );
+    }
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 400 * precision, 5), 300 * precision);
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 80 * precision, 5), 0);
 }

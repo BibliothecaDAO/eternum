@@ -4,7 +4,7 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { ResourceManager } from "../managers/resource-manager";
 import { gameRegistryRow } from "../test-support/game-registry";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
-import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import {
   nativeTilePackingConstants,
   type NativeModelName,
@@ -23,6 +23,7 @@ import { armyCombatRefusal } from "./army-opponents";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import { sitePay, readDeepSite } from "../client/views/deep-sites";
 import { dayAtIndex } from "./days";
+import { oathBit } from "./oaths";
 
 const calendar = { startMainAt: 360, scheduledEndAt: 288360, endAt: 288360, dayUnitSeconds: 14400, seed: 1n };
 const precision = 1_000_000_000n;
@@ -615,15 +616,15 @@ describe("unsettled Deep Essence and Labor projection", () => {
       { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
     ];
     rows.Guard = [
-      { game_id: 7, structure_id: 50n, slot: 0, troops: { count: 200n * precision } },
-      { game_id: 7, structure_id: 50n, slot: 1, troops: { count: 400n * precision } },
+      { game_id: 7, structure_id: 50n, slot: 0, oaths: 0, troops: { count: 200n * precision } },
+      { game_id: 7, structure_id: 50n, slot: 1, oaths: 0, troops: { count: 400n * precision } },
     ];
 
     const site = {
       day: 0,
       garrisons: [
-        { slot: 1, home: 2n, troops: { count: 400n * precision } },
-        { slot: 0, home: 1n, troops: { count: 200n * precision } },
+        { slot: 1, home: 2n, oaths: 0, troops: { count: 400n * precision } },
+        { slot: 0, home: 1n, oaths: 0, troops: { count: 200n * precision } },
       ],
     };
     const nextTickProjected = projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420);
@@ -632,7 +633,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
 
     const dyingSite = {
       day: 0,
-      garrisons: [{ slot: 0, home: 1n, troops: { count: loss } }],
+      garrisons: [{ slot: 0, home: 1n, oaths: 0, troops: { count: loss } }],
     };
     expect(activeDeepSitePayPerMinute(store, 7, dyingSite, 1n, amountPerTick, 360)).toBe(0n);
 
@@ -641,5 +642,32 @@ describe("unsettled Deep Essence and Labor projection", () => {
 
     rows.RaceResult = [{ game_id: 7, winner: 1, ended_at: 360n, scheduled_end_at: 999999n }];
     expect(activeDeepSitePayPerMinute(store, 7, site, 1n, amountPerTick, 360)).toBe(0n);
+  });
+
+  it("splits Deep payouts after draining each slot at its own rate, including zero loss", () => {
+    const { store, rows } = fixture();
+    const amount = 300n * precision;
+    const vitriol = oathBit(nativeOathConstants.VITRIOL);
+    rows.DeepRules = [{ game_id: 7, loss_per_tick: 200n * precision, core_per_tick: amount }];
+    rows.DeepTick = [{ game_id: 7, paid_tick: 6n }];
+    rows.DeepSite = [{ game_id: 7, entity_id: 50n, kind: nativeRuleConstants.DEEP_CORE, ring: 0, day: 0n, aspect: 1 }];
+    rows.GarrisonSlot = [
+      { game_id: 7, structure_id: 50n, slot: 0, home: 1n },
+      { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
+    ];
+    const garrisons = [
+      { slot: 0, home: 1n, oaths: vitriol, troops: { count: 450n * precision } },
+      { slot: 1, home: 2n, oaths: 0, troops: { count: 500n * precision } },
+    ];
+    rows.Guard = garrisons.map((guard) => ({ ...guard, game_id: 7, structure_id: 50n }));
+    expect(activeDeepSitePayPerMinute(store, 7, { day: 0, garrisons }, 1n, amount, 360)).toBe(amount / 2n);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(330n * precision);
+    expect(projectedDeepResourcePayout(store, 7, 2n, ResourcesIds.Essence, 540)).toBe(270n * precision);
+
+    rows.DeepRules[0]!.loss_per_tick = 40n * precision;
+    garrisons[0]!.troops.count = precision;
+    garrisons[1]!.troops.count = 41n * precision;
+    expect(activeDeepSitePayPerMinute(store, 7, { day: 0, garrisons }, 1n, amount, 360)).toBe(amount / 2n);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(750n * precision);
   });
 });

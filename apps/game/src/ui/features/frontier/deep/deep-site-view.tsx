@@ -57,7 +57,7 @@ export interface DeepRates {
   essence: number;
   labor: number;
   bar: { perTick: number; charge: number; threshold: number } | null;
-  drain: number;
+  baseDrain: number;
 }
 
 export type DeepSide = "own" | "ally" | "rival" | "held";
@@ -71,6 +71,7 @@ export interface DeepGarrisonSlot {
   oaths: number;
   relics: readonly UnitRelicBoost[];
   count: number;
+  drain: number;
   cap: number;
   share: number;
   timeLeft: string;
@@ -200,7 +201,7 @@ export const DeepSiteView = ({
         )}
         {rates && guard.kind === "taken" && (
           <p data-deep-day-end className="deep-day-end-warn">
-            {DEEP_WORDS.dayEndPoison(rates.drain, cadenceOf(rates))} · <b>{DEEP_WORDS.dayEndLost}</b>
+            {DEEP_WORDS.dayEndPoison} · <b>{DEEP_WORDS.dayEndLost}</b>
           </p>
         )}
       </div>
@@ -471,7 +472,7 @@ const GuardTile = ({
 }) => {
   const owner = slot.side === "own" ? YOU : slot.owner;
   const cadence = rates ? cadenceOf(rates) : "";
-  const drain = rates ? DEEP_WORDS.slotDrain(rates.drain, cadence) : undefined;
+  const drain = rates ? DEEP_WORDS.slotDrain(slot.drain, cadence) : undefined;
   const gloryRate = rates && rates.glory > 0 && slot.share > 0 ? Math.round(rates.glory * slot.share) / 100 : undefined;
   const art = troopMeaning(slot.troops);
   const troopName = frontierTroopName(slot.troops.category) ?? owner;
@@ -523,7 +524,7 @@ const GuardTile = ({
         figures,
         oaths: slot.oaths,
         relics: slot.relics,
-        deepLossPerTick: rates?.drain,
+        deepPoison: rates && drain ? { base: rates.baseDrain, rate: drain } : undefined,
         share: DEEP_WORDS.slotShare(slot.share, gloryRate, cadence),
         timeLeft: slot.timeLeft,
         actions,
@@ -716,7 +717,7 @@ const TransferPicker = ({
         </HudButton>
       </div>
       {!withdrawing && amount > 0 && amount === orders.armyTroops && (
-        <HudNotice tone="warn" line={DEEP_WORDS.guardAll} />
+        <HudNotice tone="warn" line={orders.reinforce ? DEEP_WORDS.reinforceAll : DEEP_WORDS.guardAll} />
       )}
     </div>
   );

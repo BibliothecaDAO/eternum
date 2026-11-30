@@ -1444,6 +1444,9 @@ importers:
 
   packages/notifications:
     dependencies:
+      '@bibliothecadao/types':
+        specifier: workspace:*
+        version: link:../types
       effect:
         specifier: 4.0.4
         version: 4.0.4

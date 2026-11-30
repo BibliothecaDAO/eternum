@@ -119,8 +119,10 @@ async function expeditionWorld() {
         ...homes,
         ...armies,
         ...positions,
-        rowEvent("ExpeditionDiscovery", ["1", "1", "0"], { empty_reveals: 7, ruin_cleared: false }),
-        rowEvent("ExpeditionDiscovery", ["1", "2", "0"], { empty_reveals: 3, ruin_cleared: false }),
+        rowEvent("ExpeditionDiscovery", ["1", "1", "0"], { ruin_cleared: false }),
+        rowEvent("ArmyDiscovery", ["1", "10"], { empty_reveals: 7 }),
+        rowEvent("ExpeditionDiscovery", ["1", "2", "0"], { ruin_cleared: false }),
+        rowEvent("ArmyDiscovery", ["1", "20"], { empty_reveals: 3 }),
         rowEvent("TileOccupancy", ["1", "0", "51", "50"], { entity_id: 300, category: 34, is_structure: false }),
         rowEvent("ResourceBalance", ["1", "1", "28"], { balance: 100n }),
         rowEvent("ResourceBalance", ["1", "2", "28"], { balance: 200n }),
@@ -351,7 +353,7 @@ describe("native live publication", () => {
       expect(checkedEntityKeys.size).toBeGreaterThan(0);
       expect(
         snapshots
-          .find((message) => message.model === "ExpeditionDiscovery")
+          .find((message) => message.model === "ArmyDiscovery")
           ?.rows.map((row) => Number(row.value.empty_reveals)),
       ).toEqual([index === 0 ? 7 : 3]);
 
@@ -480,6 +482,8 @@ describe("native live publication", () => {
     expect(today.models.find((model) => model.model === "ExplorerTroops")?.rows).toEqual([]);
     expect(today.models.find((model) => model.model === "ExpeditionDiscovery")?.rows).toEqual([]);
     expect(removed.some((row) => row.model === "ExpeditionDiscovery")).toBe(true);
+    expect(today.models.find((model) => model.model === "ArmyDiscovery")?.rows).toEqual([]);
+    expect(removed.some((row) => row.model === "ArmyDiscovery")).toBe(true);
     expect(
       today.models
         .find((model) => model.model === "TileOccupancy")

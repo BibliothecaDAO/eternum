@@ -29,14 +29,9 @@ export function deepArmyLife(store: NativeFactStore, army: NativeRows["ExplorerT
   const protectedTicks = Math.max(0, expiryTick - currentTick);
   const protectedMaxLoss = BigInt(protectedTicks) * breakdown.lossPerTick;
   const ticksToEmpty =
-    army.troops.count === 0n
-      ? 0
-      : army.troops.count <= protectedMaxLoss
-        ? Number((army.troops.count + breakdown.lossPerTick - 1n) / breakdown.lossPerTick)
-        : protectedTicks +
-          Number(
-            (army.troops.count - protectedMaxLoss + breakdown.afterVitriolPerTick - 1n) / breakdown.afterVitriolPerTick,
-          );
+    army.troops.count <= protectedMaxLoss
+      ? ticksAtLoss(army.troops.count, breakdown.lossPerTick)
+      : protectedTicks + ticksAtLoss(army.troops.count - protectedMaxLoss, breakdown.afterVitriolPerTick);
   const ticksInDay = Math.floor(day.end / interval) - currentTick;
   const emptiesAt = (currentTick + ticksToEmpty) * interval;
   return {
@@ -62,7 +57,7 @@ export function deepTroopsLife(
   if (!calendar) throw new Error("Deep guards require expedition days");
   const day = dayOf(calendar, now);
   if (!day) throw new Error("Deep site is outside its season");
-  const ticksToEmpty = Number((troops + lossPerTick - 1n) / lossPerTick);
+  const ticksToEmpty = ticksAtLoss(troops, lossPerTick);
   const ticksInDay = Math.floor(day.end / interval) - Math.floor(now / interval);
   const emptiesAt = (Math.floor(now / interval) + ticksToEmpty) * interval;
   return {
@@ -73,6 +68,12 @@ export function deepTroopsLife(
     secondsLeft: Math.min(day.end, emptiesAt) - now,
     tickSeconds: interval,
   };
+}
+
+function ticksAtLoss(troops: bigint, lossPerTick: bigint): number {
+  if (troops === 0n) return 0;
+  if (lossPerTick === 0n) return Infinity;
+  return Number((troops + lossPerTick - 1n) / lossPerTick);
 }
 
 export function armyDrain(

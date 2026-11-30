@@ -95,8 +95,8 @@ const enlightenmentBadge = (base: PickEffectBase): OathStatBadge => {
 const vitriolBadge = (base: PickEffectBase): OathStatBadge => {
   if (base.deepLossPerTick === undefined) {
     return {
-      hero: signedPercent(-oaths.VITRIOL_REDUCTION_PERCENT),
-      unit: WORDS.deepPoison,
+      hero: `−${formatExact(oaths.VITRIOL_TROOPS_PER_TICK)}`,
+      unit: WORDS.troopsLostPerTick,
       icon: "depth-1",
     };
   }

@@ -7,6 +7,7 @@ import {
   balanceIdentity,
   identifierConstants,
   readBalanceConstants,
+  readDiscoveryBalance,
   readDevconHolders,
   readLogicSlots,
   readReleaseConstants,
@@ -158,6 +159,7 @@ const gamesEvents = uniqueEventLayouts(Object.values(artifacts).flatMap(eventLay
 const productionAbi = Object.values(artifacts).flat();
 
 const balance = await readBalanceConstants(root);
+const discovery = await readDiscoveryBalance(root);
 const releaseConstants = await readReleaseConstants(root);
 const schema = {
   identifierConstants: identifierConstants(balance),
@@ -437,7 +439,7 @@ await writeText(
     ...Object.entries(balance).map(
       ([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`,
     ),
-    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance))};`,
+    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, discovery))};`,
   ].join("\n") + "\n",
 );
 

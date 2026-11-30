@@ -88,9 +88,6 @@ const hasPopulation = () =>
 const realmRatePerHour = (resource: ResourcesIds) =>
   perHour(definition.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate);
 const centre = (lower: number, upper: number) => (lower + upper) / 2;
-const beastShare = (share: number) =>
-  (percent(discovery.beasts_bps) * share) / (rules.BEAST_HERD_SHARE + rules.BEAST_BAND_SHARE);
-
 function generatedSeasonOne(): Design {
   return {
     clock: {
@@ -181,7 +178,7 @@ function generatedSeasonOne(): Design {
       twinsDamagePercent: oaths.TWINS_DAMAGE_PERCENT,
       giantsReductionPercent: oaths.GIANTS_REDUCTION_PERCENT,
       protectionReductionPercent: oaths.PROTECTION_REDUCTION_PERCENT,
-      vitriolReductionPercent: oaths.VITRIOL_REDUCTION_PERCENT,
+      vitriolReductionTroops: oaths.VITRIOL_TROOPS_PER_TICK,
       angerAttackStamina: oaths.ANGER_ATTACK_STAMINA,
       furyRefundPercent: oaths.FURY_REFUND_PERCENT,
       titansStamina: oaths.TITANS_STAMINA,
@@ -200,7 +197,7 @@ function generatedSeasonOne(): Design {
       wardPercentPerTier: percent(rules.RELIC_WARD_BPS),
       plunderPercentPerTier: percent(rules.RELIC_PLUNDER_BPS),
       staminaRegenPercentPerTier: rules.STAMINA_REGEN_RELIC_STEP_PERCENT,
-      antidotePercentPerTier: percent(rules.RELIC_ANTIDOTE_BPS),
+      antidoteTroopsPerTier: rules.RELIC_ANTIDOTE_TROOPS_PER_RANK,
       secondsPerTier: definition.rules.relic_seconds_per_rank,
       tiers: rules.ATTRIBUTE_CAP,
       oddsPercentByLayer: layers.map(({ chest }) =>
@@ -208,13 +205,15 @@ function generatedSeasonOne(): Design {
       ),
     },
     exploration: {
-      herdPercent: beastShare(rules.BEAST_HERD_SHARE),
-      bandPercent: beastShare(rules.BEAST_BAND_SHARE),
-      campPercent: percent(discovery.camp_bps),
-      riftPercent: percent(discovery.rift_bps),
-      ruinPercent: percent(discovery.ruin_bps),
-      shrinePercent: percent(discovery.shrine_bps),
-      wellPercent: percent(discovery.well_bps),
+      siteOddsPercentByLayer: discovery.layers.map((layer) => ({
+        herd: percent(layer.herd_bps),
+        band: percent(layer.band_bps),
+        camp: percent(layer.camp_bps),
+        rift: percent(layer.rift_bps),
+        ruin: percent(layer.ruin_bps),
+        shrine: percent(layer.shrine_bps),
+        well: percent(layer.well_bps),
+      })),
       emptyRevealsBeforeFind: discovery.empty_reveal_limit,
       spireFoundByReveal: rules.SPIRE_REVEAL_LIMIT,
       revealPayPercentByLayer: layers.map((layer) => layer.reveal_percent),

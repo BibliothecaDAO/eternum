@@ -7,7 +7,6 @@ const write = (name: string, felts: string[]) =>
   writeFileSync(new URL(`../tests/fixtures/${name}`, import.meta.url), felts.join("\n") + "\n");
 write("oath-deep-loss.txt", oathDeepLossVectors());
 write("antidote-deep-loss.txt", antidoteDeepLossVectors());
-write("relic-collect.txt", relicCollectVectors());
 write("oath-prizes.txt", oathPrizeVectors());
 write("oath-stamina.txt", oathStaminaVectors());
 write("oath-fight.txt", oathFightVectors());
@@ -112,7 +111,7 @@ function oathFightVectors(): string[] {
 function oathDeepLossVectors(): string[] {
   const precision = BigInt(RESOURCE_PRECISION);
   const base = BigInt(frontierSeasonOnePreset.deep.lossPerTick) * precision;
-  const vitriol = (base * BigInt(100 - oaths.VITRIOL_REDUCTION_PERCENT)) / 100n;
+  const vitriol = base - BigInt(oaths.VITRIOL_TROOPS_PER_TICK) * precision;
   const mask = 1 << (oaths.VITRIOL - 1);
   const power = 1 << (oaths.POWER - 1);
   const troops = 1000n * precision;
@@ -137,10 +136,10 @@ function antidoteDeepLossVectors(): string[] {
   const base = BigInt(frontierSeasonOnePreset.deep.lossPerTick) * precision;
   const vitriolMask = 1 << (oaths.VITRIOL - 1);
   const lossFor = (held: number, rank: number): bigint => {
-    const vitriolBps = (held & vitriolMask) !== 0 ? oaths.VITRIOL_REDUCTION_PERCENT * 100 : 0;
-    const antidoteBps = rank * rules.RELIC_ANTIDOTE_BPS;
-    const reductionBps = Math.min(vitriolBps + antidoteBps, 10_000);
-    return (base * BigInt(10_000 - reductionBps)) / 10_000n;
+    const vitriolTroops = (held & vitriolMask) !== 0 ? oaths.VITRIOL_TROOPS_PER_TICK : 0;
+    const antidoteTroops = rank * rules.RELIC_ANTIDOTE_TROOPS_PER_RANK;
+    const reduction = BigInt(vitriolTroops + antidoteTroops) * precision;
+    return base > reduction ? base - reduction : 0n;
   };
   const cases: [number, number, bigint, bigint, bigint, bigint][] = [
     [0, 1, 1000n * precision, 6n, 10n, 8n],
@@ -163,27 +162,4 @@ function antidoteDeepLossVectors(): string[] {
     const remaining = totalLoss >= troops ? 0n : troops - totalLoss;
     return [held, base, rank, troops, lastTick, expiryTick, endTick, protectedLoss, remaining].map(String);
   });
-}
-
-function relicCollectVectors(): string[] {
-  const cap = rules.ATTRIBUTE_CAP;
-  const rows: string[] = [];
-  for (let previous = 0; previous <= cap; previous++) {
-    for (let found = 1; found <= cap; found++) {
-      let result = previous;
-      let outcome = 3;
-      if (previous === 0) {
-        result = found;
-        outcome = 0;
-      } else if (previous === found && previous < cap) {
-        result = previous + 1;
-        outcome = 2;
-      } else if (found > previous) {
-        result = found;
-        outcome = 1;
-      }
-      rows.push(String(previous), String(found), String(result), String(outcome));
-    }
-  }
-  return rows;
 }

@@ -475,18 +475,18 @@ if (
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
-const herdBps = Math.round(
-  (frontierPreset.discovery.beastsBps * rule.BEAST_HERD_SHARE) / (rule.BEAST_HERD_SHARE + rule.BEAST_BAND_SHARE),
+const siteOddsByLayer = frontierPreset.discovery.layers.map(
+  ({ herdBps, bandBps, campBps, riftBps, ruinBps, shrineBps, wellBps }) => ({
+    herd: pct(herdBps),
+    band: pct(bandBps),
+    camp: pct(campBps),
+    rift: pct(riftBps),
+    ruin: pct(ruinBps),
+    shrine: pct(shrineBps),
+    well: pct(wellBps),
+    nothing: pct(10_000 - herdBps - bandBps - campBps - riftBps - ruinBps - shrineBps - wellBps),
+  }),
 );
-const bandBps = frontierPreset.discovery.beastsBps - herdBps;
-const nothingBps =
-  10_000 -
-  frontierPreset.discovery.beastsBps -
-  frontierPreset.discovery.campBps -
-  frontierPreset.discovery.riftBps -
-  frontierPreset.discovery.ruinBps -
-  frontierPreset.discovery.shrineBps -
-  frontierPreset.discovery.wellBps;
 
 const deepGeometry = {
   ring_spacing: deepPreset.ringSpacing,
@@ -711,16 +711,7 @@ export const FRONTIER = {
     markRows: matchupGuardSizes.flatMap((size) => [markRow(size, false), markRow(size, true)]),
   },
   discovery: {
-    herd: pct(herdBps),
-    band: pct(bandBps),
-    beasts: pct(frontierPreset.discovery.beastsBps),
-    bandsPerHerd: n(rule.BEAST_BAND_SHARE / rule.BEAST_HERD_SHARE),
-    camp: pct(frontierPreset.discovery.campBps),
-    rift: pct(frontierPreset.discovery.riftBps),
-    ruin: pct(frontierPreset.discovery.ruinBps),
-    shrine: pct(frontierPreset.discovery.shrineBps),
-    well: pct(frontierPreset.discovery.wellBps),
-    nothing: pct(nothingBps),
+    layers: siteOddsByLayer,
     emptyRevealLimit: n(frontierPreset.discovery.emptyRevealLimit),
     spireRevealLimit: n(rule.SPIRE_REVEAL_LIMIT),
     spireStep: `${n(100 / rule.SPIRE_REVEAL_LIMIT)}%`,
@@ -952,7 +943,9 @@ export const FRONTIER = {
     maxSlots: n(research.OATH_SLOTS_BASE + research.OATH_SLOTS_STEPS),
     rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
     rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
+    vitriolReduction: n(oaths.VITRIOL_TROOPS_PER_TICK),
     vitriolLoss: n(holdVitriolLoss),
+    antidoteReductionPerTier: n(rule.RELIC_ANTIDOTE_TROOPS_PER_RANK),
     reflectionWell: `${n(oaths.REFLECTION_WELL_PERCENT)}%`,
     detectionLimit: n(oaths.DETECTION_EMPTY_REVEAL_LIMIT),
     angerAttack: n(angerAttackCost),
@@ -988,7 +981,7 @@ export const FRONTIER = {
         )} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
       },
       {
-        job: `Hold a Deep site with ${n(holdStart)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} after ${holdTicks} ticks (rival ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} needed to clear)`,
+        job: `Hold a Deep site for ${holdTicks} ticks starting with ${n(holdStart)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} (rival ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} needed to clear)`,
         none: `${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
         first: `${oathName(oaths.PROTECTION)}: ${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
         second: `${oathName(oaths.VITRIOL)}: ${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,

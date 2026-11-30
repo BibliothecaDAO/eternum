@@ -1,5 +1,5 @@
 import { nativeIdentifiers } from "../../contracts/l3/world-native/schema/client.gen";
 
 export const NATIVE_RELEASES = {
-  frontier: { family: nativeIdentifiers.family.FRONTIER, release: 32, since: 32 },
+  frontier: { family: nativeIdentifiers.family.FRONTIER, release: 33, since: 33 },
 } as const;

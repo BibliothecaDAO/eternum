@@ -31,9 +31,15 @@ it("sends a ruin fight through the lab account with its payout events separate f
     await vi.advanceTimersByTimeAsync(300);
     const sent = window.__labChain!.sent.at(-1)!;
     expect(sent.command.kind).toBe("BattleGuard");
-    expect(sent.answered.find(({ model }) => model === "StoryEvent")?.value).toMatchObject({
-      story: { SitePayout: { site_id: SITE } },
-    });
+    const stories = sent.answered.filter(({ model }) => model === "StoryEvent").map(({ value }) => value);
+    expect(stories).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ story: { SitePayout: expect.objectContaining({ site_id: SITE }) } }),
+        expect.objectContaining({
+          story: { RelicCollected: expect.objectContaining({ outcome: { Collected: null } }) },
+        }),
+      ]),
+    );
     expect(sent.answered.find(({ model }) => model === "BattleEvent")?.value).toMatchObject({ defender_id: SITE });
     expect(errors).not.toHaveBeenCalled();
     const failure = new Error("original lab answer refused");

@@ -2,6 +2,7 @@ import {
   Color,
   DataTexture,
   DoubleSide,
+  type InstancedMesh,
   RGBAFormat,
   SRGBColorSpace,
   UnsignedByteType,
@@ -9,14 +10,13 @@ import {
   type MeshStandardMaterial,
   type Texture,
 } from "three";
-import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMaterial.js";
 import type Node from "three/src/nodes/core/Node.js";
-import { instanceColor } from "three/src/nodes/accessors/Instance.js";
 import {
   attribute,
   color,
   diffuseColor,
   float,
+  instanceColor,
   max,
   min,
   mix,
@@ -29,9 +29,11 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
+import { MeshBasicNodeMaterial } from "three/webgpu";
 import { applyEndgameFrost } from "../../effects/endgame/field";
 import { mapAnimationTime } from "../../effects/endgame/state";
 import { FrostedStandardNodeMaterial } from "../../effects/game-map-material-library";
+import { setupPreInstancePosition } from "../../utils/pre-instance-position";
 import { SAIL_STRIPE_U } from "./ship-sail-print";
 
 export const SHIP_WORLD_SCALE = 0.3;
@@ -227,10 +229,14 @@ export function createProceduralPennantMaterial(
   };
 }
 
+const OWNERSHIP_CLOTH_CACHE_KEY = "eternum-ownership-cloth-v1";
+type OwnershipColorNode = typeof instanceColor;
+
 class OwnershipClothMaterial extends MeshBasicNodeMaterial {
   constructor(
     source: MeshBasicMaterial | MeshStandardMaterial,
-    private readonly cloth: Node,
+    private readonly buildCloth: (ownerColor: OwnershipColorNode) => Node,
+    private readonly variantKey: string,
   ) {
     super();
     this.name = source.name;
@@ -239,8 +245,18 @@ class OwnershipClothMaterial extends MeshBasicNodeMaterial {
     this.userData.ownershipColor = true;
   }
 
-  override setupDiffuseColor(): void {
-    diffuseColor.assign(this.cloth);
+  override setupPosition(builder: Parameters<MeshBasicNodeMaterial["setupPosition"]>[0]) {
+    return setupPreInstancePosition(this.positionNode, builder);
+  }
+
+  override setupDiffuseColor(builder: Parameters<MeshBasicNodeMaterial["setupDiffuseColor"]>[0]): void {
+    const mesh = builder.object as Partial<InstancedMesh>;
+    const ownerColor = mesh.instanceColor ? instanceColor : (vec3(1) as unknown as OwnershipColorNode);
+    diffuseColor.assign(this.buildCloth(ownerColor));
+  }
+
+  override customProgramCacheKey(): string {
+    return `${OWNERSHIP_CLOTH_CACHE_KEY}-${this.variantKey}`;
   }
 }
 
@@ -248,12 +264,14 @@ export function createOwnershipSailMaterial(source: MeshBasicMaterial | MeshStan
   if (!source.map) throw new Error(`Ownership sail ${source.name} has no print texture`);
   const print = createPrintTextureNode(source.map);
   const stripe = step(SAIL_STRIPE_U.start, uv().x).mul(step(SAIL_STRIPE_U.end, uv().x).oneMinus());
+  const animated = source.userData.shipCloth === "sail";
   const material = new OwnershipClothMaterial(
     source,
-    vec4(applyEndgameFrost(print.rgb.mul(mix(vec3(1), instanceColor, stripe))), print.a),
+    (ownerColor) => vec4(applyEndgameFrost(print.rgb.mul(mix(vec3(1), ownerColor, stripe))), print.a),
+    animated ? "sail-cloth" : "sail-static",
   );
   material.map = source.map;
-  if (source.userData.shipCloth === "sail") {
+  if (animated) {
     material.positionNode = buildSailBillowPositionNode({
       phaseNode: mapAnimationTime.mul((Math.PI * 2) / SHIP_CLOTH_PARAMS.cycleSeconds),
       windNode: float(1),
@@ -270,7 +288,8 @@ export function createOwnershipPennantMaterial(
 ): MeshBasicNodeMaterial {
   const material = new OwnershipClothMaterial(
     source,
-    vec4(applyEndgameFrost(instanceColor.mul(color("#ffffff"))), float(1)),
+    (ownerColor) => vec4(applyEndgameFrost(ownerColor.mul(color("#ffffff"))), float(1)),
+    "pennant-cloth",
   );
   material.positionNode = buildPennantFlutterPositionNode({
     phaseNode: mapAnimationTime.mul((Math.PI * 2) / SHIP_CLOTH_PARAMS.cycleSeconds),

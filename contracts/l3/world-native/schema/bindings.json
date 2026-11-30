@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "a06937496762a08e6e896b5242f7c7878c9cf227f9bd0cb75180ee21ebc7459d",
+  "schemaIdentity": "9c65a148e9954e3a14b671dbdd54edd9b6e47c1507bbdfe41ce0dcba9dac82f0",
   "commandAbi": [
     {
       "type": "interface",
@@ -1290,6 +1290,10 @@
     },
     {
       "name": "ArmyProgress",
+      "scope": "game"
+    },
+    {
+      "name": "ArmyDiscovery",
       "scope": "game"
     },
     {

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { currentArmy, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
@@ -31,6 +32,6 @@ it("settles the lab's old Deep rate before the Oath response, matching the nativ
   expect(currentArmy(chain, after, boundary).troops.count).toBe(after.troops.count);
   const baseLoss = chain.require("DeepRules", { game_id: 1 }).loss_per_tick;
   expect(currentArmy(chain, after, boundary + interval).troops.count).toBe(
-    after.troops.count - (baseLoss * BigInt(100 - oaths.VITRIOL_REDUCTION_PERCENT)) / 100n,
+    after.troops.count - (baseLoss - BigInt(oaths.VITRIOL_TROOPS_PER_TICK) * BigInt(RESOURCE_PRECISION)),
   );
 });

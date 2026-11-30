@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import pickupVectors from "../../../../contracts/l3/world-native/tests/fixtures/relic-pickup.json";
 import { describe, expect, it } from "vitest";
 import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -62,28 +62,28 @@ describe("the stamina relic's regeneration boost", () => {
 });
 
 describe("collectArmyRelic", () => {
-  const outcomes: readonly RelicCollectOutcome[] = ["Collected", "Replaced", "Merged", "Discarded"];
-
-  it("matches the shared native pickup vectors for every held and found rank", () => {
-    const fields = readFileSync(
-      new URL("../../../../contracts/l3/world-native/tests/fixtures/relic-collect.txt", import.meta.url),
-      "utf8",
-    )
-      .trim()
-      .split(/\s+/)
-      .map(Number);
-    const cap = nativeRuleConstants.ATTRIBUTE_CAP;
-    expect(fields.length).toBe((cap + 1) * cap * 4);
-    while (fields.length) {
-      const [previous, found, expectedResult, outcomeCode] = fields.splice(0, 4) as [number, number, number, number];
-      const resolution = collectArmyRelic(
-        { blade: 0, ward: 0, plunder: 0, stamina_regen: 0, antidote: previous },
-        { kind: "Antidote", rank: found },
-      );
-      expect(resolution.previousRank).toBe(previous);
-      expect(resolution.resultRank).toBe(expectedResult);
-      expect(resolution.loadout.antidote).toBe(expectedResult);
-      expect(resolution.outcome).toBe(outcomes[outcomeCode]);
+  it("matches all 760 shared cases including the retained or removed effect row", () => {
+    const outcomes: Record<string, RelicCollectOutcome> = {
+      carried: "Collected",
+      merged_carried: "Merged",
+      replaced_carried: "Replaced",
+      extended_active: "ExtendedActive",
+      replaced_active: "ReplacedActive",
+    };
+    expect(pickupVectors.cases).toHaveLength(760);
+    for (const [index, row] of pickupVectors.cases.entries()) {
+      const effect =
+        row.effect_expires_at === null ? null : { rank: row.effect_rank, expires_at: BigInt(row.effect_expires_at) };
+      const active = effect !== null && effect.expires_at > BigInt(row.now);
+      const result = collectArmyRelic(row.carried, row.found, effect, BigInt(row.now), row.seconds_per_rank);
+      expect(result, `case ${index}`).toMatchObject({
+        carriedRank: row.carried_after,
+        effect:
+          row.effect_expires_at_after === null
+            ? null
+            : { rank: row.effect_rank_after, expires_at: BigInt(row.effect_expires_at_after) },
+        outcome: row.step === "lost" ? (active ? "DiscardedActive" : "Discarded") : outcomes[row.step],
+      });
     }
   });
 });

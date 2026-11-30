@@ -38,6 +38,17 @@ const ashFallLifted: BaneStanding = {
 export const QUEST_DOCK_CASES = {
   "Quest running": { ...base, quest: camps, reading: { progress: 1, target: 2, reward, state: "running" } },
   "Quest done, Collect waits": { ...base, quest: camps, reading: { progress: 2, target: 2, reward, state: "done" } },
+  "Quest done, storage full": {
+    ...base,
+    quest: camps,
+    reading: {
+      progress: 2,
+      target: 2,
+      reward: { labor: 1_500, essence: 1_500, fragments: { min: 40, max: 40 } },
+      overflow: { labor: 1_500, essence: 0 },
+      state: "done",
+    },
+  },
   "Quest collected": { ...base, quest: camps, reading: { progress: 2, target: 2, reward, state: "collected" } },
   "Second reward waits": { ...base, quest: camps, reading: { progress: 2, target: 2, reward, state: "again" } },
   "Facts not settled": { ...base, quest: camps, reading: null },

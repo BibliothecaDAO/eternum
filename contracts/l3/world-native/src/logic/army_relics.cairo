@@ -1,7 +1,5 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::army_relics::{
-    ArmyRelic, ArmyRelicEffect, ArmyRelicEffectKey, ArmyRelics, RelicCollectOutcome, RelicCollected, RelicKind,
-};
+use crate::army_relics::{ArmyRelic, ArmyRelicEffect, ArmyRelicEffectKey, ArmyRelics, RelicCollected, RelicKind};
 use crate::resources::ResourceKey;
 use crate::troops::ExplorerKey;
 
@@ -71,15 +69,42 @@ pub fn store_ruin(key: ResourceKey, relic: ArmyRelic) {
     emit_row('RuinRelic', key, relic);
 }
 
-pub fn award(key: ExplorerKey, site: ResourceKey, timestamp: u64) {
+pub fn award(key: ExplorerKey, site: ResourceKey, timestamp: u64, seconds_per_rank: u32) -> bool {
     let relic = ruin(site).expect('missing ruin relic');
     let cache = crate::state::read().relics.ruin_caches.read((site.game_id, site.entity_id));
-    if cache == 0 {
-        let mut loadout = read(key);
-        let (previous_rank, result_rank, outcome) = crate::army_relics::collect(ref loadout, relic);
-        if outcome != RelicCollectOutcome::Discarded {
-            write(key, loadout);
-        }
+    let regen_changed = if cache == 0 {
+        award_relic(key, site, relic, timestamp, seconds_per_rank)
+    } else {
+        crate::state::write().relics.ruin_caches.write((site.game_id, site.entity_id), 0);
+        delete_row('RuinCache', site);
+        let army = crate::logic::troops::explorer(key).expect('missing explorer');
+        let owner = crate::logic::structures::record(ResourceKey { game_id: key.game_id, entity_id: army.owner }).owner;
+        crate::logic::fragments::add(key.game_id, owner, cache);
+        false
+    };
+    crate::state::write().relics.ruin_relics.write((site.game_id, site.entity_id), 0);
+    delete_row('RuinRelic', site);
+    regen_changed
+}
+
+fn award_relic(key: ExplorerKey, site: ResourceKey, relic: ArmyRelic, now: u64, seconds_per_rank: u32) -> bool {
+    let carried = read(key);
+    let effect_key = ArmyRelicEffectKey { game_id: key.game_id, explorer_id: key.explorer_id, kind: relic.kind };
+    let prior = effect(effect_key);
+    let mut loadout = carried;
+    let mut effect_after = prior;
+    let (previous_rank, result_rank, outcome) = crate::army_relics::pickup(
+        ref loadout, ref effect_after, relic, now, seconds_per_rank,
+    );
+    if loadout != carried {
+        write(key, loadout);
+    }
+    let effect_changed = effect_after != prior;
+    if effect_changed {
+        write_effect(effect_key, effect_after);
+    }
+    if let Some(army) = crate::logic::troops::explorer(key) {
+        let owner = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: army.owner });
         let collected = RelicCollected {
             explorer_id: key.explorer_id,
             site_id: site.entity_id,
@@ -89,24 +114,14 @@ pub fn award(key: ExplorerKey, site: ResourceKey, timestamp: u64) {
             result_rank,
             outcome,
         };
-        if let Some(army) = crate::logic::troops::explorer(key) {
-            let owner = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: army.owner });
-            crate::logic::stories::emit_entity_story(
-                ResourceKey { game_id: key.game_id, entity_id: key.explorer_id },
-                owner,
-                crate::ownership::Story::RelicCollected(collected),
-                timestamp,
-            );
-        }
-    } else {
-        crate::state::write().relics.ruin_caches.write((site.game_id, site.entity_id), 0);
-        delete_row('RuinCache', site);
-        let army = crate::logic::troops::explorer(key).expect('missing explorer');
-        let owner = crate::logic::structures::record(ResourceKey { game_id: key.game_id, entity_id: army.owner }).owner;
-        crate::logic::fragments::add(key.game_id, owner, cache);
+        crate::logic::stories::emit_entity_story(
+            ResourceKey { game_id: key.game_id, entity_id: key.explorer_id },
+            owner,
+            crate::ownership::Story::RelicCollected(collected),
+            now,
+        );
     }
-    crate::state::write().relics.ruin_relics.write((site.game_id, site.entity_id), 0);
-    delete_row('RuinRelic', site);
+    effect_changed && relic.kind == RelicKind::StaminaRegen
 }
 
 pub fn store_cache(key: ResourceKey, relic: ArmyRelic, depth: u8) {
@@ -128,12 +143,22 @@ pub fn activate(
     let value = ArmyRelicEffect {
         rank, expires_at: timestamp + Into::<u32, u64>::into(seconds_per_rank) * rank.into(),
     };
-    crate::state::write()
-        .relics
-        .army_relic_effects
-        .write((key.game_id, key.explorer_id, crate::army_relics::kind_id(kind)), Some((value.rank, value.expires_at)));
-    emit_row('ArmyRelicEffect', effect_key, value);
+    write_effect(effect_key, Some(value));
     ArmyRelic { kind, rank }
+}
+
+fn write_effect(key: ArmyRelicEffectKey, effect: Option<ArmyRelicEffect>) {
+    let slot = (key.game_id, key.explorer_id, crate::army_relics::kind_id(key.kind));
+    match effect {
+        Some(value) => {
+            crate::state::write().relics.army_relic_effects.write(slot, Some((value.rank, value.expires_at)));
+            emit_row('ArmyRelicEffect', key, value);
+        },
+        None => {
+            crate::state::write().relics.army_relic_effects.write(slot, None);
+            delete_row('ArmyRelicEffect', key);
+        },
+    }
 }
 
 pub fn active_boost(key: ExplorerKey, kind: RelicKind, timestamp: u64) -> (u16, u32) {
@@ -162,8 +187,7 @@ pub fn destroy(key: ExplorerKey) {
             game_id: key.game_id, explorer_id: key.explorer_id, kind: crate::army_relics::kind_at(kind_id),
         };
         if effect(effect_key).is_some() {
-            crate::state::write().relics.army_relic_effects.write((key.game_id, key.explorer_id, kind_id), None);
-            delete_row('ArmyRelicEffect', effect_key);
+            write_effect(effect_key, None);
         }
     }
 }
@@ -217,7 +241,7 @@ pub fn stamina_regen_boost(key: ExplorerKey, settled_at: u64) -> (u16, u16) {
     }
     (
         crate::army_relics::bonus_bps(RelicKind::StaminaRegen, active.rank).try_into().unwrap(),
-        (active.expires_at - settled_at).try_into().unwrap(),
+        core::cmp::min(active.expires_at - settled_at, 65535).try_into().unwrap(),
     )
 }
 

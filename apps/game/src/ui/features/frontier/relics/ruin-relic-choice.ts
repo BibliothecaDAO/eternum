@@ -1,4 +1,4 @@
-import { armyRelicsEnabled, collectArmyRelic, type RelicCollectOutcome } from "@bibliothecadao/eternum";
+import { armyRelicRank, armyRelicsEnabled, collectArmyRelic, type RelicCollectOutcome } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { StructureType } from "@bibliothecadao/types";
 
@@ -7,7 +7,7 @@ import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
-import { ARMY_RELIC_MODELS, readArmyRelics } from "./army-relics";
+import { ARMY_RELIC_MODELS } from "./army-relics";
 import type { ArmyRelic } from "./relic-catalog";
 
 type TargetSite = Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "category">;
@@ -16,7 +16,14 @@ type RuinRelicState =
   | { kind: "none" }
   | { kind: "cache"; fragments: number }
   | { kind: "unknown"; relic: ArmyRelic | null }
-  | { kind: "outcome"; relic: ArmyRelic; outcome: RelicCollectOutcome; previousRank: number; resultRank: number };
+  | {
+      kind: "outcome";
+      relic: ArmyRelic;
+      outcome: RelicCollectOutcome;
+      previousRank: number;
+      resultRank: number;
+      secondsLeft: number;
+    };
 
 const RUIN_RELIC_MODELS = ["RuinRelic", "RuinCache", "SliceRules", ...ARMY_RELIC_MODELS] as const;
 
@@ -47,15 +54,27 @@ export const ruinRelicState = (
   const relic = relicPaidBy(store, site);
   if (relic === null) return { kind: "none" };
   if (relic === undefined) return { kind: "unknown", relic: null };
-  const army = armyId === null ? null : readArmyRelics(store, site.game_id, armyId, now);
-  if (!army) return { kind: "unknown", relic };
-  const resolved = collectArmyRelic(army.loadout, relic);
+  if (armyId === null) return { kind: "unknown", relic };
+  const key = { game_id: site.game_id, explorer_id: armyId };
+  const carried = store.requireOrAbsent("ArmyRelics", key).known;
+  const effect = store.requireOrAbsent("ArmyRelicEffect", { ...key, kind: relic.kind }).known;
+  const rules = store.get("SliceRules", { game_id: site.game_id });
+  if (!carried || !effect || !rules) return { kind: "unknown", relic };
+  const at = Math.floor(now);
+  const resolved = collectArmyRelic(
+    armyRelicRank(carried, relic.kind),
+    relic.rank,
+    effect.rank === 0 ? null : effect,
+    BigInt(at),
+    rules.relic_seconds_per_rank,
+  );
   return {
     kind: "outcome",
     relic,
     outcome: resolved.outcome,
     previousRank: resolved.previousRank,
     resultRank: resolved.resultRank,
+    secondsLeft: effect.rank === 0 ? 0 : Math.max(0, Number(effect.expires_at) - at),
   };
 };
 

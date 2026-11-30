@@ -76,13 +76,21 @@
           }
         }
       ],
+      "ArmyDiscovery": [
+        {
+          "value": {
+            "game_id": "0x1",
+            "explorer_id": "0x11",
+            "empty_reveals": "0x2"
+          }
+        }
+      ],
       "ExpeditionDiscovery": [
         {
           "value": {
             "game_id": "0x1",
             "structure_id": "0x7",
             "epoch": "0x0",
-            "empty_reveals": "0x2",
             "ruin_cleared": false
           }
         }

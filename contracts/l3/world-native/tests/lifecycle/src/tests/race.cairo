@@ -76,7 +76,7 @@ fn recorded_second_wind_multiplies_mist_tide_and_changes_real_exploration_refill
     );
     let slot = crate::troops::ArmySlotKey { game_id, structure_id: home.entity_id, epoch: 1, slot: 0 };
     let explorer_id = super::army_activity::slot_army(d, slot);
-    let discovery = crate::balance::expeditions::FRONTIER_DISCOVERY;
+    let discovery = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
     for step in 0_u64..3 {
         let root = world_test_support::tests::registrar::discovery_root(
             game_id,
@@ -317,13 +317,8 @@ fn recorded_clear_mist_changes_real_reveals_only_on_its_day() {
             interact_with_state(
                 d.games,
                 || {
-                    let counter = crate::logic::expeditions::discovery(
-                        crate::expeditions::ExpeditionDiscoveryKey {
-                            game_id, structure_id: home.entity_id, epoch: day,
-                        },
-                    )
-                        .unwrap();
-                    assert_eq!(counter.empty_reveals, if day == 1 && !spires {
+                    let count = crate::logic::army_discovery::read(key).unwrap();
+                    assert_eq!(count, if day == 1 && !spires {
                         0
                     } else {
                         1
@@ -361,8 +356,8 @@ fn clear_mist_root(game_id: u32, rules: crate::expeditions::FrontierDiscoveryRul
         let mut root = raw;
         let seed = crate::random::game_root(ref root, game_id);
         let relic = Some(world_test_support::tests::registrar::any_relic());
-        let misted = crate::discovery::frontier(rules, 200, 0, relic, seed);
-        let plain = crate::discovery::frontier(rules, 100, 0, relic, seed);
+        let misted = crate::logic::discovery::frontier(rules, 200, 0, relic, seed);
+        let plain = crate::logic::discovery::frontier(rules, 100, 0, relic, seed);
         let spire = crate::random::range(seed, 0x5350495245, 10000);
         let empty_without_mist = plain == crate::discovery::Discovery::None;
         if !spires && empty_without_mist && misted == crate::discovery::Discovery::Camp {
@@ -371,7 +366,7 @@ fn clear_mist_root(game_id: u32, rules: crate::expeditions::FrontierDiscoveryRul
         if !spires && empty_without_mist && misted == crate::discovery::Discovery::Rift {
             return (raw, crate::taxonomy::RIFT_OCCUPIER);
         }
-        if spires && misted == crate::discovery::Discovery::None && spire >= 1000 && spire < 2000 {
+        if spires && misted == crate::discovery::Discovery::None && spire >= 250 && spire < 500 {
             return (raw, crate::taxonomy::NONE_OCCUPIER);
         }
     }
@@ -622,5 +617,7 @@ fn spoils_keeps_a_ruin_relic() {
 }
 
 fn home_discovery(d: Deployment, home: ResourceKey) -> crate::expeditions::FrontierDiscoveryRules {
-    interact_with_state(d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned))
+    interact_with_state(
+        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
+    )
 }

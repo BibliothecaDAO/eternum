@@ -4,6 +4,7 @@ import type { HexPosition } from "@bibliothecadao/types";
 import { setWorldOrigin } from "../world-origin";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import { buildTerrainFogMask, type TerrainFogMask } from "./terrain-fog-mask";
+import { getTerrainDressedGroundBufferViews } from "./terrain-ground-cover";
 import {
   getTerrainBorderBufferViews,
   getTerrainGeometryBufferViews,
@@ -54,6 +55,9 @@ function collectTransferables(page: PreparedTerrainPage): Transferable[] {
     ...(page.basaltInstances ? [page.basaltInstances.buffer as ArrayBuffer] : []),
     ...(page.borderBuffers
       ? getTerrainBorderBufferViews(page.borderBuffers).map((buffer) => buffer.buffer as ArrayBuffer)
+      : []),
+    ...(page.dressedGround
+      ? getTerrainDressedGroundBufferViews(page.dressedGround).map((buffer) => buffer.buffer as ArrayBuffer)
       : []),
   ];
 }

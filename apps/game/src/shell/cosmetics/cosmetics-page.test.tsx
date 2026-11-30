@@ -688,6 +688,7 @@ describe("the Cosmetics wardrobe page", () => {
 
     for (const shelf of shelves) {
       expect(shelf.classList.contains("card-grid")).toBe(true);
+      expect(shelf.hasAttribute("data-equal-rows")).toBe(true);
       const items = [...shelf.children];
       expect(items.length).toBeGreaterThan(0);
       for (const item of items) {

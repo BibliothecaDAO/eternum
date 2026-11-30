@@ -1,7 +1,7 @@
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { oathBit } from "@bibliothecadao/eternum";
+import { deepLossForArmy, oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
-import { formatDuration, type AspectId, type Troops } from "@bibliothecadao/types";
+import { formatDuration, RESOURCE_PRECISION, type AspectId, type Troops } from "@bibliothecadao/types";
 
 import type { UnitRelicBoost } from "../troops/unit-details-popover";
 import type { DeepGarrisonSlot, DeepSide, DeepSiteProps } from "./deep-site-view";
@@ -21,19 +21,24 @@ const slot = (
   cap = 9_000,
   oathMask = 0,
   relics: readonly UnitRelicBoost[] = [],
-): DeepGarrisonSlot => ({
-  slot,
-  owner,
-  aspectId,
-  side,
-  troops: { category, tier: "T1" },
-  oaths: oathMask,
-  relics,
-  count,
-  cap,
-  share,
-  timeLeft: formatDuration(Math.ceil(count / LOSS_PER_TICK) * TICK_SECONDS, { days: false }),
-});
+): DeepGarrisonSlot => {
+  const drain =
+    Number(deepLossForArmy(oathMask, BigInt(LOSS_PER_TICK) * BigInt(RESOURCE_PRECISION), 0)) / RESOURCE_PRECISION;
+  return {
+    slot,
+    owner,
+    aspectId,
+    side,
+    troops: { category, tier: "T1" },
+    oaths: oathMask,
+    relics,
+    count,
+    drain,
+    cap,
+    share,
+    timeLeft: formatDuration(Math.ceil(count / drain) * TICK_SECONDS, { days: false }),
+  };
+};
 
 const noop = () => {};
 const knights = { category: "Knight", tier: "T1" } as const;
@@ -45,7 +50,7 @@ const rates = {
   essence: 0,
   labor: 0,
   bar: null,
-  drain: LOSS_PER_TICK,
+  baseDrain: LOSS_PER_TICK,
 };
 const altarRates = {
   ...rates,

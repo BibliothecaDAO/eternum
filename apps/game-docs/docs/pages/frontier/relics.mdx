@@ -14,13 +14,18 @@ tier, and exact effect before you attack.
 
 ## How relics work
 
-- **Slots:** an army has {FRONTIER.relics.slots} slots, one per relic kind. Winning a matching tier merges both into the
-  next tier (up to {FRONTIER.relics.lastTier}); a higher tier replaces what you hold, and a lower tier is discarded.
-- **Activation:** activating a relic works anywhere, including inside [the Deep](/frontier/deep). An army can run up to
-  {FRONTIER.relics.slots} active effects at once, one per relic kind.
-- **Duration:** an active relic lasts {FRONTIER.relics.minutesPerTier} minutes per tier, from
-  {FRONTIER.relics.minutesPerTier} minutes for {FRONTIER.relics.firstTier} (I) up to {FRONTIER.relics.maxMinutes}
-  minutes for {FRONTIER.relics.lastTier} (V).
+- **One of each kind:** an army can carry a relic unused or have it active. Each kind has room for just one.
+- **Match an active tier:** the find adds its full duration to the running timer. The active relic stays at the same
+  tier.
+- **Beat an active tier:** the old effect ends at once and loses its remaining time. The army carries the higher tier
+  unused until you activate it.
+- **Find a lower tier:** the find is lost, whether the stronger relic is carried or active.
+- **Match or beat a carried tier:** a matching find merges the two into the next tier. At the top tier, the extra relic
+  is lost. A higher tier replaces the carried relic.
+- **Activation:** activate a carried relic when you need it, including inside [the Deep](/frontier/deep).
+- **Duration on activation:** {FRONTIER.relics.minutesPerTier} minutes per tier, from {FRONTIER.relics.minutesPerTier}
+  minutes for {FRONTIER.relics.firstTier} (I) to {FRONTIER.relics.maxMinutes} minutes for {FRONTIER.relics.lastTier}
+  (V). Matching finds can extend that timer.
 - **Bound to the army:** relics cannot be sold, traded, or passed to another army (even when merging), and expire when
   the day ends.
 

@@ -5,8 +5,9 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { dayLeftCompact, DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import {
-  DAILY_QUEST_MODELS,
   type ExpeditionRules,
+  QUEST_DOCK_MODELS,
+  questRewardOverflow,
   readDailyQuest,
   realmAspect,
   UNROLLED_WORLD_DAY,
@@ -51,19 +52,24 @@ export const QuestDock = ({
 }) => {
   const { setup, account } = useGame();
   const now = useNowSeconds();
-  useNativeRevision(DAILY_QUEST_MODELS);
-  const today = readDailyQuest(setup.store, realm.game_id, safeInteger(realm.entity_id), now);
+  useNativeRevision(QUEST_DOCK_MODELS);
+  const home = safeInteger(realm.entity_id);
+  const today = readDailyQuest(setup.store, realm.game_id, home, now);
   const key = today ? `${realm.game_id}:${realm.entity_id}:${today.day}` : null;
   const collecting = useInFlight("quest", key) !== undefined;
   if (!today) return null;
   const reading = today.reading.known;
   const ownAspect = realmAspect(setup.store, realm);
+  const overflow =
+    reading && (reading.state === "done" || reading.state === "again")
+      ? questRewardOverflow(setup.store, realm.game_id, home, reading.reward, now)
+      : undefined;
   const collect = () => {
     if (!reading || (reading.state !== "done" && reading.state !== "again") || key === null) return;
     return sendOnce("quest", key, true, () =>
       setup.systemCalls.claim_daily_quest({
         signer: account.account as unknown as Account,
-        home: safeInteger(realm.entity_id),
+        home,
         day: today.day,
       }),
     )
@@ -75,7 +81,7 @@ export const QuestDock = ({
       layout={layout}
       speaker={questSpeaker(reading, ownAspect)}
       quest={reading ? dayQuestFace(reading.quest.id) : null}
-      reading={reading ? questReading(reading) : null}
+      reading={reading ? questReading(reading, overflow) : null}
       undrawn={today.reading.unknown === UNROLLED_WORLD_DAY}
       bane={
         reading?.bane
@@ -89,13 +95,15 @@ export const QuestDock = ({
   );
 };
 
-const questReading = (reading: QuestReading) => ({
+const questReading = (reading: QuestReading, overflow: ReturnType<typeof questRewardOverflow> | undefined) => ({
   progress: safeInteger(reading.progress),
   target: safeInteger(reading.target),
   reward: {
     labor: Number(reading.reward.labor) / RESOURCE_PRECISION,
     essence: Number(reading.reward.essence) / RESOURCE_PRECISION,
+    fragments: reading.reward.fragments,
   },
+  overflow,
   state: reading.state,
 });
 

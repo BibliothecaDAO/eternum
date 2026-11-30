@@ -287,7 +287,7 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
     assert_eq!(crate::oaths::well_stamina(crate::oaths::bit(crate::oaths::REFLECTION), 180), 144);
     assert_eq!(crate::oaths::well_stamina(crate::oaths::bit(crate::oaths::GIANTS), 333), 133);
     let discovery = crate::expeditions::FrontierDiscoveryRules {
-        shrine_bps: 0, ..crate::balance::expeditions::FRONTIER_DISCOVERY,
+        shrine_bps: 0, ..(*crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0)),
     };
     for (reflection, left) in array![(false, 10_u64), (true, 10), (true, 100)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
@@ -775,7 +775,7 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
             },
         );
         let root = only_detection_finds(game_id, discovery);
-        after_detection_empty_reveals(d, key, army.coord);
+        after_detection_empty_reveals(d, key);
         let mut spy = snforge_std::spy_events();
         assert!(super::registrar::explore_with_root(d, game_id, key.explorer_id, root, FIXTURE_START + 10));
         assert_eq!(reveal_paid(ref spy, d.games), reveal_base * reveal_percent / 100);
@@ -807,6 +807,55 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
             ),
         );
     }
+}
+
+
+#[test]
+fn detection_uses_only_its_armys_streak_on_the_next_explore() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    let home = snforge_std::interact_with_state(d.games, || army_home(key));
+    let (_, other) = super::registrar::expedition_armies(d, home);
+    let detection = crate::oaths::DETECTION;
+    let limit = crate::oaths::DETECTION_EMPTY_REVEAL_LIMIT;
+    let offer: u16 = Into::<u8, u16>::into(detection - 1)
+        + Into::<u8, u16>::into(crate::oaths::FOX - 1) * 16
+        + Into::<u8, u16>::into(crate::oaths::RAGE - 1) * 256;
+    open_pick(d, key, offer);
+    after_detection_empty_reveals(d, other);
+    let now = FIXTURE_START + 10;
+    assert!(
+        super::resource_commands::execute_in_game(
+            d,
+            game_id,
+            crate::commands::Command::ChooseOath(
+                ChooseOath { explorer_id: key.explorer_id, expected_pick: offer, oath: Some(detection), replace: None },
+            ),
+            now,
+        ),
+    );
+
+    let discovery = world_test_support::tests::frontier_discovery::rules();
+    let root = only_detection_finds(game_id, discovery);
+    for count in 0_u8..limit {
+        assert!(
+            super::registrar::explore_with_root(d, game_id, key.explorer_id, root, now + Into::<u8, u64>::into(count)),
+        );
+        snforge_std::interact_with_state(
+            d.games,
+            || {
+                assert_eq!(crate::logic::army_discovery::read(key), Some(count + 1));
+                assert_eq!(crate::logic::army_discovery::read(other), Some(limit));
+            },
+        );
+    }
+    assert!(super::registrar::explore_with_root(d, game_id, key.explorer_id, root, now + limit.into()));
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            assert_eq!(crate::logic::army_discovery::read(key), Some(0));
+            assert_eq!(crate::logic::army_discovery::read(other), Some(limit));
+        },
+    );
 }
 
 #[test]
@@ -885,7 +934,7 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
                 crate::logic::progression::write(key, progress);
             },
         );
-        after_detection_empty_reveals(d, key, army.coord);
+        after_detection_empty_reveals(d, key);
         assert!(
             super::registrar::explore_with_root(
                 d, game_id, key.explorer_id, only_detection_finds(game_id, discovery), FIXTURE_START + 10,
@@ -934,7 +983,7 @@ fn shrine_root(d: super::Deployment, key: crate::troops::ExplorerKey) -> u256 {
     let owner = super::state::GameState { contract_address: d.games }.resolved_explorer(key).unwrap().owner;
     let home = crate::resources::ResourceKey { game_id: key.game_id, entity_id: owner };
     let rules = snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned),
+        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
     );
     super::registrar::discovery_root(
         key.game_id,
@@ -959,29 +1008,17 @@ fn only_detection_finds(game_id: u32, rules: crate::expeditions::FrontierDiscove
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
         let relic = Some(world_test_support::tests::registrar::any_relic());
-        if crate::discovery::frontier(detected, 100, empty, relic, seed) == crate::discovery::Discovery::Camp
-            && crate::discovery::frontier(rules, 100, empty, relic, seed) == crate::discovery::Discovery::None {
+        if crate::logic::discovery::frontier(detected, 100, empty, relic, seed) == crate::discovery::Discovery::Camp
+            && crate::logic::discovery::frontier(rules, 100, empty, relic, seed) == crate::discovery::Discovery::None {
             return raw_root;
         }
     }
     panic!("no root that only Detection's shorter run turns into a camp")
 }
 
-fn after_detection_empty_reveals(d: super::Deployment, key: crate::troops::ExplorerKey, coord: crate::troops::Coord) {
+fn after_detection_empty_reveals(d: super::Deployment, key: crate::troops::ExplorerKey) {
     snforge_std::interact_with_state(
-        d.games,
-        || crate::logic::expeditions::write_discovery(
-            crate::expeditions::ExpeditionDiscoveryKey {
-                game_id: key.game_id,
-                structure_id: army_home(key).entity_id,
-                epoch: crate::expeditions::region_day(
-                    crate::geometry::neighbor(coord, 0), crate::logic::settlement::spacing(),
-                ),
-            },
-            crate::expeditions::ExpeditionDiscovery {
-                empty_reveals: crate::oaths::DETECTION_EMPTY_REVEAL_LIMIT, ruin_cleared: false,
-            },
-        ),
+        d.games, || crate::logic::army_discovery::write(key, crate::oaths::DETECTION_EMPTY_REVEAL_LIMIT),
     );
 }
 
@@ -1175,13 +1212,17 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
             crate::logic::army_relics::store_ruin(
                 site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 2 },
             );
-            crate::logic::army_relics::award(key, site, FIXTURE_START + 10);
+            crate::logic::army_relics::award(
+                key, site, FIXTURE_START + 10, crate::balance::rules::RELIC_SECONDS_PER_RANK,
+            );
             crate::logic::army_relics::activate(key, crate::army_relics::RelicKind::Blade, 2, FIXTURE_START + 10, 1800);
             let ward_site = crate::resources::ResourceKey { game_id, entity_id: 980002 };
             crate::logic::army_relics::store_ruin(
                 ward_site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Ward, rank: 3 },
             );
-            crate::logic::army_relics::award(key, ward_site, FIXTURE_START + 10);
+            crate::logic::army_relics::award(
+                key, ward_site, FIXTURE_START + 10, crate::balance::rules::RELIC_SECONDS_PER_RANK,
+            );
             crate::logic::army_relics::activate(key, crate::army_relics::RelicKind::Ward, 3, FIXTURE_START + 10, 1800);
         },
     );

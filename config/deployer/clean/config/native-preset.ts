@@ -570,14 +570,17 @@ function buildDiscovery(preset: ReturnType<typeof nativePresetForId>) {
   const rules = preset.discovery;
   if (rules === undefined || (rules !== null) !== (preset.dayUnitSeconds !== 0))
     throw new Error("Explicit discovery rules are required for expedition presets only");
-  if (rules === null) return new CairoOption(CairoOptionVariant.None);
-  return new CairoOption(CairoOptionVariant.Some, {
-    beasts_bps: rules.beastsBps,
-    camp_bps: rules.campBps,
-    rift_bps: rules.riftBps,
-    ruin_bps: rules.ruinBps,
-    shrine_bps: rules.shrineBps,
-    well_bps: rules.wellBps,
+  const discovery = rules && {
+    layers: rules.layers.map((odds) => ({
+      herd_bps: odds.herdBps,
+      band_bps: odds.bandBps,
+      camp_bps: odds.campBps,
+      rift_bps: odds.riftBps,
+      ruin_bps: odds.ruinBps,
+      shrine_bps: odds.shrineBps,
+      well_bps: odds.wellBps,
+    })),
     empty_reveal_limit: rules.emptyRevealLimit,
-  });
+  };
+  return new CairoOption(discovery ? CairoOptionVariant.Some : CairoOptionVariant.None, discovery ?? undefined);
 }

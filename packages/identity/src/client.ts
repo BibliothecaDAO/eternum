@@ -184,6 +184,17 @@ export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable"] as const;
 export type SealCodeRefusal = (typeof SEAL_CODE_REFUSALS)[number];
 export const isSealCodeRefusal = (code: string | undefined): code is SealCodeRefusal =>
   (SEAL_CODE_REFUSALS as readonly (string | undefined)[]).includes(code);
+export const SHOP_RELAY_REFUSALS = [
+  "seal_already_held",
+  "pack_already_claimed",
+  "already_credited",
+  "game_ended",
+  "game_not_found",
+  "item_count_overflow",
+] as const;
+export type ShopRelayRefusal = (typeof SHOP_RELAY_REFUSALS)[number];
+export const isShopRelayRefusal = (code: string | undefined): code is ShopRelayRefusal =>
+  (SHOP_RELAY_REFUSALS as readonly (string | undefined)[]).includes(code);
 type SealCode = typeof sealCodeSchema.Type;
 
 /**

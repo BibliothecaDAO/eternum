@@ -174,16 +174,19 @@ pub fn stamina_after_attack(bar: u64, settled_at: u64, attack_at: u64) -> u64 {
     let ready = core::cmp::min(stamina.stamina_knight_max.into(), bar + regained);
     ready - stamina.stamina_attack_req.into() + stamina.capture_stamina_refund.into()
 }
+#[cfg(not(feature: "blitz"))]
 pub fn assert_expedition_capture(depth: u8) {
     let reveal_amount = crate::expeditions::depth_reward(
         1000 * RESOURCE_PRECISION * crate::logic::expeditions::depth_rules(depth).reveal_percent.into() / 100, depth,
     );
     assert_capture_with_reveal(depth, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, reveal_amount);
 }
+#[cfg(not(feature: "blitz"))]
 pub fn assert_capture_with_reveal(depth: u8, count: u128, tier: crate::troops::TroopTier, reveal_amount: u128) {
     assert_capture_at(depth, count, tier, reveal_amount, false, None);
 }
 // Search roll inputs, never the gameplay clock. Every chosen input is passed to the action unchanged.
+#[cfg(not(feature: "blitz"))]
 pub fn discovery_root(
     game_id: u32,
     rules: crate::expeditions::FrontierDiscoveryRules,
@@ -196,7 +199,7 @@ pub fn discovery_root(
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        if crate::discovery::frontier(rules, find_percent, empty_reveals, relic, seed) == expected {
+        if crate::logic::discovery::frontier(rules, find_percent, empty_reveals, relic, seed) == expected {
             return raw_root;
         }
     }
@@ -241,6 +244,7 @@ pub fn use_site(
     )
 }
 // Settles on day 1's first second and captures in its first minute, or with `late` in its last.
+#[cfg(not(feature: "blitz"))]
 pub fn assert_capture_at(
     depth: u8, count: u128, tier: crate::troops::TroopTier, reveal_amount: u128, late: bool, labor_room: Option<u128>,
 ) {
@@ -296,7 +300,7 @@ pub fn assert_capture_at(
     }
     let before_supplies = resources.resource_balance(labor_supply) + resources.resource_balance(essence_supply);
     let root = discovery_root(
-        game_id, home_discovery(d, home), 100, 0, Some(any_relic()), crate::discovery::Discovery::Camp,
+        game_id, home_discovery(d, home, depth), 100, 0, Some(any_relic()), crate::discovery::Discovery::Camp,
     );
     assert!(reveal_at < capture_at, "camp draw must precede the fixture capture");
     assert!(explore_with_root(d, game_id, explorer_id, root, reveal_at));
@@ -573,9 +577,12 @@ pub fn strong_frontier_army(d: super::Deployment, game_id: u32, key: ExplorerKey
     stop_cheat_caller_address(d.games);
     army
 }
-pub fn home_discovery(d: super::Deployment, home: ResourceKey) -> crate::expeditions::FrontierDiscoveryRules {
+#[cfg(not(feature: "blitz"))]
+pub fn home_discovery(
+    d: super::Deployment, home: ResourceKey, depth: u8,
+) -> crate::expeditions::FrontierDiscoveryRules {
     snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned),
+        d.games, || crate::logic::discovery::lore_rules(depth, crate::logic::research::require(home).learned),
     )
 }
 pub fn assert_on_site_guard_grid(depth: u8, guard: u128) {

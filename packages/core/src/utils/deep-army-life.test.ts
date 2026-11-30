@@ -1,8 +1,10 @@
+import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import { nativeOathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { dayOf } from "./days";
 import { armyDrain, deepArmyLife } from "./deep-army-life";
+import { currentArmy } from "./deep";
 import { oathBit } from "./oaths";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -15,6 +17,7 @@ const calendar = {
   dayUnitSeconds: 14_400,
 };
 const tick = 600;
+const precision = BigInt(RESOURCE_PRECISION);
 const rows: Record<string, unknown> = {
   DeepRules: { loss_per_tick: 20n },
   ArmyProgress: { oaths: 0 },
@@ -81,20 +84,20 @@ it("drains no army that stands above the Deep", () => {
   expect(armyDrain(above, army(3, 100n), start)).toBeUndefined();
 });
 
-it("stacks Vitriol and Antidote additively up to 75% until expiry, then resumes Vitriol drain", () => {
+it("subtracts flat Vitriol and Antidote protection through the expiry tick", () => {
   const first = Math.floor(start / tick);
   const vitriol = oathBit(nativeOathConstants.VITRIOL);
   const localRows: Record<string, unknown> = {
     ...rows,
-    DeepRules: { loss_per_tick: 200n },
+    DeepRules: { loss_per_tick: 200n * precision },
   };
   const keyed: Record<string, Record<number, unknown>> = {
     DeepArmy: { 1: { last_tick: BigInt(first) }, 2: { last_tick: BigInt(first) } },
     ArmyProgress: { 1: { oaths: vitriol }, 2: { oaths: vitriol } },
     ArmyDay: { 1: { day: 0n }, 2: { day: 0n } },
     ExplorerTroops: {
-      1: { game_id: 1, explorer_id: 1n, troops: { count: 340n } },
-      2: { game_id: 1, explorer_id: 2n, troops: { count: 200n } },
+      1: { game_id: 1, explorer_id: 1n, troops: { count: 500n * precision } },
+      2: { game_id: 1, explorer_id: 2n, troops: { count: 200n * precision } },
     },
     ArmyRelicEffect: {
       1: { rank: 3, expires_at: BigInt((first + 2) * tick) },
@@ -107,23 +110,53 @@ it("stacks Vitriol and Antidote additively up to 75% until expiry, then resumes 
     require: (model: string) => localRows[model],
   } as unknown as NativeFactStore;
 
-  const atStart = armyDrain(customStore, army(1, 340n), start)!;
-  expect(atStart.lossPerTick).toBe(70n);
+  const atStart = armyDrain(customStore, army(1, 500n * precision), start)!;
+  expect(atStart.lossPerTick).toBe(120n * precision);
   expect(atStart.ticksToEmpty).toBe(4);
   expect(atStart.breakdown).toMatchObject({
-    baseLossPerTick: 200n,
+    baseLossPerTick: 200n * precision,
     vitriolActive: true,
-    afterVitriolPerTick: 100n,
+    afterVitriolPerTick: 150n * precision,
     antidoteRank: 3,
-    antidoteReductionPercent: 15,
-    lossPerTick: 70n,
+    antidoteReductionTroops: 30,
+    lossPerTick: 120n * precision,
   });
 
-  const atMaxStack = armyDrain(customStore, army(2, 200n), start)!;
-  expect(atMaxStack.lossPerTick).toBe(50n);
-  expect(atMaxStack.ticksToEmpty).toBe(4);
+  const atMaxStack = armyDrain(customStore, army(2, 200n * precision), start)!;
+  expect(atMaxStack.lossPerTick).toBe(100n * precision);
+  expect(atMaxStack.ticksToEmpty).toBe(2);
 
-  const afterThreeTicks = armyDrain(customStore, army(1, 340n), start + 3 * tick)!;
-  expect(afterThreeTicks.lossPerTick).toBe(100n);
+  const afterThreeTicks = armyDrain(customStore, army(1, 500n * precision), start + 3 * tick)!;
+  expect(afterThreeTicks.lossPerTick).toBe(150n * precision);
   expect(afterThreeTicks.ticksToEmpty).toBe(1);
+});
+
+it("projects exact troop loss and remaining life for every rank, including zero loss", () => {
+  const vitriol = oathBit(nativeOathConstants.VITRIOL);
+  const cases: [number, number, number, number][] = [
+    ...[200, 190, 180, 170, 160, 150].map<[number, number, number, number]>((loss, tier) => [200, 0, tier, loss]),
+    ...[150, 140, 130, 120, 110, 100].map<[number, number, number, number]>((loss, tier) => [200, vitriol, tier, loss]),
+    [400, vitriol, 5, 300],
+    [80, vitriol, 5, 0],
+  ];
+  const count = 1_000n * precision;
+  const actor = army(1, count);
+  const first = Math.floor(start / tick);
+  for (const [base, oaths, rank, loss] of cases) {
+    const facts: Record<string, unknown> = {
+      ...rows,
+      DeepRules: { loss_per_tick: BigInt(base) * precision },
+      ArmyProgress: { oaths },
+      ArmyDay: { day: 0n },
+      DeepArmy: { last_tick: BigInt(first) },
+      ExplorerTroops: actor,
+      ArmyRelicEffect: { rank, expires_at: BigInt(start + tick) },
+    };
+    const store = {
+      get: (model: string) => facts[model],
+      require: (model: string) => facts[model],
+    } as unknown as NativeFactStore;
+    expect(deepArmyLife(store, actor, start).lossPerTick).toBe(BigInt(loss) * precision);
+    expect(currentArmy(store, actor, start + tick).troops.count).toBe(count - BigInt(loss) * precision);
+  }
 });

@@ -1,5 +1,6 @@
 pub mod army_combat;
 pub mod army_days;
+pub mod army_discovery;
 pub mod army_relics;
 pub mod army_slot_storage;
 pub mod army_slots;
@@ -23,6 +24,7 @@ pub mod deep_garrisons;
 pub mod deep_sites;
 pub mod deep_ticks;
 pub mod deposits;
+#[cfg(not(feature: "blitz"))]
 pub mod discovery;
 pub mod economy;
 pub mod entry;

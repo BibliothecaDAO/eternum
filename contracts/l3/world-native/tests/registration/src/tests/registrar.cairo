@@ -394,10 +394,7 @@ fn a_materialized_home_ring_moves_and_explores_without_a_roll() {
     );
     let before = troops.resolved_explorer(key).unwrap();
     let progress_before = snforge_std::interact_with_state(d.games, || crate::logic::progression::read(key));
-    let discovery_key = crate::expeditions::ExpeditionDiscoveryKey { game_id, structure_id: 1, epoch: 0 };
-    let discovery_before = snforge_std::interact_with_state(
-        d.games, || crate::logic::expeditions::discovery(discovery_key),
-    );
+    let discovery_before = snforge_std::interact_with_state(d.games, || crate::logic::army_discovery::read(key));
     let mut balances = array![];
     for resource in array![23_u8, 26, 38].span() {
         balances
@@ -438,10 +435,7 @@ fn a_materialized_home_ring_moves_and_explores_without_a_roll() {
     );
     let after = troops.resolved_explorer(key).unwrap();
     assert_eq!(progress_before, snforge_std::interact_with_state(d.games, || crate::logic::progression::read(key)));
-    assert_eq!(
-        discovery_before,
-        snforge_std::interact_with_state(d.games, || crate::logic::expeditions::discovery(discovery_key)),
-    );
+    assert_eq!(discovery_before, snforge_std::interact_with_state(d.games, || crate::logic::army_discovery::read(key)));
     assert_eq!(after.coord, target);
     assert_eq!(before.troops.stamina.inline().amount - after.troops.stamina.inline().amount, move_cost);
     assert!(!map.occupancy(target_key).unwrap().is_structure);

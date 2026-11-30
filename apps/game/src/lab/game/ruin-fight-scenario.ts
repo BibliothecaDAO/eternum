@@ -1,6 +1,7 @@
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { collectArmyRelic } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, StructureType } from "@bibliothecadao/types";
 
@@ -49,7 +50,7 @@ const ruinScenario = (
     {
       model: "ExpeditionDiscovery",
       key: store.wireKeyOf("ExpeditionDiscovery", discoveryKey) ?? "0x1ab9f",
-      value: wire(discovery ?? { ...discoveryKey, empty_reveals: 0, ruin_cleared: false }),
+      value: wire(discovery ?? { ...discoveryKey, ruin_cleared: false }),
     },
     ...siteAt(store, ruinTile, { ...army.troops, count: guardTroops * PRECISION }, StructureType.Ruin),
     {
@@ -102,6 +103,22 @@ const clearTheRuin = (chain: NativeFactStore, explorerId: bigint, player: string
   const guard = chain.require("Guard", { game_id: 1, structure_id: BigInt(SITE), slot: 0 });
   const site = chain.require("ExpeditionSite", { game_id: 1, entity_id: BigInt(SITE) });
   const relic = chain.require("RuinRelic", { game_id: 1, entity_id: BigInt(SITE) });
+  const armyKey = { game_id: 1, explorer_id: explorerId };
+  const loadout = chain.require("ArmyRelics", armyKey);
+  const effectKey = { ...armyKey, kind: RELIC.kind };
+  const effect = chain.get("ArmyRelicEffect", effectKey) ?? null;
+  const rules = chain.require("SliceRules", { game_id: 1 });
+  const pickup = collectArmyRelic(loadout.blade, relic.rank, effect, BigInt(now), rules.relic_seconds_per_rank);
+  const effectFact =
+    effect !== pickup.effect
+      ? [
+          {
+            model: "ArmyRelicEffect" as const,
+            key: chain.wireKeyOf("ArmyRelicEffect", effectKey)!,
+            value: pickup.effect && wire({ ...effectKey, ...pickup.effect }),
+          },
+        ]
+      : [];
   const stamina = army.troops.stamina as { Inline: { amount: bigint } };
   const before = army.troops.count;
   const after = before - TROOPS_LOST * PRECISION;
@@ -138,15 +155,31 @@ const clearTheRuin = (chain: NativeFactStore, explorerId: bigint, player: string
     { model: "RuinRelic", key: chain.wireKeyOf("RuinRelic", { game_id: 1, entity_id: BigInt(SITE) })!, value: null },
     {
       model: "ArmyRelics",
-      key: chain.wireKeyOf("ArmyRelics", { game_id: 1, explorer_id: explorerId })!,
+      key: chain.wireKeyOf("ArmyRelics", armyKey)!,
+      value: wire({ ...loadout, blade: pickup.carriedRank }),
+    },
+    ...effectFact,
+    {
+      model: "StoryEvent",
+      key: "relic",
       value: wire({
+        version: 2,
         game_id: 1,
-        explorer_id: explorerId,
-        blade: relic.kind === "Blade" ? relic.rank : 0,
-        ward: relic.kind === "Ward" ? relic.rank : 0,
-        plunder: relic.kind === "Plunder" ? relic.rank : 0,
-        stamina_regen: relic.kind === "StaminaRegen" ? relic.rank : 0,
-        antidote: relic.kind === "Antidote" ? relic.rank : 0,
+        owner: player,
+        entity_id: explorerId,
+        tx_hash: "0x0",
+        timestamp: now,
+        story: {
+          RelicCollected: {
+            explorer_id: explorerId,
+            site_id: SITE,
+            kind: relic.kind,
+            found_rank: relic.rank,
+            previous_rank: pickup.previousRank,
+            result_rank: pickup.resultRank,
+            outcome: { [pickup.outcome]: null },
+          },
+        },
       }),
     },
     {

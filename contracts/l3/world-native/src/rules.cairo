@@ -1,7 +1,7 @@
 pub const RELIC_BLADE_BPS: u32 = 1000;
 pub const RELIC_WARD_BPS: u32 = 500;
 pub const RELIC_PLUNDER_BPS: u32 = 2000;
-pub const RELIC_ANTIDOTE_BPS: u32 = 500;
+pub const RELIC_ANTIDOTE_TROOPS_PER_RANK: u32 = 10;
 pub const STAMINA_REGEN_RELIC_STEP_PERCENT: u32 = 20;
 pub const ATTRIBUTE_CAP: u8 = 5;
 pub const SCOUT_EXPLORE_STAMINA: u8 = 10;
@@ -503,12 +503,10 @@ pub struct SpeedConfig {
 }
 
 pub const WELL_REFILL_PERCENT: u8 = 40;
-pub const BEAST_HERD_SHARE: u8 = 1;
-pub const BEAST_BAND_SHARE: u8 = 2;
 
 pub const FRONTIER_REPORT_GRACE_SECONDS: u32 = crate::days::FRONTIER_REPORT_GRACE_SECONDS;
 
-pub const SPIRE_REVEAL_LIMIT: u8 = 10;
+pub const SPIRE_REVEAL_LIMIT: u8 = 40;
 
 pub const DEEP_FOUNDATION: u8 = 0;
 pub const DEEP_CORE: u8 = 1;

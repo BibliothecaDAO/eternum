@@ -285,6 +285,19 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     const kindLabel = kind ? armyRelicKindName(kind) : undefined;
     if (!kindLabel || !outcome || !found || !result) throw new Error("Incomplete relic story");
     const army = describeExplorer(payload.explorer_id, components, playerOf(event, components, resolvePlayerName));
+    if (outcome === "ExtendedActive") {
+      return rankedStory([`${kindLabel} `, result, " extended"], [`${army} · time added to the active relic`], "prize");
+    }
+    if (outcome === "ReplacedActive" && previous) {
+      return rankedStory(
+        ["Active ", `${kindLabel} `, previous, " ended"],
+        [`${army} · `, result, " carried unused"],
+        "scroll",
+      );
+    }
+    if (outcome === "DiscardedActive") {
+      return rankedStory([`${kindLabel} `, found, " lost"], [`${army} · active `, result, " continues"], "scroll");
+    }
     if (outcome === "Merged" && previous) {
       return rankedStory(
         [`${kindLabel} `, result, " forged"],
@@ -296,7 +309,7 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
       return rankedStory([`${kindLabel} `, result, " replaced"], [`${army} · `, previous, " → ", result], "prize");
     }
     if (outcome === "Discarded") {
-      return rankedStory([`${kindLabel} `, found, " discarded"], [`${army} · kept `, result], "scroll");
+      return rankedStory([`${kindLabel} `, found, " lost"], [`${army} · kept `, result], "scroll");
     }
     return rankedStory([`${kindLabel} `, result, " collected"], [army], "prize");
   },

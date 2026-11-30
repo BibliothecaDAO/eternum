@@ -139,22 +139,24 @@ pub mod GamesFixture {
     #[starknet::embeddable]
     pub impl GuardInitializationFixture<
         TContractState, +Drop<TContractState>,
-    > of crate::guards::IGuardInitialization<TContractState> {
+    > of crate::guards::IFrontierGuardInitialization<TContractState> {
         fn initialize_structure_guards(
             ref self: TContractState,
             key: crate::resources::ResourceKey,
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
+            band: bool,
         ) {
-            crate::guards::IGuardInitializationDispatcherTrait::initialize_structure_guards(
-                crate::guards::IGuardInitializationLibraryDispatcher {
+            crate::guards::IFrontierGuardInitializationDispatcherTrait::initialize_structure_guards(
+                crate::guards::IFrontierGuardInitializationLibraryDispatcher {
                     class_hash: fixture_class(key.game_id, crate::slots::MAP),
                 },
                 key,
                 seed,
                 timestamp,
                 rules,
+                band,
             )
         }
     }

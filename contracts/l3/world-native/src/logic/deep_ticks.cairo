@@ -11,6 +11,7 @@ use crate::stamina::StaminaSourceTrait;
 struct Guard {
     key: GuardKey,
     home: u64,
+    loss: u128,
     end: u64,
 }
 
@@ -33,7 +34,6 @@ struct Held {
     glory: Span<u128>,
     contribution: Span<u128>,
     owed: Span<u128>,
-    loss: u128,
     day_end: u64,
 }
 
@@ -172,10 +172,11 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
                     day_end = crate::days::day_at_index(context.game.unbox(), unit, site.day).end;
                 },
             }
-            let troops = crate::logic::guards::guard(key).troops.count;
-            assert!(troops != 0, "empty garrison holds a Deep slot");
-            guards.append(Guard { key, home, end: day_end });
-            counts.append(troops);
+            let guard = crate::logic::guards::guard(key);
+            assert!(guard.troops.count != 0, "empty garrison holds a Deep slot");
+            let loss = crate::army_relics::deep_loss_for_army(guard.oaths, rules.loss_per_tick, 0);
+            guards.append(Guard { key, home, loss, end: day_end });
+            counts.append(guard.troops.count);
             ticks.append(cursor);
             zeros.append(0);
         }
@@ -201,7 +202,6 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
         glory: zeros,
         contribution: zeros,
         owed: zeros,
-        loss: rules.loss_per_tick,
         day_end,
     }
 }
@@ -229,7 +229,7 @@ fn drain(held: Held, boundary: u64, interval: u64) -> (Held, u64) {
             ticks.append(last_tick);
             continue;
         }
-        let after = crate::deep::troops_after_ticks(before, last_tick, tick, held.loss);
+        let after = crate::deep::troops_after_ticks(before, last_tick, tick, guard.loss);
         if after == 0 {
             deaths += 1;
         }

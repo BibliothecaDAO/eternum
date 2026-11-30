@@ -171,7 +171,8 @@ export const factWireTypes = [
     type: "struct",
     name: "world_native::expeditions::FrontierDiscoveryRules",
     members: [
-      { name: "beasts_bps", type: "core::integer::u16" },
+      { name: "herd_bps", type: "core::integer::u16" },
+      { name: "band_bps", type: "core::integer::u16" },
       { name: "camp_bps", type: "core::integer::u16" },
       { name: "rift_bps", type: "core::integer::u16" },
       { name: "ruin_bps", type: "core::integer::u16" },
@@ -1135,7 +1136,13 @@ export function defineFactModels({ struct, model: declare }) {
         meaning:
           row.name === "ExpeditionSpire"
             ? "No eligible Spire reveals on this home, day and layer yet."
-            : "No empty player reveals in this expedition yet.",
+            : "No cleared ruin is recorded for this home and day.",
+      };
+    if (row.name === "ArmyDiscovery")
+      row.absence = {
+        parent: "ExplorerTroops",
+        value: "zero",
+        meaning: "This army has no published discovery streak.",
       };
     if (row.name === "ArmyRelics" || row.name === "ArmyRelicEffect")
       row.absence = {
@@ -1497,6 +1504,9 @@ export function defineFactModels({ struct, model: declare }) {
     model("RuinCache", "game", struct("resources::ResourceKey"), [{ name: "fragments", type: "core::integer::u128" }]),
     model("ArmyCombat", "game", struct("troops::ExplorerKey"), struct("combat::ArmyCombat")),
     model("ArmyProgress", "game", struct("troops::ExplorerKey"), struct("progression::ArmyProgress")),
+    model("ArmyDiscovery", "game", struct("troops::ExplorerKey"), [
+      { name: "empty_reveals", type: "core::integer::u8" },
+    ]),
     model("ArmyDay", "game", struct("troops::ExplorerKey"), [{ name: "day", type: "core::integer::u64" }]),
     model(
       "DeepTick",
@@ -1830,6 +1840,7 @@ export const syncScopes = {
   RuinCache: { entities: ["entity_id"] },
   ExpeditionDiscovery: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionSpire: { realms: ["structure_id"], epoch: "epoch" },
+  ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },
   AspectActivity: shared,
   DeepTick: shared,

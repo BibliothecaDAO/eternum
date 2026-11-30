@@ -21,6 +21,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { formatDuration } from "@bibliothecadao/types";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 
 import { campBeside, placeSite, SITE, SITE_TILE } from "../sites/site-fixture";
@@ -144,6 +145,36 @@ it("previews automatic merge, replace, and discard outcomes without blocking the
   expect(host.querySelector("[data-relic-outcome-duration]")).toBeNull();
   await act(async () => button("Attack")!.click());
   expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
+});
+
+it("previews a matching, higher or lower find against the selected army's active relic", () => {
+  const { host, store, button } = ruinCard();
+  const key = { game_id: 1, explorer_id: 201, kind: "Blade" };
+  const active = (rank: number, expires_at = 351) =>
+    act(() => store.applyFacts([{ model: "ArmyRelicEffect", key: "0xb3", value: { ...key, rank, expires_at } }]));
+  active(4);
+  expect(host.querySelector('[data-relic-outcome="ExtendedActive"]')?.textContent).toContain(
+    RELIC_WORDS.previewExtended("IV"),
+  );
+  const rules = store.require("SliceRules", { game_id: 1 });
+  expect(host.querySelector("[data-relic-outcome-duration]")?.textContent).toBe(
+    RELIC_WORDS.timeAdded(relicDuration({ kind: "Blade", rank: 4 }, rules)),
+  );
+  active(3);
+  expect(host.querySelector('[data-relic-outcome="ReplacedActive"]')?.textContent).toContain(
+    RELIC_WORDS.previewReplacedActive("III", "IV", formatDuration(1, { days: false })),
+  );
+  const unusedDuration = RELIC_WORDS.lastsOnceUsed(relicDuration({ kind: "Blade", rank: 4 }, rules));
+  expect(host.querySelector("[data-relic-outcome-duration]")?.textContent).toBe(unusedDuration);
+  expect(host.querySelector("[data-relic-duration]")?.textContent).toBe(unusedDuration);
+  active(5);
+  expect(host.querySelector('[data-relic-outcome="DiscardedActive"]')?.textContent).toContain(
+    RELIC_WORDS.previewDiscardedActive("V"),
+  );
+  expect(host.querySelector("[data-relic-outcome-duration]")).toBeNull();
+  expect(button("Attack")?.disabled).toBe(false);
+  active(4, 350);
+  expect(host.querySelector('[data-relic-outcome="Collected"]')).not.toBeNull();
 });
 
 it("withholds the attack while the ruin's reward or the army's relics are still arriving", async () => {

@@ -575,12 +575,11 @@ describe("declared fact absence", () => {
         game_id: 1,
         structure_id: 7,
         epoch: "0",
-        empty_reveals: 1,
         ruin_cleared: true,
       }),
     ]);
     const counter = { game_id: 1, structure_id: 7, epoch: 0n };
-    expect(store.requireOrAbsent("ExpeditionDiscovery", counter).known?.empty_reveals).toBe(1);
+    expect(store.requireOrAbsent("ExpeditionDiscovery", counter).known?.ruin_cleared).toBe(true);
 
     expect(store.requireOrAbsent("ArmySlot", { ...slot, epoch: 1n }).unknown).toContain("OUTSIDE_SNAPSHOT_SCOPE");
     expect(store.requireOrAbsent("ArmySlot", { ...slot, structure_id: 8 }).unknown).toContain("OUTSIDE_SNAPSHOT_SCOPE");
@@ -599,6 +598,20 @@ describe("declared fact absence", () => {
         "OUTSIDE_SNAPSHOT_SCOPE",
       );
   });
+  it("reads each army's discovery streak after applying a replacement snapshot", () => {
+    const store = new NativeFactStore();
+    const first = { game_id: 1, explorer_id: 10n };
+    const second = { game_id: 1, explorer_id: 11n };
+    store.setSnapshot({ gameId: 1, complete: false, timestamp: 350 });
+    store.applyFacts([
+      set("0x71", "ArmyDiscovery", { ...first, empty_reveals: 7 }),
+      set("0x72", "ArmyDiscovery", { ...second, empty_reveals: 1 }),
+    ]);
+    store.setSnapshot({ gameId: 1, complete: true, timestamp: 350 });
+    expect(store.require("ArmyDiscovery", first).empty_reveals).toBe(7);
+    expect(store.require("ArmyDiscovery", second).empty_reveals).toBe(1);
+  });
+
   it("musters into the lowest vacant slot, on a fresh bar or the one its last army left", () => {
     const store = new NativeFactStore();
     store.applyFacts([set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 })]);
@@ -696,8 +709,7 @@ describe("declared fact absence", () => {
     const store = new NativeFactStore();
     const tickSeconds = 10;
     const baseLoss = 200n * BigInt(RESOURCE_PRECISION);
-    const vitriolLoss = (baseLoss * BigInt(100 - nativeOathConstants.VITRIOL_REDUCTION_PERCENT)) / 100n;
-    const initialCount = vitriolLoss * 3n;
+    const initialCount = baseLoss * 2n;
     store.applyFacts([
       set("0x100", "SliceRules", {
         ...release.definition.rules,

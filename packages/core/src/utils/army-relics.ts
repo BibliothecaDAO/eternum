@@ -1,8 +1,8 @@
-import { ARMY_RELIC_KIND_NAMES, ResourcesIds } from "@bibliothecadao/types";
+import { ARMY_RELIC_KIND_NAMES, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { holdsOath } from "./oaths";
+import { oathDeepLossPerTick } from "./oaths";
 
 export function armyRelicsEnabled(store: Pick<NativeFactStore, "get">, gameId: number): boolean | undefined {
   const rules = store.get("SliceRules", { game_id: gameId });
@@ -11,6 +11,7 @@ export function armyRelicsEnabled(store: Pick<NativeFactStore, "get">, gameId: n
 
 type ArmyKey = Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">;
 type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
+type PercentRelicKind = Exclude<RelicKind, "Antidote">;
 
 const RELIC_KIND_NAMES: Record<RelicKind, string> = ARMY_RELIC_KIND_NAMES;
 
@@ -23,8 +24,7 @@ const BONUS_PER_RANK = {
   Ward: nativeRuleConstants.RELIC_WARD_BPS,
   Plunder: nativeRuleConstants.RELIC_PLUNDER_BPS,
   StaminaRegen: nativeRuleConstants.STAMINA_REGEN_RELIC_STEP_PERCENT * 100,
-  Antidote: nativeRuleConstants.RELIC_ANTIDOTE_BPS,
-} satisfies Record<RelicKind, number>;
+} satisfies Record<PercentRelicKind, number>;
 
 const SLOT_FIELDS = {
   Blade: "blade",
@@ -39,72 +39,83 @@ export type ArmyRelicLoadout = Pick<
   "blade" | "ward" | "plunder" | "stamina_regen" | "antidote"
 >;
 
-export type RelicCollectOutcome = "Collected" | "Replaced" | "Merged" | "Discarded";
+export type RelicCollectOutcome =
+  | "Collected"
+  | "Replaced"
+  | "Merged"
+  | "Discarded"
+  | "ExtendedActive"
+  | "ReplacedActive"
+  | "DiscardedActive";
+
+export type ArmyRelicEffect = Pick<NativeRows["ArmyRelicEffect"], "rank" | "expires_at">;
 
 export function armyRelicRank(loadout: ArmyRelicLoadout | null | undefined, kind: RelicKind): number {
   return loadout ? loadout[SLOT_FIELDS[kind]] : 0;
 }
 
 export function collectArmyRelic(
-  loadout: ArmyRelicLoadout | null | undefined,
-  found: { kind: RelicKind; rank: number },
+  carriedRank: number,
+  foundRank: number,
+  effect: ArmyRelicEffect | null,
+  now: bigint,
+  secondsPerRank: number,
 ): {
-  loadout: ArmyRelicLoadout;
+  carriedRank: number;
+  effect: ArmyRelicEffect | null;
   previousRank: number;
   resultRank: number;
   outcome: RelicCollectOutcome;
 } {
-  const current: ArmyRelicLoadout = loadout ?? {
-    blade: 0,
-    ward: 0,
-    plunder: 0,
-    stamina_regen: 0,
-    antidote: 0,
-  };
-  const field = SLOT_FIELDS[found.kind];
-  const previousRank = current[field];
-  if (previousRank === 0) {
+  if (effect && now < effect.expires_at) {
+    const previousRank = effect.rank;
+    if (foundRank === previousRank) {
+      return {
+        carriedRank,
+        effect: { ...effect, expires_at: effect.expires_at + BigInt(secondsPerRank) * BigInt(foundRank) },
+        previousRank,
+        resultRank: previousRank,
+        outcome: "ExtendedActive",
+      };
+    }
+    if (foundRank > previousRank) {
+      return { carriedRank: foundRank, effect: null, previousRank, resultRank: foundRank, outcome: "ReplacedActive" };
+    }
+    return { carriedRank, effect, previousRank, resultRank: previousRank, outcome: "DiscardedActive" };
+  }
+
+  const previousRank = carriedRank;
+  if (previousRank === 0 || foundRank > previousRank) {
     return {
-      loadout: { ...current, [field]: found.rank },
+      carriedRank: foundRank,
+      effect,
       previousRank,
-      resultRank: found.rank,
-      outcome: "Collected",
+      resultRank: foundRank,
+      outcome: previousRank === 0 ? "Collected" : "Replaced",
     };
   }
-  if (previousRank === found.rank && previousRank < nativeRuleConstants.ATTRIBUTE_CAP) {
+  if (foundRank === previousRank && previousRank < nativeRuleConstants.ATTRIBUTE_CAP) {
     const resultRank = previousRank + 1;
-    return {
-      loadout: { ...current, [field]: resultRank },
-      previousRank,
-      resultRank,
-      outcome: "Merged",
-    };
+    return { carriedRank: resultRank, effect, previousRank, resultRank, outcome: "Merged" };
   }
-  if (found.rank > previousRank) {
-    return {
-      loadout: { ...current, [field]: found.rank },
-      previousRank,
-      resultRank: found.rank,
-      outcome: "Replaced",
-    };
-  }
-  return { loadout: current, previousRank, resultRank: previousRank, outcome: "Discarded" };
+  return { carriedRank, effect, previousRank, resultRank: previousRank, outcome: "Discarded" };
 }
 
 export function deepLossForArmy(oaths: number, baseLoss: bigint, antidoteRank: number): bigint {
-  const vitriolBps = holdsOath(oaths, nativeOathConstants.VITRIOL)
-    ? nativeOathConstants.VITRIOL_REDUCTION_PERCENT * 100
-    : 0;
-  const antidoteBps = antidoteRank > 0 ? BONUS_PER_RANK.Antidote * antidoteRank : 0;
-  const reductionBps = Math.min(vitriolBps + antidoteBps, 10_000);
-  return (baseLoss * BigInt(10_000 - reductionBps)) / 10_000n;
+  const afterVitriol = oathDeepLossPerTick(oaths, baseLoss);
+  const reduction = BigInt(antidoteTroopsPerTick(antidoteRank)) * BigInt(RESOURCE_PRECISION);
+  return afterVitriol > reduction ? afterVitriol - reduction : 0n;
+}
+
+export function antidoteTroopsPerTick(rank: number): number {
+  return rank * nativeRuleConstants.RELIC_ANTIDOTE_TROOPS_PER_RANK;
 }
 
 /** A missing effect is zero only once the army's snapshot proves its absence. */
 export function armyRelicBonus(
   store: Pick<NativeFactStore, "requireOrAbsent">,
   army: ArmyKey,
-  kind: RelicKind,
+  kind: PercentRelicKind,
   timestamp: number,
 ): number | undefined {
   const result = store.requireOrAbsent("ArmyRelicEffect", {
@@ -137,7 +148,7 @@ export function staminaRegenBoost(
   if (effect.rank === 0 || Number(effect.expires_at) <= settledAt) return none;
   return {
     incr_stamina_regen_percent_num: BONUS_PER_RANK.StaminaRegen * effect.rank,
-    incr_stamina_regen_seconds_left: Number(effect.expires_at) - settledAt,
+    incr_stamina_regen_seconds_left: Math.min(Number(effect.expires_at) - settledAt, 65535),
   };
 }
 

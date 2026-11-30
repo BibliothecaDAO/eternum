@@ -32,6 +32,7 @@ import {
   FRONTIER_BUILDING_TYPES,
   FRONTIER_TROOP_NAMES,
   LAYER_NAMES,
+  RESOURCE_PRECISION,
   SEAL_PRICE_CENTS,
   TIER_WORDS,
   TroopType,
@@ -118,6 +119,7 @@ export const frontierPhrases = (
     buildingCopyMultiplier,
     isOnePerRealm,
     oathAttackStamina,
+    oathDeepLossPerTick,
     oathFuryRefund,
     oathSitePay,
     relicsPerLayer,
@@ -188,6 +190,10 @@ export const frontierPhrases = (
   const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
+  const precision = BigInt(RESOURCE_PRECISION);
+  const vitriolLoss = Number(
+    oathDeepLossPerTick(bit(nativeOaths.VITRIOL), BigInt(preset.deep.lossPerTick) * precision) / precision,
+  );
   const angerAttack = oathAttackStamina(bit(nativeOaths.ANGER), stamina.staminaAttackReq);
   const furyBase = oathFuryRefund(bit(nativeOaths.FURY), stamina.staminaAttackReq);
   const furyAnger = oathFuryRefund(bit(nativeOaths.FURY) | bit(nativeOaths.ANGER), angerAttack);
@@ -376,7 +382,7 @@ export const frontierPhrases = (
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
         `including an Essence core's ${n(preset.deep.corePerTick)} Essence and an Ethereal mine's ${n(preset.deep.minePerTick)} labor — is one pool for the whole site, split among its surviving guards by troop count.`,
         `the Heart pays ${n(preset.deep.buildingPay.center)} hyperstructure height and Glory per tick. A ring Archive pays ${n(preset.deep.buildingPay.ring)}.`,
-        `loses ${n(preset.deep.lossPerTick)} troops`,
+        `armies and garrison slots lose ${n(preset.deep.lossPerTick)} troops each, or ${n(vitriolLoss)} with Vitriol`,
         `${n(preset.deep.corePerTick)} Essence per tick (no Glory)`,
         `${n(preset.deep.minePerTick)} labor per tick (no Glory)`,
         `reaches ${n(preset.deep.altarThreshold)}`,
@@ -399,6 +405,7 @@ export const frontierPhrases = (
         `discarding skips the offered Oaths with no reward.`,
         rerollRule,
         `Strong Oath pairs`,
+        `Vitriol cuts poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} troops per tick in the field and in a guard slot`,
         (() => {
           const net = (mask) => {
             const cost = oathAttackStamina(mask, stamina.staminaAttackReq);
@@ -706,7 +713,7 @@ export const loadBalanceSources = async () => {
     const { isOnePerRealm } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/realm-research.ts"),
     );
-    const { oathAttackStamina, oathFuryRefund, oathSitePay } = await server.ssrLoadModule(
+    const { oathAttackStamina, oathDeepLossPerTick, oathFuryRefund, oathSitePay } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/oaths.ts"),
     );
     const { logisticsStamina } = await server.ssrLoadModule(
@@ -780,6 +787,7 @@ export const loadBalanceSources = async () => {
       buildingCopyMultiplier,
       isOnePerRealm,
       oathAttackStamina,
+      oathDeepLossPerTick,
       oathFuryRefund,
       oathSitePay,
       relicsPerLayer,

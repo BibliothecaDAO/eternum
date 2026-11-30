@@ -80,7 +80,7 @@ export interface UnitDetailsSubject {
   vsCategory?: TroopType;
   oaths?: number;
   relics?: readonly UnitRelicBoost[];
-  deepLossPerTick?: number;
+  deepPoison?: { base: number; rate: string };
   share?: string;
   timeLeft?: string;
   actions?: (close: () => void) => ReactNode;
@@ -338,7 +338,7 @@ const UnitDetailsCard = ({
           ))}
         </div>
       )}
-      {oathList !== undefined && <UnitOathsSection oaths={oathList} deepLossPerTick={subject.deepLossPerTick} />}
+      {oathList !== undefined && <UnitOathsSection oaths={oathList} deepLossPerTick={subject.deepPoison?.base} />}
       {subject.relics !== undefined && <UnitRelicsSection relics={subject.relics} />}
       {pinned && subject.actions && (
         <div className="unit-details-popover__actions" data-unit-details-actions="">
@@ -349,13 +349,7 @@ const UnitDetailsCard = ({
   );
 };
 
-const UnitOathsSection = ({
-  oaths,
-  deepLossPerTick,
-}: {
-  oaths: readonly number[];
-  deepLossPerTick: number | undefined;
-}) => (
+const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]; deepLossPerTick?: number }) => (
   <div className="unit-details-popover__section" data-unit-oaths="">
     <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.oaths}</span>
     {oaths.length === 0 ? (
@@ -464,6 +458,9 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
     }
     if (subject.share) {
       rows.push({ label: UNIT_DETAILS_WORDS.rows.share, value: subject.share });
+    }
+    if (subject.deepPoison) {
+      rows.push({ label: UNIT_DETAILS_WORDS.rows.poison, value: subject.deepPoison.rate });
     }
     if (subject.timeLeft) {
       rows.push({ label: UNIT_DETAILS_WORDS.rows.timeLeft, value: subject.timeLeft });

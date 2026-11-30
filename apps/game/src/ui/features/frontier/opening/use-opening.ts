@@ -10,6 +10,7 @@ import {
   DAILY_QUEST_MODELS,
   entityHomeNamespace,
   expeditionRealmSite,
+  fragmentCommandSold,
   fragmentsSold,
   getBuildingQuantity,
   readDailyQuest,
@@ -43,6 +44,8 @@ import { buildingRate } from "../production/store-makers";
 import { useRealmStores } from "../realm-stores";
 import { useResearchTree } from "../research/research-facts";
 import { canResearchNow } from "../research/research-tree";
+import { ARMY_RELIC_MODELS, canFillArmyRelics, hasArmyRelics, readArmyRelics } from "../relics/army-relics";
+import { ACCOUNT_ITEM_MODELS, readAccountItems } from "../value/shop-items";
 import { type Opened, type OpeningContext } from "./opening";
 import {
   accountProgress,
@@ -66,7 +69,14 @@ import {
 } from "./opening-store";
 import { playSound } from "@/audio/sound-cues";
 
-const CONTEXT_MODELS = ["RealmKnowledge", "ArmyRelics", "ArmyProgress", "HomeAspect", "TileOpt"] as const;
+const CONTEXT_MODELS = [
+  "RealmKnowledge",
+  ...ARMY_RELIC_MODELS,
+  ...ACCOUNT_ITEM_MODELS,
+  "ArmyProgress",
+  "HomeAspect",
+  "TileOpt",
+] as const;
 const RETRY_MS = 15_000;
 
 export function useOpening(
@@ -224,8 +234,15 @@ function useOpeningContext(
     const progress = setup.store.get("ArmyProgress", { game_id: realm.game_id, explorer_id: army.explorerId });
     return progress !== undefined && progress.oaths !== 0;
   });
-  const hasRelic = armies.some((army) =>
-    carriesRelic(setup.store.get("ArmyRelics", { game_id: realm.game_id, explorer_id: army.explorerId })),
+  const armyRelics = armies.map((army) => ({
+    army,
+    relics: readArmyRelics(setup.store, realm.game_id, army.explorerId, now),
+  }));
+  const hasRelic = armyRelics.some(({ relics }) => hasArmyRelics(relics));
+  const canUseItem = fragmentCommandSold(setup.store, realm.game_id, "UseItem");
+  const fillRelicsHeld = readAccountItems(setup.store, realm.game_id, BigInt(realm.owner)).FillRelics;
+  const canFillRelics = armyRelics.some(({ army, relics }) =>
+    canFillArmyRelics(relics, canUseItem, army.ethereal, fillRelicsHeld),
   );
   const inVeil = armies.some((army) => army.ethereal === 1);
   const inEthereal = armies.some((army) => army.ethereal !== undefined);
@@ -282,6 +299,7 @@ function useOpeningContext(
     fragmentsSold: fragmentsSold(setup.store, realm.game_id),
     outOfStamina,
     hasRelic,
+    canFillRelics,
     openedToday: openedSurface === "today",
     openedQuest: questOpen,
     openedResearch: openedSurface === "research",
@@ -317,9 +335,3 @@ function countExploredBeyondHomeRing(
   }
   return count;
 }
-
-const carriesRelic = (
-  relics: Pick<NativeRows["ArmyRelics"], "blade" | "ward" | "plunder" | "stamina_regen" | "antidote"> | undefined,
-): boolean =>
-  relics !== undefined &&
-  [relics.blade, relics.ward, relics.plunder, relics.stamina_regen, relics.antidote].some((rank) => rank > 0);

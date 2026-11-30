@@ -27,7 +27,7 @@ fn setup(kind: u8) -> (Deployment, ExplorerKey, crate::expeditions::FrontierDisc
     let discovery = interact_with_state(
         d.games,
         || crate::logic::discovery::lore_rules(
-            crate::logic::research::require(ResourceKey { game_id, entity_id: home }).learned,
+            0, crate::logic::research::require(ResourceKey { game_id, entity_id: home }).learned,
         ),
     );
     (d, key, discovery)
@@ -187,7 +187,7 @@ fn veterans_counts_each_oath_taken_and_neither_a_pass_nor_a_refused_repeat() {
         ),
     );
     let rules = interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned),
+        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
     );
     let root = discovery_root(key.game_id, rules, 100, 0, Some(ruin_relic()), Discovery::Shrine);
     let pass = crate::oaths::ChooseOath {
