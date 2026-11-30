@@ -418,7 +418,7 @@ export function buildPanelAuditExpression(selector) {
       cardGrids.push({
         label: describeGrid(grid),
         explicit,
-        equalRows: grid.hasAttribute("data-equal-rows") || grid.hasAttribute("data-shelf"),
+        equalRows: grid.hasAttribute("data-equal-rows"),
         items: items.map(({ label, tag, cellTop, rect }) => ({ label, tag, cellTop, rect })),
       });
     }

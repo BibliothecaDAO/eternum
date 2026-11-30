@@ -432,6 +432,12 @@ describe("panel sweep in-browser collector", () => {
     setRect(dc, 16, 592, 194, 160);
     setRect(wd, 220, 592, 194, 160);
 
+    expect(judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" })).toEqual({
+      ok: true,
+      failures: [],
+    });
+
+    locked.setAttribute("data-equal-rows", "");
     const cosmeticsFail = judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" });
     expect(cosmeticsFail.ok).toBe(false);
     expect(cosmeticsFail.failures[0]).toMatchObject({
