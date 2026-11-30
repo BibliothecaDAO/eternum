@@ -2010,9 +2010,8 @@ export const SIGN_IN_PROVIDER_NAMES = {
 
 /** The sign-in flow's words: its titles, its ways in and the steps on its buttons. */
 export const SIGN_IN_WORDS = {
-  oneAccount: "One account for every Realms game.",
   enterHeading: "Enter the Frontier",
-  enterSubtitle: "Free to play · No wallet required",
+  enterSubtitle: "Free to play",
   /** A provider's button, in the wording Google's and Apple's brand rules allow. */
   continueWith: (provider: SocialProvider) => `Continue with ${SIGN_IN_PROVIDER_NAMES[provider]}`,
   /** On a provider's button while its sign-in address is on its way (a phone's Discord app opens only from a tap that has it). */

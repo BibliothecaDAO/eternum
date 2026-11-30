@@ -217,7 +217,7 @@ const SignInCard = ({ line, verb }: { line: string | null; verb: string }) => {
     requestSignIn();
   };
   return (
-    <AppPanel title={SIGN_IN_WORDS.oneAccount} painting="winter-fortress">
+    <AppPanel title={SIGN_IN_WORDS.enterHeading} painting="winter-fortress">
       <div className="flex flex-col gap-4">
         {line && <p className="text-app-strong text-app-ink">{line}</p>}
         <AppButton kind="primary" size="lg" icon="person" onClick={() => void signIn()}>
