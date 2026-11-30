@@ -149,9 +149,7 @@ describe("Blitz's attack preview for the selected army", () => {
   it("holds the army on cooldown until the newest head reaches its cooldown's end", () => {
     const { host, attackButton } = preview(100n, target, CONFIRMED_SECOND + 30);
 
-    expect(host.querySelector("[role=alert]")?.textContent).toMatch(
-      new RegExp(`^${ATTACK_REFUSAL_WORDS.cooldown} · `),
-    );
+    expect(host.querySelector("[role=alert]")?.textContent).toMatch(new RegExp(`^${ATTACK_REFUSAL_WORDS.cooldown} · `));
     expect(attackButton().disabled).toBe(true);
   });
 
