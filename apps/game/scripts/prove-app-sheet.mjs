@@ -8,10 +8,7 @@
  * cross) and the doorway into a game at
  * each of its holds (`doorway`).
  *
- *   pnpm --dir apps/game prove:app <base-url> <out-dir> [pages|account|doorway|opening|sheet|end-map|qa1|recap|boards|own-row|board-load|phone] [--state <signed-in.json>]
- *
- * `opening` shoots the season's opening as a player meets it, desktop and phone: the preseason's screens, the realm
- * picker's last two steps and, when the season spends Fragments, the Fragments packs and their checkout (OPENING_PAGES).
+ *   pnpm --dir apps/game prove:app <base-url> <out-dir> [pages|account|doorway|sheet|end-map|qa1|recap|boards|own-row|board-load|phone] [--state <signed-in.json>]
  *
  * `boards` measures every board's columns, row by row, on Season and Results, desktop and phone (BOARD_PAGES), and its
  * scroll: every place in an area its rows tall, the player's own row waiting at its foot while its place is below.
@@ -139,7 +136,6 @@ const RELEASE = JSON.parse(
 const SEASON_SPENDS_FRAGMENTS = spendsFragments({ command_mask: BigInt(RELEASE.definition.rules.command_mask) });
 const FRAGMENTS_SHOP = "/lab/app/fragments/shop?capture=1";
 
-/** The season's opening over the app lab's fixtures, each page with the part it is shot for. */
 const OPENING_PAGES = [
   ...[
     ["preseason", "[data-season-countdown]"],
