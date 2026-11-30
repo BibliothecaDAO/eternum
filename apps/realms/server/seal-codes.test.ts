@@ -11,7 +11,7 @@ import {
   type GiftSealWorld,
   type SealCodeWorld,
 } from "./seal-codes";
-import type { EnteredGames, NamedGame, ReadShopEntitlements } from "./shop-game";
+import type { EnteredGames, NamedGame } from "./shop-game";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -24,7 +24,7 @@ const PLAYER = "0xa1";
 const GAME: NamedGame = { chainId: "0x1", gameId: 7 };
 const SECRET = "a-test-secret-with-at-least-thirty-two-bytes";
 
-const sealCodes = async (entered: NamedGame[] | EnteredGames, readEntitlements?: ReadShopEntitlements) => {
+const sealCodes = async (entered: NamedGame[] | EnteredGames) => {
   const database = createTestD1();
   databases.push(database);
   const { db } = database;
@@ -46,7 +46,6 @@ const sealCodes = async (entered: NamedGame[] | EnteredGames, readEntitlements?:
   const world: SealCodeWorld = {
     db,
     enteredGames: typeof entered === "function" ? entered : async () => entered,
-    readEntitlements,
     grantSeal,
   };
   const redeem = async (realmsId: string, code: string) => {
@@ -554,48 +553,22 @@ it("delivers healthy sibling games even when another game fails transiently, and
   }
 });
 
-it("refuses redeeming a Seal code when the player already holds a Seal on-chain in every entered game, without burning the code", async () => {
-  const otherGame: NamedGame = { chainId: "0x1", gameId: 8 };
-  const readEntitlements = vi.fn<ReadShopEntitlements>(async (owner, game) => ({
-    sealHeld: owner === PLAYER && game.gameId === GAME.gameId,
-    claimedPacks: new Set(),
-  }));
+it("keeps an account-wide Seal code held when the player already holds a Seal in their current game, without burning a second code", async () => {
+  const { db, grantSeal, redeem, queued } = await sealCodes([GAME]);
+  grantSeal.mockResolvedValue(Response.json({ error: "seal_already_held" }, { status: 409 }));
 
-  const single = await sealCodes([GAME], readEntitlements);
-  expect(await single.redeem(PLAYER, "CHARM234")).toEqual([409, { error: "seal_already_held" }]);
-  expect(single.grantSeal).not.toHaveBeenCalled();
-  expect(await single.queued()).toEqual([]);
-  expect(await holdsSeal(single.db, PLAYER)).toBe(false);
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([200, { held: true }]);
+  expect(await holdsSeal(db, PLAYER)).toBe(true);
+  expect(await queued()).toEqual([]);
+
+  expect(await redeem(PLAYER, "BRAVE234")).toEqual([200, { held: true }]);
   expect(
-    await single.db
+    await db
       .prepare('SELECT "owner" FROM "seal_codes" WHERE "code_hash" = ?')
-      .bind(await sealCodeHash("CHARM234"))
+      .bind(await sealCodeHash("BRAVE234"))
       .first<{ owner: string | null }>(),
   ).toEqual({ owner: null });
-  expect(await single.redeem("0xb2", "CHARM234")).toEqual([200, { held: true }]);
-  expect(single.grantSeal.mock.calls).toEqual([[GAME, "0xb2"]]);
-  expect(await holdsSeal(single.db, "0xb2")).toBe(true);
-
-  const mixed = await sealCodes([GAME, otherGame], readEntitlements);
-  mixed.grantSeal
-    .mockResolvedValueOnce(Response.json({ error: "seal_already_held" }, { status: 409 }))
-    .mockResolvedValueOnce(Response.json({}));
-  expect(await mixed.redeem(PLAYER, "CHARM234")).toEqual([200, { held: true }]);
-  expect(mixed.grantSeal.mock.calls).toEqual([
-    [GAME, PLAYER],
-    [otherGame, PLAYER],
-  ]);
-  expect(await mixed.queued()).toEqual([]);
-  expect(await holdsSeal(mixed.db, PLAYER)).toBe(true);
-
-  const entered = vi
-    .fn<EnteredGames>()
-    .mockRejectedValueOnce(new Error("games directory answered 503"))
-    .mockResolvedValue([GAME]);
-  const offline = await sealCodes(entered, readEntitlements);
-  expect(await offline.redeem(PLAYER, "CHARM234")).toEqual([200, { held: true }]);
-  expect(entered).toHaveBeenCalledTimes(1);
-  expect(await offline.queued()).toEqual([{ owner: PLAYER }]);
-  await deliverQueuedSealGrants(offline.world);
-  expect(await offline.queued()).toEqual([]);
+  expect(await redeem("0xb2", "BRAVE234")).toEqual([200, { held: true }]);
+  expect(await holdsSeal(db, "0xb2")).toBe(true);
+  expect(await queued()).toEqual([]);
 });

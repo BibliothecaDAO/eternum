@@ -15,15 +15,7 @@ import { isPermanentRelayRefusal } from "./fragment-credit";
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import { accountKey, playerAccounts } from "./player-accounts";
-import {
-  enteredGamesOf,
-  namedGame,
-  openSeasonGames,
-  shopEntitlementsOf,
-  type EnteredGames,
-  type NamedGame,
-  type ReadShopEntitlements,
-} from "./shop-game";
+import { enteredGamesOf, namedGame, openSeasonGames, type EnteredGames, type NamedGame } from "./shop-game";
 
 const BODY_BYTES = 256;
 const OPERATOR_BODY_BYTES = 1024;
@@ -37,28 +29,23 @@ const HERALD_TIMEOUT_MS = 5_000;
 export interface SealCodeWorld {
   db: D1Database;
   enteredGames: EnteredGames;
-  readEntitlements?: ReadShopEntitlements | undefined;
   grantSeal: (game: NamedGame, realmsId: string) => Promise<Response>;
 }
 
 export const sealCodeWorldOf = (
   env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN">,
   fetchShard: typeof fetch,
-): SealCodeWorld => {
-  const now = () => Math.floor(Date.now() / 1000);
-  return {
-    db: env.DB,
-    enteredGames: enteredGamesOf(env, fetchShard, now),
-    readEntitlements: shopEntitlementsOf(env, now),
-    grantSeal: (game, realmsId) =>
-      env.VALUE_RELAY.fetch("https://value-relay/api/value/operator/seal", {
-        method: "POST",
-        redirect: "manual",
-        headers: { authorization: `Bearer ${env.OPERATOR_TOKEN}`, "content-type": "application/json" },
-        body: JSON.stringify({ ...game, realmsId }),
-      }),
-  };
-};
+): SealCodeWorld => ({
+  db: env.DB,
+  enteredGames: enteredGamesOf(env, fetchShard, () => Math.floor(Date.now() / 1000)),
+  grantSeal: (game, realmsId) =>
+    env.VALUE_RELAY.fetch("https://value-relay/api/value/operator/seal", {
+      method: "POST",
+      redirect: "manual",
+      headers: { authorization: `Bearer ${env.OPERATOR_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ ...game, realmsId }),
+    }),
+});
 
 export async function deliverQueuedSealGrants(world: SealCodeWorld): Promise<void> {
   const queued = await world.db
@@ -93,11 +80,6 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
       catch: () => new SealCodeError({ code: "invalid_code", status: 400 }),
     });
     if (code === null) return refuse("invalid_code", 400);
-    const alreadyCode = yield* holdsCode(db, owner);
-    const precheck = alreadyCode
-      ? ({ kind: "skip" } as const)
-      : yield* Effect.promise(() => checkExistingSeals(world, owner));
-    if (precheck.kind === "already_held") return json({ error: "seal_already_held" }, 409);
     yield* holdCode(db, owner, code);
     if (!(yield* holdsCode(db, owner))) return refuse("code_unavailable", 410);
     yield* sealStorage(() =>
@@ -106,50 +88,20 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
         .bind(owner, Math.floor(Date.now() / 1000))
         .run(),
     );
-    if (precheck.kind !== "unavailable") {
-      yield* Effect.promise(() =>
-        deliverSealGrant(world, owner, precheck.kind === "games" ? precheck.games : undefined),
-      );
-    }
+    yield* Effect.promise(() => deliverSealGrant(world, owner));
     return json({ held: true });
   });
 }
-
-type SealPrecheck =
-  | { readonly kind: "skip" }
-  | { readonly kind: "already_held" }
-  | { readonly kind: "games"; readonly games: readonly NamedGame[] }
-  | { readonly kind: "unavailable" };
-
-const checkExistingSeals = async (world: SealCodeWorld, owner: string): Promise<SealPrecheck> => {
-  if (!world.readEntitlements) return { kind: "skip" };
-  let games: NamedGame[];
-  try {
-    games = await world.enteredGames(owner);
-  } catch (error) {
-    console.warn("[seal-code] a held code's Seal waits for the next cron", owner, error);
-    return { kind: "unavailable" };
-  }
-  if (games.length === 0) return { kind: "games", games };
-  try {
-    const entitlements = await Promise.all(games.map((game) => world.readEntitlements!(owner, game)));
-    if (entitlements.every((entry) => entry.sealHeld)) return { kind: "already_held" };
-  } catch (error) {
-    console.warn("[seal-code] on-chain Seal check unavailable during code redeem", owner, error);
-  }
-  return { kind: "games", games };
-};
 
 const refuse = (refusal: SealCodeRefusal, status: 400 | 410) => json({ error: refusal }, status);
 
 export const holdsSeal = async (db: D1Database, owner: string) =>
   (await db.prepare('SELECT 1 FROM "seal_codes" WHERE "owner" = ?').bind(owner).first()) !== null;
 
-const deliverSealGrant = async (world: SealCodeWorld, owner: string, prefetched?: readonly NamedGame[]) => {
+const deliverSealGrant = async (world: SealCodeWorld, owner: string) => {
   try {
-    const games = prefetched ?? (await world.enteredGames(owner));
     let waiting = false;
-    for (const game of games) {
+    for (const game of await world.enteredGames(owner)) {
       const sent = await world.grantSeal(game, owner).catch((error) => {
         console.warn("[seal-code] a held code's Seal waits for the next cron", owner, game.gameId, error);
         return null;

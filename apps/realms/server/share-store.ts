@@ -304,7 +304,9 @@ export function createShareStore(db: D1Database) {
 
   const markRefused = (id: string, now: number) =>
     db
-      .prepare('UPDATE "share_payouts" SET "refused_at" = ? WHERE "id" = ? AND "paid_at" IS NULL AND "refused_at" IS NULL')
+      .prepare(
+        'UPDATE "share_payouts" SET "refused_at" = ? WHERE "id" = ? AND "paid_at" IS NULL AND "refused_at" IS NULL',
+      )
       .bind(now, id)
       .run();
 
