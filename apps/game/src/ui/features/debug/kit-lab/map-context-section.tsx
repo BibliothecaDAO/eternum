@@ -280,7 +280,7 @@ export const MapContextSection = ({ world }: { world?: ReactNode }) => (
             {line({ explored: false })}
           </OnMap>
           <OnMap name="Spire" when="Beside a spire: the right-click travels.">
-            {line({ path: [step(ActionType.Move), step(ActionType.SpireTravel)] })}
+            {line({ path: [step(ActionType.Move), step(ActionType.EnterDepth)] })}
           </OnMap>
           <OnMap name="Structure menu" when="A right-click on your own realm: what it can raise, one click each.">
             <HudMenu

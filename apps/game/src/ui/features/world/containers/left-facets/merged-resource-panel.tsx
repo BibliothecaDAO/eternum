@@ -23,7 +23,14 @@ import {
   resolveUseSimpleCost,
 } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
-import { BuildingType, getBuildingFromResource, type ID, ResourcesIds, formatAmount } from "@bibliothecadao/types";
+import {
+  BuildingType,
+  getBuildingFromResource,
+  getResourceTiers,
+  type ID,
+  ResourcesIds,
+  formatAmount,
+} from "@bibliothecadao/types";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 
 type ProductionItem = StructureProductionSummary["items"][number];
@@ -104,10 +111,7 @@ export const MergedResourcePanel = memo(
       return map;
     }, [productionSummary]);
 
-    const ringOrder = useMemo(
-      () => resourcesInTierOrder(mode.resources.getTiers() as Record<string, ResourcesIds[]>),
-      [mode],
-    );
+    const ringOrder = useMemo(() => resourcesInTierOrder(getResourceTiers() as Record<string, ResourcesIds[]>), []);
 
     // Read on every render, which the clock brings at least once a second, as building occupancy syncs.
     const hasAvailableBuildingTile = resolveRealmHasAvailableBuildingTile({ entityId, realmPosition: realm?.position });

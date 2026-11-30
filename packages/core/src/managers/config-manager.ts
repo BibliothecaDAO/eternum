@@ -488,9 +488,6 @@ export class ClientConfigManager {
       endAt: Number(game.end_at),
     };
   }
-  getSpireTravelEssenceCost() {
-    return this.divideByPrecision(Number(this.rules().spire_travel_essence_cost));
-  }
   getLaborConfig(resourceId: number) {
     const recipe = this.facts().require("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId });
     const labor = this.facts().require("ResourceRule", { game_id: this.gameId, resource_type: ResourcesIds.Labor });

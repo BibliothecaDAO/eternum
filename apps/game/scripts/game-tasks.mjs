@@ -79,9 +79,7 @@ const everyShareArrived = (before, after) => {
 
 /** How many order surfaces stand open: the workspaces and the popovers where an order is given. */
 const ORDER_SURFACES = `document.querySelectorAll(${JSON.stringify(
-  ["build", "military", "logistics", "production", "market", "army-deployment", "quick-attack", "spire-travel"]
-    .map(panel)
-    .join(", "),
+  ["build", "military", "logistics", "production", "market", "army-deployment", "quick-attack"].map(panel).join(", "),
 )}).length`;
 
 /**

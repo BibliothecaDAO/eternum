@@ -9,7 +9,7 @@ function setup() {
     gameId: 7,
   });
   const submit = vi.fn(async (_signer: AccountInterface, _call: Call | Call[]) => ({ transaction_hash: "0x55" }));
-  provider.setNativeSubmission(submit, bindings.commandAbi as Abi, () => 9);
+  provider.setNativeSubmission(submit, bindings.commandAbi as Abi);
   const signer = {
     address: "0x123",
     execute: vi.fn().mockResolvedValue({ transaction_hash: "0x44" }),

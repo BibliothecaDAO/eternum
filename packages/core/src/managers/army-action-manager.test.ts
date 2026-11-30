@@ -177,27 +177,6 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(highlightedHexes).toEqual(toNormalizedNeighborSet(oldFeltStart));
   });
 
-  it("marks adjacent world spires as spire travel actions", () => {
-    const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
-    const spireHex = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[0];
-    components.TileOpt.set(
-      toTileEntityKey(false, spireHex.col, spireHex.row),
-      buildTileOptData({
-        col: spireHex.col,
-        row: spireHex.row,
-        biome: 1,
-        occupierType: TileOccupier.Spire,
-        occupierId: 999,
-      }),
-    );
-
-    const actionPaths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
-
-    const spireActionPath = actionPaths.get(ActionPaths.posKey(spireHex));
-    expect(spireActionPath).toBeDefined();
-    expect(ActionPaths.getActionType(spireActionPath ?? [])).toBe(ActionType.SpireTravel);
-  });
-
   it("offers no move or explore onto a tile anything else holds, and no route across one, as the contract refuses both", () => {
     const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
     // The indexes this plan is handed leave these out; the tile's own occupancy holds them.
@@ -275,23 +254,15 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(route).not.toContain(ActionPaths.posKey(corner));
   });
 
-  it.each([false, true])("uses stride-one portal access on the army's layer (alt=%s)", (alt) => {
+  it("uses ethereal stride on the ethereal layer", () => {
     const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
-    components.Positions.get(TEST_ENTITY_ID.toString()).alt = alt;
-    const spire = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[0];
-    components.TileOpt.set(
-      toTileEntityKey(alt, spire.col, spire.row),
-      buildTileOptData({ ...spire, alt, biome: 1, occupierType: TileOccupier.Spire, occupierId: 999 }),
-    );
+    components.Positions.get(TEST_ENTITY_ID.toString()).alt = true;
     const paths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
-    expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(spire)) ?? [])).toBe(ActionType.SpireTravel);
-    if (alt) {
-      const step = getLayerNeighborHexes(oldFeltStart.col, oldFeltStart.row, true)[1];
-      expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(step)) ?? [])).toBe(ActionType.Explore);
-      expect(step.row - oldFeltStart.row).toBe(ETHEREAL_STRIDE);
-      const surfaceStep = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[1];
-      expect(paths.get(ActionPaths.posKey(surfaceStep))).toBeUndefined();
-    }
+    const step = getLayerNeighborHexes(oldFeltStart.col, oldFeltStart.row, true)[1];
+    expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(step)) ?? [])).toBe(ActionType.Explore);
+    expect(step.row - oldFeltStart.row).toBe(ETHEREAL_STRIDE);
+    const surfaceStep = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[1];
+    expect(paths.get(ActionPaths.posKey(surfaceStep))).toBeUndefined();
   });
 
   it("uses ethereal attack distance for mines and armies", () => {
@@ -695,7 +666,6 @@ describe("ArmyActionManager.moveArmy explore position-freshness guard", () => {
     const systemCalls = {
       explorer_explore: vi.fn().mockResolvedValue({}),
       explorer_travel: vi.fn().mockResolvedValue({}),
-      toggle_alternate: vi.fn().mockResolvedValue({}),
     };
     const { manager, oldFeltStart } = createTestSetup(systemCalls);
     // Pick two adjacent neighbor hexes that both differ from oldFeltStart.
@@ -721,7 +691,6 @@ describe("ArmyActionManager.moveArmy explore position-freshness guard", () => {
     const systemCalls = {
       explorer_explore: vi.fn().mockResolvedValue({ transaction_hash: "0x123" }),
       explorer_travel: vi.fn().mockResolvedValue({}),
-      toggle_alternate: vi.fn().mockResolvedValue({}),
     };
     const { manager, oldFeltStart } = createTestSetup(systemCalls);
     const neighbor = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[0];
@@ -740,7 +709,6 @@ describe("ArmyActionManager.moveArmy explore position-freshness guard", () => {
     const systemCalls = {
       explorer_explore: vi.fn().mockResolvedValue({}),
       explorer_travel: vi.fn().mockResolvedValue({}),
-      toggle_alternate: vi.fn().mockResolvedValue({}),
     };
     const { manager, oldFeltStart } = createTestSetup(systemCalls);
     // The path starts at a neighbor while ExplorerTroops still reports
@@ -756,43 +724,6 @@ describe("ArmyActionManager.moveArmy explore position-freshness guard", () => {
     const signer = { address: "0x123" } as any;
 
     await expect(manager.moveArmy(signer, actionPath as any, false)).rejects.toThrow(/drifted|position/i);
-  });
-});
-
-describe("ArmyActionManager.moveArmy spire traversal", () => {
-  it.each([false, true])("calls toggle_alternate at stride one on either layer (alt=%s)", async (alt) => {
-    const systemCalls = {
-      toggle_alternate: vi.fn().mockResolvedValue({}),
-      explorer_travel: vi.fn().mockResolvedValue({}),
-      explorer_explore: vi.fn().mockResolvedValue({}),
-    };
-    const { manager, components, oldFeltStart } = createTestSetup(systemCalls);
-    components.Positions.get(TEST_ENTITY_ID.toString()).alt = alt;
-    const spireHex = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[0];
-    const spireDirection = getDirectionBetweenAdjacentHexes(oldFeltStart, spireHex);
-
-    expect(spireDirection).toBeDefined();
-
-    const actionPath = [
-      {
-        hex: { col: oldFeltStart.col, row: oldFeltStart.row },
-        actionType: ActionType.Move,
-      },
-      {
-        hex: { col: spireHex.col, row: spireHex.row },
-        actionType: ActionType.SpireTravel,
-      },
-    ];
-
-    const signer = { address: "0x123" } as any;
-
-    await manager.moveArmy(signer, actionPath as any, true);
-
-    expect(systemCalls.toggle_alternate).toHaveBeenCalledWith({
-      signer,
-      explorer_id: TEST_ENTITY_ID,
-      spire_direction: spireDirection,
-    });
   });
 });
 

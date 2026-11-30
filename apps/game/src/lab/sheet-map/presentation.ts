@@ -21,7 +21,7 @@ const ACTIONS = [
   ActionType.Help,
   ActionType.Build,
   ActionType.CreateArmy,
-  ActionType.SpireTravel,
+  ActionType.EnterDepth,
 ];
 const SITE_ICONS: IconMeaning[] = ["camp", "mine", "hyperstructure", "spire", "chest"];
 const OWNERS = ["you", "ally", "enemy", "neutral", "unowned", "you"] as const;

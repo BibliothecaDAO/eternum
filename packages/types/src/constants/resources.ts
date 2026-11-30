@@ -580,32 +580,18 @@ export const RESOURCE_RARITY: { [key in ResourcesIds]?: number } = {
 };
 
 /** Each group of the resource tiers by the name players read over it, in either game. */
-export const RESOURCE_TIER_NAMES: Record<
-  keyof typeof BLITZ_RESOURCE_TIERS | keyof typeof ETERNUM_RESOURCE_TIERS,
-  string
-> = {
+export const RESOURCE_TIER_NAMES: Record<keyof typeof BLITZ_RESOURCE_TIERS, string> = {
   lords: "Lords & Fragments",
   relics: "Relics",
   essence: "Essence",
-  research: "Research",
   labor: "Labor",
   military: "Military",
   transport: "Transport",
   food: "Food",
-  common: "Common",
-  uncommon: "Uncommon",
-  rare: "Rare",
-  unique: "Unique",
-  mythic: "Mythic",
   materials: "Materials",
 };
 
-export const getResourceTiers = (isBlitz: boolean) => {
-  if (isBlitz) {
-    return BLITZ_RESOURCE_TIERS;
-  }
-  return ETERNUM_RESOURCE_TIERS;
-};
+export const getResourceTiers = () => BLITZ_RESOURCE_TIERS;
 
 const BLITZ_RESOURCE_TIERS = {
   lords: [ResourcesIds.Lords, ResourcesIds.SAT],
@@ -657,58 +643,4 @@ const BLITZ_RESOURCE_TIERS = {
     ResourcesIds.Mithral,
     ResourcesIds.Dragonhide,
   ],
-};
-
-const ETERNUM_RESOURCE_TIERS = {
-  lords: [ResourcesIds.Lords, ResourcesIds.SAT, ResourcesIds.AncientFragment],
-  relics: [
-    // Army Enhancement Relics
-    ResourcesIds.StaminaRelic1,
-    ResourcesIds.StaminaRelic2,
-    ResourcesIds.DamageRelic1,
-    ResourcesIds.DamageRelic2,
-    ResourcesIds.DamageReductionRelic1,
-    ResourcesIds.DamageReductionRelic2,
-    ResourcesIds.ExplorationRelic1,
-    ResourcesIds.ExplorationRelic2,
-    ResourcesIds.ExplorationRewardRelic1,
-    ResourcesIds.ExplorationRewardRelic2,
-    // Structure Enhancement Relics
-    ResourcesIds.StructureDamageReductionRelic1,
-    ResourcesIds.StructureDamageReductionRelic2,
-    ResourcesIds.ProductionRelic1,
-    ResourcesIds.ProductionRelic2,
-    ResourcesIds.LaborProductionRelic1,
-    ResourcesIds.LaborProductionRelic2,
-    ResourcesIds.TroopProductionRelic1,
-    ResourcesIds.TroopProductionRelic2,
-  ],
-  essence: [ResourcesIds.Essence],
-  research: [ResourcesIds.Research],
-  labor: [ResourcesIds.Labor],
-  military: [
-    ResourcesIds.Knight,
-    ResourcesIds.KnightT2,
-    ResourcesIds.KnightT3,
-    ResourcesIds.Archer,
-    ResourcesIds.ArcherT2,
-    ResourcesIds.ArcherT3,
-    ResourcesIds.Paladin,
-    ResourcesIds.PaladinT2,
-    ResourcesIds.PaladinT3,
-  ],
-  transport: [ResourcesIds.Donkey],
-  food: [ResourcesIds.Fish, ResourcesIds.Wheat],
-  common: [ResourcesIds.Wood, ResourcesIds.Stone, ResourcesIds.Coal, ResourcesIds.Copper, ResourcesIds.Obsidian],
-  uncommon: [ResourcesIds.Silver, ResourcesIds.Ironwood, ResourcesIds.ColdIron, ResourcesIds.Gold],
-  rare: [ResourcesIds.Hartwood, ResourcesIds.Diamonds, ResourcesIds.Sapphire, ResourcesIds.Ruby],
-  unique: [
-    ResourcesIds.DeepCrystal,
-    ResourcesIds.Ignium,
-    ResourcesIds.EtherealSilica,
-    ResourcesIds.TrueIce,
-    ResourcesIds.TwilightQuartz,
-    ResourcesIds.AlchemicalSilver,
-  ],
-  mythic: [ResourcesIds.Adamantine, ResourcesIds.Mithral, ResourcesIds.Dragonhide],
 };

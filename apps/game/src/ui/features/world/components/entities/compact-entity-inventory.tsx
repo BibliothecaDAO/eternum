@@ -1,12 +1,11 @@
 import { memo, useMemo } from "react";
 
-import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { divideByPrecision, ResourceManager } from "@bibliothecadao/eternum";
-import { ResourcesIds, resourceName, formatShort } from "@bibliothecadao/types";
+import { getResourceTiers, ResourcesIds, resourceName, formatShort } from "@bibliothecadao/types";
 
 interface CompactEntityInventoryProps {
   resources?: ResourceManager | null;
@@ -95,12 +94,10 @@ export const CompactEntityInventory = memo(
     emptyMessage = "No inventory.",
     showHiddenCount = true,
   }: CompactEntityInventoryProps) => {
-    const mode = useGameModeConfig();
     const currentDefaultTick = useCurrentDefaultTick();
-    const resourceTiers = useMemo(() => mode.resources.getTiers(), [mode]);
     const displayItems = useMemo(
-      () => buildDisplayItems(resources, currentDefaultTick, resourceTiers),
-      [resources, currentDefaultTick, resourceTiers],
+      () => buildDisplayItems(resources, currentDefaultTick, getResourceTiers()),
+      [resources, currentDefaultTick],
     );
 
     const hasLimit = maxItems !== undefined && Number.isFinite(maxItems);

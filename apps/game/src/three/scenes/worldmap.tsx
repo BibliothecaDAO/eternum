@@ -129,7 +129,6 @@ import { HelpModal } from "@/ui/features/military";
 import { letGoOfClearedSite, letGoOfLostSelection } from "./worldmap-lost-selection";
 import { traceFlightPlanner } from "../flight-trace";
 import { QuickAttackPreview } from "@/ui/features/military/battle/quick-attack-preview";
-import { SpireTravelModal } from "@/ui/features/world/components/actions/spire-travel-modal";
 import { markGameEntryMilestone, recordGameEntryDuration } from "@/ui/layouts/game-entry-timeline";
 import {
   beginClientActionLatency,
@@ -272,7 +271,6 @@ import {
 import { handleWorldmapChunkFinalizeResult } from "./worldmap-chunk-finalize-runtime";
 import { prepareWorldmapChunkSwitchRuntime } from "./worldmap-chunk-switch-runtime";
 import { commitOwnedWorldmapPreparedTerrain } from "./worldmap-owned-terrain-commit";
-import { catchUpCommittedWorldmapChunkManagers } from "./worldmap-committed-chunk-manager-catchup";
 import {
   recordWorldmapChunkMemoryDelta,
   resolveWorldmapChunkSwitchAnchorState,
@@ -351,7 +349,6 @@ import {
   waitForChunkTransitionToSettle,
 } from "./worldmap-chunk-transition";
 import { createWorldmapChunkPolicy } from "./worldmap-chunk-policy";
-import { createWorldmapZoomHardeningConfig } from "./worldmap-zoom-hardening";
 import { WorldmapCombatPresentation } from "./worldmap-combat-presentation";
 import { WorldmapHoverLabelRecovery, type HoverLabelRecoveryReason } from "./worldmap-hover-label-recovery";
 import { WorldmapTerrainVisibilityHealthMonitor } from "./worldmap-terrain-visibility-health-monitor";
@@ -417,7 +414,6 @@ import {
   recordWorldmapTerrainRenderedFrame,
   syncWorldmapTerrainPresentationCoverage,
 } from "../perf/worldmap-terrain-presentation-metrics";
-import { resolveSpireTraversalAction } from "./worldmap-spire-travel-policy";
 import { createWorldmapTerrainFingerprint } from "./worldmap-terrain-fingerprint";
 import {
   captureChunkDiagnosticsBaseline,
@@ -441,7 +437,6 @@ import { enqueueWarpTravelPrefetch } from "./warp-travel-prefetch-enqueue";
 import { resolveWarpTravelVisibleChunkDecision } from "./warp-travel-chunk-runtime";
 import { finalizeWarpTravelChunkSwitch } from "./warp-travel-chunk-switch-commit";
 import { resolveSameChunkRefreshCommit } from "./worldmap-same-chunk-refresh-commit";
-import { runWarpTravelManagerFanout } from "./warp-travel-manager-fanout";
 import { WarpTravel, type WarpTravelLifecycleAdapter } from "./warp-travel";
 import { startWorldmapEntryReadiness } from "./worldmap-entry-readiness";
 import { completeWorldmapInteractiveRefresh, type WorldmapWarpTravelPhase } from "./worldmap-warp-travel-refresh";
@@ -659,7 +654,7 @@ const BEYOND_REACH: OrderRefusal = { reason: "too-far" };
 const ORDER_NOT_SENT = "The order was not sent.";
 const MAX_TRAVEL_EFFECT_LIFETIME_MS = 90_000;
 const SHORTCUT_NAVIGATION_DURATION_SECONDS = 0;
-const WORLDMAP_CHUNK_PHASE_TIMEOUT_MS = env.VITE_PUBLIC_WORLDMAP_CHUNK_PHASE_TIMEOUT_MS;
+const WORLDMAP_CHUNK_PHASE_TIMEOUT_MS = 12_000;
 // Give an exact preparation that is already finishing one render opportunity
 // without adding visible latency before the terrain shell fallback starts.
 const WORLDMAP_EXACT_TERRAIN_JOIN_BUDGET_MS = 16;
@@ -669,9 +664,6 @@ const WORLDMAP_CHUNK_RECOVERY_COOLDOWN_MS = 2_000;
 // hang past all per-phase timeouts and would otherwise lock isChunkTransitioning.
 // Kept tight so a wedged transition recovers inside ~20s instead of 45s+.
 const WORLDMAP_CHUNK_TRANSITION_HARD_TIMEOUT_MS = Math.max(WORLDMAP_CHUNK_PHASE_TIMEOUT_MS + 8_000, 20_000);
-const WORLDMAP_STREAMING_ROLLOUT = {
-  stagedPathEnabled: env.VITE_PUBLIC_WORLDMAP_STREAMING_STAGED !== false,
-};
 function isSameWorldSpatialHex(hex: WorldSpatialHex | undefined, contract: { x: number; y: number }): boolean {
   return hex !== undefined && hex.col === contract.x && hex.row === contract.y;
 }
@@ -681,10 +673,6 @@ function isSameWorldSpatialHex(hex: WorldSpatialHex | undefined, contract: { x: 
 /** One minimap zoom click moves the camera by two wheel notches. */
 const MINIMAP_ZOOM_STEP_DELTA = 240;
 
-const WORLDMAP_ZOOM_HARDENING = createWorldmapZoomHardeningConfig({
-  enabled: env.VITE_PUBLIC_WORLDMAP_ZOOM_HARDENING === true,
-  telemetry: env.VITE_PUBLIC_WORLDMAP_ZOOM_HARDENING_TELEMETRY === true,
-});
 const WORLDMAP_CHUNK_POLICY = createWorldmapChunkPolicy(WORLD_CHUNK_CONFIG);
 type DirectionalPrefetchAnchor = {
   forwardChunkKey: string;
@@ -1425,7 +1413,7 @@ export default class WorldmapScene extends WarpTravel {
     );
 
     this.terrainVisibilityHealthMonitor = new WorldmapTerrainVisibilityHealthMonitor(
-      { selfHealEnabled: WORLDMAP_ZOOM_HARDENING.terrainSelfHeal },
+      {},
       {
         isBoxVisible: (box) => this.visibilityManager.isBoxVisible(box),
         getPresentedCellCount: () => this.proceduralTerrain.getPresentedCellCount(),
@@ -3103,13 +3091,7 @@ export default class WorldmapScene extends WarpTravel {
         const actionType = ActionPaths.getActionType(actionPath);
 
         // Only validate army availability for army-specific actions
-        const armyActions = [
-          ActionType.Explore,
-          ActionType.Move,
-          ActionType.Attack,
-          ActionType.SpireTravel,
-          ActionType.UseSite,
-        ];
+        const armyActions = [ActionType.Explore, ActionType.Move, ActionType.Attack, ActionType.UseSite];
         const isArmySelection = this.worldSpatialProjection.getArmy(selectedEntityId) !== undefined;
         if (actionType && armyActions.includes(actionType) && isArmySelection) {
           // The army isn't drawn in the map's view now (a chunk on its way): no order, and the army stays selected.
@@ -3120,8 +3102,6 @@ export default class WorldmapScene extends WarpTravel {
           this.onArmyMovement(actionPath, selectedEntityId);
         } else if (actionType === ActionType.Attack) {
           this.onArmyAttack(actionPath, selectedEntityId);
-        } else if (actionType === ActionType.SpireTravel) {
-          this.onArmySpireTravel(actionPath, selectedEntityId);
         } else if (actionType === ActionType.Help) {
           this.onArmyHelp(actionPath, selectedEntityId);
         } else if (actionType === ActionType.UseSite) {
@@ -3222,7 +3202,7 @@ export default class WorldmapScene extends WarpTravel {
       return;
     }
 
-    const isTravelAction = actionType === ActionType.Move || actionType === ActionType.SpireTravel;
+    const isTravelAction = actionType === ActionType.Move;
     if (actionPath.length > 0) {
       playUnitCommandSoundForWorldmapAction(actionType);
       if (actionType === ActionType.Move || actionType === ActionType.Explore) {
@@ -3233,8 +3213,7 @@ export default class WorldmapScene extends WarpTravel {
       }
 
       // Get the target position for the effect
-      const targetHex =
-        actionType === ActionType.SpireTravel ? actionPath[0].hex : actionPath[actionPath.length - 1].hex;
+      const targetHex = actionPath[actionPath.length - 1].hex;
       const exploreLatencyActionId =
         actionType === ActionType.Explore
           ? beginClientActionLatency({
@@ -3516,62 +3495,6 @@ export default class WorldmapScene extends WarpTravel {
     return site !== undefined && !site.clear;
   }
 
-  private onArmySpireTravel(actionPath: ActionPath[], selectedEntityId: ID) {
-    const selectedPath = actionPath.map((path) => path.hex);
-    const selectedHex = selectedPath[0];
-    const targetHex = selectedPath[selectedPath.length - 1];
-    if (!selectedHex || !targetHex) {
-      return;
-    }
-
-    const selected = this.getHexagonEntity(sceneHexOf(selectedHex));
-    const attacker = this.worldSpatialProjection.getArmy(selectedEntityId);
-    if (!attacker) return;
-    const traversalAction = resolveSpireTraversalAction({
-      attackerHex: { col: attacker.hexCoords.col, row: attacker.hexCoords.row },
-      attackerAlt: attacker.hexCoords.alt,
-      getTile: (alt, col, row) => getTileAt(this.game.store, alt, col, row),
-    });
-
-    if (traversalAction.kind === "attack") {
-      const attackerSummary = {
-        type: selected.army ? ActorType.Explorer : ActorType.Structure,
-        id: selectedEntityId,
-        hex: Position.fromContract({ x: selectedHex.col, y: selectedHex.row }).getContract(),
-        alt: activeMapLayer(),
-      };
-      const targetSummary = {
-        type: ActorType.Explorer,
-        id: traversalAction.targetArmyId,
-        hex: { x: traversalAction.targetHex.col, y: traversalAction.targetHex.row },
-        alt: traversalAction.defenderAlt,
-      };
-
-      this.openTargetActionSurface(targetHex, {
-        id: "quick-attack",
-        content: <QuickAttackPreview attacker={attackerSummary} target={targetSummary} />,
-      });
-      this.state.updateEntityActionHoveredHex(null);
-      return;
-    }
-
-    const account = useAccountStore.getState().account;
-    if (!account) {
-      return;
-    }
-
-    this.openTargetActionSurface(targetHex, {
-      id: "spire-travel",
-      content: (
-        <SpireTravelModal
-          explorerId={selectedEntityId}
-          essenceCost={configManager.getSpireTravelEssenceCost()}
-          onTravelThroughSpire={() => this.onArmyMovement(actionPath, selectedEntityId)}
-        />
-      ),
-    });
-  }
-
   private onArmyCreate(actionPath: ActionPath[], selectedEntityId: ID) {
     const selectedPath = actionPath.map((path) => path.hex);
     const targetHex = selectedPath[selectedPath.length - 1];
@@ -3642,8 +3565,7 @@ export default class WorldmapScene extends WarpTravel {
     if (!action || !isMapPreviewAction(event.button, type)) return false;
     const { path, selectedEntityId } = action;
     if (type === ActionType.Attack) this.onArmyAttack(path, selectedEntityId);
-    else if (type === ActionType.Help) this.onArmyHelp(path, selectedEntityId);
-    else this.onArmySpireTravel(path, selectedEntityId);
+    else this.onArmyHelp(path, selectedEntityId);
     return true;
   }
 
@@ -5127,9 +5049,7 @@ export default class WorldmapScene extends WarpTravel {
       nextDirectionalPrefetchAreaKeys.size !== this.directionalPrefetchAreaKeys.size ||
       [...nextDirectionalPrefetchAreaKeys].some((areaKey) => !this.directionalPrefetchAreaKeys.has(areaKey));
     this.directionalPrefetchAreaKeys = nextDirectionalPrefetchAreaKeys;
-    this.directionalPresentationChunkKeys = WORLDMAP_STREAMING_ROLLOUT.stagedPathEnabled
-      ? new Set(prefetchPlan.presentationChunkKeysToPrewarm)
-      : new Set();
+    this.directionalPresentationChunkKeys = new Set(prefetchPlan.presentationChunkKeysToPrewarm);
     this.pruneQueuedDirectionalPrefetches();
     if (retainedAreasChanged) {
       this.pruneWorldmapSpatialCaches();
@@ -5142,11 +5062,9 @@ export default class WorldmapScene extends WarpTravel {
       this.enqueueChunkPrefetch(chunkKey, 2);
     });
 
-    if (WORLDMAP_STREAMING_ROLLOUT.stagedPathEnabled) {
-      this.directionalPresentationChunkKeys.forEach((chunkKey) => {
-        void this.prewarmDirectionalPresentationChunk(chunkKey);
-      });
-    }
+    this.directionalPresentationChunkKeys.forEach((chunkKey) => {
+      void this.prewarmDirectionalPresentationChunk(chunkKey);
+    });
   }
 
   private pruneQueuedDirectionalPrefetches(): void {
@@ -7271,12 +7189,6 @@ export default class WorldmapScene extends WarpTravel {
       }
     }
 
-    if (!WORLDMAP_ZOOM_HARDENING.latestWinsRefresh) {
-      const debounceMs = resolveWorldmapChunkRefreshDebounceMs({ force, reason });
-      this.scheduleLegacyChunkRefresh(debounceMs);
-      return this.chunkRefreshRequestToken;
-    }
-
     const debounceMs = resolveWorldmapChunkRefreshDebounceMs({ force, reason });
     this.scheduleChunkRefreshExecution(debounceMs);
     return this.chunkRefreshRequestToken;
@@ -7299,45 +7211,6 @@ export default class WorldmapScene extends WarpTravel {
     return waitForWorldmapRequestedChunkRefresh({
       isSwitchedOff: () => this.isSwitchedOff,
       requestToken,
-      state: this.chunkRefreshRuntimeState,
-    });
-  }
-
-  private scheduleLegacyChunkRefresh(requestedDelayMs: number): void {
-    const scheduledToken = this.chunkRefreshRequestToken;
-    scheduleWorldmapChunkRefreshTimer({
-      clearTimeoutFn: (timeoutId) => window.clearTimeout(timeoutId),
-      nowMs: performance.now(),
-      onTimer: () => {
-        void this.flushLegacyChunkRefresh(scheduledToken);
-      },
-      requestedDelayMs,
-      setTimeoutFn: (callback, delayMs) => window.setTimeout(callback, delayMs),
-      state: this.chunkRefreshRuntimeState,
-    });
-  }
-
-  private async flushLegacyChunkRefresh(scheduledToken: number): Promise<void> {
-    const shouldForce = this.pendingChunkRefreshForce;
-    const refreshReason = this.pendingChunkRefreshUiReason;
-    this.pendingChunkRefreshForce = false;
-    this.pendingChunkRefreshUiReason = "default";
-
-    await runWorldmapChunkRefreshExecution({
-      executeRefresh: async () => {
-        const triggerReason = this.consumePendingChunkRefreshReasons();
-        await this.updateVisibleChunks(shouldForce, { reason: refreshReason, triggerReason });
-      },
-      onError: (error) => {
-        console.error("[WorldMap] Legacy chunk refresh failed:", error);
-      },
-      onExecutionComplete: () => {},
-      onRescheduleWhileRunning: () => {},
-      onSuperseded: () => {},
-      scheduledToken,
-      scheduleRerun: () => {
-        this.scheduleLegacyChunkRefresh(0);
-      },
       state: this.chunkRefreshRuntimeState,
     });
   }
@@ -7613,11 +7486,7 @@ export default class WorldmapScene extends WarpTravel {
     targetChunkKey: string,
     managerOptions: WorldmapManagerCatchUpOptions,
   ): Promise<void> {
-    return catchUpCommittedWorldmapChunkManagers({
-      stagedPathEnabled: WORLDMAP_STREAMING_ROLLOUT.stagedPathEnabled,
-      runImmediateFullManagerCatchUp: () => this.updateManagersForChunk(targetChunkKey, managerOptions),
-      runImmediateCriticalManagerCatchUp: () => this.updateCriticalManagersForChunk(targetChunkKey, managerOptions),
-    });
+    return this.updateCriticalManagersForChunk(targetChunkKey, managerOptions);
   }
 
   private async performChunkSwitch(
@@ -7859,11 +7728,8 @@ export default class WorldmapScene extends WarpTravel {
           preparedTerrain,
           recordChunkDiagnosticsEvent,
           refreshDecision: commitDecision,
-          runImmediateFullManagerCatchUp: (targetChunkKey, options) =>
-            this.updateManagersForChunk(targetChunkKey, options),
           runImmediateCriticalManagerCatchUp: (targetChunkKey, options) =>
             this.updateCriticalManagersForChunk(targetChunkKey, { ...options, triggerReason }),
-          stagedPathEnabled: WORLDMAP_STREAMING_ROLLOUT.stagedPathEnabled,
           projectionSyncSucceeded,
           transitionToken,
         });
@@ -7895,59 +7761,6 @@ export default class WorldmapScene extends WarpTravel {
       void memoryDelta;
     }
     return refreshCommitStatus === "committed";
-  }
-
-  private async updateManagersForChunk(chunkKey: string, options?: { force?: boolean; transitionToken?: number }) {
-    if (
-      !shouldRunManagerUpdate({
-        transitionToken: options?.transitionToken,
-        expectedTransitionToken: this.chunkTransitionToken,
-        currentChunk: this.currentChunk,
-        targetChunk: chunkKey,
-      })
-    ) {
-      recordChunkDiagnosticsEvent(this.chunkDiagnostics, "manager_update_skipped_stale");
-      return;
-    }
-    const managerStartedAt = performance.now();
-    recordChunkDiagnosticsEvent(this.chunkDiagnostics, "manager_update_started");
-
-    try {
-      await runWarpTravelManagerFanout({
-        chunkKey,
-        options,
-        managers: [
-          {
-            label: "army",
-            updateChunk: (targetChunkKey, targetOptions) => this.armyManager.updateChunk(targetChunkKey, targetOptions),
-          },
-          {
-            label: "structure",
-            updateChunk: (targetChunkKey, targetOptions) =>
-              this.structureManager.updateChunk(targetChunkKey, targetOptions),
-          },
-        ],
-        onManagerFailed: (label, reason) => {
-          recordChunkDiagnosticsEvent(this.chunkDiagnostics, "manager_update_failed");
-          console.error(`[CHUNK SYNC] ${label} manager failed for chunk ${chunkKey}`, reason);
-        },
-      });
-    } finally {
-      const durationMs = performance.now() - managerStartedAt;
-      recordChunkDiagnosticsEvent(this.chunkDiagnostics, "manager_duration_recorded", {
-        durationMs,
-      });
-      recordChunkDiagnosticsEvent(this.chunkDiagnostics, "manager_catch_up_duration_recorded", {
-        durationMs,
-      });
-      recordWorldmapRenderDuration("chunkManagerCatchUpMs", durationMs);
-      recordWorldmapRenderDuration("updateManagersForChunk", durationMs);
-      setWorldmapRenderGauge("visibleArmies", this.armyManager.getVisibleCount());
-      this.syncStructureManagerGauges();
-      setWorldmapRenderGauge("activePaths", this.armyManager.getActivePathCount());
-      setWorldmapRenderGauge("activeLabels", this.hoverLabelManager.getActiveLabelCount());
-      this.reconcileHoverLabels("manager_catch_up");
-    }
   }
 
   private createCriticalManagerStallRecoveryResolver(
@@ -8255,7 +8068,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private emitZoomHardeningTelemetry(event: string, payload: Record<string, unknown>): void {
-    if (!WORLDMAP_ZOOM_HARDENING.telemetry || !VERBOSE_LOGS_ENABLED) {
+    if (!VERBOSE_LOGS_ENABLED) {
       return;
     }
 

@@ -25,7 +25,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   window.history.replaceState(null, "", "/");
-  useSocialStore.setState({ selectedTab: 0, isExpanded: false, selectedPlayer: 0n, selectedGuild: 0n } as never);
+  useSocialStore.setState({ isExpanded: false, selectedPlayer: 0n });
 });
 
 const press = async (words: string) => {

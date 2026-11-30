@@ -88,10 +88,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     return await provider.set_realm_skin(props);
   };
 
-  const set_entity_name = async (props: SystemProps.SetEntityNameProps): Promise<GetTransactionReceiptResponse> => {
-    return await provider.set_entity_name(props);
-  };
-
   const create_building = async (props: SystemProps.CreateBuildingProps): Promise<GetTransactionReceiptResponse> => {
     return await provider.create_building(props);
   };
@@ -114,26 +110,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     props: SystemProps.ExecuteRealmProductionPlanProps,
   ): Promise<GetTransactionReceiptResponse> => {
     return await provider.execute_realm_production_plan(props);
-  };
-
-  const create_guild = async (props: SystemProps.CreateGuildProps): Promise<GetTransactionReceiptResponse> => {
-    return await provider.create_guild(props);
-  };
-
-  const join_guild = async (props: SystemProps.JoinGuildProps): Promise<GetTransactionReceiptResponse> => {
-    return await provider.join_guild(props);
-  };
-
-  const update_whitelist = async (props: SystemProps.UpdateWhitelist): Promise<GetTransactionReceiptResponse> => {
-    return await provider.update_whitelist(props);
-  };
-
-  const remove_guild_member = async (props: SystemProps.RemoveGuildMember): Promise<GetTransactionReceiptResponse> => {
-    return await provider.remove_guild_member(props);
-  };
-
-  const disband_guild = async (props: SystemProps.DisbandGuild): Promise<GetTransactionReceiptResponse> => {
-    return await provider.disband_guild(props);
   };
 
   const burn_resource_for_resource_production = async (
@@ -180,10 +156,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     return await provider.guard_explorer_swap(props);
   };
 
-  const toggle_alternate = async (props: SystemProps.ToggleAlternateProps): Promise<GetTransactionReceiptResponse> => {
-    return await provider.toggle_alternate(props);
-  };
-
   const explorer_travel = async (props: SystemProps.ExplorerTravelProps): Promise<GetTransactionReceiptResponse> => {
     return await provider.explorer_travel(props);
   };
@@ -228,16 +200,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     return await provider.troop_structure_adjacent_transfer(props);
   };
 
-  const receive_army_grant = async (
-    props: SystemProps.ReceiveArmyGrantProps,
-  ): Promise<GetTransactionReceiptResponse> => {
-    return await provider.receive_army_grant(props);
-  };
-
-  const leave_guild = async (props: SystemProps.LeaveGuildProps): Promise<GetTransactionReceiptResponse> => {
-    return await provider.leave_guild(props);
-  };
-
   const interact_site = (props: SystemProps.InteractSiteProps) => provider.interact_site(props);
 
   const apply_relic = async (props: SystemProps.ApplyRelicProps): Promise<GetTransactionReceiptResponse> => {
@@ -247,22 +209,15 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
   const systemCalls = {
     send_resources_multiple: withAuth(send_resources_multiple),
     arrivals_offload: withAuth(arrivals_offload),
-    set_entity_name: withAuth(set_entity_name),
     set_realm_skin: withAuth(set_realm_skin),
     upgrade_realm: withAuth(upgrade_realm),
     provision_realm: withAuth(provision_realm),
-    receive_army_grant: withAuth(receive_army_grant),
     destroy_building: withAuth(destroy_building),
     pause_production: withAuth(pause_production),
     resume_production: withAuth(resume_production),
     execute_realm_production_plan: withAuth(execute_realm_production_plan),
     create_building: withAuth(create_building),
 
-    create_guild: withAuth(create_guild),
-    join_guild: withAuth(join_guild),
-    update_whitelist: withAuth(update_whitelist),
-    remove_guild_member: withAuth(remove_guild_member),
-    disband_guild: withAuth(disband_guild),
     settle_season: withAuth(settle_season),
     claim_daily_quest: withAuth(claim_daily_quest),
     enter_depth: withAuth(enter_depth),
@@ -284,7 +239,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     explorer_explorer_swap: withAuth(explorer_explorer_swap),
     explorer_guard_swap: withAuth(explorer_guard_swap),
     guard_explorer_swap: withAuth(guard_explorer_swap),
-    toggle_alternate: withAuth(toggle_alternate),
     explorer_travel: withAuth(explorer_travel),
     explorer_explore: withAuth(explorer_explore),
     attack_explorer_vs_explorer: withAuth(attack_explorer_vs_explorer),
@@ -294,8 +248,6 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
 
     troop_troop_adjacent_transfer: withAuth(troop_troop_adjacent_transfer),
     troop_structure_adjacent_transfer: withAuth(troop_structure_adjacent_transfer),
-
-    leave_guild: withAuth(leave_guild),
 
     interact_site: withAuth(interact_site),
     apply_relic: withAuth(apply_relic),

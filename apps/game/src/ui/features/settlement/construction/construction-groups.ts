@@ -3,7 +3,13 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import type { GameModeConfig } from "@/config/game-modes";
 import type { ResourceRequirement } from "@/ui/design-system/molecules/requirement-chips";
 import { getBalance, getBuildingCosts } from "@bibliothecadao/eternum";
-import { BuildingType, getBuildingFromResource, isEconomyBuilding, type ResourcesIds } from "@bibliothecadao/types";
+import {
+  BuildingType,
+  getBuildingFromResource,
+  getResourceTiers,
+  isEconomyBuilding,
+  type ResourcesIds,
+} from "@bibliothecadao/types";
 import {
   getMilitaryBuildingInfo,
   MILITARY_BUILDING_GROUP_ORDER,
@@ -41,7 +47,7 @@ export interface ConstructionGroup {
 }
 
 export function getConstructionBuildingGroups(
-  mode: Pick<GameModeConfig, "rules" | "resources">,
+  mode: Pick<GameModeConfig, "rules">,
   resources: ResourcesIds[],
 ): ConstructionGroup[] {
   const allowed = Object.values(BuildingType).filter(
@@ -54,7 +60,7 @@ export function getConstructionBuildingGroups(
     .filter((type) => getMilitaryBuildingInfo(type) != null)
     .toSorted((a, b) => militaryRank(a) - militaryRank(b));
   const groups: ConstructionGroup[] = [
-    { label: "Resources", buildings: resourceBuildings, grid: resourceGrid(mode, resourceBuildings) },
+    { label: "Resources", buildings: resourceBuildings, grid: resourceGrid(resourceBuildings) },
     {
       label: "Economic",
       buildings: allowed
@@ -75,17 +81,13 @@ export function getConstructionBuildingGroups(
  * Wood → Ironwood → Adamantine, Coal → Cold Iron → Mithral, Copper → Gold → Dragonhide; each T3's recipe costs its
  * line's T2). A mode without lines keeps the realm's own order, never re-sorted.
  */
-function resourceGrid(
-  mode: Pick<GameModeConfig, "resources">,
-  buildings: BuildingType[],
-): ConstructionGrid | undefined {
-  const tiers = mode.resources.getTiers();
-  if (!("materials" in tiers)) return undefined;
+function resourceGrid(buildings: BuildingType[]): ConstructionGrid {
+  const { materials } = getResourceTiers();
   const lines = 3;
   return {
-    rows: Array.from({ length: tiers.materials.length / lines }, (_, tier) =>
+    rows: Array.from({ length: materials.length / lines }, (_, tier) =>
       Array.from({ length: lines }, (_, line) => {
-        const building = getBuildingFromResource(tiers.materials[tier * lines + line]);
+        const building = getBuildingFromResource(materials[tier * lines + line]);
         return buildings.includes(building) ? building : null;
       }),
     ),

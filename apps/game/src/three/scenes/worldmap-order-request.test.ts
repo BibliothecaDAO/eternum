@@ -50,7 +50,6 @@ describe("a tap on a tile with an army selected", () => {
   it("keeps the tile's own tap everywhere else: the army's own tile, a help or a spire, no path", () => {
     expect(tap([step(ActionType.Move)])).toBeNull();
     expect(tap([step(ActionType.Move), step(ActionType.Help)])).toBeNull();
-    expect(tap([step(ActionType.Move), step(ActionType.SpireTravel)])).toBeNull();
     expect(tap(undefined)).toBeNull();
   });
 });

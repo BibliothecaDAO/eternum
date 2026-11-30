@@ -687,18 +687,18 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     screen(true);
     const { scene, selections, cleared } = lowStaminaMap(true);
     // Travel through another spire: an order the right-click gives, which a click leaves to the map.
-    const spire = { col: 3, row: 5 };
-    const travel = [
+    const ally = { col: 3, row: 5 };
+    const help = [
       { hex: ARMY_HEX, actionType: ActionType.Move },
-      { hex: spire, actionType: ActionType.SpireTravel },
+      { hex: ally, actionType: ActionType.Help },
     ];
     useUIStore.setState((state) => ({
-      entityActions: { ...state.entityActions, actionPaths: new Map([[ActionPaths.posKey(spire, true), travel]]) },
+      entityActions: { ...state.entityActions, actionPaths: new Map([[ActionPaths.posKey(ally, true), help]]) },
     }));
 
-    scene.onHexagonClick(spire);
+    scene.onHexagonClick(ally);
 
-    expect(selections).toEqual([{ kind: "army", entityId: ARMY, tile: contract(spire) }]);
+    expect(selections).toEqual([{ kind: "army", entityId: ARMY, tile: contract(ally) }]);
     expect(cleared).toEqual([]);
   });
 

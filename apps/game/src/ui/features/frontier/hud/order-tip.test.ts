@@ -49,7 +49,7 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line([step(ActionType.Move), step(ActionType.Move, 1), step(ActionType.Move, 1)])).toBe("Move");
     expect(line([step(ActionType.Move), step(ActionType.Attack, 30)])).toBe("Attack");
     expect(line([step(ActionType.Move), step(ActionType.Help)])).toBe(TRANSFER_TROOPS.title);
-    expect(line([step(ActionType.Move), step(ActionType.SpireTravel)])).toBe(SPIRE_WORDS.order);
+    expect(line([step(ActionType.Move), step(ActionType.EnterDepth)])).toBe(SPIRE_WORDS.order);
   });
 
   it("names the realm's Help on its army beside it a reinforcement, priced on its sheet", () => {

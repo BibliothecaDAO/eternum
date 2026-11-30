@@ -1,4 +1,4 @@
-import { RESOURCE_TIER_NAMES, UNKNOWN } from "@bibliothecadao/types";
+import { getResourceTiers, RESOURCE_TIER_NAMES, UNKNOWN } from "@bibliothecadao/types";
 import { knownAmount } from "@/ui/utils/utils";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { realmLevelNumber } from "@/ui/lib/realm-level";
@@ -196,7 +196,7 @@ export const EntityResourceTableNew = React.memo(({ entityId }: EntityResourceTa
     return summaries;
   }, [resourcesByStructure, currentDefaultTick]);
 
-  const tiers = useMemo(() => Object.entries(mode.resources.getTiers()), [mode.resources]);
+  const tiers = useMemo(() => Object.entries(getResourceTiers()), []);
 
   const handleToggleTierVisibility = useCallback((tierKey: string) => {
     setCollapsedTiers((prev) => {

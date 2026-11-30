@@ -27,9 +27,6 @@ export function useTopBarNavigation() {
   );
   const goToStructure = useGoToStructure(setup);
   const isLocalView = currentPathname.includes("/hex");
-  const mapLayer = useUIStore((state) => state.mapLayer);
-  const setMapLayer = useUIStore((state) => state.setMapLayer);
-  const showLayerSwitch = mode.id === "eternum" && !isLocalView;
 
   useEffect(() => {
     const updatePathname = () => {
@@ -44,15 +41,6 @@ export function useTopBarNavigation() {
     };
   }, []);
 
-  const switchLayer = useCallback(
-    (alt: boolean) => {
-      if (alt === mapLayer) return;
-      playClick();
-      setMapLayer(alt);
-    },
-    [mapLayer, playClick, setMapLayer],
-  );
-
   const navigateToView = useCallback(
     (world: boolean) => {
       if (!selectedStructurePosition) return;
@@ -65,9 +53,6 @@ export function useTopBarNavigation() {
   return {
     isLocalView,
     canOpenLocal: selectedStructurePosition !== null,
-    mapLayer,
-    showLayerSwitch,
     navigateToView,
-    switchLayer,
   };
 }
