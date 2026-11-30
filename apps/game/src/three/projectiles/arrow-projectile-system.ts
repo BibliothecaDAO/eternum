@@ -614,7 +614,7 @@ function createProjectileMesh(
   capacity: number,
   name: string,
 ): InstancedMesh {
-  const mesh = createInstancedMesh(geometry, material, capacity);
+  const mesh = createInstancedMesh(geometry, material, capacity, { coloured: true });
   mesh.name = name;
   mesh.frustumCulled = false;
   mesh.castShadow = true;
