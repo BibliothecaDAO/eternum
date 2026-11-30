@@ -286,14 +286,6 @@ export class TerrainField {
     return this.resolveGround(worldX, worldZ).height;
   }
 
-  sampleBiome(worldX: number, worldZ: number): BiomeType | null {
-    return this.resolveGround(worldX, worldZ).biome;
-  }
-
-  sampleGroundCoverClearance(worldX: number, worldZ: number): number {
-    return Math.min(this.sampleSettlementInfluence(worldX, worldZ).clearance, this.sampleRoadClearance(worldX, worldZ));
-  }
-
   private resolveGround(worldX: number, worldZ: number): TerrainSurfaceSample | SlopedGround {
     const owner = findNearestTerrainHex(worldX, worldZ);
     const cell = this.getCell(owner.col, owner.row);

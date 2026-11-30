@@ -366,7 +366,6 @@ export default class HexceptionScene extends HexagonScene {
 
     this.proceduralTerrain = new ProceduralTerrain({
       compilePipelines: this.compilePipelines,
-      dressedGround: false,
       scene: this.scene,
     });
     this.scene.add(this.proceduralTerrain.object3d);

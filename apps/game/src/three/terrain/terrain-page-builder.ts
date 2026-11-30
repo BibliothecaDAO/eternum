@@ -15,7 +15,6 @@ import {
 import { TerrainField, type TerrainVisualSample } from "./terrain-field";
 import { hexCellKey } from "./hex-cell-key";
 import { RIFT_GLOW_RADIUS, RIFT_SUBDIVISIONS, riftCells, sampleRiftGround, type RiftGround } from "./terrain-rift";
-import { getTerrainDressedGroundBufferViews, prepareTerrainDressedGround } from "./terrain-ground-cover";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER, prepareTerrainPropInstances } from "./terrain-props";
 import { prepareTerrainShroudInstances } from "./terrain-shroud";
 import { applySettlementIslands } from "./terrain-settlement-ground";
@@ -148,14 +147,11 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   const basaltInstances = basalt.length ? new Float32Array(basalt) : null;
   const borderBuffers = borders.positions.length ? finalizeBorders(borders) : null;
   const propInstances = request.plain ? [] : prepareTerrainPropInstances(request, field);
-  const dressedGround =
-    request.plain || request.dressedGround === false ? null : prepareTerrainDressedGround(request, field);
   const shroudInstances = prepareTerrainShroudInstances(request, field);
   const geometryBytes =
     countGeometryBytes(buffers) +
     (waterBuffers ? countGeometryBytes(waterBuffers) : 0) +
     (borderBuffers ? countViewBytes(getTerrainBorderBufferViews(borderBuffers)) : 0) +
-    (dressedGround ? countViewBytes(getTerrainDressedGroundBufferViews(dressedGround)) : 0) +
     (basaltInstances?.byteLength ?? 0);
   const fingerprint = fingerprintPreparedPage(
     request,
@@ -172,7 +168,6 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
     buffers,
     basaltInstances,
     borderBuffers,
-    dressedGround,
     diagnostics: {
       biomeMismatchCount: field.getBiomeMismatchCount(),
       exploredSurfaceSamples: vertexSampler.exploredSamples,
@@ -665,7 +660,6 @@ function fingerprintPreparedPage(
     JSON.stringify({
       cells: canonicalCells(request.cells),
       climate: request.climate,
-      dressedGround: !request.plain && request.dressedGround !== false,
       surfacePresentation: request.surfacePresentation,
       halo: canonicalCells(request.halo),
       mapCenter: request.mapCenter,

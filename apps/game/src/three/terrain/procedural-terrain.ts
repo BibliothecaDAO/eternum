@@ -42,15 +42,6 @@ import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
 import type { TerrainPropLod } from "./terrain-prop-catalog";
-import {
-  createMountedBlankets,
-  createTerrainDressingResources,
-  getMountedBlanketStats,
-  syncMountedBlankets,
-  TerrainDressedGroundPools,
-  type MountedBlankets,
-  type TerrainDressingResources,
-} from "./terrain-dressed-ground";
 import { TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
 
 export const TERRAIN_QUALITIES = ["balanced", "high"] as const;
@@ -109,7 +100,6 @@ import { releaseDrawnObject } from "../utils/release-drawn-object";
 interface PresentedTerrainPage {
   prepared: PreparedTerrainPage;
   complete: boolean;
-  dressedBlankets: MountedBlankets | null;
   field: TerrainField;
   fingerprint: string;
   group: Group;
@@ -135,9 +125,6 @@ export interface TerrainPresentationDiagnostics {
 
 /** Cumulative upload work, except `propPoolPaddingInstances`, which is the padding drawn right now. */
 export interface TerrainUploadMetrics {
-  dressedBlanketIndexWrites: number;
-  dressedInstancesUploaded: number;
-  dressedPoolRewrites: number;
   fogMaskFullRebuilds: number;
   fogMaskPageWrites: number;
   fogMaskTexelsWritten: number;
@@ -151,9 +138,6 @@ export interface TerrainUploadMetrics {
 export class ProceduralTerrain {
   readonly object3d = new Group();
   private readonly materials: TerrainMaterials;
-  private readonly dressingResources: TerrainDressingResources | null;
-  private readonly dressedPools: TerrainDressedGroundPools | null;
-  private dressedBlanketIndexWrites = 0;
   private readonly wildlife: TerrainWildlife;
   private readonly pages = new Map<string, PresentedTerrainPage>();
   private readonly retiredPageGroups = new Map<string, Group>();
@@ -183,14 +167,12 @@ export class ProceduralTerrain {
   constructor({
     streaming = false,
     deepFloor = DEEP_FLOOR,
-    dressedGround = true,
     compilePipelines,
     scene,
   }: {
     streaming?: boolean;
     gameMode?: GameModeId;
     deepFloor?: DeepFloorUniforms;
-    dressedGround?: boolean;
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
   } = {}) {
@@ -213,16 +195,6 @@ export class ProceduralTerrain {
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
     this.materials = createTerrainMaterials(this.biomeMap.texture, this.groundLights);
-    if (dressedGround) {
-      this.dressingResources = createTerrainDressingResources(this.materials.groundMotion, (material) =>
-        this.fogField.applyRevealToMaterial(material),
-      );
-      this.dressedPools = new TerrainDressedGroundPools(this.dressingResources);
-      this.object3d.add(this.dressedPools.object3d);
-    } else {
-      this.dressingResources = null;
-      this.dressedPools = null;
-    }
     setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
     this.fogField.applyRevealToMaterial(this.materials.layer);
@@ -236,7 +208,7 @@ export class ProceduralTerrain {
   preparePageAsync(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
     this.requireActive();
     this.pageWorker ??= new TerrainPageWorkerClient();
-    return this.pageWorker.prepare(this.dressedPools ? request : { ...request, dressedGround: false });
+    return this.pageWorker.prepare(request);
   }
 
   /**
@@ -287,7 +259,6 @@ export class ProceduralTerrain {
   setPropLod(lod: TerrainPropLod): void {
     this.propLod = lod;
     this.propPools?.setLod(lod);
-    this.dressedPools?.setLod(lod);
   }
 
   setSurfacePresentation(presentation: "world" | "ethereal"): void {
@@ -328,10 +299,6 @@ export class ProceduralTerrain {
     this.groundLights.setFlickering(!reducedMotion);
     const worldSurface = this.surfacePresentation === "world";
     if (this.propPools) this.propPools.object3d.visible = worldSurface;
-    if (this.dressedPools) this.dressedPools.object3d.visible = worldSurface;
-    this.pages.forEach((page) => {
-      if (page.dressedBlankets) page.dressedBlankets.group.visible = worldSurface;
-    });
     this.movementEffects.object3d.visible = worldSurface;
     this.wildlife.object3d.visible = worldSurface && profile.wildlife && !reducedMotion;
   }
@@ -341,13 +308,7 @@ export class ProceduralTerrain {
   }
 
   getPropStats(): TerrainPropPoolStats {
-    const props = this.propPools?.getStats() ?? { groundCoverInstances: 0, instances: 0, triangles: 0 };
-    const dressed = this.dressedPools?.getStats() ?? { groundCoverInstances: 0, triangles: 0 };
-    return {
-      groundCoverInstances: props.groundCoverInstances + dressed.groundCoverInstances,
-      instances: props.instances,
-      triangles: props.triangles + dressed.triangles,
-    };
+    return this.propPools?.getStats() ?? { groundCoverInstances: 0, instances: 0, triangles: 0 };
   }
 
   arePropsLoaded(): boolean {
@@ -360,12 +321,8 @@ export class ProceduralTerrain {
 
   getUploadMetrics(): TerrainUploadMetrics {
     const props = this.propPools?.getMetrics() ?? { instancesUploaded: 0, pageWrites: 0, paddingInstances: 0 };
-    const dressed = this.dressedPools?.getMetrics() ?? { instancesUploaded: 0, poolRewrites: 0 };
     const fog = this.fogField.getMetrics();
     return {
-      dressedBlanketIndexWrites: this.dressedBlanketIndexWrites,
-      dressedInstancesUploaded: dressed.instancesUploaded,
-      dressedPoolRewrites: dressed.poolRewrites,
       fogMaskFullRebuilds: fog.fullRebuilds,
       fogMaskPageWrites: fog.pageWrites,
       fogMaskTexelsWritten: fog.texelsWritten,
@@ -477,10 +434,7 @@ export class ProceduralTerrain {
     nextPages.forEach(({ presented }) => {
       presented.complete = true;
     });
-    if (affectedPageKeys.size > 0) {
-      this.syncDressedPools();
-      this.syncWildlife();
-    }
+    if (affectedPageKeys.size > 0) this.syncWildlife();
   }
 
   /** Whether this fingerprint has completed geometry, prop storage, sampling, and fog installation. */
@@ -494,13 +448,7 @@ export class ProceduralTerrain {
     const summary = summarizePresentation(preparedPages, this.getPropStats(), this.getShroudStats());
     if (this.basaltGeometry) summary.geometryBytes += countBufferGeometryBytes(this.basaltGeometry);
     for (const prepared of preparedPages) {
-      const page = this.pages.get(prepared.request.pageKey);
-      if (page?.dressedBlankets) {
-        const blanketStats = getMountedBlanketStats(page.dressedBlankets);
-        summary.triangles += blanketStats.triangles;
-        summary.vertices += blanketStats.vertices;
-      }
-      const group = page?.group;
+      const group = this.pages.get(prepared.request.pageKey)?.group;
       if (!group || !prepared.basaltInstances) continue;
       group.traverse((object) => {
         if (!(object instanceof InstancedMesh) || !object.userData.basaltInstances) return;
@@ -531,19 +479,8 @@ export class ProceduralTerrain {
 
   refreshPropOccupancy(isOccupied: (col: number, row: number) => boolean): void {
     this.isPropTileOccupied = isOccupied;
-    this.pages.forEach((page, key) => {
-      this.writeVisibleProps(key, page);
-      this.dressedBlanketIndexWrites += syncMountedBlankets(page.dressedBlankets, this.isPropTileOccupied);
-    });
-    this.syncDressedPools();
+    this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
     this.syncWildlife();
-  }
-
-  private syncDressedPools(): void {
-    this.dressedPools?.sync(
-      Array.from(this.pages.values(), (page) => page.prepared.dressedGround),
-      this.isPropTileOccupied,
-    );
   }
 
   private syncWildlife(): void {
@@ -620,8 +557,6 @@ export class ProceduralTerrain {
     this.fogField.dispose();
     this.movementEffects.dispose();
     this.wildlife.dispose();
-    this.dressedPools?.dispose();
-    this.dressingResources?.dispose();
     new Set([
       this.materials.land,
       this.materials.layer,
@@ -766,22 +701,8 @@ export class ProceduralTerrain {
       throw error;
     }
     const field = new TerrainField(preparedPage.request);
-    let dressedBlankets: MountedBlankets | null = null;
-    try {
-      dressedBlankets = this.dressingResources
-        ? createMountedBlankets(preparedPage.dressedGround, this.dressingResources, this.isPropTileOccupied)
-        : null;
-      if (dressedBlankets) {
-        dressedBlankets.group.visible = this.surfacePresentation === "world";
-        group.add(dressedBlankets.group);
-      }
-    } catch (error) {
-      disposePageGroup(group);
-      throw error;
-    }
     return {
       complete: false,
-      dressedBlankets,
       field,
       fingerprint: preparedPage.fingerprint,
       prepared: preparedPage,
