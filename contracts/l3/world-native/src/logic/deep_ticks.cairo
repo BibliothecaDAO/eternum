@@ -331,11 +331,11 @@ fn write_payouts(game_id: u32, ref payouts: Payouts, held: Held, boundary: u64, 
             bridge(game_id).settle_altar(game_id, aspect, charge, boundary, heights);
         }
     }
-    grant_resources(game_id, held, context);
+    grant_resources(game_id, held, boundary, context);
     settle_garrisons(held);
 }
 
-fn grant_resources(game_id: u32, held: Held, context: ExecutionContext) {
+fn grant_resources(game_id: u32, held: Held, boundary: u64, context: ExecutionContext) {
     let mut owed: Felt252Dict<u128> = Default::default();
     let mut grants = array![];
     for site in held.sites {
@@ -363,6 +363,7 @@ fn grant_resources(game_id: u32, held: Held, context: ExecutionContext) {
     let resources = IResourceOperationsLibraryDispatcher {
         class_hash: crate::logic::release::class_of(game_id, crate::slots::RESOURCES),
     };
+    let historical = ExecutionContext { timestamp: boundary - 1, ..context };
     for (home, resource) in grants.span() {
         let amount = owed.get((*home).into() * 256 + (*resource).into());
         resources
@@ -370,8 +371,8 @@ fn grant_resources(game_id: u32, held: Held, context: ExecutionContext) {
                 ResourceKey { game_id, entity_id: *home },
                 *resource,
                 amount,
-                context.timestamp,
-                crate::commands::resource_context(context),
+                boundary,
+                crate::commands::resource_context(historical),
             );
     }
 }
