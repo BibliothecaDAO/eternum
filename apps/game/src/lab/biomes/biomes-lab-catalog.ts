@@ -218,3 +218,30 @@ export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPag
     settlementAnchors: [],
   };
 }
+
+export interface BiomesLabSlot {
+  col: number;
+  row: number;
+}
+
+interface BiomesLabBand {
+  firstRow: number;
+  rowStep: 1 | -1;
+  colStep: number;
+}
+
+const BAND_HALF_WIDTH = 12;
+
+export const BIOMES_LAB_BANDS = {
+  armies: { firstRow: -5, rowStep: -1, colStep: 4 },
+  beasts: { firstRow: -1, rowStep: -1, colStep: 1 },
+  structures: { firstRow: 1, rowStep: 1, colStep: 3 },
+} as const satisfies Record<"armies" | "beasts" | "structures", BiomesLabBand>;
+
+export function biomesLabSlots(count: number, band: BiomesLabBand): BiomesLabSlot[] {
+  const perRow = Math.floor((2 * BAND_HALF_WIDTH) / band.colStep) + 1;
+  return Array.from({ length: count }, (_, index) => ({
+    col: -BAND_HALF_WIDTH + (index % perRow) * band.colStep,
+    row: band.firstRow + band.rowStep * Math.floor(index / perRow),
+  }));
+}

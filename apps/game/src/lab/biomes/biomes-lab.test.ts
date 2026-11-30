@@ -7,12 +7,14 @@ import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-des
 import { REALM_ASSETS } from "@/three/structures/realm-design";
 import { SPIRE_LAYER_VARIANTS } from "@/three/structures/spire-layer";
 import {
+  BIOMES_LAB_BANDS,
   BIOMES_LAB_BEASTS,
   BIOMES_LAB_BIOMES,
   BIOMES_LAB_LAYERS,
   BIOMES_LAB_STRUCTURES,
   BIOMES_LAB_TROOPS,
   DEFAULT_BIOMES_LAB_SETTINGS,
+  biomesLabSlots,
   biomesLabTerrainRequest,
   judgeHeightPlane,
   readBiomesLabSettings,
@@ -122,5 +124,19 @@ describe("the height-plane check", () => {
       worst: { label: "Kingdom", clearance: expect.closeTo(-0.4) },
     });
     expect(judgeHeightPlane([])).toEqual({ pass: true, checked: 0, worst: null });
+  });
+});
+
+describe("the biomes lab's layout", () => {
+  it("gives every army, beast and structure its own hex, however many the catalogs hold", () => {
+    const slots = [
+      ...biomesLabSlots(BIOMES_LAB_TROOPS.length, BIOMES_LAB_BANDS.armies),
+      ...biomesLabSlots(BIOMES_LAB_BEASTS.length, BIOMES_LAB_BANDS.beasts),
+      ...biomesLabSlots(BIOMES_LAB_STRUCTURES.length, BIOMES_LAB_BANDS.structures),
+    ];
+    expect(slots).toHaveLength(BIOMES_LAB_TROOPS.length + BIOMES_LAB_BEASTS.length + BIOMES_LAB_STRUCTURES.length);
+    expect(new Set(slots.map(({ col, row }) => `${col},${row}`)).size).toBe(slots.length);
+    expect(biomesLabSlots(30, BIOMES_LAB_BANDS.armies)).toHaveLength(30);
+    expect(biomesLabSlots(8, BIOMES_LAB_BANDS.armies).at(-1)).toEqual({ col: -12, row: -6 });
   });
 });

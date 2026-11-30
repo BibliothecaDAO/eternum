@@ -21,10 +21,13 @@ import {
   BIOMES_LAB_STRUCTURES,
   BIOMES_LAB_TIMES,
   BIOMES_LAB_TROOPS,
+  BIOMES_LAB_BANDS,
   biomesLabBiomeAt,
+  biomesLabSlots,
   biomesLabTerrainRequest,
   judgeHeightPlane,
   type BiomesLabSettings,
+  type BiomesLabSlot,
   type BiomesLabStructure,
   type HeightPlaneSample,
   type HeightPlaneVerdict,
@@ -69,10 +72,6 @@ interface Placed {
   position: Vector3;
 }
 
-interface Slot {
-  col: number;
-  row: number;
-}
 
 export interface BiomesLabStats {
   drawCalls: number;
@@ -91,14 +90,9 @@ interface LoopRenderer extends RendererSurfaceLike {
   setAnimationLoop(callback: (() => void) | null): void;
 }
 
-const rowSlots = (rows: readonly number[], cols: readonly number[]): Slot[] =>
-  rows.flatMap((row) => cols.map((col) => ({ col, row })));
-const span = (from: number, to: number, step: number) =>
-  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
-
-const ARMY_SLOTS = rowSlots([-5, -4, -3], span(-4, 4, 4));
-const BEAST_SLOTS = rowSlots([-1], span(-9, 9, 1));
-const STRUCTURE_SLOTS = rowSlots(span(1, 7, 1), span(-12, 12, 3));
+const ARMY_SLOTS = biomesLabSlots(BIOMES_LAB_TROOPS.length, BIOMES_LAB_BANDS.armies);
+const BEAST_SLOTS = biomesLabSlots(BIOMES_LAB_BEASTS.length, BIOMES_LAB_BANDS.beasts);
+const STRUCTURE_SLOTS = biomesLabSlots(BIOMES_LAB_STRUCTURES.length, BIOMES_LAB_BANDS.structures);
 
 class BiomesLabGround {
   readonly terrain = new ProceduralTerrain();
@@ -357,7 +351,7 @@ async function buildStructure(structure: BiomesLabStructure): Promise<StructureM
   }
 }
 
-function slotPosition(slot: Slot, ground: ProceduralTerrain): Vector3 {
+function slotPosition(slot: BiomesLabSlot, ground: ProceduralTerrain): Vector3 {
   const { x, z } = terrainHexToWorld(slot.col, slot.row);
   return new Vector3(x, ground.sampleHeight(x, z), z);
 }
@@ -456,6 +450,8 @@ export async function mountBiomesLab(
     if (subjects !== shown) {
       armies.hide();
       models.clear();
+      placed = [];
+      shown = "";
       const layer = next.layer as BeastLayer;
       const groups = await Promise.all([
         next.armies ? armies.show(biomesLabBiomeAt(next.biome, 0, -4), isCurrent) : [],
