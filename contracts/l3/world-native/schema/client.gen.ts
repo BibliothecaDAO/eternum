@@ -130,8 +130,7 @@ export const nativeIdentifiers = {
 } as const;
 export const nativeReleaseConstants = {
   "RUIN_DEPTH_LIMIT_RELEASE": 9,
-  "SEAL_RELEASE": 10,
-  "PER_SLOT_OATH_REROLL_RELEASE": 34
+  "SEAL_RELEASE": 10
 } as const;
 /** Structure categories named in src/taxonomy.cairo. */
 export enum NativeStructureCategory {
