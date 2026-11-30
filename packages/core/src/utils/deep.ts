@@ -178,9 +178,9 @@ export function armyDeepPoisonBreakdown(
 }
 
 type DeepShare = { home: bigint; troops: bigint };
+type GarrisonShare = DeepShare & { lossPerTick: bigint };
 
 type DeepPayoutContext = {
-  rules: NativeRows["DeepRules"];
   calendar: NonNullable<ReturnType<typeof readExpeditionRules>>;
   interval: bigint;
   cursor: bigint;
@@ -191,7 +191,7 @@ type DeepPayoutContext = {
 
 type ActiveDeepSite = {
   day: number;
-  garrisons: readonly { slot: number; home: bigint; troops: { count: bigint } }[];
+  garrisons: readonly { slot: number; home: bigint; oaths: number; troops: { count: bigint } }[];
 };
 
 export function activeDeepSitePayPerMinute(
@@ -205,14 +205,18 @@ export function activeDeepSitePayPerMinute(
   if (amountPerTick <= 0n || site.garrisons.length === 0) return 0n;
   const rules = store.get("DeepRules", { game_id: gameId });
   if (!rules) return 0n;
-  const context = readDeepPayoutContext(store, gameId, rules, timestamp);
+  const context = readDeepPayoutContext(store, gameId, timestamp);
   if (!context || !context.active) return 0n;
   const nextTick = BigInt(Math.floor(timestamp)) / context.interval + 1n;
   if (nextTick > context.endTick || nextTick > siteDayEndTick(context, BigInt(site.day))) return 0n;
   const sorted = [...site.garrisons]
     .sort((left, right) => left.slot - right.slot)
-    .map(({ home: guardHome, troops }) => ({ home: guardHome, troops: troops.count }));
-  const surviving = drainGarrisonStep(sorted, context.rules.loss_per_tick);
+    .map(({ home, troops, oaths }) => ({
+      home,
+      troops: troops.count,
+      lossPerTick: deepLossForArmy(oaths, rules.loss_per_tick, 0),
+    }));
+  const surviving = drainGarrisonStep(sorted);
   if (!surviving.some((share) => share.home === home)) return 0n;
   const perTick = homeShareOfTick(amountPerTick, surviving, home);
   return (perTick * 60n) / context.interval;
@@ -233,13 +237,13 @@ export function projectedDeepResourcePayout(
   const heldSites = heldSitesForKind(store, gameId, home, siteKind, slots);
   if (heldSites === undefined) return undefined;
   if (heldSites.length === 0) return 0n;
-  const context = readDeepPayoutContext(store, gameId, rules, timestamp);
+  const context = readDeepPayoutContext(store, gameId, timestamp);
   if (context === undefined) return undefined;
   if (context.last <= context.cursor) return 0n;
   const amountPerTick = siteKind === nativeRuleConstants.DEEP_CORE ? rules.core_per_tick : rules.mine_per_tick;
   let total = 0n;
   for (const site of heldSites) {
-    const garrisons = readSiteGarrisons(store, gameId, site.entity_id, slots);
+    const garrisons = readSiteGarrisons(store, gameId, site.entity_id, slots, rules.loss_per_tick);
     if (garrisons === undefined) return undefined;
     total += projectSitePayout(site, garrisons, home, amountPerTick, context);
   }
@@ -274,7 +278,6 @@ function heldSitesForKind(
 function readDeepPayoutContext(
   store: Pick<NativeFactStore, "get">,
   gameId: number,
-  rules: NativeRows["DeepRules"],
   timestamp: number,
 ): DeepPayoutContext | undefined {
   const game = store.get("GameRegistry", { game_id: gameId });
@@ -289,7 +292,6 @@ function readDeepPayoutContext(
   const now = BigInt(Math.floor(timestamp));
   if (now < game.start_main_at) {
     return {
-      rules,
       calendar,
       interval,
       cursor: deepTick.paid_tick,
@@ -302,7 +304,6 @@ function readDeepPayoutContext(
   const endAt = raceResult ? raceResult.ended_at : game.end_at;
   const capped = now < endAt ? now : endAt;
   return {
-    rules,
     calendar,
     interval,
     cursor: deepTick.paid_tick,
@@ -317,14 +318,21 @@ function readSiteGarrisons(
   gameId: number,
   siteId: bigint,
   slots: readonly NativeRows["GarrisonSlot"][],
-): DeepShare[] | undefined {
+  baseLossPerTick: bigint,
+): GarrisonShare[] | undefined {
   const siteSlots = slots.filter((row) => row.structure_id === siteId).sort((left, right) => left.slot - right.slot);
-  const garrisons: DeepShare[] = [];
+  const garrisons: GarrisonShare[] = [];
   for (const { slot, home } of siteSlots) {
     if (slot < 0 || slot >= nativeRuleConstants.DEEP_GUARD_SLOTS) throw new Error("Invalid Deep garrison slot");
     const guard = store.get("Guard", { game_id: gameId, structure_id: siteId, slot });
     if (!guard) return undefined;
-    if (guard.troops.count > 0n) garrisons.push({ home, troops: guard.troops.count });
+    if (guard.troops.count > 0n) {
+      garrisons.push({
+        home,
+        troops: guard.troops.count,
+        lossPerTick: deepLossForArmy(guard.oaths, baseLossPerTick, 0),
+      });
+    }
   }
   return garrisons;
 }
@@ -335,7 +343,7 @@ function siteDayEndTick(context: DeepPayoutContext, siteDay: bigint): bigint {
 
 function projectSitePayout(
   site: NativeRows["DeepSite"],
-  garrisons: readonly DeepShare[],
+  garrisons: readonly GarrisonShare[],
   home: bigint,
   amountPerTick: bigint,
   context: DeepPayoutContext,
@@ -345,44 +353,44 @@ function projectSitePayout(
   const siteLast = context.last < dayEndTick ? context.last : dayEndTick;
   if (siteLast <= context.cursor) return 0n;
   const ticks = siteLast - context.cursor;
-  const loss = context.rules.loss_per_tick;
-  if (loss === 0n) {
+  if (garrisons.every(({ lossPerTick }) => lossPerTick === 0n)) {
     return homeShareOfTick(amountPerTick, garrisons, home) * ticks;
   }
-  let maxTroops = 0n;
-  let singleOwner = true;
-  for (const garrison of garrisons) {
-    if (garrison.troops > maxTroops) maxTroops = garrison.troops;
-    if (garrison.home !== home) singleOwner = false;
+  let survivingTicks = 0n;
+  let hasOtherOwner = false;
+  for (const { home: guardHome, troops, lossPerTick } of garrisons) {
+    if (guardHome !== home) {
+      hasOtherOwner = true;
+      continue;
+    }
+    const survives = lossPerTick === 0n ? ticks : (troops - 1n) / lossPerTick;
+    if (survives > survivingTicks) survivingTicks = survives;
   }
-  const survivingTicks = (maxTroops - 1n) / loss;
   const payableTicks = ticks < survivingTicks ? ticks : survivingTicks;
-  if (payableTicks <= 0n) return 0n;
-  if (singleOwner) return payableTicks * amountPerTick;
-  return sumSplitPayouts(garrisons, home, amountPerTick, loss, payableTicks);
+  if (!hasOtherOwner) return payableTicks * amountPerTick;
+  return sumSplitPayouts(garrisons, home, amountPerTick, payableTicks);
 }
 
-function drainGarrisonStep(garrisons: readonly DeepShare[], loss: bigint): DeepShare[] {
-  const alive: DeepShare[] = [];
+function drainGarrisonStep(garrisons: readonly GarrisonShare[]): GarrisonShare[] {
+  const alive: GarrisonShare[] = [];
   for (const garrison of garrisons) {
-    const troops = garrison.troops > loss ? garrison.troops - loss : 0n;
-    if (troops > 0n) alive.push({ home: garrison.home, troops });
+    if (garrison.troops > garrison.lossPerTick) {
+      alive.push({ ...garrison, troops: garrison.troops - garrison.lossPerTick });
+    }
   }
   return alive;
 }
 
 function sumSplitPayouts(
-  garrisons: readonly DeepShare[],
+  garrisons: readonly GarrisonShare[],
   home: bigint,
   amountPerTick: bigint,
-  loss: bigint,
   payableTicks: bigint,
 ): bigint {
-  let alive: DeepShare[] = [...garrisons];
+  let alive = garrisons;
   let owed = 0n;
   for (let step = 0n; step < payableTicks; step++) {
-    alive = drainGarrisonStep(alive, loss);
-    if (alive.length === 0) break;
+    alive = drainGarrisonStep(alive);
     owed += homeShareOfTick(amountPerTick, alive, home);
   }
   return owed;

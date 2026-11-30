@@ -4,6 +4,7 @@ import { type NativeRows } from "../../../../../contracts/l3/world-native/schema
 import { nativeRuleConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../native-fact-store";
 import { configManager } from "../../managers/config-manager";
+import { deepLossForArmy } from "../../utils/army-relics";
 import { dayAtIndex } from "../../utils/days";
 import { dayOf, readExpeditionRules } from "../../utils/expeditions";
 import { entityMapPosition } from "../../utils/tile";
@@ -177,22 +178,23 @@ function readGarrisons(
   const gameId = site.game_id;
   const slots = [...store.inGame("GarrisonSlot", gameId)].filter((row) => row.structure_id === site.entity_id);
   if (!slots.length) return [];
-  const loss = garrisonLoss(store, today, gameId, timestamp);
+  const ticks = unpaidGarrisonTicks(store, today, gameId, timestamp);
   return slots
     .sort((left, right) => right.slot - left.slot)
     .map(({ slot, home }) => {
       if (slot >= nativeRuleConstants.DEEP_GUARD_SLOTS) throw new Error("Invalid Deep garrison slot");
       const { troops, oaths } = store.require("Guard", { game_id: gameId, structure_id: site.entity_id, slot });
+      const loss = ticks * deepLossForArmy(oaths, today.rules.loss_per_tick, 0);
       return { slot, home, oaths, troops: { ...troops, count: troops.count > loss ? troops.count - loss : 0n } };
     })
     .filter(({ troops }) => troops.count > 0n);
 }
 
-function garrisonLoss(store: NativeFactStore, today: DeepDay, gameId: number, timestamp: number): bigint {
+function unpaidGarrisonTicks(store: NativeFactStore, today: DeepDay, gameId: number, timestamp: number): bigint {
   const paid = store.require("DeepTick", { game_id: gameId }).paid_tick;
   const interval = Number(store.require("SliceRules", { game_id: gameId }).tick_config.armies_tick_in_seconds);
   const calendar = readExpeditionRules(store, gameId);
   if (!calendar || interval <= 0) throw new Error("Deep garrisons require the tick and the calendar");
   const tick = BigInt(Math.floor(Math.min(timestamp, dayAtIndex(calendar, today.index).end) / interval));
-  return tick > paid ? (tick - paid) * today.rules.loss_per_tick : 0n;
+  return tick > paid ? tick - paid : 0n;
 }

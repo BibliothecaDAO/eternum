@@ -1154,7 +1154,8 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - Select a Deep site to see its garrison slots, troop loss per tick and remaining ticks. An army of the player's Aspect
   is drawn as an ally on the map. At the day turn, an open site card stays in place. Its footer shows the loading and
   settling states while orders are withheld.
-- Select a guard to inspect its Oaths and copied Blade or Ward effect. Garrison drain uses the site's base rate.
+- Select a guard to inspect its poison rate, Oaths, and copied Blade or Ward effect. Vitriol in the slot reduces poison
+  by the same flat amount as in the field. Reinforcing an occupied slot keeps that slot's Oaths.
 - Select a field army in the Deep to inspect its poison breakdown. It shows the flat troop reductions for Vitriol and an
   active Antidote and the resulting troop loss each tick. Lab: `/lab/game?scenario=oath-vitriol`.
 - With an army selected beside a claimed Deep site, enter a troop count and press **Guard**. Use **Withdraw** to bring

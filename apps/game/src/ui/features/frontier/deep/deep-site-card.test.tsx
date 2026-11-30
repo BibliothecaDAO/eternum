@@ -466,12 +466,13 @@ it("counts only actual army-tick boundaries before a day ending between ticks", 
   }
 });
 
-it("shows the site's garrison drain even when the selected field army has Vitriol", () => {
-  const hud = draw();
+it("forecasts garrison troops and poison from the slot's Oaths rather than the selected army's", () => {
+  const hud = drawWithUnpaidTick();
   try {
-    const held = () => deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((site) => site.kind === HELD)!;
-    const drain = () => hud.host.querySelector("[data-guard-slot] .deep-tile__drain")?.textContent;
     const interval = Number(hud.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
+    const now = hud.scenario.startsAt + interval;
+    const held = () => deepSitesInLab(hud.store, now, 1).find((site) => site.kind === HELD)!;
+    const drain = () => hud.host.querySelector("[data-guard-slot] .deep-tile__drain")?.textContent;
     const base = Number(hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick / BigInt(RESOURCE_PRECISION));
     const expected = DEEP_WORDS.slotDrain(base, formatShortDuration(interval));
     hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
@@ -483,12 +484,27 @@ it("shows the site's garrison drain even when the selected field army has Vitrio
         {
           model: "ArmyProgress",
           key: hud.store.wireKeyOf("ArmyProgress", key)!,
-          value: { ...progress, oaths: 1 << (oaths.VITRIOL - 1) },
+          value: { ...progress, oaths: oathBit(oaths.VITRIOL) },
         },
       ]),
     );
     hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
     expect(drain()).toBe(expected);
+    const before = held().garrisons[0]!;
+    const guardKey = { game_id: 1, structure_id: held().id, slot: before.slot };
+    const guard = hud.store.require("Guard", guardKey);
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "Guard",
+          key: hud.store.wireKeyOf("Guard", guardKey)!,
+          value: { ...guard, oaths: oathBit(oaths.VITRIOL) },
+        },
+      ]),
+    );
+    hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
+    expect(held().garrisons[0]?.troops.count).toBe(before.troops.count + 50n * BigInt(RESOURCE_PRECISION));
+    expect(drain()).toBe(DEEP_WORDS.slotDrain(base - 50, formatShortDuration(interval)));
   } finally {
     hud.unmount();
   }

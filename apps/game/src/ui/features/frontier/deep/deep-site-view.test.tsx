@@ -7,7 +7,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
-import { oathName } from "../army/oath-details";
+import { oathName, oathStatBadge } from "../army/oath-details";
 import { relicBoostCompactStat } from "../relics/relic-catalog";
 
 import {
@@ -60,8 +60,9 @@ const tiles = () =>
     button: tile.tagName === "BUTTON",
     disabled: tile instanceof HTMLButtonElement ? tile.disabled : false,
   }));
-const LOSS = DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"].rates.drain;
+const LOSS = DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"].rates.baseDrain;
 const slotDrain = DEEP_WORDS.slotDrain(LOSS, "2m");
+const vitriolDrain = DEEP_WORDS.slotDrain(LOSS - 50, "2m");
 
 describe("a Deep site's card", () => {
   it("names an unclaimed site and its ring in HudSheet cue, pays per army tick, and puts its beast first in the guard row", () => {
@@ -154,9 +155,7 @@ describe("a Deep site's card", () => {
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(DEEP_WORDS.side.own);
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(`Kael · ${aspectName(2)}`);
     expect(document.querySelector("[data-deep-glory-won]")?.textContent).toBe(DEEP_WORDS.glory(148));
-    expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(
-      `${DEEP_WORDS.dayEndPoison(LOSS, "2m")} · ${DEEP_WORDS.dayEndLost}`,
-    );
+    expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(DEEP_WORDS.dayEndLost);
     expect(tiles()).toEqual([
       {
         kind: "ally",
@@ -172,7 +171,7 @@ describe("a Deep site's card", () => {
         first: false,
         count: formatExact(1_498),
         owner: YOU,
-        drain: slotDrain,
+        drain: vitriolDrain,
         button: false,
         disabled: false,
       },
@@ -204,7 +203,7 @@ describe("a Deep site's card", () => {
     ).toEqual(Array.from({ length: 2 }, () => [true, SLOT_ADD, DEEP_WORDS.oneSlotPerPlayer]));
 
     const ownTile = document.querySelector<HTMLElement>('[data-guard-slot][data-side="own"]')!;
-    const expectedTime = formatDuration(Math.ceil(1_498 / LOSS) * 120, { days: false });
+    const expectedTime = formatDuration(Math.ceil(1_498 / (LOSS - 50)) * 120, { days: false });
     expect(ownTile.getAttribute("data-tip")).toBeNull();
     expect(ownTile.querySelector(".deep-tile__action")?.textContent).toBe(DEEP_WORDS.reinforceShort);
 
@@ -236,9 +235,9 @@ describe("a Deep site's card", () => {
     expect(confirmButton().disabled).toBe(false);
     expect(confirmButton().textContent).toBe(DEEP_WORDS.reinforceAmount(1));
     expect(confirmButton().querySelector("img")?.getAttribute("src")).toBe(iconUrl("defend"));
-    expect(text()).not.toContain(DEEP_WORDS.guardAll);
+    expect(text()).not.toContain(DEEP_WORDS.reinforceAll);
     typeTransfer(1_200);
-    expect(text()).toContain(DEEP_WORDS.guardAll);
+    expect(text()).toContain(DEEP_WORDS.reinforceAll);
     act(() => labels([DEEP_WORDS.reinforceAmount(1_200)])[0]!.click());
     expect(onGuard).toHaveBeenCalledWith(1_200, undefined);
 
@@ -247,7 +246,11 @@ describe("a Deep site's card", () => {
     expect(ownPopover.textContent).toContain(`${formatExact(1_498)} / ${formatExact(9_000)}`);
     expect(ownPopover.textContent).toContain(DEEP_WORDS.slotShare(65, 1.3, "2m"));
     expect(ownPopover.textContent).toContain(expectedTime);
-    expect(ownPopover.querySelector(`[data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(oathName(oaths.VITRIOL));
+    const vitriol = oathStatBadge(oaths.VITRIOL, { deepLossPerTick: LOSS });
+    expect(ownPopover.querySelector(`[data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(
+      `${oathName(oaths.VITRIOL)}${vitriol.hero} ${vitriol.unit}`,
+    );
+    expect(ownPopover.textContent).toContain(`${UNIT_DETAILS_WORDS.rows.poison}${vitriolDrain}`);
     expect(ownPopover.textContent).toContain(oathName(oaths.PROTECTION));
     expect(ownPopover.textContent).toContain(RELIC_WORDS.kinds.Ward);
     expect(ownPopover.textContent).toContain(relicBoostCompactStat("Ward", 1_500));
@@ -296,6 +299,8 @@ describe("a Deep site's card", () => {
       ["add", true, false],
     ]);
     act(() => document.querySelector<HTMLButtonElement>('[data-empty="add"]')!.click());
+    typeTransfer(1_200);
+    expect(text()).toContain(DEEP_WORDS.guardAll);
     typeTransfer(400);
     act(() => labels([DEEP_WORDS.guardAmount(400)])[0]!.click());
     expect(onNewSlot).toHaveBeenCalledWith(400, 3);

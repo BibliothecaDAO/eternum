@@ -8,7 +8,7 @@ use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
 use crate::troops::ExplorerKey;
 use super::army_activity::{army, player};
-use super::deep_sites::{applied, deployed, garrisoned, holder, seize, site};
+use super::deep_sites::{applied, beside, deployed, descend, garrison, garrisoned, holder, seize, site};
 
 fn finish_height() -> u32 {
     crate::balance::race::RACE_RULES.stage_height * crate::race::STAGE_COUNT.into()
@@ -308,26 +308,123 @@ fn choosing_and_replacing_vitriol_settles_field_ticks_under_the_previous_oath() 
 }
 
 #[test]
-fn a_vitriol_army_garrisons_without_its_oath_and_its_slot_loses_the_rule_amount_while_the_beast_is_unchanged() {
+fn a_vitriol_army_garrisons_with_its_oath_and_loses_fifty_fewer_troops_per_tick() {
     let (d, game_id) = setup(104);
-    let rules = crate::logic::deep_sites::rules();
     let key = deployed(d, game_id, 1, 1000);
     let choice = waiting_oath(d, key, crate::oaths::VITRIOL);
     applied(d, game_id, Command::ChooseOath(choice), FIXTURE_START);
     let home = army(d, key).owner;
     let held = seize(d, key, site(d, game_id, crate::rules::DEEP_MINE), 0);
+    let plain = crate::logic::deep_sites::rules().loss_per_tick;
+    let loss = plain - 50 * RESOURCE_PRECISION;
+    assert_eq!(guard_oaths(d, held), crate::oaths::bit(crate::oaths::VITRIOL));
     let before = garrisoned(d, held);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
     let boundary = (FIXTURE_START / interval + 2) * interval;
     let touch = Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'Vitriol' });
     applied(d, game_id, touch, boundary);
-    assert_eq!(garrisoned(d, held), before - 2 * rules.loss_per_tick);
+    assert_eq!(garrisoned(d, held), before - 2 * loss);
     applied(d, game_id, touch, boundary);
-    assert_eq!(garrisoned(d, held), before - 2 * rules.loss_per_tick);
+    assert_eq!(garrisoned(d, held), before - 2 * loss);
     assert_eq!(
         super::deep_sites::beast(d, site(d, game_id, crate::rules::DEEP_ALTAR)),
         crate::logic::deep_sites::beast(crate::rules::DEEP_ALTAR).count,
     );
+}
+
+fn guard_oaths(d: Deployment, held: crate::guards::GuardKey) -> u16 {
+    interact_with_state(d.games, || crate::logic::guards::guard(held).oaths)
+}
+
+#[test]
+fn mixed_garrison_slots_lose_their_own_rates_and_split_pay_by_surviving_troops() {
+    let (d, game_id) = setup(107);
+    let target = site(d, game_id, crate::rules::DEEP_FOUNDATION);
+    let vitriol = deployed(d, game_id, 1, 450);
+    let vitriol_home = ResourceKey { game_id, entity_id: army(d, vitriol).owner };
+    applied(d, game_id, Command::ChooseOath(waiting_oath(d, vitriol, crate::oaths::VITRIOL)), FIXTURE_START);
+    let first = seize(d, vitriol, target, 0);
+    let ally = player(d, 10799);
+    let plain = deployed(ally, game_id, 1, 500);
+    let plain_home = ResourceKey { game_id, entity_id: army(d, plain).owner };
+    let second = seize(ally, plain, target, 1);
+    let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
+    let boundary = (FIXTURE_START / interval + 2) * interval;
+    let touch = Command::SetEntityName(
+        crate::names::SetEntityName { entity_id: vitriol_home.entity_id, name: 'Mixed slots' },
+    );
+    applied(d, game_id, touch, boundary);
+    assert_eq!(garrisoned(d, first), 150 * RESOURCE_PRECISION);
+    assert_eq!(garrisoned(d, second), 100 * RESOURCE_PRECISION);
+    let pay: u128 = crate::logic::deep_sites::rules().building_pay.center.into();
+    let pay = pay * RESOURCE_PRECISION;
+    interact_with_state(
+        d.games,
+        || {
+            let reduced = crate::logic::race::member(vitriol_home);
+            let ordinary = crate::logic::race::member(plain_home);
+            assert_eq!(reduced.glory, pay / 2 + pay * 3 / 5);
+            assert_eq!(ordinary.glory, pay / 2 + pay * 2 / 5);
+        },
+    );
+}
+
+#[test]
+fn garrison_vitriol_loss_floors_at_zero_below_the_reduction() {
+    let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
+    let loss = crate::army_relics::deep_loss_for_army(vitriol, 40 * RESOURCE_PRECISION, 0);
+    assert_eq!(loss, 0);
+    assert_eq!(crate::deep::troops_after_ticks(100 * RESOURCE_PRECISION, 1, 4, loss), 100 * RESOURCE_PRECISION);
+}
+
+#[test]
+fn poison_clears_a_slot_oath_and_a_same_tick_refill_uses_the_new_army_oaths() {
+    let (d, game_id) = setup(108);
+    let target = site(d, game_id, crate::rules::DEEP_MINE);
+    let first = deployed(d, game_id, 1, 100);
+    let home = army(d, first).owner;
+    applied(d, game_id, Command::ChooseOath(waiting_oath(d, first, crate::oaths::VITRIOL)), FIXTURE_START);
+    let held = seize(d, first, target, 0);
+    let replacement = other_army(d, game_id, home);
+    beside(d, replacement, target, 0);
+    let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
+    let boundary = (FIXTURE_START / interval + 1) * interval;
+    let touch = Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'Refill' });
+    applied(d, game_id, touch, boundary);
+    assert_eq!((holder(d, held), garrisoned(d, held), guard_oaths(d, held)), (0, 0, 0));
+    applied(d, game_id, garrison(replacement, held, 500 * RESOURCE_PRECISION), boundary);
+    assert_eq!((holder(d, held), garrisoned(d, held), guard_oaths(d, held)), (home, 500 * RESOURCE_PRECISION, 0));
+    applied(d, game_id, touch, boundary + interval);
+    assert_eq!(garrisoned(d, held), 300 * RESOURCE_PRECISION);
+}
+
+#[test]
+fn a_plain_reinforcement_keeps_the_slots_vitriol() {
+    let (d, game_id) = setup(109);
+    let target = site(d, game_id, crate::rules::DEEP_MINE);
+    let first = deployed(d, game_id, 1, 250);
+    let home = army(d, first).owner;
+    applied(d, game_id, Command::ChooseOath(waiting_oath(d, first, crate::oaths::VITRIOL)), FIXTURE_START);
+    let held = seize(d, first, target, 0);
+    let reinforcement = other_army(d, game_id, home);
+    beside(d, reinforcement, target, 0);
+    applied(d, game_id, garrison(reinforcement, held, 500 * RESOURCE_PRECISION), FIXTURE_START);
+    assert_eq!(garrisoned(d, held), 750 * RESOURCE_PRECISION);
+    assert_eq!(guard_oaths(d, held), crate::oaths::bit(crate::oaths::VITRIOL));
+    let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
+    let boundary = (FIXTURE_START / interval + 1) * interval;
+    let touch = Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'Reinforce' });
+    applied(d, game_id, touch, boundary);
+    assert_eq!(garrisoned(d, held), 600 * RESOURCE_PRECISION);
+}
+
+fn other_army(d: Deployment, game_id: u32, home: u64) -> ExplorerKey {
+    let explorer_id = super::army_activity::slot_army(
+        d, crate::troops::ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 },
+    );
+    let key = ExplorerKey { game_id, explorer_id };
+    descend(d, key, FIXTURE_START);
+    key
 }
 
 #[test]

@@ -81,6 +81,7 @@ export interface UnitDetailsSubject {
   vsCategory?: TroopType;
   oaths?: number;
   relics?: readonly UnitRelicBoost[];
+  deepPoison?: { base: number; rate: string };
   share?: string;
   timeLeft?: string;
   actions?: (close: () => void) => ReactNode;
@@ -338,7 +339,9 @@ const UnitDetailsCard = ({
           ))}
         </div>
       )}
-      {oathList !== undefined && <UnitOathsSection oaths={oathList} isGuard={isGuard} />}
+      {oathList !== undefined && (
+        <UnitOathsSection oaths={oathList} isGuard={isGuard} deepLossPerTick={subject.deepPoison?.base} />
+      )}
       {subject.relics !== undefined && <UnitRelicsSection relics={subject.relics} />}
       {pinned && subject.actions && (
         <div className="unit-details-popover__actions" data-unit-details-actions="">
@@ -349,7 +352,15 @@ const UnitDetailsCard = ({
   );
 };
 
-const UnitOathsSection = ({ oaths, isGuard }: { oaths: readonly number[]; isGuard: boolean }) => (
+const UnitOathsSection = ({
+  oaths,
+  isGuard,
+  deepLossPerTick,
+}: {
+  oaths: readonly number[];
+  isGuard: boolean;
+  deepLossPerTick?: number;
+}) => (
   <div className="unit-details-popover__section" data-unit-oaths="">
     <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.oaths}</span>
     {oaths.length === 0 ? (
@@ -357,7 +368,10 @@ const UnitOathsSection = ({ oaths, isGuard }: { oaths: readonly number[]; isGuar
     ) : (
       <ul className="unit-details-popover__list">
         {oaths.map((id) => {
-          const badge = isGuard && id === nativeOathConstants.VITRIOL ? undefined : oathStatBadge(id, {});
+          const badge =
+            isGuard && id === nativeOathConstants.VITRIOL && deepLossPerTick === undefined
+              ? undefined
+              : oathStatBadge(id, { deepLossPerTick });
           return (
             <li key={id} className="unit-details-popover__item" data-unit-oath={id}>
               <OrderEmblem order={id} size={16} decorative />
@@ -458,6 +472,9 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
     }
     if (subject.share) {
       rows.push({ label: UNIT_DETAILS_WORDS.rows.share, value: subject.share });
+    }
+    if (subject.deepPoison) {
+      rows.push({ label: UNIT_DETAILS_WORDS.rows.poison, value: subject.deepPoison.rate });
     }
     if (subject.timeLeft) {
       rows.push({ label: UNIT_DETAILS_WORDS.rows.timeLeft, value: subject.timeLeft });
