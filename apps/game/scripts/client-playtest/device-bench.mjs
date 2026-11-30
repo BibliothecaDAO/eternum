@@ -177,6 +177,7 @@ async function switchTimed(device, pressedAt, shownAt) {
     wireMb: round(downloads.reduce((total, load) => total + (load.transferBytes || 0), 0) / MB),
     lastDownloadMs: downloads.length ? Math.round(Math.max(...downloads.map((load) => load.end)) - pressedAt) : 0,
     programKinds: pipelinesByMaterial(probe.pipelineLabels.filter(([t]) => t <= shownAt)),
+    programCodeShapes: new Set(probe.programCodeShapes.filter(([t]) => t <= shownAt).map(([, shape]) => shape)).size,
     workersStarted: probe.workers.filter((work) => work.kind === "started" && work.t <= shownAt).length,
     lastWorkerAnswerMs: lastWorkerAnswer(probe.workers, pressedAt, shownAt),
   };
@@ -217,13 +218,13 @@ async function switchLayer(device, word) {
 }
 
 async function programsAroundEntry(device, interactiveAt) {
-  const { pipelineLabels } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
+  const { pipelineLabels, programCodeShapes } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
   const before = pipelineLabels.filter(([t]) => t < interactiveAt);
   const after = pipelineLabels.filter(([t]) => t >= interactiveAt);
   const kindsBefore = new Set(before.map(([, kind]) => kind));
   return {
     beforeReady: before.length,
-    beforeReadyCodeShapes: new Set(before.map(([, kind]) => kind)).size,
+    beforeReadyCodeShapes: new Set(programCodeShapes.filter(([t]) => t < interactiveAt).map(([, shape]) => shape)).size,
     afterReady: after.length,
     afterReadyOfAKindBuiltBefore: after.filter(([, kind]) => kindsBefore.has(kind)).length,
   };

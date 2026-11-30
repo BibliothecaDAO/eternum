@@ -120,7 +120,7 @@
     const attributes = [...vertex.matchAll(/^\s*layout\s*\(\s*location\s*=\s*\d+\s*\)\s*in\s+\w+\s+(\w+)/gm)]
       .map((match) => match[1])
       .filter((name) => !GL_PLAIN_ATTRIBUTES.has(name));
-    return `gl ${outputs} out${attributes.length ? ` ${attributes.join("+")}` : ""} #${codeShape(vertex + fragment)}`;
+    return `gl ${outputs} out${attributes.length ? ` ${attributes.join("+")}` : ""}`;
   };
   const codeShape = (code) => {
     let hash = 0x811c9dc5;
@@ -711,6 +711,7 @@
           ...after(state.pipelineLabels, ([t]) => t),
           ...after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, glProgramKind(sources)]),
         ],
+        programCodeShapes: after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, codeShape(sources.join(""))]),
         scenes: state.scenes.slice(fromFrame),
         events: after(state.events, (entry) => entry.start),
         frames: state.frames.slice(fromFrame),
