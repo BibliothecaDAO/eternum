@@ -72,6 +72,7 @@ const walletScript = (wallets) => `(() => {
       waiting.delete(id);
       if (error) wait.reject(new Error(error));
       else wait.resolve(value);
+      return true;
     },
   };
   const evmAccount = ${JSON.stringify(wallets.evm.address)};
@@ -217,13 +218,14 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
   const route = browser.read(`JSON.stringify({ origin: location.origin, path: location.pathname })`);
   const [, chain, game] = route.path.match(/^\/g\/([^/]+)\/(\d+)/) ?? [];
   if (!chain) return { blocked: "the run is not inside a game", route };
-  const shop = `${route.origin}/shop?chain=${chain}&game=${game}&next=${encodeURIComponent(`/g/${chain}/${game}/map`)}`;
+  const shop = `${route.origin}/shop?chain=${chain}&game=${game}`;
   browser.run(["open", shop]);
   const opened = await until(
     () => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-buy-fragments]")))`),
     Date.now() + WAIT_MS,
   );
   if (!opened) return { blocked: "the shop offers no Fragments to buy", shop };
+  click(browser, "[data-fragments-delivered] button");
   const before = fragmentsBalance(browser);
   extraScreenshot("shop-before");
   browser.eval(walletScript(wallets));
