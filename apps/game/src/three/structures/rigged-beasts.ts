@@ -234,6 +234,7 @@ export class RiggedBeastActor {
   private restRotationY = 0;
   private activeLayer: BeastLayer = 0;
   private combatTarget: Vector3 | null = null;
+  private combatYaw: number | null = null;
   private playing: AnimationAction | null = null;
   private activeAction: BeastMotionAction = "idle";
   private effectShown = false;
@@ -274,7 +275,7 @@ export class RiggedBeastActor {
     this.renderScale = riggedBeastRenderScale(this.spec.species, catalogScale);
     this.root.position.copy(position);
     this.root.scale.setScalar(this.renderScale);
-    if (!this.combatTarget) this.root.rotation.set(0, rotationY, 0);
+    this.root.rotation.set(0, this.combatYaw ?? rotationY, 0);
     if (this.activeLayer !== layer) {
       this.applyLayer(layer);
     }
@@ -293,10 +294,11 @@ export class RiggedBeastActor {
     if (busy) return;
     if (options.targetPosition) {
       this.combatTarget = (this.combatTarget ?? new Vector3()).copy(options.targetPosition);
-      this.root.rotation.set(0, worldYawBetween(this.position, options.targetPosition, this.root.rotation.y), 0);
+      this.combatYaw = worldYawBetween(this.position, options.targetPosition, this.root.rotation.y);
+      this.root.rotation.set(0, this.combatYaw, 0);
     } else if (action === "idle") {
       this.combatTarget = null;
-      this.root.rotation.set(0, this.restRotationY, 0);
+      this.root.rotation.set(0, this.combatYaw ?? this.restRotationY, 0);
     }
     const looping = next === this.clips.idle;
     next.reset();
@@ -325,7 +327,6 @@ export class RiggedBeastActor {
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
       this.combatTarget = null;
-      this.root.rotation.set(0, this.restRotationY, 0);
       this.playAction("idle", { forceRestart: true });
       return;
     }

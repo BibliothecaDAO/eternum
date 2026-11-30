@@ -4,7 +4,7 @@ import { deepSites, StructureType, TileOccupier } from "@bibliothecadao/types";
 import { readDeepMap, nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepScenario, HELD_SITE } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
-import { type LabFact, type LabScenario, wire } from "./lab-chain";
+import { labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "./lab-chain";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
 const PRECISION = 1_000_000_000n;
@@ -247,6 +247,9 @@ function exchange(
     !("Inline" in army.troops.stamina)
   )
     throw new Error("Battle proof has no matching exchange");
+  const defenderTile = store.entityOccupancy(1, Number(siteId))!;
+  const attackerHome = store.require("Structure", { game_id: 1, entity_id: army.owner });
+  const defenderStructure = store.require("Structure", { game_id: 1, entity_id: siteId });
   return [
     {
       model: "ExplorerTroops",
@@ -274,6 +277,17 @@ function exchange(
             value: wire({ ...combat, last_target: target }),
           },
         ]),
+    labBattleEvent({
+      attackerId: explorerId,
+      defenderId: siteId,
+      attackerOwner: army.owner,
+      defenderOwner: defenderStructure.entity_id,
+      winnerId: defenderAfter === 0n ? army.owner : defenderStructure.entity_id,
+      coord: { x: defenderTile.col, y: defenderTile.row },
+      attacker: labBattleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
+      defender: labBattleSide(defenderStructure.owner, guard.troops, guard.troops.count, defenderAfter! * PRECISION),
+      timestamp: now,
+    }),
   ];
 }
 
@@ -291,6 +305,9 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
     !("Inline" in army.troops.stamina)
   )
     throw new Error("Army battle proof has no matching exchange");
+  const defenderTile = store.entityOccupancy(1, Number(defenderId))!;
+  const attackerHome = store.require("Structure", { game_id: 1, entity_id: army.owner });
+  const defenderHome = store.require("Structure", { game_id: 1, entity_id: defender.owner });
   return [
     {
       model: "ExplorerTroops",
@@ -318,5 +335,16 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
             value: wire({ ...combat, last_target: defenderId }),
           },
         ]),
+    labBattleEvent({
+      attackerId: explorerId,
+      defenderId,
+      attackerOwner: army.owner,
+      defenderOwner: defender.owner,
+      winnerId: defenderAfter === 0n ? army.owner : defender.owner,
+      coord: { x: defenderTile.col, y: defenderTile.row },
+      attacker: labBattleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
+      defender: labBattleSide(defenderHome.owner, defender.troops, defender.troops.count, defenderAfter! * PRECISION),
+      timestamp: now,
+    }),
   ];
 }

@@ -39,6 +39,7 @@ import { RewardTileModel } from "../rewards/reward-tile-model";
 import { resolveRewardNightAmount } from "../rewards/reward-lighting";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
+import { worldYawBetween } from "../utils/unit-facing";
 import { SettlementModel } from "../structures/settlement-model";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
 import { RiftModelPath, isSettlementModelPath, settlementModelKind } from "../constants/scene-constants";
@@ -285,6 +286,11 @@ export class StructureManager {
   >();
   private attachmentManager: CosmeticAttachmentManager;
   private readonly riggedBeasts: RiggedBeastLayer;
+  private readonly staticBeasts = new Map<
+    ID,
+    { model: StructureModel; instanceIndex: number; position: Vector3; scale: Vector3 }
+  >();
+  private readonly staticBeastCombatYaw = new Map<ID, number>();
   private structureAttachmentSignatures: Map<number, string> = new Map();
   private activeStructureAttachmentEntities: Set<number> = new Set();
   private readonly tempCosmeticPosition: Vector3 = new Vector3();
@@ -863,6 +869,8 @@ export class StructureManager {
       this.removeStructurePresentation(entityId);
     }
     this.riggedBeasts?.clear();
+    this.staticBeasts.clear();
+    this.staticBeastCombatYaw.clear();
     this.updateVisibleStructureModelCounts(dirtyModels);
     this.previousVisibleIds.clear();
     this.structureInfoCache.clear();
@@ -905,6 +913,8 @@ export class StructureManager {
 
     this.attachmentManager.clear();
     this.riggedBeasts?.dispose();
+    this.staticBeasts.clear();
+    this.staticBeastCombatYaw.clear();
     this.activeStructureAttachmentEntities.clear();
     this.structureAttachmentSignatures.clear();
 
@@ -1753,6 +1763,8 @@ export class StructureManager {
       );
     const beastModel = models.get(frontierBeastModelIndex(structure.frontierBeast.beast));
     if (beastModel) {
+      const combatYaw = this.staticBeastCombatYaw?.get(structure.entityId);
+      const placed: { position?: Vector3; scale?: Vector3 } = {};
       const beast = this.bindSitePart(
         beastModel,
         structure.entityId,
@@ -1760,7 +1772,18 @@ export class StructureManager {
         structure.frontierBeast.scale,
         composition.beastZ,
         composition.beastY,
+        0,
+        combatYaw,
+        placed,
       );
+      if (beast && placed.position && placed.scale) {
+        this.staticBeasts?.set(structure.entityId, {
+          model: beastModel,
+          instanceIndex: beast.instanceIndex,
+          position: placed.position,
+          scale: placed.scale,
+        });
+      }
       if (beast && beastModel instanceof FrontierModel) {
         beastModel.setLayerAt(beast.instanceIndex, this.beastLayerOf(structure));
       }
@@ -1826,19 +1849,28 @@ export class StructureManager {
     z: number,
     y = 0,
     x = 0,
+    rotationY?: number,
+    placed?: { position?: Vector3; scale?: Vector3 },
   ): StructureInstanceBinding | undefined {
     const originalScale = this.dummy.scale.clone();
     const originalPosition = this.dummy.position.clone();
+    const originalRotationY = this.dummy.rotation.y;
     this.dummy.translateX(x);
     this.dummy.translateZ(z);
     this.dummy.translateY(y);
+    if (rotationY !== undefined) this.dummy.rotation.y = rotationY;
     this.dummy.scale.multiplyScalar(scale);
     this.dummy.updateMatrix();
+    if (placed) {
+      placed.position = this.dummy.position.clone();
+      placed.scale = this.dummy.scale.clone();
+    }
     try {
       return this.bindStructureInstance(model, entityId, dirtyModels);
     } finally {
       this.dummy.scale.copy(originalScale);
       this.dummy.position.copy(originalPosition);
+      this.dummy.rotation.y = originalRotationY;
       this.dummy.updateMatrix();
     }
   }
@@ -1918,6 +1950,7 @@ export class StructureManager {
     if (!retainedRiggedBeastIds?.has(entityId)) {
       this.riggedBeasts?.unmount(entityId);
     }
+    this.staticBeasts?.delete(entityId);
     const bindings = this.structureInstanceBindings.get(entityId);
     if (!bindings) {
       return;
@@ -2114,7 +2147,30 @@ export class StructureManager {
   }
 
   public triggerBeastCombat(entityId: ID, options: { targetPosition: Readonly<Vector3>; defeated: boolean }): void {
-    this.riggedBeasts?.triggerCombat(entityId, options);
+    if (this.riggedBeasts?.triggerCombat(entityId, options)) return;
+    if (options.defeated) {
+      this.staticBeastCombatYaw?.delete(entityId);
+      return;
+    }
+    const beast = this.staticBeasts?.get(entityId);
+    if (!beast) return;
+    const yaw = worldYawBetween(beast.position, options.targetPosition, this.staticBeastCombatYaw?.get(entityId) ?? 0);
+    this.staticBeastCombatYaw?.set(entityId, yaw);
+    const originalPosition = this.dummy.position.clone();
+    const originalRotation = this.dummy.rotation.clone();
+    const originalScale = this.dummy.scale.clone();
+    this.dummy.position.copy(beast.position);
+    this.dummy.rotation.set(0, yaw, 0);
+    this.dummy.scale.copy(beast.scale);
+    this.dummy.updateMatrix();
+    try {
+      beast.model.setMatrixAt(beast.instanceIndex, this.dummy.matrix);
+    } finally {
+      this.dummy.position.copy(originalPosition);
+      this.dummy.rotation.copy(originalRotation);
+      this.dummy.scale.copy(originalScale);
+      this.dummy.updateMatrix();
+    }
   }
 
   private resolveAnimationVisibilityContext(

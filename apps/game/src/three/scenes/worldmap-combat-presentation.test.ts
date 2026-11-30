@@ -43,7 +43,7 @@ describe("WorldmapCombatPresentation", () => {
     );
   });
 
-  it("has the armies play the fight, the attacker striking toward the defender's tile", () => {
+  it("has both armies play the fight facing each other with attacker origin and defender target", () => {
     const playCombatClips = vi.fn();
     const armyManager = { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }), playCombatClips };
     const h = createHarness({ armyManager });
@@ -51,8 +51,9 @@ describe("WorldmapCombatPresentation", () => {
     h.runtime.replayIndexed(battle(1, 2));
 
     expect(playCombatClips).toHaveBeenCalledTimes(1);
-    const [attackerId, defenderId, target] = playCombatClips.mock.calls[0];
+    const [attackerId, defenderId, origin, target] = playCombatClips.mock.calls[0];
     expect([attackerId, defenderId]).toEqual([1, 2]);
+    expect(origin).toEqual(getWorldPositionForHex({ col: 1, row: 1 }));
     expect(target).toEqual(getWorldPositionForHex({ col: 2, row: 2 }));
   });
 
@@ -91,5 +92,28 @@ describe("WorldmapCombatPresentation", () => {
 
     h.runtime.replayIndexed(battle(1, 2, 1));
     expect(onStructureCombat).toHaveBeenLastCalledWith(2, expect.objectContaining({ defeated: true }));
+  });
+
+  it("turns both a beast attacker and a defending army toward each other", () => {
+    const onStructureCombat = vi.fn();
+    const playCombatClips = vi.fn();
+    const armyManager = {
+      getArmy: vi.fn((id: number) => (id === 1 ? { tier: TroopTier.T1, category: TroopType.Knight } : undefined)),
+      playCombatClips,
+    };
+    const h = createHarness({
+      armyManager,
+      getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
+      getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
+      onStructureCombat,
+    });
+
+    h.runtime.replayIndexed(battle(2, 1, 2));
+
+    const beastPos = getWorldPositionForHex({ col: 3, row: 4 });
+    const armyPos = getWorldPositionForHex({ col: 1, row: 1 });
+    expect(playCombatClips).toHaveBeenCalledWith(2, 1, beastPos, armyPos);
+    expect(onStructureCombat).toHaveBeenCalledWith(2, { targetPosition: armyPos, defeated: false });
+    expect(h.combatPresentation.replayIndexed).not.toHaveBeenCalled();
   });
 });

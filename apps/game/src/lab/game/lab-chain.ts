@@ -916,3 +916,60 @@ class LabSocket {
     this.onclose?.();
   }
 }
+
+export interface LabBattleSide {
+  player: string;
+  category: string;
+  tier: string;
+  before: bigint;
+  after: bigint;
+  roll: number;
+}
+
+export function labBattleSide(
+  owner: string | bigint,
+  troops: { category: string; tier: string },
+  before: bigint,
+  after: bigint,
+): LabBattleSide {
+  return {
+    player: typeof owner === "bigint" ? `0x${owner.toString(16)}` : owner,
+    category: troops.category,
+    tier: troops.tier,
+    before,
+    after,
+    roll: 50,
+  };
+}
+
+export function labBattleEvent(event: {
+  key?: string;
+  attackerId: number | bigint;
+  defenderId: number | bigint;
+  attackerOwner: number | bigint;
+  defenderOwner: number | bigint;
+  winnerId: number | bigint;
+  coord: { x: number; y: number };
+  attacker: LabBattleSide;
+  defender: LabBattleSide;
+  timestamp: number;
+}): LabFact {
+  return {
+    model: "BattleEvent",
+    key: event.key ?? `battle:${event.attackerId}:${event.defenderId}:${event.timestamp}`,
+    value: wire({
+      version: 1,
+      game_id: 1,
+      attacker_id: event.attackerId,
+      defender_id: event.defenderId,
+      attacker_owner: event.attackerOwner,
+      defender_owner: event.defenderOwner,
+      winner_id: event.winnerId,
+      coord: event.coord,
+      max_reward: [],
+      attacker: event.attacker,
+      defender: event.defender,
+      timestamp: event.timestamp,
+    }),
+  };
+}

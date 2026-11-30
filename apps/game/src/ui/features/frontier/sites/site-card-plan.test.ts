@@ -162,11 +162,13 @@ it("forecasts the deep-army-battle lab scenario through both Battle exchanges wi
   expect(first).toMatchObject({ inReach: true, blocked: undefined, fight: { troopsLost: 275, guardLeft: 628 } });
 
   store.applyFacts(
-    scenario.answer(
-      { kind: "Battle", fields: { attacker_id: "201", defender_id: String(RIVAL_DEEP_ARMY) }, span: [] },
-      store,
-      startsAt,
-    ) as never,
+    scenario
+      .answer(
+        { kind: "Battle", fields: { attacker_id: "201", defender_id: String(RIVAL_DEEP_ARMY) }, span: [] },
+        store,
+        startsAt,
+      )
+      .filter(({ model }) => model !== "BattleEvent") as never,
   );
   const second = readArmyCard(store, rival(), { army: own(), timestamp: startsAt });
   expect(second).toMatchObject({ inReach: true, blocked: undefined, fight: { troopsLost: 159, guardLeft: 337 } });

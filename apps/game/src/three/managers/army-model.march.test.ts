@@ -96,6 +96,25 @@ describe("a marching army", () => {
         expect(Math.abs(delta)).toBeLessThan(1e-3);
       }
       expect(model.isEntityMoving(ARMY)).toBe(false);
+      const stoppedRotation = model.getInstanceData(ARMY)!.rotation!;
+      expect(stoppedRotation.x).toBe(0);
+      expect(stoppedRotation.z).toBe(0);
+      const stoppedDelta = Math.atan2(
+        Math.sin(stoppedRotation.y - expectedYaw),
+        Math.cos(stoppedRotation.y - expectedYaw),
+      );
+      expect(Math.abs(stoppedDelta)).toBeLessThan(1e-3);
     }
+  });
+
+  it("turns a standing army to face its combat opponent and keeps that yaw", () => {
+    const model = placedArmy();
+    const opponent = new Vector3(-Math.sqrt(3), GROUND, -2);
+    model.setEntityFacing(ARMY, opponent);
+    const expectedYaw = worldYawBetween(tile(0), opponent);
+    const facing = model.getInstanceData(ARMY)!.rotation!;
+    expect(facing.x).toBe(0);
+    expect(facing.z).toBe(0);
+    expect(facing.y).toBeCloseTo(expectedYaw);
   });
 });

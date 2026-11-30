@@ -58,7 +58,7 @@ import { installArmyModelDebugHooks } from "./army-model-debug-hooks";
 import { resolveRenderableBaseModel } from "./army-model-render-policy";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
-import { worldYawBetween, worldYawFromDirection } from "../utils/unit-facing";
+import { worldYawBetween, worldYawFromDirection, type HorizontalPoint } from "../utils/unit-facing";
 
 const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 
@@ -1101,10 +1101,11 @@ export class ArmyModel {
     category: TroopType,
     tier: TroopTier,
   ): void {
+    const existingYaw = this.instanceData.get(entityId)?.rotation?.y;
     this.instanceData.set(entityId, {
       entityId,
-      position: new Vector3().copy(currentPos), // Create once per army
-      scale: new Vector3().copy(this.normalScale), // Create once per army
+      position: new Vector3().copy(currentPos),
+      scale: new Vector3().copy(this.normalScale),
       isMoving: true,
       matrixIndex,
       path,
@@ -1112,15 +1113,26 @@ export class ArmyModel {
       tier,
     });
 
-    // Get current instance rotation using the reusable matrix
+    if (existingYaw !== undefined) {
+      this.movingInstances.set(entityId, {
+        startPos: new Vector3().copy(currentPos),
+        endPos: new Vector3().copy(nextPos),
+        progress: 0,
+        currentPathIndex: 0,
+        currentRotation: existingYaw,
+        targetRotation: existingYaw,
+      });
+      return;
+    }
+
     const model = this.getModelForEntity(entityId);
     if (model && model.instancedMeshes.length > 0) {
       model.instancedMeshes[0].getMatrixAt(matrixIndex, this.dummyMatrix);
       this.dummyEuler.setFromRotationMatrix(this.dummyMatrix);
 
       this.movingInstances.set(entityId, {
-        startPos: new Vector3().copy(currentPos), // Create once per movement
-        endPos: new Vector3().copy(nextPos), // Create once per movement
+        startPos: new Vector3().copy(currentPos),
+        endPos: new Vector3().copy(nextPos),
         progress: 0,
         currentPathIndex: 0,
         currentRotation: this.dummyEuler.y,
@@ -1128,8 +1140,8 @@ export class ArmyModel {
       });
     } else {
       this.movingInstances.set(entityId, {
-        startPos: new Vector3().copy(currentPos), // Create once per movement
-        endPos: new Vector3().copy(nextPos), // Create once per movement
+        startPos: new Vector3().copy(currentPos),
+        endPos: new Vector3().copy(nextPos),
         progress: 0,
         currentPathIndex: 0,
         currentRotation: 0,
@@ -1321,6 +1333,15 @@ export class ArmyModel {
       if (splineData.settlementTimer >= ArmyModel.SETTLEMENT_DURATION) {
         instanceData.position.copy(splineData.endpointCache);
         instanceData.scale.copy(this.normalScale);
+        this.dummyObject.rotation.set(0, splineData.currentRotation, 0);
+        this.updateInstance(
+          entityId,
+          matrixIndex,
+          instanceData.position,
+          instanceData.scale,
+          this.dummyObject.rotation,
+          instanceData.color,
+        );
         this.splineMovingInstances.delete(entityId);
         this.stopMovement(entityId);
         return;
@@ -1607,6 +1628,16 @@ export class ArmyModel {
     const currentSegmentProgress = movement.progress;
 
     return (completedSegments + currentSegmentProgress) / totalSegments;
+  }
+
+  public setEntityFacing(entityId: number, target: HorizontalPoint): void {
+    const state = this.instanceData.get(entityId);
+    if (!state || this.movingInstances.has(entityId)) return;
+    const yaw = worldYawBetween(state.position, target, state.rotation?.y ?? 0);
+    const rotation = state.rotation ? state.rotation.set(0, yaw, 0) : new Euler(0, yaw, 0);
+    if (state.matrixIndex !== undefined) {
+      this.updateInstance(entityId, state.matrixIndex, state.position, state.scale, rotation, state.color);
+    }
   }
 
   public getEntityWorldPosition(entityId: number): Vector3 | undefined {
