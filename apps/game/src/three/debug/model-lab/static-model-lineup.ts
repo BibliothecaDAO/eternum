@@ -10,7 +10,6 @@ import { configureRendererColorOutput } from "../../renderer-color-output";
 import { gltfLoader } from "../../utils/utils";
 import { ModelLabEnvironment } from "./model-lab-environment";
 import { readModelLabSettings } from "./model-lab-settings";
-import { FrontierModel, frontierModelKind } from "../../structures/frontier-model";
 import {
   RIGGED_BEAST_LIST,
   RiggedBeastActor,
@@ -18,9 +17,9 @@ import {
   riggedBeastHeight,
 } from "../../structures/rigged-beasts";
 import { RewardTileModel } from "../../rewards/reward-tile-model";
-import { isWonderModelPath } from "../../structures/realm-design";
 import { SettlementModel } from "../../structures/settlement-model";
-import { HEX_SIZE, RiftModelPath, isSettlementModelPath, settlementModelKind } from "../../constants/scene-constants";
+import { HEX_SIZE } from "../../constants/scene-constants";
+import { createStructureModel } from "../../structures/structure-model-factory";
 import { bakeLineupTransforms } from "./bake-lineup-transforms";
 import {
   resolveWorldmapCameraFieldOfViewDegrees,
@@ -235,14 +234,7 @@ export async function mountStaticLineup(
           signal.throwIfAborted();
           bakeLineupTransforms(gltf.scene);
           const capacity = lineup.flatMap((entry) => entry.parts).filter((entry) => entry.path === part.path).length;
-          const kind = frontierModelKind(part.path);
-          const model = kind
-            ? new FrontierModel(gltf, capacity, kind)
-            : part.path === RiftModelPath
-              ? new RewardTileModel(gltf, capacity)
-              : isSettlementModelPath(part.path)
-                ? new SettlementModel(gltf, capacity, settlementModelKind(part.path), isWonderModelPath(part.path))
-                : new InstancedModel(gltf, capacity, false, asset.label);
+          const model = createStructureModel(gltf, part.path, capacity, asset.label);
           models.push(model);
           if (model instanceof SettlementModel) {
             await model.prepare();

@@ -552,7 +552,7 @@ const SITE_CAPACITY = 64;
 
 const ACTIVE = 1;
 
-const landmarkModel = async (key: (typeof deepSites)[number]["key"], name: string, activation: number) => {
+export const landmarkModel = async (key: (typeof deepSites)[number]["key"], name: string, activation: number) => {
   const landmark = await loadDeepLandmark(key, activation);
   const model = new DeepLandmarkModel(landmark, SITE_CAPACITY, name, activation);
   return { model, height: model.landmarkHeight };
@@ -563,7 +563,7 @@ const beastModelOf = async (species: BeastModel) => {
   return { model: new FrontierModel(gltf, SITE_CAPACITY, species), height: new Box3().setFromObject(gltf.scene).max.y };
 };
 
-const wellShrineSiteModel = async (kind: MapSiteKind) => {
+export const wellShrineSiteModel = async (kind: MapSiteKind) => {
   const gltf = await gltfLoader.loadAsync(WELL_SHRINE_PATHS[kind]);
   return {
     model: new InstancedModel(gltf, SITE_CAPACITY, false, kind),

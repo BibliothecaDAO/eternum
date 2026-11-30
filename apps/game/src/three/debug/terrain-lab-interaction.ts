@@ -1,14 +1,9 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { ModelType } from "@/three/types/army";
 import { ProceduralArmyCharacterLayer } from "@/three/characters/procedural-army-character-layer";
-import { isWonderModelPath } from "../structures/realm-design";
 import { RewardTileModel } from "@/three/rewards/reward-tile-model";
-import {
-  RiftModelPath,
-  settlementModelKind,
-  SPIRE_MODEL_PATH,
-  isSettlementModelPath,
-} from "@/three/constants/scene-constants";
+import { SPIRE_MODEL_PATH } from "@/three/constants/scene-constants";
+import { createStructureModel } from "../structures/structure-model-factory";
 import { setCampWind } from "../structures/camp-materials";
 import { SettlementModel } from "../structures/settlement-model";
 import {
@@ -399,10 +394,7 @@ export class TerrainLabInteraction {
     name: string,
   ): InstancedModel | RewardTileModel {
     if (path === SPIRE_MODEL_PATH) return new SpireModel(gltf, capacity);
-    if (isSettlementModelPath(path))
-      return new SettlementModel(gltf, capacity, settlementModelKind(path), isWonderModelPath(path));
-    if (path === RiftModelPath) return new RewardTileModel(gltf, capacity);
-    return new InstancedModel(gltf, capacity, false, name);
+    return createStructureModel(gltf, path, capacity, name);
   }
 
   private updateSettlementHeraldry(): void {

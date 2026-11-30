@@ -30,6 +30,9 @@ import { ConnectFlow } from "./shell/sign-in/connect-flow";
 import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
 
 const LabApp = lazy(() => import("./lab/lab-app").then((module) => ({ default: module.LabApp })));
+const BiomesLabView = lazy(() =>
+  import("./lab/biomes/biomes-lab-view").then((module) => ({ default: module.BiomesLabView })),
+);
 const LabGameRoute = lazy(() =>
   import("./lab/game/lab-game-route").then((module) => ({ default: module.LabGameRoute })),
 );
@@ -120,6 +123,16 @@ export const appRoutes = (
         </SceneRoute>
       }
     />
+    {IS_DEV_ENVIRONMENT && (
+      <Route
+        path="/lab/biomes"
+        element={
+          <LazyRoute>
+            <BiomesLabView />
+          </LazyRoute>
+        }
+      />
+    )}
     {IS_DEV_ENVIRONMENT && (
       <Route
         path="/lab/*"

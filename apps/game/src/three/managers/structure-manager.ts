@@ -2,7 +2,7 @@ import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { publishMapSelection } from "@/observability/map-selection";
 import { FrontierModel, frontierModelKind, type BeastLayer } from "../structures/frontier-model";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
-import { realmModelIndex, isWonderModelPath } from "../structures/realm-design";
+import { realmModelIndex } from "../structures/realm-design";
 import { ruinVariantForHex } from "../structures/ruin-kit";
 import { MineKinds, structureName, troopTierIndex, type AspectId } from "@bibliothecadao/types";
 import {
@@ -32,7 +32,6 @@ import {
 import { RiggedBeastLayer, riggedBeastHeight } from "../structures/rigged-beasts";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
 import { activeMapLayer } from "@/three/map-layer";
-import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { RewardTileModel } from "../rewards/reward-tile-model";
@@ -41,8 +40,8 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
 import { worldYawBetween } from "../utils/unit-facing";
 import { SettlementModel } from "../structures/settlement-model";
+import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
-import { RiftModelPath, isSettlementModelPath, settlementModelKind } from "../constants/scene-constants";
 import { onSidesChanged, watchedSide } from "@/utils/entity-ownership";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
@@ -149,7 +148,6 @@ import { setCampWind } from "../structures/camp-materials";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
 
-type StructureModel = InstancedModel | RewardTileModel;
 
 // Fixed buffer capacity per structure model — buffers never grow (StructureModel
 // refuses overflow loudly), so this is sized to the worst-case count of one
@@ -1054,7 +1052,7 @@ export class StructureManager {
     const gltf = await gltfLoader.loadAsync(modelPath);
     recordWorldmapRenderDuration("structureModelLoadMs", performance.now() - startedAt);
     recordGameEntryDuration(`structure-model-load:${modelPath}`, performance.now() - startedAt);
-    const model = this.createStructureModel(gltf, structureType, modelPath);
+    const model = createStructureModel(gltf, modelPath, STRUCTURE_INSTANCE_CAPACITY, StructureType[structureType]);
     try {
       if (model instanceof SettlementModel) await model.prepare();
       return model;
@@ -1062,20 +1060,6 @@ export class StructureManager {
       model.dispose();
       throw error;
     }
-  }
-
-  private createStructureModel(gltf: GLTF, structureType: StructureType, modelPath: string): StructureModel {
-    const frontierKind = frontierModelKind(modelPath);
-    if (frontierKind) return new FrontierModel(gltf, STRUCTURE_INSTANCE_CAPACITY, frontierKind);
-    if (modelPath === RiftModelPath) return new RewardTileModel(gltf, STRUCTURE_INSTANCE_CAPACITY);
-    if (isSettlementModelPath(modelPath))
-      return new SettlementModel(
-        gltf,
-        STRUCTURE_INSTANCE_CAPACITY,
-        settlementModelKind(modelPath),
-        isWonderModelPath(modelPath),
-      );
-    return new InstancedModel(gltf, STRUCTURE_INSTANCE_CAPACITY, false, StructureType[structureType]);
   }
 
   /**
