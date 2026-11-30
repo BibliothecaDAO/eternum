@@ -652,16 +652,6 @@ const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
-
-const settlesWithin = (work: Promise<void>, atMostMs: number): Promise<"settled" | "timed-out"> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<"timed-out">((resolve) => (timer = setTimeout(() => resolve("timed-out"), atMostMs)));
-  const settled = work.then(
-    () => "settled" as const,
-    () => "settled" as const,
-  );
-  return Promise.race([settled, timedOut]).finally(() => clearTimeout(timer));
-};
 const MIN_TRAVEL_EFFECT_VISIBLE_MS = 600;
 /** A tile the selected army's routes never reached: out of reach, as the planner says of a target beyond its step. */
 const BEYOND_REACH: OrderRefusal = { reason: "too-far" };
@@ -4615,9 +4605,6 @@ export default class WorldmapScene extends WarpTravel {
    */
   private async waitForEntryModels(): Promise<void> {
     this.armyManager.prepareCharacterRuntime();
-    if ((await settlesWithin(this.awaitInitialTerrainConvergence(), ENTRY_MODELS_WAIT_MS)) === "timed-out") {
-      console.warn(`[Worldmap] entry chunks still converging after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
-    }
     if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
