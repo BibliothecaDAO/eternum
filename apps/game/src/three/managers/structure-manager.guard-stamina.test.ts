@@ -35,17 +35,13 @@ const REALM = 7;
 afterEach(() => {
   setBlockTimestampSource(null);
   useAccountStore.getState().setGameplayAccount(null, null);
-  useChainTimeStore.setState({ anchorTimestampMs: null, anchorPerfMs: null, nowMs: null });
+  useChainTimeStore.setState({ nowMs: null });
 });
 
 /** The chain's time at a second, as a confirmed head binds it: the stamina clock and the app's clock agree. */
 const chainAt = (seconds: number) => {
   setBlockTimestampSource(() => seconds);
-  useChainTimeStore.setState({
-    anchorTimestampMs: seconds * 1000,
-    anchorPerfMs: performance.now(),
-    nowMs: seconds * 1000,
-  });
+  useChainTimeStore.setState({ nowMs: seconds * 1000 });
 };
 
 const realmWithGuard = (tier: "T2" | "T3", stamina: { amount: number; settledAt: number }) => {

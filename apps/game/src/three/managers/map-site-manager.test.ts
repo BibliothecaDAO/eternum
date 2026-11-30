@@ -263,7 +263,7 @@ describe("the Deep's sites on the map", () => {
     headAt(100);
     await vi.waitFor(() => expect(standingBeasts()).toEqual(["balrog", "basilisk", "colossus", "warlock"]));
     clock.tick = undefined;
-    useChainTimeStore.setState({ executionFloorMs: 0 });
+    useChainTimeStore.setState({ nowMs: 0 });
     expect(standingBeasts()).toEqual(["balrog", "basilisk", "colossus", "warlock"]);
     manager.destroy();
   });
@@ -728,7 +728,7 @@ function guardedSites(tick: number | undefined, beaten: string[] = []) {
 
 function headAt(tick: number) {
   clock.tick = tick;
-  useChainTimeStore.setState({ executionFloorMs: tick * 1000 });
+  useChainTimeStore.setState({ nowMs: tick * 1000 });
 }
 
 const ALL_KIND_NAMES = deepSites.map(({ name }) => name).toSorted();
