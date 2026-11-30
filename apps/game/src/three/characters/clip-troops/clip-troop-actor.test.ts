@@ -47,12 +47,12 @@ describe("a clip troop", () => {
     expect(actor.isResting).toBe(true);
   });
 
-  it("wears one head piece at a time when its file carries a choice", () => {
+  it("wears the hood by default and one head piece at a time when its file carries a choice", () => {
     const actor = new ClipTroopActor(fakeClipTroopTemplate([RESTING_CLIP], ["Helmet", "hood"]));
     const shown = () => actor.object.children.filter((child) => child.visible).map((child) => child.name);
-    expect(shown()).toEqual(["body", "Helmet"]);
-    actor.wear("hood");
     expect(shown()).toEqual(["body", "hood"]);
+    actor.wear("helmet");
+    expect(shown()).toEqual(["body", "Helmet"]);
   });
 
   it("keeps the only head piece its file carries", () => {
