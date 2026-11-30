@@ -168,8 +168,18 @@ fn season_one_homes_hold_no_guards_and_refuse_every_guard_slot_without_spending(
     for slot in 0_u8..5 {
         assert_terminal_rejection(d, recruit(home, slot, 1), NOW);
         let guard = Army::Guard(GuardSlot { structure_id: home.entity_id, slot });
-        assert_terminal_rejection(d, transfer(d, Army::Explorer(first), guard, 1), NOW);
-        assert_terminal_rejection(d, transfer(d, guard, Army::Explorer(first), 1), NOW);
+        let explorer = Army::Explorer(first);
+        for (source, target, expected_target_empty) in array![(explorer, guard, true), (guard, explorer, false)] {
+            let command = TransferTroopsCommand {
+                source,
+                target,
+                amount: RESOURCE_PRECISION,
+                expected_source_ends: false,
+                expected_target_empty,
+                expected_loadout: 0,
+            };
+            assert_terminal_rejection(d, manage(ManageTroops::Transfer(command)), NOW);
+        }
         assert_eq!(count(d, home), balance);
         assert_eq!(troop(d, first), before);
     }
