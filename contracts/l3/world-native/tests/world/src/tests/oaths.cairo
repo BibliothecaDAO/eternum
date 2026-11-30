@@ -461,12 +461,24 @@ fn assert_army_commands_refused(d: super::Deployment, key: crate::troops::Explor
         ),
         Command::ManageTroops(
             ManageTroops::Transfer(
-                TransferTroops { source: Army::Explorer(key.explorer_id), target: Army::Explorer(999), amount: 1 },
+                TransferTroops {
+                    source: Army::Explorer(key.explorer_id),
+                    target: Army::Explorer(999),
+                    amount: 1,
+                    expected_source_ends: false,
+                    expected_target_empty: false,
+                },
             ),
         ),
         Command::ManageTroops(
             ManageTroops::Transfer(
-                TransferTroops { source: Army::Explorer(999), target: Army::Explorer(key.explorer_id), amount: 1 },
+                TransferTroops {
+                    source: Army::Explorer(999),
+                    target: Army::Explorer(key.explorer_id),
+                    amount: 1,
+                    expected_source_ends: false,
+                    expected_target_empty: false,
+                },
             ),
         ),
         Command::SetEntityName(crate::names::SetEntityName { entity_id: key.explorer_id, name: 'waiting' }),
@@ -1285,6 +1297,8 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
                         source: crate::troop_management::Army::Explorer(key.explorer_id),
                         target: crate::troop_management::Army::Guard(slot),
                         amount: 1000 * crate::rules::RESOURCE_PRECISION,
+                        expected_source_ends: true,
+                        expected_target_empty: true,
                     },
                 ),
             ),
@@ -1308,6 +1322,8 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
                         source: crate::troop_management::Army::Explorer(second.explorer_id),
                         target: crate::troop_management::Army::Guard(slot),
                         amount: 200 * crate::rules::RESOURCE_PRECISION,
+                        expected_source_ends: false,
+                        expected_target_empty: false,
                     },
                 ),
             ),
@@ -1327,6 +1343,8 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
                         source: crate::troop_management::Army::Guard(slot),
                         target: crate::troop_management::Army::Explorer(second.explorer_id),
                         amount: 1200 * crate::rules::RESOURCE_PRECISION,
+                        expected_source_ends: true,
+                        expected_target_empty: false,
                     },
                 ),
             ),

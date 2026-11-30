@@ -357,15 +357,15 @@ fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_ba
     );
     let inspect = || interact_with_state(d.games, || crate::logic::guards::guard(held));
 
-    applied(d, game_id, garrison(donor, held, RESOURCE_PRECISION), FIXTURE_START);
+    applied(d, game_id, garrison(d, donor, held, RESOURCE_PRECISION), FIXTURE_START);
     let bare = inspect();
     assert_eq!(bare.oaths, 0);
     assert_eq!(bare.troops.boosts, Default::default());
     assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(blade)).is_some());
 
-    applied(d, game_id, withdraw(held, donor, RESOURCE_PRECISION), FIXTURE_START);
+    applied(d, game_id, withdraw(d, held, donor, RESOURCE_PRECISION), FIXTURE_START);
     let all = army(d, donor).troops.count;
-    applied(d, game_id, garrison(donor, held, all), FIXTURE_START);
+    applied(d, game_id, garrison(d, donor, held, all), FIXTURE_START);
     let seated = inspect();
     assert_eq!(seated.oaths, vitriol);
     assert_eq!(seated.troops.boosts.incr_damage_dealt_percent_num, 2000);
@@ -375,10 +375,10 @@ fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_ba
 
     let receiver = other_army(d, game_id, home);
     beside(d, receiver, target, 0);
-    applied(d, game_id, withdraw(held, receiver, RESOURCE_PRECISION), FIXTURE_START);
+    applied(d, game_id, withdraw(d, held, receiver, RESOURCE_PRECISION), FIXTURE_START);
     assert_eq!(guard_oaths(d, held), vitriol);
     assert_eq!(inspect().troops.boosts, seated.troops.boosts);
-    applied(d, game_id, withdraw(held, receiver, all - RESOURCE_PRECISION), FIXTURE_START);
+    applied(d, game_id, withdraw(d, held, receiver, all - RESOURCE_PRECISION), FIXTURE_START);
     assert_eq!(guard_oaths(d, held), 0);
     assert_eq!(inspect().troops.boosts, Default::default());
     assert_eq!(interact_with_state(d.games, || crate::logic::progression::require(receiver).oaths), 0);
@@ -446,7 +446,7 @@ fn poison_clears_a_slot_oath_and_a_same_tick_refill_uses_the_new_army_oaths() {
     let touch = Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'Refill' });
     applied(d, game_id, touch, boundary);
     assert_eq!((holder(d, held), garrisoned(d, held), guard_oaths(d, held)), (0, 0, 0));
-    applied(d, game_id, garrison(replacement, held, 500 * RESOURCE_PRECISION), boundary);
+    applied(d, game_id, garrison(d, replacement, held, 500 * RESOURCE_PRECISION), boundary);
     assert_eq!((holder(d, held), garrisoned(d, held), guard_oaths(d, held)), (home, 500 * RESOURCE_PRECISION, 0));
     applied(d, game_id, touch, boundary + interval);
     assert_eq!(garrisoned(d, held), 300 * RESOURCE_PRECISION);
@@ -462,7 +462,7 @@ fn a_plain_reinforcement_keeps_the_slots_vitriol() {
     let held = seize(d, first, target, 0);
     let reinforcement = other_army(d, game_id, home);
     beside(d, reinforcement, target, 0);
-    applied(d, game_id, garrison(reinforcement, held, 500 * RESOURCE_PRECISION), FIXTURE_START);
+    applied(d, game_id, garrison(d, reinforcement, held, 500 * RESOURCE_PRECISION), FIXTURE_START);
     assert_eq!(garrisoned(d, held), 750 * RESOURCE_PRECISION);
     assert_eq!(guard_oaths(d, held), crate::oaths::bit(crate::oaths::VITRIOL));
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;

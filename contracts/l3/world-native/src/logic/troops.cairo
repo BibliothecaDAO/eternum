@@ -500,6 +500,7 @@ pub mod TroopsLogic {
             let mut source = self.read_managed_army(game_id, actor, command.source, timestamp, game_context);
             let mut target = self.read_managed_army(game_id, actor, command.target, timestamp, game_context);
             assert!(crate::geometry::adjacent(source.coord, target.coord), "armies are not adjacent");
+            assert!(source.troops.count != 0, "transfer source has no troops");
             assert!(command.amount <= source.troops.count, "insufficient source troops");
             let target_is_explorer = match command.target {
                 crate::troop_management::Army::Explorer(_) => {
@@ -517,17 +518,31 @@ pub mod TroopsLogic {
                     false
                 },
             };
-            self.assert_deep_transfer(game_id, command, source.home, source.troops, target.home, game_context);
-            if target.troops.count != 0 {
-                crate::troop_management::assert_matching(source.troops, target.troops);
-            }
             let target_is_site = match command.target {
                 crate::troop_management::Army::Guard(slot) => {
                     crate::logic::deep_garrisons::is_site(game_id, slot.structure_id)
                 },
                 _ => false,
             };
-            let seat_loadout = target_is_site && target.troops.count == 0 && source.troops.count == command.amount;
+            let source_ends = source.troops.count == command.amount;
+            let target_empty = target.troops.count == 0;
+            if source_ends != command.expected_source_ends {
+                if source_ends {
+                    panic!("transfer source now ends");
+                }
+                panic!("transfer source no longer ends");
+            }
+            if target_empty != command.expected_target_empty {
+                if target_empty {
+                    panic!("transfer slot is now empty");
+                }
+                panic!("transfer slot now holds troops");
+            }
+            self.assert_deep_transfer(game_id, command, source.home, source.troops, target.home, game_context);
+            if !target_empty {
+                crate::troop_management::assert_matching(source.troops, target.troops);
+            }
+            let seat_loadout = target_is_site && target_empty && source_ends;
             let copy_loadout = !target_is_explorer && (!target_is_site || seat_loadout);
             let (source_oaths, source_blade, source_ward) = if copy_loadout {
                 guard_loadout(game_id, command.source, timestamp, game_context)

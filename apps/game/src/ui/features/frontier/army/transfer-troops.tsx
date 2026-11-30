@@ -192,6 +192,8 @@ const TransferAmount = ({
           to_explorer_id: tapped.explorerId,
           to_explorer_direction: direction,
           count: multiplyByPrecision(sent),
+          expected_source_ends: fullMerge,
+          expected_target_empty: false,
         }),
       ).then(playOnApplied("army.transfer"));
     } catch (error) {

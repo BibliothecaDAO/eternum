@@ -208,6 +208,8 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
                       to_structure_direction: getDirectionBetweenAdjacentHexes(from, at)!,
                       to_guard_slot: plan.own ? plan.slot : (targetSlot ?? plan.slot),
                       count: multiplyByPrecision(amount),
+                      expected_source_ends: multiplyByPrecision(amount) === Number(selected.army.troops.count),
+                      expected_target_empty: !plan.own,
                     }),
                   "deep.guard",
                 ),
@@ -228,6 +230,10 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
                       to_explorer_id: userId!,
                       to_explorer_direction: getDirectionBetweenAdjacentHexes(at, from)!,
                       count: multiplyByPrecision(amount),
+                      expected_source_ends:
+                        multiplyByPrecision(amount) ===
+                        Number(site.garrisons.find((guard) => guard.slot === plan.slot)?.troops.count),
+                      expected_target_empty: false,
                     }),
                   "unit.march",
                 ),

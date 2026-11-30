@@ -74,7 +74,17 @@ pub fn manage(action: ManageTroops) -> Command {
     Command::ManageTroops(action)
 }
 pub fn transfer(source: Army, target: Army, amount: u128) -> Command {
-    manage(ManageTroops::Transfer(TransferTroops { source, target, amount: amount * RESOURCE_PRECISION }))
+    manage(
+        ManageTroops::Transfer(
+            TransferTroops {
+                source,
+                target,
+                amount: amount * RESOURCE_PRECISION,
+                expected_source_ends: false,
+                expected_target_empty: false,
+            },
+        ),
+    )
 }
 pub fn recruit(home: ResourceKey, slot: u8, amount: u128) -> Command {
     manage(

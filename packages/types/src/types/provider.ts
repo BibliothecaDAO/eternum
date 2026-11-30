@@ -119,10 +119,15 @@ export interface ExplorerExploreProps extends SystemSigner {
   directions: number[];
 }
 
+export type ExpectedTransfer = {
+  expected_source_ends: boolean;
+  expected_target_empty: boolean;
+};
+
 /**
  * Properties for swapping troops between explorers
  */
-export interface ExplorerExplorerSwapProps extends SystemSigner {
+export interface ExplorerExplorerSwapProps extends SystemSigner, ExpectedTransfer {
   /** ID of the explorer sending troops */
   from_explorer_id: number;
   /** ID of the explorer receiving troops */
@@ -136,7 +141,7 @@ export interface ExplorerExplorerSwapProps extends SystemSigner {
 /**
  * Properties for swapping troops from explorer to guard
  */
-export interface ExplorerGuardSwapProps extends SystemSigner {
+export interface ExplorerGuardSwapProps extends SystemSigner, ExpectedTransfer {
   /** ID of the explorer sending troops */
   from_explorer_id: number;
   /** ID of the structure receiving troops */
@@ -152,7 +157,7 @@ export interface ExplorerGuardSwapProps extends SystemSigner {
 /**
  * Properties for swapping troops from guard to explorer
  */
-export interface GuardExplorerSwapProps extends SystemSigner {
+export interface GuardExplorerSwapProps extends SystemSigner, ExpectedTransfer {
   /** ID of the structure sending troops */
   from_structure_id: number;
   /** Guard slot to take troops from */

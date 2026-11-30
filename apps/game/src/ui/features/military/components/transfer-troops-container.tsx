@@ -740,6 +740,8 @@ export const TransferTroopsContainer = ({
             to_explorer_id: targetEntityId,
             to_explorer_direction: direction,
             count: troopAmountWithPrecision,
+            expected_source_ends: troopAmountWithPrecision === Number(selectedTroop?.count),
+            expected_target_empty: false,
           });
         } else {
           return;
@@ -751,6 +753,8 @@ export const TransferTroopsContainer = ({
           to_explorer_id: targetEntityId,
           to_explorer_direction: direction,
           count: troopAmountWithPrecision,
+          expected_source_ends: troopAmountWithPrecision === Number(selectedExplorerTroops?.troops.count),
+          expected_target_empty: false,
         });
       } else if (transferDirection === TransferDirection.ExplorerToStructure) {
         if (typeof guardSlot !== "number") return;
@@ -762,6 +766,8 @@ export const TransferTroopsContainer = ({
           to_structure_direction: direction,
           to_guard_slot: guardSlot,
           count: troopAmountWithPrecision,
+          expected_source_ends: troopAmountWithPrecision === Number(selectedExplorerTroops?.troops.count),
+          expected_target_empty: Number(targetGuards.find((guard) => guard.slot === guardSlot)?.troops?.count ?? 0) === 0,
         };
         await explorer_guard_swap(calldata);
       }

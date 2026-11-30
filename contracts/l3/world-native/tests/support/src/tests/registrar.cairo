@@ -123,6 +123,8 @@ pub fn transfer(source: ExplorerKey, target: ExplorerKey, troops: u128) -> Comma
                 source: crate::troop_management::Army::Explorer(source.explorer_id),
                 target: crate::troop_management::Army::Explorer(target.explorer_id),
                 amount: troops * RESOURCE_PRECISION,
+                expected_source_ends: false,
+                expected_target_empty: false,
             },
         ),
     )

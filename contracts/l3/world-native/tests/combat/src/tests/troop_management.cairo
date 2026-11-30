@@ -236,10 +236,21 @@ fn troop_actions_emit_one_unique_story_each_and_rejections_emit_none() {
         ),
     ];
     let transfer = TransferTroops {
-        source: Army::Explorer(first), target: Army::Explorer(second), amount: RESOURCE_PRECISION,
+        source: Army::Explorer(first),
+        target: Army::Explorer(second),
+        amount: RESOURCE_PRECISION,
+        expected_source_ends: false,
+        expected_target_empty: false,
     };
     assert!(execute(d, manage(ManageTroops::Transfer(transfer)), NOW));
-    expected.append(Story::TroopsTransferred(transfer));
+    expected
+        .append(
+            Story::TroopsTransferred(
+                crate::troop_management::TroopsTransferred {
+                    source: transfer.source, target: transfer.target, amount: transfer.amount,
+                },
+            ),
+        );
     assert!(execute(d, manage(ManageTroops::RemoveExplorer(third)), NOW));
     expected.append(Story::ExplorerDeleteStory(crate::troop_management::ExplorerRemoved { explorer_id: third }));
     assert_terminal_rejection(d, manage(ManageTroops::RemoveExplorer(third)), NOW);

@@ -555,7 +555,9 @@ fn a_withdrawal_cannot_save_the_previous_days_garrison_while_its_site_awaits_rol
     let end = to_the_day_turn(d, game_id, 0);
     let last_ring = site_at(d, game_id, crate::deep::site_count(1) - 1);
     let army = fresh_army(d, first_army(d, game_id, *homes.at(0)), 9910003, end, last_ring);
-    let result = measured(owner, game_id, withdraw(slot(last_ring, 0), army, crate::rules::RESOURCE_PRECISION), end);
+    let result = measured(
+        owner, game_id, withdraw(owner, slot(last_ring, 0), army, crate::rules::RESOURCE_PRECISION), end,
+    );
     assert_eq!(result.refusal, "Deep is settling, try again");
     assert_partial_roll(d, game_id, 1);
 }
@@ -664,7 +666,7 @@ fn a_garrison_refused_while_the_deep_catches_up_still_advances_its_cursor() {
         d.games, || crate::state::write().deep.army_ticks.write((game_id, army.explorer_id), Some(now / TICK)),
     );
     let mut events = spy_events();
-    let command = garrison(army, slot(target, 3), 10 * crate::rules::RESOURCE_PRECISION);
+    let command = garrison(owner, army, slot(target, 3), 10 * crate::rules::RESOURCE_PRECISION);
     assert!(!execute_in_game(stranger, game_id, command, now));
     let refusal = world_test_support::tests::play_fixture::rejection(ref events, d.games);
     assert_eq!(refusal.reason, "The Deep is catching up, try again in a moment");

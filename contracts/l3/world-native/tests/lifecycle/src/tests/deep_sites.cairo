@@ -60,7 +60,7 @@ pub fn seize(d: Deployment, key: ExplorerKey, target: ResourceKey, direction: u8
         free = slot(target, free.slot + 1);
     }
     let troops = army(d, key).troops.count / crate::rules::RESOURCE_PRECISION * crate::rules::RESOURCE_PRECISION;
-    applied(d, key.game_id, garrison(key, free, troops), FIXTURE_START);
+    applied(d, key.game_id, garrison(d, key, free, troops), FIXTURE_START);
     free
 }
 
@@ -90,6 +90,9 @@ pub fn transfer(d: Deployment, game_id: u32, source: u64, target: u64, count: u1
                     source: crate::troop_management::Army::Explorer(source),
                     target: crate::troop_management::Army::Explorer(target),
                     amount: count * crate::rules::RESOURCE_PRECISION,
+                    expected_source_ends: army(d, ExplorerKey { game_id, explorer_id: source }).troops.count == count
+                        * crate::rules::RESOURCE_PRECISION,
+                    expected_target_empty: false,
                 },
             ),
         ),
@@ -192,18 +195,30 @@ fn guard_slot(key: GuardKey) -> Army {
     Army::Guard(crate::troop_management::GuardSlot { structure_id: key.structure_id, slot: key.slot })
 }
 
-pub fn garrison(key: ExplorerKey, target: GuardKey, amount: u128) -> Command {
+pub fn garrison(d: Deployment, key: ExplorerKey, target: GuardKey, amount: u128) -> Command {
     Command::ManageTroops(
         ManageTroops::Transfer(
-            TransferTroops { source: Army::Explorer(key.explorer_id), target: guard_slot(target), amount },
+            TransferTroops {
+                source: Army::Explorer(key.explorer_id),
+                target: guard_slot(target),
+                amount,
+                expected_source_ends: army(d, key).troops.count == amount,
+                expected_target_empty: garrisoned(d, target) == 0,
+            },
         ),
     )
 }
 
-pub fn withdraw(source: GuardKey, key: ExplorerKey, amount: u128) -> Command {
+pub fn withdraw(d: Deployment, source: GuardKey, key: ExplorerKey, amount: u128) -> Command {
     Command::ManageTroops(
         ManageTroops::Transfer(
-            TransferTroops { source: guard_slot(source), target: Army::Explorer(key.explorer_id), amount },
+            TransferTroops {
+                source: guard_slot(source),
+                target: Army::Explorer(key.explorer_id),
+                amount,
+                expected_source_ends: garrisoned(d, source) == amount,
+                expected_target_empty: false,
+            },
         ),
     )
 }
@@ -357,18 +372,22 @@ fn two_allies_garrison_a_claimed_site_and_a_rival_takes_it_slot_by_slot() {
     let second = deployed(ally, game_id, 1, 1000);
     let (first_home, second_home) = (army(d, first).owner, army(d, second).owner);
     beside(d, second, target, 1);
-    refused(ally, game_id, garrison(second, slot(target, 3), troops(100)), FIXTURE_START, "site is not claimed");
+    refused(ally, game_id, garrison(ally, second, slot(target, 3), troops(100)), FIXTURE_START, "site is not claimed");
     claim(owner, first, target, 0);
     refused(ally, game_id, fight(second, target), FIXTURE_START, "your Aspect holds this site");
-    applied(owner, game_id, garrison(first, slot(target, 3), troops(400)), FIXTURE_START);
-    applied(ally, game_id, garrison(second, slot(target, 2), troops(300)), FIXTURE_START);
+    applied(owner, game_id, garrison(owner, first, slot(target, 3), troops(400)), FIXTURE_START);
+    applied(ally, game_id, garrison(ally, second, slot(target, 2), troops(300)), FIXTURE_START);
     refused(
-        ally, game_id, garrison(second, slot(target, 3), troops(100)), FIXTURE_START, "slot belongs to another player",
+        ally,
+        game_id,
+        garrison(ally, second, slot(target, 3), troops(100)),
+        FIXTURE_START,
+        "slot belongs to another player",
     );
     refused(
         owner,
         game_id,
-        garrison(first, slot(target, 1), troops(100)),
+        garrison(owner, first, slot(target, 1), troops(100)),
         FIXTURE_START,
         "you already garrison a slot here",
     );
@@ -381,7 +400,7 @@ fn two_allies_garrison_a_claimed_site_and_a_rival_takes_it_slot_by_slot() {
     refused(
         rival,
         game_id,
-        garrison(attacker, slot(target, 1), troops(100)),
+        garrison(rival, attacker, slot(target, 1), troops(100)),
         FIXTURE_START,
         "only the owner and his Aspect garrison this site",
     );
@@ -389,9 +408,9 @@ fn two_allies_garrison_a_claimed_site_and_a_rival_takes_it_slot_by_slot() {
     assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (0, 0));
     assert_eq!((holder(d, slot(target, 2)), garrisoned(d, slot(target, 2))), (second_home, troops(300)));
     assert_eq!(owner_of(d, target.entity_id, game_id), owner_of(d, first_home, game_id));
-    applied(owner, game_id, garrison(first, slot(target, 3), troops(100)), FIXTURE_START);
+    applied(owner, game_id, garrison(owner, first, slot(target, 3), troops(100)), FIXTURE_START);
     assert_eq!(garrisoned(d, slot(target, 3)), troops(100));
-    applied(owner, game_id, withdraw(slot(target, 3), first, troops(100)), FIXTURE_START);
+    applied(owner, game_id, withdraw(owner, slot(target, 3), first, troops(100)), FIXTURE_START);
     applied(rival, game_id, fight(attacker, target), FIXTURE_START);
     assert_eq!(owner_of(d, target.entity_id, game_id), owner_of(d, army(d, attacker).owner, game_id));
     assert_eq!(holding(d, target), 2);
@@ -406,7 +425,7 @@ fn frontier_disables_guard_attack_on_a_deep_garrison() {
     let owner = player(d, 8310);
     let first = deployed(owner, game_id, 1, 1000);
     claim(owner, first, target, 0);
-    applied(owner, game_id, garrison(first, slot(target, 3), troops(400)), FIXTURE_START);
+    applied(owner, game_id, garrison(owner, first, slot(target, 3), troops(400)), FIXTURE_START);
     let rival = player(d, 8311);
     let attacker = deployed(rival, game_id, 2, 1000);
     beside(d, attacker, target, 2);
@@ -423,7 +442,7 @@ fn a_deep_garrison_cannot_launch_a_guard_attack() {
     let owner = player(d, 8320);
     let first = deployed(owner, game_id, 1, 1000);
     claim(owner, first, target, 0);
-    applied(owner, game_id, garrison(first, slot(target, 3), troops(400)), FIXTURE_START);
+    applied(owner, game_id, garrison(owner, first, slot(target, 3), troops(400)), FIXTURE_START);
     let rival = player(d, 8321);
     let attacker = deployed(rival, game_id, 2, 1000);
     beside(d, attacker, target, 2);
@@ -440,6 +459,38 @@ fn a_deep_garrison_cannot_launch_a_guard_attack() {
 }
 
 #[test]
+fn deep_transfer_refuses_a_changed_source_or_slot_without_moving_troops() {
+    let (d, game_id) = setup(85);
+    let target = site(d, game_id, crate::rules::DEEP_MINE);
+    let key = deployed(d, game_id, 1, 1000);
+    claim(d, key, target, 0);
+    let guard = slot(target, 0);
+    let held = army(d, key).troops.count;
+    let command = |amount, expected_source_ends, expected_target_empty| {
+        Command::ManageTroops(
+            ManageTroops::Transfer(
+                TransferTroops {
+                    source: Army::Explorer(key.explorer_id),
+                    target: guard_slot(guard),
+                    amount,
+                    expected_source_ends,
+                    expected_target_empty,
+                },
+            ),
+        )
+    };
+    refused(d, game_id, command(held, false, true), FIXTURE_START, "transfer source now ends");
+    refused(d, game_id, command(troops(1), false, false), FIXTURE_START, "transfer slot is now empty");
+    assert_eq!(army(d, key).troops.count, held);
+    assert_eq!(garrisoned(d, guard), 0);
+    let partial = command(troops(1), false, true);
+    applied(d, game_id, partial, FIXTURE_START);
+    refused(d, game_id, partial, FIXTURE_START, "transfer slot now holds troops");
+    assert_eq!(army(d, key).troops.count, held - troops(1));
+    assert_eq!(garrisoned(d, guard), troops(1));
+}
+
+#[test]
 fn a_player_holds_at_most_one_slot_per_deep_site_and_may_reinforce_or_regarrison_after_withdraw() {
     let (d, game_id) = setup(84);
     let target = site(d, game_id, crate::rules::DEEP_FOUNDATION);
@@ -447,11 +498,15 @@ fn a_player_holds_at_most_one_slot_per_deep_site_and_may_reinforce_or_regarrison
     let key = deployed(owner, game_id, 1, 1000);
     let home = army(d, key).owner;
     claim(owner, key, target, 0);
-    applied(owner, game_id, garrison(key, slot(target, 3), troops(400)), FIXTURE_START);
-    applied(owner, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START);
+    applied(owner, game_id, garrison(d, key, slot(target, 3), troops(400)), FIXTURE_START);
+    applied(owner, game_id, garrison(d, key, slot(target, 3), troops(100)), FIXTURE_START);
     assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (home, troops(500)));
     refused(
-        owner, game_id, garrison(key, slot(target, 2), troops(100)), FIXTURE_START, "you already garrison a slot here",
+        owner,
+        game_id,
+        garrison(d, key, slot(target, 2), troops(100)),
+        FIXTURE_START,
+        "you already garrison a slot here",
     );
 
     let knights = army(d, key);
@@ -463,10 +518,14 @@ fn a_player_holds_at_most_one_slot_per_deep_site_and_may_reinforce_or_regarrison
         },
     );
     refused(
-        owner, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START, "slot holds another troop type",
+        owner, game_id, garrison(d, key, slot(target, 3), troops(100)), FIXTURE_START, "slot holds another troop type",
     );
     refused(
-        owner, game_id, garrison(key, slot(target, 2), troops(100)), FIXTURE_START, "you already garrison a slot here",
+        owner,
+        game_id,
+        garrison(d, key, slot(target, 2), troops(100)),
+        FIXTURE_START,
+        "you already garrison a slot here",
     );
 
     set_explorer_fixture(
@@ -477,21 +536,25 @@ fn a_player_holds_at_most_one_slot_per_deep_site_and_may_reinforce_or_regarrison
         },
     );
     refused(
-        owner, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START, "slot holds another troop type",
+        owner, game_id, garrison(d, key, slot(target, 3), troops(100)), FIXTURE_START, "slot holds another troop type",
     );
     refused(
-        owner, game_id, garrison(key, slot(target, 2), troops(100)), FIXTURE_START, "you already garrison a slot here",
+        owner,
+        game_id,
+        garrison(d, key, slot(target, 2), troops(100)),
+        FIXTURE_START,
+        "you already garrison a slot here",
     );
 
     let ally = player(d, 8401);
     let ally_army = deployed(ally, game_id, 1, 1000);
     let ally_home = army(d, ally_army).owner;
     beside(d, ally_army, target, 1);
-    applied(ally, game_id, garrison(ally_army, slot(target, 2), troops(300)), FIXTURE_START);
+    applied(ally, game_id, garrison(ally, ally_army, slot(target, 2), troops(300)), FIXTURE_START);
     assert_eq!((holder(d, slot(target, 3)), holder(d, slot(target, 2))), (home, ally_home));
 
     set_explorer_fixture(d.games, key, knights);
-    applied(owner, game_id, withdraw(slot(target, 3), key, troops(500)), FIXTURE_START);
+    applied(owner, game_id, withdraw(d, slot(target, 3), key, troops(500)), FIXTURE_START);
     assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (0, 0));
 
     let withdrawn = army(d, key);
@@ -503,7 +566,7 @@ fn a_player_holds_at_most_one_slot_per_deep_site_and_may_reinforce_or_regarrison
             ..withdrawn,
         },
     );
-    applied(owner, game_id, garrison(key, slot(target, 3), troops(400)), FIXTURE_START);
+    applied(owner, game_id, garrison(d, key, slot(target, 3), troops(400)), FIXTURE_START);
     assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (home, troops(400)));
     assert_eq!(holder(d, slot(target, 2)), ally_home);
 
@@ -518,7 +581,11 @@ fn a_player_holds_at_most_one_slot_per_deep_site_and_may_reinforce_or_regarrison
         },
     );
     refused(
-        owner, game_id, garrison(key, slot(target, 1), troops(100)), FIXTURE_START, "you already garrison a slot here",
+        owner,
+        game_id,
+        garrison(d, key, slot(target, 1), troops(100)),
+        FIXTURE_START,
+        "you already garrison a slot here",
     );
 }
 
@@ -535,11 +602,11 @@ fn only_the_owner_garrisons_an_ethereal_mine_even_beside_his_allies() {
     refused(
         ally,
         game_id,
-        garrison(second, slot(target, 3), troops(100)),
+        garrison(ally, second, slot(target, 3), troops(100)),
         FIXTURE_START,
         "only the owner garrisons this site",
     );
-    applied(owner, game_id, garrison(first, slot(target, 3), troops(100)), FIXTURE_START);
+    applied(owner, game_id, garrison(owner, first, slot(target, 3), troops(100)), FIXTURE_START);
     assert_eq!(holder(d, slot(target, 3)), army(d, first).owner);
 }
 
@@ -553,16 +620,20 @@ fn an_owner_withdraws_to_his_own_army_and_an_emptied_slot_is_free_again() {
     let second = deployed(ally, game_id, 1, 1000);
     claim(owner, first, target, 0);
     beside(d, second, target, 1);
-    applied(owner, game_id, garrison(first, slot(target, 3), troops(400)), FIXTURE_START);
+    applied(owner, game_id, garrison(owner, first, slot(target, 3), troops(400)), FIXTURE_START);
     refused(
-        ally, game_id, withdraw(slot(target, 3), second, troops(100)), FIXTURE_START, "slot belongs to another player",
+        ally,
+        game_id,
+        withdraw(ally, slot(target, 3), second, troops(100)),
+        FIXTURE_START,
+        "slot belongs to another player",
     );
-    applied(owner, game_id, withdraw(slot(target, 3), first, troops(100)), FIXTURE_START);
+    applied(owner, game_id, withdraw(owner, slot(target, 3), first, troops(100)), FIXTURE_START);
     assert_eq!((garrisoned(d, slot(target, 3)), army(d, first).troops.count), (troops(300), troops(700)));
-    applied(owner, game_id, withdraw(slot(target, 3), first, troops(300)), FIXTURE_START);
+    applied(owner, game_id, withdraw(owner, slot(target, 3), first, troops(300)), FIXTURE_START);
     assert_eq!((holder(d, slot(target, 3)), garrisoned(d, slot(target, 3))), (0, 0));
     assert_eq!(army(d, first).troops.count, troops(1000));
-    applied(ally, game_id, garrison(second, slot(target, 3), troops(200)), FIXTURE_START);
+    applied(ally, game_id, garrison(ally, second, slot(target, 3), troops(200)), FIXTURE_START);
     assert_eq!(holder(d, slot(target, 3)), army(d, second).owner);
 }
 
@@ -572,7 +643,7 @@ fn a_site_is_garrisoned_only_by_transfer_from_an_army_beside_it() {
     let target = site(d, game_id, crate::rules::DEEP_FOUNDATION);
     let key = deployed(d, game_id, 1, 1000);
     claim(d, key, target, 0);
-    applied(d, game_id, garrison(key, slot(target, 3), troops(100)), FIXTURE_START);
+    applied(d, game_id, garrison(d, key, slot(target, 3), troops(100)), FIXTURE_START);
     let guard = crate::troop_management::GuardSlot { structure_id: target.entity_id, slot: 1 };
     let recruit = crate::troop_management::RecruitGuard {
         guard, category: crate::troops::TroopType::Knight, tier: crate::troops::TroopTier::T1, amount: troops(100),
@@ -592,7 +663,7 @@ fn a_site_is_garrisoned_only_by_transfer_from_an_army_beside_it() {
     set_explorer_fixture(
         d.games, key, ExplorerTroops { coord: crate::geometry::neighbor(beside_coord, 0), ..army(d, key) },
     );
-    refused(d, game_id, garrison(key, slot(target, 2), troops(100)), FIXTURE_START, "armies are not adjacent");
+    refused(d, game_id, garrison(d, key, slot(target, 2), troops(100)), FIXTURE_START, "armies are not adjacent");
 }
 
 #[test]
@@ -624,9 +695,9 @@ fn a_garrison_slot_is_capped_by_its_army_owners_realm_level() {
                 );
         },
     );
-    refused(d, game_id, garrison(key, slot(target, 3), troops(cap + 1)), FIXTURE_START, "army size limit");
+    refused(d, game_id, garrison(d, key, slot(target, 3), troops(cap + 1)), FIXTURE_START, "army size limit");
     world_test_support::tests::building_commands::level_up(d, home, FIXTURE_START);
-    applied(d, game_id, garrison(key, slot(target, 3), troops(cap + 1)), FIXTURE_START);
+    applied(d, game_id, garrison(d, key, slot(target, 3), troops(cap + 1)), FIXTURE_START);
     assert_eq!(garrisoned(d, slot(target, 3)), troops(cap + 1));
 }
 

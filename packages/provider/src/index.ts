@@ -819,6 +819,8 @@ export class EternumProvider extends EventEmitter {
             source: { kind: "Explorer", value: props.from_explorer_id },
             target: { kind: "Explorer", value: props.to_explorer_id },
             amount: props.count,
+            expected_source_ends: props.expected_source_ends,
+            expected_target_empty: props.expected_target_empty,
           },
         },
       },
@@ -837,6 +839,8 @@ export class EternumProvider extends EventEmitter {
             source: { kind: "Explorer", value: props.from_explorer_id },
             target: { kind: "Guard", value: { structure_id: props.to_structure_id, slot: props.to_guard_slot } },
             amount: props.count,
+            expected_source_ends: props.expected_source_ends,
+            expected_target_empty: props.expected_target_empty,
           },
         },
       },
@@ -855,6 +859,8 @@ export class EternumProvider extends EventEmitter {
             source: { kind: "Guard", value: { structure_id: props.from_structure_id, slot: props.from_guard_slot } },
             target: { kind: "Explorer", value: props.to_explorer_id },
             amount: props.count,
+            expected_source_ends: props.expected_source_ends,
+            expected_target_empty: props.expected_target_empty,
           },
         },
       },
@@ -926,6 +932,8 @@ export class EternumProvider extends EventEmitter {
       to_structure_direction: props.structure_direction,
       to_guard_slot: props.to_guard_slot,
       count: props.count,
+      expected_source_ends: false,
+      expected_target_empty: true,
     });
   }
 }

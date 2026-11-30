@@ -25,7 +25,7 @@ pub enum Story {
     ExplorerAddStory: crate::troop_management::ExplorerAdded,
     ExplorerDeleteStory: crate::troop_management::ExplorerRemoved,
     GuardDeleteStory: crate::troop_management::GuardSlot,
-    TroopsTransferred: crate::troop_management::TransferTroops,
+    TroopsTransferred: crate::troop_management::TroopsTransferred,
     LordsWithdrawn: crate::relics::LordsWithdrawal,
     SitePayout: crate::expeditions::SitePayout,
     SpireDiscovered: crate::exploration_rewards::ExtractedReward,

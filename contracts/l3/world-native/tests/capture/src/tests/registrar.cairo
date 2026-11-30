@@ -151,6 +151,8 @@ fn expedition_army_limits_follow_castle_level_without_guards_or_returning_troops
                 crate::troop_management::GuardSlot { structure_id: home.entity_id, slot: 0 },
             ),
             amount: RESOURCE_PRECISION,
+            expected_source_ends: false,
+            expected_target_empty: true,
         },
     );
     assert!(!execute_in_game(d, game_id, Command::ManageTroops(to_guard), NOW));
