@@ -3,8 +3,9 @@ import type { DeepZone } from "@bibliothecadao/eternum/game-client";
 import type { BiomeClimateConfig } from "@bibliothecadao/eternum";
 import type { BiomeType, HexPosition, StructureType } from "@bibliothecadao/types";
 import type { TerrainPropArchetypeId } from "./terrain-prop-catalog";
+import type { TerrainDressedGroundBuffers } from "./terrain-ground-cover";
 
-export const PROCEDURAL_TERRAIN_STYLE_VERSION = 31;
+export const PROCEDURAL_TERRAIN_STYLE_VERSION = 33;
 
 export interface TerrainCellInput {
   surfacePresentation?: EtherealSurface;
@@ -137,6 +138,7 @@ export interface PreparedTerrainPage {
   borderBuffers?: TerrainBorderBuffers | null;
   buffers: TerrainGeometryBuffers;
   diagnostics: TerrainPageDiagnostics;
+  dressedGround?: TerrainDressedGroundBuffers | null;
   fingerprint: string;
   request: TerrainPageRequest;
   shroudInstances: readonly TerrainShroudInstance[];

@@ -32,6 +32,7 @@ export interface OpeningContext {
   readonly fragmentsSold: boolean;
   readonly outOfStamina: boolean;
   readonly hasRelic: boolean;
+  readonly canFillRelics: boolean;
   readonly openedToday: boolean;
   readonly openedQuest: boolean;
   readonly openedResearch: boolean;
@@ -186,8 +187,8 @@ export const OPENING = {
     icon: "relics",
     teacher: 4,
     parts: ["relic-slots"],
-    reachedWhen: (ctx) => ctx.hasRelic,
-    showsWhen: (ctx) => ctx.hasRelic,
+    reachedWhen: (ctx) => ctx.hasRelic || ctx.canFillRelics,
+    showsWhen: (ctx) => ctx.hasRelic || ctx.canFillRelics,
     completesWhileShowing: (ctx) => ctx.openedArmy,
   },
   "well-lore": {
