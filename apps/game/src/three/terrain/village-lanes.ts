@@ -18,6 +18,9 @@ interface Corner {
   readonly z: number;
 }
 
+export const VILLAGE_PATH = { halfWidth: 0.06, swing: 0.015 } as const;
+export const VILLAGE_PATH_REACH = VILLAGE_PATH.halfWidth + VILLAGE_PATH.swing;
+
 const SHARED_EDGE_COST = 0.35;
 
 export function villageCells({ board, castle, built, gate }: VillageLaneInput): TerrainVillageCell[] {

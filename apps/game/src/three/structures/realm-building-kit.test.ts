@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { FRONTIER_PAINTED_BUILDINGS } from "./frontier-painted-buildings";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { VILLAGE_PATH_REACH } from "../terrain/village-lanes";
 import {
   REALM_BUILDING_FAMILIES,
   REALM_BUILDING_TIERS,
@@ -97,7 +98,7 @@ describe("runtime procedural realm tiered building kit", () => {
         let minY = Infinity;
         let maxY = -Infinity;
         let maxApothem = 0;
-        let maxGroundRadius = 0;
+        let maxGroundApothem = 0;
         const vertex = new Vector3();
 
         for (const mesh of meshes) {
@@ -123,12 +124,11 @@ describe("runtime procedural realm tiered building kit", () => {
             expect(Number.isFinite(vertex.z)).toBe(true);
             minY = Math.min(minY, vertex.y);
             maxY = Math.max(maxY, vertex.y);
-            if (vertex.y <= 0.06) {
-              maxGroundRadius = Math.max(maxGroundRadius, Math.hypot(vertex.x, vertex.z));
-            }
             const ax = Math.abs(vertex.x);
             const az = Math.abs(vertex.z);
-            maxApothem = Math.max(maxApothem, ax, 0.5 * ax + HEX_APOTHEM * az);
+            const apothem = Math.max(ax, 0.5 * ax + HEX_APOTHEM * az);
+            maxApothem = Math.max(maxApothem, apothem);
+            if (vertex.y <= 0.06) maxGroundApothem = Math.max(maxGroundApothem, apothem);
 
             expect(Number.isFinite(normals.getX(i))).toBe(true);
             expect(Number.isFinite(normals.getY(i))).toBe(true);
@@ -142,7 +142,7 @@ describe("runtime procedural realm tiered building kit", () => {
         expect(totalTris).toBeLessThanOrEqual(catalogueEntry!.architectureTriangles);
         expect(minY).toBeGreaterThanOrEqual(-0.001);
         expect(minY).toBeLessThan(0.02);
-        expect(maxGroundRadius).toBeLessThan(0.75);
+        expect(maxGroundApothem).toBeLessThan(HEX_APOTHEM - VILLAGE_PATH_REACH);
         expect(maxApothem).toBeLessThanOrEqual(HEX_APOTHEM);
         expect(maxY).toBeGreaterThan(previousHeight);
         previousHeight = maxY;

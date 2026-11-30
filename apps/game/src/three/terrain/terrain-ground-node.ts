@@ -38,6 +38,7 @@ import { TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, TERRAIN_HEX_VERTICAL_SPACING } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
 import { VILLAGE_CELL, type TerrainVillageMap } from "./terrain-village-map";
+import { VILLAGE_PATH } from "./village-lanes";
 import { terrainBiomeTones, type TerrainGround } from "./terrain-palette";
 
 const GroundSurface = struct({ albedo: "vec3", slope: "vec2", gloss: "float", glow: "vec3" });
@@ -206,8 +207,6 @@ export function groundSurface(input: GroundSurfaceInput) {
 }
 
 const HEX_INRADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / 2;
-const PATH_HALF_WIDTH = 0.06;
-const PATH_WIDTH_SWING = 0.015;
 const GATE_LANE_LENGTH = 1.5;
 const LANE_FAR = 99;
 const tone = (hex: string) => {
@@ -257,7 +256,7 @@ function villageGround(village: TerrainVillageMap, at: Node<"vec2">, albedo: Nod
   const fromGateLane = distanceToSegment(at, village.gate, village.gate.add(outward.mul(GATE_LANE_LENGTH)));
   const fromLane = select(edgeHasLane, fromEdge, float(LANE_FAR)).min(fromGateLane);
   const tier = village.paving;
-  const width = float(PATH_HALF_WIDTH).add(mx_noise_float(at.mul(3.1)).mul(PATH_WIDTH_SWING));
+  const width = float(VILLAGE_PATH.halfWidth).add(mx_noise_float(at.mul(3.1)).mul(VILLAGE_PATH.swing));
   const onPath = softBelow(fromLane, width);
   const castleFloor = step(nearestHexCentre(at, local).sub(village.centre).length(), 0.1);
   const paved = select(tier.lessThan(0), float(0), onPath.max(castleFloor));

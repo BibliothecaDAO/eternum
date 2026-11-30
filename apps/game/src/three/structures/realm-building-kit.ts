@@ -27,6 +27,8 @@ import {
 } from "./building-motion-material";
 import { beamBetween, cutStoneBlock, extrudedGable, piece } from "./realm-kit-primitives";
 import { seededRandom } from "../utils/seeded-random";
+import { HEX_SIZE } from "../constants/scene-constants";
+import { VILLAGE_PATH_REACH } from "../terrain/village-lanes";
 
 export const REALM_BUILDING_FAMILIES = ["farm", "workshop", "barracks"] as const;
 export type RealmBuildingFamily = (typeof REALM_BUILDING_FAMILIES)[number];
@@ -532,7 +534,8 @@ function addSquareTower(
   }
 }
 
-const WHEAT_FIELD_RADIUS = 0.7;
+const WHEAT_FIELD_APOTHEM = (HEX_SIZE * Math.sqrt(3)) / 2 - VILLAGE_PATH_REACH - 0.02;
+const WHEAT_TUFT_RADIUS = 0.042;
 const WHEAT_SPACING = 0.062;
 const WHEAT_TONES = [PALETTE.wheatGold, PALETTE.wheatBright, PALETTE.wheatShade] as const;
 
@@ -562,17 +565,22 @@ function addWheatField(
   const sway = wheatMotion(0.024, 0.016);
   const random = seededRandom(seed);
 
+  const apothem = WHEAT_FIELD_APOTHEM - WHEAT_TUFT_RADIUS;
   const rowStep = WHEAT_SPACING * (Math.sqrt(3) / 2);
-  const rows = Math.floor((WHEAT_FIELD_RADIUS * Math.sqrt(3)) / rowStep);
+  const reach = apothem / (Math.sqrt(3) / 2);
+  const rows = Math.floor((reach * 2) / rowStep);
   for (let row = 0; row <= rows; row++) {
-    const z = -WHEAT_FIELD_RADIUS * (Math.sqrt(3) / 2) + row * rowStep;
-    const half = WHEAT_FIELD_RADIUS - Math.abs(z) / Math.sqrt(3) - 0.03;
+    const z = -reach + row * rowStep;
+    const half = Math.min(apothem, (apothem - (Math.sqrt(3) / 2) * Math.abs(z)) * 2);
     for (let x = -half + (row % 2) * (WHEAT_SPACING / 2); x <= half; x += WHEAT_SPACING) {
-      const tx = x + (random() - 0.5) * WHEAT_SPACING * 0.6;
+      const jitter = (random() - 0.5) * WHEAT_SPACING * 0.6;
       const tz = z + (random() - 0.5) * rowStep * 0.6;
+      const limit = Math.min(apothem, (apothem - (Math.sqrt(3) / 2) * Math.abs(tz)) * 2);
+      if (limit < 0) continue;
+      const tx = Math.max(-limit, Math.min(limit, x + jitter));
       if (Math.abs(tx - mill.x) < mill.reach && tz > mill.back && tz < mill.front) continue;
       const height = 0.09 + random() * 0.04;
-      const tuft = new ConeGeometry(0.042, height, 4, 1, true)
+      const tuft = new ConeGeometry(WHEAT_TUFT_RADIUS, height, 4, 1, true)
         .translate(0, 0.02 + height / 2, 0)
         .rotateY(random() * Math.PI);
       parts.masonry.push({
