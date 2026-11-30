@@ -11,6 +11,7 @@ import {
   SEAL_CODE_LABEL_PATTERN,
   sealCodeHash,
 } from "./public-codes";
+import { isPermanentRelayRefusal } from "./fragment-credit";
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import { accountKey, playerAccounts } from "./player-accounts";
@@ -99,10 +100,21 @@ export const holdsSeal = async (db: D1Database, owner: string) =>
 
 const deliverSealGrant = async (world: SealCodeWorld, owner: string) => {
   try {
-    for (const game of await world.enteredGames(owner))
-      if (!(await world.grantSeal(game, owner)).ok)
-        throw new Error(`the relay refused the Seal in game ${game.gameId}`);
-    await world.db.prepare('DELETE FROM "seal_grants" WHERE "owner" = ?').bind(owner).run();
+    let waiting = false;
+    for (const game of await world.enteredGames(owner)) {
+      const sent = await world.grantSeal(game, owner).catch((error) => {
+        console.warn("[seal-code] a held code's Seal waits for the next cron", owner, game.gameId, error);
+        return null;
+      });
+      if (!sent) {
+        waiting = true;
+        continue;
+      }
+      if (sent.ok || (await isPermanentRelayRefusal(sent))) continue;
+      waiting = true;
+      console.warn("[seal-code] a held code's Seal waits for the next cron", owner, game.gameId, sent.status);
+    }
+    if (!waiting) await world.db.prepare('DELETE FROM "seal_grants" WHERE "owner" = ?').bind(owner).run();
   } catch (error) {
     console.warn("[seal-code] a held code's Seal waits for the next cron", owner, error);
   }

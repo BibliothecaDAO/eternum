@@ -120,10 +120,12 @@ async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, e
   try {
     await entry.operator.admin("grant_seal", { game_id: claim.gameId, account: claim.account });
   } catch (error) {
-    throw mapOperatorChainError(error, {
+    const mapped = mapOperatorChainError(error, {
       unavailable: "seal_grant_unavailable",
       invalid: "invalid_realm_entry",
     });
+    if (mapped.code === "seal_already_held") return;
+    throw mapped;
   }
 }
 

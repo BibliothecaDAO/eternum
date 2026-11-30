@@ -3446,6 +3446,31 @@ describe("shared links", () => {
     expect(fragmentCredits()).toEqual([paid, paid]);
   });
 
+  it("stops retrying a permanently refused invite payout without counting it as paid, while retrying 409 shard_chain_differs", async () => {
+    const sharer = await player("refused-payout-sharer");
+    publishAspects(sharer.account, 3);
+    const code = await inviteCode(sharer);
+    const permanentlyRefused = await joinBy(code, "refused-payout-friend");
+    const transientChain = await joinBy(code, "transient-payout-friend");
+    permanentlyRefused.earn(100);
+    relay.mockClear();
+    relay.mockResolvedValueOnce(Response.json({ error: "already_credited" }, { status: 409 }));
+    await minuteCron();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
+    expect(fragmentCredits()).toHaveLength(1);
+
+    transientChain.earn(100);
+    relay.mockClear();
+    relay.mockResolvedValueOnce(Response.json({ error: "shard_chain_differs" }, { status: 409 }));
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 2, friendsPaid: 0, fragmentsEarned: 0 });
+    await minuteCron();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 2, friendsPaid: 1, fragmentsEarned: 100 });
+    expect(fragmentCredits()).toHaveLength(2);
+  });
+
   it("keeps the pre-season invite while only a testnet game runs, and its Glory neither pays the sharer nor uses up the friend", async () => {
     publishGames(testnetGameName(1_801_000_000));
     onTestFinished(() => void publishGames());

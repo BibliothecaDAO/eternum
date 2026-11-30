@@ -8,7 +8,7 @@ import { readPublicCode } from "./public-codes";
 import { aspectOn } from "./account-aspect";
 import { accountKey, gloryOn, playerAccounts } from "./player-accounts";
 import type { IdentityEnv } from "./env";
-import { creditFragmentsOf } from "./fragment-credit";
+import { creditFragmentsOf, isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
 import { intendedAspect, inviteSide } from "./order-intent";
 import { createShareStore } from "./share-store";
@@ -215,8 +215,15 @@ async function deliverSharePayouts(world: ShareWorld, games: readonly ShareGame[
   const store = createShareStore(world.db);
   for (const payout of await store.unpaidPayouts(games)) {
     try {
-      if (!(await world.creditFragments(payout)).ok) throw new Error(`the relay refused payout ${payout.id}`);
-      await store.markPaid(payout.id, now);
+      const sent = await world.creditFragments(payout);
+      if (sent.ok) {
+        await store.markPaid(payout.id, now);
+      } else if (await isPermanentRelayRefusal(sent)) {
+        await store.markRefused(payout.id, now);
+        console.warn("[shares] an invite's Fragments were permanently refused", payout.id, sent.status);
+      } else {
+        throw new Error(`the relay refused payout ${payout.id}`);
+      }
     } catch (error) {
       console.warn("[shares] an invite's Fragments wait for the next settle", payout.id, error);
     }
