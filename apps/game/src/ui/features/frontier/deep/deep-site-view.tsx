@@ -847,7 +847,7 @@ const TransferPicker = ({
       {waiting ? (
         <HudNotice
           tone="warn"
-          line={TRANSFER_TROOPS.oathReady}
+          line={withdrawing ? TRANSFER_TROOPS.oathReady : DEEP_WORDS.oathReadyGuard}
           fix={transfer.onSwear ? { label: OATH_PICK.title, onClick: transfer.onSwear } : undefined}
         />
       ) : (

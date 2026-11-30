@@ -31,14 +31,7 @@ import {
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { readArmyMovementReadiness } from "@/ui/features/world/components/armies/army-movement-readiness";
 import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import {
-  DEEP_WORDS,
-  MOVE,
-  RELIC_WORDS,
-  SLOT_ADD,
-  TRANSFER_TROOPS,
-  UNIT_DETAILS_WORDS,
-} from "@/ui/design-system/kit/words";
+import { DEEP_WORDS, MOVE, RELIC_WORDS, SLOT_ADD, UNIT_DETAILS_WORDS } from "@/ui/design-system/kit/words";
 import { oathName } from "../army/oath-details";
 import { relicBoostCompactStat } from "../relics/relic-catalog";
 import { DeepSiteCard, useSelectedDeepSite } from "./deep-site-card";
@@ -834,7 +827,7 @@ it("blocks guarding while its army has an Oath pick to answer", () => {
       ]),
     );
     act(() => hud.button(DEEP_WORDS.guardShort)!.click());
-    expect(hud.host.textContent).toContain(TRANSFER_TROOPS.oathReady);
+    expect(hud.host.textContent).toContain(DEEP_WORDS.oathReadyGuard);
     expect(hud.button(DEEP_WORDS.guardAmount(1))?.disabled).toBe(true);
     expect(hud.guard).not.toHaveBeenCalled();
   } finally {
