@@ -33,9 +33,6 @@ export class WeatherLabRuntime {
   setWeather(type: WeatherType): void {
     this.weather.setWeather(type);
   }
-  setEvolving(enabled: boolean): void {
-    this.weather.setEvolving(enabled);
-  }
   strike(): void {
     this.bolts.spawnThunderBolts();
   }
