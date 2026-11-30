@@ -1355,12 +1355,12 @@ describe("identity Worker", () => {
   });
 
   it("credits through the relay's operator binding only with the operator token, passing each body and refusal through unchanged", async () => {
-    const credit = (route: string, body: unknown, token: string | undefined = OPERATOR_TOKEN) =>
+    const credit = (route: string, body: unknown, token = OPERATOR_TOKEN) =>
       createBrowser().request(`/api/operator/credits/${route}`, { body, token });
     const fragments = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "s1-playtest:fragments:ada", amount: 100 };
     relay.mockClear();
     expect((await credit("fragments", fragments, "wrong-token")).status).toBe(401);
-    expect((await credit("fragments", fragments, undefined)).status).toBe(401);
+    expect((await credit("fragments", fragments, "")).status).toBe(401);
     expect((await credit("tickets", fragments)).status).toBe(404);
     expect(relay).not.toHaveBeenCalled();
     relay.mockResolvedValueOnce(Response.json({ id: "0x77" }));
