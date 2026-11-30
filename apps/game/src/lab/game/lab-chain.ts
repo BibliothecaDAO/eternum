@@ -259,7 +259,7 @@ const answerDirectory = (
     name: seasonGameName(clock.start_main_at),
     mode,
     status: "Live",
-    dev_mode_on: false,
+    dev_mode_on: registry.dev_mode_on,
     clock_scale: registry.clock_scale,
     expedition: rules.day_unit_seconds
       ? { day_unit_seconds: rules.day_unit_seconds, seed: String(registry.seed) }
