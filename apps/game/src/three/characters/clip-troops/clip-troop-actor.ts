@@ -17,6 +17,7 @@ import { OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tri
 import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { modelPath } from "../../utils/model-url";
+import { releaseDrawnObject } from "../../utils/release-drawn-object";
 import type { ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 
@@ -145,6 +146,7 @@ export class ClipTroopActor {
     this.mixer.uncacheRoot(this.object);
     this.shieldLogo?.dispose();
     this.object.removeFromParent();
+    releaseDrawnObject(this.object);
   }
 
   private returnToRest(finished: AnimationAction): void {

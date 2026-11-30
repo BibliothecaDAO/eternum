@@ -14,6 +14,7 @@ import {
   type Scene,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { AnimationVisibilityContext } from "@/three/types/animation";
@@ -346,6 +347,7 @@ export class RiggedBeastActor {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.removeFromParent();
+    releaseDrawnObject(this.root);
   }
 
   private applyLayer(layer: BeastLayer): void {
