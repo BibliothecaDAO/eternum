@@ -119,7 +119,7 @@ export interface ExplorerExploreProps extends SystemSigner {
   directions: number[];
 }
 
-export type ExpectedTransfer = {
+type ExpectedTransfer = {
   expected_source_ends: boolean;
   expected_target_empty: boolean;
   expected_loadout: BigNumberish;

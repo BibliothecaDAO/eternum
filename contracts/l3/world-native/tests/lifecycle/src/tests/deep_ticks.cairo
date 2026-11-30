@@ -336,7 +336,7 @@ fn a_vitriol_army_garrisons_with_its_oath_and_loses_fifty_fewer_troops_per_tick(
 
 #[test]
 fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_back() {
-    use crate::army_relics::{ArmyRelic, ArmyRelicEffectKey, RelicKind};
+    use crate::army_relics::{ArmyRelicEffectKey, RelicKind};
 
     let (d, game_id) = setup(110);
     let donor = deployed(d, game_id, 1, 400);
@@ -347,21 +347,17 @@ fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_ba
     applied(d, game_id, Command::ChooseOath(waiting_oath(d, donor, crate::oaths::VITRIOL)), FIXTURE_START);
     claim(d, donor, target, 0);
     let blade = ArmyRelicEffectKey { game_id, explorer_id: donor.explorer_id, kind: RelicKind::Blade };
-    let ruin = ResourceKey { game_id, entity_id: 970110 };
-    interact_with_state(
-        d.games,
-        || {
-            crate::logic::army_relics::store_ruin(ruin, ArmyRelic { kind: blade.kind, rank: 2 });
-            crate::logic::army_relics::award(donor, ruin, FIXTURE_START, 1800);
-            crate::logic::army_relics::activate(donor, blade.kind, 2, FIXTURE_START, 1800);
-        },
-    );
+    gift_relic(d, donor, 970110, RelicKind::Blade, 2, true);
+    let antidote = ArmyRelicEffectKey { kind: RelicKind::Antidote, ..blade };
+    gift_relic(d, donor, 970111, RelicKind::Antidote, 3, true);
 
     applied(d, game_id, garrison(d, donor, held, RESOURCE_PRECISION), FIXTURE_START);
     let bare = guard_at(d, held);
     assert_eq!(bare.oaths, 0);
     assert_eq!(bare.troops.boosts, Default::default());
+    assert_eq!(bare.antidote, Default::default());
     assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(blade)).is_some());
+    assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(antidote)).is_some());
 
     applied(d, game_id, withdraw(d, held, donor, RESOURCE_PRECISION), FIXTURE_START);
     let all = army(d, donor).troops.count;
@@ -370,20 +366,79 @@ fn deep_transfer_seats_a_loadout_only_with_the_whole_army_and_never_copies_it_ba
     assert_eq!(seated.oaths, vitriol);
     assert_eq!(seated.troops.boosts.incr_damage_dealt_percent_num, 2000);
     assert_eq!(seated.troops.boosts.incr_damage_dealt_end_at, (FIXTURE_START + 3600).try_into().unwrap());
+    assert_eq!(seated.antidote.rank, 3);
+    assert_eq!(seated.antidote.expires_at, FIXTURE_START + 5400);
     assert!(interact_with_state(d.games, || crate::logic::troops::explorer(donor)).is_none());
     assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(blade)).is_none());
+    assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(antidote)).is_none());
 
     let receiver = other_army(d, game_id, home);
     beside(d, receiver, target, 0);
     applied(d, game_id, withdraw(d, held, receiver, RESOURCE_PRECISION), FIXTURE_START);
     assert_eq!(guard_oaths(d, held), vitriol);
     assert_eq!(guard_at(d, held).troops.boosts, seated.troops.boosts);
+    assert_eq!(guard_at(d, held).antidote, seated.antidote);
     applied(d, game_id, withdraw(d, held, receiver, all - RESOURCE_PRECISION), FIXTURE_START);
     assert_eq!(guard_oaths(d, held), 0);
     assert_eq!(guard_at(d, held).troops.boosts, Default::default());
+    assert_eq!(guard_at(d, held).antidote, Default::default());
     assert_eq!(interact_with_state(d.games, || crate::logic::progression::require(receiver).oaths), 0);
     let receiver_blade = ArmyRelicEffectKey { explorer_id: receiver.explorer_id, ..blade };
     assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(receiver_blade)).is_none());
+}
+
+#[test]
+fn field_transfers_keep_the_receivers_loadout_and_end_only_the_whole_source() {
+    use crate::army_relics::{ArmyRelicEffectKey, RelicKind};
+
+    let (d, game_id) = setup(111);
+    let source = deployed(d, game_id, 1, 400);
+    let target = other_army(d, game_id, army(d, source).owner);
+    let site = site(d, game_id, crate::rules::DEEP_MINE);
+    beside(d, source, site, 0);
+    beside(d, target, site, 1);
+    assert!(crate::geometry::adjacent(army(d, source).coord, army(d, target).coord));
+    applied(d, game_id, Command::ChooseOath(waiting_oath(d, source, crate::oaths::POWER)), FIXTURE_START);
+    applied(d, game_id, Command::ChooseOath(waiting_oath(d, target, crate::oaths::VITRIOL)), FIXTURE_START);
+    gift_relic(d, source, 970114, RelicKind::Ward, 3, true);
+    gift_relic(d, target, 970115, RelicKind::Blade, 2, true);
+    let ward = ArmyRelicEffectKey { game_id, explorer_id: source.explorer_id, kind: RelicKind::Ward };
+    let blade = ArmyRelicEffectKey { game_id, explorer_id: target.explorer_id, kind: RelicKind::Blade };
+    let before = army(d, target).troops.count;
+    super::deep_sites::transfer(d, game_id, source.explorer_id, target.explorer_id, 1);
+    assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(ward)).is_some());
+    assert_eq!(army(d, target).troops.count, before + RESOURCE_PRECISION);
+    super::deep_sites::transfer(d, game_id, source.explorer_id, target.explorer_id, 399);
+    assert_eq!(army(d, target).troops.count, before + 400 * RESOURCE_PRECISION);
+    interact_with_state(
+        d.games,
+        || {
+            assert!(crate::logic::troops::explorer(source).is_none());
+            assert!(crate::logic::army_relics::effect(ward).is_none());
+            assert!(
+                crate::logic::army_relics::effect(ArmyRelicEffectKey { explorer_id: target.explorer_id, ..ward })
+                    .is_none(),
+            );
+            assert_eq!(crate::logic::army_relics::effect(blade).unwrap().rank, 2);
+            assert_eq!(crate::logic::progression::require(target).oaths, crate::oaths::bit(crate::oaths::VITRIOL));
+        },
+    );
+}
+
+fn gift_relic(
+    d: Deployment, army: ExplorerKey, entity_id: u64, kind: crate::army_relics::RelicKind, rank: u8, activate: bool,
+) {
+    interact_with_state(
+        d.games,
+        || {
+            let ruin = ResourceKey { game_id: army.game_id, entity_id };
+            crate::logic::army_relics::store_ruin(ruin, crate::army_relics::ArmyRelic { kind, rank });
+            crate::logic::army_relics::award(army, ruin, FIXTURE_START, 1800);
+            if activate {
+                crate::logic::army_relics::activate(army, kind, rank, FIXTURE_START, 1800);
+            }
+        },
+    );
 }
 
 fn guard_at(d: Deployment, held: crate::guards::GuardKey) -> crate::guards::Guard {
@@ -457,7 +512,9 @@ fn poison_clears_a_slot_oath_and_a_same_tick_refill_uses_the_new_army_oaths() {
 }
 
 #[test]
-fn a_plain_reinforcement_keeps_the_slots_vitriol() {
+fn a_reinforcement_keeps_the_slots_loadout_and_a_whole_donor_loses_its_own() {
+    use crate::army_relics::{ArmyRelicEffectKey, RelicKind};
+
     let (d, game_id) = setup(109);
     let target = site(d, game_id, crate::rules::DEEP_MINE);
     let first = deployed(d, game_id, 1, 250);
@@ -466,9 +523,33 @@ fn a_plain_reinforcement_keeps_the_slots_vitriol() {
     let held = seize(d, first, target, 0);
     let reinforcement = other_army(d, game_id, home);
     beside(d, reinforcement, target, 0);
-    applied(d, game_id, garrison(d, reinforcement, held, 500 * RESOURCE_PRECISION), FIXTURE_START);
-    assert_eq!(garrisoned(d, held), 750 * RESOURCE_PRECISION);
-    assert_eq!(guard_oaths(d, held), crate::oaths::bit(crate::oaths::VITRIOL));
+    applied(d, game_id, Command::ChooseOath(waiting_oath(d, reinforcement, crate::oaths::POWER)), FIXTURE_START);
+    gift_relic(d, reinforcement, 970112, RelicKind::Ward, 3, true);
+    gift_relic(d, reinforcement, 970113, RelicKind::Antidote, 3, false);
+    let ward = ArmyRelicEffectKey { game_id, explorer_id: reinforcement.explorer_id, kind: RelicKind::Ward };
+    let original = guard_at(d, held);
+    applied(d, game_id, garrison(d, reinforcement, held, RESOURCE_PRECISION), FIXTURE_START);
+    assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(ward)).is_some());
+    assert_eq!(guard_at(d, held).troops.boosts, original.troops.boosts);
+    let remaining = army(d, reinforcement).troops.count;
+    applied(d, game_id, garrison(d, reinforcement, held, remaining), FIXTURE_START);
+    let reinforced = guard_at(d, held);
+    assert_eq!(reinforced.troops.count, 750 * RESOURCE_PRECISION);
+    assert_eq!(reinforced.oaths, original.oaths);
+    assert_eq!(reinforced.troops.boosts, original.troops.boosts);
+    assert_eq!(reinforced.antidote, original.antidote);
+    assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(ward)).is_none());
+    assert_eq!(interact_with_state(d.games, || crate::logic::army_relics::read(reinforcement)), Default::default());
+    assert!(
+        !world_test_support::tests::resource_commands::execute_in_game(
+            d,
+            game_id,
+            Command::ApplyRelic(
+                crate::relics::ApplyRelic { entity_id: target.entity_id, kind: RelicKind::Antidote, expected_rank: 3 },
+            ),
+            FIXTURE_START,
+        ),
+    );
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
     let boundary = (FIXTURE_START / interval + 1) * interval;
     let touch = Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'Reinforce' });

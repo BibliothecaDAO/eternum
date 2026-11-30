@@ -54,7 +54,7 @@ fn explorer_transfer_preserves_the_worse_stamina_and_cooldown_and_deletes_an_emp
         );
     }
     let old_position = troop(d, first).unwrap().coord;
-    assert!(execute(d, transfer(Army::Explorer(first), Army::Explorer(second), 10), NOW));
+    assert!(execute(d, transfer(d, Army::Explorer(first), Army::Explorer(second), 10), NOW));
     assert!(troop(d, first).is_none());
     assert!(!resource(d).has_resource(ResourceKey { game_id: 3, entity_id: first }));
     let target = troop(d, second).unwrap().troops;
@@ -96,14 +96,14 @@ fn malformed_amounts_overweight_transfers_and_wrong_categories_reject_without_sp
     grant(d, cargo, crate::resources::LABOR, resource(d).resource_weight(cargo).capacity);
     let load = resource(d).resource_weight(cargo);
     assert_eq!(load.weight, load.capacity);
-    assert_terminal_rejection(d, transfer(Army::Explorer(first), Army::Explorer(second), 1), NOW);
+    assert_terminal_rejection(d, transfer(d, Army::Explorer(first), Army::Explorer(second), 1), NOW);
     assert_eq!(resource(d).resource_weight(cargo), load);
     let mut target = troop(d, second).unwrap();
     target.troops.category = TroopType::Paladin;
     crate::tests::resource_commands::set_explorer_fixture(
         d.games, crate::troops::ExplorerKey { game_id: 3, explorer_id: second }, target,
     );
-    assert_terminal_rejection(d, transfer(Army::Explorer(first), Army::Explorer(second), 1), NOW);
+    assert_terminal_rejection(d, transfer(d, Army::Explorer(first), Army::Explorer(second), 1), NOW);
 }
 
 #[test]
@@ -168,8 +168,8 @@ fn season_one_homes_hold_no_guards_and_refuse_every_guard_slot_without_spending(
     for slot in 0_u8..5 {
         assert_terminal_rejection(d, recruit(home, slot, 1), NOW);
         let guard = Army::Guard(GuardSlot { structure_id: home.entity_id, slot });
-        assert_terminal_rejection(d, transfer(Army::Explorer(first), guard, 1), NOW);
-        assert_terminal_rejection(d, transfer(guard, Army::Explorer(first), 1), NOW);
+        assert_terminal_rejection(d, transfer(d, Army::Explorer(first), guard, 1), NOW);
+        assert_terminal_rejection(d, transfer(d, guard, Army::Explorer(first), 1), NOW);
         assert_eq!(count(d, home), balance);
         assert_eq!(troop(d, first), before);
     }
@@ -203,7 +203,7 @@ fn recruitment_and_transfers_enforce_army_size_before_any_balance_or_capacity_ch
     crate::tests::resource_commands::set_explorer_fixture(
         d.games, crate::troops::ExplorerKey { game_id: 3, explorer_id: second }, target,
     );
-    assert_terminal_rejection(d, transfer(Army::Explorer(first), Army::Explorer(second), 1), NOW);
+    assert_terminal_rejection(d, transfer(d, Army::Explorer(first), Army::Explorer(second), 1), NOW);
     assert_eq!(troop(d, second).unwrap(), target);
     assert_eq!(troop(d, first).unwrap().troops.count, 10 * RESOURCE_PRECISION);
 }

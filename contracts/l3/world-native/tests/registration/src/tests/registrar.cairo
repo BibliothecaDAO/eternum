@@ -96,7 +96,7 @@ fn expedition_armies_merge_into_the_lower_stamina_and_never_past_the_size_limit(
     assert!(troops.resolved_explorer(target).unwrap().troops.stamina.inline().amount > 5);
     let source_count = tired.troops.count;
     let target_count = troops.resolved_explorer(target).unwrap().troops.count;
-    assert!(execute_in_game(d, game_id, transfer(source, target, 1), super::play_fixture::FIXTURE_START + 2));
+    assert!(execute_in_game(d, game_id, transfer(d, source, target, 1), super::play_fixture::FIXTURE_START + 2));
     let merged = troops.resolved_explorer(target).unwrap();
     assert_eq!(merged.troops.count, target_count + RESOURCE_PRECISION);
     assert_eq!(merged.troops.stamina.inline().amount, 5);
@@ -112,7 +112,7 @@ fn expedition_armies_merge_into_the_lower_stamina_and_never_past_the_size_limit(
     crate::tests::resource_commands::set_explorer_fixture(
         d.games, crate::troops::ExplorerKey { game_id: game_id.into(), explorer_id: target.explorer_id }, full,
     );
-    assert!(!execute_in_game(d, game_id, transfer(source, target, 1), super::play_fixture::FIXTURE_START + 3));
+    assert!(!execute_in_game(d, game_id, transfer(d, source, target, 1), super::play_fixture::FIXTURE_START + 3));
     assert_eq!(troops.resolved_explorer(target).unwrap().troops.count, limit);
     assert_eq!(troops.resolved_explorer(source).unwrap().troops.count, source_count - RESOURCE_PRECISION);
 }

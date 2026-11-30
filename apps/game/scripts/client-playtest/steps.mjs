@@ -4730,7 +4730,12 @@ function labMergeSteps(confirm) {
     { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
     { name: "pick-army", play: pickTheSpireArmy, settleMs: 0, verify: spireArmyPicked },
     { name: "open-merge", play: (context) => openTheMerge(context, tiles), settleMs: 0, verify: mergeCardOpen },
-    { name: "merge", play: pressMerge, settleMs: 1_000, verify: (context) => mergedIntoTheTapped(context, confirm) },
+    {
+      name: "merge",
+      play: pressMerge,
+      settleMs: 1_000,
+      verify: (context) => mergedIntoTheTapped(context, confirm?.() ?? null),
+    },
     {
       name: "hover-survivor",
       play: (context) => hoverTheTileOf(context, tiles, "survivor"),
@@ -7195,7 +7200,7 @@ export const STEP_SETS = {
   ),
   "lab-merge-loses-training": {
     game: labSpireGame("merge-loses-training"),
-    steps: labMergeSteps(wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["1,498", "2,517 Knights"])),
+    steps: labMergeSteps(() => wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["1,498", "2,517 Knights"])),
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },

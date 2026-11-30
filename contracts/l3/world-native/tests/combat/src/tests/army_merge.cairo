@@ -34,7 +34,7 @@ fn full_merges_keep_the_chosen_target_even_with_less_progression() {
                 crate::logic::army_discovery::write(target, 2);
             },
         );
-        let merge = transfer(source, target, moved / RESOURCE_PRECISION);
+        let merge = transfer(d, source, target, moved / RESOURCE_PRECISION);
         assert!(execute_in_game(d, game_id, merge, NOW));
         let after = state.explorer(winner).unwrap();
         assert_eq!(after.owner, before.owner);
@@ -74,7 +74,7 @@ fn partial_transfers_keep_both_progress_bundles_and_slots() {
     timers(d, target, 100, 400);
     let state = GameState { contract_address: d.games };
     let (source_count, target_count) = (count(d, source), count(d, target));
-    assert!(execute_in_game(d, game_id, transfer(source, target, 1), NOW));
+    assert!(execute_in_game(d, game_id, transfer(d, source, target, 1), NOW));
     assert_eq!(count(d, source), source_count - RESOURCE_PRECISION);
     assert_eq!(count(d, target), target_count + RESOURCE_PRECISION);
     assert_eq!(progress(d, source), Some(veteran));
@@ -111,7 +111,7 @@ fn different_logistics_caps_and_exhausted_slots_never_refill_a_merge() {
         } else {
             other_max
         }, 0);
-        assert!(execute_in_game(d, game_id, transfer(source, target, count(d, source) / RESOURCE_PRECISION), NOW));
+        assert!(execute_in_game(d, game_id, transfer(d, source, target, count(d, source) / RESOURCE_PRECISION), NOW));
         assert_eq!(
             slot_at_home(d, target, home.entity_id, 1).stamina.amount,
             if tired {
@@ -190,17 +190,17 @@ fn a_full_merge_over_the_survivor_cap_is_atomic_and_expired_armies_cannot_merge(
     let before_target = state.explorer(target).unwrap();
     let source_slot = slot_at_home(d, source, other_home, 0);
     let target_slot = slot_at_home(d, target, home.entity_id, 1);
-    assert!(!execute_in_game(d, game_id, transfer(source, target, limit), NOW));
+    assert!(!execute_in_game(d, game_id, transfer(d, source, target, limit), NOW));
     assert_eq!(state.explorer(source).unwrap(), before_source);
     assert_eq!(state.explorer(target).unwrap(), before_target);
     assert_eq!(slot_at_home(d, source, other_home, 0), source_slot);
     assert_eq!(slot_at_home(d, target, home.entity_id, 1), target_slot);
-    assert!(!execute_in_game(d, game_id, transfer(source, target, 1), day_start(d, game_id, 1)));
+    assert!(!execute_in_game(d, game_id, transfer(d, source, target, 1), day_start(d, game_id, 1)));
     assert_eq!(state.explorer(source).unwrap(), before_source);
     assert_eq!(state.explorer(target).unwrap(), before_target);
     assert_eq!(progress(d, source).unwrap().logistics, 5);
     // Reversing the chosen direction makes the same total fit the higher-cap home.
-    assert!(execute_in_game(d, game_id, transfer(target, source, reinforcement), NOW));
+    assert!(execute_in_game(d, game_id, transfer(d, target, source, reinforcement), NOW));
     assert!(state.explorer(target).is_none());
     let survivor = state.explorer(source).unwrap();
     assert_eq!(survivor.owner, other_home);
@@ -231,7 +231,7 @@ fn a_loaded_loser_cannot_be_destroyed_in_either_merge_direction() {
         let state = GameState { contract_address: d.games };
         let before_source = state.explorer(source).unwrap();
         let before_target = state.explorer(target).unwrap();
-        assert!(!execute_in_game(d, game_id, transfer(loser, winner, count(d, loser) / RESOURCE_PRECISION), NOW));
+        assert!(!execute_in_game(d, game_id, transfer(d, loser, winner, count(d, loser) / RESOURCE_PRECISION), NOW));
         assert_eq!(state.explorer(source).unwrap(), before_source);
         assert_eq!(state.explorer(target).unwrap(), before_target);
         assert_eq!(progress(d, winner).unwrap().logistics, 5);
@@ -261,7 +261,7 @@ fn waiting_picks_on_either_army_refuse_full_and_partial_transfers_without_losing
             let state = GameState { contract_address: d.games };
             let before = (state.explorer(source), state.explorer(target));
             let mut spy = snforge_std::spy_events();
-            assert!(!execute_in_game(d, game_id, transfer(source, target, amount), NOW));
+            assert!(!execute_in_game(d, game_id, transfer(d, source, target, amount), NOW));
             assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "ANSWER_OATH_FIRST");
             assert_eq!((state.explorer(source), state.explorer(target)), before);
             assert_eq!(progress(d, key), Some(waiting));

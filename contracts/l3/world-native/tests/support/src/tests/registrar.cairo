@@ -116,18 +116,14 @@ pub fn expedition_armies(d: super::Deployment, home: ResourceKey) -> (ExplorerKe
     let game_id = home.game_id;
     (ExplorerKey { game_id, explorer_id: *explorers.at(0) }, ExplorerKey { game_id, explorer_id: *explorers.at(1) })
 }
-pub fn transfer(source: ExplorerKey, target: ExplorerKey, troops: u128) -> Command {
-    Command::ManageTroops(
-        crate::troop_management::ManageTroops::Transfer(
-            crate::troop_management::TransferTroopsCommand {
-                source: crate::troop_management::Army::Explorer(source.explorer_id),
-                target: crate::troop_management::Army::Explorer(target.explorer_id),
-                amount: troops * RESOURCE_PRECISION,
-                expected_source_ends: false,
-                expected_target_empty: false,
-                expected_loadout: 0,
-            },
-        ),
+pub fn transfer(d: super::Deployment, source: ExplorerKey, target: ExplorerKey, troops: u128) -> Command {
+    super::troop_management::reviewed_transfer(
+        d,
+        source.game_id,
+        crate::troop_management::Army::Explorer(source.explorer_id),
+        crate::troop_management::Army::Explorer(target.explorer_id),
+        troops * RESOURCE_PRECISION,
+        super::play_fixture::FIXTURE_START,
     )
 }
 // A free home-ring neighbour and the direction to it.

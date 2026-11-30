@@ -4,6 +4,7 @@ use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePoin
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::resource_commands::{execute_in_game, set_explorer_fixture};
+use world_test_support::tests::troop_management::reviewed_transfer;
 use crate::combat_actions::{IBattlesDispatcherTrait, IBattlesLibraryDispatcher};
 use crate::commands::Command;
 use crate::guards::GuardKey;
@@ -82,16 +83,15 @@ pub fn deployed(d: Deployment, game_id: u32, aspect: u8, count: u128) -> Explore
 }
 
 pub fn transfer(d: Deployment, game_id: u32, source: u64, target: u64, count: u128) {
-    let command = crate::troop_management::TransferTroopsCommand {
-        source: crate::troop_management::Army::Explorer(source),
-        target: crate::troop_management::Army::Explorer(target),
-        amount: count * crate::rules::RESOURCE_PRECISION,
-        expected_source_ends: army(d, ExplorerKey { game_id, explorer_id: source }).troops.count == count
-            * crate::rules::RESOURCE_PRECISION,
-        expected_target_empty: false,
-        expected_loadout: 0,
-    };
-    applied(d, game_id, transfer_command(d, game_id, command), FIXTURE_START);
+    let command = reviewed_transfer(
+        d,
+        game_id,
+        Army::Explorer(source),
+        Army::Explorer(target),
+        count * crate::rules::RESOURCE_PRECISION,
+        FIXTURE_START,
+    );
+    applied(d, game_id, command, FIXTURE_START);
 }
 
 pub fn descend(d: Deployment, key: ExplorerKey, now: u64) {
@@ -190,40 +190,11 @@ fn guard_slot(key: GuardKey) -> Army {
 }
 
 pub fn garrison(d: Deployment, key: ExplorerKey, target: GuardKey, amount: u128) -> Command {
-    transfer_command(
-        d,
-        key.game_id,
-        TransferTroopsCommand {
-            source: Army::Explorer(key.explorer_id),
-            target: guard_slot(target),
-            amount,
-            expected_source_ends: army(d, key).troops.count == amount,
-            expected_target_empty: garrisoned(d, target) == 0,
-            expected_loadout: 0,
-        },
-    )
+    reviewed_transfer(d, key.game_id, Army::Explorer(key.explorer_id), guard_slot(target), amount, FIXTURE_START)
 }
 
 pub fn withdraw(d: Deployment, source: GuardKey, key: ExplorerKey, amount: u128) -> Command {
-    transfer_command(
-        d,
-        key.game_id,
-        TransferTroopsCommand {
-            source: guard_slot(source),
-            target: Army::Explorer(key.explorer_id),
-            amount,
-            expected_source_ends: garrisoned(d, source) == amount,
-            expected_target_empty: false,
-            expected_loadout: 0,
-        },
-    )
-}
-
-fn transfer_command(d: Deployment, game_id: u32, command: TransferTroopsCommand) -> Command {
-    let expected_loadout = interact_with_state(
-        d.games, || crate::logic::transfer_loadout::commitment(game_id, command, FIXTURE_START),
-    );
-    Command::ManageTroops(ManageTroops::Transfer(TransferTroopsCommand { expected_loadout, ..command }))
+    reviewed_transfer(d, key.game_id, guard_slot(source), Army::Explorer(key.explorer_id), amount, FIXTURE_START)
 }
 
 pub fn holder(d: Deployment, key: GuardKey) -> u64 {

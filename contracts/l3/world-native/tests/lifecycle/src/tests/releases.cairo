@@ -260,7 +260,7 @@ fn launcher_hotfix_migrates_a_populated_frontier_day_once_and_play_continues() {
     assert!(safe.apply_release(game_id, 3).is_err());
     assert!(
         super::resource_commands::execute_in_game(
-            d, game_id, super::registrar::transfer(first, second, 1), super::play_fixture::FIXTURE_START + 1,
+            d, game_id, super::registrar::transfer(d, first, second, 1), super::play_fixture::FIXTURE_START + 1,
         ),
     );
 }
