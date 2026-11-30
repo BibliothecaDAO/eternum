@@ -244,11 +244,11 @@ const RelicSlotButton = ({
         <span className="relic-slot__duration" data-relic-carried-duration={slot.kind}>
           {carriedDuration}
         </span>
-      ) : (
+      ) : empty ? (
         <span className="relic-slot__duration" data-relic-empty-duration="">
           {RELIC_WORDS.empty}
         </span>
-      )}
+      ) : null}
     </button>
   );
 };
