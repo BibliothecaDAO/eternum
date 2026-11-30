@@ -1872,22 +1872,28 @@ export const HudConfirm = ({
   /** The send; one that returns its promise holds the verb until it settles, as every HudButton does. */
   onConfirm: () => unknown;
   onCancel: () => void;
-}) => (
-  <section className="ui ui-confirm" role="alertdialog" aria-label={question} data-tone={tone}>
-    <div className="ui-confirm__body">
-      <span className="ui-confirm__question">{question}</span>
-      {children}
-    </div>
-    <footer className="ui-window__foot ui-actions">
-      <HudButton kind="quiet" onClick={onCancel}>
-        {cancel}
-      </HudButton>
-      <HudButton kind={tone === "bad" ? "danger" : "primary"} busy={busy} onClick={onConfirm}>
-        {verb}
-      </HudButton>
-    </footer>
-  </section>
-);
+}) => {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    cancelRef.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <section className="ui ui-confirm" role="alertdialog" aria-label={question} data-tone={tone}>
+      <div className="ui-confirm__body">
+        <span className="ui-confirm__question">{question}</span>
+        {children}
+      </div>
+      <footer className="ui-window__foot ui-actions">
+        <HudButton ref={cancelRef} kind="quiet" onClick={onCancel}>
+          {cancel}
+        </HudButton>
+        <HudButton kind={tone === "bad" ? "danger" : "primary"} busy={busy} onClick={onConfirm}>
+          {verb}
+        </HudButton>
+      </footer>
+    </section>
+  );
+};
 
 /**
  * A layer over the HUD and the map for one card the player must answer (the alerts popup): the screen dimmed behind it

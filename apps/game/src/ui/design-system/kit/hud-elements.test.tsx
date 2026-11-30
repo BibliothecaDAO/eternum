@@ -25,7 +25,7 @@ import {
   HudWindowFoot,
 } from "./hud-elements";
 import { costLine } from "./price-faces";
-import { FREE } from "./words";
+import { CANCEL, FREE } from "./words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -154,6 +154,33 @@ describe("a button whose press sends", () => {
     }
     // A refused send stays the caller's to report: the button frees itself and lets the error through.
     expect(errors).toHaveLength(failed ? 1 : 0);
+  });
+
+  it("focuses Cancel without scrolling on mount and leaves focus alone when busy changes", () => {
+    const focus = vi.spyOn(HTMLButtonElement.prototype, "focus");
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    const draw = (busy?: string) =>
+      act(() =>
+        root.render(<HudConfirm question="Swap?" verb="Swap" busy={busy} onConfirm={onConfirm} onCancel={onCancel} />),
+      );
+    try {
+      draw();
+      const [cancel, confirm] = host.querySelectorAll("button");
+      expect(cancel.textContent).toBe(CANCEL);
+      expect(document.activeElement).toBe(cancel);
+      expect(focus).toHaveBeenCalledOnce();
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      act(() => confirm.focus());
+      expect(document.activeElement).toBe(confirm);
+      focus.mockClear();
+      draw("Sending");
+      expect(focus).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(cancel);
+      expect(onConfirm).not.toHaveBeenCalled();
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   it("holds a confirm's verb the same way, and its Cancel stays open", async () => {

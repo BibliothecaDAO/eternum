@@ -1,3 +1,4 @@
+import { CANCEL } from "@/ui/design-system/kit/words";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -84,6 +85,8 @@ it("deletes from the trash only after confirming every loss, then closes the arm
   await trash();
   expect(remove).not.toHaveBeenCalled();
   expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain(ARMY_MANAGEMENT.loss);
+  expect(document.activeElement).toBe(host.querySelector('[role="alertdialog"]')?.querySelector("button:first-child"));
+  expect(document.activeElement?.textContent).toBe(CANCEL);
   await verb("Cancel");
   expect(store.require("ArmyProgress", { game_id: 1, explorer_id: 201 }).oaths).toBe(
     1 << (nativeOathConstants.POWER - 1),

@@ -43,6 +43,7 @@ import {
   transferRefusal,
   transferChange,
   type TransferReview,
+  useTransferVerbFocus,
   handleTransferFailure,
   isTransferOutcomeRefusal,
 } from "../troop-transfer-review";
@@ -197,6 +198,7 @@ const TransferAmount = ({
   const question = TRANSFER_TROOPS.mergeQuestion(sent, tapped.label);
   const verb = fullMerge ? TRANSFER_TROOPS.merge(tapped.label) : TRANSFER_TROOPS.move(sent, tapped.label);
   const isConfirming = confirmed !== null && (confirmed.signature === snapshot || sending);
+  const verbRef = useTransferVerbFocus(isConfirming);
   useEffect(() => {
     bodyRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [snapshot, isConfirming, refusal]);
@@ -332,6 +334,7 @@ const TransferAmount = ({
           {CANCEL}
         </HudButton>
         <HudButton
+          ref={verbRef}
           kind="primary"
           icon="transfer"
           disabled={!valid}

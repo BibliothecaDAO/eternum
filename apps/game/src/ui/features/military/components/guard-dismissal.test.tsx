@@ -11,7 +11,7 @@ import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
-import { GUARD_WORDS } from "@/ui/design-system/kit/words";
+import { CANCEL, GUARD_WORDS } from "@/ui/design-system/kit/words";
 import { GuardDismissal } from "./guard-dismissal";
 
 afterEach(() => setBlockTimestampSource(null));
@@ -79,6 +79,8 @@ describe("dismissing a guard", () => {
     await view.press(GUARD_WORDS.remove);
     expect(view.guard_delete).not.toHaveBeenCalled();
     expect(view.dialog()?.getAttribute("aria-label")).toBe(GUARD_WORDS.confirmRemove(1));
+    expect(document.activeElement).toBe(view.dialog()?.querySelector("button:first-child"));
+    expect(document.activeElement?.textContent).toBe(CANCEL);
     await view.press(GUARD_WORDS.remove);
     expect(view.guard_delete).toHaveBeenCalledWith(expect.objectContaining({ for_structure_id: 7, slot: 0 }));
     view.unmount();

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { ActionNotAppliedError, isDefinitelyNotApplied } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
 import { HudRanked } from "@/ui/design-system/kit/hud-elements";
@@ -134,6 +135,16 @@ export const plainTransferBody = (kind: "army" | "deep-slot", count: number) => 
   count,
   loadout: emptyTransferLoadout,
 });
+
+export function useTransferVerbFocus(confirming: boolean) {
+  const verb = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (wasConfirming.current && !confirming) verb.current?.focus({ preventScroll: true });
+    wasConfirming.current = confirming;
+  }, [confirming]);
+  return verb;
+}
 
 export type TransferReview = {
   signature: string;

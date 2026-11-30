@@ -8,7 +8,8 @@ import { resolveMovementStamina } from "@/lib/army-stamina/movement-affordabilit
 import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-poller";
 import { takeArmySelectRequest } from "@/three/scenes/worldmap-army-select-request";
 import { LeftView } from "@/types";
-import { ARMY_MANAGEMENT } from "@/ui/design-system/kit/words";
+import { HudModalLayer } from "@/ui/design-system/kit/hud-elements";
+import { ARMY_MANAGEMENT, CANCEL } from "@/ui/design-system/kit/words";
 import { ExistingArmiesPanel } from "./existing-armies-panel";
 
 const fixture = vi.hoisted(() => {
@@ -126,7 +127,13 @@ describe("disbanding an army", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
-    act(() => root.render(<ExistingArmiesPanel structureId={7} />));
+    act(() =>
+      root.render(
+        <HudModalLayer>
+          <ExistingArmiesPanel structureId={7} />
+        </HudModalLayer>,
+      ),
+    );
     return { host, root };
   };
 
@@ -149,6 +156,8 @@ describe("disbanding an army", () => {
     expect(deleteExplorerArmy).not.toHaveBeenCalled();
     const dialog = host.querySelector('[role="alertdialog"]')!;
     expect(dialog.getAttribute("aria-label")).toBe(ARMY_MANAGEMENT.confirmDelete);
+    expect(document.activeElement).toBe(dialog.querySelector("button:first-child"));
+    expect(document.activeElement?.textContent).toBe(CANCEL);
     const verb = [...dialog.querySelectorAll("button")].find(
       (button) => button.textContent === ARMY_MANAGEMENT.remove,
     )!;

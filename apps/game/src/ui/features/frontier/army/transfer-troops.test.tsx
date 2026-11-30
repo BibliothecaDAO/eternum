@@ -1,3 +1,4 @@
+import { pressFocusedEnter } from "../transfer-keyboard-fixture";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
 import { ActionRefusedError } from "@bibliothecadao/types";
@@ -156,6 +157,22 @@ const withOaths = (store: ReturnType<typeof transferArmies>, source: number, tar
     ]);
   return store;
 };
+
+it("moves keyboard focus into merge confirmation and back on Cancel", () => {
+  const { swap } = render(transferTrainedArmies());
+  const label = TRANSFER_TROOPS.merge("1,500 Knights");
+  const verb = button(label)!;
+  act(() => verb.focus());
+  expect(document.activeElement).toBe(verb);
+  pressFocusedEnter();
+  const dialog = host.querySelector('[role="alertdialog"]')!;
+  const cancel = [...dialog.querySelectorAll("button")].find((item) => item.textContent === CANCEL)!;
+  expect(document.activeElement).toBe(cancel);
+  pressFocusedEnter();
+  expect(host.querySelector('[role="alertdialog"]')).toBeNull();
+  expect(document.activeElement).toBe(button(label));
+  expect(swap).not.toHaveBeenCalled();
+});
 
 it("confirms the loss of stronger Logistics in a 500 into 1,500 merge", async () => {
   const { swap, close } = render(transferTrainedArmies());

@@ -1,3 +1,4 @@
+import { pressFocusedEnter } from "../transfer-keyboard-fixture";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
 import { ActionRefusedError } from "@bibliothecadao/types";
@@ -339,6 +340,33 @@ describe("a Deep site's card", () => {
     expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("data-tip"))).toEqual(
       Array.from({ length: 3 }, () => DEEP_WORDS.openOwnerSlotTip),
     );
+  });
+
+  it("moves keyboard focus into Reinforce confirmation and back on Cancel", () => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive, one bare guard, Reinforce can be refused"];
+    const send = vi.fn();
+    draw({ ...fixture, order: { ...fixture.order, guard: { ...fixture.order.guard, onSend: send } } });
+    act(() => labels([DEEP_WORDS.reinforceShort]).at(-1)!.click());
+    const range = document.querySelector<HTMLInputElement>('[data-deep-transfer] input[type="range"]')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        range,
+        String(fixture.order.guard.most),
+      );
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const label = DEEP_WORDS.reinforceAmount(fixture.order.guard.most);
+    const verb = labels([label])[0]!;
+    act(() => verb.focus());
+    expect(document.activeElement).toBe(verb);
+    pressFocusedEnter();
+    const dialog = document.querySelector('[role="alertdialog"]')!;
+    const cancel = [...dialog.querySelectorAll("button")].find((item) => item.textContent === CANCEL)!;
+    expect(document.activeElement).toBe(cancel);
+    pressFocusedEnter();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(document.activeElement).toBe(labels([label])[0]);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it.each([

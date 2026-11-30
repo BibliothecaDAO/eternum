@@ -63,6 +63,7 @@ import {
   transferRefusal,
   transferChange,
   type TransferReview,
+  useTransferVerbFocus,
   handleTransferFailure,
   isTransferOutcomeRefusal,
 } from "../troop-transfer-review";
@@ -725,6 +726,7 @@ const TransferPicker = ({
     JSON.stringify({ sent, ...value }, (key, entry) => (key === "secondsLeft" ? undefined : entry));
   const review = signature(state);
   const confirming = confirmation !== null && (confirmation.signature === review || sending);
+  const verbRef = useTransferVerbFocus(confirming);
   const noTroops =
     source.count === 0
       ? withdrawing
@@ -881,6 +883,7 @@ const TransferPicker = ({
           {CANCEL}
         </HudButton>
         <HudButton
+          ref={verbRef}
           kind="primary"
           icon={withdrawing ? "exit" : "defend"}
           disabled={!known || waiting || sent <= 0}
