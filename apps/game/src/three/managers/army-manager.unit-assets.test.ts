@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Vector3 } from "three";
+import { Euler, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { ASPECT_HEX } from "@/tokens";
 import { aspects, catalogOrder, StructureType, TroopTier, TroopType } from "@bibliothecadao/types";
@@ -218,4 +218,56 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   model = ModelType.Knight1;
   tick();
   expect(clipPresented.at(-1)).toEqual([]);
+});
+
+it("turns both attacker and defender toward each other in playCombatClips and preserves existing heading across refreshArmyInstance", () => {
+  const setEntityFacing = vi.fn();
+  const updateInstance = vi.fn();
+  const strike = vi.fn();
+  const takeBlow = vi.fn();
+  const preservedRotation = new Euler(0, 1.35, 0);
+  const origin = new Vector3(1, 0, 2);
+  const target = new Vector3(5, 0, 2);
+  const armyRecord = {
+    entityId: 42,
+    hexCoords: { getContract: () => ({ x: 10, y: 12 }), getNormalized: () => ({ x: 10, y: 12 }) },
+    owner: { address: 0x111n },
+    category: TroopType.Knight,
+    tier: TroopTier.T1,
+    color: "#22aa44",
+    isMine: true,
+    isAlly: false,
+    troopCount: 100,
+    currentStamina: 50,
+    maxStamina: 100,
+    matrixIndex: 0,
+  };
+  const manager = Object.assign(Object.create(ArmyManager.prototype), {
+    scale: new Vector3(1, 1, 1),
+    armyPresentations: new Map(),
+    armyModel: {
+      setEntityFacing,
+      getInstanceData: vi.fn(() => ({ rotation: preservedRotation })),
+      assignModelToEntity: vi.fn(),
+      assignCosmeticToEntity: vi.fn(),
+      clearCosmeticForEntity: vi.fn(),
+      updateInstance,
+      isEntityMoving: () => false,
+      getEntityWorldPosition: () => undefined,
+    },
+    clipTroopArmyLayer: { strike, takeBlow },
+    resolveArmyPlacement: () => new Vector3(1, 0, 2),
+    resolveArmyHeraldry: () => ({ clothColor: "#22aa44", shieldEmblem: undefined }),
+    syncArmyAuxiliaryPresentation: vi.fn(),
+  }) as ArmyManager & { refreshArmyInstance(army: unknown, slot: number, modelType: ModelType): void };
+
+  manager.playCombatClips(42, 77, origin, target);
+  expect(setEntityFacing).toHaveBeenNthCalledWith(1, 42, target);
+  expect(setEntityFacing).toHaveBeenNthCalledWith(2, 77, origin);
+  expect(strike).toHaveBeenCalledWith(42, target);
+  expect(takeBlow).toHaveBeenCalledWith(77, origin);
+
+  manager.refreshArmyInstance(armyRecord, 0, ModelType.Knight1);
+  expect(updateInstance).toHaveBeenCalledTimes(1);
+  expect(updateInstance.mock.calls[0][4]).toBe(preservedRotation);
 });

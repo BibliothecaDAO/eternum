@@ -237,6 +237,21 @@ describe("rigged Frontier beasts runtime", () => {
       expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), target), 3);
     }
 
+    const lastTarget = directions[directions.length - 1];
+    const lastYaw = worldYawBetween(new Vector3(4, 0, 4), lastTarget);
+    layer.update(3.0);
+    expect(layer.group.children[0].rotation.y).toBeCloseTo(lastYaw, 3);
+    expect(
+      layer.mount(42, {
+        species: "wyvern",
+        position: new Vector3(4, 0, 4),
+        rotationY: 0,
+        catalogScale: beastOfModel("wyvern").scale,
+        layer: 0,
+      }),
+    ).toBe(true);
+    expect(layer.group.children[0].rotation.y).toBeCloseTo(lastYaw, 3);
+
     layer.update(0.1, {
       cameraPosition: new Vector3(4, 10, 14),
       maxDistance: 60,

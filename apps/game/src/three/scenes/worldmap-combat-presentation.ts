@@ -10,7 +10,7 @@ import { getWorldPositionForHex } from "../utils";
 
 type CombatPresentationArmies = {
   getArmy(entityId: ID): Pick<ArmyData, "category" | "tier"> | undefined;
-  playCombatClips(attackerId: ID, defenderId: ID, target: Vector3): void;
+  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3): void;
 };
 
 export interface WorldmapCombatPresentationDeps {
@@ -27,24 +27,32 @@ export class WorldmapCombatPresentation {
   replayIndexed(update: BattleEventSystemUpdate): void {
     const { attackerId, defenderId, winnerId } = update.battleData;
     const attacker = this.deps.armyManager.getArmy(attackerId);
-    if (!attacker) return;
-    const attackerHex = this.deps.getArmyDisplayPosition(attackerId);
+    const attackerArmyHex = attacker ? this.deps.getArmyDisplayPosition(attackerId) : undefined;
+    const attackerStructureHex = attackerArmyHex ? undefined : this.deps.getStructureHexPosition(attackerId);
+    const attackerHex = attackerArmyHex ?? attackerStructureHex;
     const defenderArmyHex = this.deps.getArmyDisplayPosition(defenderId);
     const defenderStructureHex = defenderArmyHex ? undefined : this.deps.getStructureHexPosition(defenderId);
     const defenderHex = defenderArmyHex ?? defenderStructureHex;
     if (!attackerHex || !defenderHex) return;
     const origin = getWorldPositionForHex(attackerHex);
     const target = getWorldPositionForHex(defenderHex);
-    this.deps.armyManager.playCombatClips(attackerId, defenderId, target);
-    const presentation = {
-      attackerId,
-      defenderId,
-      origin,
-      target,
-      tier: attacker.tier,
-      troopType: attacker.category,
-    };
-    this.deps.getCombatPresentation()?.replayIndexed(presentation);
+    this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target);
+    if (attacker) {
+      this.deps.getCombatPresentation()?.replayIndexed({
+        attackerId,
+        defenderId,
+        origin,
+        target,
+        tier: attacker.tier,
+        troopType: attacker.category,
+      });
+    }
+    if (attackerStructureHex) {
+      this.deps.onStructureCombat?.(attackerId, {
+        targetPosition: target,
+        defeated: winnerId === defenderId,
+      });
+    }
     if (defenderStructureHex) {
       this.deps.onStructureCombat?.(defenderId, {
         targetPosition: origin,

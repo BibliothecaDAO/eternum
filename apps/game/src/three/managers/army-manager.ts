@@ -1200,17 +1200,21 @@ export class ArmyManager {
       this.armyModel.clearCosmeticForEntity(numericId);
     }
 
-    const { x, y } = army.hexCoords.getContract();
-    const rotationSeed = hashCoordinates(x, y);
-    const rotationIndex = Math.floor(rotationSeed * 6);
-    const randomRotation = (rotationIndex * Math.PI) / 3;
+    const existingRotation = this.armyModel.getInstanceData(numericId)?.rotation;
+    let rotation = existingRotation;
+    if (!rotation) {
+      const { x, y } = army.hexCoords.getContract();
+      const rotationSeed = hashCoordinates(x, y);
+      const rotationIndex = Math.floor(rotationSeed * 6);
+      rotation = new Euler(0, (rotationIndex * Math.PI) / 3, 0);
+    }
 
     this.armyModel.updateInstance(
       numericId,
       slot,
       position,
       this.scale,
-      new Euler(0, randomRotation, 0),
+      rotation,
       new Color(this.resolveArmyHeraldry(army).clothColor),
     );
 
@@ -3007,9 +3011,13 @@ ${
     });
   }
 
-  public playCombatClips(attackerId: ID, defenderId: ID, target: Vector3): void {
-    this.clipTroopArmyLayer.strike(this.toNumericId(attackerId), target);
-    this.clipTroopArmyLayer.takeBlow(this.toNumericId(defenderId));
+  public playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3): void {
+    const attacker = this.toNumericId(attackerId);
+    const defender = this.toNumericId(defenderId);
+    this.armyModel.setEntityFacing(attacker, target);
+    this.armyModel.setEntityFacing(defender, origin);
+    this.clipTroopArmyLayer.strike(attacker, target);
+    this.clipTroopArmyLayer.takeBlow(defender, origin);
   }
 
   /**

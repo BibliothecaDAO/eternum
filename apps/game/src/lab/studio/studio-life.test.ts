@@ -140,18 +140,19 @@ describe("the set", () => {
     expect(stage.status().cast).toEqual(["realm", "hyperstructure", "battle", "explorer"]);
   });
 
-  it("plays attacker strike and defender blow clips through the studio army roster", () => {
+  it("plays attacker strike and defender blow clips facing each other through the studio army roster", () => {
     const strike = vi.fn();
     const takeBlow = vi.fn();
+    const origin = new Vector3(0, 0, 0);
     const target = new Vector3(4, 0, -2);
     const armies = Object.assign(Object.create(StudioArmies.prototype), {
       armies: new Map(),
       clipTroops: { strike, takeBlow },
     }) as StudioArmies;
 
-    armies.roster().playCombatClips(1, 2, target);
+    armies.roster().playCombatClips(1, 2, origin, target);
 
     expect(strike).toHaveBeenCalledWith(1, target);
-    expect(takeBlow).toHaveBeenCalledWith(2);
+    expect(takeBlow).toHaveBeenCalledWith(2, origin);
   });
 });

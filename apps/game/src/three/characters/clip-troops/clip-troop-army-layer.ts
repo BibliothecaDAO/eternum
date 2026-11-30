@@ -29,7 +29,7 @@ interface ArmyActorRecord {
   category: TroopType;
   color?: string;
   shieldEmblemKey: string;
-  strikeYaw?: number;
+  combatYaw?: number;
 }
 
 interface FallenTroop {
@@ -117,13 +117,20 @@ export class ClipTroopArmyLayer {
     const record = this.actors.get(entityId);
     if (!record) return;
     const { position, rotation } = record.actor.object;
-    record.strikeYaw = worldYawBetween(position, target, rotation.y);
-    rotation.set(0, record.strikeYaw, 0);
+    record.combatYaw = worldYawBetween(position, target, rotation.y);
+    rotation.set(0, record.combatYaw, 0);
     record.actor.play(STRIKE_CLIP);
   }
 
-  takeBlow(entityId: number): void {
-    this.actors.get(entityId)?.actor.play(BLOW_TAKEN_CLIP);
+  takeBlow(entityId: number, attacker?: Vector3): void {
+    const record = this.actors.get(entityId);
+    if (!record) return;
+    if (attacker) {
+      const { position, rotation } = record.actor.object;
+      record.combatYaw = worldYawBetween(position, attacker, rotation.y);
+      rotation.set(0, record.combatYaw, 0);
+    }
+    record.actor.play(BLOW_TAKEN_CLIP);
   }
 
   fall(entityId: number): void {
@@ -251,11 +258,12 @@ function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyP
   const { actor } = record;
   actor.object.position.copy(presentation.position);
   if (!actor.isLocomoting) {
-    if (record.strikeYaw !== undefined) actor.object.rotation.set(0, record.strikeYaw, 0);
+    if (record.combatYaw !== undefined) actor.object.rotation.set(0, record.combatYaw, 0);
     return;
   }
-  record.strikeYaw = undefined;
-  if (presentation.rotation) actor.object.rotation.copy(presentation.rotation);
+  if (presentation.motion !== "idle") record.combatYaw = undefined;
+  if (record.combatYaw !== undefined) actor.object.rotation.set(0, record.combatYaw, 0);
+  else if (presentation.rotation) actor.object.rotation.copy(presentation.rotation);
   else actor.object.rotation.set(0, 0, 0);
   actor.play(presentation.motion);
 }
