@@ -113,6 +113,9 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
   dropped request returns the exact same codes without adding rows. Reusing a `label` with a different `expiresAt` or
   after rotating the operator secret is refused with `409` (`label_expiry_mismatch` or `label_key_mismatch`) and inserts
   nothing.
+  Changing `BETTER_AUTH_SECRET` voids every operator code not yet redeemed, as it signs every player out: their keyed
+  hashes no longer match and their label can no longer be topped up. Mint a new label for the codes still owed; gift
+  codes are re-hashed when their buyer next opens the gift list.
 - `GET /api/operator/seal-codes` (operator token): returns `{labels: [{label, issued, redeemed, remaining, expired}]}`
   grouped by `label`.
 - `GET /api/seal-code/gifted` (signed-in buyer, optional `?chain=&game=`): syncs confirmed `GiftSealPurchase` rows from
