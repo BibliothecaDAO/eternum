@@ -34,6 +34,22 @@ export interface WallSegment {
   readonly to: readonly [number, number];
 }
 
+export interface RealmKitParts extends KitParts {
+  readonly smokeAnchors: Array<readonly [number, number, number]>;
+}
+
+export interface RealmPerimeter {
+  readonly side: WallSegment;
+  readonly corner: readonly [number, number];
+  readonly gateZ: number;
+}
+
+export interface RealmKitBlueprint {
+  readonly parts: RealmKitParts;
+  readonly perimeter: RealmPerimeter;
+  assemble(parts: RealmKitParts): GLTF;
+}
+
 export const REALM_KIT_LEVELS: readonly RealmLevels[] = Object.values(RealmLevels).filter(
   (level): level is RealmLevels => typeof level === "number",
 );

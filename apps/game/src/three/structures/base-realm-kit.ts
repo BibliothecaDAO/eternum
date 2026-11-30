@@ -40,6 +40,9 @@ import {
   type KitParts,
   piece,
   REALM_KIT_LEVELS,
+  type RealmKitBlueprint,
+  type RealmKitParts,
+  type RealmPerimeter,
   type WallSegment,
 } from "./realm-kit-primitives";
 
@@ -47,10 +50,6 @@ const BASE_REALM_KIT_PREFIX = "procedural:base-realm:";
 const BASE_REALM_GLOW_KEY = "eternum-base-realm-glow-v1";
 const BASE_REALM_GLOW_INTENSITY = 1.48;
 const TAU = 6.2831853;
-
-interface BaseRealmParts extends KitParts {
-  readonly smokeAnchors: Array<readonly [number, number, number]>;
-}
 
 class BaseRealmGlowNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
@@ -134,6 +133,12 @@ const POINTY_HEX_PERIMETER: readonly (readonly [number, number])[] = [
   [0.22, 0.68],
 ];
 
+const BASE_REALM_PERIMETER: RealmPerimeter = {
+  side: { from: POINTY_HEX_PERIMETER[2]!, to: POINTY_HEX_PERIMETER[3]! },
+  corner: POINTY_HEX_PERIMETER[3]!,
+  gateZ: 0.68,
+};
+
 const POINTY_HEX_WALL_SEGMENTS: readonly WallSegment[] = POINTY_HEX_PERIMETER.slice(0, -1).map((from, index) => ({
   from,
   to: POINTY_HEX_PERIMETER[index + 1]!,
@@ -151,7 +156,7 @@ const BASE_REALM_BUILDERS = {
   [RealmLevels.City]: buildCity,
   [RealmLevels.Kingdom]: buildKingdom,
   [RealmLevels.Empire]: buildEmpire,
-} as const satisfies Record<RealmLevels, (parts: BaseRealmParts) => void>;
+} as const satisfies Record<RealmLevels, (parts: RealmKitParts) => void>;
 
 export const BASE_REALM_KIT_LEVELS = REALM_KIT_LEVELS;
 
@@ -180,9 +185,22 @@ export function isBaseRealmKitPath(path: string): boolean {
 }
 
 export function createBaseRealmKit(level: RealmLevels): GLTF {
-  const parts: BaseRealmParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
+  const blueprint = baseRealmKitBlueprint(level);
+  return blueprint.assemble(blueprint.parts);
+}
+
+export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
+  const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
   BASE_REALM_BUILDERS[level](parts);
-  const gltf = assembleKitGltf(`base-realm-${BASE_REALM_META[level].id}`, parts);
+  return {
+    parts,
+    perimeter: BASE_REALM_PERIMETER,
+    assemble: (kept) => assembleBaseRealmKit(`base-realm-${BASE_REALM_META[level].id}`, kept),
+  };
+}
+
+function assembleBaseRealmKit(name: string, parts: RealmKitParts): GLTF {
+  const gltf = assembleKitGltf(name, parts);
   if (parts.smokeAnchors.length > 0) {
     gltf.scene.userData.smokeAnchors = parts.smokeAnchors;
   }
@@ -196,7 +214,7 @@ export function createBaseRealmKit(level: RealmLevels): GLTF {
   return gltf;
 }
 
-function buildSettlement(parts: BaseRealmParts): void {
+function buildSettlement(parts: RealmKitParts): void {
   addTimberPalisade(parts);
   addTimberGatePosts(parts);
   addWallBanners(parts, {
@@ -235,7 +253,7 @@ function buildSettlement(parts: BaseRealmParts): void {
   addCourtyardClutter(parts, 0.46, 0.34);
 }
 
-function buildCity(parts: BaseRealmParts): void {
+function buildCity(parts: RealmKitParts): void {
   addPointyHexCurtainWall(parts, {
     height: 0.38,
     thickness: 0.095,
@@ -271,7 +289,7 @@ function buildCity(parts: BaseRealmParts): void {
   });
 }
 
-function buildKingdom(parts: BaseRealmParts): void {
+function buildKingdom(parts: RealmKitParts): void {
   addPointyHexCurtainWall(parts, {
     height: 0.42,
     thickness: 0.1,
@@ -321,7 +339,7 @@ function buildKingdom(parts: BaseRealmParts): void {
   });
 }
 
-function buildEmpire(parts: BaseRealmParts): void {
+function buildEmpire(parts: RealmKitParts): void {
   addPointyHexCurtainWall(parts, {
     height: 0.52,
     thickness: 0.11,
@@ -392,7 +410,7 @@ function addTimberGatePosts(parts: KitParts): void {
 }
 
 function addTimberCottage(
-  parts: BaseRealmParts,
+  parts: RealmKitParts,
   options: {
     x: number;
     z: number;
@@ -653,7 +671,7 @@ function addMarketStall(
   addLocal(new CylinderGeometry(0.034, 0.032, 0.075, 8), BASE_PALETTE.timberLight, 0.06, 0.115, 0.01);
 }
 
-function addCampfireCourtyard(parts: BaseRealmParts, x: number, z: number): void {
+function addCampfireCourtyard(parts: RealmKitParts, x: number, z: number): void {
   for (let i = 0; i < 9; i++) {
     const angle = (i / 9) * Math.PI * 2;
     parts.masonry.push(
@@ -1141,7 +1159,7 @@ function addEmpireCornerBastions(parts: KitParts): void {
   }
 }
 
-function addImperialCitadelDome(parts: BaseRealmParts): void {
+function addImperialCitadelDome(parts: RealmKitParts): void {
   const cz = -0.06;
   const baseH = 0.86;
   const drumBottom = 0.82;

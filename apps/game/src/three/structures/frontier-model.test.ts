@@ -26,7 +26,7 @@ describe("Frontier effects on real instance placements", () => {
     const actual = new Matrix4();
     mist.getMatrixAt(9, actual);
     expect(actual.elements).toEqual(placement.elements);
-    expect(mist.geometry.index!.count / 3).toBe(26);
+    expect(mist.geometry.index!.count / 3).toBe(36);
     model.setCount(0);
     expect(mist.count).toBe(0);
     const dispose = vi.fn();

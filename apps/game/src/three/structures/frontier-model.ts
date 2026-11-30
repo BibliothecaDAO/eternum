@@ -16,14 +16,15 @@ import {
   color,
   cos,
   float,
+  fract,
   instanceIndex,
   mix,
+  mx_fractal_noise_float,
   mx_noise_float,
   normalView,
   positionGeometry,
   positionLocal,
   positionViewDirection,
-  positionWorld,
   select,
   sin,
   smoothstep,
@@ -31,6 +32,7 @@ import {
   uniform,
   uv,
   varying,
+  vec2,
   vec3,
 } from "three/tsl";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
@@ -168,6 +170,8 @@ function beastMaterial(source: MeshStandardMaterial | FrostedStandardNodeMateria
 }
 
 const phase = float(instanceIndex).mul(2.399963);
+const MIST_LAYERS = 8;
+const MIST_WISPS = 10;
 
 const beastLayerNode = () => varying(attribute<"float">("beastLayer", "float")).setInterpolation("flat");
 
@@ -330,42 +334,44 @@ function mistMaterial() {
   });
   const kind = attribute<"float">("aMistKind", "float");
   const seed = attribute<"float">("aMistSeed", "float");
-  const swirlClock = time
-    .mul(0.75)
-    .add(seed.mul(Math.PI * 2))
-    .add(phase);
-  const swayX = cos(swirlClock).mul(0.038);
-  const swayZ = sin(swirlClock.mul(0.85)).mul(0.038);
-  const breathY = sin(swirlClock.mul(1.15)).mul(0.022);
-  material.positionNode = positionLocal.add(vec3(swayX, breathY, swayZ));
+  const isWisp = kind.greaterThan(0.5);
+  const clock = time.add(phase);
+  const spin = clock.mul(seed.sub(0.5).mul(0.9).add(0.35)).add(seed.mul(Math.PI * 2));
+  const centred = uv().sub(0.5).mul(2);
+  const across = vec2(
+    centred.x.mul(cos(spin)).sub(centred.y.mul(sin(spin))),
+    centred.x.mul(sin(spin)).add(centred.y.mul(cos(spin))),
+  );
+  const rise = fract(clock.mul(0.14).add(seed));
 
-  const driftA = vec3(time.mul(0.32), time.mul(-0.26), time.mul(-0.22));
-  const driftB = vec3(time.mul(-0.24), time.mul(-0.38), time.mul(0.28));
-  const warp = mx_noise_float(positionWorld.mul(2.4).add(driftA)).mul(0.45);
-  const billow = mx_noise_float(
-    positionWorld
-      .mul(3.4)
-      .add(driftA)
-      .add(vec3(warp, 0, warp)),
-  )
+  const flow = vec3(across.x.mul(1.5), seed.mul(5).add(clock.mul(0.22)), across.y.mul(1.5));
+  const warp = mx_fractal_noise_float(flow.add(vec3(clock.mul(0.18), 0, clock.mul(-0.12))), 2).mul(0.9);
+  const billow = mx_fractal_noise_float(flow.mul(1.4).add(vec3(warp, warp.mul(0.6), warp.negate())), 2)
     .mul(0.5)
     .add(0.5);
-  const detail = mx_noise_float(positionWorld.mul(7.2).add(driftB)).mul(0.5).add(0.5);
-  const cloud = smoothstep(0.16, 0.82, billow.mul(0.68).add(detail.mul(0.32)));
+  const density = smoothstep(0.36, 0.74, billow);
 
-  const radial = uv().sub(0.5).length();
-  const deckMask = smoothstep(0.16, 0.49, radial).oneMinus();
+  const radial = centred.length();
+  const deckMask = smoothstep(0.42, 0.98, radial).oneMinus();
   const wispAcross = sin(uv().x.mul(Math.PI)).clamp(0, 1);
-  const wispVertical = smoothstep(0.0, 0.28, uv().y).mul(smoothstep(1.0, 0.25, uv().y));
-  const wispMask = wispAcross.mul(wispVertical);
-  const shapeMask = select(kind.greaterThan(0.5), wispMask, deckMask);
+  const band = uv().y.sub(rise.mul(0.6));
+  const wispVertical = smoothstep(0.0, 0.18, band).mul(smoothstep(0.5, 0.2, band));
+  const wispLife = sin(rise.mul(Math.PI));
+  const shapeMask = select(isWisp, wispAcross.mul(wispVertical).mul(wispLife), deckMask);
+  const height = smoothstep(0.02, 0.45, positionGeometry.y);
+  const core = radial.oneMinus().clamp(0, 1);
+  const glow = sin(clock.mul(1.3)).mul(0.5).add(0.5).mul(core).mul(0.12);
 
-  const deepFog = color(new Color(0x4d737a));
-  const paleFog = color(new Color(0xe4f5f2));
-  material.colorNode = mix(deepFog, paleFog, cloud.mul(0.85).add(0.12));
+  const shade = color(new Color(0x4b6a72));
+  const body = color(new Color(0xa9c3c6));
+  const crest = color(new Color(0xf4fbfa));
+  const lit = density.mul(0.7).add(height.mul(0.3));
+  material.colorNode = mix(mix(shade, body, smoothstep(0, 0.55, lit)), crest, smoothstep(0.5, 1, lit)).add(
+    vec3(0.25, 0.7, 0.75).mul(glow),
+  );
   material.opacityNode = shapeMask
-    .mul(cloud.mul(0.78).add(0.22))
-    .mul(select(kind.greaterThan(0.5), float(0.46), float(0.54)));
+    .mul(density.mul(0.85).add(0.1))
+    .mul(select(isWisp, float(0.7), height.oneMinus().mul(0.55).add(0.4)));
   return material;
 }
 
@@ -376,11 +382,11 @@ function mistGeometry() {
   const seeds: number[] = [];
   const indices: number[] = [];
 
-  for (let layer = 0; layer < 5; layer++) {
+  for (let layer = 0; layer < MIST_LAYERS; layer++) {
     const start = points.length / 3;
-    const radius = 0.78 - layer * 0.055;
-    const y = 0.045 + layer * 0.082;
-    const seed = layer * 0.21;
+    const radius = 0.8 - layer * 0.035;
+    const y = 0.03 + layer * 0.055;
+    const seed = (layer * 0.37) % 1;
     for (const [x, z] of [
       [-1, -1],
       [1, -1],
@@ -395,7 +401,7 @@ function mistGeometry() {
     indices.push(start, start + 2, start + 1, start + 1, start + 2, start + 3);
   }
 
-  const wispCount = 8;
+  const wispCount = MIST_WISPS;
   for (let w = 0; w < wispCount; w++) {
     const angle = (w / wispCount) * Math.PI * 2 + 0.22;
     const radius = 0.38 + (w % 3) * 0.11;

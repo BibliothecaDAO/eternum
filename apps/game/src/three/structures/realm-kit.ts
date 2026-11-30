@@ -14,7 +14,7 @@ import {
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { createBaseRealmKit, isBaseRealmKitPath, parseBaseRealmKitPath } from "./base-realm-kit";
+import { baseRealmKitBlueprint, isBaseRealmKitPath, parseBaseRealmKitPath } from "./base-realm-kit";
 import { PROCGEN_ASPECT_GLOW_STYLES, createProcgenGlowMaterial } from "./procgen-glow-material";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import {
@@ -27,6 +27,9 @@ import {
   type KitParts,
   piece,
   REALM_KIT_LEVELS,
+  type RealmKitBlueprint,
+  type RealmKitParts,
+  type RealmPerimeter,
   type WallSegment,
 } from "./realm-kit-primitives";
 
@@ -185,6 +188,12 @@ const HEX_PERIMETER_POINTS: readonly (readonly [number, number])[] = [
   [0.22, 0.62],
 ];
 
+const ASPECT_REALM_PERIMETER: RealmPerimeter = {
+  side: { from: HEX_PERIMETER_POINTS[4]!, to: HEX_PERIMETER_POINTS[5]! },
+  corner: HEX_PERIMETER_POINTS[5]!,
+  gateZ: 0.62,
+};
+
 const HEX_WALL_SEGMENTS: readonly WallSegment[] = HEX_PERIMETER_POINTS.slice(0, -1).map((from, index) => ({
   from,
   to: HEX_PERIMETER_POINTS[index + 1]!,
@@ -228,26 +237,52 @@ export function isProceduralRealmKitPath(path: string): boolean {
 }
 
 export function createSeasonOneRealmKit(aspect: AspectId, level: RealmLevels): GLTF {
-  const palette = ASPECT_PALETTES[aspect];
-  const parts: KitParts = { masonry: [], glow: [], anchors: [] };
-  KIT_BUILDERS[level][aspect](parts, palette);
-  return assembleKitGltf(`season-1-${aspectName(aspect).toLowerCase()}-${level}`, aspect, parts, palette);
+  return resolveProceduralRealmKit(seasonOneRealmKitPath(aspect, level))!;
 }
 
 export function createAspectWonderKit(aspect: AspectId, level: RealmLevels): GLTF {
-  const palette = ASPECT_PALETTES[aspect];
-  const parts: KitParts = { masonry: [], glow: [], anchors: [] };
-  ASPECT_WONDER_BUILDERS[level][aspect](parts, palette);
-  return assembleKitGltf(`aspect-wonder-${aspectName(aspect).toLowerCase()}-${level}`, aspect, parts, palette);
+  return resolveProceduralRealmKit(aspectWonderKitPath(aspect, level))!;
+}
+
+export function realmKitBlueprint(path: string): RealmKitBlueprint | null {
+  const baseLevel = parseBaseRealmKitPath(path);
+  if (baseLevel !== null) return baseRealmKitBlueprint(baseLevel);
+  const seasonOne = parseSeasonOneRealmKitPath(path);
+  if (seasonOne) {
+    return aspectKitBlueprint(
+      "season-1",
+      KIT_BUILDERS[seasonOne.level][seasonOne.aspect],
+      seasonOne.aspect,
+      seasonOne.level,
+    );
+  }
+  const wonder = parseAspectWonderKitPath(path);
+  return wonder
+    ? aspectKitBlueprint(
+        "aspect-wonder",
+        ASPECT_WONDER_BUILDERS[wonder.level][wonder.aspect],
+        wonder.aspect,
+        wonder.level,
+      )
+    : null;
 }
 
 export function resolveProceduralRealmKit(path: string): GLTF | null {
-  const baseLevel = parseBaseRealmKitPath(path);
-  if (baseLevel !== null) return createBaseRealmKit(baseLevel);
-  const seasonOne = parseSeasonOneRealmKitPath(path);
-  if (seasonOne) return createSeasonOneRealmKit(seasonOne.aspect, seasonOne.level);
-  const wonder = parseAspectWonderKitPath(path);
-  return wonder ? createAspectWonderKit(wonder.aspect, wonder.level) : null;
+  const blueprint = realmKitBlueprint(path);
+  return blueprint ? blueprint.assemble(blueprint.parts) : null;
+}
+
+function aspectKitBlueprint(
+  family: string,
+  build: AspectKitBuilder,
+  aspect: AspectId,
+  level: RealmLevels,
+): RealmKitBlueprint {
+  const palette = ASPECT_PALETTES[aspect];
+  const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
+  build(parts, palette);
+  const name = `${family}-${aspectName(aspect).toLowerCase()}-${level}`;
+  return { parts, perimeter: ASPECT_REALM_PERIMETER, assemble: (kept) => assembleKitGltf(name, aspect, kept, palette) };
 }
 
 function assembleKitGltf(name: string, aspect: AspectId, parts: KitParts, palette: AspectKitPalette): GLTF {

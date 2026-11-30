@@ -40,8 +40,9 @@ const LABOR_HELD = 18_000n * BigInt(RESOURCE_PRECISION);
 export const realmScenario = (): LabScenario => {
   const spire = spireScenario();
   const buildings = spire.store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
-  const counts = FIRST_RING.reduce<bigint[]>(
-    (packed, category) => setBuildingCount(category, packed, FIRST_RING.filter((item) => item === category).length),
+  const standing = [BuildingType.ResourceLabor, ...FIRST_RING];
+  const counts = standing.reduce<bigint[]>(
+    (packed, category) => setBuildingCount(category, packed, standing.filter((item) => item === category).length),
     [0n, 0n, 0n],
   );
   spire.store.applyFacts([
@@ -82,8 +83,21 @@ const castleRecipes = (): LabFact[] =>
     value: { game_id: 1, level, costs: [{ resource_type: ResourcesIds.Labor, amount: String(levelPrice(level)) }] },
   }));
 
-const firstRingBuilt = (): LabFact[] =>
-  getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]).map(({ col, row }, index) => ({
+const firstRingBuilt = (): LabFact[] => [
+  {
+    model: "Building",
+    key: "0x1ab86",
+    value: {
+      game_id: 1,
+      structure_id: "7",
+      inner_col: BUILDINGS_CENTER[0],
+      inner_row: BUILDINGS_CENTER[1],
+      category: BuildingType.ResourceLabor,
+      paused: false,
+      labor_paid: "0",
+    },
+  },
+  ...getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]).map(({ col, row }, index) => ({
     model: "Building",
     key: `0x1ab8${index}`,
     value: {
@@ -95,7 +109,8 @@ const firstRingBuilt = (): LabFact[] =>
       paused: false,
       labor_paid: "0",
     },
-  }));
+  })),
+];
 
 /** The realm one level up, its labor less that level's price, each row under the key the chain holds it by. */
 const raiseRealm = (chain: LabScenario["store"]): LabFact[] => {

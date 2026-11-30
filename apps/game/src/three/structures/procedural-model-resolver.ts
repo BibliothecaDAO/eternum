@@ -5,6 +5,7 @@ import { isProceduralOutpostKitPath, resolveProceduralOutpostKit } from "./outpo
 import { isRealmBuildingKitPath, resolveRealmBuildingKit } from "./realm-building-kit";
 import { isProceduralRealmKitPath, resolveProceduralRealmKit } from "./realm-kit";
 import { isRealmSupportKitPath, resolveProceduralRealmSupportKit } from "./realm-support-kit";
+import { isRealmViewKitPath, resolveRealmViewKit } from "./realm-view-kit";
 import { isProceduralRewardTilePath, resolveProceduralRewardTileKit } from "./reward-tile-kit";
 import { isRuinKitPath, resolveProceduralRuinKit } from "./ruin-kit";
 import { createSpireKit, isSpireModelPath, parseSpireModelPath } from "./spire-kit";
@@ -13,6 +14,7 @@ import { isWellShrineKitPath, resolveProceduralWellShrineKit } from "./well-shri
 export function isProceduralModelPath(path: string): boolean {
   return (
     isProceduralRealmKitPath(path) ||
+    isRealmViewKitPath(path) ||
     isRuinKitPath(path) ||
     isRealmBuildingKitPath(path) ||
     isRealmSupportKitPath(path) ||
@@ -30,6 +32,7 @@ export function resolveProceduralModel(path: string): GLTF | null {
   return (
     resolveProceduralRuinKit(path) ??
     resolveProceduralRealmKit(path) ??
+    resolveRealmViewKit(path) ??
     resolveRealmBuildingKit(path) ??
     resolveProceduralRealmSupportKit(path) ??
     resolveProceduralWellShrineKit(path) ??

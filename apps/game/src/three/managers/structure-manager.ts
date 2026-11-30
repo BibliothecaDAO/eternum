@@ -41,7 +41,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
 import { SettlementModel } from "../structures/settlement-model";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
-import { RiftModelPath, isRealmModelPath, isSettlementModelPath } from "../constants/scene-constants";
+import { RiftModelPath, isSettlementModelPath, settlementModelKind } from "../constants/scene-constants";
 import { onSidesChanged, watchedSide } from "@/utils/entity-ownership";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
@@ -1062,7 +1062,7 @@ export class StructureManager {
       return new SettlementModel(
         gltf,
         STRUCTURE_INSTANCE_CAPACITY,
-        isRealmModelPath(modelPath) ? "realm" : "village",
+        settlementModelKind(modelPath),
         isWonderModelPath(modelPath),
       );
     return new InstancedModel(gltf, STRUCTURE_INSTANCE_CAPACITY, false, StructureType[structureType]);
@@ -1714,8 +1714,6 @@ export class StructureManager {
         const realmAspect = realmOrderAspect(structure.realmOrder, structure.realmAspect);
         if (binding.model.kind === "realm") {
           binding.model.setOrderAt(binding.instanceIndex, structure.realmOrder, realmAspect);
-        } else if (structure.supplyPost && structure.isMine && realmAspect !== null) {
-          binding.model.setAspectAt(binding.instanceIndex, realmAspect);
         } else {
           binding.model.setRelationshipAt(binding.instanceIndex, resolveSettlementRelationship(structure.isMine));
         }

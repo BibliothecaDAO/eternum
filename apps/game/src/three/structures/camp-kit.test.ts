@@ -1,13 +1,14 @@
 import { Box3, BufferGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Triangle, Vector2, Vector3 } from "three";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aspects } from "@bibliothecadao/types";
+import { aspects, orders } from "@bibliothecadao/types";
+import { settlementModelKind } from "../constants/scene-constants";
 import InstancedModel from "../managers/instanced-model";
 import { CAMP_KIT_PATHS, isCampKitPath, resolveProceduralCampKit } from "./camp-kit";
 import { setCampWind } from "./camp-materials";
 import { FRONTIER_CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH, frontierSiteComposition } from "./frontier-beast";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
-import { resolveVillageAspectRow } from "./settlement-appearance";
+import { resolveRealmBannerRow } from "./settlement-appearance";
 import { SettlementModel } from "./settlement-model";
 import { StructureType } from "@bibliothecadao/types";
 
@@ -77,6 +78,7 @@ describe("procedural camp pair kits", () => {
   it("resolves occupied and freed camp paths and rejects unknown paths", () => {
     expect(FRONTIER_CAMP_MODEL_PATH).toBe(CAMP_KIT_PATHS.occupied);
     expect(SUPPLY_POST_MODEL_PATH).toBe(CAMP_KIT_PATHS.freed);
+    expect(settlementModelKind(SUPPLY_POST_MODEL_PATH)).toBe("realm");
 
     for (const path of Object.values(CAMP_KIT_PATHS)) {
       expect(isCampKitPath(path)).toBe(true);
@@ -117,17 +119,16 @@ describe("procedural camp pair kits", () => {
 
       expect(body).toBeDefined();
       expect(glow).toBeDefined();
-      expect(cloth).toBeDefined();
       expect((body.material as MeshStandardNodeMaterial).name).toBe("Procgen stone");
       expect(glow.material).toBeInstanceOf(MeshStandardNodeMaterial);
-      expect(cloth.material).toBeInstanceOf(MeshStandardNodeMaterial);
       expect((glow.material as MeshStandardNodeMaterial).positionNode).toBeTruthy();
       expect((glow.material as MeshStandardNodeMaterial).emissiveNode).toBeTruthy();
-      expect((cloth.material as MeshStandardNodeMaterial).positionNode).toBeTruthy();
       expect(() => (glow.material as MeshStandardNodeMaterial).clone()).not.toThrow();
-      expect(() => (cloth.material as MeshStandardNodeMaterial).clone()).not.toThrow();
 
       if (kind === "occupied") {
+        expect(cloth.material).toBeInstanceOf(MeshStandardNodeMaterial);
+        expect((cloth.material as MeshStandardNodeMaterial).positionNode).toBeTruthy();
+        expect(gltf.scene.userData.flagAnchors).toEqual([]);
         expect(meshes).toHaveLength(4);
         expect(smoke).toBeDefined();
         const smokeMaterial = smoke!.material as MeshStandardNodeMaterial;
@@ -143,9 +144,14 @@ describe("procedural camp pair kits", () => {
         expect(windUniforms[0].value.y).toBeCloseTo(0.35, 5);
         expect(cloth.userData.relationshipCloth).toBeUndefined();
       } else {
-        expect(meshes).toHaveLength(3);
+        expect(meshes).toHaveLength(2);
+        expect(cloth).toBeUndefined();
         expect(smoke).toBeUndefined();
-        expect(cloth.userData.relationshipCloth).toBe("trim");
+        const [standard, ...others] = gltf.scene.userData.flagAnchors;
+        expect(others).toEqual([]);
+        expect(standard.facing).toBe(0);
+        expect(Math.hypot(standard.top[0], standard.top[2])).toBeLessThan(0.8);
+        expect(standard.top[1]).toBeGreaterThan(0.9);
       }
 
       expect(measureLowHorizontalArea(body.geometry, 0.04)).toBeLessThan(0.18);
@@ -187,7 +193,7 @@ describe("procedural camp pair kits", () => {
     expect(occupiedGlow.customProgramCacheKey()).not.toBe(freedGlow.customProgramCacheKey());
   });
 
-  it("mounts occupied camp in InstancedModel with TSL smoke non-shadow-casting and freed camp in SettlementModel with waving Aspect heraldry", () => {
+  it("mounts occupied camp in InstancedModel with TSL smoke non-shadow-casting and freed camp in SettlementModel flying its holder's realm banner", () => {
     const context = {
       clearRect: vi.fn(),
       fillRect: vi.fn(),
@@ -214,17 +220,16 @@ describe("procedural camp pair kits", () => {
     expect(smokeInstance!.renderOrder).toBe(11);
     occupiedModel.dispose();
 
-    const freedModel = new SettlementModel(resolveProceduralCampKit(CAMP_KIT_PATHS.freed)!, 4, "village");
+    const freedModel = new SettlementModel(resolveProceduralCampKit(CAMP_KIT_PATHS.freed)!, 4, "realm");
     freedModel.setCount(aspects.length);
-    for (const [index, aspect] of aspects.entries()) {
-      freedModel.setAspectAt(index, aspect.id);
-    }
-    const clothInstance = freedModel.instancedMeshes.find((mesh) => mesh.geometry.getAttribute("settlementHeraldry"));
-    expect(clothInstance).toBeDefined();
-    expect((clothInstance!.material as MeshStandardNodeMaterial).positionNode).toBeTruthy();
-    expect(
-      Array.from(clothInstance!.geometry.getAttribute("settlementHeraldry").array.slice(0, aspects.length)),
-    ).toEqual(aspects.map((aspect) => resolveVillageAspectRow(aspect.id)));
+    const holders = aspects.map((aspect, index) => ({ order: orders[index * 3]!.orderId, aspect: aspect.id }));
+    for (const [index, holder] of holders.entries()) freedModel.setOrderAt(index, holder.order, holder.aspect);
+    const banner = freedModel.instancedMeshes.find((mesh) => mesh.geometry.getAttribute("settlementHeraldry"));
+    expect(banner).toBeDefined();
+    expect((banner!.material as MeshStandardNodeMaterial).positionNode).toBeTruthy();
+    expect(Array.from(banner!.geometry.getAttribute("settlementHeraldry").array.slice(0, holders.length))).toEqual(
+      holders.map((holder) => resolveRealmBannerRow(holder.order, holder.aspect)),
+    );
     freedModel.dispose();
   });
 });

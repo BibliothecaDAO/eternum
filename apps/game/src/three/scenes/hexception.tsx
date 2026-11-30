@@ -11,6 +11,7 @@ import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buil
 import { buildingTypeTier, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
+import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
 import { HexceptionModels, buildingTurnY, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
 import { SettlementAnimation } from "../structures/settlement-animation";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
@@ -281,6 +282,7 @@ export default class HexceptionScene extends HexagonScene {
     {
       appearance: SettlementAppearance;
       animation: SettlementAnimation;
+      realm: boolean;
       relationship?: SettlementRelationship;
       orderKey?: string;
     }
@@ -636,7 +638,8 @@ export default class HexceptionScene extends HexagonScene {
 
   private async loadBuildingModel(path: string): Promise<{ model: Group; animations: AnimationClip[] }> {
     const gltf = await loader.loadAsync(path);
-    if (isRealmModelPath(path)) withFlagCloth(gltf);
+    const heraldryPath = realmViewSource(path) ?? path;
+    if (isRealmModelPath(heraldryPath)) withFlagCloth(gltf);
     const model = prepareBuildingModel(gltf.scene as Group);
     if (this.destroyed) {
       disposeBuildingModel(model);
@@ -651,10 +654,14 @@ export default class HexceptionScene extends HexagonScene {
         child.receiveShadow = true;
       }
     });
-    if (isSettlementModelPath(path)) {
+    if (isSettlementModelPath(heraldryPath)) {
       const appearance = new SettlementAppearance(model, meshes);
-      if (!isRealmModelPath(path)) appearance.setRelationship("enemy");
-      this.settlementPresentations.set(path, { appearance, animation: new SettlementAnimation(model, meshes) });
+      if (!isRealmModelPath(heraldryPath)) appearance.setRelationship("enemy");
+      this.settlementPresentations.set(path, {
+        appearance,
+        animation: new SettlementAnimation(model, meshes),
+        realm: isRealmModelPath(heraldryPath),
+      });
       model.userData.settlementModelPath = path;
     }
     // Its pipelines compile now, behind the held map frame, rather than on the realm's first frame. Only the loaded
@@ -1520,9 +1527,13 @@ export default class HexceptionScene extends HexagonScene {
     }
     const selection = building ? this.selectBuildingModel(building, mainStructureType) : undefined;
     // A model loads the first time a building needs it; until then the building keeps what it shows.
-    const path = selection && this.modelPath(selection);
-    if (path && !this.models.get(path)) {
-      this.loadModel(path);
+    const pending = selection
+      ? [this.modelPath(selection), this.fortificationPath(selection)].filter(
+          (path): path is string => path !== undefined && !this.models.get(path),
+        )
+      : [];
+    if (pending.length > 0) {
+      for (const path of pending) this.loadModel(path);
       return "keep";
     }
     const signature = building && selection ? this.resolveBuildingRenderSignature(building, selection) : undefined;
@@ -1602,7 +1613,18 @@ export default class HexceptionScene extends HexagonScene {
     instance.applyMatrix4(building.matrix);
     if (selection.group === BUILDINGS_GROUPS.REALMS || selection.group === BUILDINGS_GROUPS.VILLAGE) {
       // Apply after the template and tile transforms so neither can turn the entrance away.
-      instance.rotation.set(0, resolveStructureRotationY([modelPath], instance.rotation.y), 0);
+      instance.rotation.set(
+        0,
+        resolveStructureRotationY([realmViewSource(modelPath) ?? modelPath], instance.rotation.y),
+        0,
+      );
+    }
+    const fortificationPath = this.fortificationPath(selection);
+    const fortification = fortificationPath ? this.models.get(fortificationPath) : undefined;
+    if (fortification) {
+      const walls = fortification.model.clone();
+      walls.rotation.set(0, 0, 0);
+      instance.add(walls);
     }
     holdPartHeadings(instance);
     if (selection.tierPath && isWonderModelPath(selection.tierPath)) {
@@ -1676,8 +1698,10 @@ export default class HexceptionScene extends HexagonScene {
   private loadRealmModels({ tiles, realmId, stage }: RealmBinding): void {
     const realm = { realmId, tiles, stage, mainStructureType: tiles.structureType() };
     for (const building of this.boardBuildings(tiles, realmId)) {
-      const path = this.modelPath(this.selectRealmBuildingModel(building, realm));
-      if (path) this.loadModel(path);
+      const selection = this.selectRealmBuildingModel(building, realm);
+      for (const path of [this.modelPath(selection), this.fortificationPath(selection, stage)]) {
+        if (path) this.loadModel(path);
+      }
     }
   }
 
@@ -1697,15 +1721,22 @@ export default class HexceptionScene extends HexagonScene {
   private modelPath(selection: BuildingModelSelection): string | undefined {
     if (selection.group === BUILDINGS_GROUPS.HYPERSTRUCTURE) return undefined;
     const groupPaths: Readonly<Record<string, string>> = this.mode.assets.buildingModelPaths[selection.group];
-    return selection.tierPath ?? groupPaths[selection.type];
+    const source = selection.tierPath ?? groupPaths[selection.type];
+    return source && selection.group === BUILDINGS_GROUPS.REALMS ? realmCastleKitPath(source) : source;
+  }
+
+  private fortificationPath(selection: BuildingModelSelection, stage = this.structureStage): string | undefined {
+    const castle = this.modelPath(selection);
+    const realm = castle ? realmViewSource(castle) : null;
+    return realm ? realmWallKitPath(realm, buildableRadius(stage)) : undefined;
   }
 
   /** The models of the buildings the latest layout placed, loaded together; a failed one leaves its building unshown. */
   private loadLaidOutModels(mainStructureType: StructureType | undefined): Promise<unknown> {
     const paths = new Set<string>();
     for (const building of this.buildings) {
-      const path = this.modelPath(this.selectBuildingModel(building, mainStructureType));
-      if (path) paths.add(path);
+      const selection = this.selectBuildingModel(building, mainStructureType);
+      for (const path of [this.modelPath(selection), this.fortificationPath(selection)]) if (path) paths.add(path);
     }
     return Promise.allSettled([...paths].map((path) => this.models.request(path)));
   }
@@ -2090,12 +2121,15 @@ export default class HexceptionScene extends HexagonScene {
       entity_id: this.shownRealmId,
     });
     const activePaths = new Set(
-      Array.from(this.buildingInstances.values(), (model) => model.userData.settlementModelPath),
+      Array.from(this.buildingInstances.values()).flatMap((model) => [
+        model.userData.settlementModelPath,
+        ...model.children.map((child) => child.userData.settlementModelPath),
+      ]),
     );
     const wind = this.getWeatherAtmosphereState() ?? { windX: 0, windZ: 0 };
     for (const [path, presentation] of this.settlementPresentations) {
       if (!activePaths.has(path)) continue;
-      if (isRealmModelPath(path)) {
+      if (presentation.realm) {
         const orderId = structure?.metadata.order;
         const aspect = structure ? realmAspect(this.game.store, structure) : null;
         const orderKey = `${orderId ?? "none"}:${aspect ?? "none"}`;

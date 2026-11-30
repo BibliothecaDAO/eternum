@@ -5,7 +5,7 @@ import { isWonderModelPath } from "../structures/realm-design";
 import { RewardTileModel } from "@/three/rewards/reward-tile-model";
 import {
   RiftModelPath,
-  isRealmModelPath,
+  settlementModelKind,
   SPIRE_MODEL_PATH,
   isSettlementModelPath,
 } from "@/three/constants/scene-constants";
@@ -400,7 +400,7 @@ export class TerrainLabInteraction {
   ): InstancedModel | RewardTileModel {
     if (path === SPIRE_MODEL_PATH) return new SpireModel(gltf, capacity);
     if (isSettlementModelPath(path))
-      return new SettlementModel(gltf, capacity, isRealmModelPath(path) ? "realm" : "village", isWonderModelPath(path));
+      return new SettlementModel(gltf, capacity, settlementModelKind(path), isWonderModelPath(path));
     if (path === RiftModelPath) return new RewardTileModel(gltf, capacity);
     return new InstancedModel(gltf, capacity, false, name);
   }

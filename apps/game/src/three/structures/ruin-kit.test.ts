@@ -129,7 +129,10 @@ describe("procedural Fallen Realm ruin kit", () => {
       const kindSet = new Set<number>();
       for (let i = 0; i < mistKinds.count; i++) kindSet.add(Math.round(mistKinds.getX(i)));
       expect(kindSet).toEqual(new Set([0, 1]));
-      expect((mist.material as { positionNode?: unknown }).positionNode).toBeTruthy();
+      const look = mist.material as { positionNode?: unknown; colorNode?: unknown; opacityNode?: unknown };
+      expect(look.positionNode ?? null).toBeNull();
+      expect(look.colorNode).toBeTruthy();
+      expect(look.opacityNode).toBeTruthy();
       frontierModel.setCount(3);
       expect(mist.count).toBe(3);
       frontierModel.dispose();

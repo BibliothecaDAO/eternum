@@ -72,6 +72,10 @@ export function isSettlementModelPath(path: string): boolean {
   return isProceduralOutpostKitPath(path) || path === SUPPLY_POST_MODEL_PATH || isRealmModelPath(path);
 }
 
+export function settlementModelKind(path: string): "realm" | "village" {
+  return isRealmModelPath(path) || path === SUPPLY_POST_MODEL_PATH ? "realm" : "village";
+}
+
 export const SHARED_BUILDING_MODEL_PATHS = buildUniqueAssetPaths([
   ...Object.values(BuildingFilenames).map((fileName) => `${BUILDINGS_MODELS_PATH}${fileName}`),
   RiftModelPath,

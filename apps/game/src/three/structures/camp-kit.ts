@@ -15,7 +15,6 @@ import {
   createCampGlowMaterial,
   createCampSmokeMaterial,
   createCampWarPennantMaterial,
-  createFreedCampPennantMaterial,
   type CampStyle,
 } from "./camp-materials";
 import {
@@ -32,6 +31,7 @@ import {
   wrapProceduralGltf,
   type SolidKitPart,
 } from "./outpost-kit-geometry";
+import type { FlagAnchor } from "./flag-anchors";
 import { createStoneMaterial } from "./procgen-finish";
 
 const CAMP_KIT_PREFIX = "procedural:camp:";
@@ -104,11 +104,14 @@ interface SmokePart {
   readonly maxRise: number;
 }
 
+const FREED_STANDARD_WIDTH = 0.15;
+
 interface CampParts {
   readonly body: SolidPart[];
   readonly glow: GlowPart[];
   readonly cloth: ClothPart[];
   readonly smoke: SmokePart[];
+  readonly anchors: FlagAnchor[];
 }
 
 export function isCampKitPath(path: string): boolean {
@@ -120,7 +123,7 @@ export function resolveProceduralCampKit(path: string): GLTF | null {
 }
 
 function createCampKit(kind: CampStyle): GLTF {
-  const parts: CampParts = { body: [], glow: [], cloth: [], smoke: [] };
+  const parts: CampParts = { body: [], glow: [], cloth: [], smoke: [], anchors: [] };
   CAMP_BUILDERS[kind](parts);
   return assembleCampGltf(kind, parts);
 }
@@ -131,10 +134,12 @@ function assembleCampGltf(kind: CampStyle, parts: CampParts): GLTF {
 
   const bodyGeometry = combineBodyParts(parts.body, { tintVariance: 0.02, topWear: 0.022 });
   const glowGeometry = combineGlowParts(parts.glow);
-  const clothGeometry = combineClothParts(parts.cloth, kind === "occupied");
+  const clothGeometry = parts.cloth.length > 0 ? combineClothParts(parts.cloth) : null;
   const smokeGeometry = parts.smoke.length > 0 ? buildSmokeGeometry(parts.smoke) : null;
 
-  const lift = groundGeometriesToZero([bodyGeometry, glowGeometry, clothGeometry]);
+  const lift = groundGeometriesToZero(
+    clothGeometry ? [bodyGeometry, glowGeometry, clothGeometry] : [bodyGeometry, glowGeometry],
+  );
   if (lift !== 0) smokeGeometry?.translate(0, lift, 0);
 
   const bodyMesh = new Mesh(bodyGeometry, createStoneMaterial());
@@ -145,15 +150,16 @@ function assembleCampGltf(kind: CampStyle, parts: CampParts): GLTF {
   glowMesh.name = `${scene.name}:glow`;
   scene.add(glowMesh);
 
-  const clothMesh = new Mesh(
-    clothGeometry,
-    kind === "occupied" ? createCampWarPennantMaterial() : createFreedCampPennantMaterial(),
-  );
-  clothMesh.name = `${scene.name}:cloth`;
-  if (kind === "freed") {
-    clothMesh.userData.relationshipCloth = "trim";
+  if (clothGeometry) {
+    const clothMesh = new Mesh(clothGeometry, createCampWarPennantMaterial());
+    clothMesh.name = `${scene.name}:cloth`;
+    scene.add(clothMesh);
   }
-  scene.add(clothMesh);
+  scene.userData.flagAnchors = parts.anchors.map(({ top, width, facing }) => ({
+    top: [top[0], top[1] + lift, top[2]] as const,
+    width,
+    facing,
+  }));
 
   if (smokeGeometry) {
     const smokeMesh = new Mesh(smokeGeometry, createCampSmokeMaterial());
@@ -187,7 +193,7 @@ function buildFreedCamp(parts: CampParts): void {
   addFreedSupplies(parts.body);
   addFreedSupplyCart(parts.body, -0.46, 0.34, 0.65);
   addFreedLanternPosts(parts);
-  addFreedAspectPennant(parts, 0.54, -0.44, 1.08);
+  addFreedAspectStandard(parts, 0.54, -0.44, 1.08);
 }
 
 function addOccupiedPalisade(body: SolidPart[]): void {
@@ -696,46 +702,19 @@ function addFreedLanternPosts(parts: CampParts): void {
   }
 }
 
-function addFreedAspectPennant(parts: CampParts, poleX: number, poleZ: number, poleHeight: number): void {
+function addFreedAspectStandard(parts: CampParts, poleX: number, poleZ: number, poleHeight: number): void {
   addCylinder(parts.body, 0.015, 0.019, poleHeight, 8, poleX, poleHeight / 2, poleZ, PALETTE.oakPost, true);
   addCylinder(parts.body, 0.025, 0.029, 0.032, 8, poleX, 0.016, poleZ, PALETTE.bronze, true);
   addCylinder(parts.body, 0.022, 0.022, 0.02, 8, poleX, poleHeight * 0.52, poleZ, PALETTE.bronze, true);
   addCylinder(parts.body, 0.003, 0.022, 0.08, 6, poleX, poleHeight + 0.032, poleZ, PALETTE.sunGold);
-
-  const topY = poleHeight - 0.04;
-  const clothWidth = 0.32;
-  const clothHeight = 0.19;
-  const rows = 5;
-  const cols = 7;
-  const positions: number[] = [];
-  const waves: number[] = [];
-  for (let row = 0; row < rows; row++) {
-    const v = row / (rows - 1);
-    for (let col = 0; col < cols; col++) {
-      const u = col / (cols - 1);
-      const swallowtail = col === cols - 1 ? Math.sin(v * Math.PI) * 0.068 : 0;
-      const x = poleX - 0.012 - u * clothWidth + swallowtail;
-      const y = topY - 0.015 - v * clothHeight * (1 - u * 0.14);
-      const z = poleZ + Math.sin(u * Math.PI * 1.2) * 0.018 * u;
-      positions.push(x, y, z);
-      waves.push(u);
-    }
-  }
-  const indices: number[] = [];
-  for (let row = 0; row < rows - 1; row++) {
-    for (let col = 0; col < cols - 1; col++) {
-      const a = row * cols + col;
-      const b = a + 1;
-      const c = a + cols;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  parts.cloth.push({ geometry, wave: waves });
+  const barY = poleHeight - 0.03;
+  parts.body.push({
+    geometry: new CylinderGeometry(0.008, 0.008, FREED_STANDARD_WIDTH + 0.04, 6)
+      .rotateZ(Math.PI / 2)
+      .translate(poleX, barY, poleZ + 0.02),
+    color: PALETTE.oakPost,
+  });
+  parts.anchors.push({ top: [poleX, barY - 0.006, poleZ + 0.026], width: FREED_STANDARD_WIDTH, facing: 0 });
 }
 
 function addGlowCone(
@@ -853,11 +832,11 @@ function combineGlowParts(parts: readonly GlowPart[]): BufferGeometry {
   );
 }
 
-function combineClothParts(parts: readonly ClothPart[], withVertexColors: boolean): BufferGeometry {
+function combineClothParts(parts: readonly ClothPart[]): BufferGeometry {
   const geometries = parts.map(({ geometry, wave, colors }) => {
     const base = geometry.clone();
     base.setAttribute("campWave", new Float32BufferAttribute(wave, 1));
-    if (withVertexColors) {
+    {
       const vertexColors = new Float32Array(wave.length * 3);
       const tmp = new Color();
       for (let i = 0; i < wave.length; i++) {
