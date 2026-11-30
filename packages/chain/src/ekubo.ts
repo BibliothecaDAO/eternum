@@ -194,7 +194,10 @@ const exactOutQuoteOf = (
   );
   const amountIn = integer(total);
   return isExactOut && isConnected && amountIn !== null && amountIn < 0n
-    ? { routes: routes.map(({ pools }) => pools as PoolKey[]), amountIn: -amountIn }
+    ? {
+        routes: routes.map(({ pools }) => pools as PoolKey[]),
+        amountIn: -amountIn,
+      }
     : null;
 };
 
