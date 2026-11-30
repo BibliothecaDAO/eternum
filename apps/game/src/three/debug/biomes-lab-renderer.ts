@@ -60,6 +60,7 @@ import { createStructureModel, type StructureModel } from "../structures/structu
 import { ProceduralTerrain } from "../terrain/procedural-terrain";
 import { terrainHexToWorld } from "../terrain/terrain-coordinates";
 import { configureGltfTextureSupport, gltfLoader } from "../utils/gltf-loader";
+import { SIDE_HEX } from "@/tokens";
 import { isCoarsePointer } from "@/utils/pointer";
 
 const STORM = weatherLighting(WeatherType.STORM);
@@ -72,7 +73,6 @@ const GROUND_CAMERA = {
   back: 0,
   lift: 0.6,
 };
-const OWN_COLOUR = "#4fae5b";
 const SKY = 0x819997;
 
 interface Placed {
@@ -191,7 +191,7 @@ class BiomesLabArmies {
         position,
         new Vector3().setScalar(ARMY_MODEL_SCALE),
         new Euler(),
-        new Color(OWN_COLOUR),
+        new Color(SIDE_HEX.own),
       );
       this.placed.set(entityId, { label: `${troop.category} ${troop.tier}`, position, troop });
     });
@@ -222,7 +222,7 @@ class BiomesLabArmies {
             motion: "idle" as const,
             position: instance.position,
             rotation: instance.rotation,
-            color: OWN_COLOUR,
+            color: SIDE_HEX.own,
           },
         ];
       }),
