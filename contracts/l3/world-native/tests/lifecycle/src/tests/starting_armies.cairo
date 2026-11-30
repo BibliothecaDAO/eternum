@@ -136,6 +136,8 @@ fn assert_deployed(d: Deployment, game_id: u32, timestamp: u64) {
             assert_eq!(crate::state::read().troops.aspect_activity.read((game_id, 1, day)), 1);
             let explorer = ExplorerKey { game_id, explorer_id: *armies.at(0) };
             let army = crate::logic::troops::explorer(explorer).unwrap();
+            let training: crate::progression::ArmyProgress = Default::default();
+            assert_eq!(crate::logic::progression::read(explorer), Some(training));
             let bar = crate::logic::army_slot_storage::read(
                 ArmySlotKey { game_id, structure_id: home, epoch: day, slot: 0 },
             )
@@ -150,7 +152,7 @@ fn assert_deployed(d: Deployment, game_id: u32, timestamp: u64) {
             assert_eq!(bar.explorer_id, *armies.at(0));
             assert_eq!(
                 bar.stamina.amount,
-                crate::progression::stamina_max(Default::default(), TroopType::Knight, rules.troop_stamina_config),
+                crate::progression::stamina_max(training, TroopType::Knight, rules.troop_stamina_config),
             );
         },
     )
