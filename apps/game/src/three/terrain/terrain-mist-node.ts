@@ -1,6 +1,6 @@
 import type Node from "three/src/nodes/core/Node.js";
 import type { LayerPlace } from "@bibliothecadao/types";
-import { Color, Vector2, Vector3 } from "three";
+import { Color, Vector3 } from "three";
 import {
   Fn,
   If,
@@ -20,7 +20,6 @@ import {
 import brandPalette from "@/brand/palette.json";
 import { mapAnimationTime } from "../effects/endgame/state";
 
-import { cellHash } from "./terrain-cell-hash";
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
 import { terrainDetailTile } from "./terrain-detail-tile";
 import { hexReach } from "./terrain-ground-node";
@@ -34,7 +33,6 @@ interface MistLook {
   top: string;
   light: string;
   rim: string;
-  motes: { colour: string; share: number; drift: readonly [number, number] };
   density: number;
   farStart: number;
   drift: number;
@@ -50,7 +48,6 @@ export const MIST_LOOKS = {
     top: "#554b72",
     light: "#c47cff",
     rim: BRAND_MIST.light.hex,
-    motes: { colour: BRAND_MIST.light.hex, share: 0.02, drift: [0.03, -0.02] },
     density: 0,
     farStart: 40,
     drift: 1,
@@ -62,7 +59,6 @@ export const MIST_LOOKS = {
     top: "#6c5138",
     light: "#ffc25d",
     rim: "#ffdbad",
-    motes: { colour: "#ffe9b1", share: 0.08, drift: [-0.03, -0.06] },
     density: 0.25,
     farStart: 13,
     drift: 0.55,
@@ -74,7 +70,6 @@ export const MIST_LOOKS = {
     top: "#384f69",
     light: "#8bf8f6",
     rim: "#c5d4ff",
-    motes: { colour: "#e0fcff", share: 0.06, drift: [0.02, 0.05] },
     density: 0.3,
     farStart: 10,
     drift: 0.45,
@@ -86,7 +81,6 @@ export const MIST_LOOKS = {
     top: "#403556",
     light: "#d15388",
     rim: DEEP_PALETTE.ivory,
-    motes: { colour: DEEP_PALETTE.gold, share: 0.05, drift: [0.04, 0.03] },
     density: 0.35,
     farStart: 9,
     drift: 0.4,
@@ -102,9 +96,6 @@ const emptyMist = () => ({
   top: uniform(new Color()),
   light: uniform(new Color()),
   rim: uniform(new Color()),
-  moteColour: uniform(new Color()),
-  moteShare: uniform(0),
-  moteDrift: uniform(new Vector2()),
   density: uniform(0),
   farStart: uniform(0),
   drift: uniform(0),
@@ -125,9 +116,6 @@ function writeMistLook(mist: MistUniforms, look: MistLook): void {
   mist.top.value.copy(mistColourOf(look.top));
   mist.light.value.copy(mistColourOf(look.light));
   mist.rim.value.copy(mistColourOf(look.rim));
-  mist.moteColour.value.copy(mistColourOf(look.motes.colour));
-  mist.moteShare.value = look.motes.share;
-  mist.moteDrift.value.set(...look.motes.drift);
   mist.density.value = look.density;
   mist.farStart.value = look.farStart;
   mist.drift.value = look.drift;
@@ -154,7 +142,6 @@ const HIGH_LAYER = 1.1;
 const MIST_FAR_SPAN = 12;
 const MIST_FLASH_SECONDS = 11;
 const LIGHT_FROM = vec2(-0.6, 0.8);
-const MOTE_CELLS = 1.4;
 
 const mistTime = (mist: MistUniforms) => mapAnimationTime.mul(MIST_MOTION).mul(mist.drift);
 
@@ -196,24 +183,12 @@ export function mistColour(covered: Node<"float">, mist: MistUniforms = PLACE_MI
       colour.assign(
         body
           .add(inner)
-          .add(mistMotes(low, time, mist))
           .add(mist.rim.mul(edge).mul(0.45))
           .add(mist.top.mul(band(reach, 1, fine)).mul(0.5)),
       );
     });
     return colour;
   })();
-}
-
-function mistMotes(at: Node<"vec2">, time: Node<"float">, mist: MistUniforms): Node<"vec3"> {
-  const moving = at.mul(MOTE_CELLS).add(mist.moteDrift.mul(time).mul(20));
-  const cell = moving.floor();
-  const lot = cellHash(cell, 11);
-  const offset = vec2(cellHash(cell, 23), cellHash(cell, 37)).sub(0.5).mul(0.6);
-  const spot = moving.fract().sub(0.5).sub(offset).length();
-  const twinkle = time.mul(2.2).add(lot.mul(40)).sin().mul(0.5).add(0.5);
-  const lit = smoothstep(0.14, 0.0, spot).mul(step(float(1).sub(mist.moteShare), lot));
-  return mist.moteColour.mul(lit.mul(twinkle).mul(2.4));
 }
 
 export function layerFloorAir(at: Node<"vec2">, mist: MistUniforms = PLACE_MIST) {
