@@ -174,7 +174,12 @@ const orderIntentSchema = Schema.Struct({
   members: Schema.Record(Schema.String, Schema.Number),
 });
 export type OrderIntent = typeof orderIntentSchema.Type;
-const sealCodeSchema = Schema.Struct({ held: Schema.Boolean });
+export const REDEEM_CODE_KINDS = ["seal", "welcome-pack"] as const;
+export type RedeemCodeKind = (typeof REDEEM_CODE_KINDS)[number];
+const sealCodeSchema = Schema.Struct({
+  held: Schema.Boolean,
+  granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+});
 const giftedSealCodeSchema = Schema.Struct({
   eventId: Schema.String,
   chainId: Schema.String,
@@ -186,7 +191,7 @@ const giftedSealCodeSchema = Schema.Struct({
 });
 export type GiftedSealCode = typeof giftedSealCodeSchema.Type;
 const giftedSealCodesSchema = Schema.Struct({ gifts: Schema.Array(giftedSealCodeSchema) });
-export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable"] as const;
+export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable", "welcome_pack_held"] as const;
 export type SealCodeRefusal = (typeof SEAL_CODE_REFUSALS)[number];
 export const isSealCodeRefusal = (code: string | undefined): code is SealCodeRefusal =>
   (SEAL_CODE_REFUSALS as readonly (string | undefined)[]).includes(code);
