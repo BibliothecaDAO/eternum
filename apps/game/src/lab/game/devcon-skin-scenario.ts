@@ -1,6 +1,6 @@
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 
-import { type LabScenario, wire } from "./lab-chain";
+import { type LabScenario, wire } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 
 const HOME = { game_id: 1, entity_id: 7 };
