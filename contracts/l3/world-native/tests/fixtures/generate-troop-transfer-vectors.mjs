@@ -42,10 +42,11 @@ const guard = [guardOaths, ...guardRelics.flatMap(([rank, expiry]) => active(ran
 
 // Kind 0 is a field army, kind 1 is a Deep slot. All rows move the whole source.
 const commitments = [
-  [0, 1, 600, 0, army],
-  [0, 1, 600, 400, [...army, ...guard]],
-  [1, 0, 400, 600, guard],
-  [0, 0, 600, 400, [...army, ...sourceTraining, ...targetTraining]],
+  [0, 1, 600, 0, 0, army],
+  [0, 1, 600, 400, 1, [...army, ...guard]],
+  [1, 0, 400, 600, 1, guard],
+  [0, 0, 600, 400, 0, [...army, ...sourceTraining, ...targetTraining]],
+  [0, 1, 600, 1, 0, [...army, 0, 0, 0, 0, 0, 0, 0]],
 ];
 writeFileSync(
   new URL("./troop-transfer-commitments.txt", import.meta.url),
@@ -57,11 +58,12 @@ writeFileSync(
     ...guardRelics.flat(),
     ...sourceTraining,
     ...targetTraining,
-    ...commitments.flatMap(([from, to, source, target, words]) => [
+    ...commitments.flatMap(([from, to, source, target, loaded, words]) => [
       from,
       to,
       source,
       target,
+      loaded,
       hash.computePoseidonHashOnElements(words),
     ]),
     "",

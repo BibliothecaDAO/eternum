@@ -110,23 +110,26 @@ while (commitmentFields.length) {
   const to = take();
   const sourceCount = take();
   const targetCount = take();
+  const loaded = Boolean(take());
   const commitment = commitmentFields.shift()!;
-  commitmentCases.push({ from, to, sourceCount, targetCount, commitment });
+  commitmentCases.push({ from, to, sourceCount, targetCount, loaded, commitment });
 }
 
 it.each(commitmentCases)(
   "signs the shared whole transfer from $from to $to with $targetCount troops at the target",
-  ({ from, to, sourceCount, targetCount, commitment }) => {
+  ({ from, to, sourceCount, targetCount, loaded, commitment }) => {
     const source = body(from, sourceCount, from === 0 ? sharedArmy : sharedGuard);
-    const target = body(
-      to,
-      targetCount,
-      to === 0 ? sharedReceiver : targetCount > 0 ? sharedGuard : emptyTransferLoadout,
-    );
-    expect(troopTransferOutcome(source, target, sourceCount).expectation).toEqual({
+    const target = body(to, targetCount, to === 0 ? sharedReceiver : loaded ? sharedGuard : emptyTransferLoadout);
+    const outcome = troopTransferOutcome(source, target, sourceCount);
+    expect(outcome.expectation).toEqual({
       expected_source_ends: true,
       expected_target_empty: targetCount === 0,
       expected_loadout: commitment,
     });
+    if (to === 1 && targetCount > 0 && !loaded) {
+      expect(outcome.enters).toEqual(emptyTransferLoadout);
+      expect(outcome.stays.target).toEqual(emptyTransferLoadout);
+      expect(outcome.ends).toEqual(sharedArmy);
+    }
   },
 );

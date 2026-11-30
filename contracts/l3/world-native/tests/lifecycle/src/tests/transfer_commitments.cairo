@@ -63,7 +63,13 @@ fn seed_armies(loadouts: @Loadouts, source: ExplorerKey, target: ExplorerKey) {
     crate::logic::army_relics::write(source, relics);
 }
 
-fn seed_guard(loadouts: @Loadouts, key: GuardKey, count: u128) {
+fn seed_guard(loadouts: @Loadouts, key: GuardKey, count: u128, loaded: bool) {
+    if !loaded {
+        crate::logic::guards::GuardState::save(
+            key, Guard { troops: Troops { count, ..Default::default() }, ..Default::default() },
+        );
+        return;
+    }
     let (blade, blade_expiry) = *loadouts.guard_blade;
     let (ward, ward_expiry) = *loadouts.guard_ward;
     let (rank, expires_at) = *loadouts.guard_antidote;
@@ -106,7 +112,8 @@ fn troop_transfer_commitments_match_the_shared_vectors() {
     let precision = crate::rules::RESOURCE_PRECISION;
     let mut rows = 0;
     while !fields.is_empty() {
-        let (from, to, source_count, target_count, expected): (u8, u8, u128, u128, felt252) = Serde::deserialize(
+        let (from, to, source_count, target_count, loaded, expected): (u8, u8, u128, u128, bool, felt252) =
+            Serde::deserialize(
             ref fields,
         )
             .unwrap();
@@ -144,11 +151,7 @@ fn troop_transfer_commitments_match_the_shared_vectors() {
                     } else {
                         target_count
                     };
-                    if count > 0 {
-                        seed_guard(@loadouts, guard, count * precision);
-                    } else {
-                        crate::logic::guards::GuardState::save(guard, Default::default());
-                    }
+                    seed_guard(@loadouts, guard, count * precision, loaded);
                 }
                 crate::logic::transfer_loadout::commitment(game_id, command, loadouts.timestamp)
             },
@@ -156,5 +159,5 @@ fn troop_transfer_commitments_match_the_shared_vectors() {
         assert_eq!(actual, expected, "shared transfer vector {}", rows);
         rows += 1;
     }
-    assert_eq!(rows, 4);
+    assert_eq!(rows, 5);
 }

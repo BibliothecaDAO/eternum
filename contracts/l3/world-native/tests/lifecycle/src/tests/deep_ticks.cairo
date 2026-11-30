@@ -650,3 +650,42 @@ fn a_same_day_deep_army_killed_by_poison_frees_its_slot_for_same_day_redeploymen
         },
     );
 }
+
+#[test]
+fn a_held_bare_deep_slot_never_inherits_a_whole_reinforcing_armys_loadout() {
+    use crate::army_relics::{ArmyRelicEffectKey, RelicKind};
+
+    let (d, game_id) = setup(114);
+    let plain = deployed(d, game_id, 1, 400);
+    let home = army(d, plain).owner;
+    let target = site(d, game_id, crate::rules::DEEP_MINE);
+    claim(d, plain, target, 0);
+    let held = slot(target, 0);
+    applied(d, game_id, garrison(d, plain, held, RESOURCE_PRECISION), FIXTURE_START);
+    assert_eq!(garrisoned(d, held), RESOURCE_PRECISION);
+
+    let donor = other_army(d, game_id, home);
+    beside(d, donor, target, 1);
+    applied(d, game_id, Command::ChooseOath(waiting_oath(d, donor, crate::oaths::VITRIOL)), FIXTURE_START);
+    gift_relic(d, donor, 970116, RelicKind::Blade, 4, true);
+    gift_relic(d, donor, 970117, RelicKind::Antidote, 3, true);
+    let amount = army(d, donor).troops.count;
+    applied(d, game_id, garrison(d, donor, held, amount), FIXTURE_START);
+
+    let reinforced = guard_at(d, held);
+    assert_eq!(reinforced.troops.count, amount + RESOURCE_PRECISION);
+    assert_eq!(reinforced.oaths, 0);
+    assert_eq!(reinforced.troops.boosts, Default::default());
+    assert_eq!(reinforced.antidote, Default::default());
+    interact_with_state(
+        d.games,
+        || {
+            assert!(crate::logic::troops::explorer(donor).is_none());
+            assert!(crate::logic::progression::read(donor).is_none());
+            for kind in array![RelicKind::Blade, RelicKind::Antidote] {
+                let key = ArmyRelicEffectKey { game_id, explorer_id: donor.explorer_id, kind };
+                assert!(crate::logic::army_relics::effect(key).is_none());
+            }
+        },
+    );
+}
