@@ -1035,8 +1035,8 @@ span.ui-row__choose {
   color: rgb(var(--hud-accent));
   font-weight: var(--hud-weight-strong);
 }
-.ui-aspect-name,
-.ui-event__text strong.ui-aspect-name {
+.ui-aspect-name:not([data-aspect]):not(.text-hud-muted):not(.text-kit-muted),
+.ui-event__text strong.ui-aspect-name:not([data-aspect]) {
   color: rgb(var(--hud-ink));
 }
 .ui-aspect-name[data-aspect],

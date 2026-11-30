@@ -208,7 +208,7 @@ export function MessageComposer({
               suggests={{ id: listId, active: chosen }}
               aria-label="Mention a player"
               items={choices.map((name) => ({
-                label: name,
+                label: <HudAspectName aspect={byName.get(name)?.aspect ?? null}>{name}</HudAspectName>,
                 lead: <MentionPortrait src={byName.get(name)!.portrait} />,
                 onSelect: () => pickMention(name),
               }))}

@@ -1,10 +1,15 @@
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { useNativeFacts, useOptionalNativeSelection } from "@/hooks/helpers/use-native-facts";
+import type { PlayerNameReading } from "@/hooks/use-player-profile";
 import { configManager } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeModelName } from "@bibliothecadao/eternum/game-client";
 import { type AspectId, catalogAspectId } from "@bibliothecadao/types";
 import { useMemo } from "react";
 
 const ASPECT_MODELS: readonly NativeModelName[] = ["HomeAspect", "Structure"];
+const aspectCache = new WeakMap<
+  NativeFactStore,
+  { gameId: number; revision: number; byPlayer: ReadonlyMap<bigint, AspectId> }
+>();
 
 const parseFeltAddress = (address: string | bigint | null | undefined): bigint | null => {
   if (typeof address === "bigint") return address === 0n ? null : address;
@@ -31,6 +36,18 @@ export const readPlayerAspects = (store: NativeFactStore, gameId: number): Reado
   return byPlayer;
 };
 
+const readCachedPlayerAspects = (
+  store: NativeFactStore,
+  gameId: number,
+  revision: number,
+): ReadonlyMap<bigint, AspectId> => {
+  const cached = aspectCache.get(store);
+  if (cached && cached.gameId === gameId && cached.revision === revision) return cached.byPlayer;
+  const byPlayer = readPlayerAspects(store, gameId);
+  aspectCache.set(store, { gameId, revision, byPlayer });
+  return byPlayer;
+};
+
 export const playerAspectOf = (
   aspects: ReadonlyMap<bigint, AspectId>,
   address: string | bigint | null | undefined,
@@ -42,5 +59,30 @@ export const playerAspectOf = (
 export const usePlayerAspects = (): ReadonlyMap<bigint, AspectId> => {
   const facts = useNativeFacts(ASPECT_MODELS);
   const gameId = configManager.getActiveGameId();
-  return useMemo(() => readPlayerAspects(facts.store, gameId), [facts, gameId]);
+  return useMemo(() => readCachedPlayerAspects(facts.store, gameId, facts.revision), [facts, gameId]);
+};
+
+export const usePlayerAspect = (
+  address: string | bigint | null | undefined,
+  explicit?: AspectId | null,
+): AspectId | null => {
+  const live = useOptionalNativeSelection(
+    ASPECT_MODELS,
+    (store) =>
+      playerAspectOf(readCachedPlayerAspects(store, configManager.getActiveGameId(), store.getRevision()), address),
+    null,
+    explicit === undefined,
+  );
+  return explicit !== undefined ? explicit : live;
+};
+
+export const playerNamePresentation = (
+  reading: PlayerNameReading,
+  aspect: AspectId | null,
+  you: boolean,
+): { aspect: AspectId | null; muted: boolean } => {
+  const shown = you || reading.state === "named";
+  const shownAspect = shown ? aspect : null;
+  const muted = !you && shownAspect === null && !(reading.state === "named" && reading.claimed);
+  return { aspect: shownAspect, muted };
 };

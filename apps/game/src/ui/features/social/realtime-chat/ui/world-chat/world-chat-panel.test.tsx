@@ -40,7 +40,15 @@ const GAME_MAP = {
   realmOf: () => null,
   aspectOf: () => null,
   players: PLAYERS.flatMap((player) =>
-    player.name ? [{ name: player.name, portrait: `/portrait/${player.address}.png` }] : [],
+    player.name
+      ? [
+          {
+            name: player.name,
+            portrait: `/portrait/${player.address}.png`,
+            aspect: player.name === "Aldric" ? (3 as const) : player.name === "Maelis" ? (2 as const) : null,
+          },
+        ]
+      : [],
   ),
 };
 
@@ -255,10 +263,16 @@ it("draws a mention of a player as their name, and marks a message that mentions
   const rows = [...host.querySelectorAll("li[data-message-id]")];
   const mention = (row: Element) => [...row.querySelectorAll("[data-mention]")].map((m) => m.textContent);
   expect(mention(rows[0]!)).toEqual(["@Aldric"]);
+  expect(rows[0]!.querySelector('[data-mention="Aldric"] .ui-aspect-name')?.getAttribute("data-aspect")).toBe("3");
   expect(rows[0]!.hasAttribute("data-mentions-me")).toBe(false);
+  type("@Al");
+  const optionName = host.querySelector<HTMLElement>('[role="listbox"] [role="option"] .ui-aspect-name')!;
+  expect(optionName.textContent).toBe("Aldric");
+  expect(optionName.getAttribute("data-aspect")).toBe("3");
   expect(mention(rows[1]!)).toEqual(["@maelis"]);
   expect(rows[1]!.hasAttribute("data-mentions-me")).toBe(true);
   expect(rows[1]!.querySelector('[data-mention="Maelis"]')!.className).toContain("text-hud-gold");
+  expect(rows[1]!.querySelector('[data-mention="Maelis"] .ui-aspect-name')).toBeNull();
   expect(mention(rows[2]!)).toEqual([]);
   expect(rows[2]!.hasAttribute("data-mentions-me")).toBe(false);
   // The words stay as typed, under their sender's name.

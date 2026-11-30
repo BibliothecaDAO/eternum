@@ -32,6 +32,7 @@ import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppGameName, AppPortrait } from "@/ui/design-system/kit/app-elements";
+import { HudAspectName } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
@@ -48,7 +49,7 @@ import {
   SHARE_WORDS,
 } from "@/ui/design-system/kit/words";
 import { SITE_COUNTS, SITE_KINDS } from "@/ui/features/frontier/board/season-detail";
-import { type PodiumHolder, seasonPodium } from "@/ui/features/frontier/board/season-pool";
+import { boardEntryAspect, type PodiumHolder, seasonPodium } from "@/ui/features/frontier/board/season-pool";
 import { earnedResource, findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 
@@ -403,7 +404,9 @@ const PlaceCard = ({ own, field, prize }: { own: Entry; field: number; prize: nu
       </span>
       <b className="season-card__rank">#{formatAmount(own.rank)}</b>
       <span className="season-card__of">{RECAP_WORDS.ofRealms(formatAmount(field))}</span>
-      <span className="season-card__name">{name}</span>
+      <HudAspectName aspect={aspect} className="season-card__name">
+        {name}
+      </HudAspectName>
       {prize !== undefined && (
         <span className="season-card__prize">
           <Icon name="victory" size={30} />
@@ -435,7 +438,12 @@ const PodiumCard = ({
       <h2 className="season-card__title">
         {typeof first === "object" ? (
           <>
-            <PlayerName account={first.address} you={isViewer(first.address, viewer)} /> {RECAP_WORDS.tookTheSeason}
+            <PlayerName
+              account={first.address}
+              aspect={boardEntryAspect(board.entries, first.address)}
+              you={isViewer(first.address, viewer)}
+            />{" "}
+            {RECAP_WORDS.tookTheSeason}
           </>
         ) : (
           RECAP_WORDS.podium
@@ -453,7 +461,12 @@ const PodiumCard = ({
               <b>{place}</b>
               <span className="season-card__holder">
                 {typeof holder === "object" ? (
-                  <PlayerName account={holder.address} you={own} portrait />
+                  <PlayerName
+                    account={holder.address}
+                    aspect={boardEntryAspect(board.entries, holder.address)}
+                    you={own}
+                    portrait
+                  />
                 ) : (
                   <span className="season-card__unheld">{PRIZE_UNHELD[holder]}</span>
                 )}

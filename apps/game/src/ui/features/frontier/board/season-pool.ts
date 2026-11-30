@@ -4,6 +4,8 @@ import {
   type HeraldFrontierLeaderboardEntry,
   type HeraldFrontierPrize,
 } from "@bibliothecadao/eternum/game-sync";
+import { type AspectId, orderAspect } from "@bibliothecadao/types";
+import { isSameStarknetAddress } from "@realms-world/identity";
 
 /**
  * Who holds a prize place: a player; "open" while no player who cleared a site does; "awarding" once the ledger fixed the
@@ -56,4 +58,12 @@ export const seasonWinner = (
   const first = podium ? podium[0]?.holder : frontierPrizeHolders(board.entries, 1)[0];
   if (first === undefined || first === "open") return undefined;
   return first === "awarding" ? first : { address: first.address };
+};
+
+export const boardEntryAspect = (
+  entries: readonly Pick<HeraldFrontierLeaderboardEntry, "address" | "order">[],
+  address: string,
+): AspectId | null => {
+  const entry = entries.find((each) => isSameStarknetAddress(each.address, address));
+  return entry ? orderAspect(entry.order) : null;
 };

@@ -50,8 +50,7 @@
   font-size: var(--hud-text-label);
   color: var(--hud-muted);
 }
-.deep-title__holder b {
-  color: rgb(var(--hud-ink));
+.deep-title__holder strong {
   font-weight: var(--hud-weight-strong);
 }
 .deep-title__side {
@@ -271,13 +270,6 @@
   line-height: 1.1;
   color: rgb(var(--hud-gold));
 }
-.deep-tile[data-side="own"] .deep-tile__owner {
-  color: var(--hud-own);
-}
-.deep-tile[data-side="ally"] .deep-tile__owner {
-  color: var(--hud-ally);
-}
-.deep-tile[data-side="rival"] .deep-tile__owner,
 .deep-tile[data-deep-beast] .deep-tile__owner {
   color: var(--hud-bad);
 }

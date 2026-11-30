@@ -1,6 +1,11 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { StructureType } from "@bibliothecadao/types";
+import { configManager } from "@bibliothecadao/eternum";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { GameProvider } from "@/hooks/context/game-context";
+import { aspectVariables } from "@/tokens";
 
 import { NewsHeadlineBanner } from "./news-headline-banner";
 import { buildCaptureHeadline } from "./capture-headline";
@@ -97,4 +102,55 @@ it("says a player's name is unavailable when identity's ask fails, never the sta
 
 it("still names a player identity answered for with no claimed name by the unclaimed rule", async () => {
   await show(fell(0x5eed0abcn), (line) => expect(line).toMatch(/^Lord 0abc took it\.$/));
+});
+
+it("colours headline player names by their NativeFactStore Aspect", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const store = new NativeFactStore();
+  configManager.setActiveGame(1);
+  store.applyFacts([
+    {
+      model: "Structure",
+      key: "0x1:88",
+      value: {
+        game_id: 1,
+        entity_id: 88,
+        owner: "0x5eed0292",
+        base: {
+          troop_max_guard_count: 1,
+          troop_max_explorer_count: 1,
+          created_at: 1,
+          category: StructureType.Realm,
+          level: 0,
+          starting_troops_granted: true,
+        },
+        resources_packed: "0",
+        metadata: { realm_id: 88, order: 1, has_wonder: false, village_realm: 0, mine_kind: 0, deepest_depth: 0 },
+      },
+    },
+    { model: "HomeAspect", key: "0x1:88", value: { game_id: 1, home: 88, aspect: 4 } },
+  ] as never);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <GameProvider value={{ store } as never} account={{ address: "0x5eed0292" } as never}>
+          <NewsHeadlineBanner headline={fell(0x5eed0292n)} />
+        </GameProvider>,
+      ),
+    );
+    await act(async () => {
+      answer();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const node = container.querySelector<HTMLElement>(".ui-banner__line .ui-aspect-name")!;
+    expect(node.textContent).toBe("Maelis");
+    expect(node.getAttribute("data-aspect")).toBe("4");
+    expect(node.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(4)["--hud-aspect"]);
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
 });

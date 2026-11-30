@@ -1,7 +1,7 @@
 import type { SiteKind } from "@bibliothecadao/eternum";
-import { LORDS, formatShort, layerName } from "@bibliothecadao/types";
+import { LORDS, formatShort, layerName, orderAspect } from "@bibliothecadao/types";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { HudButton, HudChip, HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { HudAspectName, HudButton, HudChip, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { TARGET_MARKS } from "../sites/site-marks";
 import { OrderEmblem, OrderLine } from "@/ui/design-system/kit/order-emblem";
 import { CHESTS, ESSENCE, LABOR, LAYER, SEASON, SITES_CLEARED, VISIT } from "@/ui/design-system/kit/words";
@@ -45,7 +45,11 @@ export const SeasonDetailSheet = ({
   onVisit?: () => void;
   onClose: () => void;
 }) => (
-  <HudSheet label={label} onClose={onClose}>
+  <HudSheet
+    label={label}
+    title={<HudAspectName aspect={orderAspect(detail.order)}>{label}</HudAspectName>}
+    onClose={onClose}
+  >
     <div className="flex flex-col gap-3">
       <header className="flex items-center justify-between gap-2.5">
         {detail.order > 0 ? (

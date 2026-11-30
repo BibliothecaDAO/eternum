@@ -6,7 +6,7 @@ import { PlayerSeatMark } from "@/hooks/use-watched-side";
 import { LordName } from "./realm-marks";
 import { entryRealmPainting } from "@/ui/design-system/home-icons";
 import { configManager, devCosmeticsUnlocked, type ExpeditionRules } from "@bibliothecadao/eternum";
-import { validUnixSeconds } from "@bibliothecadao/types";
+import { orderAspect, validUnixSeconds } from "@bibliothecadao/types";
 import { fetchHeraldLeaderboard, requireShard, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import { useState } from "react";
 import { seasonDay } from "../hud/day-clock";
 import { type SeasonDetail, SeasonDetailSheet } from "./season-detail";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "./season-list";
-import { seasonPodium } from "./season-pool";
+import { boardEntryAspect, seasonPodium } from "./season-pool";
 import { findOwnEntry, ownRank, wholeLords, earnedResource } from "./standings";
 import { FrontierAspectPage, useAspectBoard } from "../aspect/aspect-page";
 import { useRacesAspects } from "../aspect/races-aspects";
@@ -61,7 +61,15 @@ const useSeasonPodium = (own: string | undefined): SeasonPodiumPlace[] | null | 
       holder:
         typeof holder === "string"
           ? holder
-          : { name: <LordName account={holder.address} you={holder.address === own} /> },
+          : {
+              name: (
+                <LordName
+                  account={holder.address}
+                  aspect={boardEntryAspect(board.data.entries, holder.address)}
+                  you={holder.address === own}
+                />
+              ),
+            },
     }))
   );
 };
@@ -167,7 +175,7 @@ const listRow = (entry: Entry, own: boolean, names: PlayerNames, devUnlocked: bo
   name: (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
       <PlayerSeatMark account={entry.address} name={names.text(entry.address)} />
-      <LordName account={entry.address} you={own} />
+      <LordName account={entry.address} aspect={orderAspect(entry.order)} you={own} />
     </span>
   ),
   label: names.text(entry.address),

@@ -9,6 +9,7 @@ import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AGE_LOCKUP, iconDefinition, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { HudAspectName } from "@/ui/design-system/kit/hud-elements";
 import { paintingFile } from "@/ui/design-system/kit/paintings";
 import { DAY, DAY_SHARE_WORDS } from "@/ui/design-system/kit/words";
 import { dayTotalCells, type DayTotals } from "@/ui/features/frontier/log/day-totals";
@@ -90,7 +91,9 @@ const Player = ({ shared }: { shared: SharedDay }) => {
           </span>
         )}
       </span>
-      <span className="season-card__name">{name}</span>
+      <HudAspectName aspect={aspect} className="season-card__name">
+        {name}
+      </HudAspectName>
       <span className="day-card__realm">{shared.realm.name}</span>
       <b className="season-card__big day-card__day">{`${DAY} ${shared.day}`}</b>
       {shared.rank && (

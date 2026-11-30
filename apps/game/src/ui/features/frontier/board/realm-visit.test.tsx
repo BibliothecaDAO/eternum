@@ -20,6 +20,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { disposeGameSyncSession, installActiveGameClient, startRealmVisit } from "@/sync/active-game-client";
 import { configManager, type GameClient } from "@bibliothecadao/eternum";
 import { type GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { aspectVariables } from "@/tokens";
 import { RealmVisitFoot, SpectatedPlayerChip, useRealmVisitNavigation } from "./realm-visit";
 
 const realmRow = (entityId: number, owner: string) => ({
@@ -283,4 +284,24 @@ it("replays no visit when the layout changes, desktop to phone and back, after t
   renderFoot(null, "desktop");
   expect(host.querySelector("div > [role='status']")).not.toBeNull();
   expect(goTo).not.toHaveBeenCalled();
+});
+
+it("colours the spectated player chip in their NativeFactStore Aspect", () => {
+  act(() =>
+    store.applyFacts([
+      realmRow(8, "0x222"),
+      { model: "HomeAspect", key: "0x1:8", value: { game_id: 1, home: 8, aspect: 3 } },
+    ] as never),
+  );
+  act(() =>
+    root.render(
+      <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+        <SpectatedPlayerChip player="0x222" onOpen={() => {}} />
+      </GameProvider>,
+    ),
+  );
+  const node = host.querySelector<HTMLElement>("[data-spectated-player] .ui-aspect-name")!;
+  expect(node.textContent).toBe("Rival");
+  expect(node.getAttribute("data-aspect")).toBe("3");
+  expect(node.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(3)["--hud-aspect"]);
 });

@@ -15,6 +15,8 @@ interface GameContextType extends GameClientSetup {
 
 const GameContext = createContext<GameContextType | null>(null);
 
+export const useOptionalGame = () => useContext(GameContext);
+
 /** The booted game's setup and the account playing it; only the game layout renders inside a GameProvider. */
 export const useGame = () => {
   const value = useContext(GameContext);

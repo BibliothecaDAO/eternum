@@ -200,6 +200,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
                                 content={message.content}
                                 names={mentionable.names}
                                 me={mentionable.me}
+                                aspectOfName={(name) => mentionable.aspectByName?.get(name.toLowerCase()) ?? null}
                                 onLink={links.open}
                               />
                             )}
