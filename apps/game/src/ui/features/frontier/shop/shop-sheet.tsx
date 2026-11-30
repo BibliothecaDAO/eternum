@@ -821,7 +821,7 @@ const FragmentsTopUpRow = ({
 
 export const ShopCodeField = () => {
   const owner = useIdentitySessionStore((state) => notificationOwnerOf(state.session));
-  const { redeem, refusal } = useRedeemSealCode(owner);
+  const { redeem, refusalLine } = useRedeemSealCode(owner);
   const [code, setCode] = useState("");
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -855,8 +855,8 @@ export const ShopCodeField = () => {
           {SEAL_CODE_WORDS.redeem}
         </HudButton>
       </span>
-      {refusal && <HudNotice tone="warn" line={SEAL_CODE_WORDS.refused[refusal]} />}
-      {redeem.isError && !refusal && (
+      {refusalLine && <HudNotice tone="warn" line={refusalLine} />}
+      {redeem.isError && !refusalLine && (
         <HudNotice tone="bad" line={failureLine("season")} retry={() => redeem.mutate(code)} />
       )}
     </form>

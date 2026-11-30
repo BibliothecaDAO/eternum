@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IdentityRequestError, isSealCodeRefusal, type SealCodeRefusal } from "@realms-world/identity";
+import { IdentityRequestError, isSealCodeRefusal, isShopRelayRefusal } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { playSound } from "@/audio/sound-cues";
+import { SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 const sealCodeKey = (owner: string | null) => ["sealCode", owner] as const;
 
@@ -22,8 +23,12 @@ export const useRedeemSealCode = (owner: string | null) => {
       client.setQueryData(sealCodeKey(owner), saved);
     },
   });
-  return { redeem, refusal: refusalOf(redeem.error) };
+  return { redeem, refusalLine: refusalLineOf(redeem.error) };
 };
 
-const refusalOf = (error: unknown): SealCodeRefusal | undefined =>
-  error instanceof IdentityRequestError && isSealCodeRefusal(error.code) ? error.code : undefined;
+const refusalLineOf = (error: unknown): string | undefined => {
+  if (!(error instanceof IdentityRequestError)) return undefined;
+  if (isSealCodeRefusal(error.code)) return SEAL_CODE_WORDS.refused[error.code];
+  if (isShopRelayRefusal(error.code)) return SHOP_WORDS.refused[error.code];
+  return undefined;
+};

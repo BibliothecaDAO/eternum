@@ -326,6 +326,7 @@ import {
   sharerName,
   type InvitedFriendState,
   type SealCodeRefusal,
+  type ShopRelayRefusal,
   type SocialProvider,
 } from "@realms-world/identity";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
@@ -1696,6 +1697,14 @@ export const SHOP_WORDS = {
     packs: "Packs",
     seal: "Seal",
   },
+  refused: {
+    seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
+    pack_already_claimed: "You already bought this once-only pack.",
+    already_credited: "This purchase was already delivered.",
+    game_ended: "This season has already ended.",
+    game_not_found: "This season could not be found.",
+    item_count_overflow: "Your bag cannot hold more of this item.",
+  } satisfies Record<ShopRelayRefusal, string>,
 } as const;
 
 export const FRAGMENTS_PAGE_WORDS = {
@@ -1774,8 +1783,7 @@ export const FRAGMENTS_PAGE_WORDS = {
     quote_paid: "This price was already paid.",
     transaction_used: `That payment already bought ${FRAGMENTS}.`,
     unknown_quote: "This price expired. Choose again.",
-    seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
-    pack_already_claimed: "You already bought this once-only pack.",
+    ...SHOP_WORDS.refused,
   },
 } as const;
 

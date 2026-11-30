@@ -1,7 +1,25 @@
 // @vitest-environment node
 import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Group, Mesh, MeshStandardMaterial, Texture, Vector3, type Material } from "three";
+import {
+  Group,
+  HalfFloatType,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Mesh,
+  MeshStandardMaterial,
+  NoToneMapping,
+  PerspectiveCamera,
+  RenderTarget,
+  SRGBColorSpace,
+  Scene,
+  Texture,
+  Vector3,
+  WebGPUCoordinateSystem,
+  type Material,
+} from "three";
+import { context, emissive, mrt, output } from "three/tsl";
+import * as THREE_WEBGPU from "three/webgpu";
 import { describe, expect, it, vi } from "vitest";
 import { mapAnimationTime } from "../../effects/endgame/state";
 import { isProcgenMasonryMaterial } from "../../structures/procgen-masonry-material";
@@ -517,5 +535,117 @@ describe("Procedural naval fleet kit", () => {
     const shipsDir = fileURLToPath(new URL("../../../../public/models/ships", import.meta.url));
     const remaining = existsSync(shipsDir) ? readdirSync(shipsDir).filter((file) => file.endsWith(".glb")) : [];
     expect(remaining).toEqual([]);
+  });
+
+  it("compiles Fleet Ownership sail and pennant materials cleanly to WGSL with MRT outputs and pre-instance cloth motion", () => {
+    const buildMrtWgsl = (object: Mesh) => {
+      const mrtNode = mrt({ output, emissive });
+      const rt = new RenderTarget(64, 64, { count: 2 });
+      rt.textures[0]!.name = "output";
+      rt.textures[1]!.name = "emissive";
+      const renderer = {
+        backend: {
+          isWebGPUBackend: true,
+          capabilities: { getUniformBufferLimit: () => 65536, getMaxAnisotropy: () => 1 },
+          utils: { getTextureSampleData: () => ({ primarySamples: 1 }) },
+          hasFeature: () => false,
+          compatibilityMode: false,
+        },
+        hasFeature: () => false,
+        coordinateSystem: WebGPUCoordinateSystem,
+        toneMapping: NoToneMapping,
+        outputColorSpace: SRGBColorSpace,
+        shadowMap: { enabled: false },
+        lighting: { enabled: false },
+        getOutputRenderTarget: () => rt,
+        getRenderTarget: () => rt,
+        getColorBufferType: () => HalfFloatType,
+        getMRT: () => mrtNode,
+        isWebGPURenderer: true,
+        contextNode: context({}),
+        library: {
+          fromMaterial: (material: Material) => material,
+          getLightingModel: () => null,
+          getToneMappingFunction: () => null,
+        },
+        nodes: { getCacheKey: () => 0 },
+        depth: true,
+        debug: { diagnostics: { keywords: false } },
+        inspector: { init: () => {} },
+      };
+      const WgslBuilderCtor = (
+        THREE_WEBGPU as unknown as {
+          WGSLNodeBuilder: new (
+            mesh: Mesh,
+            targetRenderer: unknown,
+          ) => {
+            scene: Scene;
+            camera: PerspectiveCamera;
+            build(): void;
+            vertexShader?: string;
+            fragmentShader?: string;
+          };
+        }
+      ).WGSLNodeBuilder;
+      const builder = new WgslBuilderCtor(object, renderer);
+      builder.scene = new Scene();
+      builder.camera = new PerspectiveCamera();
+      builder.build();
+      rt.dispose();
+      return { vertex: builder.vertexShader ?? "", fragment: builder.fragmentShader ?? "" };
+    };
+
+    const locationsIn = (wgsl: string, sectionPattern: RegExp): string[] => {
+      const match = sectionPattern.exec(wgsl);
+      return match ? [...match[1]!.matchAll(/@location\(\s*(\d+)\s*\)/g)].map((entry) => entry[1]!) : [];
+    };
+
+    const template = createProceduralShipTemplate("knight", 3);
+    bakeShipWorldScale(template);
+    const sailSource = template.getObjectByName("Sail_0") as Mesh;
+    const pennantSource = template.getObjectByName("Pennant_0") as Mesh;
+    const sailMat = createOwnershipSailMaterial(sailSource.material as MeshStandardMaterial);
+    const pennantMat = createOwnershipPennantMaterial(pennantSource.material as MeshStandardMaterial);
+
+    try {
+      for (const [geometry, material, label] of [
+        [sailSource.geometry, sailMat, "Fleet Ownership sail"],
+        [pennantSource.geometry, pennantMat, "Fleet Ownership pennant"],
+      ] as const) {
+        expect(material.fragmentNode, `${label} must stay on standard MRT output`).toBeNull();
+        const instanced = new InstancedMesh(geometry, material, 4);
+        instanced.instanceColor = new InstancedBufferAttribute(new Float32Array(4 * 3), 3);
+
+        const instancedWgsl = buildMrtWgsl(instanced);
+        expect(instancedWgsl.fragment, `${label} writes output target`).toMatch(/@location\(\s*0\s*\)/);
+        expect(instancedWgsl.fragment, `${label} writes emissive target`).toMatch(/@location\(\s*1\s*\)/);
+
+        const vertexVaryings = locationsIn(instancedWgsl.vertex, /struct\s+VaryingsStruct\s*\{([\s\S]*?)\}/);
+        const fragmentInputs = locationsIn(instancedWgsl.fragment, /@fragment\s*fn\s+main\(([\s\S]*?)\)\s*->/);
+        expect(fragmentInputs.length, `${label} declares fragment varyings`).toBeGreaterThan(0);
+        for (const loc of fragmentInputs) {
+          expect(vertexVaryings, `${label} varying location ${loc}`).toContain(loc);
+        }
+
+        const positionAssigns = [...instancedWgsl.vertex.matchAll(/positionLocal\s*=\s*([^;]+);/g)].map((entry) =>
+          entry[1]!.trim(),
+        );
+        expect(positionAssigns.length, `${label} updates positionLocal before instancing`).toBeGreaterThanOrEqual(3);
+        expect(positionAssigns.at(-1), `${label} applies instanceMatrix last`).toMatch(/instanceIndex/);
+
+        const plainMesh = new Mesh(geometry, material);
+        const plainWgsl = buildMrtWgsl(plainMesh);
+        const plainVaryings = locationsIn(plainWgsl.vertex, /struct\s+VaryingsStruct\s*\{([\s\S]*?)\}/);
+        const plainInputs = locationsIn(plainWgsl.fragment, /@fragment\s*fn\s+main\(([\s\S]*?)\)\s*->/);
+        for (const loc of plainInputs) {
+          expect(plainVaryings, `${label} non-instanced varying location ${loc}`).toContain(loc);
+        }
+        expect(plainWgsl.fragment).not.toContain("vInstanceColor");
+      }
+    } finally {
+      sailMat.dispose();
+      pennantMat.dispose();
+      disposeTemplate(template);
+    }
   });
 });

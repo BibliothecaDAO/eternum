@@ -908,3 +908,48 @@ it("shows no Link wallet action in the Shop header for signed-out visitors", asy
   expect(page.querySelector("[data-sign-in-card]")).not.toBeNull();
   expect(page.querySelector("[data-shop-link-wallet]")).toBeNull();
 });
+
+it("surfaces 409 relay refusals cleanly on fragment bundle checkout, delivery polling, and gift seal codes without Try again", async () => {
+  setViewportWidth(1440);
+  installWallet("argentX", { account: WALLET });
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
+  vi.spyOn(identityClient, "priceFragments")
+    .mockRejectedValueOnce(new IdentityRequestError(409, "game_ended"))
+    .mockRejectedValueOnce(new IdentityRequestError(409, "game_not_found"))
+    .mockRejectedValueOnce(new IdentityRequestError(409, "already_credited"));
+
+  const page = await mount();
+  for (const code of ["game_ended", "game_not_found", "already_credited"] as const) {
+    await press(page, FRAGMENTS_PAGE_WORDS.pay(500));
+    await settled(() => expect(page.textContent).toContain(SHOP_WORDS.refused[code]));
+    expect(page.textContent).not.toContain(code);
+    expect(page.textContent).not.toContain(TRY_AGAIN);
+  }
+
+  vi.spyOn(identityClient, "redeemSealCode").mockRejectedValueOnce(new IdentityRequestError(409, "seal_already_held"));
+  await vi.waitFor(() => expect(page.querySelector('[data-seal-code="open"]')).not.toBeNull());
+  const codeInput = page.querySelector<HTMLInputElement>('[data-seal-code="open"] input')!;
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(codeInput, "ABCD1234");
+    codeInput.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => {
+    page.querySelector<HTMLFormElement>('[data-seal-code="open"] form')!.requestSubmit();
+  });
+  await settled(() => expect(page.textContent).toContain(SHOP_WORDS.refused.seal_already_held));
+  expect(page.textContent).not.toContain("seal_already_held");
+  expect(page.textContent).not.toContain(TRY_AGAIN);
+  await unmounts.pop()!();
+
+  localStorage.setItem(
+    "realms.fragment-payment:realms-1",
+    JSON.stringify({ quoteId: QUOTE.id, hash: "0xdeadbeef", fragments: 500, rail: "starknet" }),
+  );
+  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValueOnce(new IdentityRequestError(409, "game_ended"));
+  const deliveryPage = await mount();
+  await settled(() => expect(deliveryPage.textContent).toContain(SHOP_WORDS.refused.game_ended));
+  expect(deliveryPage.textContent).not.toContain("game_ended");
+  expect(deliveryPage.textContent).not.toContain(TRY_AGAIN);
+  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+});
