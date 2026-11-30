@@ -19,6 +19,7 @@ import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
+import { useAwaitDirectoryBlock, useDirectory } from "../herald";
 import { Loading } from "../loading";
 import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
@@ -120,6 +121,8 @@ export function useShopCheckout({
   onDismiss?: () => void;
 }): ShopCheckoutController {
   const queryClient = useQueryClient();
+  const confirmedBlock = useDirectory().data?.confirmedBlock ?? 0;
+  const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const [selection, setSelection] = useState<CheckoutSelection | null>(initialSelection);
   const [paying, setPaying] = useState<Paying | null>(null);
   const [sent, setSent] = useState<SentPayment | null>(() => sentPaymentOf(account));
@@ -212,7 +215,8 @@ export function useShopCheckout({
     forgetPayment(account);
     setSentSettled(true);
     void invalidateLordsBalance(queryClient);
-  }, [account, queryClient]);
+    awaitDirectoryBlock(confirmedBlock + 1);
+  }, [account, queryClient, awaitDirectoryBlock, confirmedBlock]);
 
   return {
     selection,
