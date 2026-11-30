@@ -152,7 +152,14 @@ export const LabDoorway = () => {
     <DoorwayScreen
       view={doorway.view}
       realm={doorway.realm}
-      game={state === "waiting" ? { ...LAB_FRONTIER, clock: { start_main_at: now + LAB_SEASON_WAIT } } : LAB_FRONTIER}
+      game={
+        state === "waiting"
+          ? {
+              ...LAB_FRONTIER,
+              clock: { start_settling_at: now + LAB_SEASON_WAIT, start_main_at: now + LAB_SEASON_WAIT },
+            }
+          : LAB_FRONTIER
+      }
       onRetry={noop}
       onOpenRealm={noop}
       onSignIn={noop}
