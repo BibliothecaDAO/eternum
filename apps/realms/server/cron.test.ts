@@ -1,0 +1,50 @@
+import { Effect } from "effect";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { IdentityEnv } from "./env";
+
+const ran = vi.hoisted(() => ({ steps: [] as string[], failing: new Set<string>() }));
+const step = vi.hoisted(() => (name: string) => async () => {
+  ran.steps.push(name);
+  if (ran.failing.has(name)) throw new Error(`${name} down`);
+});
+vi.mock("./fragment-payments", () => ({ fragmentPaymentWorldOf: () => ({}), settleFragmentPayments: step("settle") }));
+vi.mock("./wallet-changes", () => ({
+  deliverWalletNotices: () => Effect.promise(step("notices")),
+}));
+vi.mock("./wallet-notices", () => ({ resendWalletNotices: () => ({}) }));
+vi.mock("./directory", () => ({ superviseNotifiers: step("notifiers") }));
+vi.mock("./auth", () => ({ walletChainServicesOf: () => ({ paymaster: { canSponsor: false } }) }));
+vi.mock("./account-deletion", () => ({ finishAccountDeletions: step("deletions") }));
+vi.mock("./seal-codes", () => ({ deliverQueuedSealGrants: step("seals"), sealCodeWorldOf: () => ({}) }));
+vi.mock("./shares", () => ({ settleShareInvites: step("shares"), shareWorldOf: () => ({}) }));
+import { identityCronSteps, runCronSteps } from "./cron";
+
+const cron = () => runCronSteps(identityCronSteps({} as IdentityEnv));
+const everyStep = ["settle", "notices", "notifiers", "deletions", "seals", "shares"];
+
+beforeEach(() => {
+  ran.steps.length = 0;
+  ran.failing.clear();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+it("settles shop payments before any other cron step", async () => {
+  await cron();
+  expect(ran.steps).toEqual(everyStep);
+});
+
+it("runs shop settlement and every later step when an earlier step throws, then fails the cron naming it", async () => {
+  ran.failing.add("notices");
+  ran.failing.add("deletions");
+  await expect(cron()).rejects.toThrow("identity_cron_steps_failed: deliver wallet notices, finish account deletions");
+  expect(ran.steps).toEqual(everyStep);
+  expect(console.error).toHaveBeenCalledWith(
+    JSON.stringify({ event: "identity_cron_step_failed", step: "finish account deletions", error: "deletions down" }),
+  );
+});
+
+it("runs every other step when shop settlement throws", async () => {
+  ran.failing.add("settle");
+  await expect(cron()).rejects.toThrow("identity_cron_steps_failed: settle shop payments");
+  expect(ran.steps).toEqual(everyStep);
+});

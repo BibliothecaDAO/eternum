@@ -363,7 +363,7 @@ How to play: https://docs.realms.party/frontier/
 
 The labels come from `apps/game/src/ui/design-system/kit/words.ts` (`connect`, `playFree`, `sendCode`, `newCode`,
 `resume`). The limits come from `packages/identity/src/account-rules.ts` (`SIGN_IN_CODE_SECONDS`, `SESSION_SECONDS`),
-`auth.ts` (`allowedAttempts: 3`) and `apps/realms/wrangler.jsonc` (`SIGN_IN_CODE_RATE_LIMIT`: 3 a minute per email).
+`auth.ts` (`allowedAttempts: 3`) and `apps/realms/wrangler.jsonc` (`CODE_RATE_LIMIT`: 3 a minute per email).
 
 ### 5.3 Review notes
 

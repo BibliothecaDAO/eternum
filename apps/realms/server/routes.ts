@@ -45,6 +45,7 @@ import {
   handleGiftedSealCodes,
   handleOperatorSealCodes,
   handleSealCode,
+  sealCodeKeysOf,
   sealCodeWorldOf,
 } from "./seal-codes";
 import { handleNotificationPreferences } from "./notification-preferences";
@@ -161,12 +162,16 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/opening") return handleOpeningProgress(request, auth, env.DB);
   if (pathname === "/api/order-intent")
     return handleOrderIntent(request, auth, env.DB, () => readSeasonStart(env.LAUNCH));
-  if (pathname === "/api/seal-code") return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard));
+  if (pathname === "/api/seal-code") {
+    if (request.method === "POST" && !(await withinPublicBudget(env, "seal-code", request)))
+      return json({ error: "too_many_attempts" }, 429);
+    return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard));
+  }
   if (pathname === "/api/seal-code/gifted")
     return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard, nowSeconds));
   if (pathname === "/api/operator/seal-codes") {
     if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
-    return handleOperatorSealCodes(request, env.DB, env.OPERATOR_TOKEN, nowSeconds);
+    return handleOperatorSealCodes(request, env.DB, sealCodeKeysOf(env), nowSeconds);
   }
   if (pathname === "/api/shop/purchase-check")
     return handlePurchaseCheck(request, auth, { access: shopAccessOf(env, platform.fetchShard, nowSeconds) });
@@ -270,7 +275,7 @@ const codeAccess = async (env: IdentityEnv, request: Request, sendsCode: boolean
     .json()
     .catch(() => ({}))) as { email?: unknown };
   const address = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (address && !(await env.SIGN_IN_CODE_RATE_LIMIT.limit({ key: address })).success)
+  if (address && !(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success)
     return json({ error: "too_many_codes" }, 429);
   return null;
 };
