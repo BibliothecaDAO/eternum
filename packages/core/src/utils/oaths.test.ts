@@ -2,13 +2,7 @@ import { orders, TroopTier, TroopType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeOathConstants as oaths } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import {
-  chooseOath,
-  isOathSlotRerolled,
-  oathCards,
-  oathRerollIndex,
-  rerollOath,
-} from "./oaths";
+import { chooseOath, isOathSlotRerolled, oathCards, oathRerollIndex, rerollOath } from "./oaths";
 
 const pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
 const progress: NativeRows["ArmyProgress"] = {
@@ -73,7 +67,12 @@ describe("Oath picks", () => {
 
     const afterSlot0 = rerollOath(afterSlot1, afterSlot1.oath_pick, 0, oaths.GIANTS);
     expect(afterSlot0.oath_pick).toBe(
-      oaths.GIANTS - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + (oaths.REROLLED << 1) + (oaths.REROLLED << 2),
+      oaths.GIANTS -
+        1 +
+        ((oaths.SKILL - 1) << 4) +
+        ((oaths.RAGE - 1) << 8) +
+        (oaths.REROLLED << 1) +
+        (oaths.REROLLED << 2),
     );
     expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.GIANTS)).toBeNull();
     expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.RAGE)).toBe(2);

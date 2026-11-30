@@ -56,7 +56,9 @@ vi.mock("@/hooks/context/game-context", () => ({
   }),
 }));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
-  useNativeFacts: () => ({ store: { get: (model: string) => (model === "ArmyProgress" ? state.progress : undefined) } }),
+  useNativeFacts: () => ({
+    store: { get: (model: string) => (model === "ArmyProgress" ? state.progress : undefined) },
+  }),
 }));
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
 vi.mock("../hud/dock-armies", () => ({ useDockArmies: () => [army] }));
