@@ -259,7 +259,7 @@ it("turns both attacker and defender toward each other in playCombatClips and pr
     resolveArmyPlacement: () => new Vector3(1, 0, 2),
     resolveArmyHeraldry: () => ({ clothColor: "#22aa44", shieldEmblem: undefined }),
     syncArmyAuxiliaryPresentation: vi.fn(),
-  }) as ArmyManager & { refreshArmyInstance(army: unknown, slot: number, modelType: ModelType): void };
+  }) as ArmyManager;
 
   manager.playCombatClips(42, 77, origin, target);
   expect(setEntityFacing).toHaveBeenNthCalledWith(1, 42, target);
@@ -267,7 +267,9 @@ it("turns both attacker and defender toward each other in playCombatClips and pr
   expect(strike).toHaveBeenCalledWith(42, target);
   expect(takeBlow).toHaveBeenCalledWith(77, origin);
 
-  manager.refreshArmyInstance(armyRecord, 0, ModelType.Knight1);
+  (
+    manager as unknown as { refreshArmyInstance(army: unknown, slot: number, modelType: ModelType): void }
+  ).refreshArmyInstance(armyRecord, 0, ModelType.Knight1);
   expect(updateInstance).toHaveBeenCalledTimes(1);
   expect(updateInstance.mock.calls[0][4]).toBe(preservedRotation);
 });
