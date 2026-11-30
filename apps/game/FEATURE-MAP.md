@@ -712,9 +712,9 @@ building's thumbnail against the scene's model selection.
 Art → **Biomes** with Structures & sites (`/lab/biomes?structures=1`) shows the production settlement, city, kingdom and
 empire at true scale. City and kingdom have warm upper glass; empire has four lower oak shutters and six upper warm
 windows. The treatment is baked into the three production models; there is no window-treatment selector. Settlement and
-wonders keep their own materials. A realm wearing a Devcon or Golden Devcon skin draws that kit
-(`devcon-realm-kit.ts`) on the map and cuts its realm view's castle and walls from it:
-`/lab/game?scenario=devcon-skin&scene=hex` and `scenario=devcon-golden-skin`, the built Kingdom in a dev game.
+wonders keep their own materials. A realm wearing a Devcon or Golden Devcon skin draws that kit (`devcon-realm-kit.ts`)
+on the map and cuts its realm view's castle and walls from it: `/lab/game?scenario=devcon-skin&scene=hex` and
+`scenario=devcon-golden-skin`, the built Kingdom in a dev game.
 
 ### T1 Troops
 
@@ -823,8 +823,8 @@ same `Icon` / `IconMeaning` contract; its page migration needs no icon migration
 
 ## Workshop — Craft Yard
 
-Open `/lab/biomes?structures=1` (Art → Biomes, Structures & sites). The row shows the production Workshop beside every
-other structure the map draws, at scale one on game terrain; drag to orbit and scroll to inspect.
+Open `/lab/game?scenario=painted-buildings&scene=hex`: the built Kingdom's realm board, the game's own scene, with every
+Frontier building on a plot, the Workshop among them; drag to orbit and scroll to inspect.
 
 On a realm board, built Workshops use Craft Yard; the center keeps its realm, village or camp model. Hovering a Workshop
 names it Workshop. Construction cards use its model render. `/lab/kit/construction` includes the Workshop card at
@@ -837,9 +837,10 @@ To regenerate only the Workshop thumbnail with the shared 85% fill normalizer:
 
 ## Frontier buildings — painted set
 
-Open `/lab/biomes?structures=1` (Art → Biomes, Structures & sites): the map's buildings, sites, Shrine & Well, the
-Fallen Realm Ruins, the Spire and the realm castles (procedural `base-realm-kit.ts`) at scale one on game terrain, on
-every biome and layer.
+Open `/lab/game?scenario=painted-buildings&scene=hex` for the realm board: the built Kingdom with every Frontier
+building on a plot, at the Kingdom's tier, through the game's own scene. Open `/lab/biomes?structures=1` (Art → Biomes,
+Structures & sites) for the world map's side: the sites, Shrine & Well, the Fallen Realm Ruins, the Spire and the realm
+castles (procedural `base-realm-kit.ts`) at scale one on game terrain, on every biome and layer.
 
 In a Frontier game a player meets the set here (the paths are chosen in `src/config/game-modes/index.ts`,
 `src/three/scenes/hexception-building-model.ts` and `src/three/managers/map-site-manager.ts`): on the realm board
