@@ -304,6 +304,12 @@ export async function runDevicePasses({
   const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
     : [...(await liveFrontierGames(baseUrl)), labTarget(baseUrl, "deep")];
+  const unknown = (games ?? []).filter((name) => !everyTarget.some((game) => game.name === name));
+  if (unknown.length > 0) {
+    throw new Error(
+      `--games names no target: ${unknown.join(", ")}; the targets are ${everyTarget.map((game) => game.name).join(", ")}`,
+    );
+  }
   const targets = games ? everyTarget.filter((game) => games.includes(game.name)) : everyTarget;
   for (const game of targets) {
     const founding = game.playItem
