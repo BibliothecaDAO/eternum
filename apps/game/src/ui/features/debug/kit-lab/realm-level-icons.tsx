@@ -67,7 +67,12 @@ export function RealmLevelIcons() {
                   {option ? (
                     <Icon name={realmMeaning(level)} size={size} />
                   ) : (
-                    <img src={`/lab/facets/realm-level-icons/shipped-${level}.webp`} alt="" width={size} height={size} />
+                    <img
+                      src={`/lab/facets/realm-level-icons/shipped-${level}.webp`}
+                      alt=""
+                      width={size}
+                      height={size}
+                    />
                   )}
                 </div>
               </figure>
