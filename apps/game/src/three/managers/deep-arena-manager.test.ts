@@ -1,10 +1,9 @@
-import { Color, InstancedMesh, Mesh, type Material, Scene } from "three";
+import { Color, Mesh, type Material, Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configManager, dayAtIndex, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { deepGateTiles } from "@bibliothecadao/eternum/game-client";
 import { aspects } from "@bibliothecadao/types";
 import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
-import { isProcgenMasonryMaterial } from "../structures/procgen-masonry-material";
 import { DEEP_FLOOR } from "../terrain/deep-floor-material";
 import { FLAT_TERRAIN_SURFACE } from "../terrain/terrain-surface";
 import { DeepArenaManager } from "./deep-arena-manager";
@@ -104,7 +103,7 @@ describe("the Deep arena", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("colours the viewer's own gate green and every other Aspect gate from the Aspect palette", () => {
+  it("colours the viewer's own gate green and every other Aspect gate from the Aspect palette", async () => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
     viewer.address = 42n;
     const rules = geometry;
@@ -128,21 +127,28 @@ describe("the Deep arena", () => {
     const scene = new Scene();
     const manager = new DeepArenaManager(scene, store as never, FLAT_TERRAIN_SURFACE);
     const arena = scene.getObjectByName("deep-arena")!;
-    const veil = arena.children.find(
-      (child): child is InstancedMesh => child instanceof InstancedMesh && child.renderOrder === 2,
-    )!;
+    const portalEdge = (aspect: number) => {
+      let edge: Color | undefined;
+      arena.getObjectByName(`deep-gateway-${aspect}`)!.traverse((node) => {
+        const paint = node instanceof Mesh ? (node.material as Material).userData.deepGatePortal : undefined;
+        if (paint) edge = paint.edge.value;
+      });
+      return edge;
+    };
     const gates = deepGateTiles(rules, dayOne, spacing);
-    const actual = new Color();
-    gates.forEach((gate, index) => {
-      veil.getColorAt(index, actual);
-      expect(actual.getHex()).toBe(new Color(gate.aspect === 2 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex());
-    });
+    await vi.waitFor(() => expect(gates.every((gate) => portalEdge(gate.aspect))).toBe(true));
+    for (const gate of gates) {
+      expect(portalEdge(gate.aspect)!.getHex()).toBe(
+        new Color(gate.aspect === 2 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex(),
+      );
+    }
     ownAspect = 4;
     onStoreChange?.([{ model: "HomeAspect" }]);
-    gates.forEach((gate, index) => {
-      veil.getColorAt(index, actual);
-      expect(actual.getHex()).toBe(new Color(gate.aspect === 4 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex());
-    });
+    for (const gate of gates) {
+      expect(portalEdge(gate.aspect)!.getHex()).toBe(
+        new Color(gate.aspect === 4 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex(),
+      );
+    }
     manager.destroy();
   });
 
@@ -174,13 +180,11 @@ describe("the Deep arena", () => {
     release.splice(0).forEach((resolve) => resolve());
     await vi.waitFor(() => expect(gateGroups.every((group) => group.children.length === 1)).toBe(true));
     for (const group of gateGroups) {
-      let hasProcgenMasonry = false;
+      let portals = 0;
       group.traverse((node) => {
-        if (node instanceof Mesh && isProcgenMasonryMaterial(node.material as Material)) {
-          hasProcgenMasonry = true;
-        }
+        if (node instanceof Mesh && node.name.startsWith("deep-gate-portal")) portals += 1;
       });
-      expect(hasProcgenMasonry).toBe(true);
+      expect(portals).toBe(1);
     }
     manager.destroy();
   });

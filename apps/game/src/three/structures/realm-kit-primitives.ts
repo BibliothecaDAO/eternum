@@ -99,6 +99,8 @@ export function piece(geometry: BufferGeometry, color: string, x = 0, y = 0, z =
   return { geometry, color };
 }
 
+const EDGE_WEAR = 0.12;
+
 export function combineParts(parts: KitPart[]): BufferGeometry {
   const geometries = parts.map(({ geometry, color }, partIndex) => {
     const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
@@ -110,16 +112,18 @@ export function combineParts(parts: KitPart[]): BufferGeometry {
     const tint = new Color(color);
     tint.offsetHSL(0, 0, Math.sin(partIndex * 17.13) * 0.02);
     const normal = flat.getAttribute("normal");
+    const edges = flat.getAttribute("wear");
     const faceTint = new Color();
     const colors = new Float32Array(positions.count * 3);
     for (let vertex = 0; vertex < positions.count; vertex++) {
-      const wear = Math.max(0, normal.getY(vertex)) * 0.04;
+      const wear = Math.max(0, normal.getY(vertex)) * 0.04 + (edges ? edges.getX(vertex) * EDGE_WEAR : 0);
       faceTint
         .copy(tint)
         .offsetHSL(0, 0, wear)
         .toArray(colors, vertex * 3);
     }
     flat.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    if (edges) flat.deleteAttribute("wear");
     return flat;
   });
   const merged = mergeGeometries(geometries)!;

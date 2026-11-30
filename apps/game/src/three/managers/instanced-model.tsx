@@ -2,7 +2,6 @@ import { heldHeadingCorrection, poleAxisOf, yawOfPlacement } from "../structures
 import { markShadowCastersChanged } from "../shadow-refresh-policy";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import { createTripoModelMaterial, isTripoModelMesh } from "../materials/tripo-model-material";
-import { isProcgenMasonryMaterial } from "../structures/procgen-masonry-material";
 import { MinesMaterialsParams, PREVIEW_BUILD_COLOR_INVALID } from "@/three/constants";
 import { ResourcesIds, StructureType } from "@bibliothecadao/types";
 import {
@@ -22,7 +21,6 @@ import {
   Sphere,
   Vector3,
 } from "three";
-import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { AnimationVisibilityContext } from "../types/animation";
 import { getContactShadowResources } from "../utils/contact-shadow";
 import { InstancedMatrixAttributePool } from "../utils/instanced-matrix-attribute-pool";
@@ -176,7 +174,7 @@ export default class InstancedModel {
           return;
         }
         let material: Material = child.material as MeshStandardMaterial;
-        if (isProcgenMasonryMaterial(material) || material instanceof MeshStandardNodeMaterial) {
+        if (isNodeMaterial(material)) {
           material = child.material as Material;
         } else if (isTripoModelMesh(child) && material instanceof MeshStandardMaterial) {
           material = createTripoModelMaterial(material);
@@ -769,4 +767,8 @@ export default class InstancedModel {
 
     return true;
   }
+}
+
+function isNodeMaterial(material: Material): boolean {
+  return (material as Material & { isNodeMaterial?: boolean }).isNodeMaterial === true;
 }
