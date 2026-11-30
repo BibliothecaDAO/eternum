@@ -84,8 +84,6 @@ export function workerSecrets(
         OPERATOR_TOKEN: secrets.operator,
         WEB_PUSH_VAPID_PUBLIC_KEY: secrets.vapidPublic,
         WEB_PUSH_VAPID_PRIVATE_KEY: secrets.vapidPrivate,
-        ...apnsSecrets(inputs),
-        ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),
         ...identityInputSecrets(target, inputs, secrets),
       };
     case "launch":
@@ -120,6 +118,8 @@ export function workerSecrets(
 }
 export const identityInputSecrets = (target: Target, inputs: Inputs, secrets: Secrets): Record<string, string> => ({
   ...signInClientSecrets(inputs, secrets),
+  ...apnsSecrets(inputs),
+  ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),
   ...paymentRailSecrets(target, inputs),
 });
 

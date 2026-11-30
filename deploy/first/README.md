@@ -23,8 +23,8 @@ public cold-admin address, and setup refuses a saved `admin` anywhere else.
 
 Setup does not ask for AVNU's paymaster key. To let the identity Worker sponsor default wallets' recovery steps, add it
 to the environment's `inputs.json` as `avnuPaymasterApiKey`, then run setup's apply
-(`pnpm run setup <environment> <private directory> --apply`): its Worker secrets step installs it as the identity
-Worker's `AVNU_PAYMASTER_API_KEY`. Without the key, wallets still send and receive, and recovery is refused.
+(`pnpm run setup <environment> <private directory> --apply`) or a Cloudflare publish: either installs it as the
+identity Worker's `AVNU_PAYMASTER_API_KEY`. Without the key, wallets still send and receive, and recovery is refused.
 
 Both setup's apply and `deploy:cloudflare` install the identity Worker's payment-rail RPC secrets (`EVM_RPC_URL` and
 `SOLANA_RPC_URL`) whenever the environment's address book (`contracts/common/addresses/<book>`) configures `evm` or
@@ -35,8 +35,8 @@ overrides for API-keyed endpoints).
 
 Setup does not ask for the APNs key either. To push alerts to the iOS app, add the App Store team's APNs signing key to
 `inputs.json` as `apnsTeamId` (the Apple Team ID), `apnsKeyId` (the key's ID) and `apnsPrivateKey` (the downloaded
-`AuthKey_<key id>.p8` file's whole PEM text), then run setup's apply: it installs them as the identity Worker's
-`APNS_TEAM_ID`, `APNS_KEY_ID` and `APNS_PRIVATE_KEY`. One set alone is refused. Without them the iOS app's devices are
+`AuthKey_<key id>.p8` file's whole PEM text), then run setup's apply or a Cloudflare publish: either installs them as
+the identity Worker's `APNS_TEAM_ID`, `APNS_KEY_ID` and `APNS_PRIVATE_KEY`. One set alone is refused. Without them the iOS app's devices are
 refused at registration and browsers still get Web Push.
 
 Setup asks for no other sign-in provider either. Once the owner's OAuth app for Google or X exists, add its pair to

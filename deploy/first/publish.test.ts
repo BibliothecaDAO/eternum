@@ -112,6 +112,7 @@ test("a rerun at a commit whose client is live uploads its own build again, then
 });
 test("every Worker deploys locally, migrations precede code, and public versions must match", async () => {
   const value = platform();
+  value.store.write("secrets.json", { operator: "operator-test" } as Secrets);
   const calls = commands();
   const deployed = new Set<string>();
   const uploadedSecrets = new Set<string>();
