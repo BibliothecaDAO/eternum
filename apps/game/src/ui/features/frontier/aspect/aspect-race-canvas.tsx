@@ -2,29 +2,17 @@ import "./aspect-race-canvas.css";
 
 import { useEffect, useRef, useState } from "react";
 
-import type { AspectRaceRendererHandle } from "@/three/race/aspect-race-renderer";
 import type { RaceDeep, RaceTowerEntry, TowerPlateAnchor } from "@/three/race/aspect-race-world";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
+
+import { canShowRaceScene, type ShownRaceScene, showRaceScene } from "./race-scene";
 
 type AspectRaceCanvasSurface = "shell" | "shell-compact";
 
 const SURFACE_CLASS: Record<AspectRaceCanvasSurface, string> = {
   shell: "race-stage race-stage--shell",
   "shell-compact": "race-stage race-stage--shell-compact",
-};
-
-const canMountRenderer = (): boolean => {
-  if (typeof window === "undefined" || typeof ResizeObserver === "undefined") return false;
-  try {
-    const probe = document.createElement("canvas");
-    const context = probe.getContext("webgl2") || probe.getContext("webgl");
-    if (!context) return false;
-    context.getExtension("WEBGL_lose_context")?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 const defaultAnchors = (standings: readonly RaceTowerEntry[]): TowerPlateAnchor[] =>
@@ -49,8 +37,7 @@ export function AspectRaceCanvas({
   surface: AspectRaceCanvasSurface;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const handleRef = useRef<AspectRaceRendererHandle | null>(null);
+  const shownRef = useRef<ShownRaceScene | null>(null);
   const latestRef = useRef({ standings, finishHeight, deep });
   latestRef.current = { standings, finishHeight, deep };
   const signature = standingsSignature(standings, finishHeight);
@@ -62,79 +49,44 @@ export function AspectRaceCanvas({
   useEffect(() => {
     if (syncedSignatureRef.current === signature) return;
     syncedSignatureRef.current = signature;
-    if (handleRef.current) {
-      handleRef.current.setStandings(latestRef.current.standings, latestRef.current.finishHeight);
+    if (shownRef.current) {
+      shownRef.current.setStandings(latestRef.current.standings, latestRef.current.finishHeight);
     } else {
       setAnchors(defaultAnchors(latestRef.current.standings));
     }
   }, [signature]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
     const host = hostRef.current;
-    if (!canvas || !host || !canMountRenderer()) return;
-    let cancelled = false;
+    if (!host || !canShowRaceScene()) return;
     let visible = true;
-
-    const syncPaused = () => {
-      const active = visible && document.visibilityState === "visible";
-      handleRef.current?.setPaused(!active);
-    };
-
-    const reportError = (cause: unknown) => {
-      if (cancelled) return;
-      setError(cause instanceof Error ? cause.message : String(cause));
-    };
-
+    const shown = showRaceScene(host, latestRef.current, {
+      onAnchors: setAnchors,
+      onReady: () => {
+        setError(null);
+        setReady(true);
+      },
+      onError: (cause) => setError(cause instanceof Error ? cause.message : String(cause)),
+    });
+    shownRef.current = shown;
+    syncedSignatureRef.current = standingsSignature(latestRef.current.standings, latestRef.current.finishHeight);
+    const syncActive = () => shown.setActive(visible && document.visibilityState === "visible");
     const observer =
       typeof IntersectionObserver === "undefined"
         ? null
         : new IntersectionObserver((entries) => {
             visible = entries.some((entry) => entry.isIntersecting);
-            syncPaused();
+            syncActive();
           });
     observer?.observe(host);
-    document.addEventListener("visibilitychange", syncPaused);
-
-    void import("@/three/race/aspect-race-renderer")
-      .then(({ mountAspectRaceRenderer }) => {
-        if (cancelled) return null;
-        return mountAspectRaceRenderer({
-          canvas,
-          standings: latestRef.current.standings,
-          finishHeight: latestRef.current.finishHeight,
-          deep: latestRef.current.deep,
-          onAnchors: (next) => {
-            if (!cancelled) setAnchors(next);
-          },
-          onError: reportError,
-          onReady: () => {
-            if (cancelled) return;
-            setError(null);
-            setReady(true);
-            syncPaused();
-          },
-        });
-      })
-      .then((handle) => {
-        if (!handle) return;
-        if (cancelled) {
-          handle.dispose();
-          return;
-        }
-        handleRef.current = handle;
-        syncedSignatureRef.current = standingsSignature(latestRef.current.standings, latestRef.current.finishHeight);
-        handle.setStandings(latestRef.current.standings, latestRef.current.finishHeight);
-        syncPaused();
-      })
-      .catch(reportError);
+    document.addEventListener("visibilitychange", syncActive);
+    syncActive();
 
     return () => {
-      cancelled = true;
       observer?.disconnect();
-      document.removeEventListener("visibilitychange", syncPaused);
-      handleRef.current?.dispose();
-      handleRef.current = null;
+      document.removeEventListener("visibilitychange", syncActive);
+      shown.hide();
+      shownRef.current = null;
     };
   }, []);
 
@@ -149,7 +101,6 @@ export function AspectRaceCanvas({
       data-error={error ? "true" : undefined}
       className={SURFACE_CLASS[surface]}
     >
-      <canvas ref={canvasRef} className="race-stage__canvas" />
       {error && (
         <div className="absolute inset-x-3 top-3 z-10">
           <HudNotice tone="bad" line={error} />
