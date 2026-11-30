@@ -142,11 +142,6 @@ function isReadyShadowLight(child: Object3D): child is ReadyShadowLight {
   return Boolean(shadow?.map && shadow?.camera);
 }
 
-/**
- * A geometry with no vertex positions (such as a placeholder `new BufferGeometry()` waiting for runtime data) must not
- * be compiled: WebGPURenderer caches its RenderObject pipeline by `[mesh, material, ...]` with an empty attribute layout
- * and does not rebuild that pipeline when `mesh.geometry` is later swapped.
- */
 const hasCompilableGeometry = (object: Object3D): boolean => {
   if (!(object instanceof Mesh || object instanceof Line || object instanceof Points)) return true;
   const position = object.geometry?.getAttribute("position");
