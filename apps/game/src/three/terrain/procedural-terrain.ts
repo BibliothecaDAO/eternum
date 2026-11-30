@@ -151,8 +151,8 @@ export interface TerrainUploadMetrics {
 export class ProceduralTerrain {
   readonly object3d = new Group();
   private readonly materials: TerrainMaterials;
-  private readonly dressingResources: TerrainDressingResources;
-  private readonly dressedPools: TerrainDressedGroundPools;
+  private readonly dressingResources: TerrainDressingResources | null;
+  private readonly dressedPools: TerrainDressedGroundPools | null;
   private dressedBlanketIndexWrites = 0;
   private readonly wildlife: TerrainWildlife;
   private readonly pages = new Map<string, PresentedTerrainPage>();
@@ -183,12 +183,14 @@ export class ProceduralTerrain {
   constructor({
     streaming = false,
     deepFloor = DEEP_FLOOR,
+    dressedGround = true,
     compilePipelines,
     scene,
   }: {
     streaming?: boolean;
     gameMode?: GameModeId;
     deepFloor?: DeepFloorUniforms;
+    dressedGround?: boolean;
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
   } = {}) {
@@ -211,11 +213,16 @@ export class ProceduralTerrain {
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
     this.materials = createTerrainMaterials(this.biomeMap.texture, this.groundLights);
-    this.dressingResources = createTerrainDressingResources(this.materials.groundMotion, (material) =>
-      this.fogField.applyRevealToMaterial(material),
-    );
-    this.dressedPools = new TerrainDressedGroundPools(this.dressingResources);
-    this.object3d.add(this.dressedPools.object3d);
+    if (dressedGround) {
+      this.dressingResources = createTerrainDressingResources(this.materials.groundMotion, (material) =>
+        this.fogField.applyRevealToMaterial(material),
+      );
+      this.dressedPools = new TerrainDressedGroundPools(this.dressingResources);
+      this.object3d.add(this.dressedPools.object3d);
+    } else {
+      this.dressingResources = null;
+      this.dressedPools = null;
+    }
     setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
     this.fogField.applyRevealToMaterial(this.materials.layer);
@@ -229,7 +236,7 @@ export class ProceduralTerrain {
   preparePageAsync(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
     this.requireActive();
     this.pageWorker ??= new TerrainPageWorkerClient();
-    return this.pageWorker.prepare(request);
+    return this.pageWorker.prepare(this.dressedPools ? request : { ...request, dressedGround: false });
   }
 
   /**
@@ -280,7 +287,7 @@ export class ProceduralTerrain {
   setPropLod(lod: TerrainPropLod): void {
     this.propLod = lod;
     this.propPools?.setLod(lod);
-    this.dressedPools.setLod(lod);
+    this.dressedPools?.setLod(lod);
   }
 
   setSurfacePresentation(presentation: "world" | "ethereal"): void {
@@ -321,7 +328,7 @@ export class ProceduralTerrain {
     this.groundLights.setFlickering(!reducedMotion);
     const worldSurface = this.surfacePresentation === "world";
     if (this.propPools) this.propPools.object3d.visible = worldSurface;
-    this.dressedPools.object3d.visible = worldSurface;
+    if (this.dressedPools) this.dressedPools.object3d.visible = worldSurface;
     this.pages.forEach((page) => {
       if (page.dressedBlankets) page.dressedBlankets.group.visible = worldSurface;
     });
@@ -335,7 +342,7 @@ export class ProceduralTerrain {
 
   getPropStats(): TerrainPropPoolStats {
     const props = this.propPools?.getStats() ?? { groundCoverInstances: 0, instances: 0, triangles: 0 };
-    const dressed = this.dressedPools.getStats();
+    const dressed = this.dressedPools?.getStats() ?? { groundCoverInstances: 0, triangles: 0 };
     return {
       groundCoverInstances: props.groundCoverInstances + dressed.groundCoverInstances,
       instances: props.instances,
@@ -353,7 +360,7 @@ export class ProceduralTerrain {
 
   getUploadMetrics(): TerrainUploadMetrics {
     const props = this.propPools?.getMetrics() ?? { instancesUploaded: 0, pageWrites: 0, paddingInstances: 0 };
-    const dressed = this.dressedPools.getMetrics();
+    const dressed = this.dressedPools?.getMetrics() ?? { instancesUploaded: 0, poolRewrites: 0 };
     const fog = this.fogField.getMetrics();
     return {
       dressedBlanketIndexWrites: this.dressedBlanketIndexWrites,
@@ -533,7 +540,7 @@ export class ProceduralTerrain {
   }
 
   private syncDressedPools(): void {
-    this.dressedPools.sync(
+    this.dressedPools?.sync(
       Array.from(this.pages.values(), (page) => page.prepared.dressedGround),
       this.isPropTileOccupied,
     );
@@ -613,8 +620,8 @@ export class ProceduralTerrain {
     this.fogField.dispose();
     this.movementEffects.dispose();
     this.wildlife.dispose();
-    this.dressedPools.dispose();
-    this.dressingResources.dispose();
+    this.dressedPools?.dispose();
+    this.dressingResources?.dispose();
     new Set([
       this.materials.land,
       this.materials.layer,
@@ -761,11 +768,9 @@ export class ProceduralTerrain {
     const field = new TerrainField(preparedPage.request);
     let dressedBlankets: MountedBlankets | null = null;
     try {
-      dressedBlankets = createMountedBlankets(
-        preparedPage.dressedGround,
-        this.dressingResources,
-        this.isPropTileOccupied,
-      );
+      dressedBlankets = this.dressingResources
+        ? createMountedBlankets(preparedPage.dressedGround, this.dressingResources, this.isPropTileOccupied)
+        : null;
       if (dressedBlankets) {
         dressedBlankets.group.visible = this.surfacePresentation === "world";
         group.add(dressedBlankets.group);

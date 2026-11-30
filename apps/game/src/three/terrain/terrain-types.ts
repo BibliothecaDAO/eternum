@@ -44,6 +44,7 @@ export interface TerrainPageRequest {
   surfacePresentation?: "world" | "ethereal";
   cells: readonly TerrainCellInput[];
   climate: BiomeClimateConfig;
+  dressedGround?: boolean;
   halo: readonly TerrainCellInput[];
   mapCenter: number;
   pageKey: string;
