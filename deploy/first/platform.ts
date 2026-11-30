@@ -7,7 +7,13 @@ import type { PrivateStore } from "./private-store";
 import { command } from "./process";
 import { PublicError } from "./errors";
 import { paymentRailSecrets } from "./payment-rpcs";
-import { appleSecretFor, appleSignInKeyOf, needsNewAppleSecret, signAppleSecret, type SignedAppleSecret } from "./apple-sign-in";
+import {
+  appleSecretFor,
+  appleSignInKeyOf,
+  needsNewAppleSecret,
+  signAppleSecret,
+  type SignedAppleSecret,
+} from "./apple-sign-in";
 import type { AdminAccess } from "./admin-access";
 import { CHAT_OBJECT_CLASSES } from "../../apps/realms/server/chat/chat-objects";
 

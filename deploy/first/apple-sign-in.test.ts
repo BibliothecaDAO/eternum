@@ -32,7 +32,12 @@ const input = {
   frontierStart: "2026-12-01T12:00:00Z",
   frontierEnd: "2027-01-20T12:00:00Z",
 } as Inputs;
-const secrets: Secrets = { auth: "fake-auth", operator: "fake-operator", vapidPublic: "fake-public", vapidPrivate: "fake-private" };
+const secrets: Secrets = {
+  auth: "fake-auth",
+  operator: "fake-operator",
+  vapidPublic: "fake-public",
+  vapidPrivate: "fake-private",
+};
 const keys: Keys = { deployer: "0x123", relay: "0x124", monitor: "0x125", launcher: "0x126", shardRelay: "0x127" };
 const identity = workers.find((worker) => worker.id === "identity")!;
 const temporary: string[] = [];

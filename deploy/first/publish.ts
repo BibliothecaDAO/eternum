@@ -2,7 +2,15 @@ import { PublicError, deploymentStage } from "./errors";
 import { join, relative } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { command } from "./process";
-import { Platform, currentSecrets, databaseWorkers, identityInputSecrets, workers, type Secrets, type Worker } from "./platform";
+import {
+  Platform,
+  currentSecrets,
+  databaseWorkers,
+  identityInputSecrets,
+  workers,
+  type Secrets,
+  type Worker,
+} from "./platform";
 import { paymentRailSecrets, verifyAdvertisedPaymentMethods } from "./payment-rpcs";
 import { appleSignInKeyOf } from "./apple-sign-in";
 import { clientSite, shardInputs, signInClientsOf, type PagesSite } from "./settings";
