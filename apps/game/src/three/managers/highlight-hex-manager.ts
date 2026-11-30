@@ -15,7 +15,7 @@ import {
   Vector3,
 } from "three";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
-import { layOnGround, layCopyOnGround } from "./hex-ring";
+import { layOnGround, layCopyOnGround, replaceGroundGeometry } from "./hex-ring";
 import {
   HIGHLIGHT_LAYER_PALETTES,
   plotLookOn,
@@ -327,9 +327,9 @@ export class HighlightHexManager {
   private drapeLayer(layer: HighlightRenderLayer, copies: PlateCopy[]): void {
     layer.copies = copies;
     layer.mesh.visible = copies.length > 0;
-    layer.mesh.geometry.dispose();
-    layer.mesh.geometry = layOnGround(this.plate, copies, this.terrain, layer.lift);
-    paintCopies(layer.mesh.geometry, copies, this.plate.getAttribute("position").count);
+    const geometry = layOnGround(this.plate, copies, this.terrain, layer.lift);
+    paintCopies(geometry, copies, this.plate.getAttribute("position").count);
+    replaceGroundGeometry(layer.mesh, geometry);
   }
 
   setLitPlotPalette(palette: HighlightLayerPalette): void {

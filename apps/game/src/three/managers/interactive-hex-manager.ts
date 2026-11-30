@@ -5,7 +5,7 @@ import { PerformanceMonitor } from "@/three/utils/performance-monitor";
 import * as THREE from "three";
 import type { MeshBasicNodeMaterial } from "three/webgpu";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
-import { layOnGround } from "./hex-ring";
+import { layOnGround, replaceGroundGeometry } from "./hex-ring";
 import { plotLookOn, type HoverVisualPalette, type PlotLook } from "./worldmap-interaction-palette";
 import { BiomeType } from "@bibliothecadao/types";
 import { HEX_SIZE } from "@/three/constants";
@@ -362,12 +362,7 @@ export class InteractiveHexManager {
           .map(({ col, row }) => this.space.positionForHex({ col, row }))
       : [];
     this.band.visible = open.length > 0;
-    this.band.geometry.dispose();
-    if (open.length === 0) {
-      this.band.geometry = new THREE.BufferGeometry();
-      return;
-    }
-    this.band.geometry = layOnGround(this.bandShape, open, this.terrain, INTERACTIVE_HEX_SURFACE_OFFSET);
+    replaceGroundGeometry(this.band, layOnGround(this.bandShape, open, this.terrain, INTERACTIVE_HEX_SURFACE_OFFSET));
   }
 
   update(deltaTime: number = 0) {

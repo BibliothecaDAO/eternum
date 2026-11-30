@@ -1,3 +1,4 @@
+import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { getWorldPositionForHex } from "../utils/utils";
@@ -54,5 +55,36 @@ describe("OwnershipRingLayer", () => {
     }
     layer.dispose();
     expect(ringObjects(scene)).toHaveLength(0);
+  });
+
+  it("stays skipped during boot precompile and bumps material.version once when rings gain vertex attributes", async () => {
+    const scene = new THREE.Scene();
+    const layer = new OwnershipRingLayer(scene, {
+      sampleSurface: () => ({ biome: null, height: 0, normal: [0, 1, 0] }),
+      sampleHeight: () => 0,
+    });
+    const objects = ringObjects(scene);
+    let visibleDuringBootCompile: boolean[] = [];
+    const compile = createPipelineCompiler({
+      getRenderer: () => ({
+        compileAsync: async () => {
+          visibleDuringBootCompile = objects.map((object) => object.visible);
+        },
+      }),
+      getCamera: () => new THREE.PerspectiveCamera(),
+    });
+
+    await compile(scene, scene);
+    expect(visibleDuringBootCompile).toEqual([false, false, false]);
+
+    const versionsBefore = objects.map((object) => (object.material as THREE.Material).version);
+    layer.show([{ col: 2, row: 3 }]);
+    const versionsAfterFirst = objects.map((object) => (object.material as THREE.Material).version);
+    expect(versionsAfterFirst).toEqual(versionsBefore.map((version) => version + 1));
+
+    layer.show([{ col: 4, row: 5 }]);
+    expect(objects.map((object) => (object.material as THREE.Material).version)).toEqual(versionsAfterFirst);
+
+    layer.dispose();
   });
 });

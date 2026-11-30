@@ -7,6 +7,7 @@ import {
   createHexRingMaterials,
   createHexRingShapes,
   layOnGround,
+  replaceGroundGeometry,
   HEX_RING_LIFT,
   type HexRingShapes,
 } from "./hex-ring";
@@ -71,8 +72,7 @@ export class OwnershipRingLayer {
 
   private drape(): void {
     for (const [name, object] of Object.entries(this.objects) as [RingLayerName, THREE.Mesh | THREE.LineSegments][]) {
-      object.geometry.dispose();
-      object.geometry = layOnGround(this.shapes[name], this.centres, this.terrain, HEX_RING_LIFT[name]);
+      replaceGroundGeometry(object, layOnGround(this.shapes[name], this.centres, this.terrain, HEX_RING_LIFT[name]));
       object.visible = this.centres.length > 0;
     }
   }
