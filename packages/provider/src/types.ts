@@ -29,14 +29,6 @@ export interface TransactionFailedPayload extends TransactionLifecycleMeta {
   revertReason?: string;
 }
 
-export interface TransactionSubmitGuardContext extends TransactionLifecycleMeta {
-  transactionType?: TransactionType;
-  signerAddress?: string;
-  providerState?: TransactionProviderState;
-}
-
-export type TransactionSubmitGuard = (context: TransactionSubmitGuardContext) => Promise<void> | void;
-
 interface TransactionStreamStatus {
   block: number | null;
   hash: string;

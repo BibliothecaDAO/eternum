@@ -2,7 +2,6 @@ import { SeasonOver } from "@/shell/season-tab/season-over";
 import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
 import { useOpenGameSeats } from "@/hooks/use-watched-side";
 import { SentryUserSync } from "@/observability/sentry-user-sync";
-import { Leva } from "leva";
 import { ArmyMovementLatencyOverlay } from "../debug/army-movement-latency-overlay";
 import { DevSyncOverlay } from "../debug/dev-sync-overlay";
 import { ActionTimelineOverlay } from "../debug/action-timeline-overlay";
@@ -56,7 +55,6 @@ export const World = ({ backgroundImage }: { backgroundImage: string }) => {
         )}
 
         {/* Utility overlays */}
-        <Leva hidden={!DEV_MODE_ENABLED} collapsed titleBar={{ position: { x: 0, y: 50 } }} />
         <Tooltip />
         <BuildTag />
         <ArmyMovementLatencyOverlay />

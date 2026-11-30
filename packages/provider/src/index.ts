@@ -2,198 +2,6 @@ export { encodeNativeCommand } from "./native-command";
 export type { NativeCommand, NativeCommandPayloads } from "./native-command";
 export { batchRemaining, gameplayRejection } from "./native-receipt";
 export type { GameplayRejection } from "./native-receipt";
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
 import * as SystemProps from "@bibliothecadao/types";
 import EventEmitter from "eventemitter3";
 import type { Abi } from "starknet";
@@ -218,8 +26,6 @@ import {
   TransactionRetrySafety,
   TransactionStreamWaiter,
   TransactionSubmitFailureKind,
-  TransactionSubmitGuard,
-  TransactionSubmitGuardContext,
   TransactionType,
 } from "./types";
 /** Sends one game command as the signer's own transaction; resolves with its hash as soon as the send returns. */
@@ -258,8 +64,6 @@ export type {
   TransactionRetrySafety,
   TransactionStreamWaiter,
   TransactionSubmitFailureKind,
-  TransactionSubmitGuard,
-  TransactionSubmitGuardContext,
 } from "./types";
 
 const classifySubmitFailure = (
@@ -351,7 +155,6 @@ export class EternumProvider extends EventEmitter {
   private nativeSubmission?: NativeSubmission;
   private commandAbi?: Abi;
   private resolveOwnedStructure?: (actor: string) => number;
-  private transactionSubmitGuard?: TransactionSubmitGuard;
   private transactionStreamWaiter?: TransactionStreamWaiter;
   private transactionStreamSubmitObserver?: (transactionHash: string) => void;
   /** Active game within the persistent world. */
@@ -452,25 +255,6 @@ export class EternumProvider extends EventEmitter {
     return typeof address === "string" && address.length > 0 ? address : undefined;
   }
 
-  private async runTransactionSubmitGuard(
-    signer: Account | AccountInterface,
-    transactionMeta: TransactionLifecycleMeta,
-  ): Promise<void> {
-    const guard = this.transactionSubmitGuard;
-    if (!guard) {
-      return;
-    }
-
-    const context: TransactionSubmitGuardContext = {
-      ...transactionMeta,
-      transactionType: transactionMeta.type,
-      signerAddress: this.getSignerAddress(signer),
-      providerState: "ready",
-    };
-
-    await guard(context);
-  }
-
   private getTransactionEntrypoints(transactionDetails: AllowArray<Call>): string[] {
     const details = Array.isArray(transactionDetails) ? transactionDetails : [transactionDetails];
     return details.map((detail) => detail.entrypoint).filter((entrypoint): entrypoint is string => Boolean(entrypoint));
@@ -534,15 +318,6 @@ export class EternumProvider extends EventEmitter {
       signerAddress: this.getSignerAddress(signer),
       ...(isMultipleTransactions ? { transactionCount: transactionDetails.length } : {}),
     });
-    await this.runTransactionSubmitGuard(signer, transactionMeta);
-    if (txType === TransactionType.EXPLORE) {
-      this.emit("transactionProgress", {
-        stage: "explore_submit_guard_released",
-        type: txType,
-        explorerId: this.getExploreTransactionExplorerId(transactionDetails),
-        signerAddress: transactionMeta.signerAddress,
-      });
-    }
 
     let tx: SubmittedTransaction;
     // Admission to visible: from sending the invoke to the stream reporting its outcome with its facts applied.

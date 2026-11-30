@@ -5,7 +5,6 @@ export type ClientActionLatencyPhase =
   /** The local pending state (ghost, highlighted path, selected destination) is on screen — same frame as the click. */
   | "ghost_rendered"
   | "calls_built"
-  | "submit_guard_released"
   | "sign_send_started"
   | "submitted"
   | "pre_confirmed"

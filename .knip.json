@@ -4,7 +4,6 @@
     "**/*.js",
     "apps/game-docs/docs/**",
     "apps/game-docs/env.ts",
-    "scripts/codemod-lucide-imports.mjs",
     "config/generated/**",
     "contracts/**",
     "**/global.d.ts"
@@ -255,10 +254,6 @@
     ],
     "apps/web/src/gql/snapshot/graphql.ts": [
       "exports",
-      "types"
-    ],
-    "apps/game/src/three/three-webgpu-type-guard.ts": [
-      "files",
       "types"
     ],
     "!(packages)/**": [
