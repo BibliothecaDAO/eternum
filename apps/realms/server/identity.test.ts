@@ -3416,7 +3416,11 @@ describe("shared links", () => {
     for (const friend of friends.slice(9)) friend.earn(150);
     await minuteCron();
     await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ activated: 11, friendsPaid: 11, fragmentsEarned: 11 * FRIEND_FRAGMENTS });
+    expect(await sharer.tally()).toMatchObject({
+      activated: 11,
+      friendsPaid: 11,
+      fragmentsEarned: 11 * FRIEND_FRAGMENTS,
+    });
     const credits = fragmentCredits().filter(({ realmsId }) => realmsId === sharer.realmsId);
     expect(credits.map(({ amount }) => amount)).toEqual(Array(11).fill(FRIEND_FRAGMENTS));
   });
@@ -3490,7 +3494,13 @@ describe("shared links", () => {
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
     expect(fragmentCredits()).toEqual([
-      { id: `friend:${chainId}:${gameId}:${friend.realmsId}`, realmsId: sharer.realmsId, chainId, gameId, amount: FRIEND_FRAGMENTS },
+      {
+        id: `friend:${chainId}:${gameId}:${friend.realmsId}`,
+        realmsId: sharer.realmsId,
+        chainId,
+        gameId,
+        amount: FRIEND_FRAGMENTS,
+      },
     ]);
   });
 
