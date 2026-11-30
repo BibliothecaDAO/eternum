@@ -686,6 +686,9 @@
       const seen = state.watched.find((entry) => entry.name === name);
       return seen ? Math.round(seen.t) : null;
     },
+    forget() {
+      for (const list of Object.values(state)) list.length = 0;
+    },
     async pan(keys, msPerKey) {
       for (const code of keys) await holdKey(code, msPerKey);
     },
