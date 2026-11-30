@@ -185,7 +185,7 @@ export function biomesLabBiomeAt(biome: BiomesLabSettings["biome"], col: number,
   if (biome !== "all") return biome;
   const block =
     Math.floor((col + GRID.cols) / BIOME_BLOCK) + BIOME_BLOCKS_PER_ROW * Math.floor((row + GRID.rows) / BIOME_BLOCK);
-  return BIOMES_LAB_BIOMES[block % BIOMES_LAB_BIOMES.length];
+  return BIOMES_LAB_BIOMES[((block % BIOMES_LAB_BIOMES.length) + BIOMES_LAB_BIOMES.length) % BIOMES_LAB_BIOMES.length];
 }
 
 function surfaceOfLayer(layer: MapLayer): Pick<TerrainCellInput, "surfacePresentation" | "deepZone"> {
@@ -204,7 +204,8 @@ export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPag
       const inside = Math.abs(col) <= GRID.cols && Math.abs(row) <= GRID.rows;
       const border = Math.abs(col) >= GRID.cols - 1 || Math.abs(row) >= GRID.rows - 1;
       const explored = !(settings.mist && border);
-      (inside ? cells : halo).push({ col, row, biome, previewBiome: biome, explored, occupied: false, ...surface });
+      const cell = { col, row, biome: explored ? biome : null, previewBiome: biome, explored, occupied: false };
+      (inside ? cells : halo).push({ ...cell, ...surface });
     }
   }
   return {

@@ -172,11 +172,12 @@ class BiomesLabArmies {
     this.clipTroops.setShadowsEnabled(true);
   }
 
-  async show(biome: BiomeType): Promise<Placed[]> {
+  async show(biome: BiomeType, isCurrent: () => boolean): Promise<Placed[]> {
     const types = BIOMES_LAB_TROOPS.map((troop, index) =>
       this.model.getModelTypeForEntity(index + 1, troop.category, troop.tier, biome),
     );
     await Promise.all([this.model.preloadModels(new Set(types)), this.clipTroops.prewarmTemplates()]);
+    if (!isCurrent()) return [];
     BIOMES_LAB_TROOPS.forEach((troop, index) => {
       const entityId = index + 1;
       const position = slotPosition(ARMY_SLOTS[index], this.ground);
@@ -256,12 +257,13 @@ class BiomesLabModels {
     scene.add(this.group);
   }
 
-  async showBeasts(layer: BeastLayer): Promise<Placed[]> {
+  async showBeasts(layer: BeastLayer, isCurrent: () => boolean): Promise<Placed[]> {
     return Promise.all(
       BIOMES_LAB_BEASTS.map(async (species, index) => {
         const position = slotPosition(BEAST_SLOTS[index], this.ground);
         const { name, scale } = beastOfModel(species);
         const gltf = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
+        if (!isCurrent()) return { label: name, position };
         if (isRiggedBeastSpecies(species)) this.standRigged(gltf, species, position, scale);
         else {
           const model = new FrontierModel(gltf, 1, species);
@@ -273,11 +275,15 @@ class BiomesLabModels {
     );
   }
 
-  async showStructures(layer: BeastLayer): Promise<Placed[]> {
+  async showStructures(layer: BeastLayer, isCurrent: () => boolean): Promise<Placed[]> {
     return Promise.all(
       BIOMES_LAB_STRUCTURES.map(async (structure, index) => {
         const position = slotPosition(STRUCTURE_SLOTS[index], this.ground);
         const model = await buildStructure(structure);
+        if (!isCurrent()) {
+          model.dispose();
+          return { label: structure.label, position };
+        }
         if (model instanceof FrontierModel) model.setLayerAt(0, layer);
         this.stand(model, position, 1);
         return { label: structure.label, position };
@@ -443,7 +449,6 @@ export async function mountBiomesLab(
     const isCurrent = () => token === generation && !disposed;
     const cameraMoved = next.camera !== settings.camera;
     settings = next;
-    delete container.dataset.biomesReady;
     const regrounded = await ground.present(next, isCurrent);
     if (!isCurrent()) return;
     if (regrounded || cameraMoved) aimCamera(camera, controls, next, ground.terrain);
@@ -453,15 +458,14 @@ export async function mountBiomesLab(
       models.clear();
       const layer = next.layer as BeastLayer;
       const groups = await Promise.all([
-        next.armies ? armies.show(biomesLabBiomeAt(next.biome, 0, -4)) : [],
-        next.beasts ? models.showBeasts(layer) : [],
-        next.structures ? models.showStructures(layer) : [],
+        next.armies ? armies.show(biomesLabBiomeAt(next.biome, 0, -4), isCurrent) : [],
+        next.beasts ? models.showBeasts(layer, isCurrent) : [],
+        next.structures ? models.showStructures(layer, isCurrent) : [],
       ]);
       if (!isCurrent()) return;
       placed = groups.flat();
       shown = subjects;
     }
-    container.dataset.biomesReady = writeReady(next);
   };
 
   try {
@@ -520,6 +524,3 @@ export async function mountBiomesLab(
     throw error;
   }
 }
-
-const writeReady = (settings: BiomesLabSettings) =>
-  `${settings.layer}:${settings.biome}:${settings.armies}:${settings.beasts}:${settings.structures}:${settings.camera}`;

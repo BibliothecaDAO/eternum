@@ -72,7 +72,9 @@ export function BiomesLabView() {
 
   const searchKey = search.toString();
   useEffect(() => {
-    void handleRef.current?.update(latestRef.current);
+    handleRef.current?.update(latestRef.current).catch((cause: unknown) => {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    });
   }, [searchKey]);
 
   const change = (patch: Partial<BiomesLabSettings>) =>

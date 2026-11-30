@@ -56,6 +56,7 @@ describe("the biomes lab's ground", () => {
   it("lays every biome in the grid of all, and one biome everywhere when one is picked", () => {
     const all = biomesLabTerrainRequest(DEFAULT_BIOMES_LAB_SETTINGS);
     expect(new Set(all.cells.map((cell) => cell.biome))).toEqual(new Set(BIOMES_LAB_BIOMES));
+    for (const cell of all.halo) expect(BIOMES_LAB_BIOMES).toContain(cell.biome);
     const snow = biomesLabTerrainRequest({ ...DEFAULT_BIOMES_LAB_SETTINGS, biome: BiomeType.Snow });
     expect(new Set([...snow.cells, ...snow.halo].map((cell) => cell.biome))).toEqual(new Set([BiomeType.Snow]));
   });
@@ -68,7 +69,12 @@ describe("the biomes lab's ground", () => {
     const deep = biomesLabTerrainRequest({ ...DEFAULT_BIOMES_LAB_SETTINGS, layer: 3, mist: true });
     expect(deep.cells.every((cell) => cell.surfacePresentation === "deep" && cell.deepZone === "field")).toBe(true);
     expect(deep.cells.find((cell) => cell.col === 0 && cell.row === 0)?.explored).toBe(true);
-    expect(deep.cells.find((cell) => cell.col === 15 && cell.row === 0)?.explored).toBe(false);
+    expect(deep.cells.find((cell) => cell.col === 15 && cell.row === 0)).toMatchObject({
+      explored: false,
+      biome: null,
+      previewBiome: BiomeType.TemperateDeciduousForest,
+    });
+    for (const cell of [...deep.cells, ...deep.halo]) expect(cell.explored).toBe(cell.biome !== null);
     expect(new Set([surface.pageKey, hollow.pageKey, deep.pageKey]).size).toBe(3);
   });
 });
