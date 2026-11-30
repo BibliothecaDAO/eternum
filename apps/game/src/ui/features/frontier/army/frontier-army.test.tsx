@@ -15,7 +15,6 @@ const game = vi.hoisted(() => ({
   rerollOath: vi.fn(() => Promise.resolve({ transaction_hash: "0x9" })),
   fragments: null as number | null,
   ethereal: undefined as number | undefined,
-  releaseId: 33,
   staminaKnown: true,
   select: vi.fn(),
   learned: 0n,
@@ -76,16 +75,7 @@ vi.mock("@/hooks/context/game-context", () => ({
 vi.mock("@/sync/action-outcome", () => ({ untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7") }));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,
-  useNativeFacts: () => ({
-    store: {
-      get: (model: string) =>
-        model === "ArmyProgress"
-          ? game.progress
-          : model === "GameRelease"
-            ? { game_id: 1, release_id: game.releaseId, created_release_id: game.releaseId }
-            : undefined,
-    },
-  }),
+  useNativeFacts: () => ({ store: { get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined) } }),
 }));
 vi.mock("@/hooks/helpers/use-navigate", () => ({ useSelectArmyOnMap: () => game.select }));
 vi.mock("@/hooks/store/use-account-store", () => ({
@@ -307,16 +297,14 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
     expectedPick: offer,
     index: 2,
   });
-  game.releaseId = 33;
   show(offer + oaths.REROLLED, price, undefined);
   expect(redraws()).toHaveLength(0);
-  game.releaseId = 34;
-  show(offer + (oaths.REROLLED << 2), price, undefined);
+  show(offer + (oaths.REROLLED << 3), price, undefined);
   expect(redraws().map((redraw) => [redraw.dataset.rerollOath, redraw.disabled])).toEqual([
     ["0", false],
     ["1", false],
   ]);
-  show(offer + oaths.REROLLED + (oaths.REROLLED << 1) + (oaths.REROLLED << 2), price, undefined);
+  show(offer + (oaths.REROLLED << 1) + (oaths.REROLLED << 2) + (oaths.REROLLED << 3), price, undefined);
   expect(redraws()).toHaveLength(0);
   show(offer, price - 1, undefined);
   expect(redraws().map((redraw) => redraw.disabled)).toEqual([true, true, true]);

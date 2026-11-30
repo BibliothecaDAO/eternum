@@ -688,9 +688,6 @@ export const OATH_PICK = {
   rerollItem: (held: number) => `Use ${SHOP_ITEM_WORDS.OathReroll.short} (×${formatExact(held)})`,
   swapWithItem: (oath: string, held: number) =>
     `Swap ${oath} using held ${SHOP_ITEM_WORDS.OathReroll.name} (×${formatExact(held)})`,
-  swapsPerPick: "1 swap per pick",
-  swapsShort: "1 swap",
-  rerollUsed: "Reroll used",
   swapsPerSlot: "1 swap per slot",
   swapsPerSlotShort: "1 / slot",
   rerollsUsed: "Rerolls used",

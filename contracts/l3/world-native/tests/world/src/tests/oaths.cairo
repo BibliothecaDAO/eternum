@@ -270,7 +270,7 @@ fn the_offer_entry_grants_on_the_surface_and_preserves_progress_in_the_deep() {
 
 #[test]
 fn packing_preserves_all_sixteen_held_bits_and_the_offer_with_its_rerolled_cards() {
-    for oath_pick in array![4095_u16, crate::oaths::REROLLED * 16 - 1, crate::oaths::REROLLED * 8 + 2107] {
+    for oath_pick in array![4095_u16, 65535_u16, crate::oaths::REROLLED * 8 + 2107] {
         let value = crate::progression::ArmyProgress { logistics: 5, oath_slots: 5, oaths: 65535, oath_pick };
         assert_eq!(
             crate::progression::ArmyProgressPacking::unpack(crate::progression::ArmyProgressPacking::pack(value)),

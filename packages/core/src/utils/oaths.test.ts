@@ -8,7 +8,6 @@ import {
   oathCards,
   oathRerollIndex,
   rerollOath,
-  supportsPerSlotOathReroll,
 } from "./oaths";
 
 const pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
@@ -59,71 +58,56 @@ describe("Oath picks", () => {
     expect(() => chooseOath(progress, pick, oaths.GIANTS, null)).toThrow("not offered");
     expect(() => chooseOath(progress, pick, oaths.FOX, oaths.POWER)).toThrow("Empty");
   });
-  it("redraws one card a pick before release 34, and each card slot independently from release 34", () => {
+  it("redraws each card once, flagging it one bit above the Release 33 mark that spends the whole offer", () => {
     const bit = (oath: number) => 1 << (oath - 1);
-    expect(supportsPerSlotOathReroll(undefined)).toBe(false);
-    expect(supportsPerSlotOathReroll(33)).toBe(false);
-    expect(supportsPerSlotOathReroll(34)).toBe(true);
-
-    const legacy = rerollOath(progress, pick, 1, oaths.SKILL, false);
-    expect(legacy.oath_pick).toBe(
-      oaths.POWER - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED,
-    );
-    expect(oathRerollIndex(legacy.oath_pick, 0, oaths.POWER, false)).toBeNull();
-    expect(oathRerollIndex(legacy.oath_pick, 0, oaths.SKILL, false)).toBeNull();
-    expect(oathRerollIndex(legacy.oath_pick, 0, oaths.RAGE, false)).toBeNull();
-    expect(() => rerollOath(legacy, legacy.oath_pick, 2, oaths.GIANTS, false)).toThrow("not rerollable");
-
-    const afterSlot1 = rerollOath(progress, pick, 1, oaths.SKILL, true);
+    const afterSlot1 = rerollOath(progress, pick, 1, oaths.SKILL);
     expect(afterSlot1.oath_pick).toBe(
-      oaths.POWER - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + (oaths.REROLLED << 1),
+      oaths.POWER - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + (oaths.REROLLED << 2),
     );
     expect(oathCards(afterSlot1.oath_pick)).toEqual([oaths.POWER, oaths.SKILL, oaths.RAGE]);
-    expect(isOathSlotRerolled(afterSlot1.oath_pick, 0)).toBe(false);
-    expect(isOathSlotRerolled(afterSlot1.oath_pick, 1)).toBe(true);
-    expect(isOathSlotRerolled(afterSlot1.oath_pick, 2)).toBe(false);
-    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.POWER, true)).toBe(0);
-    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.SKILL, true)).toBeNull();
-    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.RAGE, true)).toBe(2);
-    expect(() => rerollOath(afterSlot1, afterSlot1.oath_pick, 1, oaths.GIANTS, true)).toThrow("not rerollable");
+    expect([0, 1, 2].map((index) => isOathSlotRerolled(afterSlot1.oath_pick, index))).toEqual([false, true, false]);
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.POWER)).toBe(0);
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.SKILL)).toBeNull();
+    expect(oathRerollIndex(afterSlot1.oath_pick, 0, oaths.RAGE)).toBe(2);
+    expect(() => rerollOath(afterSlot1, afterSlot1.oath_pick, 1, oaths.GIANTS)).toThrow("not rerollable");
 
-    const afterSlot0 = rerollOath(afterSlot1, afterSlot1.oath_pick, 0, oaths.GIANTS, true);
+    const afterSlot0 = rerollOath(afterSlot1, afterSlot1.oath_pick, 0, oaths.GIANTS);
     expect(afterSlot0.oath_pick).toBe(
-      oaths.GIANTS -
-        1 +
-        ((oaths.SKILL - 1) << 4) +
-        ((oaths.RAGE - 1) << 8) +
-        (oaths.REROLLED << 0) +
-        (oaths.REROLLED << 1),
+      oaths.GIANTS - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.RAGE - 1) << 8) + (oaths.REROLLED << 1) + (oaths.REROLLED << 2),
     );
-    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.GIANTS, true)).toBeNull();
-    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.SKILL, true)).toBeNull();
-    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.RAGE, true)).toBe(2);
+    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.GIANTS)).toBeNull();
+    expect(oathRerollIndex(afterSlot0.oath_pick, 0, oaths.RAGE)).toBe(2);
 
-    const afterAll = rerollOath(afterSlot0, afterSlot0.oath_pick, 2, oaths.TITANS, true);
+    const afterAll = rerollOath(afterSlot0, afterSlot0.oath_pick, 2, oaths.TITANS);
+    expect(afterAll.oath_pick).toBe(
+      oaths.GIANTS - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.TITANS - 1) << 8) + oaths.REROLLED * 14,
+    );
     expect(oathCards(afterAll.oath_pick)).toEqual([oaths.GIANTS, oaths.SKILL, oaths.TITANS]);
-    expect(oathRerollIndex(afterAll.oath_pick, 0, oaths.GIANTS, true)).toBeNull();
-    expect(oathRerollIndex(afterAll.oath_pick, 0, oaths.SKILL, true)).toBeNull();
-    expect(oathRerollIndex(afterAll.oath_pick, 0, oaths.TITANS, true)).toBeNull();
-    expect(() => rerollOath(afterAll, afterAll.oath_pick, 2, oaths.FURY, true)).toThrow("not rerollable");
+    expect([oaths.GIANTS, oaths.SKILL, oaths.TITANS].map((id) => oathRerollIndex(afterAll.oath_pick, 0, id))).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(() => rerollOath(afterAll, afterAll.oath_pick, 2, oaths.FURY)).toThrow("not rerollable");
 
-    const legacyBitPick = pick + oaths.REROLLED;
-    expect(isOathSlotRerolled(legacyBitPick, 0)).toBe(true);
-    expect(isOathSlotRerolled(legacyBitPick, 1)).toBe(false);
-    expect(isOathSlotRerolled(legacyBitPick, 2)).toBe(false);
-    expect(oathRerollIndex(legacyBitPick, 0, oaths.POWER, true)).toBeNull();
-    expect(oathRerollIndex(legacyBitPick, 0, oaths.FOX, true)).toBe(1);
-    expect(oathRerollIndex(legacyBitPick, 0, oaths.RAGE, true)).toBe(2);
+    const rerolledUnderReleaseThirtyThree = pick + oaths.REROLLED;
+    expect([0, 1, 2].map((index) => isOathSlotRerolled(rerolledUnderReleaseThirtyThree, index))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(
+      [oaths.POWER, oaths.FOX, oaths.RAGE].map((id) => oathRerollIndex(rerolledUnderReleaseThirtyThree, 0, id)),
+    ).toEqual([null, null, null]);
 
-    expect(() => rerollOath(progress, pick, 0, oaths.FOX, true)).toThrow("not drawable");
-    expect(() => rerollOath({ ...progress, oaths: bit(oaths.SKILL) }, pick, 0, oaths.SKILL, true)).toThrow(
-      "not drawable",
-    );
-    expect(() => rerollOath(progress, afterSlot1.oath_pick, 0, oaths.GIANTS, true)).toThrow("changed");
+    expect(() => rerollOath(progress, pick, 0, oaths.FOX)).toThrow("not drawable");
+    expect(() => rerollOath({ ...progress, oaths: bit(oaths.SKILL) }, pick, 0, oaths.SKILL)).toThrow("not drawable");
+    expect(() => rerollOath(progress, afterSlot1.oath_pick, 0, oaths.GIANTS)).toThrow("changed");
     const allButShown = 65535 ^ bit(oaths.POWER) ^ bit(oaths.FOX) ^ bit(oaths.RAGE);
-    expect(oathRerollIndex(pick, allButShown, oaths.POWER, true)).toBeNull();
+    expect(oathRerollIndex(pick, allButShown, oaths.POWER)).toBeNull();
     expect(chooseOath(afterAll, afterAll.oath_pick, oaths.SKILL, null).oaths).toBe(bit(oaths.SKILL));
-    expect(() => oathCards(oaths.REROLLED << 3)).toThrow("Invalid");
+    expect(oathCards(65535)).toHaveLength(1);
+    expect(() => oathCards(oaths.REROLLED << 4)).toThrow("Invalid");
   });
 });
 

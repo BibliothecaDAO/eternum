@@ -1232,7 +1232,7 @@ function rerollOathStep() {
       const pick = Number(answer.answered.find(({ model }) => model === "ArmyProgress")?.value?.oath_pick);
       const others = oathRules.REROLLED - 16;
       const redrawn =
-        (pick & oathRules.REROLLED) !== 0 &&
+        (pick & (oathRules.REROLLED << 1)) !== 0 &&
         (pick & 15) !== (played.before & 15) &&
         (pick & others) === (played.before & others);
       if (!redrawn) return failed("The redraw did not replace exactly the first card", { pick, before: played.before });
