@@ -5,6 +5,7 @@ import {
   deepSites,
   getProducedResource,
   StructureType,
+  TroopType,
   type AspectId,
   type StructureNamingMode,
 } from "@bibliothecadao/types";
@@ -202,6 +203,18 @@ export function relicMeaning(kind: RelicKind): IconMeaning {
 /** Species identity selects the painting, independent of combat tier and remaining strength. */
 export function beastMeaning(species: FrontierSpecies): IconMeaning {
   return `beast-${species}`;
+}
+
+const TROOP_TYPE_MEANINGS = {
+  [TroopType.Knight]: "knight-t1",
+  [TroopType.Archer]: "archer-t1",
+  [TroopType.Paladin]: "paladin-t1",
+} as const satisfies Record<TroopType, IconMeaning>;
+
+export function troopTypeMeaning(type: TroopType): IconMeaning {
+  const meaning = TROOP_TYPE_MEANINGS[type];
+  iconDefinition(meaning);
+  return meaning;
 }
 
 export function troopMeaning(troops: { category: string; tier: string }): IconMeaning {

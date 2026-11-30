@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { facingOf, FightForecast, type SiteVerb, SiteCardView } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { SiteKind } from "@bibliothecadao/eternum";
 import { TARGET_MARKS } from "./site-marks";
@@ -212,6 +213,30 @@ describe("a guarded site's card", () => {
     const outcome = document.querySelector("[data-fight-outcome]")?.textContent;
     expect(outcome).toBe(FIGHT_WORDS.armyHolds);
     expect(outcome).not.toContain(FIGHT_WORDS.holds);
+  });
+
+  it("paints a defending rival army from its TroopType unit portrait instead of the generic helmet", () => {
+    for (const defenderCategory of Object.values(TroopType)) {
+      act(() =>
+        root.render(
+          <SiteCardView
+            site="Camp"
+            name="Rival"
+            beast={undefined}
+            army={{ ...army, troops: 1_500 }}
+            guard={1_200}
+            defenderCategory={defenderCategory}
+            fight={{ troopsLost: 400, guardLeft: 0 }}
+            pay={null}
+            verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
+            onClose={() => {}}
+          />,
+        ),
+      );
+      const card = document.querySelector("[data-kit-sheet]")!;
+      expect(card.querySelector(`[data-icon="${troopTypeMeaning(defenderCategory)}"]`)).not.toBeNull();
+      expect(card.querySelector('[data-icon="troops"]')).toBeNull();
+    }
   });
 
   it("forecasts a clear that pays nothing with no site count, for a site and an army alike", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import { getTroopResourceId, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import {
   aspectName,
   aspects,
@@ -9,6 +9,8 @@ import {
   ResourcesIds,
   StructureType,
   RESOURCE_PRECISION,
+  TroopTier,
+  TroopType,
 } from "@bibliothecadao/types";
 import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";
@@ -24,6 +26,8 @@ import {
   relicMeaning,
   storyMeaning,
   structureMeaning,
+  troopMeaning,
+  troopTypeMeaning,
   type RelicKind,
 } from "./domain-icon-meaning";
 import { realmSkinPainting } from "./home-icons";
@@ -236,5 +240,18 @@ describe("Season 1 relic and item icon meanings", () => {
       art: "fragment",
       family: "Resources",
     });
+  });
+
+  it("maps every TroopType through one canonical unit-icon table aligned with troopMeaning and resources", () => {
+    const types = Object.values(TroopType);
+    const resolved = types.map((type) => troopTypeMeaning(type));
+    expect(new Set(resolved).size).toBe(types.length);
+    for (const type of types) {
+      const meaning = troopTypeMeaning(type);
+      expect(meaning).not.toBe("troops");
+      expect(meaning).toBe(troopMeaning({ category: type, tier: TroopTier.T1 }));
+      expect(meaning).toBe(resourceMeaning(getTroopResourceId(type, TroopTier.T1)));
+      expect(iconDefinition(meaning)).toBeDefined();
+    }
   });
 });

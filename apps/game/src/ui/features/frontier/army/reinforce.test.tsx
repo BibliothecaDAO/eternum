@@ -30,7 +30,8 @@ import {
   TroopTier,
 } from "@bibliothecadao/types";
 
-import { StructureType } from "@bibliothecadao/types";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { StructureType, TroopType } from "@bibliothecadao/types";
 import { ReinforceSheet, useSelectedReinforcement } from "./reinforce";
 import { transferArmies } from "./transfer-fixture";
 import { REINFORCE, wheatForOnly } from "@/ui/design-system/kit/words";
@@ -326,6 +327,10 @@ it("reinforces through a cleared camp with its id and refuses it after the army 
   expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Reinforce 600 Knights");
   expect(host.querySelector("[data-kit-sheet] .ui-frame__head .ui-chip")?.textContent).toBe(siteName(711));
   expect(host.textContent).toContain(REINFORCE.stockReady("420"));
+  expect(host.querySelector(".reinforce-source [data-icon]")?.getAttribute("data-icon")).toBe(
+    troopTypeMeaning(TroopType.Knight),
+  );
+  expect(host.querySelector('[data-icon="troops"]')).toBeNull();
   expect(host.textContent).toContain("Ends in");
   await press("Max");
   await press("Reinforce");

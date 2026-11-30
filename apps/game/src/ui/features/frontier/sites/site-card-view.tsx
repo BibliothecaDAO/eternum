@@ -1,6 +1,6 @@
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
 import { FRONTIER_TROOP_NAMES, type Troops, type TroopType, formatShort } from "@bibliothecadao/types";
-import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudButton, HudChip, HudNotice, HudPrice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
@@ -97,7 +97,11 @@ export const SiteCardView = ({
   const word = attackTargetName(site, beast);
   const title = name ? siteTitle(name, word, beast?.name) : word;
   const armyless = army === null;
-  const guardIcon = beast ? beastMeaning(beast.beast) : "troops";
+  const guardIcon = beast
+    ? beastMeaning(beast.beast)
+    : defenderCategory
+      ? troopTypeMeaning(defenderCategory)
+      : "troops";
   const enemyCategory = beast?.combatClass ?? defenderCategory;
   const facing = facingOf(army, guard, fight);
   const lost = facing !== undefined && isArmyLost(facing);
