@@ -13,7 +13,6 @@ import {
   Call,
   GetTransactionReceiptResponse,
   RpcProvider,
-  shortString,
 } from "starknet";
 import { classifyTransactionError, extractErrorMessage, TransactionFailure } from "./classify-transaction-error";
 import { encodeNativeCommand, type NativeCommand } from "./native-command";
@@ -154,7 +153,6 @@ export class EternumProvider extends EventEmitter {
   readonly provider: RpcProvider;
   private nativeSubmission?: NativeSubmission;
   private commandAbi?: Abi;
-  private resolveOwnedStructure?: (actor: string) => number;
   private transactionStreamWaiter?: TransactionStreamWaiter;
   private transactionStreamSubmitObserver?: (transactionHash: string) => void;
   /** Active game within the persistent world. */
@@ -182,10 +180,9 @@ export class EternumProvider extends EventEmitter {
     this.transactionStreamWaiter = scope?.transactionStreamWaiter;
   }
 
-  public setNativeSubmission(submit: NativeSubmission, abi: Abi, ownedStructure: (actor: string) => number): void {
+  public setNativeSubmission(submit: NativeSubmission, abi: Abi): void {
     this.nativeSubmission = submit;
     this.commandAbi = abi;
-    this.resolveOwnedStructure = ownedStructure;
   }
 
   public submitCommand(
@@ -204,10 +201,6 @@ export class EternumProvider extends EventEmitter {
       },
       transactionType,
     );
-  }
-  private ownedStructure(actor: string): number {
-    if (!this.resolveOwnedStructure) throw new Error("Native player facts are not configured");
-    return this.resolveOwnedStructure(actor);
   }
 
   public setTransactionStreamWaiter(
@@ -560,14 +553,6 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async receive_army_grant(props: SystemProps.ReceiveArmyGrantProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "ReceiveVillageArmy", value: props.village_id },
-      TransactionType.CREATE,
-    );
-  }
-
   public async arrivals_offload(props: SystemProps.ArrivalsOffloadProps) {
     return this.submitCommand(
       props.signer,
@@ -576,14 +561,6 @@ export class EternumProvider extends EventEmitter {
         value: { entity_id: props.structureId, day: props.day, slot: props.slot, resource_count: props.resource_count },
       },
       TransactionType.ARRIVALS_OFFLOAD,
-    );
-  }
-
-  public async set_entity_name(props: SystemProps.SetEntityNameProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "SetEntityName", value: { entity_id: props.entity_id, name: shortString.encodeShortString(props.name) } },
-      TransactionType.SET_ENTITY_NAME,
     );
   }
 
@@ -688,14 +665,6 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async toggle_alternate(props: SystemProps.ToggleAlternateProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "ToggleAlternate", value: { explorer_id: props.explorer_id, spire_direction: props.spire_direction } },
-      TransactionType.TOGGLE_ALTERNATE,
-    );
-  }
-
   public async explorer_travel(props: SystemProps.ExplorerTravelProps) {
     return this.submitCommand(
       props.signer,
@@ -745,59 +714,6 @@ export class EternumProvider extends EventEmitter {
       },
       TransactionType.ATTACK_GUARD_VS_EXPLORER,
     );
-  }
-
-  public async create_guild(props: SystemProps.CreateGuildProps) {
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "CreateGuild",
-        value: {
-          owned_structure_id: this.ownedStructure(props.signer.address),
-          public: props.is_public,
-          name: props.guild_name,
-        },
-      },
-      TransactionType.CREATE_GUILD,
-    );
-  }
-
-  public async join_guild(props: SystemProps.JoinGuildProps) {
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "JoinGuild",
-        value: { owned_structure_id: this.ownedStructure(props.signer.address), guild_id: props.guild_entity_id },
-      },
-      TransactionType.JOIN_GUILD,
-    );
-  }
-
-  public async update_whitelist(props: SystemProps.UpdateWhitelist) {
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "SetGuildWhitelist",
-        value: {
-          owned_structure_id: this.ownedStructure(props.signer.address),
-          player: props.address,
-          allowed: props.whitelist,
-        },
-      },
-      TransactionType.UPDATE_WHITELIST,
-    );
-  }
-
-  public async remove_guild_member(props: SystemProps.RemoveGuildMember) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "RemoveGuildMember", value: props.player_address_to_remove },
-      TransactionType.REMOVE_GUILD_MEMBER,
-    );
-  }
-
-  public async leave_guild(props: SystemProps.LeaveGuildProps) {
-    return this.submitCommand(props.signer, { kind: "LeaveGuild", value: undefined }, TransactionType.LEAVE_GUILD);
   }
 
   public async burn_resource_for_resource_production(props: SystemProps.BurnOtherPredefinedResourcesForResourcesProps) {
@@ -961,14 +877,6 @@ export class EternumProvider extends EventEmitter {
       { kind: "Explore", value: { explorer_id: props.explorer_id, direction: props.directions[0] } },
       TransactionType.EXPLORE,
     );
-  }
-
-  public async disband_guild(props: SystemProps.DisbandGuild) {
-    let receipt: GetTransactionReceiptResponse | undefined;
-    for (const player of props.calls)
-      receipt = await this.remove_guild_member({ signer: props.signer, player_address_to_remove: player.address });
-    if (!receipt) throw new Error("Guild disband requires members");
-    return receipt;
   }
 
   public async send_resources_multiple(props: SystemProps.SendResourcesMultipleProps) {

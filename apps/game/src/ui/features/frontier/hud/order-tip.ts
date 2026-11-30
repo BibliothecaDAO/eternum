@@ -74,7 +74,6 @@ const ORDERS: Partial<Record<ActionType, string>> = {
   [ActionType.Move]: MOVE,
   [ActionType.Attack]: ATTACK,
   [ActionType.Help]: TRANSFER_TROOPS.title,
-  [ActionType.SpireTravel]: "Enter the Spire",
   [ActionType.EnterDepth]: SPIRE_WORDS.order,
   [ActionType.UseSite]: USE,
 };

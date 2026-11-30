@@ -10,7 +10,6 @@ import {
   type GameplayAccount,
   getLayerNeighborHexes,
   getLayeredAttackDistance,
-  getNeighborHexes,
   type HexEntityInfo,
   type HexPosition,
   type ID,
@@ -153,12 +152,6 @@ export class ArmyActionManager {
     };
   }
 
-  private isWorldSpireHex(position: HexPosition): boolean {
-    const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
-    return tile?.occupier_type === TileOccupier.Spire;
-  }
-
-  // A dormant spire or Deep site holds its tile: no path enters or crosses it.
   private isMapSiteHex(position: HexPosition): boolean {
     const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
     return tile !== undefined && isTileOccupierMapSite(tile.occupier_type);
@@ -345,16 +338,9 @@ export class ArmyActionManager {
       through?: boolean;
     }> = [];
 
-    // Process initial neighbors instead of start position
-    // Portal reach is one surface hex on either layer; ordinary moves use the army's stride.
-    const spires = getNeighborHexes(startPos.col, startPos.row).filter((hex) => this.isWorldSpireHex(hex));
-    const neighbors = [
-      ...getLayerNeighborHexes(startPos.col, startPos.row, startPos.alt).filter((hex) => !this.isWorldSpireHex(hex)),
-      ...spires,
-    ];
+    const neighbors = getLayerNeighborHexes(startPos.col, startPos.row, startPos.alt);
     for (const { col, row } of neighbors) {
       if (!destinationExists(col, row)) continue;
-      const isSpire = this.isWorldSpireHex({ col, row });
       const isExplored = exploredHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
       const hasArmy = armyHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
       const isArmyMine = isViewerOwner(
@@ -391,7 +377,7 @@ export class ArmyActionManager {
         continue;
       }
       // Each tile skipped here says why (ActionPaths.refuse), so the map can name the reason where no order leads.
-      if (!isSpire && !isExplored && !canExplore) {
+      if (!isExplored && !canExplore) {
         actionPaths.refuse(key, this.exploreRefusal(armyStamina));
         continue;
       }
@@ -415,9 +401,7 @@ export class ArmyActionManager {
       let actionType;
       let staminaCost = 0;
 
-      if (isSpire) {
-        actionType = ActionType.SpireTravel;
-      } else if (isMine) {
+      if (isMine) {
         // Help is a transfer between the player's own entities; where the game allows none, the hex offers nothing.
         if (configManager.helpTransfers(isArmyMine ? "armies" : "to-structure").length === 0) {
           actionPaths.refuse(key, { reason: "no-transfer" });
@@ -493,12 +477,11 @@ export class ArmyActionManager {
         const hasArmy = armyHexes.get(current.col - this.FELT_CENTER)?.has(current.row - this.FELT_CENTER) || false;
         const hasStructure =
           structureHexes.get(current.col - this.FELT_CENTER)?.has(current.row - this.FELT_CENTER) || false;
-        const hasSpire = this.isWorldSpireHex(current);
 
         if (!through) actionPaths.set(currentKey, path);
 
         // cannot go through these hexes so need to stop here
-        if (!isExplored || (hasArmy && armiesBlock) || hasStructure || hasSpire) continue;
+        if (!isExplored || (hasArmy && armiesBlock) || hasStructure) continue;
 
         const neighbors = getLayerNeighborHexes(current.col, current.row, startPos.alt);
         for (const { col, row } of neighbors) {
@@ -510,10 +493,9 @@ export class ArmyActionManager {
           const hasArmy = armyHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
           const hasStructure = structureHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
           const biome = exploredHexes.get(col - this.FELT_CENTER)?.get(row - this.FELT_CENTER);
-          const hasSpire = this.isWorldSpireHex({ col, row });
 
           // A target ends a route where it stands: the attack paths or the distance decide it below.
-          if (hasSpire || (hasArmy && armiesBlock) || hasStructure) continue;
+          if ((hasArmy && armiesBlock) || hasStructure) continue;
           const passing = hasArmy;
           if (!passing && this.isOccupiedHex({ col, row })) {
             actionPaths.refuse(neighborKey, this.heldTileRefusal({ col, row }));
@@ -626,12 +608,12 @@ export class ArmyActionManager {
     }
   }
 
-  private readonly _findDirection = (path: HexPosition[], spire = false) => {
+  private readonly _findDirection = (path: HexPosition[]) => {
     if (path.length !== 2) return undefined;
 
     const startPos = { col: path[0].col, row: path[0].row };
     const endPos = { col: path[1].col, row: path[1].row };
-    return getLayerNeighborHexes(startPos.col, startPos.row, spire ? false : this._getCurrentPosition().alt).find(
+    return getLayerNeighborHexes(startPos.col, startPos.row, this._getCurrentPosition().alt).find(
       (hex) => hex.col === endPos.col && hex.row === endPos.row,
     )?.direction;
   };
@@ -676,32 +658,7 @@ export class ArmyActionManager {
     });
   };
 
-  private readonly _travelThroughSpire = async (signer: Account | AccountInterface, path: ActionPath[]) => {
-    const direction = this._findDirection(
-      path.map((p) => p.hex),
-      true,
-    );
-    if (direction === undefined || direction === null) {
-      return Promise.reject(new Error("Invalid spire direction"));
-    }
-
-    try {
-      return await this.systemCalls.toggle_alternate({
-        signer,
-        explorer_id: this.entityId,
-        spire_direction: direction,
-      });
-    } catch (e) {
-      return Promise.reject(e);
-    }
-  };
-
   public moveArmy = (signer: Account | AccountInterface, path: ActionPath[], isExplored: boolean) => {
-    const actionType = ActionPaths.getActionType(path);
-    if (actionType === ActionType.SpireTravel) {
-      return this._travelThroughSpire(signer, path);
-    }
-
     if (!isExplored) {
       return this._exploreHex(signer, path);
     } else {

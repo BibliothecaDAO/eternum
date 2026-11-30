@@ -12,13 +12,6 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentDefaultTick: (
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({
   useGameModeConfig: () => ({
     ui: { showAutomation: false },
-    resources: {
-      getTiers: () => ({
-        essence: [ResourcesIds.Essence],
-        food: [ResourcesIds.Wheat],
-        military: [ResourcesIds.Knight, ResourcesIds.Archer, ResourcesIds.Paladin],
-      }),
-    },
   }),
 }));
 vi.mock("@/ui/features/world/components/entities/hooks/use-structure-entity-detail", () => ({

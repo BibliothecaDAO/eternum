@@ -566,14 +566,6 @@ export type GuildInfo = {
   isMember?: boolean;
 };
 
-export type GuildMemberInfo = {
-  guildEntityId: ContractAddress;
-  name: string;
-  address: ContractAddress;
-  isUser: boolean;
-  isGuildMaster: boolean;
-};
-
 export enum ResourceMiningTypes {
   Forge = "forge",
   Mine = "mine",

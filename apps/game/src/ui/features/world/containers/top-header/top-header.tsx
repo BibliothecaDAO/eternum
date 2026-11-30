@@ -11,7 +11,7 @@ import { memo } from "react";
 
 export const TopHeader = memo(() => {
   const lane = useCompactLane();
-  const { isLocalView, canOpenLocal, mapLayer, showLayerSwitch, navigateToView, switchLayer } = useTopBarNavigation();
+  const { isLocalView, canOpenLocal, navigateToView } = useTopBarNavigation();
 
   return (
     <>
@@ -28,10 +28,7 @@ export const TopHeader = memo(() => {
             compact={lane !== null}
             isLocalView={isLocalView}
             canOpenLocal={canOpenLocal}
-            mapLayer={mapLayer}
-            showLayerSwitch={showLayerSwitch}
             onNavigate={navigateToView}
-            onLayerChange={switchLayer}
           />
         }
       />

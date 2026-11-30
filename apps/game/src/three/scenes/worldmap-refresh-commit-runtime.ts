@@ -12,15 +12,10 @@ interface HandleWorldmapRefreshCommitRuntimeInput {
     shouldCommit: boolean;
     shouldDropAsStale: boolean;
   };
-  runImmediateFullManagerCatchUp: (
-    chunkKey: string,
-    options: { force: boolean; transitionToken: number },
-  ) => Promise<void>;
   runImmediateCriticalManagerCatchUp: (
     chunkKey: string,
     options: { force: boolean; transitionToken: number },
   ) => Promise<void>;
-  stagedPathEnabled: boolean;
   projectionSyncSucceeded: boolean;
   transitionToken: number;
 }
@@ -45,17 +40,10 @@ export async function handleWorldmapRefreshCommitRuntime(
   }
 
   await input.commitPreparedTerrain(input.preparedTerrain);
-  if (input.stagedPathEnabled) {
-    await input.runImmediateCriticalManagerCatchUp(input.chunkKey, {
-      force: input.force,
-      transitionToken: input.transitionToken,
-    });
-  } else {
-    await input.runImmediateFullManagerCatchUp(input.chunkKey, {
-      force: input.force,
-      transitionToken: input.transitionToken,
-    });
-  }
+  await input.runImmediateCriticalManagerCatchUp(input.chunkKey, {
+    force: input.force,
+    transitionToken: input.transitionToken,
+  });
 
   return "committed";
 }

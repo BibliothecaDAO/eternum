@@ -126,7 +126,6 @@ const scenario = async (
         waitForTransaction: (hash: string) => runtime.waitForTransaction(hash),
       } as never),
     bindings.commandAbi as Abi,
-    () => 9,
   );
   provider.setTransactionStreamWaiter((hash, inBlock, startedAt) =>
     waitForActionOutcome(runtime as never, rpc as never, GAMES, hash, stopped.signal, inBlock, startedAt),

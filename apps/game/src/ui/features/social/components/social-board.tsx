@@ -1,5 +1,5 @@
 import { useLayout } from "@/shell/frame/layout";
-import { useGameModeConfig, useResolvedWorldGameMode } from "@/config/game-modes/use-game-mode-config";
+import { useResolvedWorldGameMode } from "@/config/game-modes/use-game-mode-config";
 import { useFactView } from "@/hooks/use-fact-view";
 import { usePlayerNames, usePlayers } from "@/hooks/use-player-profile";
 import { gameStructuresView, settlementPlayersView } from "@/sync/fact-views";
@@ -11,18 +11,10 @@ import { getPlayerInfo } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { ContractAddress, StructureType } from "@bibliothecadao/types";
 
-import { ReactNode, useCallback, useEffect, useMemo } from "react";
-import { GuildMembers } from "../guilds/guild-members";
-import { Guilds } from "../guilds/guilds";
+import { useCallback, useEffect, useMemo } from "react";
 import { PlayersPanel } from "../player/players-panel";
 import { PlayerId } from "./player-id";
 import { useSocialStore } from "./use-social-store";
-
-interface SocialTabConfig {
-  key: string;
-  component: ReactNode;
-  expandedContent: ReactNode;
-}
 
 type PlayerStructureCounts = {
   banks: number;
@@ -74,23 +66,16 @@ const SocialBoard = ({ focusOwnPlayer = false }: { focusOwnPlayer?: boolean }) =
     setup: { store },
   } = useGame();
 
-  const selectedTab = useSocialStore((state) => state.selectedTab);
   const isExpanded = useSocialStore((state) => state.isExpanded);
-  const selectedGuild = useSocialStore((state) => state.selectedGuild);
   const selectedPlayer = useSocialStore((state) => state.selectedPlayer);
   const playerInfo = useSocialStore((state) => state.playerInfo);
-  const setSelectedTab = useSocialStore((state) => state.setSelectedTab);
   const setIsExpanded = useSocialStore((state) => state.setIsExpanded);
-  const setSelectedGuild = useSocialStore((state) => state.setSelectedGuild);
   const setSelectedPlayer = useSocialStore((state) => state.setSelectedPlayer);
   const setPlayerInfo = useSocialStore((state) => state.setPlayerInfo);
 
   const phone = useLayout() === "phone";
-  const mode = useGameModeConfig();
   const resolvedWorldMode = useResolvedWorldGameMode();
   const isBlitzMode = resolvedWorldMode === "blitz";
-  const isEternumMode = resolvedWorldMode === "eternum";
-  const showGuildsTab = isEternumMode && mode.ui.showGuildsTab;
 
   // The world slices are the subscription: the bridge publishes each once per ingest slice, already active-game scoped.
   const allPlayers = usePlayers();
@@ -109,22 +94,6 @@ const SocialBoard = ({ focusOwnPlayer = false }: { focusOwnPlayer?: boolean }) =
     );
   }, [players, account.address, playerStructureCountsMap, store, setPlayerInfo, names]);
 
-  // The chosen tribe pressed again shows its members once more (its player's card has no Back), else folds them.
-  const viewGuildMembers = useCallback(
-    (guildEntityId: ContractAddress) => {
-      if (selectedGuild === guildEntityId && selectedPlayer !== 0n) {
-        setSelectedPlayer(0n);
-        setIsExpanded(true);
-      } else if (selectedGuild === guildEntityId) {
-        setIsExpanded(!isExpanded);
-      } else {
-        setSelectedGuild(guildEntityId);
-        setIsExpanded(true);
-      }
-    },
-    [selectedGuild, selectedPlayer, isExpanded, setSelectedGuild, setSelectedPlayer, setIsExpanded],
-  );
-
   const viewPlayerInfo = useCallback(
     (playerAddress: ContractAddress) => {
       if (selectedPlayer === playerAddress) {
@@ -137,65 +106,22 @@ const SocialBoard = ({ focusOwnPlayer = false }: { focusOwnPlayer?: boolean }) =
     [selectedPlayer, isExpanded, setSelectedPlayer, setIsExpanded],
   );
 
-  const tabs = useMemo<SocialTabConfig[]>(() => {
-    const baseTabs: SocialTabConfig[] = [
-      {
-        key: "Players",
-        component: (
-          <PlayersPanel players={playerInfo} viewPlayerInfo={viewPlayerInfo} focusOwnPlayer={focusOwnPlayer} />
-        ),
-        expandedContent: <PlayerId selectedPlayer={selectedPlayer} />,
-      },
-    ];
-
-    if (showGuildsTab) {
-      baseTabs.push({
-        key: "Tribes",
-        component: <Guilds players={playerInfo} viewGuildMembers={viewGuildMembers} />,
-        expandedContent: selectedPlayer ? (
-          <PlayerId selectedPlayer={selectedPlayer} />
-        ) : (
-          <GuildMembers players={playerInfo} viewPlayerInfo={viewPlayerInfo} setIsExpanded={setIsExpanded} />
-        ),
-      });
-    }
-
-    return baseTabs;
-  }, [focusOwnPlayer, showGuildsTab, selectedPlayer, playerInfo, viewPlayerInfo, viewGuildMembers, setIsExpanded]);
-
-  const tabsLength = tabs.length;
-  const activeTabIndex = Math.max(0, Math.min(selectedTab, tabsLength - 1));
-  useEffect(() => {
-    if (tabsLength > 0 && activeTabIndex !== selectedTab) {
-      setSelectedTab(activeTabIndex);
-    }
-  }, [activeTabIndex, selectedTab, setSelectedTab, tabsLength]);
-
-  const expanded = isExpanded ? (tabs[activeTabIndex]?.expandedContent ?? null) : null;
-  // A tab pressed opens its list; the lit one pressed again steps back one level, as chat's lit Messages tab does (a
-  // detail has no Back): from a tribe member's card to the tribe's members, else from the detail to the list.
-  const pressTab = (key: string) => {
-    const index = tabs.findIndex((tab) => tab.key === key);
-    if (index === activeTabIndex && key === "Tribes" && selectedGuild !== 0n && selectedPlayer !== 0n) {
-      setSelectedPlayer(0n);
-      return;
-    }
-    setSelectedTab(index);
+  const expanded = isExpanded ? <PlayerId selectedPlayer={selectedPlayer} /> : null;
+  const pressTab = () => {
     setIsExpanded(false);
     setSelectedPlayer(0n);
   };
-  // A phone's window has no room beside the list: the detail stands in the list's place, under the tabs. The tabs show
-  // in every mode, a lone Players too: the lit tab is the detail's way back.
-  const body = phone && expanded ? expanded : tabs[activeTabIndex].component;
+  const body =
+    phone && expanded ? (
+      expanded
+    ) : (
+      <PlayersPanel players={playerInfo} viewPlayerInfo={viewPlayerInfo} focusOwnPlayer={focusOwnPlayer} />
+    );
 
   return (
     <div className="flex max-w-full">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <HudTabs
-          tabs={tabs.map((tab) => ({ key: tab.key, label: tab.key }))}
-          value={tabs[activeTabIndex].key}
-          onChange={pressTab}
-        />
+        <HudTabs tabs={[{ key: "Players", label: "Players" }]} value="Players" onChange={pressTab} />
         <div className="flex-1 overflow-hidden">{body}</div>
       </div>
       {!phone && expanded && <div className="w-96 shrink-0 border-l border-hud-divider">{expanded}</div>}

@@ -1,6 +1,24 @@
 import { Box3 } from "three";
 
-import { evaluateChunkVisibilityAnomaly } from "./worldmap-zoom-hardening";
+function evaluateChunkVisibilityAnomaly(input: {
+  isCurrentChunkVisible: boolean;
+  offscreenChunkFrames: number;
+  offscreenChunkFrameThreshold: number;
+}): { offscreenChunkFrames: number; shouldTriggerRecovery: boolean } {
+  if (input.isCurrentChunkVisible) {
+    return {
+      offscreenChunkFrames: 0,
+      shouldTriggerRecovery: false,
+    };
+  }
+
+  const offscreenChunkFrameThreshold = Math.max(1, Math.floor(input.offscreenChunkFrameThreshold));
+  const nextOffscreenFrames = input.offscreenChunkFrames + 1;
+  return {
+    offscreenChunkFrames: nextOffscreenFrames,
+    shouldTriggerRecovery: nextOffscreenFrames >= offscreenChunkFrameThreshold,
+  };
+}
 
 /** The only two refresh reasons the self-heal emits (both members of `WorldmapForceRefreshReason`). */
 export type WorldmapTerrainRecoveryReason = "offscreen_chunk" | "terrain_self_heal";
@@ -16,7 +34,6 @@ export interface WorldmapTerrainVisibilityHealthMonitorDeps {
 }
 
 export interface WorldmapTerrainVisibilityHealthMonitorConfig {
-  selfHealEnabled: boolean;
   zeroTerrainFrameThreshold?: number;
   offscreenChunkFrameThreshold?: number;
   terrainRecoveryCooldownMs?: number;
@@ -45,7 +62,6 @@ export class WorldmapTerrainVisibilityHealthMonitor {
   private terrainRecoveryInFlight = false;
   private lastTerrainRecoveryAtMs = 0;
 
-  private readonly selfHealEnabled: boolean;
   private readonly zeroTerrainFrameThreshold: number;
   private readonly offscreenChunkFrameThreshold: number;
   private readonly terrainRecoveryCooldownMs: number;
@@ -55,7 +71,6 @@ export class WorldmapTerrainVisibilityHealthMonitor {
     config: WorldmapTerrainVisibilityHealthMonitorConfig,
     private readonly deps: WorldmapTerrainVisibilityHealthMonitorDeps,
   ) {
-    this.selfHealEnabled = config.selfHealEnabled;
     this.zeroTerrainFrameThreshold = config.zeroTerrainFrameThreshold ?? 3;
     this.offscreenChunkFrameThreshold = config.offscreenChunkFrameThreshold ?? 2;
     this.terrainRecoveryCooldownMs = config.terrainRecoveryCooldownMs ?? 1500;
@@ -76,11 +91,6 @@ export class WorldmapTerrainVisibilityHealthMonitor {
   }
 
   tick(input: WorldmapTerrainVisibilityHealthTick): void {
-    if (!this.selfHealEnabled) {
-      this.resetFrameCounters();
-      return;
-    }
-
     if (!input.isWorldmapScene || input.isSwitchedOff || input.currentChunk === "null" || !input.currentChunkBox) {
       this.resetFrameCounters();
       return;

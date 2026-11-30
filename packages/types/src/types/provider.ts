@@ -7,15 +7,6 @@ export interface SystemSigner {
   signer: AccountInterface | Account;
 }
 
-export interface ReceiveArmyGrantProps extends SystemSigner {
-  village_id: BigNumberish;
-}
-
-export interface SetEntityNameProps extends SystemSigner {
-  entity_id: BigNumberish;
-  name: string;
-}
-
 export interface SetRealmSkinProps extends SystemSigner {
   entity_id: BigNumberish;
   family: number;
@@ -85,26 +76,6 @@ export interface ResumeProductionProps extends SystemSigner {
   };
 }
 
-export interface CreateGuildProps extends SystemSigner {
-  is_public: boolean;
-  guild_name: string;
-}
-export interface JoinGuildProps extends SystemSigner {
-  guild_entity_id: BigNumberish;
-}
-export interface UpdateWhitelist extends SystemSigner {
-  address: BigNumberish;
-  whitelist: boolean;
-}
-
-export interface RemoveGuildMember extends SystemSigner {
-  player_address_to_remove: BigNumberish;
-}
-
-export interface DisbandGuild extends SystemSigner {
-  calls: { address: BigNumberish }[];
-}
-
 /**
  * Props for burning resources to produce labor
  */
@@ -136,16 +107,6 @@ export interface ExplorerTravelProps extends SystemSigner {
   explorer_id: number;
   /** Array of directions to move in */
   directions: number[];
-}
-
-/**
- * Properties for toggling explorer layer through a spire
- */
-export interface ToggleAlternateProps extends SystemSigner {
-  /** ID of the explorer to move */
-  explorer_id: number;
-  /** Direction from explorer to adjacent spire */
-  spire_direction: number;
 }
 
 /**
@@ -344,11 +305,6 @@ export interface TroopTroopAdjacentTransferProps extends SystemSigner {
   /** Resources to transfer */
   resources: Resource[];
 }
-
-/**
- * Properties for transferring resources from a structure to an adjacent troop
- */
-export interface LeaveGuildProps extends SystemSigner {}
 
 export interface InteractSiteProps extends SystemSigner {
   explorer_id: BigNumberish;

@@ -117,7 +117,7 @@ describe("Blitz military transfer rules", () => {
   });
 });
 
-describe("Eternum military transfer rules", () => {
+describe("Frontier military transfer rules", () => {
   it("does not use village lineage for delayed transfers", () => {
     const realm = createStructure({
       category: StructureType.Realm,
@@ -139,18 +139,18 @@ describe("Eternum military transfer rules", () => {
     });
 
     expect(
-      canTransferMilitaryInventoryBetweenStructures({ modeId: "eternum", source: realm, destination: otherRealm }),
+      canTransferMilitaryInventoryBetweenStructures({ modeId: "frontier", source: realm, destination: otherRealm }),
     ).toBe(true);
     expect(
       canTransferMilitaryInventoryBetweenStructures({
-        modeId: "eternum",
+        modeId: "frontier",
         source: connectedVillage,
         destination: realm,
       }),
     ).toBe(true);
     expect(
       canTransferMilitaryInventoryBetweenStructures({
-        modeId: "eternum",
+        modeId: "frontier",
         source: connectedVillage,
         destination: otherRealm,
       }),

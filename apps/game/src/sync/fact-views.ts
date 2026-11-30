@@ -11,7 +11,6 @@ import {
   configManager,
   formatArmies,
   formatArrivals,
-  formatGuilds,
   readStructures,
   summarizeIncomingTroopArrivals,
 } from "@bibliothecadao/eternum";
@@ -154,12 +153,6 @@ export const readActivePlayerStructures = (): Structure[] => {
 export const selectableArmiesView: FactView<Array<{ entityId: number }>> = {
   models: ["ExplorerTroops", "Structure", "TileOccupancy", "ResourceWeight", "EntityName"],
   read: readSelectableArmies,
-};
-
-export const guildsView: FactView<ReturnType<typeof formatGuilds>> = {
-  models: ["Guild", "GuildMember"],
-  read: (store, viewer) =>
-    formatGuilds(store.inGame("Guild", activeGameId()), viewer, store).filter((guild) => guild.memberCount > 0),
 };
 
 const inActiveGame =

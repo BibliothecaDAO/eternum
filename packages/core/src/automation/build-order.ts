@@ -7,12 +7,7 @@ import {
   TroopTier,
 } from "@bibliothecadao/types";
 
-const readBlitzResources = () => {
-  const tiers = getResourceTiers(true);
-  if (!("materials" in tiers)) throw new Error("Blitz's resource catalog has no materials");
-  return tiers;
-};
-const BLITZ_RESOURCES = readBlitzResources();
+const BLITZ_RESOURCES = getResourceTiers();
 const BLITZ_PRODUCERS = new Map<BuildingType, ResourcesIds>(
   [
     ...BLITZ_RESOURCES.food,

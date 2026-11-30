@@ -25,7 +25,6 @@ import { ArmyWarning } from "../../armies/army-warning";
 import { buildDisplayItems, CompactEntityInventory } from "../compact-entity-inventory";
 import { useArmyEntityDetail } from "../hooks/use-army-entity-detail";
 import { EntityDetailLayoutVariant } from "../layout";
-import { shouldShowArmyResourceInventoryTab } from "./army-banner-tabs";
 
 interface ArmyBannerEntityDetailProps {
   armyEntityId: ID;
@@ -99,7 +98,7 @@ const ArmyBannerEntityDetailContent = memo(
           wheatLabel: getArmyFoodRequirementLabel(resolvedWorldMode),
         })
       : null;
-    const showResourceInventoryInline = shouldShowArmyResourceInventoryTab(resolvedWorldMode, inventoryItems.length);
+    const showResourceInventoryInline = inventoryItems.length > 0;
 
     return (
       <HudPanel

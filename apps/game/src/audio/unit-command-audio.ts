@@ -19,7 +19,6 @@ function resolveUnitCommandSoundId(intent: UnitCommandIntent): string {
 function resolveUnitCommandSoundIdForWorldmapAction(actionType: ActionType | null | undefined): string | null {
   switch (actionType) {
     case ActionType.Move:
-    case ActionType.SpireTravel:
       return resolveUnitCommandSoundId("move");
     case ActionType.Attack:
       return resolveUnitCommandSoundId("attack");

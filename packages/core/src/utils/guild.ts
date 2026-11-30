@@ -1,12 +1,11 @@
-import type { ContractAddress, GuildInfo, GuildMemberInfo } from "@bibliothecadao/types";
+import type { ContractAddress, GuildInfo } from "@bibliothecadao/types";
 import { shortString } from "starknet";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { configManager } from "../managers/config-manager";
-import { displayPlayerName, type PlayerNameResolver } from "./entities";
 import { isViewerOwner } from "./viewer";
 
-export const formatGuilds = (
+const formatGuilds = (
   guilds: Iterable<NativeRows["Guild"]>,
   playerAddress: ContractAddress | null,
   store: NativeFactStore,
@@ -32,19 +31,6 @@ export const getGuild = (
   const guild = store.get("Guild", { game_id: configManager.getActiveGameId(), guild_id: guildEntityId });
   return guild ? formatGuilds([guild], playerAddress, store)[0] : undefined;
 };
-
-export const formatGuildMembers = (
-  members: Iterable<NativeRows["GuildMember"]>,
-  playerAddress: ContractAddress,
-  playerName: PlayerNameResolver,
-): GuildMemberInfo[] =>
-  [...members].map((member) => ({
-    address: member.actor,
-    guildEntityId: member.guild_id,
-    name: displayPlayerName(member.actor, playerName(member.actor)),
-    isUser: isViewerOwner(member.actor, playerAddress),
-    isGuildMaster: member.actor === member.guild_id,
-  }));
 
 export const getGuildFromPlayerAddress = (
   playerAddress: ContractAddress,

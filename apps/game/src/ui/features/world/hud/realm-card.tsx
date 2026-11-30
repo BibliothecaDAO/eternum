@@ -19,6 +19,7 @@ import { divideByPrecision, type ResourceManager } from "@bibliothecadao/eternum
 import { inferRealmPreset, REALM_PRESETS, type RealmPresetId } from "@bibliothecadao/eternum/automation";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import {
+  getResourceTiers,
   type ID,
   ResourcesIds,
   StructureType,
@@ -156,14 +157,13 @@ type ResourceReading = {
 /** What a holding makes or holds, in the classic HUD's tier order: never a resource it neither makes nor holds. */
 const useResourceReadings = (resources: ResourceManager | null | undefined, summary: StructureProductionSummary) => {
   const now = useCurrentDefaultTick();
-  const mode = useGameModeConfig();
   return useMemo<ResourceReading[]>(() => {
     const held = new Map<number, number>();
     for (const balance of resources?.balances(now) ?? []) {
       held.set(Number(balance.resourceId), divideByPrecision(Number(balance.amount)));
     }
     const made = new Map(summary.items.map((item) => [item.resourceId, item]));
-    return resourcesInTierOrder(mode.resources.getTiers() as Record<string, ResourcesIds[]>).flatMap((resourceId) => {
+    return resourcesInTierOrder(getResourceTiers() as Record<string, ResourcesIds[]>).flatMap((resourceId) => {
       const item = made.get(resourceId);
       const amount = held.get(resourceId) ?? 0;
       if (!item && amount <= 0) return [];
@@ -177,7 +177,7 @@ const useResourceReadings = (resources: ResourceManager | null | undefined, summ
         },
       ];
     });
-  }, [resources, summary, now, mode]);
+  }, [resources, summary, now]);
 };
 
 /** The holding's resources as the one resource ring, five to a row. */

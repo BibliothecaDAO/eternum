@@ -141,7 +141,7 @@ const IdentityChipTrigger = ({
         if (state.kind === "unnamed") {
           requestSignIn();
         } else if (state.kind === "player") {
-          useSocialStore.setState({ selectedTab: 0, isExpanded: false });
+          useSocialStore.setState({ isExpanded: false });
           if (isOpen) usePopoverStore.getState().close(LEADERBOARD_POPOVER_ID);
           else usePopoverStore.getState().openSurface({ id: LEADERBOARD_POPOVER_ID, content: <LeaderboardSurface /> });
         } else {

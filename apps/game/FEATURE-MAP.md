@@ -129,11 +129,6 @@ nothing a finger aims at in the notch or over the home indicator; a page left by
 finger's drag down its head, then by the system back once with the page staying; and the inline Name tapped open with
 its focus, typed above the on-screen keyboard (played through the visual viewport) and put back by a tap beside it.
 
-An Eternum game's players (the identity chip's window; `/lab/kit/standings` on the lab game, one tribe of three):
-Players and Tribes tabs; a tribe opens its members and a member opens their card, with no Back. On a desktop the detail
-stands beside the list, and the chosen tribe pressed again shows its members; on a phone it stands in the list's place,
-and the lit Tribes tab pressed again steps back to the members, then to the tribes. `prove:app … phone` plays it.
-
 A Blitz game's players (`/lab/kit/standings?mode=blitz`) have one tab, Players, shown all the same: a player opens their
 card beside the list on a desktop and in its place on a phone, and the lit Players tab steps back to the list.
 `prove:app … phone` plays it too.

@@ -42,11 +42,11 @@ it("logs a system call's failure once: the system call's handler logs it, the no
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   const failure = new Error("Insufficient wheat");
   const calls = createSystemCalls({
-    provider: { create_guild: async () => Promise.reject(failure) },
+    provider: { upgrade_realm: async () => Promise.reject(failure) },
     // As bootstrap's handler does.
     authHandler: { onError: (error) => console.error(`System call error: ${error.message}`) },
   });
-  await calls.create_guild({ signer: { address: "0x1" } } as never).catch((error: unknown) => {
+  await calls.upgrade_realm({ signer: { address: "0x1" }, realm_entity_id: 1 } as never).catch((error: unknown) => {
     toast.failed(error, "Failed to found the tribe.");
   });
   expect(notices()).toEqual([{ kind: "error", title: "Insufficient wheat" }]);
@@ -56,10 +56,10 @@ it("logs a system call's failure once: the system call's handler logs it, the no
 it("logs nothing for a system call refused before play, and tells its reason", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   const calls = createSystemCalls({
-    provider: { create_guild: vi.fn() },
+    provider: { upgrade_realm: vi.fn() },
     authHandler: { refuseNow: () => "Starts in 2m 33s", onError: (error) => console.error(error) },
   });
-  await calls.create_guild({ signer: { address: "0x1" } } as never).catch((error: unknown) => {
+  await calls.upgrade_realm({ signer: { address: "0x1" }, realm_entity_id: 1 } as never).catch((error: unknown) => {
     toast.failed(error, "Failed to found the tribe.");
   });
   expect(notices()).toEqual([{ kind: "info", title: "Starts in 2m 33s" }]);

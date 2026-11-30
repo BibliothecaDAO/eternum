@@ -1,9 +1,8 @@
-import { RESOURCE_TIER_NAMES } from "@bibliothecadao/types";
+import { getResourceTiers, RESOURCE_TIER_NAMES } from "@bibliothecadao/types";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { ResourceChip } from "@/ui/features/economy/resources";
 import { configManager, getBuildingCount, isMilitaryResource } from "@bibliothecadao/eternum";
-import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useResourceManager } from "@/hooks/helpers/use-resources";
 import { useNativeRow } from "@/hooks/helpers/use-native-facts";
 import { BuildingType, getBuildingFromResource, ID, ResourcesIds } from "@bibliothecadao/types";
@@ -35,8 +34,6 @@ export const EntityResourceTableOld = React.memo(
         return {};
       }
     });
-
-    const mode = useGameModeConfig();
 
     const keys = entityId ? { game_id: configManager.getActiveGameId(), entity_id: entityId } : undefined;
     const structureBuildings = useNativeRow("StructureBuildings", keys);
@@ -86,7 +83,7 @@ export const EntityResourceTableOld = React.memo(
         </div>
 
         <div className="space-y-3">
-          {Object.entries(mode.resources.getTiers()).map(([tier, resourceIds]) => {
+          {Object.entries(getResourceTiers()).map(([tier, resourceIds]) => {
             const resourcesForTier = (resourceIds as ResourcesIds[]).filter((resourceId: ResourcesIds) => {
               const alwaysShow = ALWAYS_SHOW_RESOURCES.includes(resourceId);
               const balance = resourceManager.balanceWithProduction(now, resourceId)?.balance;

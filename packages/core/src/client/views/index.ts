@@ -2,7 +2,6 @@ import type {
   ArmyInfo,
   Building,
   ContractAddress,
-  GuildMemberInfo,
   ID,
   RealmInfo,
   ResourceArrivalInfo,
@@ -14,7 +13,6 @@ import type { StaminaManager } from "../../managers/stamina-manager";
 import type { GameClient } from "../game-client";
 import type { PlayerNameResolver } from "../../utils/entities";
 import { readExplorers, readStaminaManager } from "./armies";
-import { readGuildMembers, readGuildWhitelist } from "./guilds";
 import { readResourceArrivals, readResourceManager } from "./resources";
 import {
   type BuildingTiles,
@@ -29,7 +27,6 @@ import {
 export * from "./armies";
 export * from "./quests";
 export * from "./banes";
-export * from "./guilds";
 export * from "./resources";
 export * from "./structures";
 
@@ -47,9 +44,6 @@ export interface GameViews {
   buildingTiles(structureEntityId: ID): BuildingTiles;
   resources(entityId: ID): ResourceManager;
   resourceArrivals(structureEntityId: ID): ResourceArrivalInfo[];
-  guildMembers(guildEntityId: ContractAddress): GuildMemberInfo[];
-  guildWhitelist(guildEntityId: ContractAddress): GuildMemberInfo[];
-  playerWhitelist(playerAddress: ContractAddress): GuildMemberInfo[];
 }
 
 export const createGameViews = (
@@ -70,8 +64,5 @@ export const createGameViews = (
     buildingTiles: (id) => readBuildingTiles(store, systemCalls, id),
     resources: (id) => readResourceManager(store, id),
     resourceArrivals: (id) => readResourceArrivals(store, id),
-    guildMembers: (id) => readGuildMembers(store, id, viewer, playerName),
-    guildWhitelist: (id) => readGuildWhitelist(store, viewer, { guildId: id }, playerName),
-    playerWhitelist: (player) => readGuildWhitelist(store, viewer, { player }, playerName),
   };
 };

@@ -6397,7 +6397,7 @@ export const UNMEASURED_COMMANDS = {
     "gift Seal purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; click timing baselines are not recorded",
   MarkGameSettled:
     "sent by the value relay's operator once a season's game has ended (apps/value-relay), never by a player",
-  SetEntityName: "no control in the game sends it: only the provider's set_entity_name, which nothing calls",
+  SetEntityName: "no control in the game sends it",
   SetRealmSkin:
     "sent from the app's Cosmetics page outside a match (shell/cosmetics/realm-skin-equip.ts); the lab-actions lists time presses on the lab game's map, and no list drives an app page yet",
 };

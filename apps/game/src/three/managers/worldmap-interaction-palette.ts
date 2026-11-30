@@ -72,7 +72,6 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
     routeColor: 0xff6b3d,
     endpointColor: 0xffab8a,
   },
-  spire_travel: SPIRE,
   enter_depth: SPIRE,
   help: {
     routeColor: 0xe36cff,
