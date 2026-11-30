@@ -23,6 +23,8 @@ import type { LordsReading } from "@/shell/value/use-lords-balance";
 
 import { BaneFigure } from "../day/bane-mark";
 import { FRONTIER_STORES, isMadeStore, isTroopStore, type StoreKind } from "../stores";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
+
 import { AspectMedallion } from "./realm-header-chip";
 import { LandingDelta, STORE_TONES, storeLine, storeRateText, type StoreReading } from "./status-strip";
 
@@ -36,6 +38,7 @@ export interface RealmRankUp {
 
 export const RealmCard = ({
   name,
+  owner,
   kind,
   painting,
   level,
@@ -53,6 +56,7 @@ export const RealmCard = ({
   onClose,
 }: {
   name: string;
+  owner?: bigint;
   kind: HomeKind;
   painting?: HomePaintingKind;
   level: number;
@@ -90,7 +94,10 @@ export const RealmCard = ({
           size="lg"
         />
         <span className="frontier-realm-card__text">
-          <span className="frontier-realm-card__name">{name}</span>
+          <span className="frontier-realm-card__name">
+            <span className="truncate">{name}</span>
+            <SealHolderMark account={owner} size={20} />
+          </span>
           <span className="frontier-realm-card__sub">
             <span>{rankName(level)}</span>
             <OrderLine orderId={orderId} size={16} className="frontier-realm-card__order" />

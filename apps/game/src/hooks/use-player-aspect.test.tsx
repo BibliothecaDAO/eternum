@@ -29,6 +29,7 @@ const fixture = vi.hoisted(() => ({ store: null as unknown as NativeFactStore })
 
 vi.mock("@/hooks/context/game-context", () => ({
   useGame: () => ({ setup: { store: fixture.store } }),
+  useOptionalGame: () => ({ setup: { store: fixture.store } }),
 }));
 vi.mock("@/shell/herald", () => ({
   useRealmsAccountOf: () => (realmsId: string) => REALMS_TO_ACCOUNT[realmsId] ?? null,

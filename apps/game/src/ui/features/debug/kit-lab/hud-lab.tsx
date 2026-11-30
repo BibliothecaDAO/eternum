@@ -550,6 +550,7 @@ const STATES = {
   offline: { clock: UNKNOWN_CLOCK, stores: UNKNOWN_STORES, armies: UNKNOWN_ARMIES, offline: true },
   "offline-tutorial": { clock: CLOCK, stores: STORES, armies: ARMIES, offline: true, tutorial: OPENING_MOMENTS[0] },
   "quest-open": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Collect waits" },
+  "quest-sealed": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Seal bonus" },
   "quest-tutorial": {
     clock: CLOCK,
     stores: STORES,

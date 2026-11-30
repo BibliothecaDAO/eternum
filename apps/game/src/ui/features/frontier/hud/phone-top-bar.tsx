@@ -14,12 +14,14 @@ import { FrontierDayClock } from "./day-pill";
 import { pickStores } from "./header-stores";
 import { hudGloryTip, type HudGloryState } from "./hud-glory";
 import { LandingDelta, STORE_TONES, storeLine, type StoreReading } from "./status-strip";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
 const BAR_STORE_KINDS: readonly StoreKind[] = ["essence", "labor", "wheat"];
 
 type Stocks = {
   stores: readonly StoreReading[];
   realmName?: string | null;
+  realmOwner?: bigint;
   realmOpen?: boolean;
   onOpenRealm?: () => void;
 };
@@ -138,8 +140,11 @@ const TodayUnderBar = ({ card }: { card: ReactNode }) => (
   </div>
 );
 
-const StockChips = ({ stores, realmName, realmOpen = false, onOpenRealm }: Stocks) => {
-  const chips = pickStores(stores, BAR_STORE_KINDS).map((store) => <StockChip key={store.kind} store={store} />);
+const StockChips = ({ stores, realmName, realmOwner, realmOpen = false, onOpenRealm }: Stocks) => {
+  const chips = [
+    <SealHolderMark key="seal" account={realmOwner} size={20} />,
+    ...pickStores(stores, BAR_STORE_KINDS).map((store) => <StockChip key={store.kind} store={store} />),
+  ];
   return onOpenRealm && realmName ? (
     <button
       type="button"

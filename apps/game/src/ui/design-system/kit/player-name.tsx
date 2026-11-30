@@ -6,6 +6,7 @@ import type { AspectId } from "@bibliothecadao/types";
 
 import { HudAspectName } from "./hud-elements";
 import { Portrait } from "./portrait";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 import { NAME_UNAVAILABLE, NAME_WAITING, YOU } from "./words";
 
 /**
@@ -21,6 +22,7 @@ export const PlayerName = ({
   you = false,
   portrait = false,
   profile: known,
+  sealed,
 }: {
   account: string | bigint;
   aspect?: AspectId | null;
@@ -28,6 +30,7 @@ export const PlayerName = ({
   portrait?: boolean;
   /** The player's profile when the host already holds it (a rating row names its owner); nothing is looked up then. */
   profile?: { name: string | null; portrait: string | null };
+  sealed?: boolean;
 }) => {
   const looked = usePlayerName(known ? null : account);
   const face = usePlayerProfile(known ? null : account);
@@ -64,6 +67,7 @@ export const PlayerName = ({
           {reading.text}
         </span>
       )}
+      {shown && <SealHolderMark account={account} held={sealed} />}
     </span>
   );
 };

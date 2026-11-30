@@ -44,7 +44,17 @@ import { PRICE_FACES, type Price } from "./price-faces";
 import { useMarkFrameOpen } from "./open-frames";
 import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
-import { CLOSE, FREE, type RankedWords, rankedText, STAMINA, type Rank, tierNumeral, TRY_AGAIN } from "./words";
+import {
+  CLOSE,
+  FREE,
+  type RankedWords,
+  rankedText,
+  SHOP_WORDS,
+  STAMINA,
+  type Rank,
+  tierNumeral,
+  TRY_AGAIN,
+} from "./words";
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
 
@@ -82,6 +92,12 @@ export const HudAspectName = ({
     </Tag>
   );
 };
+
+export const HudSealMark = ({ size = 16 }: { size?: number }) => (
+  <span role="img" aria-label={SHOP_WORDS.sealHolder} data-seal-holder="" className="inline-flex shrink-0">
+    <Icon name="final-seal" size={size} />
+  </span>
+);
 
 export const HudPlaceMedal = ({ place, size = 22, below }: { place: number; size?: number; below: ReactNode }) =>
   place >= 1 && place <= 3 ? (

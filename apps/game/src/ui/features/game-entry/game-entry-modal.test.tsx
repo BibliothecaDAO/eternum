@@ -79,6 +79,7 @@ vi.mock("@/services/game-command", () => ({
   },
 }));
 vi.mock("@/shell/value/lords-balance-pill", () => ({ LordsBalancePill: () => null }));
+vi.mock("@/shell/value/own-seal", () => ({ useOwnSealHeld: () => false }));
 vi.mock("./selected-world-entity-wait", () => ({
   isSelectedWorldEntityWaitAborted: () => false,
   waitForSelectedWorldEntityState: async (input: { read: () => Promise<unknown> }) => input.read(),

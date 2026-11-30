@@ -88,6 +88,7 @@ interface QuestReading {
   reward: Reward;
   /** The actual amounts, in resource precision, including storage-cap clipping. */
   receipts: { ordinary: NativeRows["LaborGrant"] | undefined; bonus: NativeRows["BaneGrant"] | undefined };
+  boost: { source: Exclude<LaborBonusSource, null>; percent: number } | null;
 }
 
 function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<QuestReading> {
@@ -111,7 +112,7 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
       : questReward(
           at.rules,
           level,
-          bonus,
+          bonus !== null,
           grants,
           state === "running" || state === "done" ? fragments : NO_FRAGMENT_DRIP,
         );
@@ -124,6 +125,7 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
       state,
       reward,
       receipts,
+      boost: bonus === null ? null : { source: bonus, percent: questBonusPercent(at.rules) },
     },
   };
 }
@@ -159,7 +161,7 @@ function readQuestFacts(store: NativeFactStore, at: QuestAt, bane: BaneDay | nul
   return {
     known: {
       progress: progress.known,
-      bonus: bonus.known.source !== null,
+      bonus: bonus.known.source,
       fragments: fragments.known,
       receipts: { ordinary: ordinary.known.row, bonus: extra.known.row },
     },

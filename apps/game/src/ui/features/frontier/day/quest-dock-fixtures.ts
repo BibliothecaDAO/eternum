@@ -38,6 +38,11 @@ const ashFallLifted: BaneStanding = {
 export const QUEST_DOCK_CASES = {
   "Quest running": { ...base, quest: camps, reading: { progress: 1, target: 2, reward, state: "running" } },
   "Quest done, Collect waits": { ...base, quest: camps, reading: { progress: 2, target: 2, reward, state: "done" } },
+  "Quest done, Seal bonus": {
+    ...base,
+    quest: camps,
+    reading: { progress: 2, target: 2, reward, state: "done", boost: { source: "seal", percent: 50 } },
+  },
   "Quest done, storage full": {
     ...base,
     quest: camps,

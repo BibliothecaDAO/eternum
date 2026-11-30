@@ -165,15 +165,18 @@ describe("daily quest facts", () => {
     expect(Object.keys(BONUS_SOURCES).sort()).toEqual(chainBonusSources());
   });
 
+  const BOOST_OF = { seals: "seal", holds_realm: "realm", quest_boosts: "boost" } as const;
+
   it.each(Object.entries(BONUS_SOURCES))(
-    "applies only the labor bonus to a %s home at the completed level",
-    (_, row) => {
+    "applies only the labor bonus to a %s home at the completed level, and names its source",
+    (name, row) => {
       const { store, read, progress } = fixture();
       progress(30, 2);
       store.applyFacts([row]);
       expect(read()?.reading.known).toMatchObject({
         target: 30n,
         reward: { labor: 3000n * BigInt(RESOURCE_PRECISION), essence: 3000n * BigInt(RESOURCE_PRECISION) },
+        boost: { source: BOOST_OF[name as keyof typeof BOOST_OF], percent: 50 },
       });
     },
   );
@@ -187,6 +190,7 @@ describe("daily quest facts", () => {
     expect(read()?.reading.known).toMatchObject({
       target: 30n,
       reward: { labor: 2000n * BigInt(RESOURCE_PRECISION), essence: 3000n * BigInt(RESOURCE_PRECISION) },
+      boost: null,
     });
   });
 

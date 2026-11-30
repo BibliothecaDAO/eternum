@@ -132,6 +132,11 @@
   background: rgb(var(--hud-gold) / 0.12);
   color: rgb(var(--hud-gold));
 }
+.quest-dock__reward--boost {
+  border-color: rgb(var(--hud-gold) / 0.55);
+  background: rgb(var(--hud-gold) / 0.2);
+  color: rgb(var(--hud-gold));
+}
 .quest-dock__warning {
   display: flex;
   align-items: center;

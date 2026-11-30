@@ -57,7 +57,7 @@ const frontierEntry = (
         <RealmBadge level={entry.level} depth={entry.deepest_depth} {...entryRealmPainting(entry, devUnlocked)} />
       </>
     ),
-    name: <PlayerName account={entry.address} aspect={aspect} you={own} portrait />,
+    name: <PlayerName account={entry.address} aspect={aspect} you={own} portrait sealed={entry.ancient_seal} />,
     figures: [
       { icon: "explore", value: formatAmount(entry.sites_cleared.total), label: SEASON_WORDS.sitesCleared },
       { icon: "lords", value: formatAmount(wholeLords(entry.rewards.lords)), tone: "gold", label: LORDS },

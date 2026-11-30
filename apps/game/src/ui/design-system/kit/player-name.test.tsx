@@ -183,3 +183,25 @@ describe("the one name rule", () => {
     }
   });
 });
+
+describe("the Ancient Seal mark", () => {
+  it("follows a holder's name, from the host's word or the game's Seal rows", () => {
+    profiles.set("0xa7", { name: "Sealed", portrait: null });
+    profiles.set("0xa8", { name: "Plain", portrait: null });
+    expect(renderToStaticMarkup(<PlayerName account="0xa7" sealed />)).toContain("data-seal-holder");
+    expect(renderToStaticMarkup(<PlayerName account="0xa7" sealed={false} />)).not.toContain("data-seal-holder");
+
+    const store = new NativeFactStore();
+    configManager.setActiveGame(1);
+    store.applyFacts([
+      { model: "Seal", key: "1:0xa7", value: { game_id: 1, account: "0xa7", granted_at: 1 } },
+    ] as never);
+    const markup = renderToStaticMarkup(
+      <GameProvider value={{ store } as never} account={{ address: "0xa7" } as never}>
+        <PlayerName account="0xa7" />
+        <PlayerName account="0xa8" />
+      </GameProvider>,
+    );
+    expect(markup.split("data-seal-holder").length - 1).toBe(1);
+  });
+});

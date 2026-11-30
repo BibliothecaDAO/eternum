@@ -42,6 +42,21 @@ describe("the quest dock", () => {
     expect(button("Collect")).toBeUndefined();
   });
 
+  it("shows the quest bonus on the rewards with its source, and drops it once collected", () => {
+    const running = QUEST_DOCK_CASES["Quest running"];
+    draw({ ...running, reading: { ...running.reading, boost: { source: "seal", percent: 50 } } });
+    const mark = host.querySelector('[data-quest-boost="seal"]');
+    expect(mark?.getAttribute("aria-label")).toBe(DAY_BANNER_WORDS.questBoostFrom(50, "seal"));
+    expect(mark?.textContent).toBe(DAY_BANNER_WORDS.questBoost(50));
+    draw({ ...running, reading: { ...running.reading, boost: { source: "boost", percent: 50 } } });
+    expect(host.querySelector('[data-quest-boost="boost"]')).not.toBeNull();
+    const collected = QUEST_DOCK_CASES["Quest collected"];
+    draw({ ...collected, reading: { ...collected.reading!, boost: { source: "seal", percent: 50 } } });
+    expect(host.querySelector("[data-quest-boost]")).toBeNull();
+    draw(running);
+    expect(host.querySelector("[data-quest-boost]")).toBeNull();
+  });
+
   it("collects once the quest is done, and shows a green check once collected", () => {
     const onCollect = vi.fn();
     draw({ ...QUEST_DOCK_CASES["Quest done, Collect waits"], onCollect });

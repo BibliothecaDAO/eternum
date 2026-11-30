@@ -2,6 +2,7 @@ import "./message-row.css";
 
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudAspectName, HudButton } from "@/ui/design-system/kit/hud-elements";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 import { CHAT_WORDS } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 import { type MouseEvent, type PointerEvent, type ReactNode, useCallback, useEffect, useRef } from "react";
@@ -20,7 +21,7 @@ export const MessageRow = ({
   children,
 }: {
   id: string;
-  run?: { name: string; aspect?: AspectId | null; time: string; onName?: () => void };
+  run?: { name: string; aspect?: AspectId | null; sealed: boolean; time: string; onName?: () => void };
   quote?: { name: string; aspect?: AspectId | null; excerpt: string; onShow: () => void };
   mentionsMe?: boolean;
   lit?: boolean;
@@ -126,13 +127,19 @@ export const MessageRow = ({
           )}
           {run &&
             (run.onName ? (
-              <button type="button" onClick={run.onName} className="mr-1.5 text-hud-strong">
+              <button
+                type="button"
+                onClick={run.onName}
+                className="mr-1.5 inline-flex items-center gap-1 text-hud-strong"
+              >
                 <HudAspectName aspect={run.aspect ?? null}>{run.name}</HudAspectName>
+                <SealHolderMark held={run.sealed} size={14} />
               </button>
             ) : (
-              <HudAspectName aspect={run.aspect ?? null} className="mr-1.5 text-hud-strong">
-                {run.name}
-              </HudAspectName>
+              <span className="mr-1.5 inline-flex items-center gap-1 text-hud-strong">
+                <HudAspectName aspect={run.aspect ?? null}>{run.name}</HudAspectName>
+                <SealHolderMark held={run.sealed} size={14} />
+              </span>
             ))}
           <span data-message-words>{children}</span>
         </p>

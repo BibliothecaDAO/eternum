@@ -40,6 +40,10 @@
   gap: 4px;
 }
 .frontier-realm-card__name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--hud-font-display);

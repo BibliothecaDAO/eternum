@@ -30,7 +30,10 @@ const CAMP = 9001;
 const STORY_AT = 1_792_948_877;
 
 const game = vi.hoisted(() => ({ store: null as unknown as NativeFactStore }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: game.store } }) }));
+vi.mock("@/hooks/context/game-context", () => ({
+  useGame: () => ({ setup: { store: game.store } }),
+  useOptionalGame: () => ({ setup: { store: game.store } }),
+}));
 vi.mock("@/hooks/use-player-profile", () => ({
   usePlayerNames: () => ({ text: (address: string) => nameOf(address) ?? "?" }),
 }));
