@@ -16,6 +16,7 @@ import { evmRpcUrlOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
 import {
   ethWeiFor,
   ETH_QUOTE_TAG,
+  EVM_MIN_CONFIRMATIONS,
   evmQuoteCalldataSuffix,
   isEvmTransactionClaimable,
   isNativeEth,
@@ -357,7 +358,7 @@ export async function handleExternalPayment(
   const txHash = normalizeEvmTxHash(raw) ?? normalizeSolanaSignature(raw);
   const quote = txHash ? await quoteByHash(world.db, txHash) : null;
   if (!quote || quote.owner !== owner) return json({ error: "unknown_payment" }, 404);
-  return answerFor(world, quote);
+  return answerFor(world, await confirmedOrAsRecorded(world, quote));
 }
 
 export async function settleExternalPayments(world: ExternalPaymentWorld) {
@@ -496,16 +497,22 @@ async function recordExternalQuote(
   return quote;
 }
 
-const confirmedOrAsRecorded = (world: ExternalPaymentWorld, quote: ExternalQuoteRow) =>
+type ConfirmedQuote = ExternalQuoteRow & { confirmations?: number | undefined };
+
+const confirmationsOf = (verification: EvmTransferVerification | SolanaTransferVerification) =>
+  "confirmations" in verification ? verification.confirmations : undefined;
+
+const confirmedOrAsRecorded = (world: ExternalPaymentWorld, quote: ExternalQuoteRow): Promise<ConfirmedQuote> =>
   confirmExternalPayment(world, quote).catch((error: unknown) => {
     console.warn("[shop] an external payment is confirmed on the next minute", quote.rail, quote.txHash, error);
     return quote;
   });
 
-async function confirmExternalPayment(world: ExternalPaymentWorld, quote: ExternalQuoteRow): Promise<ExternalQuoteRow> {
+async function confirmExternalPayment(world: ExternalPaymentWorld, quote: ExternalQuoteRow): Promise<ConfirmedQuote> {
   if (!quote.txHash || !quote.receipt || quote.refused || (await outcomeOf(world.db, quote))) return quote;
   const verification = await verifyExternalTransfer(world, quote, quote.txHash);
-  if (verification.status === "pending" || verification.status === "confirming") return quote;
+  if (verification.status === "pending") return quote;
+  if (verification.status === "confirming") return { ...quote, confirmations: confirmationsOf(verification) };
   if (verification.status === "reverted") {
     await refuse(world.db, quote.id);
     return { ...quote, refused: 1 };
@@ -630,8 +637,12 @@ const recordExternalPurchase = (
         ]),
   ]);
 
-const answerFor = (world: ExternalPaymentWorld, quote: ExternalQuoteRow) =>
+const answerFor = (world: ExternalPaymentWorld, quote: ConfirmedQuote) =>
   paymentStatusResponse(world.db, {
+    progress:
+      quote.confirmations === undefined
+        ? undefined
+        : { confirmations: quote.confirmations, needed: EVM_MIN_CONFIRMATIONS },
     receipt: quote.receipt,
     refused: Boolean(quote.refused),
     fragments: quote.fragments,

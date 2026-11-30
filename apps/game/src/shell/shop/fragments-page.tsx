@@ -1182,6 +1182,13 @@ const Delivery = ({
     );
   if (payment.isError)
     return <ServiceFailure service="season" error={payment.error} retry={() => void payment.refetch()} />;
+  const progress = payment.data?.progress;
+  if (!delivered && progress)
+    return (
+      <AppNotice
+        line={FRAGMENTS_PAGE_WORDS.confirmingBlocks(Math.min(progress.confirmations, progress.needed), progress.needed)}
+      />
+    );
   if (!delivered)
     return <AppNotice line={sent.target ? FRAGMENTS_PAGE_WORDS.deliveringItem : FRAGMENTS_PAGE_WORDS.delivering} />;
   const summary = purchaseSummary(sent.fragments, sent.target);

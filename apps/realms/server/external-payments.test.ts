@@ -662,3 +662,20 @@ it("refunds a payment landed more than an hour past its quote's expiry, whatever
   ]);
   expect(credits).toEqual([]);
 });
+
+it("confirms a payment when its status is read, and says how many blocks an Ethereum payment has waited", async () => {
+  const { quote, pay, status, evmAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = body.quote as { id: string };
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  evmAnswers.set(EVM_HASH, { status: "confirming", quoteMatched: true, confirmations: 1 });
+  expect(await status(EVM_HASH)).toEqual([202, { state: "delivering", progress: { confirmations: 1, needed: 3 } }]);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 10,
+  });
+  expect(await status(EVM_HASH)).toEqual([200, { state: "delivered", fragments: 500 }]);
+  expect(credits).toHaveLength(1);
+});

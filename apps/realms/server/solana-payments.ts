@@ -120,7 +120,7 @@ export async function readSolanaRecentBlockhash(rpcUrl: string, fetchImpl?: type
   const result = await solanaRpcCall<{ value?: { blockhash?: unknown } }>(
     rpcUrl,
     "getLatestBlockhash",
-    [{ commitment: "finalized" }],
+    [{ commitment: "confirmed" }],
     fetchImpl,
   );
   const blockhash = result?.value?.blockhash;
@@ -141,7 +141,7 @@ export async function readSolanaTransfer(options: {
   const tx = await solanaRpcCall<SolanaTransactionResult | null>(
     options.rpcUrl,
     "getTransaction",
-    [options.signature, { encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 0 }],
+    [options.signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
     options.fetchImpl,
   );
   if (!tx) {

@@ -124,14 +124,14 @@ describe("Solana mainnet USDC verification", () => {
     ).toEqual({ status: "reverted" });
   });
 
-  it("queries finalized commitment with redirect manual, checks signature status before pending, and refuses redirects and non-2xx responses", async () => {
+  it("queries confirmed commitment with redirect manual, checks signature status before pending, and refuses redirects and non-2xx responses", async () => {
     const methods: string[] = [];
     const finalizedFetch: typeof fetch = async (_input, init) => {
       expect(init?.redirect).toBe("manual");
       const body = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
       methods.push(body.method);
       if (body.method === "getTransaction") {
-        expect(body.params[1]).toMatchObject({ encoding: "jsonParsed", commitment: "finalized" });
+        expect(body.params[1]).toMatchObject({ encoding: "jsonParsed", commitment: "confirmed" });
         return Response.json({ jsonrpc: "2.0", id: 1, result: null });
       }
       expect(body.method).toBe("getSignatureStatuses");
@@ -223,7 +223,7 @@ describe("Solana mainnet USDC verification", () => {
       expect(init?.redirect).toBe("manual");
       const body = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
       expect(body.method).toBe("getLatestBlockhash");
-      expect(body.params).toEqual([{ commitment: "finalized" }]);
+      expect(body.params).toEqual([{ commitment: "confirmed" }]);
       return Response.json({ jsonrpc: "2.0", id: 1, result: { value: { blockhash } } });
     };
     await expect(readSolanaRecentBlockhash("https://sol.example", blockhashFetch)).resolves.toBe(blockhash);

@@ -305,6 +305,7 @@ const fragmentPaymentSchema = Schema.Struct({
   state: Schema.Literals(["delivering", "delivered"]),
   fragments: Schema.optional(Schema.Number),
   target: Schema.optional(directShopTargetSchema),
+  progress: Schema.optional(Schema.Struct({ confirmations: Schema.Number, needed: Schema.Number })),
 });
 export type FragmentPayment = typeof fragmentPaymentSchema.Type;
 

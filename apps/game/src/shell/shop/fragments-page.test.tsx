@@ -670,6 +670,19 @@ it("emits both 95% treasury and 5% veLords transfers when a Starknet quote carri
   ]);
 });
 
+it("shows how many blocks an Ethereum payment has waited while it confirms", async () => {
+  localStorage.setItem(
+    "realms.fragment-payment:realms-1",
+    JSON.stringify({ quoteId: QUOTE.id, hash: `0x${"ab".repeat(32)}`, fragments: 500, rail: "evm" }),
+  );
+  vi.spyOn(identityClient, "externalPayment").mockResolvedValue({
+    state: "delivering",
+    progress: { confirmations: 2, needed: 3 },
+  });
+  const page = await mount();
+  await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.confirmingBlocks(2, 3)));
+});
+
 it("keeps a sent payment in localStorage on 410 quote_expired until retry delivers or the player clears it", async () => {
   localStorage.setItem(
     "realms.fragment-payment:realms-1",

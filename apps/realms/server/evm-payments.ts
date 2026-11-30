@@ -6,7 +6,7 @@ const ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a116
 const LATEST_ROUND_DATA_SELECTOR = "0xfeaf968c";
 const ETH_USD_FEED_DECIMALS = 8n;
 const WEI_PER_ETH = 10n ** 18n;
-export const EVM_MIN_CONFIRMATIONS = 12;
+export const EVM_MIN_CONFIRMATIONS = 3;
 export const ETH_QUOTE_TAG = 10n ** 9n;
 
 export interface EvmLog {
@@ -30,7 +30,7 @@ export interface EvmReceipt {
 
 export type EvmTransferVerification =
   | { status: "pending" }
-  | { status: "confirming"; quoteMatched?: boolean }
+  | { status: "confirming"; quoteMatched?: boolean; confirmations?: number }
   | { status: "reverted" }
   | { status: "unquoted"; payer: string; paidUnits: bigint; timestamp: number }
   | { status: "confirmed"; payer: string; paidUnits: bigint; timestamp: number };
@@ -139,7 +139,8 @@ export async function readEvmTransfer(options: {
   if (receiptBlock === null || latestBlock === null) throw new Error("evm_rpc_invalid_block_number");
   const tx = await call<EvmTransaction | null>("eth_getTransactionByHash", [options.txHash]);
   const quoted = Boolean(tx) && matchesQuote(tx!, options);
-  if (latestBlock - receiptBlock + 1 < EVM_MIN_CONFIRMATIONS) return { status: "confirming", quoteMatched: quoted };
+  const confirmations = latestBlock - receiptBlock + 1;
+  if (confirmations < EVM_MIN_CONFIRMATIONS) return { status: "confirming", quoteMatched: quoted, confirmations };
   const transfer = isNativeEth(options.token)
     ? nativeEthTransfer(tx, options.treasury)
     : decodeEvmUsdcTransfers(receipt.logs ?? [], { usdc: options.token, treasury: options.treasury });

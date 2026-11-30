@@ -495,3 +495,12 @@ it("keeps delivering Fragments on the minute when the external rails fail to set
   }
   expect(credits).toHaveLength(1);
 });
+
+it("credits a LORDS payment as soon as its status is read after it lands, without waiting for the minute", async () => {
+  const { quote, pay, status, receipts, credits, settle } = await shop();
+  const [, { quote: offer }] = await quote(100);
+  expect(await pay(offer.id, "0xa1")).toEqual([202, { state: "delivering" }]);
+  receipts.set("0xa1", settle(paying(BigInt(offer.lordsWei))));
+  expect(await status("0xa1")).toEqual([200, { state: "delivered", fragments: 100 }]);
+  expect(credits).toHaveLength(1);
+});

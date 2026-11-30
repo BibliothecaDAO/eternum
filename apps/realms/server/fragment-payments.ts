@@ -188,7 +188,7 @@ export async function handleFragmentPayment(request: Request, auth: IdentityAuth
   const transactionHash = transactionSpelling(new URL(request.url).pathname.split("/").pop());
   const quote = transactionHash ? await quoteByTransaction(world.db, transactionHash) : null;
   if (!quote || quote.owner !== owner) return json({ error: "unknown_payment" }, 404);
-  return answerFor(world, quote);
+  return answerFor(world, await confirmedOrAsRecorded(world, quote));
 }
 
 export async function settleFragmentPayments(world: FragmentPaymentWorld) {
@@ -651,6 +651,7 @@ export async function paymentStatusResponse(
     fragments: number;
     target?: DirectShopTarget | undefined;
     refund: { token: string; wei: string | null };
+    progress?: { confirmations: number; needed: number } | undefined;
   },
 ): Promise<Response> {
   const outcome = input.receipt
@@ -682,7 +683,7 @@ export async function paymentStatusResponse(
     return json({ error: "refund_due", refund: input.refund }, 409);
   }
   if (input.refused) return json({ error: "payment_refused" }, 409);
-  return json({ state: "delivering" }, 202);
+  return json({ state: "delivering", ...(input.progress ? { progress: input.progress } : {}) }, 202);
 }
 
 const answerFor = (world: FragmentPaymentWorld, quote: Quote) =>

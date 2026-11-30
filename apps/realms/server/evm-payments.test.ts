@@ -242,7 +242,7 @@ describe("EVM USDC verification", () => {
         txHash: TX_HASH,
         fetchImpl: makeRpc(PROD_RAIL, 100 + EVM_MIN_CONFIRMATIONS - 2),
       }),
-    ).toEqual({ status: "confirming", quoteMatched: true });
+    ).toEqual({ status: "confirming", quoteMatched: true, confirmations: EVM_MIN_CONFIRMATIONS - 1 });
 
     expect(
       await readEvmTransfer({

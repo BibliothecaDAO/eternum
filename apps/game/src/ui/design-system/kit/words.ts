@@ -1766,6 +1766,8 @@ export const FRAGMENTS_PAGE_WORDS = {
   chooseToken: "Pay with",
   payIn: (cents: number, symbol: string) => `Pay ${formatDollars(cents)} in ${symbol}`,
   externalVerifying: "Verifying your transfer…",
+  confirmingBlocks: (confirmations: number, needed: number) =>
+    `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
   cancelCheckout: "Choose another amount",
   buyFragmentsInstead: `Buy ${FRAGMENTS} instead`,
   directCheckoutHeading: "Direct checkout",
