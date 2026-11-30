@@ -15,7 +15,6 @@ describe("an army's effect figures", () => {
       combatIcon: combatMarkOf(TroopType.Knight).icon,
       attackStamina: undefined,
       revealStamina: undefined,
-      maxStamina: undefined,
       staminaPerSecond: undefined,
       deepLossPerTick: undefined,
       deepBaseLossPerTick: undefined,
@@ -52,13 +51,12 @@ describe("an army's effect figures", () => {
       combatIcon: combatMarkOf(TroopType.Knight).icon,
       attackStamina: 40,
       revealStamina: 25,
-      maxStamina: 200,
       staminaPerSecond: 1 / 60,
       deepLossPerTick: 350,
       deepBaseLossPerTick: 350,
       oaths: 0,
     });
-    const scouts = { category: TroopType.Paladin, logistics: 0, oaths: 0 };
+    const scouts = { category: TroopType.Paladin, oaths: 0 };
     expect(readPickEffectBase(store, 1, scouts).revealStamina).toBe(nativeRuleConstants.SCOUT_EXPLORE_STAMINA);
     const sworn = (oath: number) => readPickEffectBase(store, 1, { ...scouts, oaths: oathBit(oath) });
     expect(sworn(oaths.FOX).revealStamina).toBe(
@@ -67,11 +65,5 @@ describe("an army's effect figures", () => {
     expect(sworn(oaths.ANGER).attackStamina).toBe(oaths.ANGER_ATTACK_STAMINA);
     expect(sworn(oaths.VITRIOL).deepLossPerTick).toBe(Math.max(0, 350 - oaths.VITRIOL_TROOPS_PER_TICK));
     expect(sworn(oaths.ENLIGHTENMENT).staminaPerSecond).toBeCloseTo(1 / 60 + oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600);
-    expect(sworn(oaths.TITANS).maxStamina! - readPickEffectBase(store, 1, scouts).maxStamina!).toBe(
-      oaths.TITANS_STAMINA,
-    );
-    expect(readPickEffectBase(store, 1, { ...scouts, logistics: 2 }).maxStamina).toBeGreaterThan(
-      readPickEffectBase(store, 1, scouts).maxStamina!,
-    );
   });
 });

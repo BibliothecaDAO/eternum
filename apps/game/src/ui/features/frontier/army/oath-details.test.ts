@@ -5,7 +5,7 @@ import {
   nativeOathConstants as oaths,
   nativeRuleConstants as rules,
 } from "@bibliothecadao/eternum/game-client";
-import { formatGain, formatPercent, formatRate, orders, RESOURCE_PRECISION, TroopType } from "@bibliothecadao/types";
+import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopType } from "@bibliothecadao/types";
 import { PICK_EFFECT_WORDS as WORDS } from "@/ui/design-system/kit/words";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
@@ -22,10 +22,9 @@ store.applyFacts([
   { model: "DeepRules", key: "0x2", value: { ...release.definition.economy.deep.Some, game_id: 1 } },
 ] as never);
 
-const baseOf = (category: TroopType, held = 0) => readPickEffectBase(store, 1, { category, logistics: 0, oaths: held });
+const baseOf = (category: TroopType, held = 0) => readPickEffectBase(store, 1, { category, oaths: held });
 const card = (oath: number, category: TroopType, held = 0) => oathStatBadge(oath, baseOf(category, held));
 
-const knightMax = RULES.troop_stamina_config.stamina_knight_max;
 const reveal = RULES.troop_stamina_config.stamina_explore_stamina_cost;
 const attack = RULES.troop_stamina_config.stamina_attack_req;
 const deepLoss = Number(release.definition.economy.deep.Some.loss_per_tick) / RESOURCE_PRECISION;
@@ -36,6 +35,7 @@ const enlightenmentStaminaPerSecond = baseStaminaPerSecond + oaths.ENLIGHTENMENT
 
 const percent = (value: number) => formatPercent(value / 100);
 const signed = (value: number) => formatPercent(value / 100, { signed: true });
+const change = (from: number, to: number) => signed(Math.round(((to - from) / from) * 100));
 const inReadingOrder = (text: string, figures: readonly string[]) => {
   let from = 0;
   for (const figure of figures) {
@@ -66,18 +66,18 @@ const CONDITIONS: Record<number, readonly string[]> = {
 };
 
 const FIGURES: Record<number, readonly string[]> = {
-  [oaths.VITRIOL]: [String(deepLoss), String(vitriolReduced)],
+  [oaths.VITRIOL]: [change(deepLoss, vitriolReduced)],
   [oaths.POWER]: [signed(oaths.POWER_DAMAGE_PERCENT)],
   [oaths.GIANTS]: [signed(-oaths.GIANTS_REDUCTION_PERCENT)],
   [oaths.PROTECTION]: [signed(-oaths.PROTECTION_REDUCTION_PERCENT)],
-  [oaths.REFLECTION]: [percent(rules.WELL_REFILL_PERCENT), percent(oaths.REFLECTION_WELL_PERCENT)],
+  [oaths.REFLECTION]: [percent(oaths.REFLECTION_WELL_PERCENT)],
   [oaths.DETECTION]: [String(oaths.DETECTION_EMPTY_REVEAL_LIMIT)],
   [oaths.BRILLIANCE]: [signed(oaths.BRILLIANCE_PAY_PERCENT - 100)],
   [oaths.RAGE]: [signed(oaths.RAGE_PAY_PERCENT - 100)],
-  [oaths.ANGER]: [String(attack), String(oaths.ANGER_ATTACK_STAMINA)],
-  [oaths.TITANS]: [formatGain(oaths.TITANS_STAMINA), String(knightMax), String(knightMax + oaths.TITANS_STAMINA)],
-  [oaths.ENLIGHTENMENT]: [formatRate(baseStaminaPerSecond), formatRate(enlightenmentStaminaPerSecond)],
-  [oaths.FOX]: [String(reveal), String(Math.floor((reveal * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100))],
+  [oaths.ANGER]: [change(attack, oaths.ANGER_ATTACK_STAMINA)],
+  [oaths.TITANS]: [formatGain(oaths.TITANS_STAMINA)],
+  [oaths.ENLIGHTENMENT]: [change(baseStaminaPerSecond, enlightenmentStaminaPerSecond)],
+  [oaths.FOX]: [change(reveal, Math.floor((reveal * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100))],
   [oaths.SKILL]: [signed(oaths.SKILL_DAMAGE_PERCENT)],
   [oaths.FURY]: [formatGain(Math.floor((attack * oaths.FURY_REFUND_PERCENT) / 100))],
   [oaths.TWINS]: [signed(oaths.TWINS_DAMAGE_PERCENT)],
@@ -112,23 +112,25 @@ describe("an Oath's card", () => {
     expect(new Set(texts).size).toBe(named.length);
   });
 
-  it("reads this army's own figures: a Scout's reveal, the Knight's maximum, the cost Anger leaves Fury", () => {
+  it("shows each Oath's change to this army's own figure as a whole percent of it: reveal, attack, loss, recovery; Titans its flat gain", () => {
     expect(card(oaths.FOX, TroopType.Knight).hero).toBe(
-      `${reveal} → ${Math.floor((reveal * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100)}`,
+      change(reveal, Math.floor((reveal * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100)),
     );
     expect(card(oaths.FOX, TroopType.Paladin).hero).toBe(
-      `${rules.SCOUT_EXPLORE_STAMINA} → ${Math.floor((rules.SCOUT_EXPLORE_STAMINA * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100)}`,
+      change(
+        rules.SCOUT_EXPLORE_STAMINA,
+        Math.floor((rules.SCOUT_EXPLORE_STAMINA * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100),
+      ),
     );
-    const titans = card(oaths.TITANS, TroopType.Knight).unit;
-    for (const figure of [knightMax, knightMax + oaths.TITANS_STAMINA]) expect(titans).toContain(String(figure));
-    expect(card(oaths.ANGER, TroopType.Knight).hero).toBe(`${attack} → ${oaths.ANGER_ATTACK_STAMINA}`);
+    expect(card(oaths.TITANS, TroopType.Knight).hero).toBe(formatGain(oaths.TITANS_STAMINA));
+    expect(card(oaths.ANGER, TroopType.Knight).hero).toBe(change(attack, oaths.ANGER_ATTACK_STAMINA));
     expect(card(oaths.FURY, TroopType.Knight).hero).toBe(`+${Math.floor((attack * oaths.FURY_REFUND_PERCENT) / 100)}`);
     expect(card(oaths.FURY, TroopType.Knight, oathBit(oaths.ANGER)).hero).toBe(
       `+${Math.floor((oaths.ANGER_ATTACK_STAMINA * oaths.FURY_REFUND_PERCENT) / 100)}`,
     );
-    expect(card(oaths.VITRIOL, TroopType.Knight).hero).toBe(`${deepLoss} → ${vitriolReduced}`);
+    expect(card(oaths.VITRIOL, TroopType.Knight).hero).toBe(change(deepLoss, vitriolReduced));
     expect(card(oaths.ENLIGHTENMENT, TroopType.Knight).hero).toBe(
-      `${formatRate(baseStaminaPerSecond)} → ${formatRate(enlightenmentStaminaPerSecond)}`,
+      change(baseStaminaPerSecond, enlightenmentStaminaPerSecond),
     );
     expect(card(oaths.ENLIGHTENMENT, TroopType.Knight).unit).toBe(WORDS.oathStaminaRecovery);
     expect(card(oaths.DETECTION, TroopType.Knight).hero).toBe(

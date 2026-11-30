@@ -27,7 +27,7 @@ export const troopStaminaLimits = (rules: TroopStaminaRules, troopType: TroopTyp
   return { staminaInitial: Number(rules.stamina_initial), staminaMax: Number(maximum) + tier * 20 };
 };
 
-export const armyStaminaMax = (
+const armyStaminaMax = (
   rules: TroopStaminaRules,
   category: TroopType,
   progress: Pick<NativeRows["ArmyProgress"], "logistics" | "oaths">,

@@ -6,7 +6,6 @@ export interface PickEffectBase {
   combatIcon?: IconMeaning;
   attackStamina?: number;
   revealStamina?: number;
-  maxStamina?: number;
   staminaPerSecond?: number;
   deepLossPerTick?: number;
   deepBaseLossPerTick?: number;

@@ -401,10 +401,6 @@
   line-height: var(--hud-leading-hero);
   text-shadow: 0 0 14px rgb(var(--hud-aspect, var(--hud-gold)) / 0.45);
 }
-.oath-pick[data-spread] .oath-choice__effect[data-long="wide"] {
-  font-size: var(--hud-text-display);
-  line-height: var(--hud-leading-display);
-}
 .oath-pick[data-spread] .oath-choice__effect > img {
   width: 28px;
   height: 28px;
