@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { hash } from "starknet";
 import { deepSitesInLab } from "@/lab/game/deep-test-read";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -833,4 +836,153 @@ it("blocks guarding while its army has an Oath pick to answer", () => {
   } finally {
     hud.unmount();
   }
+});
+
+it.each([
+  [0, "the army's expired relic when guarding an empty slot"],
+  [1, "the loaded guard's relics when reinforcing"],
+])("signs shared commitment vector %i for %s", async (vector) => {
+  const file = resolve(process.cwd(), "../../contracts/l3/world-native/tests/fixtures/troop-transfer-commitments.txt");
+  const fields = readFileSync(file, "utf8").trim().split(/\s+/);
+  const take = () => Number(fields.shift());
+  const timestamp = take();
+  const armyOaths = take();
+  const armyRelics = (["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"] as const).map((kind) => ({
+    kind,
+    carried: take(),
+    rank: take(),
+    expiresAt: take(),
+  }));
+  const guardOaths = take();
+  const blade = { rank: take(), expiresAt: take() };
+  const ward = { rank: take(), expiresAt: take() };
+  const antidote = { rank: take(), expiresAt: take() };
+  fields.splice(0, 4); // The two armies' training is used only on field merges.
+  fields.splice(0, vector * 6);
+  const from = take();
+  const to = take();
+  const armyCount = take();
+  const guardCount = take();
+  const loaded = take() === 1;
+  const commitment = fields.shift()!;
+  expect([from, to, loaded]).toEqual([0, 1, vector === 1]);
+
+  const sign = async (clock: number, expected_loadout: string) => {
+    const scenario = deepScenario();
+    const { store } = scenario;
+    const site = deepSitesInLab(store, scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+    const key = { game_id: 1, explorer_id: 201 };
+    const army = store.require("ExplorerTroops", key);
+    const rules = store.require("SliceRules", { game_id: 1 });
+    const game = store.require("GameRegistry", { game_id: 1 });
+    const end = blade.expiresAt + 1;
+    const tick = Math.floor(clock / Number(rules.tick_config.armies_tick_in_seconds));
+    const progress = store.require("ArmyProgress", key);
+    const slot = loaded ? 0 : 3;
+    const siteKey = { game_id: 1, structure_id: site.id, slot };
+    const count = (troops: number) => BigInt(troops) * BigInt(RESOURCE_PRECISION);
+    store.applyFacts([
+      {
+        model: "SliceRules",
+        key: store.wireKeyOf("SliceRules", rules)!,
+        value: wire({ ...rules, day_unit_seconds: end }),
+      },
+      {
+        model: "GameRegistry",
+        key: store.wireKeyOf("GameRegistry", game)!,
+        value: wire({ ...game, end_at: end, scheduled_end_at: end }),
+      },
+      { model: "DeepTick", key: "0xdee4", value: wire({ game_id: 1, paid_tick: tick }) },
+      { model: "DeepArmy", key: "0xdee7", value: wire({ ...key, last_tick: tick }) },
+      {
+        model: "ExplorerTroops",
+        key: store.wireKeyOf("ExplorerTroops", army)!,
+        value: wire({ ...army, troops: { ...army.troops, count: count(armyCount) } }),
+      },
+      {
+        model: "ArmyProgress",
+        key: store.wireKeyOf("ArmyProgress", progress)!,
+        value: wire({ ...progress, oaths: armyOaths }),
+      },
+      {
+        model: "ArmyRelics",
+        key: "0xcab1",
+        value: wire({
+          ...key,
+          blade: armyRelics[0]!.carried,
+          ward: armyRelics[1]!.carried,
+          plunder: armyRelics[2]!.carried,
+          stamina_regen: armyRelics[3]!.carried,
+          antidote: armyRelics[4]!.carried,
+        }),
+      },
+      ...armyRelics.map(({ kind, rank, expiresAt }, index) => ({
+        model: "ArmyRelicEffect",
+        key: `0xcace${index}`,
+        value: wire({ ...key, kind, rank, expires_at: expiresAt }),
+      })),
+      ...(loaded
+        ? [
+            { model: "GarrisonSlot", key: "0xcaaa", value: wire({ ...siteKey, home: army.owner }) },
+            {
+              model: "Guard",
+              key: "0xcaab",
+              value: wire({
+                ...siteKey,
+                destroyed_tick: 0,
+                oaths: guardOaths,
+                antidote: { rank: antidote.rank, expires_at: antidote.expiresAt },
+                troops: {
+                  ...army.troops,
+                  count: count(guardCount),
+                  boosts: {
+                    ...army.troops.boosts,
+                    incr_damage_dealt_percent_num: blade.rank * nativeRuleConstants.RELIC_BLADE_BPS,
+                    incr_damage_dealt_end_at: blade.expiresAt,
+                    decr_damage_gotten_percent_num: ward.rank * nativeRuleConstants.RELIC_WARD_BPS,
+                    decr_damage_gotten_end_at: ward.expiresAt,
+                  },
+                },
+              }),
+            },
+          ]
+        : []),
+    ] as never);
+    const hud = draw(clock, scenario);
+    try {
+      await hud.transfer(loaded ? DEEP_WORDS.reinforceShort : DEEP_WORDS.guardShort, armyCount);
+      const confirm = hud.host.querySelector<HTMLButtonElement>('[role="alertdialog"] button:last-child')!;
+      expect(hud.guard).not.toHaveBeenCalled();
+      await act(async () => confirm.click());
+      expect(hud.guard).toHaveBeenCalledOnce();
+      expect(hud.guard).toHaveBeenCalledWith(
+        expect.objectContaining({
+          count: armyCount * RESOURCE_PRECISION,
+          to_guard_slot: slot,
+          expected_source_ends: true,
+          expected_target_empty: !loaded,
+          expected_loadout,
+        }),
+      );
+    } finally {
+      hud.unmount();
+    }
+  };
+
+  // The file's original clock already expires the army's Plunder. At the guard's Blade expiry,
+  // project the same raw vector independently because the file has no expired guard effect.
+  await sign(timestamp, commitment);
+  if (!loaded) return;
+  const expiry = blade.expiresAt;
+  const active = ({ rank, expiresAt }: { rank: number; expiresAt: number }) =>
+    rank > 0 && expiresAt > expiry ? [rank, expiresAt] : [0, 0];
+  await sign(
+    expiry,
+    hash.computePoseidonHashOnElements([
+      armyOaths,
+      ...armyRelics.flatMap((relic) => [relic.carried, ...active(relic)]),
+      guardOaths,
+      ...[blade, ward, antidote].flatMap(active),
+    ]),
+  );
 });
