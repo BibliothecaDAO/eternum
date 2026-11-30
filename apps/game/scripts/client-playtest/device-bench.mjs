@@ -212,6 +212,7 @@ async function programsAroundEntry(device, interactiveAt) {
   const kindsBefore = new Set(before.map(([, kind]) => kind));
   return {
     beforeReady: before.length,
+    beforeReadyCodeShapes: new Set(before.map(([, kind]) => kind)).size,
     afterReady: after.length,
     afterReadyOfAKindBuiltBefore: after.filter(([, kind]) => kindsBefore.has(kind)).length,
   };

@@ -106,7 +106,14 @@
     const attributes = [...vertex.matchAll(/^\s*layout\s*\(\s*location\s*=\s*\d+\s*\)\s*in\s+\w+\s+(\w+)/gm)]
       .map((match) => match[1])
       .filter((name) => !GL_PLAIN_ATTRIBUTES.has(name));
-    return `gl ${outputs} out${attributes.length ? ` ${attributes.join("+")}` : ""}`;
+    return `gl ${outputs} out${attributes.length ? ` ${attributes.join("+")}` : ""} #${codeShape(vertex + fragment)}`;
+  };
+  const codeShape = (code) => {
+    let hash = 0x811c9dc5;
+    for (const character of code.replace(/\d+(\.\d+)?([eE][-+]?\d+)?/g, "0")) {
+      hash = Math.imul(hash ^ character.charCodeAt(0), 0x01000193) >>> 0;
+    }
+    return hash.toString(16).padStart(8, "0").slice(0, 6);
   };
   const countGpuWork = (prototype, works) => {
     if (!prototype) return;
