@@ -71,11 +71,21 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     port: Number(option("--port", String(DEFAULT_PORT))),
     cdpUrl: option("--cdp", null),
     heapMinutes: Number(option("--heap-minutes", "10")),
+    games: option("--games", null)?.split(",") ?? null,
     forwarded: forwardedArguments(argv),
   };
 }
 
-const OWN_OPTIONS = new Set(["--plan", "--base-url", "--iterations", "--out", "--port", "--cdp", "--heap-minutes"]);
+const OWN_OPTIONS = new Set([
+  "--plan",
+  "--base-url",
+  "--iterations",
+  "--out",
+  "--port",
+  "--cdp",
+  "--heap-minutes",
+  "--games",
+]);
 
 function forwardedArguments(argv) {
   const forwarded = [];
@@ -119,6 +129,7 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
     baseUrl: options.baseUrl ?? "https://play.dev-realms.party",
     iterations: Number(options.iterations),
     heapMinutes: options.heapMinutes,
+    games: options.games,
     labScenarios: PLANS[options.plan].labScenarios ?? null,
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
