@@ -1,7 +1,8 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { armyDay, armyProgress, besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-scenario";
 
 /** The realm's second army, beside its first. */
@@ -48,7 +49,7 @@ export const mergeScenario = (progressed: Progressed) => (): LabScenario => {
   ] as never);
   return {
     ...spire,
-    answer: (command, chain, now) => answerTransfer(command, chain) ?? spire.answer(command, chain, now),
+    answer: (command, chain, now) => answerTroopTransfer(command, chain, now) ?? spire.answer(command, chain, now),
   };
 };
 
@@ -63,47 +64,4 @@ export const raisedArmyLimit = (store: NativeFactStore): LabFact => {
     key: "0x100",
     value: { ...rules, troop_limit_config: { ...limit, t1_tier_modifier: limit.t1_tier_modifier * LIMIT_RAISED } },
   };
-};
-
-/** ManageTroops::Transfer (troop_management.cairo's fifth variant). */
-const TRANSFER = 4n;
-
-const readTransfer = (command: LabCommand) => {
-  if (command.kind !== "ManageTroops") return null;
-  const [, variant, sourceVariant, source, targetVariant, target, amount, sourceEnds, targetEmpty] =
-    command.span.map(BigInt);
-  if (variant !== TRANSFER || sourceVariant !== 0n || targetVariant !== 0n) return null;
-  return { source, target, amount, sourceEnds, targetEmpty };
-};
-
-/**
- * troops.cairo's transfer_troops between two explorers: the target holds what it is sent, and a source left empty is
- * destroyed (destroy_explorer: its row deleted, its tile vacated).
- */
-const answerTransfer = (command: LabCommand, chain: NativeFactStore): LabFact[] | null => {
-  const transfer = readTransfer(command);
-  if (!transfer) return null;
-  const army = (id: bigint) => [...chain.entries("ExplorerTroops")].find(([, row]) => row.explorer_id === id)!;
-  const { source, target, amount, sourceEnds, targetEmpty } = transfer;
-  const [sourceKey, from] = army(source);
-  const [targetKey, to] = army(target);
-  const left = from.troops.count - amount;
-  if (sourceEnds !== (left === 0n ? 1n : 0n) || targetEmpty !== 0n) throw new Error("Transfer outcome changed");
-  const holding = {
-    model: "ExplorerTroops",
-    key: targetKey,
-    value: wire({ ...to, troops: { ...to.troops, count: to.troops.count + amount } }),
-  };
-  if (left > 0n)
-    return [
-      { model: "ExplorerTroops", key: sourceKey, value: wire({ ...from, troops: { ...from.troops, count: left } }) },
-      holding,
-    ];
-  const [vacatedKey] = [...chain.entries("TileOccupancy")].find(([, row]) => row.entity_id === source)!;
-  return [
-    { model: "TileOccupancy", key: vacatedKey, value: null },
-    { model: "ExplorerTroops", key: sourceKey, value: null },
-    { model: "ArmyDay", key: chain.wireKeyOf("ArmyDay", { game_id: 1, explorer_id: source })!, value: null },
-    holding,
-  ];
 };

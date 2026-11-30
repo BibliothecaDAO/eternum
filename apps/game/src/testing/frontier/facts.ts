@@ -20,6 +20,14 @@ export const LAB_LINKED_WALLET = "0x456";
 
 export type LabFact = { model: string; key: string; value: unknown };
 
+export const keyedAsHeldOnChain = (fact: LabFact): LabFact => {
+  if (fact.value === null) return fact;
+  const held = new NativeFactStore();
+  held.applyFacts([fact] as never);
+  const [[key]] = [...held.entries(fact.model as NativeModelName)];
+  return { ...fact, key: wireKey(fact.model as NativeModelName, key) };
+};
+
 export type LabCommand = { kind: string; fields: Record<string, string>; span: string[] };
 
 export interface LabScenario {

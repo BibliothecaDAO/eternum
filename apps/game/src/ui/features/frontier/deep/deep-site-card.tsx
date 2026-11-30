@@ -35,7 +35,6 @@ import {
   safeInteger,
   nativeRuleConstants,
   viewerAspects,
-  type DeepGarrison,
   type DeepSiteView as Site,
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
@@ -53,7 +52,12 @@ import { useApproachTile } from "../sites/approach";
 import { readDeepSiteFight } from "../sites/site-card-plan";
 import { STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { usePickArmy } from "../army/army-opens";
-import { plainTransferBody, readArmyTransferLoadout } from "../troop-transfer-review";
+import {
+  activeGuardRelics,
+  plainTransferBody,
+  readArmyTransferLoadout,
+  readGuardTransferLoadout,
+} from "../troop-transfer-review";
 import { useSelectedOwnArmy } from "../sites/selected-army";
 import { readDeepOrderBlock } from "./deep-order-block";
 import { readDeepSitePays } from "./deep-site-faces";
@@ -67,7 +71,6 @@ import {
   type DeepRates,
   type DeepSide,
 } from "./deep-site-view";
-import type { UnitRelicBoost } from "../troops/unit-details-popover";
 import type { SoundId } from "@/audio/config/registry";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -210,23 +213,10 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       const army = { ...plainTransferBody("army", count), ...loadout };
       const holder = currentSite?.garrisons.find((each) => each.slot === targetSlot);
       const own = holder?.home === selected.army.owner;
-      const slot = plainTransferBody("deep-slot", Number(holder?.troops.count ?? 0n) / RESOURCE_PRECISION);
-      if (holder) {
-        slot.loadout = {
-          ...slot.loadout,
-          oaths: holder.oaths,
-          active: activeGuardRelics(holder, clock).map((relic) => ({
-            kind: relic.kind,
-            rank:
-              relic.kind === "Antidote"
-                ? relic.rank
-                : relic.percentBps /
-                  (relic.kind === "Blade" ? nativeRuleConstants.RELIC_BLADE_BPS : nativeRuleConstants.RELIC_WARD_BPS),
-            secondsLeft: relic.secondsLeft,
-            expiresAt: clock + relic.secondsLeft,
-          })),
-        };
-      }
+      const slot = {
+        ...plainTransferBody("deep-slot", Number(holder?.troops.count ?? 0n) / RESOURCE_PRECISION),
+        loadout: readGuardTransferLoadout(holder, clock),
+      };
       const source = withdrawing ? { ...slot, count: own ? slot.count : 0 } : army;
       const target = withdrawing ? army : slot;
       const cap = slotCap(setup.store, game_id, selected.army.owner, selected.army.troops.tier);
@@ -487,32 +477,6 @@ function guardView(
     alliesMayGuard: deepAlliesGarrison(site.kind),
     gloryWon: gloryHome === undefined ? undefined : confirmedGlory(store, game_id, gloryHome, mine !== undefined),
   };
-}
-
-function activeGuardRelics(garrison: DeepGarrison, now: number): UnitRelicBoost[] {
-  const {
-    troops: { boosts },
-    antidote,
-  } = garrison;
-  const active: UnitRelicBoost[] = [];
-  if (boosts.incr_damage_dealt_percent_num > 0 && boosts.incr_damage_dealt_end_at > now) {
-    active.push({
-      kind: "Blade",
-      percentBps: boosts.incr_damage_dealt_percent_num,
-      secondsLeft: boosts.incr_damage_dealt_end_at - now,
-    });
-  }
-  if (boosts.decr_damage_gotten_percent_num > 0 && boosts.decr_damage_gotten_end_at > now) {
-    active.push({
-      kind: "Ward",
-      percentBps: boosts.decr_damage_gotten_percent_num,
-      secondsLeft: boosts.decr_damage_gotten_end_at - now,
-    });
-  }
-  if (antidote && antidote.rank > 0 && Number(antidote.expires_at) > now) {
-    active.push({ kind: "Antidote", rank: antidote.rank, secondsLeft: Number(antidote.expires_at) - now });
-  }
-  return active;
 }
 
 function sideFor(owner: bigint, aspect: number, viewer: Viewer): DeepSide {

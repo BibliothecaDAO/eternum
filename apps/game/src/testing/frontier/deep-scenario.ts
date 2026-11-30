@@ -6,6 +6,7 @@ import {
   deepLayout,
   nativeRuleConstants,
   nativeResearchConstants,
+  type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import {
@@ -17,8 +18,9 @@ import {
   TileOccupier,
 } from "@bibliothecadao/types";
 import { applySpireDiscovery, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { revealedTile, spireScenario } from "./spire-scenario";
+import { answerTroopTransfer } from "./troop-transfer";
 
 export const HELD_SITE = "altar" satisfies (typeof deepSites)[number]["key"];
 
@@ -214,8 +216,14 @@ export const deepScenario = (
     ...scenario,
     startsAt,
     opensOn: variant === "crowded" ? gate : center,
-    answer: () => [],
+    answer: answerDeepCommand,
   };
+};
+
+const answerDeepCommand = (command: LabCommand, chain: NativeFactStore, now: number): LabFact[] => {
+  const answered = answerTroopTransfer(command, chain, now);
+  if (!answered) throw new Error(`The Deep lab does not apply ${command.kind}`);
+  return answered;
 };
 
 export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "settling"): LabScenario => {
@@ -231,9 +239,9 @@ export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "
   return {
     ...scenario,
     opensOn: spire,
-    answer: (command) => {
+    answer: (command, chain, now) => {
       if (command.kind === "EnterDepth" && variant !== "grown") throw new Error("Deep is settling, try again");
-      return [];
+      return command.kind === "EnterDepth" ? [] : answerDeepCommand(command, chain, now);
     },
   };
 };
