@@ -424,7 +424,11 @@ fn a_real_ruin_settles_stamina_and_emits_the_pickup_outcome(rank: u8, exact_expi
         assert_eq!(read_loadout(d, key).stamina_regen, 0);
         (RelicCollectOutcome::ExtendedActive, 16)
     };
-    assert_eq!(stamina_at(d, key, now + 10 * regen_tick()) - stamina_at(d, key, now), gain);
+    let regen_percent: u64 = 100 + Into::<u8, u64>::into(rank) * crate::rules::STAMINA_REGEN_RELIC_STEP_PERCENT.into();
+    let attack_cost: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_attack_req.into();
+    let at_pickup = stamina_at(d, key, now);
+    assert_eq!(at_pickup, 80 + 10 * regen_percent / 100 - attack_cost);
+    assert_eq!(stamina_at(d, key, now + 10 * regen_tick()) - at_pickup, gain);
 
     let mut found = None;
     for (_, event) in spy.get_events().emitted_by(d.games).events {
