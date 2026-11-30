@@ -31,6 +31,7 @@
     steps: [],
     watched: [],
     workers: [],
+    glPrograms: [],
   };
   // Conditions a step waits to see on screen, each checked in the probe's frame callback; `at` is when a check first
   // found one true (a frame's timestamp is when it began, which a busy frame's callbacks run well after).
@@ -123,7 +124,7 @@
               if (kind === "pipelines" && typeof args[0]?.label === "string")
                 push(state.pipelineLabels, [start, args[0].label]);
               if (kind === "pipelines" && typeof WebGLProgram !== "undefined" && args[0] instanceof WebGLProgram)
-                push(state.pipelineLabels, [start, glProgramKind(this, args[0])]);
+                push(state.glPrograms, [start, this, args[0]]);
               try {
                 return call.apply(this, args);
               } finally {
@@ -682,7 +683,10 @@
         gpuMemoryOverTime: after(state.gpuMemoryOverTime, ([t]) => t),
         pageLife,
         gpu: state.gpu.slice(fromFrame),
-        pipelineLabels: after(state.pipelineLabels, ([t]) => t),
+        pipelineLabels: [
+          ...after(state.pipelineLabels, ([t]) => t),
+          ...after(state.glPrograms, ([t]) => t).map(([t, gl, program]) => [t, glProgramKind(gl, program)]),
+        ],
         scenes: state.scenes.slice(fromFrame),
         events: after(state.events, (entry) => entry.start),
         frames: state.frames.slice(fromFrame),
