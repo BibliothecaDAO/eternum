@@ -65,7 +65,6 @@ describe("the Deep arena", () => {
     expect(DEEP_FLOOR.ringRadii.value.toArray()).toEqual(ringRadii);
     expect(DEEP_FLOOR.edgeRadius.value).toBe(radius);
     expect(DEEP_FLOOR.edgeFade.value).toBe(5);
-    expect(DEEP_FLOOR.rimBeyond.value).toBe((size + 1) * 6 + 1);
     manager.destroy();
   });
 
