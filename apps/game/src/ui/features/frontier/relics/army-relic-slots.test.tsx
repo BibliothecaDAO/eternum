@@ -17,6 +17,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { configManager, DEEP_DEPTH, readExpeditionRules } from "@bibliothecadao/eternum";
+import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
 import { formatShortDuration } from "@bibliothecadao/types";
@@ -258,7 +259,7 @@ it.each([
   );
 });
 
-it("shows nothing for an army that carries and runs no relic", () => {
+it("always shows the 5 empty relic slots on own armies with 0 relics and hides empty slots on readOnly armies", () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
   store.applyFacts([
@@ -269,7 +270,57 @@ it("shows nothing for an army that carries and runs no relic", () => {
     },
   ] as never);
   const { host } = draw(store as never);
-  expect(host.innerHTML).toBe("");
+  expect(host.querySelector("[data-army-relics]")).not.toBeNull();
+  expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(RELIC_WORDS.activeCount(0, 5));
+  const emptySlots = [...host.querySelectorAll<HTMLButtonElement>("[data-relic-slot]")];
+  expect(emptySlots.map((node) => node.getAttribute("data-relic-slot"))).toEqual([
+    "Blade",
+    "Ward",
+    "Plunder",
+    "StaminaRegen",
+    "Antidote",
+  ]);
+  expect(emptySlots.every((node) => node.getAttribute("data-empty") === "true")).toBe(true);
+  expect(host.querySelector("[data-relic-tray]")).toBeNull();
+
+  act(() => emptySlots[0]!.click());
+  expect(host.querySelector('[data-relic-tray="Blade"]')?.textContent).toContain(RELIC_WORDS.mergeHint);
+  act(() => emptySlots[0]!.click());
+  expect(host.querySelector("[data-relic-tray]")).toBeNull();
+
+  act(() => root?.unmount());
+  const readOnlyHost = document.createElement("div");
+  root = createRoot(readOnlyHost);
+  act(() =>
+    root!.render(
+      <GameProvider
+        value={{ store, systemCalls: { apply_relic: vi.fn(), use_item: vi.fn() } } as unknown as GameClientSetup}
+        account={{ address: "0x111", account: { address: "0x111" } } as never}
+      >
+        <ArmyRelicSlots explorerId={201} readOnly />
+      </GameProvider>,
+    ),
+  );
+  expect(readOnlyHost.innerHTML).toBe("");
+});
+
+it("never labels a carried relic slot as Empty when SliceRules duration is not yet loaded", () => {
+  const store = armyWithRelics();
+  store.applyFacts([
+    ...RELIC_KINDS.filter((kind) => kind !== "Ward").map((kind, index) => ({
+      model: "ArmyRelicEffect",
+      key: `0xa${index + 3}`,
+      value: { game_id: 1, explorer_id: 201, kind, rank: 0, expires_at: 0 },
+    })),
+    { model: "SliceRules", key: store.wireKeyOf("SliceRules", { game_id: 1 })!, value: null },
+  ] as never);
+  const { host } = draw(store);
+  const blade = host.querySelector('[data-relic-slot="Blade"]')!;
+  const stamina = host.querySelector('[data-relic-slot="StaminaRegen"]')!;
+  expect(blade.querySelector(".ui-tier")?.textContent).toBe("II");
+  expect(blade.querySelector("[data-relic-empty-duration]")).toBeNull();
+  expect(blade.textContent).not.toContain(RELIC_WORDS.empty);
+  expect(stamina.querySelector("[data-relic-empty-duration]")?.textContent).toBe(RELIC_WORDS.empty);
 });
 
 it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(FillRelics), and hides in Deep", async () => {
@@ -304,7 +355,7 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
   expect(sealOnly.host.querySelector("[data-use-fill-relics]")).toBeNull();
 });
 
-it("unlocks relic-slots through useOpening when AccountItem FillRelics updates 0 -> 11 with 0 found relics", async () => {
+it("shows the 5 empty relic slots before FillRelics arrives and unlocks the relic moment when FillRelics updates 0 -> 11", async () => {
   clock.now = 350;
   const { store } = campBeside();
   configManager.setActiveGame(1);
@@ -370,7 +421,8 @@ it("unlocks relic-slots through useOpening when AccountItem FillRelics updates 0
   );
   expect(lastOpened).toBeInstanceOf(Set);
   expect((lastOpened as Set<string>).has("relic")).toBe(false);
-  expect(host.querySelector("[data-army-relics]")).toBeNull();
+  expect(host.querySelectorAll("[data-relic-slot]")).toHaveLength(5);
+  expect(host.querySelector("[data-use-fill-relics]")).toBeNull();
 
   act(() => {
     store.applyFacts([

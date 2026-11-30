@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // @vitest-environment jsdom
-import { OATH_PICK, PICK_EFFECT_WORDS } from "@/ui/design-system/kit/words";
+import { ARMY_MANAGEMENT, OATH_PICK, PICK_EFFECT_WORDS } from "@/ui/design-system/kit/words";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ const game = vi.hoisted(() => ({
   chooseOath: vi.fn(() => Promise.resolve({ transaction_hash: "0x8" })),
   rerollOath: vi.fn(() => Promise.resolve({ transaction_hash: "0x9" })),
   fragments: null as number | null,
+  refillsHeld: 0,
   ethereal: undefined as number | undefined,
   staminaKnown: true,
   select: vi.fn(),
@@ -96,6 +97,9 @@ vi.mock("../value/fragments", () => ({
   useFragmentsSold: () => game.fragments !== null,
   useFragmentCommandEnabled: () => game.fragments !== null,
 }));
+vi.mock("../value/shop-items", () => ({
+  useAccountItemCount: (kind: string) => (kind === "StaminaRefill" ? game.refillsHeld : 0),
+}));
 // The army stands away from its spire: its panel has no Spire (spire-card.test.tsx plays the spire).
 vi.mock("../spire-card", () => ({ useArmySpireStatus: () => null }));
 
@@ -112,6 +116,7 @@ beforeEach(() => {
   root = createRoot(host);
   vi.clearAllMocks();
   game.fragments = null;
+  game.refillsHeld = 0;
   game.learned = 0n;
   game.staminaKnown = true;
   game.progress.oath_slots = 1;
@@ -146,9 +151,7 @@ it("keeps Delete as a trash at the foot's bottom right, asking before it deletes
   expect(button(/Reinforce/)).toBeUndefined();
   expect(host.querySelector('[role="alertdialog"]')).toBeNull();
   act(() => trash!.click());
-  expect(host.querySelector('.ui-frame__body [role="alertdialog"]')?.textContent).toContain(
-    "troops, carried resources and held Oaths are lost",
-  );
+  expect(host.querySelector('.ui-frame__body [role="alertdialog"]')?.textContent).toContain(ARMY_MANAGEMENT.loss);
 });
 
 it("spells what each sworn Oath grants in the panel, no hover needed", async () => {
@@ -183,14 +186,20 @@ it("shows the army's captured Oath capacity rather than later home research", ()
   expect(sockets().querySelectorAll("[data-locked]")).toHaveLength(0);
 });
 
-it("keeps Oath sockets on their own body row above the footer actions, and hides Refill when none are held", () => {
+it("keeps Oath sockets on their own body row above the footer, places Refill in the stamina header when held, and hides it when none are held", () => {
   useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: 12 } }));
   game.fragments = 0;
+  game.refillsHeld = 0;
   game.progress.oath_slots = 5;
   act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
   expect(host.querySelector(".ui-frame__body > [data-oath-slots]")).not.toBeNull();
   expect(host.querySelector(".ui-window__foot [data-oath-slots]")).toBeNull();
   expect(host.querySelector(".ui-window__foot .ui-actions__note")?.childNodes).toHaveLength(0);
+  expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();
+
+  game.refillsHeld = 4;
+  act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
+  expect(host.querySelector('[data-army-step="stats"] [data-use-stamina-refill]')).not.toBeNull();
   expect(host.querySelector(".ui-window__foot [data-use-stamina-refill]")).toBeNull();
 });
 

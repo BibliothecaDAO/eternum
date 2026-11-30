@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 
-import { OPENING_MOMENTS, partShown, type OpeningContext, type OpeningMoment } from "./opening";
+import { OPENING_MOMENTS, type OpeningContext, type OpeningMoment } from "./opening";
 import { OPENING_RULES } from "./opening-fixtures";
 import {
   accountProgress,
@@ -646,7 +646,7 @@ it("opens every part once the tutorial is skipped, and only the reached ones bef
   expect(openedParts(new Set(), new Set([TUTORIAL_SKIPPED]), [])).toBe("all");
 });
 
-it("unlocks relic-slots and shows the relic lesson when the player can use Fill Relics before finding a relic", () => {
+it("shows the relic lesson when the player can use Fill Relics before finding a relic", () => {
   const withoutFill: OpeningContext = {
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
@@ -657,12 +657,10 @@ it("unlocks relic-slots and shows the relic lesson when the player can use Fill 
     canFillRelics: false,
   };
   expect(reachedOnContext(withoutFill)).not.toContain("relic");
-  expect(partShown(openedParts(new Set(), new Set(), reachedOnContext(withoutFill)), "relic-slots")).toBe(false);
 
   const withFill: OpeningContext = { ...withoutFill, canFillRelics: true };
   const reached = reachedOnContext(withFill);
   expect(reached).toContain("relic");
-  expect(partShown(openedParts(new Set(), new Set(), reached), "relic-slots")).toBe(true);
   expect(activeOpeningMoment(withFill, OPENING_RULES, new Set())).toBe("relic");
 
   const openedArmy = stepTutorialMachine({

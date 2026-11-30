@@ -31,19 +31,21 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: theme(spacing.2);
+  gap: theme(spacing.1);
 }
 .army-detail__row {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: theme(spacing.2);
 }
 .army-detail__full {
   margin-left: auto;
   flex-shrink: 0;
   font-size: var(--hud-text-label);
+  line-height: var(--hud-leading-label);
+  font-variant-numeric: tabular-nums;
   color: var(--hud-muted);
   white-space: nowrap;
 }
@@ -65,6 +67,26 @@
   align-items: center;
   justify-content: flex-end;
   gap: theme(spacing.2);
+}
+@media (max-width: 400px) {
+  .ui-frame__body:has(.army-detail) {
+    gap: theme(spacing.2);
+    padding-block: theme(spacing.2);
+  }
+  .army-detail__portrait > .ui-portrait {
+    width: theme(spacing.11);
+    height: theme(spacing.11);
+  }
+}
+@media (max-width: 375px) {
+  .ui-frame__body:has(.army-detail) {
+    gap: theme(spacing[1.5]);
+    padding-block: theme(spacing[1.5]);
+  }
+  .ui-frame__body:has(.army-detail) .oath-socket {
+    width: theme(spacing.8);
+    height: theme(spacing.8);
+  }
 }
 @media (max-width: 380px) {
   .ui-frame__body:has(.army-detail):has(.fight-arena) {

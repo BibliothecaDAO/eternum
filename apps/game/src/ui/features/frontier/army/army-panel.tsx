@@ -1,5 +1,6 @@
 import "./army-panel.css";
 
+import type { ReactNode } from "react";
 import { usePlayerName } from "@/hooks/use-player-profile";
 import { PlayerSeatMark } from "@/hooks/use-watched-side";
 import type { Side } from "@/tokens";
@@ -12,7 +13,6 @@ import { LordName } from "../board/realm-marks";
 import { BaneFigure, BaneLine } from "../day/bane-mark";
 import { DeepDrain, EtherealMark } from "../hud/army-token";
 import { CombatMarkBadge } from "../sites/combat-mark";
-import { TroopTraitStrip } from "../troops/troop-traits-card";
 import { UnitDetailsTrigger } from "../troops/unit-details-popover";
 import type { ArmyView } from "./army-detail";
 
@@ -33,11 +33,13 @@ export const ArmyDetail = ({
   owner,
   ownerAspect = null,
   side = "own",
+  refill,
 }: {
   army: ArmyView;
   owner?: bigint | string | null;
   ownerAspect?: AspectId | null;
   side?: Side | null;
+  refill?: ReactNode;
 }) => {
   const portrait = (
     <span className="army-detail__portrait">
@@ -74,11 +76,6 @@ export const ArmyDetail = ({
           portrait
         )}
         <div className="army-detail__body">
-          {army.category && army.figures ? (
-            <TroopTraitStrip category={army.category} figures={army.figures} aside={fullIn} />
-          ) : fullIn ? (
-            <span className="army-detail__row">{fullIn}</span>
-          ) : null}
           {army.stamina && (
             <span data-stamina-line className="army-detail__stamina">
               <Icon name="stamina" size={14} alt={STAMINA} />
@@ -88,6 +85,12 @@ export const ArmyDetail = ({
                   {staminaReading(army.stamina.current, army.stamina.max)}
                 </BaneFigure>
               </span>
+            </span>
+          )}
+          {(refill || fullIn) && (
+            <span className="army-detail__row">
+              {refill}
+              {fullIn}
             </span>
           )}
         </div>

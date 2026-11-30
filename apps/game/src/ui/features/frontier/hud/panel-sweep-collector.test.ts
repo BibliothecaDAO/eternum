@@ -455,4 +455,59 @@ describe("panel sweep in-browser collector", () => {
       failures: [],
     });
   });
+
+  it("collects relic-slot tile parts and fails when duration overflows or overlaps icon/tier", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    document.body.innerHTML = `
+      <section data-kit-sheet="" aria-label="1,000 Knights">
+        <div class="relic-dock__grid" style="display: grid;">
+          <button type="button" class="relic-slot" data-relic-slot="Blade" aria-label="Common Blade">
+            <span class="relic-slot__head">
+              <span class="relic-slot__art"><img alt="" /></span>
+              <span class="relic-slot__tier"><span class="ui-tier">I</span></span>
+            </span>
+            <span class="relic-slot__name">Blade</span>
+            <span class="relic-slot__duration" data-relic-carried-duration="Blade">3m</span>
+          </button>
+        </div>
+      </section>
+    `;
+    const sheet = document.querySelector("[data-kit-sheet]")!;
+    const grid = document.querySelector(".relic-dock__grid")!;
+    const tile = document.querySelector("[data-relic-slot]")!;
+    const head = document.querySelector(".relic-slot__head")!;
+    const art = document.querySelector(".relic-slot__art")!;
+    const tier = document.querySelector(".relic-slot__tier")!;
+    const name = document.querySelector(".relic-slot__name")!;
+    const duration = document.querySelector(".relic-slot__duration")!;
+
+    setRect(sheet, 8, 220, 344, 420);
+    setRect(grid, 20, 360, 320, 36);
+    setRect(tile, 20, 360, 58, 36);
+    setRect(head, 29, 364, 40, 22);
+    setRect(art, 37, 364, 24, 24);
+    setRect(tier, 66, 356, 16, 13);
+    setRect(name, 24, 376, 50, 13);
+    setRect(duration, 40, 384, 18, 18);
+    setMetrics(name, { clientWidth: 50, scrollWidth: 34, clientHeight: 13, scrollHeight: 13 });
+    setMetrics(duration, { clientWidth: 18, scrollWidth: 18, clientHeight: 18, scrollHeight: 18 });
+
+    const broken = judgePanelGeometry(collect("[data-kit-sheet]"));
+    expect(broken.ok).toBe(false);
+    expect(broken.failures.some((f: { kind: string }) => f.kind === "tile-content-overflow")).toBe(true);
+    expect(broken.failures.some((f: { kind: string }) => f.kind === "tile-content-overlap")).toBe(true);
+
+    setRect(grid, 20, 360, 320, 70);
+    setRect(tile, 20, 360, 58, 70);
+    setRect(head, 29, 367, 40, 22);
+    setRect(art, 29, 367, 22, 22);
+    setRect(tier, 53, 371, 16, 13);
+    setRect(name, 24, 392, 50, 14);
+    setRect(duration, 40, 408, 18, 13);
+    setMetrics(duration, { clientWidth: 18, scrollWidth: 18, clientHeight: 13, scrollHeight: 13 });
+
+    const clean = judgePanelGeometry(collect("[data-kit-sheet]"));
+    expect(clean).toEqual({ ok: true, failures: [] });
+  });
 });

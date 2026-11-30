@@ -1376,14 +1376,6 @@ const troopLines = ({ mark, damageCut, guard, scout }: TroopTraits, figures: Tro
 };
 export const TROOP_TRAIT_WORDS = {
   lines: troopLines,
-  pills: ({ mark, damageCut, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
-    const result: string[] = [];
-    if (mark === "bow") result.push(STRIKE_RULE_WORDS.bow);
-    if (scout) result.push(scoutRevealLine(figures));
-    if (guard) result.push(`${lessPercent(figures.guardCut)} less guarding`);
-    if (damageCut) result.push(reducedDamageLine(damageCut, figures));
-    return result;
-  },
   damageValue: reducedDamageLine,
   guardValue: guardDeepLine,
 } as const;
@@ -1468,6 +1460,10 @@ export const TRANSFER_TROOPS = {
   stale: "Armies changed. Review merge.",
   merge: (army: string) => `Merge into ${army}`,
   losesProgress: (army: string) => `${army} will lose its Logistics, Oath slots, and Oaths.`,
+  losesRelics: (army: string) =>
+    `${army} will lose its carried and active relics. Relics do not transfer between armies.`,
+  losesProgressAndRelics: (army: string) =>
+    `${army} will lose its Logistics, Oath slots, Oaths, and relics (carried and active).`,
   /** A second press confirms the loss of stronger Logistics training. */
   confirmMerge: (army: string) => `Confirm merge into ${army}`,
   amount: (from: string, to: string) => `Troops ${from} sends to ${to}`,
@@ -2733,7 +2729,7 @@ export const ARMY_MANAGEMENT = {
   deleteArmy: "Delete army",
   deleting: "Deleting…",
   confirmDelete: "Delete this army?",
-  loss: "Its troops, carried resources and held Oaths are lost. Its slot keeps its stamina.",
+  loss: "Its troops, carried resources, held Oaths and relics are lost. Its slot keeps its stamina.",
   deleteFailed: "Could not delete army.",
   noTroopsAvailable: (troop: string) => `No ${troop} available.`,
 } as const;
@@ -2784,8 +2780,7 @@ export const RELIC_WORDS = {
   empty: "Empty",
   switchOn: "Activate",
   switching: "Activating…",
-  activeCount: (active: number, max: number) =>
-    `${formatExact(active)} active · up to ${formatExact(max)} at once (1 per kind)`,
+  activeCount: (active: number, max: number) => `${formatExact(active)}/${formatExact(max)} active`,
   timeLeft: (left: string) => `${left} left`,
   lasts: (duration: string) => `Lasts ${duration}`,
   lastsOnceUsed: (duration: string) => `Lasts ${duration} once used`,

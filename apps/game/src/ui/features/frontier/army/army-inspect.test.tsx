@@ -148,7 +148,8 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(chip?.style.getPropertyValue("--ui-chip-side")).toBe(SIDE_COLOURS.ally);
     expect(sheet.querySelector('[data-army-owner] .ui-aspect-name[data-aspect="1"]')).not.toBeNull();
     expect(sheet.querySelector("[data-stamina-line]")?.textContent).toContain("/");
-    expect(sheet.querySelector("[data-troop-trait-strip]")).not.toBeNull();
+    expect(sheet.querySelector("[data-troop-trait-strip]")).toBeNull();
+    expect(sheet.querySelector(".army-detail__portrait [data-combat-mark]")).not.toBeNull();
     expect(sheet.querySelector("[data-oath-slots] button")).toBeNull();
     expect(sheet.querySelectorAll("[data-oath-slots] [data-filled]")).toHaveLength(1);
     expect(sheet.querySelectorAll("[data-oath-slots] [data-open]")).toHaveLength(1);

@@ -1,7 +1,5 @@
 import "./troop-traits-card.css";
 
-import type { ReactNode } from "react";
-
 import { Icon } from "@/ui/design-system/icon";
 import { TROOP_TRAIT_WORDS, type TroopFigures } from "@/ui/design-system/kit/words";
 import { type BuildingType, FRONTIER_TROOP_NAMES, type TroopType } from "@bibliothecadao/types";
@@ -44,49 +42,6 @@ export const TroopTraitCard = ({ category, figures }: { category: TroopType; fig
           <span key={line}>{line}</span>
         ))}
       </div>
-    </div>
-  );
-};
-
-export const TroopTraitStrip = ({
-  category,
-  figures,
-  aside,
-}: {
-  category: TroopType;
-  figures: TroopFigures;
-  aside?: ReactNode;
-}) => {
-  const traits = troopTraits(category);
-  const mark = combatMarkOf(category);
-  const pills = TROOP_TRAIT_WORDS.pills(traits, figures);
-  return (
-    <div data-troop-trait-strip={category} className="troop-trait-strip">
-      <div className="troop-trait-strip__head" data-troop-trait-head>
-        <span className="troop-trait-pill" data-combat-mark={mark.label}>
-          <Icon name={mark.icon} size={13} />
-          {mark.label}
-        </span>
-        {aside}
-      </div>
-      {pills.length > 0 && (
-        <div className="troop-trait-strip__traits" data-troop-trait-pills>
-          {pills.map((line, index) => {
-            const isScoutReveal = index === 0 && traits.scout;
-            const isReducedDamage = traits.damageCut !== null && index === pills.length - 1;
-            return (
-              <span
-                key={line}
-                className="troop-trait-pill"
-                data-tone={isScoutReveal ? "good" : isReducedDamage ? "muted" : undefined}
-              >
-                {isScoutReveal && <Icon name="stamina" size={12} />}
-                {line}
-              </span>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 };

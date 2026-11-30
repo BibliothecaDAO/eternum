@@ -10,6 +10,7 @@ import { nativeCommandBits } from "../../../../../contracts/l3/world-native/sche
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
 import { wire, type LabCommand, type LabFact, type LabScenario } from "./lab-chain";
+import { seedArmyRelics } from "./relics-scenario";
 import { armySpent, spireScenario } from "./spire-scenario";
 
 const FRAGMENTS_HELD = 1_500n;
@@ -32,6 +33,7 @@ export const shopScenario = (): LabScenario => {
   holdFragments(store, spire.player, FRAGMENTS_HELD);
   store.applyFacts([
     accountItemHeld(spire.player, "StaminaRefill", INITIAL_REFILLS),
+    ...seedArmyRelics(spire.startsAt),
     {
       model: "ExplorerTroops",
       key: store.wireKeyOf("ExplorerTroops", army)!,
