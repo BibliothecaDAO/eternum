@@ -31,7 +31,7 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
   Position: (await importOriginal<typeof import("@bibliothecadao/eternum")>()).Position,
   // The real map centre: a site's contract hex and the hex the map shows differ by it.
   configManager: { getActiveGameId: () => 1, getMapCenter: () => 2147483646 },
-  structureMapPosition: (_store: unknown, structure: { entity_id: number }) => ({
+  structureEntryPosition: (_store: unknown, structure: { entity_id: number }) => ({
     x: structure.entity_id,
     y: 8850,
   }),
@@ -228,7 +228,6 @@ describe("initial structure", () => {
       await Promise.resolve();
       return destination;
     };
-    // The realm's site as the camera takes it: its contract hex (structureMapPosition) minus the map centre.
     const siteOf = (entityId: number) => ({ col: entityId - 2147483646, row: 8850 - 2147483646 });
     const shown = (destination: unknown) => cameraHexOf(destination as Position);
 
