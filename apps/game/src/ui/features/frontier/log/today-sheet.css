@@ -27,6 +27,13 @@
   flex-direction: column;
   gap: 4px;
 }
+.today-sheet__weekly-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
 .today-sheet__label {
   margin: 0;
   font-family: var(--hud-font-display);

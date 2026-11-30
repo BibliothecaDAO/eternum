@@ -1,10 +1,12 @@
 import "./today-sheet.css";
 
 import { formatAmount } from "@bibliothecadao/types";
+import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudChip, HudMeter, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import {
   DAY,
+  DAY_BANNER_WORDS,
   dayLeft,
   dayOfSeason,
   OPENING_WORDS,
@@ -24,6 +26,7 @@ export const TodaySheet = ({
   lastDay,
   clock,
   week,
+  questFragments,
   gains,
   onRecap,
   onClose,
@@ -32,6 +35,7 @@ export const TodaySheet = ({
   lastDay?: number;
   clock: DayClock;
   week?: readonly WeekDay[];
+  questFragments?: QuestFragmentDrip;
   gains: DayGainsReading;
   onRecap?: () => void;
   onClose: () => void;
@@ -64,7 +68,14 @@ export const TodaySheet = ({
           label={phraseText(dayLeft(clock.secondsLeft))}
         />
       </div>
-      {week && <TodayWeek week={week} />}
+      {week ? (
+        <TodayWeek week={week} questFragments={questFragments} />
+      ) : questFragments && questFragments.max > 0 ? (
+        <div className="today-sheet__weekly-head">
+          <h4 className="today-sheet__label">{DAY_BANNER_WORDS.quest}</h4>
+          <QuestFragmentsChip fragments={questFragments} />
+        </div>
+      ) : null}
       <DayGains gains={gains} />
       {onRecap && (
         <span className="today-sheet__recap">
@@ -77,9 +88,20 @@ export const TodaySheet = ({
   </HudSheet>
 );
 
-const TodayWeek = ({ week }: { week: readonly WeekDay[] }) => (
+const QuestFragmentsChip = ({ fragments }: { fragments: QuestFragmentDrip }) => (
+  <span data-today-quest-fragments="">
+    <HudChip tone="gold" icons={["fragment"]}>
+      {DAY_BANNER_WORDS.questFragmentDrip(fragments)}
+    </HudChip>
+  </span>
+);
+
+const TodayWeek = ({ week, questFragments }: { week: readonly WeekDay[]; questFragments?: QuestFragmentDrip }) => (
   <section data-today-week aria-label={OPENING_WORDS.week} className="today-sheet__weekly">
-    <h4 className="today-sheet__label">{OPENING_WORDS.week}</h4>
+    <div className="today-sheet__weekly-head">
+      <h4 className="today-sheet__label">{OPENING_WORDS.week}</h4>
+      {questFragments && questFragments.max > 0 ? <QuestFragmentsChip fragments={questFragments} /> : null}
+    </div>
     <span className="today-sheet__week">
       {week.map(({ day, quest, when, collected }) => (
         <span

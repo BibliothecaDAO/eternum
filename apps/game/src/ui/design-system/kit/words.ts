@@ -1067,6 +1067,27 @@ export const DAY_BANNER_WORDS = {
   twiceIfBroken: "2× reward if broken",
   twiceUnlocked: "2× reward unlocked",
   rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
+  fragmentReward: ({ min, max }: { min: number; max: number }) =>
+    min === max
+      ? `+${formatCount(max, FRAGMENT, FRAGMENTS)}`
+      : min > 0
+        ? `+${formatExact(min)}–${formatCount(max, FRAGMENT, FRAGMENTS)}`
+        : `Up to +${formatCount(max, FRAGMENT, FRAGMENTS)}`,
+  fragmentRewardShort: ({ min, max }: { min: number; max: number }) =>
+    min === max
+      ? `+${formatExact(max)}`
+      : min > 0
+        ? `+${formatExact(min)}–${formatExact(max)}`
+        : `Up to +${formatExact(max)}`,
+  questFragmentDrip: (drip: { min: number; max: number }) => `${DAY_BANNER_WORDS.fragmentReward(drip)} / quest`,
+  collectAnyway: "Collect anyway",
+  storageOverflow: ({ labor, essence }: { labor: number; essence: number }) => {
+    const lost = [
+      labor > 0 ? `${formatAmount(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
+      essence > 0 ? `${formatAmount(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
+    ].filter((part): part is string => part !== null);
+    return `Storage full: ${lost.join(" and ")} will be lost`;
+  },
   summary: (objective: string, progress: number, target: number, labor: number) =>
     `${objective} · ${formatExact(progress)} of ${formatExact(target)} · +${formatExact(labor)} ${LABOR}`,
   triumphRule: {
