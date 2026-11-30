@@ -812,13 +812,14 @@ const TransferPicker = ({
       setSending(false);
     }
   };
-  if (noTroops && !sending && !taken)
+  const unavailable = taken ? DEEP_WORDS.slotTaken : noTroops && TRANSFER_TROOPS.noTroops(noTroops, refusal !== null);
+  if (unavailable && !sending)
     return (
       <>
-        <HudNotice tone="warn" line={TRANSFER_TROOPS.noTroops(noTroops, refusal !== null)} />
+        <HudNotice tone="warn" line={unavailable} />
         <HudWindowFoot>
           <HudButton kind="quiet" onClick={onCancel}>
-            {CLOSE}
+            {taken ? CANCEL : CLOSE}
           </HudButton>
         </HudWindowFoot>
       </>
@@ -842,7 +843,7 @@ const TransferPicker = ({
   return (
     <div ref={body} data-deep-transfer={picking.kind} className="deep-transfer">
       {refusal && <HudNotice tone="warn" line={refusal} />}
-      {!known && <HudNotice tone="warn" line={taken ? DEEP_WORDS.slotTaken : TRANSFER_TROOPS.waiting} />}
+      {!known && <HudNotice tone="warn" line={TRANSFER_TROOPS.waiting} />}
       {waiting ? (
         <HudNotice
           tone="warn"

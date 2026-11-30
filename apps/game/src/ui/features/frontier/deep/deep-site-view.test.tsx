@@ -515,18 +515,41 @@ describe("a Deep site's card", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])("explains a disabled Deep transfer when the picked slot is taken (%s)", (taken) => {
+  it("explains a disabled Guard while army details are loading", () => {
     const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
     const guard = deepTransferFixture("guard");
     const open = guard.read(3);
+    draw({ ...fixture, order: { ...fixture.order, guard: { ...guard, read: () => ({ ...open, known: false }) } } });
+    act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
+    expect(text()).toContain(TRANSFER_TROOPS.waiting);
+    expect(labels([DEEP_WORDS.guardAmount(1)])[0]?.disabled).toBe(true);
+  });
+
+  it("leaves only the notice and Cancel when another player takes the picked slot", () => {
+    const fixture = DEEP_SITE_CASES["Hyperstructure archive held and undefended"];
+    const guard = deepTransferFixture("guard");
+    const send = vi.fn();
+    const open = guard.read(3);
     let current = open;
-    const props = { ...fixture, order: { ...fixture.order, guard: { ...guard, read: () => current } } };
+    const props = { ...fixture, order: { ...fixture.order, guard: { ...guard, read: () => current, onSend: send } } };
     draw(props);
     act(() => labels([DEEP_WORDS.addGuard])[0]!.click());
-    current = { ...open, known: false, taken, target: { ...open.target, count: taken ? 300 : 0 } };
+    current = {
+      ...open,
+      known: false,
+      taken: true,
+      target: { ...open.target, count: 300, loadout: open.source.loadout },
+    };
     draw(props);
-    expect(text()).toContain(taken ? DEEP_WORDS.slotTaken : TRANSFER_TROOPS.waiting);
-    expect(labels([(taken ? DEEP_WORDS.reinforceAmount : DEEP_WORDS.guardAmount)(1)])[0]?.disabled).toBe(true);
+    expect(text()).toContain(DEEP_WORDS.slotTaken);
+    expect(document.querySelector(".deep-transfer__row")).toBeNull();
+    expect(document.querySelector("[data-transfer-loadout]")).toBeNull();
+    expect(labels([DEEP_WORDS.reinforceAmount(1), DEEP_WORDS.guardAmount(1)])).toHaveLength(0);
+    const foot = document.querySelector(".ui-window__foot")!;
+    expect([...foot.querySelectorAll("button")].map((button) => button.textContent)).toEqual([CANCEL]);
+    act(() => foot.querySelector("button")!.click());
+    expect(text()).not.toContain(DEEP_WORDS.slotTaken);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("opens the army's panel from the whole Guard activation hint", () => {
