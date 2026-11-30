@@ -181,4 +181,88 @@ describe("panel sweep in-browser collector", () => {
     const equal = judgePanelGeometry(collect('[data-surface="shell"]'), { category: "shell-page" });
     expect(equal).toEqual({ ok: true, failures: [] });
   });
+
+  it("collects B4 wrapped Oath slots, bottom tab bar spill, truncated primary buttons, clipped rows, and off-screen tooltips", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 740 });
+    document.body.innerHTML = `
+      <section class="frontier-army-tray-panel" aria-label="Army Tray">
+        <div data-oath-slots="5" aria-label="5 Oath slots">
+          <span class="oath-socket" aria-label="Enlightenment">E</span>
+          <button type="button" class="oath-socket" aria-label="Open">+</button>
+          <span class="oath-socket" aria-label="Locked 1">L</span>
+          <span class="oath-socket" aria-label="Locked 2">L</span>
+          <span class="oath-socket" aria-label="Locked 3">L</span>
+        </div>
+        <button id="primary-clip" type="button">Continue with Google</button>
+        <div id="clip-box" style="overflow: hidden;">
+          <button id="dropped-row" type="button">Lore row</button>
+        </div>
+      </section>
+      <nav aria-label="Places" class="frontier-tab-bar">Places</nav>
+      <div role="tooltip" id="tip-offscreen">Offscreen tip</div>
+      <div data-popover-panel="quick-attack" id="popover-offscreen">Forecast</div>
+    `;
+    const tray = document.querySelector(".frontier-army-tray-panel")!;
+    const strip = document.querySelector("[data-oath-slots]")!;
+    const slots = [...strip.children];
+    const primaryClip = document.querySelector("#primary-clip")!;
+    const clipBox = document.querySelector("#clip-box")!;
+    const droppedRow = document.querySelector("#dropped-row")!;
+    const tabBar = document.querySelector(".frontier-tab-bar")!;
+    const tip = document.querySelector("#tip-offscreen")!;
+    const popover = document.querySelector("#popover-offscreen")!;
+
+    setRect(tray, 8, 504, 344, 162);
+    setRect(strip, 20, 560, 36, 196);
+    slots.forEach((slot, i) => setRect(slot, 20, 560 + i * 40, 36, 36));
+    setRect(primaryClip, 140, 560, 140, 36);
+    setMetrics(primaryClip, { clientWidth: 140, scrollWidth: 185, clientHeight: 36, scrollHeight: 36 });
+    setRect(clipBox, 140, 600, 140, 20);
+    setRect(droppedRow, 140, 630, 140, 36);
+    setRect(tabBar, 8, 672, 344, 60);
+    setRect(tip, 290, 480, 120, 28);
+    setRect(popover, 280, 200, 120, 140);
+
+    const verdict = judgePanelGeometry(collect(".frontier-army-tray-panel"));
+    expect(verdict.ok).toBe(false);
+    const kinds = new Set(verdict.failures.map((f: { kind: string }) => f.kind));
+    expect(kinds.has("strip-wrapped")).toBe(true);
+    expect(kinds.has("tab-bar-overlap")).toBe(true);
+    expect(kinds.has("clipped-x")).toBe(true);
+    expect(kinds.has("clipped-interactive")).toBe(true);
+    expect(verdict.failures.filter((f: { kind: string }) => f.kind === "floating-overflow")).toHaveLength(2);
+  });
+
+  it("allows scrollable controls clipped by overflow-y: auto above the tab bar and fullscreen overlay-sheet modals", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    document.body.innerHTML = `
+      <section data-kit-sheet aria-label="Research" style="overflow: hidden;">
+        <div id="scroll-body" style="overflow-y: auto;">
+          <button id="off-fold" type="button">Supply yard</button>
+          <button id="partial-fold" type="button">Notifications</button>
+        </div>
+      </section>
+      <nav aria-label="Places" class="frontier-tab-bar">Places</nav>
+    `;
+    const sheet = document.querySelector("[data-kit-sheet]")!;
+    const body = document.querySelector("#scroll-body")!;
+    const offFold = document.querySelector("#off-fold")!;
+    const partialFold = document.querySelector("#partial-fold")!;
+    const tabBar = document.querySelector(".frontier-tab-bar")!;
+
+    setRect(sheet, 8, 156, 374, 608);
+    setRect(body, 8, 220, 374, 544);
+    setRect(offFold, 24, 820, 140, 44);
+    setRect(partialFold, 24, 740, 140, 64);
+    setRect(tabBar, 8, 776, 374, 60);
+
+    const hudVerdict = judgePanelGeometry(collect("[data-kit-sheet]"), { category: "hud-surface" });
+    expect(hudVerdict).toEqual({ ok: true, failures: [] });
+
+    setRect(sheet, 0, 0, 390, 844);
+    const overlayVerdict = judgePanelGeometry(collect("[data-kit-sheet]"), { category: "overlay-sheet" });
+    expect(overlayVerdict).toEqual({ ok: true, failures: [] });
+  });
 });

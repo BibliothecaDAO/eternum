@@ -8,19 +8,33 @@ import { REFILL_FAILED } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
-import { RefillButton, RefillPrice } from "./refill";
+import { RefillButton } from "./refill";
 import { playOnApplied } from "@/audio/sound-cues";
 
-export const canUseStaminaRefill = (army: Pick<DockArmy, "stamina" | "ethereal">, canUseItem: boolean): boolean =>
-  canUseItem && army.stamina !== undefined && army.ethereal !== DEEP_DEPTH && army.stamina.current < army.stamina.max;
+export const canUseStaminaRefill = (
+  army: Pick<DockArmy, "stamina" | "ethereal">,
+  canUseItem: boolean,
+  held: number | undefined,
+): boolean =>
+  canUseItem &&
+  held !== undefined &&
+  held > 0 &&
+  army.stamina !== undefined &&
+  army.ethereal !== DEEP_DEPTH &&
+  army.stamina.current < army.stamina.max;
 
-export const ArmyRefill = ({ army, look }: { army: DockArmy; look: "price" | "button" }) => {
+export const useArmyRefillAvailable = (army: Pick<DockArmy, "stamina" | "ethereal">): boolean => {
+  const canUseItem = useFragmentCommandEnabled("UseItem");
+  const held = useAccountItemCount("StaminaRefill");
+  return canUseStaminaRefill(army, canUseItem, held);
+};
+
+export const ArmyRefill = ({ army }: { army: DockArmy }) => {
   const { setup, account } = useGame();
   const canUseItem = useFragmentCommandEnabled("UseItem");
   const held = useAccountItemCount("StaminaRefill");
   const sending = useInFlight("refill", army.explorerId) !== undefined;
-  if (!army.stamina || !canUseStaminaRefill(army, canUseItem)) return null;
-  const stamina = army.stamina;
+  if (!canUseStaminaRefill(army, canUseItem, held)) return null;
   const useRefill = () =>
     sendOnce("refill", army.explorerId, true, () =>
       setup.systemCalls.use_item({
@@ -31,9 +45,5 @@ export const ArmyRefill = ({ army, look }: { army: DockArmy; look: "price" | "bu
     )
       .then(playOnApplied("army.refill"))
       .catch((error: unknown) => toast.failed(error, REFILL_FAILED));
-  return look === "price" ? (
-    <RefillPrice max={stamina.max} held={held} refilling={sending} onRefill={useRefill} />
-  ) : (
-    <RefillButton held={held} refilling={sending} onRefill={useRefill} />
-  );
+  return <RefillButton held={held} refilling={sending} onRefill={useRefill} />;
 };

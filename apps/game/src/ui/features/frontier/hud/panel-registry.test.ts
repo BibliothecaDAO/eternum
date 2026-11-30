@@ -10,6 +10,7 @@ import {
   HUD_SURFACE_SWEEP,
   OVERLAY_SHEET_SWEEP,
   PANEL_SWEEP_REGISTRY,
+  PHONE_TRAY_SWEEP,
   PROFILE_HUB_TAB_SWEEP,
   SELECTION_CARD_SWEEP,
   SHELL_MODAL_SWEEP,
@@ -29,6 +30,7 @@ describe("panel sweep registry", () => {
       ...Object.values(HUD_SURFACE_SWEEP),
       ...Object.values(SELECTION_CARD_SWEEP).flat(),
       ...Object.values(OVERLAY_SHEET_SWEEP),
+      ...Object.values(PHONE_TRAY_SWEEP),
       ...Object.values(DESKTOP_APP_PLACE_SWEEP),
       ...Object.values(PROFILE_HUB_TAB_SWEEP),
       ...Object.values(SHELL_ROUTE_SWEEP),
@@ -44,6 +46,7 @@ describe("panel sweep registry", () => {
   it("registers every required Frontier HUD panel and realms.party shell page", () => {
     const required = [
       "army",
+      "army-tray",
       "realm",
       "research",
       "shop",

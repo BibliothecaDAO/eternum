@@ -7,6 +7,14 @@
     "local": { "kind": "lab-game", "scenario": "shop", "action": "open-army" },
     "dev": { "action": "open-army" }
   },
+  "army-tray": {
+    "label": "Army Tray",
+    "category": "hud-surface",
+    "viewports": ["phone"],
+    "selector": ".frontier-army-tray-panel",
+    "local": { "kind": "lab-game", "scenario": "shop", "action": "pick-army" },
+    "dev": { "action": "pick-army" }
+  },
   "realm": {
     "label": "Realm",
     "category": "hud-surface",
