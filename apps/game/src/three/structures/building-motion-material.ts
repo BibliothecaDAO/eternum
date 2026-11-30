@@ -75,6 +75,8 @@ export const SHARED_PROP_PALETTE = {
   smokeShade: "#bab5ac",
 } as const;
 
+export const CLOTH_SWAY = { x: 0.35, y: 0.16, z: 1 } as const;
+
 export function windmillMotion(pivotX: number, pivotY: number, speed = 1.35): MotionTag {
   return [pivotX, pivotY, speed, 1];
 }
@@ -264,7 +266,7 @@ function buildBuildingMotionPositionNode(): Node<"vec3"> {
   const clothWave = sin(mapAnimationTime.mul(5.1).sub(clothDist.mul(14.0)).add(phase))
     .mul(clothDist)
     .mul(m.z);
-  const clothPos = p.add(vec3(clothWave.mul(0.35), clothWave.mul(0.16), clothWave));
+  const clothPos = p.add(vec3(clothWave.mul(CLOTH_SWAY.x), clothWave.mul(CLOTH_SWAY.y), clothWave.mul(CLOTH_SWAY.z)));
 
   const smokeOffset = mode.sub(4.0);
   const smokeCycle = fract(mapAnimationTime.mul(0.36).add(smokeOffset).add(phase.mul(0.15915494)));

@@ -77,6 +77,6 @@
   "/images/buildings/construction/rations-depot.png": {
     "model": "procedural:realm-support:rations-depot",
     "imageSha256": "d64682d70abdb4adf56bf7b63b3b1df6883f87afa5db91bcb473bd933d2a2dd4",
-    "modelSha256": "eeda61c8e66313e5817741bea2c763b0f00947fbaca9e4606c675688ae31a5eb"
+    "modelSha256": "5516194c2fd1894db2f9eeb19a84e8b4924bbf22251785b2c6077d72182c1cc5"
   }
 }

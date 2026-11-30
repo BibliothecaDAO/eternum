@@ -549,6 +549,7 @@ function addWindmillSails(
   const rotor = windmillMotion(x, y, speed);
   parts.masonry.push(
     piece(new CylinderGeometry(0.046, 0.052, 0.068, 8).rotateX(Math.PI / 2), PALETTE.iron, x, y, z),
+    piece(new CylinderGeometry(0.02, 0.02, 0.12, 8).rotateX(Math.PI / 2), PALETTE.iron, x, y, z - 0.07),
     piece(new CylinderGeometry(0.026, 0.026, 0.088, 8).rotateX(Math.PI / 2), PALETTE.gold, x, y, z + 0.014),
   );
   for (let i = 0; i < 4; i++) {
@@ -766,7 +767,7 @@ function buildFarmTier1(parts: AnimatedKitParts): void {
     glowWindows: true,
   });
   addRoundTower(parts, {
-    x: -0.24,
+    x: -0.3,
     z: -0.24,
     radiusBottom: 0.14,
     radiusTop: 0.1,
@@ -778,7 +779,7 @@ function buildFarmTier1(parts: AnimatedKitParts): void {
     finialColor: PALETTE.timberDark,
     segments: 8,
   });
-  addWindmillSails(parts, { x: -0.24, y: 0.39, z: -0.11, radius: 0.24, speed: 1.35 });
+  addWindmillSails(parts, { x: -0.3, y: 0.39, z: -0.06, radius: 0.22, speed: 1.35 });
   addHayBale(parts, 0.42, 0.12, 0.35);
   addWoodBarrel(parts.masonry, -0.02, 0.36, 0.048, 0.105);
   addCornerFieldstones(parts.masonry, 0.02, -0.04, 0.56, 0.48, 5);
@@ -794,7 +795,7 @@ function buildFarmTier2(parts: AnimatedKitParts): void {
     piece(new BoxGeometry(0.062, 0.02, 0.4), PALETTE.water, 0, 0.056, 0.22),
   );
   addGabledHall(parts, {
-    x: 0.16,
+    x: 0.24,
     z: -0.2,
     width: 0.46,
     depth: 0.38,
@@ -809,7 +810,7 @@ function buildFarmTier2(parts: AnimatedKitParts): void {
     glowWindows: true,
   });
   addRoundTower(parts, {
-    x: -0.28,
+    x: -0.36,
     z: -0.22,
     radiusBottom: 0.16,
     radiusTop: 0.115,
@@ -821,7 +822,7 @@ function buildFarmTier2(parts: AnimatedKitParts): void {
     finialColor: PALETTE.gold,
     segments: 8,
   });
-  addWindmillSails(parts, { x: -0.28, y: 0.52, z: -0.08, radius: 0.31, speed: 1.25 });
+  addWindmillSails(parts, { x: -0.36, y: 0.52, z: -0.025, radius: 0.26, speed: 1.25 });
   addHayBale(parts, 0.44, 0.02, -0.3);
   addWoodBarrel(parts.masonry, -0.08, 0.04, 0.048, 0.11);
   addCornerFieldstones(parts.masonry, 0, 0, 0.62, 0.54, 6);
@@ -833,7 +834,7 @@ function buildFarmTier3(parts: AnimatedKitParts): void {
   addWheatBed(parts, -0.3, 0.24, 0.34, 0.32, 0.05);
   addWheatBed(parts, 0.28, 0.26, 0.32, 0.28, -0.05);
   addGabledHall(parts, {
-    x: 0.18,
+    x: 0.22,
     z: -0.16,
     width: 0.44,
     depth: 0.38,
@@ -848,7 +849,7 @@ function buildFarmTier3(parts: AnimatedKitParts): void {
     glowWindows: true,
   });
   addRoundTower(parts, {
-    x: -0.28,
+    x: -0.4,
     z: -0.2,
     radiusBottom: 0.19,
     radiusTop: 0.135,
@@ -859,7 +860,7 @@ function buildFarmTier3(parts: AnimatedKitParts): void {
     roofColor: PALETTE.slate,
     glowWindow: true,
   });
-  addWindmillSails(parts, { x: -0.28, y: 0.68, z: -0.03, radius: 0.38, speed: 1.15 });
+  addWindmillSails(parts, { x: -0.4, y: 0.68, z: 0.015, radius: 0.3, speed: 1.15 });
   addRoundTower(parts, {
     x: 0.46,
     z: -0.26,
@@ -871,7 +872,7 @@ function buildFarmTier3(parts: AnimatedKitParts): void {
     bandColor: PALETTE.timber,
     roofColor: PALETTE.thatch,
   });
-  addOrchardTree(parts, -0.46, -0.02, 0.9);
+  addOrchardTree(parts, -0.62, 0.18, 0.9);
   addHayBale(parts, 0.04, 0.34, 0.2);
 }
 
@@ -882,7 +883,7 @@ function buildFarmTier4(parts: AnimatedKitParts): void {
   addOrchardTree(parts, 0.5, -0.02, 0.95);
   addOrchardTree(parts, 0, 0.42, 0.85);
   addGabledHall(parts, {
-    x: 0.08,
+    x: 0.14,
     z: -0.16,
     width: 0.48,
     depth: 0.4,
@@ -897,7 +898,7 @@ function buildFarmTier4(parts: AnimatedKitParts): void {
     glowWindows: true,
   });
   addRoundTower(parts, {
-    x: -0.32,
+    x: -0.44,
     z: -0.24,
     radiusBottom: 0.2,
     radiusTop: 0.145,
@@ -908,7 +909,7 @@ function buildFarmTier4(parts: AnimatedKitParts): void {
     roofColor: PALETTE.slate,
     glowWindow: true,
   });
-  addWindmillSails(parts, { x: -0.32, y: 0.82, z: -0.05, radius: 0.44, speed: 1.05 });
+  addWindmillSails(parts, { x: -0.44, y: 0.82, z: -0.05, radius: 0.34, speed: 1.05 });
   addRoundTower(parts, {
     x: 0.4,
     z: -0.26,
@@ -974,7 +975,7 @@ function buildFarmTier5(parts: AnimatedKitParts): void {
   addWindmillSails(parts, {
     x: 0,
     y: 0.96,
-    z: 0.1,
+    z: 0.135,
     radius: 0.5,
     frameColor: PALETTE.gold,
     sailColor: PALETTE.canvas,
@@ -1037,7 +1038,7 @@ function buildWorkshopTier2(parts: AnimatedKitParts): void {
   addAnvilStation(parts, 0.2, 0.26);
   addWeaponRack(parts.masonry, -0.12, 0.36, 0.12);
   addFlutteringPennant(parts.masonry, {
-    x: 0.42,
+    x: 0.5,
     y: 0,
     z: -0.12,
     poleHeight: 0.62,
@@ -1263,9 +1264,9 @@ function buildBarracksTier2(parts: AnimatedKitParts): void {
     glowSlits: true,
   });
   addFlutteringPennant(parts.masonry, {
-    x: -0.36,
+    x: -0.5,
     y: 0,
-    z: -0.22,
+    z: -0.3,
     poleHeight: 0.72,
     clothColor: PALETTE.crimson,
     trimColor: PALETTE.gold,
@@ -1349,17 +1350,17 @@ function buildBarracksTier4(parts: AnimatedKitParts): void {
   }
   addFlutteringPennant(parts.masonry, {
     x: -0.36,
-    y: 0.94,
-    z: 0.08,
-    poleHeight: 0.3,
+    y: 1.268,
+    z: -0.06,
+    poleHeight: 0.24,
     clothColor: PALETTE.crimson,
     trimColor: PALETTE.goldBright,
   });
   addFlutteringPennant(parts.masonry, {
     x: 0.36,
-    y: 0.94,
-    z: 0.08,
-    poleHeight: 0.3,
+    y: 1.268,
+    z: -0.06,
+    poleHeight: 0.24,
     clothColor: PALETTE.crimson,
     trimColor: PALETTE.goldBright,
   });
@@ -1399,9 +1400,9 @@ function buildBarracksTier5(parts: AnimatedKitParts): void {
     });
     addFlutteringPennant(parts.masonry, {
       x: side * 0.4,
-      y: 0.72,
-      z: 0.3,
-      poleHeight: 0.34,
+      y: 1.0,
+      z: 0.16,
+      poleHeight: 0.3,
       clothColor: PALETTE.crimson,
       trimColor: PALETTE.goldBright,
     });
