@@ -14,7 +14,7 @@ describe("WebGL fallback terrain fragment shaders", () => {
   it("index uniform arrays with integer expressions in surface, layer and Deep terrain shaders", () => {
     const biomeMap = new TerrainBiomeMap();
     const lights = new GroundLights();
-    const surface = createTerrainMaterials(biomeMap.texture, new TerrainVillageMap().texture, lights);
+    const surface = createTerrainMaterials(biomeMap.texture, new TerrainVillageMap(), lights);
     const deep = createDeepFloorMaterial(DEEP_FLOOR);
 
     try {

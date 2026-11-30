@@ -29,10 +29,7 @@ describe("the village lanes", () => {
     const built = [getNeighborHexes(10, 10)[0]!, getNeighborHexes(10, 10)[3]!];
     const cells = villageCells({ board: disk(CASTLE, 2), castle: CASTLE, built, gate: realmGateOffset(2) });
     for (const plot of [CASTLE, ...built]) {
-      expect(cells.find((cell) => cell.col === plot.col && cell.row === plot.row)).toMatchObject({
-        built: true,
-        lanes: EVERY_EDGE,
-      });
+      expect(cells.find((cell) => cell.col === plot.col && cell.row === plot.row)?.lanes).toBe(EVERY_EDGE);
     }
   });
 
@@ -45,7 +42,7 @@ describe("the village lanes", () => {
     );
     const outerLanes = cells.filter((cell) => outer.has(`${cell.col}:${cell.row}`) && cell.lanes !== 0);
     expect(outerLanes.length).toBeGreaterThan(0);
-    expect(outerLanes.every((cell) => !cell.built && cell.lanes !== EVERY_EDGE)).toBe(true);
+    expect(outerLanes.every((cell) => cell.lanes !== EVERY_EDGE)).toBe(true);
   });
 
   it("runs a lane to the corner where the wall's gate stands", () => {

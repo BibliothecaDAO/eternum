@@ -37,7 +37,6 @@ export function villageCells({ board, castle, built, gate }: VillageLaneInput): 
     laneEdges,
     new Set([keyOf(nearestCorner(graph, { x: castleCentre.x + gate.x, z: castleCentre.z + gate.z }))]),
   );
-  const builtKeys = new Set([castle, ...built].map(cellKey));
   return board.map((cell) => {
     const ring = cornersOf(cell).map(keyOf);
     const lanes = ring.reduce(
@@ -45,12 +44,8 @@ export function villageCells({ board, castle, built, gate }: VillageLaneInput): 
         laneEdges.has(edgeKey(corner, ring[(edge + 1) % ring.length]!)) ? mask | (1 << edge) : mask,
       0,
     );
-    return { col: cell.col, row: cell.row, built: builtKeys.has(cellKey(cell)), lanes };
+    return { col: cell.col, row: cell.row, lanes };
   });
-}
-
-function cellKey(cell: HexCell): string {
-  return `${cell.col}:${cell.row}`;
 }
 
 function frame(cell: HexCell, onLane: Set<string>, laneEdges: Set<string>): void {

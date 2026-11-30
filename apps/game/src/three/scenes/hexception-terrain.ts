@@ -1,6 +1,6 @@
 import { LOCAL_VIEW_REACH } from "@bibliothecadao/eternum/expeditions";
 import { StructureType, getNeighborHexes } from "@bibliothecadao/types";
-import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
+import type { TerrainCellInput, TerrainPageRequest, TerrainVillage } from "@/three/terrain/terrain-types";
 import { resolveSettlementLandCell } from "@/three/terrain/terrain-settlement-ground";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER } from "@/three/terrain/terrain-props";
 import { villageCells } from "@/three/terrain/village-lanes";
@@ -64,6 +64,18 @@ export function getLocalHexDisk(center: { col: number; row: number }, radius: nu
   return [...cells.values()];
 }
 
+interface HexCell {
+  col: number;
+  row: number;
+}
+
+interface RealmVillageInput {
+  castle: HexCell;
+  boardRadius: number;
+  built: readonly HexCell[];
+  paving: number;
+}
+
 /**
  * Local buildable cells share one ground and settlement treatment in the game and lab. The terrain draws world hexes
  * around the floating origin, so the local disk is handed over as the hexes that land on the local lattice; the origin
@@ -73,12 +85,7 @@ export function createHexceptionTerrainRequest(
   cells: Iterable<TerrainCellInput>,
   climate: TerrainPageRequest["climate"],
   pageKey: string,
-  village?: {
-    castle: { col: number; row: number };
-    boardRadius: number;
-    built: readonly { col: number; row: number }[];
-    paving: number;
-  },
+  village?: RealmVillageInput,
 ): TerrainPageRequest {
   const origin = worldOrigin();
   const onMap = (hex: { col: number; row: number }) => ({ col: hex.col + origin.col, row: hex.row + origin.row });
@@ -93,15 +100,7 @@ export function createHexceptionTerrainRequest(
     pageKey,
     propDensityMultiplier: LOCAL_PROP_DENSITY_MULTIPLIER,
     roadSegments: [],
-    village: village && {
-      paving: village.paving,
-      cells: villageCells({
-        board: getLocalHexDisk(village.castle, village.boardRadius).map(onMap),
-        castle: onMap(village.castle),
-        built: village.built.map(onMap),
-        gate: realmGateOffset(village.boardRadius),
-      }),
-    },
+    village: village && realmVillage(village, onMap),
     settlementAnchors: ordered
       .filter((cell) => cell.occupied)
       .map(({ col, row }) => ({
@@ -113,5 +112,20 @@ export function createHexceptionTerrainRequest(
       })),
     strictBiomeParity: false,
     subdivisions: 2,
+  };
+}
+
+function realmVillage(village: RealmVillageInput, onMap: (hex: HexCell) => HexCell): TerrainVillage {
+  const gate = realmGateOffset(village.boardRadius);
+  return {
+    centre: onMap(village.castle),
+    gate,
+    paving: village.paving,
+    cells: villageCells({
+      board: getLocalHexDisk(village.castle, village.boardRadius).map(onMap),
+      castle: onMap(village.castle),
+      built: village.built.map(onMap),
+      gate,
+    }),
   };
 }

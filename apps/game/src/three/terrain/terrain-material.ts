@@ -1,4 +1,5 @@
 import type { GroundLights } from "./ground-lights";
+import type { TerrainVillageMap } from "./terrain-village-map";
 import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { Vector4, type Texture } from "three";
@@ -60,7 +61,7 @@ export interface TerrainMaterials {
 
 export function createTerrainMaterials(
   biomeMap: Texture,
-  villageMap: Texture,
+  villageMap: TerrainVillageMap,
   groundLights: GroundLights,
 ): TerrainMaterials {
   const grid: TerrainGrid = {
@@ -265,7 +266,7 @@ const GROUND_MESH_INPUTS = {
 
 function createTerrainGroundMaterial(
   biomeMap: Texture,
-  villageMap: Texture,
+  villageMap: TerrainVillageMap,
   groundLights: GroundLights,
   groundMotion: UniformNode<"float", number>,
   grid: TerrainGrid,

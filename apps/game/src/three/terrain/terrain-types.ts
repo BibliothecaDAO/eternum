@@ -42,11 +42,12 @@ export interface TerrainSettlementAnchor {
 export interface TerrainVillageCell {
   col: number;
   row: number;
-  built: boolean;
   lanes: number;
 }
 
 export interface TerrainVillage {
+  centre: { col: number; row: number };
+  gate: { x: number; z: number };
   paving: number;
   cells: readonly TerrainVillageCell[];
 }

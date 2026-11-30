@@ -196,7 +196,7 @@ export class ProceduralTerrain {
     this.object3d.add(this.presentationGroup);
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
-    this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap.texture, this.groundLights);
+    this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights);
     setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
     this.fogField.applyRevealToMaterial(this.materials.layer);
