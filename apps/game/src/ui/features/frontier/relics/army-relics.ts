@@ -1,4 +1,4 @@
-import { armyRelicRank, type ArmyRelicLoadout } from "@bibliothecadao/eternum";
+import { armyRelicRank, DEEP_DEPTH, type ArmyRelicLoadout } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 import { RELIC_KINDS, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
@@ -44,3 +44,14 @@ export const readArmyRelics = (
 
 export const hasArmyRelics = (relics: ArmyRelics | null): relics is ArmyRelics =>
   relics !== null && (relics.running.length > 0 || relics.carriedCount > 0);
+
+export const emptyRelicSlotCount = (relics: ArmyRelics): number =>
+  relics.byKind.filter((slot) => slot.carriedRank === 0 && slot.active === null).length;
+
+export const canFillArmyRelics = (
+  relics: ArmyRelics | null,
+  canUseItem: boolean,
+  ethereal: number | undefined,
+  fillRelicsHeld: number,
+): boolean =>
+  relics !== null && canUseItem && ethereal !== DEEP_DEPTH && fillRelicsHeld > 0 && emptyRelicSlotCount(relics) > 0;

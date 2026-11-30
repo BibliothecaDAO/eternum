@@ -14,7 +14,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 
-const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
+export const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
 
 export const welcomePackSummary = (questBonusPercent: number | null): string => {
   const content = SHOP_PACK_CONTENTS.Welcome;

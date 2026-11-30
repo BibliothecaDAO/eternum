@@ -12,9 +12,11 @@ import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
 import { formatShortDuration } from "@bibliothecadao/types";
+import { OpeningProvider } from "../opening/opening-context";
 import { campBeside } from "../sites/site-fixture";
 import { sellingFragments } from "../value/fragments-fixture";
 import { ArmyRelicSlots } from "./army-relic-slots";
+import { canFillArmyRelics, hasArmyRelics, readArmyRelics } from "./army-relics";
 import { relicDuration, relicSeconds } from "./relic-catalog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -256,4 +258,92 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
   store.applyFacts(sellingFragments(store, ["BuySeal"]) as never);
   const sealOnly = draw(store as never);
   expect(sealOnly.host.querySelector("[data-use-fill-relics]")).toBeNull();
+});
+
+it("reveals the Relics row and Fill Relics button under an unopened tutorial provider when AccountItem updates 0 -> 11", async () => {
+  const { store } = campBeside();
+  configManager.setActiveGame(1);
+  store.applyFacts([
+    ...sellingFragments(store),
+    {
+      model: "ArmyRelics",
+      key: "0xa1",
+      value: { game_id: 1, explorer_id: 201, blade: 0, ward: 0, plunder: 0, stamina_regen: 0, antidote: 0 },
+    },
+  ] as never);
+
+  const useItem = vi.fn(() => Promise.resolve({ transaction_hash: "0x2" }));
+  const host = document.createElement("div");
+  root = createRoot(host);
+  act(() =>
+    root!.render(
+      <GameProvider
+        value={{ store, systemCalls: { apply_relic: vi.fn(), use_item: useItem } } as unknown as GameClientSetup}
+        account={{ address: "0x111", account: { address: "0x111" } } as never}
+      >
+        <OpeningProvider opened={new Set()}>
+          <ArmyRelicSlots explorerId={201} />
+        </OpeningProvider>
+      </GameProvider>,
+    ),
+  );
+  expect(host.querySelector("[data-army-relics]")).toBeNull();
+
+  act(() => {
+    store.applyFacts([
+      {
+        model: "AccountItem",
+        key: "0x17e2",
+        value: { game_id: 1, account: "0x111", item_kind: "FillRelics", count: 11 },
+      },
+    ] as never);
+  });
+
+  expect(host.querySelector("[data-army-relics]")).not.toBeNull();
+  const fillButton = host.querySelector<HTMLButtonElement>("[data-use-fill-relics]");
+  expect(fillButton?.textContent).toBe(RELIC_WORDS.fillEmpty(5, 11));
+  await act(async () => fillButton!.click());
+  expect(useItem).toHaveBeenCalledWith(expect.objectContaining({ itemKind: "FillRelics", explorerId: 201 }));
+});
+
+it("shows readOnly relics on inspected armies even before the viewer unlocks relic-slots, and detects active-only relics", () => {
+  const { store } = campBeside();
+  configManager.setActiveGame(1);
+  store.applyFacts([
+    {
+      model: "ArmyRelics",
+      key: "0xa1",
+      value: { game_id: 1, explorer_id: 201, blade: 0, ward: 0, plunder: 0, stamina_regen: 0, antidote: 0 },
+    },
+    {
+      model: "ArmyRelicEffect",
+      key: "0xa2",
+      value: { game_id: 1, explorer_id: 201, kind: "Ward", rank: 3, expires_at: 2_800 },
+    },
+  ] as never);
+
+  const relics = readArmyRelics(store, 1, 201, 1_000);
+  expect(hasArmyRelics(relics)).toBe(true);
+  expect(canFillArmyRelics(relics, true, undefined, 11)).toBe(true);
+  expect(canFillArmyRelics(relics, true, DEEP_DEPTH, 11)).toBe(false);
+  expect(canFillArmyRelics(relics, false, undefined, 11)).toBe(false);
+  expect(canFillArmyRelics(relics, true, undefined, 0)).toBe(false);
+
+  const host = document.createElement("div");
+  root = createRoot(host);
+  act(() =>
+    root!.render(
+      <GameProvider
+        value={{ store, systemCalls: { apply_relic: vi.fn(), use_item: vi.fn() } } as unknown as GameClientSetup}
+        account={{ address: "0x111", account: { address: "0x111" } } as never}
+      >
+        <OpeningProvider opened={new Set()}>
+          <ArmyRelicSlots explorerId={201} readOnly />
+        </OpeningProvider>
+      </GameProvider>,
+    ),
+  );
+  expect(host.querySelector("[data-army-relics]")).not.toBeNull();
+  expect(host.querySelector('[data-relic-running="Ward"]')?.textContent).toBe("30m");
+  expect(host.querySelector("[data-use-fill-relics]")).toBeNull();
 });

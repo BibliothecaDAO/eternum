@@ -1,6 +1,6 @@
 import "./army-relic-slots.css";
 
-import { configManager, DEEP_DEPTH, type RelicCollectOutcome } from "@bibliothecadao/eternum";
+import { configManager, type RelicCollectOutcome } from "@bibliothecadao/eternum";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { formatDuration, formatShortDuration, tierNumeral } from "@bibliothecadao/types";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,7 +21,14 @@ import { usePartShown } from "../opening/opening-context";
 import { usePickEffectBase } from "../pick-effect-text";
 import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
-import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
+import {
+  ARMY_RELIC_MODELS,
+  canFillArmyRelics,
+  emptyRelicSlotCount,
+  hasArmyRelics,
+  readArmyRelics,
+  type ArmyRelicSlot,
+} from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -73,12 +80,13 @@ export const ArmyRelicSlots = ({
     if (!readOnly && moment) setSelectedKind(moment.kind);
   }, [moment, readOnly]);
 
-  if (!shown || !relics) return null;
+  if (!relics) return null;
 
-  const emptySlotCount = relics.byKind.filter((slot) => slot.carriedRank === 0 && slot.active === null).length;
-  const canFillRelics = !readOnly && canUseItem && ethereal !== DEEP_DEPTH && emptySlotCount > 0 && fillRelicsHeld > 0;
+  const emptySlotCount = emptyRelicSlotCount(relics);
+  const canFillRelics = !readOnly && canFillArmyRelics(relics, canUseItem, ethereal, fillRelicsHeld);
 
   if (!hasArmyRelics(relics) && !canFillRelics) return null;
+  if (!shown && !readOnly && !canFillRelics) return null;
 
   const fallbackKind =
     relics.byKind.find((slot) => slot.carriedRank > 0)?.kind ??

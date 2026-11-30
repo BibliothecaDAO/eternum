@@ -41,6 +41,7 @@ export const EMPTY_OPENING_CONTEXT: OpeningContext = {
   fragmentsSold: false,
   outOfStamina: false,
   hasRelic: false,
+  canFillRelics: false,
   openedToday: false,
   openedQuest: false,
   openedResearch: false,
