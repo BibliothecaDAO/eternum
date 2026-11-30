@@ -272,6 +272,7 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
 it("unlocks relic-slots through useOpening when AccountItem FillRelics updates 0 -> 11 with 0 found relics", async () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
+  configManager.setStore(store);
   store.applyFacts([
     ...sellingFragments(store),
     {
