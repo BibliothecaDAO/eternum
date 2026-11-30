@@ -11,10 +11,11 @@ import { advanceLoadingProgress, resetLoadingProgress } from "@/game-entry/loadi
 import { FirstFrame } from "@/shell/first-frame";
 import type { DirectoryGame } from "@/shell/herald";
 import { AGE_LOCKUP } from "@/ui/design-system/icon-meaning";
+import { clockLine } from "@/ui/design-system/kit/clock-chip";
+import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
 
 import { DoorwayScreen } from "./doorway-screen";
 import { doorwayView } from "./doorway-view";
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   resetLoadingProgress();
@@ -188,10 +189,12 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
 
 it("counts down to start_settling_at on entry and start_main_at on play-route boot", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const now = Math.floor(Date.now() / 1000);
+  const now = 1_800_000_000;
   const settlingAt = now + 2 * 3600 + 30 * 60;
   const mainAt = now + 10 * 3600;
   const game = { mode: "frontier" as const, clock: { start_settling_at: settlingAt, start_main_at: mainAt } };
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now * 1000);
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -208,8 +211,8 @@ it("counts down to start_settling_at on entry and start_main_at on play-route bo
         </MemoryRouter>,
       ),
     );
-    expect(container.textContent).toContain("Starts 2h");
-    expect(container.textContent).not.toContain("10h");
+    expect(container.textContent).toContain(clockLine("starts", settlingAt, now));
+    expect(container.textContent).not.toContain(clockLine("starts", mainAt, now));
 
     await act(async () =>
       root.render(
@@ -224,9 +227,10 @@ it("counts down to start_settling_at on entry and start_main_at on play-route bo
         </MemoryRouter>,
       ),
     );
-    expect(container.textContent).toContain("Starts 10h");
-    expect(container.textContent).not.toContain("Starts 2h");
+    expect(container.textContent).toContain(clockLine("starts", mainAt, now));
+    expect(container.textContent).not.toContain(clockLine("starts", settlingAt, now));
   } finally {
     await act(async () => root.unmount());
+    vi.useRealTimers();
   }
 });
