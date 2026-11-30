@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Matrix4, InstancedMesh, Texture } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { DEEP_BEASTS } from "@bibliothecadao/types";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, STATIC_FRONTIER_BEAST_SPECIES } from "./frontier-beast";
 import type { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { FrontierModel, frontierModelKind } from "./frontier-model";
@@ -34,6 +35,15 @@ describe("Frontier effects on real instance placements", () => {
     model.dispose();
     model.dispose();
     expect(dispose).toHaveBeenCalledTimes(1);
+  });
+  it("repaints every Deep beast in its own colours and leaves every other beast's own paint", () => {
+    const deepModels = new Set<string>(Object.values(DEEP_BEASTS).map((row) => row.model));
+    const repainted = STATIC_FRONTIER_BEAST_SPECIES.filter((species) => {
+      const material = new FrontierModel(source().gltf, 1, species).instancedMeshes[0]
+        .material as FrostedStandardNodeMaterial;
+      return material.colorNode !== null;
+    });
+    expect(new Set(repainted)).toEqual(deepModels);
   });
   it.each(STATIC_FRONTIER_BEAST_SPECIES.map((species) => [species, FRONTIER_BEASTS[species]] as const))(
     "renders %s in its rest pose with phoenix glow and embers, retaining paint, placements and cached geometry",

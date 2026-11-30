@@ -11,15 +11,10 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { accountAddress } from "@/hooks/store/use-account-store";
-import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
+import { SIDE_HEX } from "@/tokens";
 import { FELT_CENTER } from "@/ui/config";
-import { Color, Group, InstancedMesh, Mesh, Object3D, type Scene } from "three";
-import {
-  createDeepGateKit,
-  createDeepGateVeilGeometry,
-  createDeepGateVeilMaterial,
-  DEEP_GATE_HEIGHT,
-} from "../structures/deep-site-kit";
+import { Group, Mesh, Object3D, type Scene } from "three";
+import { createDeepGateKit, DEEP_GATE_HEIGHT, paintDeepGateSide } from "../structures/deep-gate-kit";
 import { DEEP_FLOOR, writeDeepFloorZones } from "../terrain/deep-floor-material";
 import { placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
@@ -32,11 +27,10 @@ export const DEEP_GATEWAY_HEIGHT = DEEP_GATE_HEIGHT + 0.25;
 export class DeepArenaManager {
   private readonly group = new Group();
   private readonly gates: Record<AspectId, Group>;
-  private readonly veil: InstancedMesh;
-  private readonly dummy = new Object3D();
   private readonly unsubscribeStore: () => void;
   private readonly unsubscribeOrigin: () => void;
   private destroyed = false;
+  private ownAspects: ReadonlySet<number> = new Set();
   private dayTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -48,9 +42,7 @@ export class DeepArenaManager {
     this.group.name = "deep-arena";
     this.group.visible = false;
     this.gates = Object.fromEntries(aspects.map(({ id }) => [id, gateSlot(id)])) as Record<AspectId, Group>;
-    this.veil = new InstancedMesh(createDeepGateVeilGeometry(), createDeepGateVeilMaterial(), aspects.length);
-    this.veil.renderOrder = 2;
-    this.group.add(this.veil, ...Object.values(this.gates));
+    this.group.add(...Object.values(this.gates));
     scene.add(this.group);
     for (const { id } of aspects) {
       this.buildGate(id);
@@ -93,6 +85,7 @@ export class DeepArenaManager {
           return;
         }
         this.gates[aspect].add(model);
+        paintDeepGateSide(model, this.ownAspects.has(aspect) ? SIDE_HEX.own : null);
       })
       .catch((error) => {
         disposeObjectTree(model);
@@ -139,17 +132,11 @@ export class DeepArenaManager {
     });
     if (!day) return;
     const own = viewerAspects(this.store, gameId, accountAddress() ?? null);
-    gates.forEach((gate, index) => {
-      const at = this.worldAt(gate);
-      this.dummy.position.copy(placePositionOnTerrain(at, this.terrain));
-      this.dummy.updateMatrix();
-      this.gates[gate.aspect].position.copy(this.dummy.position);
-      this.veil.setMatrixAt(index, this.dummy.matrix);
-      this.veil.setColorAt(index, new Color(own.has(gate.aspect) ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]));
-    });
-    this.veil.instanceMatrix.needsUpdate = true;
-    if (this.veil.instanceColor) this.veil.instanceColor.needsUpdate = true;
-    this.veil.computeBoundingSphere();
+    this.ownAspects = own;
+    for (const gate of gates) {
+      this.gates[gate.aspect].position.copy(placePositionOnTerrain(this.worldAt(gate), this.terrain));
+      paintDeepGateSide(this.gates[gate.aspect], own.has(gate.aspect) ? SIDE_HEX.own : null);
+    }
   }
 
   private worldAt(hex: { col: number; row: number }) {

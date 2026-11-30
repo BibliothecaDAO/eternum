@@ -17,7 +17,7 @@ import InstancedModel from "../managers/instanced-model";
 import { DEEP_PALETTE } from "../terrain/deep-floor-material";
 import { MaterialPool } from "../utils/material-pool";
 import { createDeepAltarKit, createDeepArchiveKit, createDeepCoreKit, createDeepMineKit } from "./deep-site-kit";
-import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { isGroundLight } from "./procgen-ground-light";
 
 type DeepSiteKey = (typeof deepSites)[number]["key"];
 type DeepSiteKitBuilder = () => Pick<GLTF, "scene" | "animations">;
@@ -115,6 +115,7 @@ function holderGlowMaterial(source: MeshStandardMaterial): MeshStandardNodeMater
 
 function applyLandmarkActivation(root: Object3D, activation: number): void {
   const active = activation >= 1;
+  if (!active) removeGroundLights(root);
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     if (Array.isArray(object.material)) {
@@ -132,34 +133,32 @@ function applyLandmarkActivation(root: Object3D, activation: number): void {
 }
 
 function prepareForActivation(meshName: string, material: Material, active: boolean): Material {
-  const target = material;
-  if (isProcgenMasonryMaterial(target)) {
-    const tinted = target as Material & { color?: Color };
-    if (!active && tinted.color) {
-      tinted.color.multiplyScalar(DORMANT_TINT_FACTOR);
-    }
-    return target;
+  if (material instanceof MeshStandardMaterial && isSocketGem(meshName, material.name)) {
+    paintSocketGem(material, active);
+  } else if (!active) {
+    dimForDormancy(material);
   }
-  if (!(target instanceof MeshStandardMaterial)) return target;
-  if (isSocketGem(meshName, target.name)) {
-    if (active) {
-      target.color.set(DEEP_PALETTE.gold);
-      target.emissive.set(DEEP_PALETTE.gold);
-      target.emissiveIntensity = ACTIVE_GEM_INTENSITY;
-    } else {
-      target.color.set(DEEP_EMPTY_GEM);
-      target.emissive.setHex(0x000000);
-      target.emissiveIntensity = 0;
-    }
-    return target;
-  }
-  if (!active) {
-    target.color.multiply(new Color().setScalar(DORMANT_TINT_FACTOR));
-    if (target.emissiveIntensity > 0) {
-      target.emissiveIntensity *= DORMANT_TINT_FACTOR * 0.4;
-    }
-  }
-  return target;
+  return material;
+}
+
+function paintSocketGem(gem: MeshStandardMaterial, active: boolean): void {
+  gem.color.set(active ? DEEP_PALETTE.gold : DEEP_EMPTY_GEM);
+  gem.emissive.set(active ? DEEP_PALETTE.gold : "#000000");
+  gem.emissiveIntensity = active ? ACTIVE_GEM_INTENSITY : 0;
+}
+
+function dimForDormancy(material: Material): void {
+  const lit = material as Material & { color?: Color; emissiveIntensity?: number };
+  lit.color?.multiplyScalar(DORMANT_TINT_FACTOR);
+  if (lit.emissiveIntensity) lit.emissiveIntensity *= DORMANT_TINT_FACTOR * 0.4;
+}
+
+function removeGroundLights(root: Object3D): void {
+  const lights: Mesh[] = [];
+  root.traverse((object) => {
+    if (object instanceof Mesh && isGroundLight(object)) lights.push(object);
+  });
+  for (const light of lights) light.removeFromParent();
 }
 
 function isSocketGem(meshName: string, materialName: string): boolean {

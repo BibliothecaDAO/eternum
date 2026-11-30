@@ -1,4 +1,3 @@
-import { ASPECT_HEX } from "@/tokens";
 import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
 import { DEEP_WORDS } from "@/ui/design-system/kit/words";
 import { aspectName, aspects, deepSites } from "@bibliothecadao/types";
@@ -15,11 +14,7 @@ import {
   resolveWorldmapCameraPitchRadians,
 } from "../../scenes/worldmap-camera-view-profile";
 import { DeepLandmarkModel, loadDeepLandmark } from "../../structures/deep-landmarks";
-import {
-  createDeepGateKit,
-  createDeepGateVeilGeometry,
-  createDeepGateVeilMaterial,
-} from "../../structures/deep-site-kit";
+import { createDeepGateKit } from "../../structures/deep-gate-kit";
 import { ModelLabEnvironment } from "./model-lab-environment";
 import { readModelLabSettings } from "./model-lab-settings";
 
@@ -211,9 +206,6 @@ async function buildDeepSeriesEntries(set: DeepSeriesSettings["set"]): Promise<D
   if (set === "gates") {
     return aspects.map(({ id }) => {
       const root = createDeepGateKit(id).scene;
-      const veil = new Mesh(createDeepGateVeilGeometry(), createDeepGateVeilMaterial(ASPECT_HEX[id]));
-      veil.renderOrder = 2;
-      root.add(veil);
       return {
         kind: "mesh",
         key: `gate:${id}`,

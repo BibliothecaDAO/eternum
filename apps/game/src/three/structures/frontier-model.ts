@@ -17,7 +17,9 @@ import {
   cos,
   float,
   fract,
+  dot,
   instanceIndex,
+  materialColor,
   mix,
   mx_fractal_noise_float,
   mx_noise_float,
@@ -44,6 +46,7 @@ import { DEEP_PALETTE } from "../terrain/deep-floor-material";
 import { MIST_LOOKS } from "../terrain/terrain-mist-node";
 import { createInstancedMeshWithSharedMatrices } from "../utils/create-instanced-mesh";
 import { MaterialPool } from "../utils/material-pool";
+import { DEEP_BEASTS } from "@bibliothecadao/types";
 import { FRONTIER_BEASTS, STATIC_FRONTIER_BEAST_SPECIES, type FrontierSpecies } from "./frontier-beast";
 import { isRuinKitPath } from "./ruin-kit";
 
@@ -63,6 +66,61 @@ const BEAST_LAYER_RAMPS = {
   2: { low: MIST_LOOKS.hollow.top, mid: MIST_LOOKS.hollow.light, hot: MIST_LOOKS.hollow.rim, rim: 1.05, embers: 0.72 },
   3: { low: "#8f5414", mid: DEEP_PALETTE.gold, hot: "#fff6d6", rim: 1.15, embers: 0.82 },
 } as const satisfies Record<BeastLayer, LayerRamp>;
+
+interface GlowRamp {
+  readonly low: string;
+  readonly mid: string;
+  readonly hot: string;
+}
+
+interface DeepBeastLook {
+  readonly shade: string;
+  readonly body: string;
+  readonly light: string;
+  readonly glow: GlowRamp;
+}
+
+const DEEP_BEAST_LOOKS = {
+  foundation: {
+    shade: "#2c3742",
+    body: "#6b7d8f",
+    light: "#bccbd8",
+    glow: { low: "#0b5866", mid: "#3fe6f0", hot: "#e6ffff" },
+  },
+  core: {
+    shade: "#1a0d27",
+    body: "#4a2970",
+    light: "#9168b8",
+    glow: { low: "#2c6810", mid: "#8cf03c", hot: "#efffd0" },
+  },
+  mine: {
+    shade: "#0d0a0a",
+    body: "#2a2020",
+    light: "#584646",
+    glow: { low: "#7a1a06", mid: "#ff5a12", hot: "#ffe0a0" },
+  },
+  altar: {
+    shade: "#0d3a1d",
+    body: "#1f7a3a",
+    light: "#9ad66e",
+    glow: { low: "#6b5a08", mid: "#ffe14a", hot: "#fffbe0" },
+  },
+} as const satisfies Record<keyof typeof DEEP_BEASTS, DeepBeastLook>;
+
+const LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+function deepBeastLookOf(kind: "ruin" | FrontierSpecies): DeepBeastLook | undefined {
+  const site = (Object.keys(DEEP_BEASTS) as (keyof typeof DEEP_BEASTS)[]).find(
+    (key) => DEEP_BEASTS[key].model === kind,
+  );
+  return site ? DEEP_BEAST_LOOKS[site] : undefined;
+}
+
+function deepBeastColour(look: DeepBeastLook) {
+  const luma = dot(materialColor.rgb, LUMA);
+  const lower = mix(color(new Color(look.shade)), color(new Color(look.body)), smoothstep(0.05, 0.45, luma));
+  return mix(lower, color(new Color(look.light)), smoothstep(0.45, 0.9, luma));
+}
 
 const EMBER_QUADS = 10;
 
@@ -93,7 +151,7 @@ export class FrontierModel extends InstancedModel {
     } else {
       for (const mesh of this.instancedMeshes) {
         const previous = mesh.material as MeshStandardMaterial | FrostedStandardNodeMaterial;
-        const material = beastMaterial(previous);
+        const material = beastMaterial(previous, deepBeastLookOf(kind));
         mesh.material = material;
         if (material !== previous) {
           MaterialPool.getInstance().releaseMaterial(previous);
@@ -146,13 +204,14 @@ export class FrontierModel extends InstancedModel {
   }
 }
 
-function beastMaterial(source: MeshStandardMaterial | FrostedStandardNodeMaterial) {
+function beastMaterial(source: MeshStandardMaterial | FrostedStandardNodeMaterial, look?: DeepBeastLook) {
+  const glow = createBeastPhoenixGlow(beastLayerNode(), phase, time, 1, look?.glow);
   if (source instanceof FrostedStandardNodeMaterial && isTripoModelMaterial(source)) {
     const authoredGlow = source.emissiveMap
       ? texture(source.emissiveMap).rgb.mul(color(source.emissive)).mul(source.emissiveIntensity)
       : color(source.emissive).mul(source.emissiveIntensity);
-    source.emissiveNode =
-      source.emissiveIntensity > 0 ? createBeastPhoenixGlow().add(authoredGlow) : createBeastPhoenixGlow();
+    source.emissiveNode = source.emissiveIntensity > 0 ? glow.add(authoredGlow) : glow;
+    if (look) source.colorNode = deepBeastColour(look);
     return source;
   }
   const material = new FrostedStandardNodeMaterial();
@@ -163,7 +222,8 @@ function beastMaterial(source: MeshStandardMaterial | FrostedStandardNodeMateria
   material.roughness = source.roughness;
   material.metalness = source.metalness;
   material.side = source.side;
-  material.emissiveNode = createBeastPhoenixGlow();
+  material.emissiveNode = glow;
+  if (look) material.colorNode = deepBeastColour(look);
   return material;
 }
 
@@ -206,6 +266,7 @@ export function createBeastPhoenixGlow(
   phaseOffset: Node<"float"> = phase,
   clock: Node<"float"> = time,
   coordScale = 1,
+  ramp?: GlowRamp,
 ) {
   const rim = normalView.dot(positionViewDirection).abs().clamp(0, 1).oneMinus().pow(2.4);
   const scaledPos = coordScale === 1 ? positionGeometry : positionGeometry.mul(coordScale);
@@ -217,8 +278,9 @@ export function createBeastPhoenixGlow(
   const scrollNoise = mx_noise_float(flameSample).mul(0.5).add(0.5);
   const upper = smoothstep(0.05, 0.55, scaledPos.y);
   const heat = rim.mul(scrollNoise.mul(0.55).add(0.55)).add(scrollNoise.mul(upper).mul(0.22)).clamp(0, 1);
-  const lowToMid = mix(layerColour(layer, "low"), layerColour(layer, "mid"), smoothstep(0.08, 0.65, heat));
-  const ramped = mix(lowToMid, layerColour(layer, "hot"), smoothstep(0.65, 0.98, heat));
+  const stop = (name: keyof GlowRamp) => (ramp ? color(new Color(ramp[name])) : layerColour(layer, name));
+  const lowToMid = mix(stop("low"), stop("mid"), smoothstep(0.08, 0.65, heat));
+  const ramped = mix(lowToMid, stop("hot"), smoothstep(0.65, 0.98, heat));
   const strength = selectLayerNumber(layer, {
     0: BEAST_LAYER_RAMPS[0].rim,
     1: BEAST_LAYER_RAMPS[1].rim,

@@ -9,8 +9,11 @@ import {
   smoothstep,
   vec3,
 } from "three/tsl";
-import { type BufferGeometry, type Material, Mesh } from "three";
+import { type BufferGeometry, Float32BufferAttribute, type Material, Mesh } from "three";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
+import { cutStoneBlock } from "./realm-kit-primitives";
+
+const BEVEL_TILT = 1 - Math.SQRT1_2;
 
 export function createStoneMaterial(): FrostedStandardNodeMaterial {
   const material = new FrostedStandardNodeMaterial({ roughness: 0.9, metalness: 0.04 });
@@ -37,6 +40,25 @@ export function createTrimMaterial(): FrostedStandardNodeMaterial {
   material.vertexColors = true;
   material.name = "Procgen trim";
   return material;
+}
+
+export function wornStoneBlock(width: number, height: number, depth: number): BufferGeometry {
+  return wornEdges(cutStoneBlock(width, height, depth));
+}
+
+function wornEdges(geometry: BufferGeometry): BufferGeometry {
+  const normal = geometry.getAttribute("normal");
+  const wear = new Float32Array(normal.count);
+  for (let vertex = 0; vertex < normal.count; vertex += 1) {
+    const facing = Math.max(
+      Math.abs(normal.getX(vertex)),
+      Math.abs(normal.getY(vertex)),
+      Math.abs(normal.getZ(vertex)),
+    );
+    wear[vertex] = Math.min(1, (1 - facing) / BEVEL_TILT);
+  }
+  geometry.setAttribute("wear", new Float32BufferAttribute(wear, 1));
+  return geometry;
 }
 
 export function finishedMesh(geometry: BufferGeometry, material: Material, name: string): Mesh {
