@@ -47,6 +47,7 @@ describe("rowInGameSyncScope", () => {
         entities: new Set(),
         realms: new Set(),
         realmTraits: new Set(),
+        homes: new Set(),
         regions: new Set(),
       },
     };
@@ -87,6 +88,7 @@ describe("rowInGameSyncScope", () => {
           realms: subset(),
           entities: subset(),
           realmTraits: subset(),
+          homes: subset(),
           regions: new Set(["0:0", "1:0", "0:1", "2:2"].filter(() => next() < 0.4)),
         },
       };

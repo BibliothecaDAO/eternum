@@ -8,6 +8,7 @@ import {
   viewInLayer,
   type ExpeditionRules,
 } from "../utils/expeditions";
+import { aspects } from "@bibliothecadao/types";
 import { hasSingleTilePosition } from "../client/native-occupancy";
 import { gameSyncRegion, syncScalar, type GameSyncScope, type SCOPE_INPUT_MODELS } from "./model-manifest";
 
@@ -87,6 +88,9 @@ export function deriveGameSyncScope(
   )) {
     entities.add(syncScalar(value.home));
   }
+  const homes = new Set(
+    read("HomeAspect", spacing, everyAspectsHomes).map(({ value }) => syncScalar(value.home)),
+  );
   for (const { value } of read("TileOccupancy", spacing, [...regions].map(scopeLookup.occupancyIn))) {
     if (hasSingleTilePosition({ entity_id: syncScalar(value.entity_id), category: syncScalar(value.category) }))
       entities.add(syncScalar(value.entity_id));
@@ -106,6 +110,7 @@ export function deriveGameSyncScope(
     owners,
     realms,
     realmTraits,
+    homes,
     regions,
     entities,
   };
@@ -136,6 +141,8 @@ export const scopeLookup = {
   armyDay: (entity: unknown) => `ArmyDay.entity:${syncScalar(entity)}`,
   army: (entity: unknown) => `ExplorerTroops.entity:${syncScalar(entity)}`,
 };
+
+export const everyAspectsHomes = aspects.map(({ id }) => scopeLookup.aspectHomes(id));
 
 /** The lookups that can find this row; a region key needs the expedition spacing, and without one there is none. */
 export function scopeInputKeys(model: string, row: Record<string, unknown>, spacing: number | undefined): string[] {

@@ -178,7 +178,7 @@ it("includes shared Deep field armies and every garrison home with its home fact
   expect(rowInGameSyncScope("RealmKnowledge", { structure_id: "9" }, scope)).toBe(false);
 });
 
-it("includes the own Aspect's member identities and shared race heights without adding their private map regions", () => {
+it("includes the own Aspect's member identities, every Aspect member's home alone, and shared race heights without adding their private map regions", () => {
   const teamRows = [
     ...rows,
     { model: "Structure", value: { entity_id: "3", owner: "12", base: { category: 1 }, metadata: { realm_id: 3 } } },
@@ -198,7 +198,10 @@ it("includes the own Aspect's member identities and shared race heights without 
   expect(rowInGameSyncScope("Structure", { entity_id: "3" }, own)).toBe(true);
   expect(rowInGameSyncScope("EntityName", { entity_id: "3" }, own)).toBe(true);
   expect(rowInGameSyncScope("Building", { structure_id: "3" }, own)).toBe(false);
-  expect(rowInGameSyncScope("Structure", { entity_id: "4" }, own)).toBe(false);
+  expect(rowInGameSyncScope("Structure", { entity_id: "4" }, own)).toBe(true);
+  for (const model of ["ResourceBalance", "EntityName"])
+    expect(rowInGameSyncScope(model, { entity_id: "4" }, own)).toBe(false);
+  expect(rowInGameSyncScope("Building", { structure_id: "4" }, own)).toBe(false);
   const visitingFellow = deriveGameSyncScope("0xa", 350, expedition, teamRead, "0xc");
   expect(visitingFellow.expedition?.realms).toEqual(new Set(["1", "3"]));
   expect(rowInGameSyncScope("Building", { structure_id: "3" }, visitingFellow)).toBe(true);
@@ -207,6 +210,7 @@ it("includes the own Aspect's member identities and shared race heights without 
   expect(visiting.expedition?.regions).toEqual(own.expedition?.regions);
   const watching = deriveGameSyncScope(undefined, 350, expedition, teamRead, "0xbbb");
   expect(rowInGameSyncScope("Structure", { entity_id: "4" }, watching)).toBe(true);
-  expect(rowInGameSyncScope("Structure", { entity_id: "3" }, watching)).toBe(false);
+  expect(rowInGameSyncScope("Structure", { entity_id: "3" }, watching)).toBe(true);
+  expect(rowInGameSyncScope("ResourceBalance", { entity_id: "3" }, watching)).toBe(false);
   expect(rowInGameSyncScope("AspectHyperstructure", { aspect: 1, height: 2000 }, watching)).toBe(true);
 });

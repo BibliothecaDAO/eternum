@@ -14,6 +14,7 @@ const expeditionScope = (extraEntities: string[] = []): GameSyncScope => ({
     owners: new Set(["273"]),
     realms: new Set(["7"]),
     realmTraits: new Set(["1"]),
+    homes: new Set(),
     regions: new Set(["0:0"]),
     entities: new Set(["7", "70", ...extraEntities]),
   },

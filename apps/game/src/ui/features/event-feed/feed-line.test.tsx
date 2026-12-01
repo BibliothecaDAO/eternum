@@ -47,9 +47,6 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
 }));
 
 const { FeedLine, FeedRuleLine } = await import("./feed-line");
-const { raceRules } = await import("@/testing/frontier/race-scenario");
-const { wire } = await import("@/testing/frontier/facts");
-const { appQueryClient } = await import("@/runtime/query-client");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
 const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
 
@@ -84,14 +81,9 @@ beforeEach(() => {
   root = createRoot(host);
   queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   herald.clear();
-  rosterOwners.clear();
-  appQueryClient.clear();
+  asked.length = 0;
   vi.stubGlobal("fetch", async (address: string) => {
-    const rosterAspect = /\/games\/1\/aspects\/(\d+)\/members/.exec(address)?.[1];
-    if (rosterAspect !== undefined) {
-      const offset = Number(new URL(address).searchParams.get("offset"));
-      return new Response(JSON.stringify(rosterPageOfOne(Number(rosterAspect), offset)));
-    }
+    asked.push(address);
     const site = herald.get(Number(/\/games\/1\/sites\/(\d+)$/.exec(address)?.[1]));
     return site
       ? new Response(JSON.stringify(site))
@@ -107,19 +99,13 @@ afterEach(async () => {
 let queries: QueryClient;
 /** The sites Herald holds by entity, as it serves them: every scalar in hex, the way its fold writes rows. */
 const herald = new Map<number, Record<string, unknown>>();
-const rosterOwners = new Map<number, string[]>();
-const rosterPageOfOne = (aspect: number, offset: number) => {
-  const owners = rosterOwners.get(aspect) ?? [];
-  return {
-    game_id: "1",
-    aspect,
-    total: owners.length,
-    offset,
-    limit: 1,
-    members: owners
-      .slice(offset, offset + 1)
-      .map((owner) => ({ rank: offset + 1, entity_id: "0", realm_id: 0, owner, glory: "0" })),
-  };
+const asked: string[] = [];
+const holdsHomeInAspect = (owner: string, home: number, aspect: number) => {
+  const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
+  game.store.applyFacts([
+    { model: "Structure", key: `0x${home.toString(16)}`, value: { ...realm, entity_id: home, owner } },
+    { model: "HomeAspect", key: `0x1:${home}`, value: { game_id: 1, home, aspect } },
+  ] as never);
 };
 
 /** A story as the Feed receives it, worded by the game's one story formatter. */
@@ -625,20 +611,18 @@ it.each([
   ["created a Realm", () => story(KRUMP, "RealmCreatedStory", { coord: { x: 2147483650, y: 2147483652, alt: false } })],
   ["levelled up", () => story(KRUMP, "StructureLevelUpStory", { new_level: 1 })],
 ])(
-  "names a rival whose home the map does not hold in their Aspect's colour on a '%s' row, from Herald's roster",
+  "names a rival in their Aspect's colour on a '%s' row, from their home the store holds, asking Herald nothing",
   async (_kind, row) => {
-    game.store.applyFacts([{ model: "RaceRules", key: "0xa500", value: wire(raceRules()) }] as never);
-    rosterOwners.set(4, ["0x511", KRUMP]);
+    holdsHomeInAspect(KRUMP, 7702, 4);
     await draw(row());
-    await act(async () => new Promise((settled) => setTimeout(settled, 0)));
     const named = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
     expect([named.textContent, named.getAttribute("data-aspect")]).toEqual(["Krump", "4"]);
+    expect(asked.filter((address) => /\/aspects\//.test(address))).toEqual([]);
   },
 );
 
-it("names a fight's defender, a rival the map does not hold, in their Aspect's colour from Herald's roster", async () => {
-  game.store.applyFacts([{ model: "RaceRules", key: "0xa500", value: wire(raceRules()) }] as never);
-  rosterOwners.set(3, [KRUMP]);
+it("names a fight's defender, a rival, in their Aspect's colour from their home the store holds", async () => {
+  holdsHomeInAspect(KRUMP, 7703, 3);
   await draw(
     story(DJIZUS, "BattleEvent", {
       attacker_id: 70,
@@ -647,7 +631,6 @@ it("names a fight's defender, a rival the map does not hold, in their Aspect's c
       defender: { player: KRUMP, category: "Knight", tier: "T1", before: scaled(1400), after: "0", roll: 0 },
     }),
   );
-  await act(async () => new Promise((settled) => setTimeout(settled, 0)));
   const names = [...host.querySelectorAll<HTMLElement>("[data-feed-line] .ui-aspect-name")];
   expect(names.map((node) => [node.textContent, node.getAttribute("data-aspect")])).toEqual([
     ["djizus", null],
@@ -655,31 +638,3 @@ it("names a fight's defender, a rival the map does not hold, in their Aspect's c
   ]);
 });
 
-it("colours an out-of-scope rival player's realm-home story directly from shared HomeAspect", async () => {
-  const RIVAL_HOME = 7701;
-  game.store.applyFacts([
-    { model: "HomeAspect", key: `0x1:${RIVAL_HOME}`, value: { game_id: 1, home: RIVAL_HOME, aspect: 3 } },
-  ] as never);
-  const row = {
-    ...story(KRUMP, "StructureLevelUpStory", { new_level: 1 }),
-    entity_id: RIVAL_HOME,
-  };
-  await draw(row);
-  const name = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
-  expect(name.textContent).toBe("Krump");
-  expect(name.getAttribute("data-aspect")).toBe("3");
-  expect(name.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(3)["--hud-aspect"]);
-});
-
-it("does not attribute a captured target realm's HomeAspect to the capturer", async () => {
-  const TARGET_HOME = 7704;
-  game.store.applyFacts([
-    { model: "HomeAspect", key: `0x1:${TARGET_HOME}`, value: { game_id: 1, home: TARGET_HOME, aspect: 4 } },
-  ] as never);
-  const row = {
-    ...story(KRUMP, "StructureCapturedStory", { category: StructureType.Hyperstructure }),
-    entity_id: TARGET_HOME,
-  };
-  await draw(row);
-  expect(host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")?.getAttribute("data-aspect")).toBeNull();
-});

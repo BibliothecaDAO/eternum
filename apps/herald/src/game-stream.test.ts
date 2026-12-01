@@ -40,6 +40,7 @@ describe("GameStreamHub", () => {
             entities: new Set(),
             realms: new Set(),
             realmTraits: new Set(),
+            homes: new Set(),
             regions: new Set(),
           },
         }),
