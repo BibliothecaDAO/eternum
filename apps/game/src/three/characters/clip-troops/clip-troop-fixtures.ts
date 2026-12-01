@@ -1,7 +1,19 @@
-import { AnimationClip, Group, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Object3D, PlaneGeometry } from "three";
+import {
+  AnimationClip,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  NumberKeyframeTrack,
+  Object3D,
+  PlaneGeometry,
+  Quaternion,
+  QuaternionKeyframeTrack,
+  Vector3,
+} from "three";
 import type { ClipTroopTemplate } from "./clip-troop-actor";
 
 export const FAKE_CLIP_SECONDS = 1;
+const FAKE_STRIKE_RELEASE_SECONDS = 0.15;
 
 export function fakeClipTroopTemplate(
   clipNames: string[],
@@ -10,7 +22,8 @@ export function fakeClipTroopTemplate(
 ): ClipTroopTemplate {
   const scene = new Group();
   if (withShield) scene.add(shieldLogoPlate());
-  ["body", ...headgear].forEach((name) => {
+  const strikes = clipNames.some((name) => name.startsWith("attack"));
+  ["body", ...(strikes ? ["mixamorigRightHand"] : []), ...headgear].forEach((name) => {
     const part = new Object3D();
     part.name = name;
     scene.add(part);
@@ -25,7 +38,15 @@ export function fakeClipTroopTemplate(
 
 function fakeClip(name: string, bodyX: number): AnimationClip {
   const track = new NumberKeyframeTrack("body.position[x]", [0, FAKE_CLIP_SECONDS], [bodyX, bodyX]);
-  return new AnimationClip(name, FAKE_CLIP_SECONDS, [track]);
+  const tracks = name.startsWith("attack") ? [track, strikingHand()] : [track];
+  return new AnimationClip(name, FAKE_CLIP_SECONDS, tracks);
+}
+
+function strikingHand(): QuaternionKeyframeTrack {
+  const turned = (degrees: number) =>
+    new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (degrees * Math.PI) / 180).toArray();
+  const swingAt = [0, FAKE_STRIKE_RELEASE_SECONDS - 0.05, FAKE_STRIKE_RELEASE_SECONDS + 0.05, FAKE_CLIP_SECONDS];
+  return new QuaternionKeyframeTrack("mixamorigRightHand.quaternion", swingAt, [0, 5, 95, 100].flatMap(turned));
 }
 
 function shieldLogoPlate(): Mesh {

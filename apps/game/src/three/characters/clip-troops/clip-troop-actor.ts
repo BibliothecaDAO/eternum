@@ -18,13 +18,13 @@ import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { modelPath } from "../../utils/model-url";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
-import type { ClipTroopModel } from "./clip-troop-models";
+import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import { strikeHitTime } from "../../utils/clip-moments";
 
-export const RESTING_CLIP = "idle";
-const LOOPING_CLIPS: ReadonlySet<string> = new Set([RESTING_CLIP, "walk", "run"]);
-const FINAL_CLIP = "death";
+export const RESTING_CLIP = TROOP_CLIPS.rest;
+const LOOPING_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.walk, TROOP_CLIPS.run]);
+const FINAL_CLIP = TROOP_CLIPS.fall;
 const CROSSFADE_SECONDS = 0.2;
 
 const HEADGEARS = ["helmet", "hood"] as const;

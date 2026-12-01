@@ -16,6 +16,7 @@ import {
   ClipTroopArmyLayer,
   resolveClipTroopModel,
   type ClipTroopArmyPresentation,
+  type StrikeSends,
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
@@ -2860,13 +2861,13 @@ ${
     defenderId: ID,
     origin: Vector3,
     target: Vector3,
-    landing?: Promise<void>,
+    sends?: StrikeSends,
   ): Promise<void> {
     const attacker = this.toNumericId(attackerId);
     const defender = this.toNumericId(defenderId);
     this.armyModel.setEntityFacing(attacker, target);
     this.armyModel.setEntityFacing(defender, origin);
-    return this.clipTroopArmyLayer.fight(attacker, defender, origin, target, landing);
+    return this.clipTroopArmyLayer.fight(attacker, defender, origin, target, sends);
   }
 
   /**

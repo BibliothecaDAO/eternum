@@ -218,7 +218,7 @@ describe("the clip troop army layer", () => {
     }
   });
 
-  it("lands every strike's blow, a second strike before the first ends included, and takes an archer's blow where its arrows land", async () => {
+  it("lands every strike's blow, a second strike before the first ends included, and sends a volley at the strike's release, the blow landing with it", async () => {
     const scene = new Scene();
     const layer = new ClipTroopArmyLayer(scene, undefined, {
       loadTemplate: async () => fakeClipTroopTemplate(["idle", "walk", "attack", "hit"]),
@@ -236,11 +236,24 @@ describe("the clip troop army layer", () => {
     layer.update(0.1);
     void layer.fight(1, 2, origin, target).then(() => landed.push("second"));
     for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
-    await Promise.resolve();
+    await new Promise((settled) => setTimeout(settled, 0));
     expect(landed).toEqual(["first", "second"]);
 
-    const arrows = Promise.resolve();
-    expect(layer.fight(1, 2, origin, target, arrows)).toBe(arrows);
+    let landArrows = () => {};
+    const sends = vi.fn(() => new Promise<void>((landed) => (landArrows = landed)));
+    let blown = false;
+    void layer.fight(1, 2, origin, target, sends).then(() => (blown = true));
+    const settle = () => new Promise((settled) => setTimeout(settled, 0));
+    layer.update(0.1);
+    await settle();
+    expect(sends).not.toHaveBeenCalled();
+    layer.update(0.1);
+    await settle();
+    expect(sends).toHaveBeenCalledTimes(1);
+    expect(blown).toBe(false);
+    landArrows();
+    await settle();
+    expect(blown).toBe(true);
   });
 
   it("plays one of the troop's attack clips, picked at random, on each strike", async () => {
@@ -288,11 +301,13 @@ describe("the clip troop army layer", () => {
     expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(marchYaw);
     expect(drawnClip(scene, 2)!.rotation.y).toBeCloseTo(defenderStartYaw);
 
-    void layer.fight(1, 2, westOrigin, eastTarget, Promise.resolve());
-    await Promise.resolve();
-    await Promise.resolve();
+    void layer.fight(1, 2, westOrigin, eastTarget);
     layer.sync(armies);
-    for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
+    for (let frame = 0; frame < 5; frame += 1) {
+      layer.update(0.1);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
     const attackerBattleYaw = worldYawBetween(westOrigin, eastTarget);
     const defenderBattleYaw = worldYawBetween(eastTarget, westOrigin);
     expect([bodyX(1), bodyX(2)]).toEqual([3, 4]);
