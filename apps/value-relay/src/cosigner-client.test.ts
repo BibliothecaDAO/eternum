@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { CosignerRefusal, cosignerClient } from "./cosigner-client";
+import { CosignerRefusal, CosignerWait, cosignerClient } from "./cosigner-client";
 
 it("requests only exact payment terms from the independent host", async () => {
   const network = vi.fn<typeof fetch>(async () => Response.json({ r: "0x12", s: "0x34" }));
@@ -63,7 +63,7 @@ it.each([
   const client = cosignerClient("https://cosigner.test", "token", async () => response);
   await expect(client.postRace({ shard: "0x1", season: 7, total: "100" })).rejects.toThrow();
 });
-it("names a permanent refusal the co-signer answers, and treats any other refusal as unavailable", async () => {
+it("names a permanent refusal and a wallet wait the co-signer answers, and treats any other refusal as unavailable", async () => {
   const refusing = (response: Response) =>
     cosignerClient("https://cosigner.test", "token", async () => response).payRace({
       shard: "0x1",
@@ -78,8 +78,11 @@ it("names a permanent refusal the co-signer answers, and treats any other refusa
   await expect(refusing(Response.json({ error: "cosigner_wallet_differs" }, { status: 409 }))).rejects.toBeInstanceOf(
     CosignerRefusal,
   );
+  await expect(
+    refusing(Response.json({ error: "cosigner_wallet_change_waiting" }, { status: 409 })),
+  ).rejects.toBeInstanceOf(CosignerWait);
   for (const response of [
-    Response.json({ error: "cosigner_wallet_change_waiting" }, { status: 409 }),
+    Response.json({ error: "cosigner_wallet_change_waiting" }, { status: 503 }),
     Response.json({ error: "cosigner_account_identity_changed" }, { status: 503 }),
     new Response("not json", { status: 409 }),
   ]) {

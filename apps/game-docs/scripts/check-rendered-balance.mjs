@@ -527,7 +527,10 @@ export const frontierPhrases = (
 export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds) => [
   {
     page: "account/payout-wallet",
-    phrases: [`the first Frontier payout to the new wallet waits ${changeHoldSeconds / 3600} hours`],
+    phrases: [
+      `A wallet is paid once it has been linked for ${changeHoldSeconds / 3600} hours, your first wallet too.`,
+      `the first Frontier payout to the new wallet also waits ${changeHoldSeconds / 3600} hours from when it is requested`,
+    ],
   },
   {
     page: "account/lords",
