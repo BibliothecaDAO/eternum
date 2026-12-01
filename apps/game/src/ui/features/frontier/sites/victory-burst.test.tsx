@@ -38,6 +38,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  act(() => window.dispatchEvent(new Event("pointerdown")));
   act(() => root.unmount());
   document.body.replaceChildren();
   setBlockTimestampSource(null);

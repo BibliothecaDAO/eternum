@@ -87,20 +87,18 @@ interface Place {
 const usePlaceOverFight = (block: RefObject<HTMLElement>, at: Burst["at"]): Place | null => {
   const toHud = useHudPixels();
   const [place, setPlace] = useState<Place | null>(null);
-  useLayoutEffect(
-    () =>
-      followOpenMapArea((area) => {
-        const { offsetWidth: width, offsetHeight: height } = block.current!;
-        const open = {
-          left: toHud(area.left),
-          right: toHud(area.right),
-          top: toHud(area.top),
-          bottom: toHud(area.bottom),
-        };
-        setPlace(placeInOpenMap({ x: toHud(at.x), y: toHud(at.y) }, { width, height }, open));
-      }),
-    [block, at, toHud],
-  );
+  useLayoutEffect(() => {
+    return followOpenMapArea((area) => {
+      const { offsetWidth: width, offsetHeight: height } = block.current!;
+      const open = {
+        left: toHud(area.left),
+        right: toHud(area.right),
+        top: toHud(area.top),
+        bottom: toHud(area.bottom),
+      };
+      setPlace(placeInOpenMap({ x: toHud(at.x), y: toHud(at.y) }, { width, height }, open));
+    });
+  }, [block, at, toHud]);
   return place;
 };
 
