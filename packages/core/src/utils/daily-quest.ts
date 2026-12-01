@@ -11,7 +11,16 @@ export function dailyQuest(seed: bigint, day: number): number {
   return bag[index];
 }
 
-function shuffledBag(seed: bigint, week: number): number[] {
+const bags = new Map<string, readonly number[]>();
+
+function shuffledBag(seed: bigint, week: number): readonly number[] {
+  const key = `${seed}:${week}`;
+  let bag = bags.get(key);
+  if (!bag) bags.set(key, (bag = shuffleBag(seed, week)));
+  return bag;
+}
+
+function shuffleBag(seed: bigint, week: number): number[] {
   const bag = Array.from({ length: quest.QUEST_COUNT }, (_, index) => index);
   const root = BigInt(hash.computePoseidonHashOnElements([seed, week, shortString.encodeShortString("daily-quest")]));
   const low = root & ((1n << 128n) - 1n);
