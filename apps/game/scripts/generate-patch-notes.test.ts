@@ -142,6 +142,12 @@ it.each([
   ["an unknown icon", "2026-10-29.md", RELEASE.replace("{wheat}", "{barley}"), 'unknown icon "barley"'],
   ["a change without its name", "2026-10-29.md", RELEASE.replace("**Selection holds**: ", ""), "a change reads"],
   [
+    "a Balance change that moves no figure, from the first release written to that rule",
+    "2026-11-24.md",
+    RELEASE.replace(" \`0.03 → 0.05\`", ""),
+    'a Balance change moves a figure, `old → new`; "Wheat on the march" moves none',
+  ],
+  [
     "prose between the changes",
     "2026-10-29.md",
     RELEASE.replace("### Fixes", "Some prose.\n\n### Fixes"),

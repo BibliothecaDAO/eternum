@@ -63,6 +63,13 @@ export const patchNotes = [
         },
         {
           "kind": "new",
+          "group": "Armies and combat",
+          "icon": "archer-t1",
+          "title": "Archers",
+          "line": "Crossbowmen are now Archers."
+        },
+        {
+          "kind": "new",
           "group": "Exploration and layers",
           "icon": "camp",
           "title": "Supply posts",
@@ -95,6 +102,13 @@ export const patchNotes = [
           "icon": "relic-antidote",
           "title": "Antidote",
           "line": "A fifth relic: each tier saves 10 troops in each Deep tick."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "item-stamina-refill",
+          "title": "Stamina for Fragments",
+          "line": "A Stamina Refill fills a whole bar for 100 Fragments, in place of 2 stamina for each Fragment."
         },
         {
           "kind": "new",
@@ -174,36 +188,36 @@ export const patchNotes = [
           "group": "Realm",
           "icon": "labor",
           "title": "Castle Labor",
-          "line": "The castle makes more Labor an hour.",
-          "from": "100",
-          "to": "120"
+          "line": "The castle makes more Labor a minute.",
+          "from": "1.7",
+          "to": "2"
         },
         {
           "kind": "balance",
           "group": "Realm",
           "icon": "workshop",
           "title": "Workshop",
-          "line": "A Workshop makes less Labor an hour.",
-          "from": "200",
-          "to": "120"
+          "line": "A Workshop makes less Labor a minute.",
+          "from": "3.3",
+          "to": "2"
         },
         {
           "kind": "balance",
           "group": "Realm",
           "icon": "farm",
           "title": "Farm",
-          "line": "A Farm makes less wheat an hour.",
-          "from": "300",
-          "to": "240"
+          "line": "A Farm makes less wheat a minute.",
+          "from": "5",
+          "to": "4"
         },
         {
           "kind": "balance",
           "group": "Realm",
           "icon": "barracks",
           "title": "Training",
-          "line": "Barracks, Range and Scouts' Lodge each train more troops an hour.",
-          "from": "100",
-          "to": "120"
+          "line": "Barracks, Range and Scouts' Lodge each train more troops a minute.",
+          "from": "1.7",
+          "to": "2"
         },
         {
           "kind": "balance",
@@ -236,8 +250,8 @@ export const patchNotes = [
           "kind": "balance",
           "group": "Realm",
           "icon": "research",
-          "title": "Farm and Workshop research",
-          "line": "Ranks I to V cost more Essence, and less Labor at rank V.",
+          "title": "Farm and Workshop research Essence",
+          "line": "Ranks I to V cost more Essence.",
           "from": "500 / 1,000 / 2,500 / 5,000 / 10,000",
           "to": "1,000 / 2,000 / 5,000 / 10,000 / 17,000"
         },
@@ -245,35 +259,64 @@ export const patchNotes = [
           "kind": "balance",
           "group": "Realm",
           "icon": "research",
-          "title": "Conscription research",
-          "line": "Ranks I to V cost more Labor, and less Essence at rank V.",
-          "from": "2,500 + 500 … 50,000 + 12,500",
-          "to": "2,500 + 1,000 … 42,500 + 17,000"
+          "title": "Farm and Workshop research Labor",
+          "line": "Rank V costs less Labor.",
+          "from": "500 / 1,000 / 2,500 / 5,000 / 10,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 8,500"
         },
         {
           "kind": "balance",
           "group": "Realm",
           "icon": "research",
-          "title": "Rations research",
-          "line": "Ranks I to V cost more, and less Essence at rank V.",
-          "from": "2,500 + 500 … 50,000 + 12,500",
-          "to": "5,000 + 2,500 … 85,000 + 42,500"
+          "title": "Conscription research Essence",
+          "line": "Rank V costs less Essence.",
+          "from": "2,500 / 5,000 / 12,500 / 25,000 / 50,000",
+          "to": "2,500 / 5,000 / 12,500 / 25,000 / 42,500"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Conscription research Labor",
+          "line": "Ranks I to V cost more Labor.",
+          "from": "500 / 1,000 / 2,500 / 5,000 / 12,500",
+          "to": "1,000 / 2,000 / 5,000 / 10,000 / 17,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "rations",
+          "title": "Rations research Essence",
+          "line": "Ranks I to V cost more Essence.",
+          "from": "2,500 / 5,000 / 12,500 / 25,000 / 50,000",
+          "to": "5,000 / 10,000 / 25,000 / 50,000 / 85,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "rations",
+          "title": "Rations research Labor",
+          "line": "Ranks I to V cost more Labor.",
+          "from": "500 / 1,000 / 2,500 / 5,000 / 12,500",
+          "to": "2,500 / 5,000 / 12,500 / 25,000 / 42,500"
         },
         {
           "kind": "balance",
           "group": "Realm",
           "icon": "supply-yard",
-          "title": "Logistics research",
-          "line": "Ranks I to V cost more Labor, and less Essence at rank V.",
-          "from": "5,000 + 1,000 … 100,000 + 25,000",
-          "to": "5,000 + 2,500 … 85,000 + 42,500"
+          "title": "Logistics research Essence",
+          "line": "Rank V costs less Essence.",
+          "from": "5,000 / 10,000 / 25,000 / 50,000 / 100,000",
+          "to": "5,000 / 10,000 / 25,000 / 50,000 / 85,000"
         },
         {
           "kind": "balance",
-          "group": "Armies and combat",
-          "icon": "archer-t1",
-          "title": "Archers",
-          "line": "Crossbowmen are now Archers."
+          "group": "Realm",
+          "icon": "supply-yard",
+          "title": "Logistics research Labor",
+          "line": "Ranks I to V cost more Labor.",
+          "from": "1,000 / 2,500 / 5,000 / 10,000 / 25,000",
+          "to": "2,500 / 5,000 / 12,500 / 25,000 / 42,500"
         },
         {
           "kind": "balance",
@@ -315,10 +358,19 @@ export const patchNotes = [
           "kind": "balance",
           "group": "Armies and combat",
           "icon": "research",
-          "title": "Oath slot research",
-          "line": "Each Oath slot rank costs less at ranks II and III.",
-          "from": "5,000 + 1,000 / 35,000 + 7,500 / 150,000 + 35,000",
-          "to": "10,000 + 5,000 / 20,000 + 10,000 / 50,000 + 25,000"
+          "title": "Oath slot research Essence",
+          "line": "Rank I costs more Essence, ranks II and III less.",
+          "from": "5,000 / 35,000 / 150,000",
+          "to": "10,000 / 20,000 / 50,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "research",
+          "title": "Oath slot research Labor",
+          "line": "Ranks I and II cost more Labor, rank III less.",
+          "from": "1,000 / 7,500 / 35,000",
+          "to": "5,000 / 10,000 / 25,000"
         },
         {
           "kind": "balance",
@@ -433,7 +485,7 @@ export const patchNotes = [
           "group": "Oaths",
           "icon": "order-enlightenment",
           "title": "Enlightenment",
-          "line": "The Oath adds 15 stamina an hour to the base 30.",
+          "line": "An army with Enlightenment recovers stamina faster.",
           "from": "+33%",
           "to": "+50%"
         },
@@ -472,13 +524,6 @@ export const patchNotes = [
           "line": "Each day without a World Bane raises the next day's chance by less.",
           "from": "20%",
           "to": "10%"
-        },
-        {
-          "kind": "balance",
-          "group": "Shop and Fragments",
-          "icon": "item-stamina-refill",
-          "title": "Stamina for Fragments",
-          "line": "A Stamina Refill fills a whole bar for 100 Fragments, in place of 2 stamina for each Fragment."
         },
         {
           "kind": "balance",
@@ -574,7 +619,7 @@ export const patchNotes = [
           "group": "Armies and combat",
           "icon": "troops",
           "title": "Three troops",
-          "line": "Knights train at the Barracks, Crossbowmen at the Range and Scouts at the Scouts' Lodge, each 100 an hour. An army holds one kind."
+          "line": "Knights train at the Barracks, Crossbowmen at the Range and Scouts at the Scouts' Lodge, each 1.7 a minute. An army holds one kind."
         },
         {
           "kind": "new",
@@ -859,28 +904,55 @@ export const patchNotes = [
           "kind": "balance",
           "group": "Realm",
           "icon": "research",
-          "title": "Farm research",
-          "line": "Ranks III to V cost less.",
-          "from": "4,000 + 3,000 / 12,000 + 8,000 / 30,000 + 20,000",
-          "to": "2,500 + 2,500 / 5,000 + 5,000 / 10,000 + 10,000"
+          "title": "Farm research Essence",
+          "line": "Ranks III to V cost less Essence.",
+          "from": "500 / 1,000 / 4,000 / 12,000 / 30,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 10,000"
         },
         {
           "kind": "balance",
           "group": "Realm",
           "icon": "research",
-          "title": "Workshop research",
-          "line": "Ranks I to V cost less.",
-          "from": "1,000 + 1,000 … 60,000 + 40,000",
-          "to": "500 + 500 … 10,000 + 10,000"
+          "title": "Farm research Labor",
+          "line": "Ranks III to V cost less Labor.",
+          "from": "500 / 1,000 / 3,000 / 8,000 / 20,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 10,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Workshop research Essence",
+          "line": "Ranks I to V cost less Essence.",
+          "from": "1,000 / 2,000 / 8,000 / 24,000 / 60,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 10,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Workshop research Labor",
+          "line": "Ranks I to V cost less Labor.",
+          "from": "1,000 / 2,000 / 6,000 / 16,000 / 40,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 10,000"
         },
         {
           "kind": "balance",
           "group": "Realm",
           "icon": "supply-yard",
-          "title": "Logistics research",
-          "line": "Ranks I to V cost less.",
-          "from": "6,000 + 1,500 … 360,000 + 60,000",
-          "to": "5,000 + 1,000 … 100,000 + 25,000"
+          "title": "Logistics research Essence",
+          "line": "Ranks I to V cost less Essence.",
+          "from": "6,000 / 16,000 / 48,000 / 144,000 / 360,000",
+          "to": "5,000 / 10,000 / 25,000 / 50,000 / 100,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "supply-yard",
+          "title": "Logistics research Labor",
+          "line": "Ranks I to V cost less Labor.",
+          "from": "1,500 / 3,000 / 9,000 / 24,000 / 60,000",
+          "to": "1,000 / 2,500 / 5,000 / 10,000 / 25,000"
         },
         {
           "kind": "balance",

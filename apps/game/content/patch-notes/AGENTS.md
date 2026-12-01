@@ -19,10 +19,10 @@ release by the patch notes' editor (the docs owner), never appended to with a ch
 - **The shape live games use.** Highlights holds the three to five changes a returning player must know first. Under a
   kind, `#### <system>` headings group the changes by game system, in the generator's `GROUPS` order (Realm, Armies and
   combat, Exploration and layers, The Deep, Oaths, Relics, Quests, Banes, Shop and Fragments, Season and rewards). A
-  Balance line moves one figure, its old value from the release the live game ran and its new one from the release this
-  note opens, both read from the composed preset, the generated constants or the contract; a mechanic that replaces
-  another is a New line that names what it replaces, and a system removed is named in New too. A note that covers
-  several releases compares their two ends.
+  Balance line moves one figure (the generator refuses one without `old → new`, from the 2026-11-24 note on), its old
+  value from the release the live game ran and its new one from the release this note opens, both read from the composed
+  preset, the generated constants or the contract; a mechanic that replaces another is a New line that names what it
+  replaces, and a system removed is named in New too. A note that covers several releases compares their two ends.
 - **After editing,** run `node scripts/generate-patch-notes.mjs` from `apps/game`. It refuses an unknown mode, kind or
   icon, a mode or kind out of order, and anything but list items under a kind; CI refuses a generated copy its files no
   longer render to.

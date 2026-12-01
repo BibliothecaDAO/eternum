@@ -23,6 +23,7 @@ const NOT_RELEASES = new Set(["AGENTS.md", "CLAUDE.md"]);
 const MODES = { "All modes": "all", Frontier: "frontier", Blitz: "blitz", Eternum: "eternum" };
 /** Each kind's heading, in the order a mode lists them. */
 const KINDS = { Highlights: "highlight", New: "new", Balance: "balance", Fixes: "fix" };
+const BALANCE_FIGURES_FROM = "2026-11-24";
 const GROUPS = Object.fromEntries(
   [
     "Realm",
@@ -73,7 +74,7 @@ function readRelease(fileName, source, icons) {
   if (date === null) throw new Error(`${where}: a release's file is named for its day, YYYY-MM-DD.md`);
   const { data, content } = matter(source);
   const front = decodeFrontmatter(where, data);
-  const modes = readModes(where, content, icons);
+  const modes = readModes(where, content, icons, date >= BALANCE_FIGURES_FROM);
   // What's new opens a release on its first changed section: a release with none has nothing to open.
   if (Object.values(modes).every((changes) => changes.length === 0))
     throw new Error(`${where}: a release names at least one change`);
@@ -88,7 +89,7 @@ function decodeFrontmatter(where, data) {
 }
 
 /** The body's modes, kinds and changes, each heading known and in its order, nothing else between them. */
-function readModes(where, content, icons) {
+function readModes(where, content, icons, balanceMovesFigures) {
   const modes = Object.fromEntries(Object.values(MODES).map((mode) => [mode, []]));
   let mode = null;
   let kind = null;
@@ -104,7 +105,8 @@ function readModes(where, content, icons) {
     } else if (token.type === "heading" && token.depth === 4 && kind !== null) {
       group = nextInOrder(where, GROUPS, token.text, group, "system");
     } else if (token.type === "list" && kind !== null) {
-      for (const item of token.items) modes[mode].push(readChange(where, item.text, kind, group, icons));
+      for (const item of token.items)
+        modes[mode].push(readChange(where, item.text, kind, group, icons, balanceMovesFigures));
     } else {
       throw new Error(
         `${where}: only ## modes, ### kinds, #### systems and their list items belong here, not "${token.raw.trim()}"`,
@@ -125,12 +127,14 @@ function nextInOrder(where, known, heading, previous, what) {
   return key;
 }
 
-function readChange(where, text, kind, group, icons) {
+function readChange(where, text, kind, group, icons, balanceMovesFigures) {
   const line = text.replace(/\s+/g, " ").trim();
   const match = line.match(CHANGE);
   if (!match) throw new Error(`${where}: a change reads "{icon} **Name**: the line", not "${line}"`);
   const [, icon, title, said, from, to] = match;
   if (!icons.has(icon)) throw new Error(`${where}: unknown icon "${icon}" in "${title}"`);
+  if (balanceMovesFigures && kind === "balance" && from === undefined)
+    throw new Error(`${where}: a Balance change moves a figure, \`old → new\`; "${title}" moves none, so it is New`);
   return {
     kind,
     ...(group !== null && { group }),
