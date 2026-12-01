@@ -20,17 +20,19 @@ interface Burst {
   at: { x: number; y: number };
 }
 
-const useVictoryBurstStore = create<{ burst: Burst | null }>(() => ({ burst: null }));
+const useVictoryBurstStore = create<{ burst: Burst | "due" | null }>(() => ({ burst: null }));
+
+export const victoryBurstDue = (): void => useVictoryBurstStore.setState({ burst: "due" });
 
 export const showVictoryBurst = (clear: SiteClear, at: Burst["at"]): void =>
   useVictoryBurstStore.setState({ burst: { clear, at } });
 
 const endVictoryBurst = (): void => useVictoryBurstStore.setState({ burst: null });
 
-export const useVictoryBurstShown = (): boolean => useVictoryBurstStore((state) => state.burst !== null);
+export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore((state) => state.burst !== null);
 
 export const VictoryBurst = () => {
-  const burst = useVictoryBurstStore((state) => state.burst);
+  const burst = useVictoryBurstStore((state) => (state.burst === "due" ? null : state.burst));
   useEffect(() => {
     if (!burst) return;
     const ends = setTimeout(endVictoryBurst, VICTORY_BURST_MS);

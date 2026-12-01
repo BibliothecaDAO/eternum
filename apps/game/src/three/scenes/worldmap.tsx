@@ -21,6 +21,7 @@ import { isMapPreviewAction } from "./worldmap-action-preview-policy";
 import { projectHexEastEdgeToScreen, projectHexToScreen } from "@/three/utils/project-hex-to-screen";
 import { playRevealYield } from "@/ui/motion/moments/reveal-yield";
 import { playSiteClear } from "@/ui/features/frontier/sites/site-clear-moment";
+import { victoryBurstDue } from "@/ui/features/frontier/sites/victory-burst";
 import { sendSiteUse, siteUseFacts, usableSiteAt } from "@/ui/features/frontier/sites/use-site";
 import { canIssueOrders, refusedBeforePlay } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
@@ -1785,6 +1786,7 @@ export default class WorldmapScene extends WarpTravel {
         const hex = { col: tile.x, row: tile.y };
         // The fallen site's tile card goes with it; the card of what it paid takes its place.
         letGoOfClearedSite(payout.coord);
+        victoryBurstDue();
         void this.combatPresentationRuntime.blowOn(payout.siteId).then(() =>
           playSiteClear({
             clear: payout,
