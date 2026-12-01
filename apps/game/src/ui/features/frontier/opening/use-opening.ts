@@ -6,7 +6,6 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 import {
   type ExpeditionRules,
-  configManager,
   DAILY_QUEST_MODELS,
   entityHomeNamespace,
   expeditionRealmSite,
@@ -28,7 +27,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds, TroopTier } from "@bibliothecadao/types";
+import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
 import { useEffect } from "react";
 
 import type { OpeningRules } from "@/ui/design-system/kit/words";
@@ -275,7 +274,6 @@ function useOpeningContext(
     hasRealm: true,
     hasBarracks: getBuildingQuantity(home, FIRST_BUILD, setup.store) > 0,
     troopsAtHome: stores?.troops.amount ?? 0,
-    fullArmy: configManager.getMaxArmySize(realm.base.level, TroopTier.T1),
     deployedArmies: armies.length,
     hasExplored,
     hasOpenOathPick,

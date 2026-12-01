@@ -1,5 +1,9 @@
+import { getGameModeId } from "@/config/game-modes";
 import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/ui/constants";
+import { lacksFirstBuild } from "@/ui/features/frontier/build/first-build";
 import type { Position } from "@bibliothecadao/eternum";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { StructureType } from "@bibliothecadao/types";
 
 interface HandoffFacts {
   entryMode: "player" | "spectator";
@@ -37,3 +41,11 @@ export const resolveHexHandoff = ({
   if (entryMode === "player" && isSpectating) return { kind: "wait" };
   return { kind: "open", hex: returnPosition };
 };
+
+export const opensRealmFirst = (
+  store: NativeFactStore,
+  structure: { entityId: number; category: StructureType },
+): boolean | undefined =>
+  getGameModeId() === "frontier" && structure.category === StructureType.Realm
+    ? lacksFirstBuild(store, structure.entityId)
+    : false;

@@ -112,6 +112,38 @@ const firstRingBuilt = (): LabFact[] => [
   })),
 ];
 
+export const withBarracks = (scenario: LabScenario): LabScenario => {
+  const keys = { game_id: 1, entity_id: 7 };
+  const buildings = scenario.store.require("StructureBuildings", keys);
+  const [plot] = getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]);
+  const [packed_counts_1, packed_counts_2, packed_counts_3] = setBuildingCount(
+    BuildingType.ResourceKnightT1,
+    [buildings.packed_counts_1, buildings.packed_counts_2, buildings.packed_counts_3],
+    1,
+  );
+  scenario.store.applyFacts([
+    {
+      model: "Building",
+      key: "0x1ab90",
+      value: {
+        game_id: 1,
+        structure_id: "7",
+        inner_col: plot!.col,
+        inner_row: plot!.row,
+        category: BuildingType.ResourceKnightT1,
+        paused: false,
+        labor_paid: "0",
+      },
+    },
+    {
+      model: "StructureBuildings",
+      key: scenario.store.wireKeyOf("StructureBuildings", keys)!,
+      value: wire({ ...buildings, packed_counts_1, packed_counts_2, packed_counts_3 }),
+    },
+  ] as never);
+  return scenario;
+};
+
 /** The realm one level up, its labor less that level's price, each row under the key the chain holds it by. */
 const raiseRealm = (chain: LabScenario["store"]): LabFact[] => {
   const [realmKey, realm] = [...chain.entries("Structure")].find(([, row]) => row.entity_id === 7n)!;

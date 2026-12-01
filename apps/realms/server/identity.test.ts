@@ -45,6 +45,8 @@ let database: ReturnType<typeof createTestD1>;
 /** A cache that keeps nothing, so every directory read in these tests is fresh. */
 const noCache = { match: async () => undefined, put: async () => undefined } as unknown as Cache;
 const OPERATOR_TOKEN = "operator-test-token";
+const SEASON_ONE = `${CHAIN_ID}:1`;
+const SEASON_TWO = `${CHAIN_ID}:2`;
 
 /** The Heralds this test's shards answer from, by URL; a missing entry answers 503, and STALLED never answers. */
 const heralds = new Map<string, unknown>();
@@ -1296,9 +1298,12 @@ describe("identity Worker", () => {
   it("keeps an account's opening progress as sets that any device can add to again, and shows it to its owner only", async () => {
     const browser = createBrowser();
     await signInWithCode(browser, "opening@realms.test");
-    const add = (body: unknown) => browser.request("/api/opening", { body });
+    const add = (body: unknown) => browser.request(`/api/opening?season=${SEASON_ONE}`, { body });
 
-    expect(await (await browser.request("/api/opening")).json()).toEqual({ reached: [], seen: [] });
+    expect(await (await browser.request(`/api/opening?season=${SEASON_ONE}`)).json()).toEqual({
+      reached: [],
+      seen: [],
+    });
     expect(await (await add({ reached: ["launch", "barracks"], seen: ["launch"] })).json()).toEqual({
       reached: ["barracks", "launch"],
       seen: ["launch"],
@@ -1316,6 +1321,34 @@ describe("identity Worker", () => {
     const body = (await saved.json()) as { reached: string[]; seen: string[] };
     expect(body.seen).toEqual(expect.arrayContaining(hyphenatedKeys));
     expect((await createBrowser().request("/api/opening")).status).toBe(401);
+  });
+
+  it("starts each season's lessons unseen, keeps the account's own prompts across seasons, and never reads older rows", async () => {
+    const browser = createBrowser();
+    await signInWithCode(browser, "opening-seasons@realms.test");
+    const owner = (await browser.session())!.user.realmsId;
+    await env.DB.prepare(
+      `INSERT INTO "opening_progress" ("owner", "season", "moment", "kind") VALUES (?, '', 'barracks', 'seen')`,
+    )
+      .bind(owner)
+      .run();
+    const inSeason = (season: string, body?: unknown) => browser.request(`/api/opening?season=${season}`, { body });
+
+    expect(
+      await (
+        await inSeason(SEASON_ONE, { reached: ["barracks"], seen: ["barracks", "tutorial-skipped", "alerts-popup"] })
+      ).json(),
+    ).toEqual({
+      reached: ["barracks"],
+      seen: ["alerts-popup", "barracks", "tutorial-skipped"],
+    });
+    expect(await (await inSeason(SEASON_TWO)).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
+    expect(await (await browser.request("/api/opening")).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
+
+    const unseasoned = await browser.request("/api/opening", { body: { seen: ["barracks"] } });
+    expect([unseasoned.status, await unseasoned.json()]).toEqual([400, { error: "season_required" }]);
+    expect((await inSeason("season-one")).status).toBe(400);
+    expect(await (await inSeason(SEASON_TWO)).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
   });
 
   it("keeps each account's Order once the season has started, changed only to another Order of its Aspect, and counts every Order's members", async () => {

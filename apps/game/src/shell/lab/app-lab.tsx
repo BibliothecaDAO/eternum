@@ -8,6 +8,7 @@ import { Navigate, Route, Routes, useParams } from "react-router-dom";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import {
+  ACCOUNT_OPENING_MOMENTS,
   IdentityRequestError,
   SOCIAL_PROVIDERS,
   type InvitedFriends,
@@ -22,7 +23,6 @@ import { WhatsNewPage } from "../news/news";
 import { NotFoundPage } from "../not-found";
 import { seasonPlayerAspect, seasonRealmId } from "../season";
 import { chooseSeason } from "../season-pick";
-import { STANDING_PROMPTS } from "../standing-prompts";
 import { PlayPage } from "../play/play-page";
 import { SharedLinkPage } from "../share/shared-link-page";
 import { FragmentsPage } from "../shop/fragments-page";
@@ -470,7 +470,7 @@ const answerIdentity = (screen: LabScreen) => {
   });
   identityClient.giftedSealCodes = async () => ({ gifts: labGiftedCodes(screen) });
   identityClient.readDefaultWallet = async () => null;
-  identityClient.addOpeningProgress = async () => ({ reached: [], seen: STANDING_PROMPTS });
+  identityClient.addOpeningProgress = async () => ({ reached: [], seen: ACCOUNT_OPENING_MOMENTS });
   Object.assign(identityClient, {
     unlinkWallet: spend,
     linkWallet: async ({ code }: { code?: string }) => spend(code).then(() => LAB_PLAYER),

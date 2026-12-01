@@ -204,8 +204,15 @@ const frozenSunStillMapSteps = ({ opening, onMap }) => [
   ...stillMapSteps({ opening: [], onMap }),
 ];
 
+const ENTER_ON_MAP = {
+  name: "enter-on-map",
+  play: enterAsTheRuleOpens,
+  settleMs: 8_000,
+  verify: enteredAsTheRuleOpens,
+};
+
 const FRONTIER_MAP = {
-  opening: [{ name: "enter-on-map", settleMs: 8_000, verify: inScene("map") }],
+  opening: [ENTER_ON_MAP],
   onMap: inScene("map"),
 };
 const BLITZ_MAP = {
@@ -218,7 +225,7 @@ const BLITZ_MAP = {
  * while its order is in flight (its next order) in each way that order can leave, and two explores.
  */
 const PLAYER_STEPS = [
-  { name: "enter-on-map", settleMs: 8_000, verify: inScene("map") },
+  ENTER_ON_MAP,
   { name: "hud-layout", play: readTheHudLayout, settleMs: 0, verify: hudLaidOut(inScene("map")) },
   { name: "select-army", play: selectTheReadiestArmy, settleMs: 3_000, verify: armySelected },
   { name: "wheat-store", play: openAndCloseWheatStore, settleMs: 1_000, verify: storeOpenedAndClosed },
@@ -1953,6 +1960,19 @@ async function arrives(browser, place, scene) {
   if (!(await waitFor(browser, shown, SCENE_WAIT_MS))) return false;
   await sleep(SCENE_HOLD_MS);
   return shown(browser.observe());
+}
+
+async function enterAsTheRuleOpens({ browser }) {
+  const opensRealm = browser.read("window.__eternumEntryOpensRealm?.() ?? null");
+  if (opensRealm !== true) return { opensRealm };
+  const onTheRealm = await waitFor(browser, (seen) => seen.playable && isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
+  return { opensRealm, enteredOn: onTheRealm ? "hex" : null, ...(await goTo("Map", "map")({ browser })) };
+}
+
+function enteredAsTheRuleOpens({ seen, played }) {
+  if (played?.opensRealm === true && played.enteredOn !== "hex")
+    return failed("the realm has no Barracks yet, so the entry must open on the realm, and it did not");
+  return inScene("map")({ seen });
 }
 
 function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
@@ -6462,6 +6482,7 @@ function s1RehearsalSteps() {
       play: (context) => readOwnAspect(context, shared),
       sends: 0,
     }),
+    { ...FRONTIER_MAP.opening[0], name: "ally-on-map", as: "ally", play: goTo("Map", "map") },
     rehearsalStep({
       name: "ally-sends-an-army",
       as: "ally",
