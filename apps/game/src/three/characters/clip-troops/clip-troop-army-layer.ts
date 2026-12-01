@@ -1,6 +1,8 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import type { Euler, Scene, Vector3 } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
+import { armyGroundSpeed } from "../../constants/army-constants";
+import type { ArmyPace } from "../../types/army";
 import {
   createTroopTriumphEffect,
   disposeTroopTriumphEffect,
@@ -8,6 +10,7 @@ import {
   type TroopTriumphEffect,
 } from "../../effects/triumph-troop-vfx";
 import { worldYawBetween } from "../../utils/unit-facing";
+import { pickClipVariant } from "../clip-variants";
 import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { T1_CLIP_TROOP_MODELS, type ClipTroopModel } from "./clip-troop-models";
 import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
@@ -18,6 +21,7 @@ export interface ClipTroopArmyPresentation {
   entityId: number;
   category: TroopType;
   motion: ClipTroopMotion;
+  groundSpeed: number;
   position: Vector3;
   rotation?: Euler;
   color: string;
@@ -52,7 +56,7 @@ export interface CombatClips {
   played: Promise<void>;
 }
 
-const STRIKE_CLIP = "attack";
+const STRIKE_ACTION = "attack";
 const BLOW_TAKEN_CLIP = "hit";
 const FALLEN_LINGER_SECONDS = 1.5;
 
@@ -66,9 +70,13 @@ export function resolveClipTroopModel(
   return !isNaval && tier === TroopTier.T1 ? T1_CLIP_TROOP_MODELS[category] : undefined;
 }
 
+export const armyGroundSpeedOf = (category: TroopType, tier: TroopTier, isNaval: boolean, pace: ArmyPace): number =>
+  armyGroundSpeed(pace, resolveClipTroopModel(category, tier, isNaval)?.strideSpeeds);
+
 export interface ClipTroopArmyLayerOptions {
   loadTemplate?: LoadTemplate;
   loadEmblem?: LoadEmblem;
+  random?: () => number;
 }
 
 export class ClipTroopArmyLayer {
@@ -78,6 +86,7 @@ export class ClipTroopArmyLayer {
   private readonly desiredEntityIds = new Set<number>();
   private readonly loadTemplate: LoadTemplate;
   private readonly loadEmblem: LoadEmblem;
+  private readonly random: () => number;
   private shadowsEnabled = false;
   private disposed = false;
 
@@ -88,6 +97,7 @@ export class ClipTroopArmyLayer {
   ) {
     this.loadTemplate = options?.loadTemplate ?? loadClipTroopTemplate;
     this.loadEmblem = options?.loadEmblem ?? loadTroopShieldEmblem;
+    this.random = options?.random ?? Math.random;
   }
 
   async prewarmTemplates(categories: Iterable<TroopType> = Object.values(TroopType)): Promise<void> {
@@ -164,7 +174,10 @@ export class ClipTroopArmyLayer {
     const { position, rotation } = record.actor.object;
     record.combatYaw = worldYawBetween(position, target, rotation.y);
     rotation.set(0, record.combatYaw, 0);
-    return record.actor.playOnce(STRIKE_CLIP, onHit);
+    return record.actor.playOnce(
+      pickClipVariant(record.actor.clipNames, STRIKE_ACTION, this.random) ?? STRIKE_ACTION,
+      onHit,
+    );
   }
 
   takeBlow(entityId: number, attacker?: Vector3): Promise<void> {
@@ -333,4 +346,10 @@ function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyP
   else if (presentation.rotation) actor.object.rotation.copy(presentation.rotation);
   else actor.object.rotation.set(0, 0, 0);
   actor.play(presentation.motion);
+  actor.setPlaybackRate(strideRate(record.category, presentation));
+}
+
+function strideRate(category: TroopType, { motion, groundSpeed }: ClipTroopArmyPresentation): number {
+  const strideSpeed = motion === "idle" ? undefined : T1_CLIP_TROOP_MODELS[category].strideSpeeds?.[motion];
+  return strideSpeed && groundSpeed ? groundSpeed / strideSpeed : 1;
 }

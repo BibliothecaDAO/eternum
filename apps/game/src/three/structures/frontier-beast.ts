@@ -24,7 +24,7 @@ interface FrontierBeastEntry {
 }
 
 export const FRONTIER_BEASTS = {
-  troll: { path: modelPath("frontier/beast-troll.glb") },
+  troll: { path: modelPath("frontier/rigged/beast-orc.glb"), rigged: true },
   wyvern: { path: modelPath("frontier/rigged/beast-dragon.glb"), rigged: true },
   hydra: { path: modelPath("frontier/beast-hydra.glb") },
   wraith: { path: modelPath("frontier/rigged/beast-wraith.glb"), rigged: true },

@@ -22,6 +22,7 @@ import { fallLandsTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
 import { worldYawBetween } from "@/three/utils/unit-facing";
+import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
 import type { BeastMotionAction } from "./beast-motion";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
 import { createRiggedBeastLayerMaterial, type BeastLayer } from "./frontier-model";
@@ -51,10 +52,22 @@ export interface RiggedBeastSpec {
   readonly fitScale: number;
   readonly idleHeight: number;
   readonly attack: RiggedAttackEffect;
+  readonly attackVariants?: Readonly<Record<string, RiggedAttackEffect>>;
   readonly aura?: { readonly school: SpellSchool; readonly bone: string };
 }
 
 export const RIGGED_BEAST_SPECS = {
+  troll: {
+    species: "troll",
+    path: FRONTIER_BEASTS.troll.path,
+    fitScale: 1.7 / 0.85,
+    idleHeight: 0.57,
+    attack: { kind: "blow", at: 0.97, point: [0.329, 0.077, 0.374] },
+    attackVariants: {
+      attack_2: { kind: "blow", at: 1.5, point: [-0.029, 0.034, -0.254] },
+      attack_3: { kind: "blow", at: 2.73, point: [0.057, 0.001, 0.721] },
+    },
+  },
   cyclops: {
     species: "cyclops",
     path: FRONTIER_BEASTS.cyclops.path,
@@ -108,13 +121,9 @@ export const RIGGED_BEAST_SPECS = {
   },
 } as const satisfies Record<RiggedBeastSpecies, RiggedBeastSpec>;
 
-export const RIGGED_BEAST_LIST: readonly RiggedBeastSpec[] = [
-  RIGGED_BEAST_SPECS.cyclops,
-  RIGGED_BEAST_SPECS.golem,
-  RIGGED_BEAST_SPECS.wyvern,
-  RIGGED_BEAST_SPECS["dark-fey"],
-  RIGGED_BEAST_SPECS.wraith,
-];
+export const RIGGED_BEAST_LIST: readonly RiggedBeastSpec[] = RIGGED_FRONTIER_BEAST_SPECIES.map(
+  (species) => RIGGED_BEAST_SPECS[species],
+);
 
 export const RIGGED_BEAST_COUNT = RIGGED_BEAST_LIST.length;
 
@@ -223,7 +232,7 @@ export class RiggedBeastActor {
   private readonly casterId = nextCasterId++;
   private readonly template: GLTF;
   private readonly baseMaterials = new Map<Mesh, Material | Material[]>();
-  private readonly clips: Partial<Record<BeastMotionAction, AnimationAction>> = {};
+  private readonly clips = new Map<string, AnimationAction>();
   private readonly attackBone: Object3D | null;
   private readonly auraBone: Object3D | null;
   private renderScale = 1;
@@ -251,9 +260,7 @@ export class RiggedBeastActor {
       if (node instanceof Mesh) this.baseMaterials.set(node, node.material);
     });
     this.mixer = new AnimationMixer(this.root);
-    for (const clip of template.animations) {
-      this.clips[clip.name as BeastMotionAction] = this.mixer.clipAction(clip);
-    }
+    for (const clip of template.animations) this.clips.set(clip.name, this.mixer.clipAction(clip));
     this.attackBone = this.spec.attack.kind === "blow" ? null : requireBone(this.root, this.spec.attack.bone, species);
     this.auraBone = this.spec.aura ? requireBone(this.root, this.spec.aura.bone, species) : null;
     this.playAction("idle");
@@ -286,7 +293,7 @@ export class RiggedBeastActor {
   }
 
   public playOnce(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): Promise<void> {
-    if (!this.clips[action] || action === "idle") return Promise.resolve();
+    if (!this.hasAction(action) || action === "idle") return Promise.resolve();
     this.playAction(action, options);
     return new Promise((resolve) => {
       this.settle?.();
@@ -295,7 +302,8 @@ export class RiggedBeastActor {
   }
 
   public playAction(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): void {
-    const next = this.clips[action] ?? this.clips.idle;
+    const variant = action === "idle" ? action : (pickClipVariant([...this.clips.keys()], action) ?? action);
+    const next = this.clips.get(variant) ?? this.clips.get("idle");
     if (!next) return;
     const busy = !options.forceRestart && this.playing === next && next.isRunning();
     if (busy) return;
@@ -309,14 +317,14 @@ export class RiggedBeastActor {
       this.combatYaw = null;
       this.root.rotation.set(0, this.restRotationY, 0);
     }
-    const looping = next === this.clips.idle;
+    const looping = next === this.clips.get("idle");
     next.reset();
     next.setLoop(looping ? LoopRepeat : LoopOnce, looping ? Infinity : 1);
     next.clampWhenFinished = !looping;
     if (this.playing && this.playing !== next) next.crossFadeFrom(this.playing, CROSSFADE_SECONDS, false);
     next.play();
     this.playing = next;
-    this.activeAction = next === this.clips[action] ? action : "idle";
+    this.activeAction = next === this.clips.get(variant) ? action : "idle";
     this.effectShown = false;
     this.returnToIdleAfterOneShot = Boolean(options.returnToIdle && !looping && action !== "death");
   }
@@ -343,8 +351,7 @@ export class RiggedBeastActor {
   }
 
   private startFalling(targetPosition?: Readonly<Vector3>): void {
-    const death = this.clips.death;
-    if (!death) return this.landFall();
+    if (!this.hasAction("death")) return this.landFall();
     this.playAction("death", { targetPosition });
   }
 
@@ -355,8 +362,7 @@ export class RiggedBeastActor {
   }
 
   private hasFallLanded(): boolean {
-    const death = this.clips.death;
-    return this.fall !== null && death !== undefined && this.playing === death && hasLanded(death);
+    return this.fall !== null && this.isPlayingDeath() && this.playing !== null && hasLanded(this.playing);
   }
 
   public awaitsDeath(): boolean {
@@ -369,12 +375,16 @@ export class RiggedBeastActor {
     settle?.();
   }
 
+  public hasAction(action: BeastMotionAction): boolean {
+    return clipVariantsOf([...this.clips.keys()], action).length > 0;
+  }
+
   public isPlayingDeath(): boolean {
-    return this.activeAction === "death" && this.playing === this.clips.death;
+    return this.activeAction === "death";
   }
 
   public isDeathFinished(): boolean {
-    const death = this.clips.death;
+    const death = this.playing;
     if (!this.isPlayingDeath() || !death) return false;
     return !death.isRunning() || death.time >= death.getClip().duration - 0.02;
   }
@@ -424,8 +434,10 @@ export class RiggedBeastActor {
   }
 
   private showAttack(effects: RiggedBeastEffects, deltaSeconds: number): void {
-    if (!this.playing || this.playing !== this.clips.attack || !this.playing.isRunning()) return;
-    const { attack } = this.spec;
+    if (this.activeAction !== "attack" || !this.playing || !this.playing.isRunning()) return;
+    const clip = this.playing.getClip().name;
+    const attack = clip === "attack" ? this.spec.attack : this.spec.attackVariants?.[clip];
+    if (!attack) return;
     const scale = this.renderScale;
     const seconds = this.playing.time;
     const yaw = this.root.rotation.y;
@@ -480,8 +492,7 @@ export class RiggedBeastActor {
   }
 
   private showFall(effects: RiggedBeastEffects): void {
-    const death = this.clips.death;
-    if (this.effectShown || !death || this.playing !== death || !hasLanded(death)) return;
+    if (this.effectShown || !this.isPlayingDeath() || !this.playing || !hasLanded(this.playing)) return;
     this.effectShown = true;
     effects.dust(this.position, this.renderScale);
   }
@@ -612,7 +623,7 @@ export class RiggedBeastLayer {
 
   public triggerCombat(
     entityId: ID,
-    options: { targetPosition?: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void> },
+    options: { targetPosition?: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void>; struck?: boolean },
   ): Promise<void> | null {
     const actor = this.actors.get(entityId);
     if (!actor) return null;
@@ -620,7 +631,8 @@ export class RiggedBeastLayer {
       const fell = actor.fallAt(options.fallsAt ?? null, options.targetPosition);
       return this.visible ? fell : Promise.resolve();
     }
-    const played = actor.playOnce("attack", {
+    const survived = options.struck && actor.hasAction("hit") ? "hit" : "attack";
+    const played = actor.playOnce(survived, {
       targetPosition: options.targetPosition,
       returnToIdle: true,
       forceRestart: true,

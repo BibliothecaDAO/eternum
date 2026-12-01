@@ -234,6 +234,44 @@ describe("rigged Frontier beasts runtime", () => {
 
     expect(clone.length).toBeGreaterThan(1);
     expect([...forgotten].sort()).toEqual(clone.sort());
+  });
+
+  it("plays its hit when struck and still standing, and one of its attack clips, picked at random, when it attacks", async () => {
+    const marked = (name: string, mark: number) =>
+      new AnimationClip(name, 1.5, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, 1.5], [mark, mark])]);
+    const clips = { idle: 0, attack: 1, attack_2: 2, attack_3: 3, hit: 4, death: 5 };
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => ({
+      ...makeRiggedGltf("troll"),
+      animations: Object.entries(clips).map(([name, mark]) => marked(name, mark)),
+    }));
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const layer = new RiggedBeastLayer(scene, { getCamera: () => camera, compilePipelines: async () => {} });
+    await layer.ensureSpecies("troll");
+    layer.mount(1, {
+      species: "troll",
+      position: new Vector3(0, 0, 0),
+      rotationY: 0,
+      catalogScale: beastOfModel("troll").scale,
+      layer: 0,
+    });
+    const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
+    const after = (combat: { defeated: boolean; struck?: boolean }) => {
+      layer.triggerCombat(1, { targetPosition: new Vector3(0, 0, 4), ...combat });
+      layer.update(0.5);
+      const shown = playing();
+      layer.update(3);
+      return shown;
+    };
+    const random = vi.spyOn(Math, "random");
+
+    expect(after({ defeated: false, struck: true })).toBe(clips.hit);
+    expect(
+      [0, 0.5, 0.9].map((roll) => {
+        random.mockReturnValue(roll);
+        return after({ defeated: false });
+      }),
+    ).toEqual([clips.attack, clips.attack_2, clips.attack_3]);
     layer.dispose();
   });
 

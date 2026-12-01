@@ -24,6 +24,7 @@ type CombatPresentationArmies = {
 export interface StructureFight {
   targetPosition: Readonly<Vector3>;
   defeated: boolean;
+  struck: boolean;
   fallsAt?: Promise<void>;
 }
 
@@ -65,13 +66,16 @@ export class WorldmapCombatPresentation {
     const clips = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, landing);
     const played = arrowsLand ? [clips.played, arrowsLand] : [clips.played];
     if (attackerStructureHex && this.deps.onStructureCombat) {
-      played.push(this.deps.onStructureCombat(attackerId, { targetPosition: target, defeated: attackerFell }));
+      played.push(
+        this.deps.onStructureCombat(attackerId, { targetPosition: target, defeated: attackerFell, struck: false }),
+      );
     }
     if (defenderStructureHex && this.deps.onStructureCombat) {
       played.push(
         this.deps.onStructureCombat(defenderId, {
           targetPosition: origin,
           defeated: defenderFell,
+          struck: true,
           fallsAt: clips.blow,
         }),
       );

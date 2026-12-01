@@ -107,6 +107,7 @@ export class EndgameFixtureScene {
           category: TroopType.Knight,
           entityId: i * 2 + j + 1,
           motion: "idle" as const,
+          groundSpeed: 0,
           position: new Vector3(w.x, terrain.sampleHeight(w.x, w.z), w.z),
           rotation: new Euler(0, i, 0),
           color: i % 2 ? "#a33b39" : "#e1b955",

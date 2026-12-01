@@ -225,6 +225,7 @@ class BiomesLabArmies {
             entityId,
             category: troop.category,
             motion: "idle" as const,
+            groundSpeed: 0,
             position: instance.position,
             rotation: instance.rotation,
             color: SIDE_HEX.own,

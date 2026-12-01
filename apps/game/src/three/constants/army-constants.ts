@@ -15,7 +15,14 @@ export const ARMY_MODEL_SCALE = 0.3;
 export const ARMY_PLATE_HEIGHT = 1.45;
 /** The tallest army as drawn over its tile, a T3 ship (army-plate-height.test.ts measures it). */
 export const ARMY_MODEL_TOP = 1.28;
+export const ARMY_MOVEMENT_SPEED = 3.75;
 export const ARMY_PACE_SPEED: Record<ArmyPace, number> = { walk: 1, run: 1.5 };
+export const STRIDE_CADENCE = 1.6;
+
+export const armyGroundSpeed = (pace: ArmyPace, strideSpeeds?: Readonly<Record<ArmyPace, number>>): number =>
+  strideSpeeds ? strideSpeeds[pace] * STRIDE_CADENCE : ARMY_MOVEMENT_SPEED * ARMY_PACE_SPEED[pace];
+
+export const ORDER_PACE = { explore: "walk", move: "run" } as const satisfies Record<string, ArmyPace>;
 
 export const TROOP_TO_MODEL: Record<TroopType, Record<TroopTier, ModelType>> = {
   [TroopType.Knight]: {

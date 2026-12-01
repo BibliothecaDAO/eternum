@@ -126,7 +126,7 @@ describe("Pure-maths beast motion module", () => {
   });
 
   it("runs nothing off screen and performs zero buffer uploads while steady", () => {
-    const controller = createBeastMotionController("troll", 4);
+    const controller = createBeastMotionController("ettin", 4);
     controller.setPlacementAt(0, new Matrix4().makeTranslation(1, 0, 1));
     controller.setPlacementAt(1, new Matrix4().makeTranslation(240, 0, 240));
 
@@ -142,7 +142,7 @@ describe("Pure-maths beast motion module", () => {
     controller.update(0.5, [0, 1], offscreenContext);
     expect(controller.getStateAt(0, 0.5).active).toBe(true);
     expect(controller.getStateAt(1, 0.5).active).toBe(false);
-    expect(evaluateBeastMotionDisplacement("troll", [0, 0.7, 0], controller.getStateAt(1, 0.5))).toEqual([0, 0, 0]);
+    expect(evaluateBeastMotionDisplacement("ettin", [0, 0.7, 0], controller.getStateAt(1, 0.5))).toEqual([0, 0, 0]);
 
     controller.playActionAt(1, "attack", 0.5);
     expect(controller.getStateAt(1, 0.5).action).toBe("idle");
