@@ -1,8 +1,8 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { l2Provider } from "@/runtime/l2-rpc";
-import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
+import { AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
@@ -43,7 +43,14 @@ export const PayWith = ({
 }) => {
   const tokens = payTokensFor(quote);
   const [chosen, setChosen] = useState<PayToken["key"] | null>(null);
-  const [pressed, setPressed] = useState(false);
+  const [sending, setSending] = useState(false);
+  const reportSending = useCallback(
+    (now: boolean) => {
+      setSending(now);
+      onSendingChange?.(now);
+    },
+    [onSendingChange],
+  );
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
   if (reading.pending) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
   if (reading.affordable.length === 0 && reading.failure)
@@ -66,34 +73,27 @@ export const PayWith = ({
       <PayTokenPicker
         tokens={options}
         chosenKey={paying.key}
-        disabled={pressed}
+        disabled={sending}
         iconOf={({ key }) => PAY_TOKEN_ICONS[key]}
         priceOf={({ token, estimate }) =>
           costOf(token, token.key === paying.key && reading.payment ? reading.payment.cost : estimate)
         }
         detailOf={({ token, held }) => FRAGMENTS_PAGE_WORDS.holds(unitsOf(held, token))}
-        onChoose={({ key }) => {
-          setChosen(key);
-          setPressed(false);
-        }}
+        onChoose={({ key }) => setChosen(key)}
       />
       <ChosenPayment
-        pressed={pressed}
-        onPress={() => setPressed(true)}
         reading={reading}
         token={paying}
         cents={cents}
         payer={payer}
         onSent={onSent}
-        onSendingChange={onSendingChange}
+        onSendingChange={reportSending}
       />
     </div>
   );
 };
 
 const ChosenPayment = ({
-  pressed,
-  onPress,
   reading,
   token,
   cents,
@@ -101,8 +101,6 @@ const ChosenPayment = ({
   onSent,
   onSendingChange,
 }: {
-  pressed: boolean;
-  onPress: () => void;
   reading: ReturnType<typeof useTokenPayments>;
   token: PayToken;
   cents: number;
@@ -115,18 +113,13 @@ const ChosenPayment = ({
   if (!reading.payment) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
   if (reading.payingHeld < reading.payment.most)
     return <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.tooLittle(cents, [token.symbol])} />;
-  if (!pressed)
-    return (
-      <AppButton kind="primary" size="lg" icon={PAY_TOKEN_ICONS[token.key]} data-starknet-pay={token.key} onClick={onPress}>
-        {FRAGMENTS_PAGE_WORDS.payIn(cents, token.symbol)}
-      </AppButton>
-    );
   return (
     <Suspense fallback={<Loading />}>
       <WalletSign
         key={token.key}
         owner={payer}
         calls={reading.payment.calls}
+        action={FRAGMENTS_PAGE_WORDS.payIn(cents, token.symbol)}
         lordsBought={reading.payment.lordsBought}
         onSent={onSent}
         onSendingChange={onSendingChange}

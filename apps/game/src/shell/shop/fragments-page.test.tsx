@@ -207,8 +207,8 @@ const press = (container: HTMLElement, text: string) =>
   );
 
 const payInChosenToken = async (container: HTMLElement) => {
-  await settled(() => expect(container.querySelector("[data-starknet-pay]")).not.toBeNull());
-  await act(async () => container.querySelector<HTMLButtonElement>("[data-starknet-pay]")!.click());
+  await settled(() => expect(container.querySelector("[data-wallet-action]")).not.toBeNull());
+  await act(async () => container.querySelector<HTMLButtonElement>("[data-wallet-action]")!.click());
 };
 
 const settled = async (check: () => void) => {
@@ -268,7 +268,6 @@ it("offers the store's Fragment bundles in dollars without steering Seal buyers 
   ]);
   expect(packs.map((pack) => pack.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
   expect(page.querySelector('[data-fragment-bundle="1000"]')?.textContent).not.toContain(SHOP_WORDS.pass);
-  expect(page.textContent).toContain("Pay with LORDS");
   expect(page.textContent).not.toContain("ETH");
   await press(page, "Pay $5.00");
   expect(price).toHaveBeenCalledWith(GAME, 500);
@@ -318,6 +317,7 @@ it("says a price that expired before the payment was read, and offers the packs 
   const page = await mountOpenDrawer();
   await press(page, "500 Fragments");
   await press(page, "Pay $5.00");
+  await payInChosenToken(page);
   await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.quote_expired));
   await press(page, "Get Fragments");
   expect(page.querySelector("[data-fragment-packs]")).not.toBeNull();
@@ -361,7 +361,7 @@ it("asks the wallet nothing until the player presses Pay in the token it chose",
   const page = await mountOpenDrawer();
   await press(page, "Pay $5.00");
   await settled(() =>
-    expect(page.querySelector("[data-starknet-pay]")?.textContent).toContain(FRAGMENTS_PAGE_WORDS.payIn(500, "LORDS")),
+    expect(page.querySelector("[data-wallet-action]")?.textContent).toContain(FRAGMENTS_PAGE_WORDS.payIn(500, "LORDS")),
   );
   expect(wallet.transactions()).toEqual([]);
   await payInChosenToken(page);
@@ -751,6 +751,7 @@ it("reads the quest bonus of the shop's own game on the card, at checkout and on
   await act(async () => page.querySelector<HTMLButtonElement>('[data-direct-buy="pack:Welcome"]')!.click());
   expect(rewardsShown(page.querySelector('[data-direct-checkout="pack:Welcome"]'))).toEqual(itemsOf(welcome, 25));
   await press(page, FRAGMENTS_PAGE_WORDS.pay(SHOP_PACK_PRICE_CENTS.Welcome));
+  await payInChosenToken(page);
   await settled(() => expect(document.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());
   expect(rewardsShown(document.querySelector('[data-fragments-delivered="pack"]'))).toEqual(itemsOf(welcome, 25));
 });
@@ -1039,6 +1040,7 @@ it("closes the drawer from its header on every step, the pay step too, and locks
   await act(async () => signing.querySelector<HTMLButtonElement>('[data-direct-buy="seal"]')!.click());
   await press(signing, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
   await settled(() => expect(signing.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  await payInChosenToken(signing);
   await settled(() =>
     expect(signing.querySelector(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)).toBeNull(),
   );

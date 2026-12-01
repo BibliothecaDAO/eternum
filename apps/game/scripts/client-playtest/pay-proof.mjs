@@ -495,7 +495,7 @@ async function captureLabPayPicker({ browser, extraScreenshot }) {
   const offered = await until(
     () =>
       browser.read(
-        `JSON.stringify(document.querySelector("[data-starknet-pay]") ? [...document.querySelectorAll("[data-pay-tokens] button")].map((button) => button.textContent) : null)`,
+        `JSON.stringify(document.querySelector("[data-wallet-action]") ? [...document.querySelectorAll("[data-pay-tokens] button")].map((button) => button.textContent) : null)`,
       ),
     Date.now() + WAIT_MS,
   );
@@ -503,7 +503,7 @@ async function captureLabPayPicker({ browser, extraScreenshot }) {
   extraScreenshot("pay-picker");
   click(browser, "[data-pay-tokens] button", "ETH");
   const payIn = await until(
-    () => browser.read(`JSON.stringify(document.querySelector('[data-starknet-pay="eth"]')?.textContent ?? null)`),
+    () => browser.read(`JSON.stringify(document.querySelector('[data-wallet-action]')?.textContent ?? null)`),
     Date.now() + WAIT_MS,
   );
   extraScreenshot("pay-in-eth");
