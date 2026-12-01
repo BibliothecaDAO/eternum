@@ -2,20 +2,17 @@
   position: fixed;
   z-index: 45;
   display: flex;
-  width: 0;
+  width: max-content;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding-bottom: var(--victory-burst-lift);
-  overflow: visible;
-  translate: 0 -100%;
   pointer-events: none;
   animation: victory-burst-goes var(--victory-burst-ms) var(--hud-ease) forwards;
 }
 .victory-burst__ring {
   position: absolute;
   top: 28px;
-  left: 0;
+  left: 50%;
   width: 240px;
   height: 240px;
   translate: -50% -50%;
@@ -70,7 +67,7 @@
 @keyframes victory-burst-word {
   from {
     opacity: 0;
-    translate: 0 -40px;
+    translate: 0 calc(-1 * var(--victory-burst-drop));
   }
 }
 @keyframes victory-burst-goes {

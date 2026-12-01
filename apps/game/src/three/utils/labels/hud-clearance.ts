@@ -21,7 +21,7 @@ const HUD_TOP_ATTRIBUTE = "data-hud-top";
 export const HUD_TOP_MARK = { [HUD_TOP_ATTRIBUTE]: "" };
 
 /** A rectangle on screen, in CSS pixels. */
-interface ScreenArea {
+export interface ScreenArea {
   left: number;
   top: number;
   right: number;
@@ -57,6 +57,19 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
     bottom: Math.min(viewport.height, ...feet.map((foot) => foot.top)),
   };
 }
+
+export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => void) => {
+  const read = () => follow(openMapArea({ width: window.innerWidth, height: window.innerHeight }));
+  const observer = new ResizeObserver(read);
+  const edges = [HUD_COLUMN_ATTRIBUTE, HUD_FOOT_ATTRIBUTE, HUD_TOP_ATTRIBUTE, SHEET_ATTRIBUTE];
+  for (const edge of document.querySelectorAll(edges.map((name) => `[${name}]`).join())) observer.observe(edge);
+  window.addEventListener("resize", read);
+  read();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", read);
+  };
+};
 
 /** Whether a point on screen stands in the map's open area: what the HUD sends the camera to is already in sight there. */
 export const inOpenMapArea = (
