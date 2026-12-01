@@ -241,6 +241,28 @@ describe("the shop", () => {
     expect(held.onBuyGiftSeal).toHaveBeenCalledOnce();
   });
 
+  it("takes no second payment for the Seal, in Fragments or dollars, while one in Fragments is being sent", () => {
+    for (const [sending, busy] of [
+      [{ gifting: true }, SHOP_WORDS.gifting],
+      [{ pass: { held: false, buying: true, onBuy: () => {} } }, SHOP_WORDS.getting],
+    ] as const) {
+      view({ fragments: 1_500 });
+      act(() => buyCard("seal")!.click());
+      const { onDirectCheckout } = view({ fragments: 1_500, ...sending });
+      for (const label of [SHOP_WORDS.forMe, SHOP_WORDS.asGift]) {
+        act(() => sealFor(label).click());
+        const dollars = confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+        expect(dollars?.disabled).toBe(true);
+        act(() => dollars!.click());
+        const main = host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type");
+        expect(main?.disabled).toBe(true);
+        expect(main?.textContent).toContain(busy);
+      }
+      expect(onDirectCheckout).not.toHaveBeenCalled();
+      cancelConfirm();
+    }
+  });
+
   it("holds the Fragment payment while the Fragments fall short, says how many more, and still takes dollars", () => {
     view({});
     act(() => buyCard("seal")!.click());

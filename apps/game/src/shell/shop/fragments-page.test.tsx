@@ -835,6 +835,20 @@ it("keeps an unanswered Seal payment held after the player leaves the Shop and c
   await settled(() => expect(payInConfirm("fragments")?.disabled).toBe(false));
 });
 
+it("says a Seal payment was refused to a player who left the Shop before the game answered", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
+  const give = await payForAGiftWithoutAnAnswer(await mount("/shop"));
+  await unmounts.pop()!();
+  const back = await mount("/shop");
+  await give("REJECTED");
+  await settled(() =>
+    expect(back.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(SHOP_WORDS.giftFailed),
+  );
+  await unmounts.pop()!();
+  const later = await mount("/shop");
+  expect(later.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(SHOP_WORDS.giftFailed);
+});
+
 it("sends one Seal payment for a double press", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
   const page = await mount("/shop");

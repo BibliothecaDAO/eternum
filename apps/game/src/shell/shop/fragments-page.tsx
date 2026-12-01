@@ -260,7 +260,7 @@ const SEAL_CALL_WORDS = {
 
 const sealCallOf = (spend: SealFragments | null, call: SealCall) => ({
   spend: spend && (() => spend.buy(call)),
-  busy: spend?.sending ? SEAL_CALL_WORDS[spend.sending].busy : undefined,
+  busy: spend?.sending ? SEAL_CALL_WORDS[spend.sending].busy : null,
 });
 
 const SealNote = ({ spend, gift }: { spend: SealFragments | null; gift: boolean }) => {

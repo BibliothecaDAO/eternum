@@ -1,6 +1,5 @@
 import { DeviceLimitError, DeviceRemovedError } from "@bibliothecadao/eternum";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { create } from "zustand";
 
 import { resolveEntryContextFromLandingSelection } from "@/game-entry/context";
@@ -21,7 +20,14 @@ export interface SealFragments {
   readonly buy: (call: SealCall) => Promise<void>;
 }
 
-const useSealPayments = create<Record<string, SealCall | undefined>>(() => ({}));
+interface SealPayment {
+  readonly sending: SealCall | null;
+  readonly failed: SealCall | null;
+}
+
+const NO_SEAL_PAYMENT: SealPayment = { sending: null, failed: null };
+
+const useSealPayments = create<Record<string, SealPayment | undefined>>(() => ({}));
 
 export const useSealFragments = (game: ShopGameRef | null, owner: string): SealFragments | null => {
   const directory = useDirectory();
@@ -29,19 +35,16 @@ export const useSealFragments = (game: ShopGameRef | null, owner: string): SealF
   const queryClient = useQueryClient();
   const fragments = useShopGameEntry(game)?.player_state?.fragments ?? null;
   const key = `${game?.chainId}:${game?.gameId}:${owner}`;
-  const sending = useSealPayments((state) => state[key]) ?? null;
-  const [failed, setFailed] = useState<SealCall | null>(null);
+  const payment = useSealPayments((state) => state[key]) ?? NO_SEAL_PAYMENT;
   if (!game || fragments === null) return null;
 
   const buy = async (call: SealCall) => {
-    if (useSealPayments.getState()[key]) return;
-    useSealPayments.setState({ [key]: call });
-    setFailed(null);
-    const payment = sendSealCall(game, owner, call, failed !== null).finally(() =>
-      useSealPayments.setState({ [key]: undefined }),
-    );
-    await payment.then(
+    const before = useSealPayments.getState()[key] ?? NO_SEAL_PAYMENT;
+    if (before.sending) return;
+    useSealPayments.setState({ [key]: { sending: call, failed: null } });
+    await sendSealCall(game, owner, call, before.failed !== null).then(
       (block) => {
+        useSealPayments.setState({ [key]: undefined });
         if (block === null) void directory.refetch();
         else awaitDirectoryBlock(block);
         if (call === "buy_gift_seal") void invalidateGiftedSealCodes(queryClient, owner);
@@ -49,11 +52,11 @@ export const useSealFragments = (game: ShopGameRef | null, owner: string): SealF
       (error: unknown) => {
         if (error instanceof DeviceRemovedError || error instanceof DeviceLimitError)
           markGameplayAccountUnavailable(error);
-        setFailed(call);
+        useSealPayments.setState({ [key]: { sending: null, failed: call } });
       },
     );
   };
-  return { fragments, sending, failed, buy };
+  return { fragments, ...payment, buy };
 };
 
 async function sendSealCall(game: ShopGameRef, realmsId: string, call: SealCall, retrying: boolean) {

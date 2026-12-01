@@ -218,11 +218,12 @@ export const ShopView = ({
 }: ShopViewProps) => {
   const webCheckout = allowsWebCheckout();
   const [asking, setAsking] = useState<Asking | null>(null);
+  const busy = sealBusy(pass, gifting);
   const seal = pass
     ? sealSales({
         held: pass.held,
-        me: { spend: pass.held ? null : pass.onBuy },
-        gift: { spend: onBuyGiftSeal },
+        me: { spend: pass.held ? null : pass.onBuy, busy },
+        gift: { spend: onBuyGiftSeal, busy },
         dollars: webCheckout,
       })
     : NO_SEAL_SALES;
@@ -285,7 +286,7 @@ export const ShopView = ({
                 buy={
                   sealCard && {
                     target: offerTarget.direct(sealCard.target),
-                    disabled: gifting || (pass?.held === false && pass.buying),
+                    disabled: busy !== null,
                     onBuy: () => setAsking({ kind: "seal", sealFor: firstSealFor(seal) }),
                   }
                 }
@@ -348,6 +349,11 @@ export const ShopView = ({
       {asking?.kind === "item" && onBuyItem && <ItemConfirm {...payer} item={asking.item} onBuyItem={onBuyItem} />}
     </>
   );
+};
+
+const sealBusy = (pass: PassState | null, gifting: boolean): string | null => {
+  if (gifting) return SHOP_WORDS.gifting;
+  return pass?.held === false && pass.buying ? SHOP_WORDS.getting : null;
 };
 
 type Asking =

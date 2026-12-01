@@ -24,7 +24,7 @@ interface SealSale {
   readonly target: DirectPurchaseTarget;
   readonly spend: (() => unknown) | null;
   readonly dollars: boolean;
-  readonly busy?: string;
+  readonly busy: string | null;
 }
 
 type SealSales = Record<SealFor, SealSale | null>;
@@ -158,13 +158,13 @@ const fragmentPay = (price: number, fragments: number, onPay: () => unknown, bus
 });
 
 const sealPays = (sale: SealSale, fragments: number, onDollars: () => void): readonly ShopPay[] => [
-  ...(sale.spend ? [fragmentPay(SEAL_FRAGMENTS, fragments, sale.spend, sale.busy)] : []),
+  ...(sale.spend ? [fragmentPay(SEAL_FRAGMENTS, fragments, sale.spend, sale.busy ?? undefined)] : []),
   ...(sale.dollars
     ? [
         {
           kind: "dollars" as const,
           verb: FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS),
-          disabled: sale.busy !== undefined,
+          disabled: sale.busy !== null,
           onPay: onDollars,
         },
       ]
