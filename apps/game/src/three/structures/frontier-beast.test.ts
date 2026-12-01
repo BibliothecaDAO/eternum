@@ -152,7 +152,7 @@ describe("Frontier guard identity", () => {
     const fourth = (category: StructureType, initialCount = 325) => facts(category, 3, initialCount);
     expect(readStandingFrontierBeast(fourth(StructureType.Camp), 1, 9)).toEqual({
       beast: "troll",
-      name: "Troll",
+      name: "Orc",
       scale: 0.85,
       idle: BEASTS.troll.idle,
     });
@@ -194,7 +194,7 @@ describe("Frontier guard identity", () => {
       "Wraith lift",
       "Banshee lift",
       "Lich lift",
-      "Troll breath",
+      "Orc breath",
       "Golem breath",
       "Ettin breath",
       "Fairy hover",
@@ -211,7 +211,7 @@ describe("Frontier guard identity", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);
     expect(named("herd")).toEqual(["Cyclops", "Hydra", "Tarrasque"]);
     expect(named("band")).toEqual(["Wraith", "Banshee", "Lich"]);
-    expect(named("camp")).toEqual(["Troll", "Golem", "Ettin"]);
+    expect(named("camp")).toEqual(["Orc", "Golem", "Ettin"]);
     expect(named("rift")).toEqual(["Fairy", "Kappa", "Kitsune"]);
     expect(named("ruin")).toEqual(["Wyvern", "Ammit", "Minotaur"]);
   });
