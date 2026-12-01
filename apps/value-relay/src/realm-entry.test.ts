@@ -166,11 +166,9 @@ it("asks for a retry when identity cannot say or the Seal RPC is down, maps non-
   );
   await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject({ status: 409, code: "game_ended" });
   io.admin.mockReset();
-  io.admin
-    .mockRejectedValueOnce(
-      new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('seal already held')." }),
-    )
-    .mockResolvedValueOnce(undefined);
+  io.admin.mockRejectedValueOnce(
+    new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('seal already held')." }),
+  );
   expect(await registerHomeSource(target, sealClaim)).toEqual({});
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
   io.seal.mockResolvedValue(false);
