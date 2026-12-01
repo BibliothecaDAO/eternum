@@ -119,7 +119,7 @@ vi.mock("../profile/profile-pages", () => ({
 }));
 
 import { splitLordsPayment } from "@realms-world/chain";
-import { IdentityRequestError } from "@realms-world/identity";
+import { createIdentityClient, IdentityRequestError } from "@realms-world/identity";
 import { ANCIENT_SEAL, formatCharge } from "@bibliothecadao/types";
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
@@ -1279,6 +1279,32 @@ it("surfaces 409 relay refusals cleanly on fragment bundle checkout, delivery po
   await settled(() => expect(deliveryPage.textContent).toContain(SHOP_WORDS.refused.game_ended));
   expect(deliveryPage.textContent).not.toContain("game_ended");
   expect(deliveryPage.textContent).not.toContain(TRY_AGAIN);
+  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+});
+
+it.each([
+  { rail: "starknet", hash: "0xdeadbeef", read: "fragmentPayment" },
+  { rail: "evm", hash: `0x${"ab".repeat(32)}`, read: "externalPayment" },
+] as const)("reads a $rail payment closed for a refund as a refund, though its amount is null", async (sent) => {
+  localStorage.setItem(
+    "realms.fragment-payment:realms-1",
+    JSON.stringify({ quoteId: QUOTE.id, hash: sent.hash, fragments: 500, rail: sent.rail }),
+  );
+  const closed = createIdentityClient({
+    apiUrl: "https://realms.test/api",
+    fetch: async () =>
+      Response.json({ error: "refund_due", refund: { token: QUOTE.token, wei: null } }, { status: 409 }),
+  });
+  const answered = vi.spyOn(identityClient, sent.read).mockImplementation(closed[sent.read]);
+  const page = await mountOpenDrawer();
+  await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.refund_due));
+  expect(answered).toHaveBeenCalledWith(sent.hash);
+  expect([...page.querySelectorAll("div")].map(({ textContent }) => textContent)).toContain(
+    `${FRAGMENTS_PAGE_WORDS.refused.refund_due}${FRAGMENTS_PAGE_WORDS.title}`,
+  );
+  expect(FRAGMENTS_PAGE_WORDS.refused.refund_due).toContain("refunded");
+  expect(page.textContent).not.toContain("refund_due");
+  expect(page.textContent).not.toContain(TRY_AGAIN);
   expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
 });
 

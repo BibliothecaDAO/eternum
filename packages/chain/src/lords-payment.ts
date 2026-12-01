@@ -80,7 +80,7 @@ export const lordsSplitPaidBy = (
   return { treasuryWei, veLordsWei, totalWei: treasuryWei + veLordsWei };
 };
 
-const transferOf = ({ keys, data }: PaymentEvent): Transfer | null => {
+export const transferOf = ({ keys, data }: PaymentEvent): Transfer | null => {
   if (keys.length === 0 || BigInt(keys[0]!) !== BigInt(TRANSFER_SELECTOR))
     return null;
   const [from, to, low, high] =

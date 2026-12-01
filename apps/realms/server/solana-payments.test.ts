@@ -88,7 +88,15 @@ describe("Solana mainnet USDC verification", () => {
         treasury: RAIL.treasury,
         quoteId: "other-quote",
       }),
-    ).toEqual({ status: "reverted" });
+    ).toEqual({ status: "unmatched" });
+
+    expect(
+      verifySolanaTransaction(buildSolanaTx({ meta: { err: null, preTokenBalances: [], postTokenBalances: [] } }), {
+        token: RAIL.usdc,
+        treasury: RAIL.treasury,
+        quoteId: "other-quote",
+      }),
+    ).toEqual({ status: "unrelated" });
 
     expect(
       verifySolanaTransaction(
@@ -121,7 +129,7 @@ describe("Solana mainnet USDC verification", () => {
         }),
         { token: RAIL.usdc, treasury: RAIL.treasury, quoteId: QUOTE_ID },
       ),
-    ).toEqual({ status: "reverted" });
+    ).toEqual({ status: "unmatched" });
   });
 
   it("queries confirmed commitment with redirect manual, checks signature status before pending, and refuses redirects and non-2xx responses", async () => {
@@ -249,8 +257,8 @@ describe("Solana mainnet USDC verification", () => {
       paidUnits: 50_000_000n,
       timestamp: 1_234,
     });
-    expect(verifySolanaTransaction(native, { ...expected, quoteId: "another-quote" })).toEqual({ status: "reverted" });
-    expect(verifySolanaTransaction(buildSolanaTx(), expected)).toEqual({ status: "reverted" });
+    expect(verifySolanaTransaction(native, { ...expected, quoteId: "another-quote" })).toEqual({ status: "unmatched" });
+    expect(verifySolanaTransaction(buildSolanaTx(), expected)).toEqual({ status: "unmatched" });
   });
 
   it("prices dollars in lamports from the Pyth SOL/USD push feed, refusing another feed or a stale price", async () => {
