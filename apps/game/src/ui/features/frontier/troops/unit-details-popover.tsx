@@ -483,11 +483,7 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
   return rows;
 }
 
-function usePopoverPosition(
-  trigger: RefObject<HTMLElement>,
-  popover: RefObject<HTMLElement>,
-  open: boolean,
-) {
+function usePopoverPosition(trigger: RefObject<HTMLElement>, popover: RefObject<HTMLElement>, open: boolean) {
   const toHud = useHudPixels();
   const [position, setPosition] = useState<{ left: number; top: number; above: boolean } | null>(null);
   useLayoutEffect(() => {
