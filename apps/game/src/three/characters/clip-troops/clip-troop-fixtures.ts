@@ -13,7 +13,7 @@ import {
 import type { ClipTroopTemplate } from "./clip-troop-actor";
 
 export const FAKE_CLIP_SECONDS = 1;
-export const FAKE_STRIKE_RELEASE_SECONDS = 0.15;
+const FAKE_STRIKE_RELEASE_SECONDS = 0.15;
 
 export function fakeClipTroopTemplate(
   clipNames: string[],
@@ -22,7 +22,8 @@ export function fakeClipTroopTemplate(
 ): ClipTroopTemplate {
   const scene = new Group();
   if (withShield) scene.add(shieldLogoPlate());
-  ["body", "mixamorigRightHand", ...headgear].forEach((name) => {
+  const strikes = clipNames.some((name) => name.startsWith("attack"));
+  ["body", ...(strikes ? ["mixamorigRightHand"] : []), ...headgear].forEach((name) => {
     const part = new Object3D();
     part.name = name;
     scene.add(part);

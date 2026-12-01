@@ -236,23 +236,23 @@ describe("the clip troop army layer", () => {
     layer.update(0.1);
     void layer.fight(1, 2, origin, target).then(() => landed.push("second"));
     for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
-    await Promise.resolve();
+    await new Promise((settled) => setTimeout(settled, 0));
     expect(landed).toEqual(["first", "second"]);
 
     let landArrows = () => {};
     const sends = vi.fn(() => new Promise<void>((landed) => (landArrows = landed)));
     let blown = false;
     void layer.fight(1, 2, origin, target, sends).then(() => (blown = true));
+    const settle = () => new Promise((settled) => setTimeout(settled, 0));
     layer.update(0.1);
-    await Promise.resolve();
+    await settle();
     expect(sends).not.toHaveBeenCalled();
     layer.update(0.1);
-    await Promise.resolve();
+    await settle();
     expect(sends).toHaveBeenCalledTimes(1);
     expect(blown).toBe(false);
     landArrows();
-    await Promise.resolve();
-    await Promise.resolve();
+    await settle();
     expect(blown).toBe(true);
   });
 
