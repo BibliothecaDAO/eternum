@@ -120,7 +120,6 @@ reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { setViewportWidth } from "../frame/test-viewport";
-import { heldLineOf } from "../play/seal-code";
 import { mergeAspectRosters } from "./glory-rows";
 import { SeasonPage } from "./season-page";
 import { DAY_BANNER_WORDS, POOL_NOT_PUBLISHED, SEASON_ERROR, SEASON_WORDS, WORDS } from "@/ui/design-system/kit/words";
@@ -380,7 +379,7 @@ it("with no season live, shows the last to end, and Past seasons lists the Playt
   }
 });
 
-it("marks a finished Season 1's Seal holders on its Glory board once the viewer's own code for it no longer counts", async () => {
+it("marks a finished Season 1's Seal holders on its Glory board", async () => {
   shards.open.mockImplementation(async () => ({ url: "http://herald.test", chainId: "0x52" }) as never);
   const members = [
     { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
@@ -402,7 +401,6 @@ it("marks a finished Season 1's Seal holders on its Glory board once the viewer'
   reads.directory = { data: { games: [] }, isError: false, isPending: false };
   reads.settled = { data: [seasonOne], isError: false, isPending: false };
   reads.useRealBoard = true;
-  expect(heldLineOf({ held: true, season: { chainId: "0x52", gameId: 1 } }, [])).toBeNull();
   const { container, unmount } = await mount(1440);
   try {
     const board = () => container.querySelector("[data-global-roster]");

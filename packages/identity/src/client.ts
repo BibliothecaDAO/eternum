@@ -203,7 +203,7 @@ const sealCodeSchema = Schema.Struct({
     Schema.Struct({
       kind: Schema.Literals(REDEEM_CODE_KINDS),
       queued: Schema.Boolean,
-      season: Schema.optional(codeSeasonSchema),
+      season: Schema.optional(Schema.Struct({ ...codeSeasonSchema.fields, open: Schema.Boolean })),
     }),
   ),
 });

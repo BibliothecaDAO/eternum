@@ -11,7 +11,7 @@ import { heldRealms, holdsRealm } from "./realm-holdings";
 import { realmsIdsOfAccounts } from "./realms-accounts";
 import { readLinkedWallet } from "./linked-wallet";
 import { grantsSealIn } from "./seal-codes";
-import { namedGame, type NamedGame } from "./shop-game";
+import type { NamedGame } from "./shop-game";
 
 /** Only a service binding exposes these reads; they have no public HTTP route. */
 export class ValueIdentity extends WorkerEntrypoint<IdentityEnv> {
@@ -64,7 +64,7 @@ export class ValueIdentity extends WorkerEntrypoint<IdentityEnv> {
     return user ? realmsAccountAddress(user.realmsId, ACCOUNT_CLASS_HASH, await this.env.GUARDIAN.publicKey()) : null;
   }
   holdsSeal(realmsId: string, season: NamedGame | null = null) {
-    return grantsSealIn(this.env.DB, realmsId, season && namedGame(season.chainId, season.gameId));
+    return grantsSealIn(this.env.DB, realmsId, season);
   }
   async authenticate(cookie: string): Promise<{ realmsId: string } | null> {
     const session = await createIdentityAuth(this.env).api.getSession({ headers: new Headers({ cookie }) });

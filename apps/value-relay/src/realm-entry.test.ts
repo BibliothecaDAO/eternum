@@ -140,10 +140,18 @@ it("asks for a redeemed Seal in a rehearsal game without naming a season", async
   expect(await registerHomeSource(target, sealClaim)).toEqual({});
   expect(io.seal).toHaveBeenCalledExactlyOnceWith("0x2", null);
 });
-it("grants no Seal in a game whose release has none, and enters it as before", async () => {
+it("refuses a Seal in a game whose release has none, or that no code grants, and enters that game as before", async () => {
+  const refused = { status: 409, code: "seal_not_granted" };
+  release = nativeReleaseConstants.SEAL_RELEASE;
+  io.seal.mockResolvedValue(false);
+  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject(refused);
+  expect(await registerHomeSource(target, { ...claim, realmId: null })).toEqual({});
+  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
+  expect(io.seal).toHaveBeenCalledTimes(1);
+  io.seal.mockReset();
   release = nativeReleaseConstants.SEAL_RELEASE - 1;
   io.seal.mockResolvedValue(true);
-  expect(await registerHomeSource(target, sealClaim)).toEqual({});
+  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject(refused);
   expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("register_entitlement", expect.anything());
   expect(io.seal).not.toHaveBeenCalled();

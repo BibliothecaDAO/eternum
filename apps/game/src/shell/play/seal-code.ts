@@ -12,7 +12,6 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { playSound } from "@/audio/sound-cues";
 import { shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { isGameOver } from "@/runtime/world/directory";
 import { SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import { type DirectoryGame, useDirectory } from "../herald";
@@ -27,19 +26,8 @@ export const useSealCode = (owner: string | null) =>
     enabled: owner !== null,
   });
 
-type CodeSeason = NonNullable<SealCode["season"]>;
-
-const seasonGameOf = (games: readonly DirectoryGame[], season: CodeSeason) =>
-  games.find((game) => game.chainId === season.chainId && game.game_id === season.gameId);
-
-const isSeasonOver = (games: readonly DirectoryGame[] | undefined, season: CodeSeason): boolean => {
-  if (!games) return false;
-  const game = seasonGameOf(games, season);
-  return !game || isGameOver(game);
-};
-
-export const heldLineOf = (code: SealCode, games: readonly DirectoryGame[] | undefined): string | null => {
-  if (!code.held || (code.season && isSeasonOver(games, code.season))) return null;
+export const heldLineOf = (code: SealCode): string | null => {
+  if (!code.held) return null;
   return code.season ? SEAL_CODE_WORDS.boundLine : SEAL_CODE_WORDS.heldLine;
 };
 
@@ -55,7 +43,6 @@ export const useRedeemSealCode = (
     onSuccess: (saved, sent) => {
       client.setQueryData(sealCodeKey(owner), saved);
       if (!saved.granted) return;
-      void client.invalidateQueries({ queryKey: sealCodeKey(owner) });
       setCode((typed) => (typed === sent ? "" : typed));
       playSound("shop.reward");
       onGranted?.(saved.granted);
@@ -92,11 +79,13 @@ const noticeOf = (
   return undefined;
 };
 
-const redeemedSealLine = (season: CodeSeason | undefined, games: readonly DirectoryGame[] | undefined): string => {
+type RedeemedSeason = NonNullable<NonNullable<SealCode["redeemed"]>["season"]>;
+
+const redeemedSealLine = (season: RedeemedSeason | undefined, games: readonly DirectoryGame[] | undefined): string => {
   if (!season) return SEAL_CODE_WORDS.heldLine;
-  const game = games && seasonGameOf(games, season);
-  if (!game) return SEAL_CODE_WORDS.refused.code_unavailable;
-  return SEAL_CODE_WORDS.usedFor(seasonTitle(game));
+  if (!season.open) return SEAL_CODE_WORDS.refused.code_unavailable;
+  const game = games?.find((listed) => listed.chainId === season.chainId && listed.game_id === season.gameId);
+  return game ? SEAL_CODE_WORDS.usedFor(seasonTitle(game)) : SEAL_CODE_WORDS.boundLine;
 };
 
 const refusalLineOf = (error: unknown): string | undefined => {
