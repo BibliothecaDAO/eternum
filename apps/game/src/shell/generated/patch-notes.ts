@@ -32,6 +32,12 @@ export const patchNotes = [
           "icon": "final-seal",
           "title": "One daily quest benefit",
           "line": "The Ancient Seal and the Welcome Pack give the same benefit: +50% daily quest Labor and +20 Fragments per daily quest, for the season or for 5 days."
+        },
+        {
+          "kind": "new",
+          "icon": "lords",
+          "title": "Balances in medallions",
+          "line": "The top bar shows your LORDS and Fragments each in a gold-rimmed medallion."
         }
       ],
       "frontier": [
@@ -70,6 +76,20 @@ export const patchNotes = [
         },
         {
           "kind": "new",
+          "group": "Armies and combat",
+          "icon": "move",
+          "title": "Armies always run",
+          "line": "Every march runs, over explored land and into the mist alike."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "map-army",
+          "title": "No markers over armies",
+          "line": "The Traveling, Exploring and Defeated markers are gone from the map."
+        },
+        {
+          "kind": "new",
           "group": "Exploration and layers",
           "icon": "camp",
           "title": "Supply posts",
@@ -95,6 +115,13 @@ export const patchNotes = [
           "icon": "mine",
           "title": "Cores and mines have one guard",
           "line": "Only the player who holds an Essence core or an Ethereal mine guards it."
+        },
+        {
+          "kind": "new",
+          "group": "Oaths",
+          "icon": "order-power",
+          "title": "Oath cards",
+          "line": "A card that changes one of your army's figures shows it before and after; Enlightenment shows the share it adds."
         },
         {
           "kind": "new",
@@ -569,6 +596,24 @@ export const patchNotes = [
           "icon": "skull",
           "title": "Poisoned armies leave",
           "line": "An army the Deep's poison killed frees its slot the same day."
+        },
+        {
+          "kind": "fix",
+          "icon": "build",
+          "title": "Ground under a new building",
+          "line": "A realm's ground and paths change as a building lands or goes."
+        },
+        {
+          "kind": "fix",
+          "icon": "archer-t1",
+          "title": "Archers loose on time",
+          "line": "Arrows leave as the string does, in an Archer's shooting moves only."
+        },
+        {
+          "kind": "fix",
+          "icon": "final-seal",
+          "title": "Codes deliver once",
+          "line": "A Seal or Welcome Pack code is delivered exactly once."
         }
       ],
       "blitz": [],
