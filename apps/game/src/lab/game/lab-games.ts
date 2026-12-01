@@ -47,7 +47,7 @@ import { realmScenario, realmWorldScenario } from "../../testing/frontier/realm-
 import { supplyPostScenario } from "./supply-post-scenario";
 import { empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
-import { shopScenario } from "../../testing/frontier/shop-scenario";
+import { bagScenario, shopScenario } from "../../testing/frontier/shop-scenario";
 import { ruinFarScenario, ruinFightScenario } from "./ruin-fight-scenario";
 import { seasonOpensScenario } from "./season-opens-scenario";
 import { settleScenario } from "./settle-scenario";
@@ -116,6 +116,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "fight-lost": fightLostScenario,
   research: researchScenario,
   shop: shopScenario,
+  bag: bagScenario,
   quest: questScenario,
   "bane-world": () => baneScenario("world"),
   "bane-economy": baneEconomyScenario,

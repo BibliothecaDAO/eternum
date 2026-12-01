@@ -28,7 +28,9 @@ import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
 import { HUD_PLACES } from "./hud-places";
-import { unreadFeedEvents } from "@/ui/design-system/kit/words";
+import { SHOP_WORDS, unreadFeedEvents } from "@/ui/design-system/kit/words";
+import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
+import { readRealmBag } from "../value/shop-items";
 import { OfflineBanner, OfflineNotice } from "./offline-notice";
 import { type StoreReading, storeLine, storeRateText } from "./status-strip";
 import { tomorrowLasts } from "@/ui/design-system/kit/words";
@@ -324,6 +326,60 @@ describe("the status strip", () => {
     expect(fragments?.getAttribute("aria-label")).toBe("Fragments 250");
     act(() => fragments!.click());
     expect(onShop).toHaveBeenCalledTimes(1);
+  });
+
+  it("lays the player's bag under the troops as the troops lie: each item's icon and count, the Seal when held, no labels, and a tap opens the Shop", () => {
+    const onShop = vi.fn();
+    const store = new NativeFactStore();
+    const account = 0x111n;
+    store.applyFacts([
+      { model: "AccountItem", key: "0x17e0", value: { game_id: 1, account, item_kind: "StaminaRefill", count: 2 } },
+      { model: "AccountItem", key: "0x17e1", value: { game_id: 1, account, item_kind: "OathReroll", count: 3 } },
+      { model: "Seal", key: "0x5ea1", value: { game_id: 1, account, granted_at: "1" } },
+    ] as never);
+    const bag = readRealmBag(store, 1, account);
+    act(() =>
+      root.render(
+        <RealmCard
+          name="Duskbite"
+          kind="realm"
+          level={1}
+          fragments={0}
+          lords={null}
+          bag={bag}
+          onShop={onShop}
+          stores={[]}
+        />,
+      ),
+    );
+    const cells = [...host.querySelectorAll("[data-realm-bag] > li")];
+    expect(cells.map((cell) => cell.getAttribute("data-bag-item") ?? "seal")).toEqual([...SHOP_ITEM_KINDS, "seal"]);
+    expect(cells.map((cell) => cell.querySelector("[aria-label]")?.getAttribute("aria-label"))).toEqual([
+      SHOP_WORDS.itemCount("StaminaRefill", 2),
+      SHOP_WORDS.itemCount("OathReroll", 3),
+      SHOP_WORDS.itemCount("FillRelics", 0),
+      SHOP_WORDS.sealHolder,
+    ]);
+    expect(host.querySelectorAll("[data-realm-bag] .frontier-realm-card__caption")).toHaveLength(0);
+    act(() => cells[1]!.querySelector("button")!.click());
+    expect(onShop).toHaveBeenCalledTimes(1);
+
+    act(() =>
+      root.render(
+        <RealmCard
+          name="Duskbite"
+          kind="realm"
+          level={1}
+          fragments={0}
+          lords={null}
+          bag={readRealmBag(new NativeFactStore(), 1, account)}
+          stores={[]}
+        />,
+      ),
+    );
+    expect(host.querySelector("[data-bag-seal]")).toBeNull();
+    act(() => root.render(<RealmCard name="Duskbite" kind="realm" level={1} fragments={0} lords={null} stores={[]} />));
+    expect(host.querySelector("[data-realm-bag]")).toBeNull();
   });
 
   it("formats store rates through one helper", () => {

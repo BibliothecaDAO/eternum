@@ -1,5 +1,6 @@
 import "./realm-card.css";
 
+import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon, type HomeKind, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { Icon } from "@/ui/design-system/icon";
 import { CardGrid, HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
@@ -22,6 +23,7 @@ import type { ReactNode } from "react";
 import type { LordsReading } from "@/shell/value/use-lords-balance";
 
 import { BaneFigure } from "../day/bane-mark";
+import type { RealmBag } from "../value/shop-items";
 import { FRONTIER_STORES, isMadeStore, isTroopStore, type StoreKind } from "../stores";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
@@ -48,6 +50,7 @@ export const RealmCard = ({
   stores,
   fragments,
   lords,
+  bag,
   openStore,
   storeCard,
   onStore,
@@ -66,6 +69,7 @@ export const RealmCard = ({
   stores: readonly StoreReading[];
   fragments: number | null;
   lords: LordsReading | null;
+  bag?: RealmBag;
   openStore?: StoreKind;
   storeCard?: ReactNode;
   onStore?: (kind: StoreKind) => void;
@@ -144,10 +148,31 @@ export const RealmCard = ({
             </li>
           ))}
       </CardGrid>
+      {bag && <BagRow bag={bag} onShop={onShop} />}
     </div>
     {storeCard}
     {rankUp && <NextRank rankUp={rankUp} />}
   </section>
+);
+
+const BagRow = ({ bag, onShop }: { bag: RealmBag; onShop?: () => void }) => (
+  <CardGrid className="frontier-realm-card__cells" aria-label={REALM_CARD_WORDS.bag} data-realm-bag="">
+    {bag.items.map(({ kind, count }) => (
+      <li key={kind} data-bag-item={kind} data-row="">
+        <Cell
+          icon={<Icon name={shopItemMeaning(kind)} size={28} />}
+          value={formatShort(count)}
+          label={SHOP_WORDS.itemCount(kind, count)}
+          onPress={onShop}
+        />
+      </li>
+    ))}
+    {bag.sealed && (
+      <li data-bag-seal="" data-row="">
+        <Cell icon={<Icon name="final-seal" size={28} />} label={SHOP_WORDS.sealHolder} onPress={onShop} />
+      </li>
+    )}
+  </CardGrid>
 );
 
 const StoreCell = ({
@@ -207,7 +232,7 @@ const Cell = ({
   onPress,
 }: {
   icon: ReactNode;
-  value: ReactNode;
+  value?: ReactNode;
   caption?: ReactNode;
   tone?: "good" | "gold" | "bad";
   label: string;
@@ -218,7 +243,7 @@ const Cell = ({
     <>
       {icon}
       <span className="frontier-realm-card__figures">
-        <b className="frontier-realm-card__value">{value}</b>
+        {value !== undefined && <b className="frontier-realm-card__value">{value}</b>}
         {caption && (
           <span className="frontier-realm-card__caption" data-tone={tone}>
             {caption}

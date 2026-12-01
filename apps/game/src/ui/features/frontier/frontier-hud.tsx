@@ -1,7 +1,8 @@
 import { useGame } from "@/hooks/context/game-context";
+import { ACCOUNT_ITEM_MODELS, readRealmBag, type RealmBag } from "./value/shop-items";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { useNativeFacts, useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { reasonLine } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -633,6 +634,7 @@ const FrontierRealmCard = ({
   const goToPlace = useGoToFrontierPlace(realm);
   const lords = useWalletLords();
   const rankUp = useRankUp(own);
+  const bag = useRealmBag(own);
   return (
     <RealmCard
       name={name}
@@ -646,6 +648,7 @@ const FrontierRealmCard = ({
       stores={stores}
       fragments={fragments}
       lords={own ? lords : null}
+      bag={bag}
       openStore={storeCards?.open}
       storeCard={storeCards?.card}
       onStore={storeCards?.onToggle}
@@ -669,6 +672,14 @@ const useRankUp = (own: NativeRows["Structure"] | null): RealmRankUp | undefined
     sending: levelUp.loading,
     onUpgrade: levelUp.ready || levelUp.loading ? levelUp.run : undefined,
   };
+};
+
+const REALM_BAG_MODELS = [...ACCOUNT_ITEM_MODELS, "Seal"] as const;
+
+const useRealmBag = (own: NativeRows["Structure"] | null): RealmBag | undefined => {
+  const { setup } = useGame();
+  useNativeRevision(REALM_BAG_MODELS);
+  return own ? readRealmBag(setup.store, configManager.getActiveGameId(), own.owner) : undefined;
 };
 
 const useWalletLords = (): LordsReading | null => {
