@@ -86,6 +86,7 @@ import {
 import { SceneShortcutManager } from "@/three/utils/shortcuts";
 import { runWithFrameWorkOwner } from "@/three/frame-work-owner";
 import { createPausedLabel, gltfLoader } from "@/three/utils/utils";
+import type { IdleFrames } from "./idle-frames";
 import { LeftView } from "@/types";
 import {
   buildableRadius,
@@ -324,7 +325,7 @@ export default class HexceptionScene extends HexagonScene {
   private readonly proceduralTerrain: ProceduralTerrain;
   private buildingUpdateUnsubscribe: (() => void) | null = null;
   private isInitialized = false;
-  private localAssetsStarted = false;
+  private localAssets: Promise<void> | null = null;
   private lastRealmKey?: string;
   private activeRealmGeneration = 0;
   private readonly gridBuilds = new RealmGridBuilds();
@@ -706,12 +707,11 @@ export default class HexceptionScene extends HexagonScene {
     return this.buildingPreview;
   }
 
-  private startLocalAssets() {
-    if (this.localAssetsStarted) return;
-    this.localAssetsStarted = true;
-    void this.proceduralTerrain.loadProps().catch((error) => {
+  private startLocalAssets(): Promise<void> {
+    this.localAssets ??= this.proceduralTerrain.loadProps().catch((error) => {
       console.warn("[Hexception] Optional procedural terrain props failed to load", error);
     });
+    return this.localAssets;
   }
 
   async setup() {
@@ -1695,7 +1695,7 @@ export default class HexceptionScene extends HexagonScene {
     this.preparePageAhead(realm);
   }
 
-  public override prepareWhileIdle(): void {
+  public override prepareWhileIdle(idle: IdleFrames): void {
     const selected = this.game.store.get("Structure", {
       game_id: configManager.getActiveGameId(),
       entity_id: useUIStore.getState().structureEntityId,
@@ -1703,7 +1703,11 @@ export default class HexceptionScene extends HexagonScene {
     const realm = selected && this.bindRealm(selected);
     if (!realm) return;
     this.preparePageAhead(realm);
-    if (this.compilePipelines.blocksFrames?.()) return;
+    if (this.compilePipelines.blocksFrames?.()) {
+      for (const path of this.realmModelPaths(realm)) idle.run(() => this.models.request(path));
+      idle.run(() => this.startLocalAssets());
+      return;
+    }
     this.startLocalAssets();
     this.loadRealmModels(realm);
   }
@@ -1721,14 +1725,18 @@ export default class HexceptionScene extends HexagonScene {
     return { tiles, realmId, center: { col: site.x, row: site.y }, stage: structureStage(tiles, realmId) };
   }
 
-  private loadRealmModels({ tiles, realmId, stage }: RealmBinding): void {
+  private loadRealmModels(binding: RealmBinding): void {
+    for (const path of this.realmModelPaths(binding)) this.loadModel(path);
+  }
+
+  private realmModelPaths({ tiles, realmId, stage }: RealmBinding): string[] {
     const realm = { realmId, tiles, stage, mainStructureType: tiles.structureType() };
-    for (const building of this.boardBuildings(tiles, realmId)) {
+    return this.boardBuildings(tiles, realmId).flatMap((building) => {
       const selection = this.selectRealmBuildingModel(building, realm);
-      for (const path of [this.modelPath(selection), this.fortificationPath(selection, stage)]) {
-        if (path) this.loadModel(path);
-      }
-    }
+      return [this.modelPath(selection), this.fortificationPath(selection, stage)].filter((path): path is string =>
+        Boolean(path),
+      );
+    });
   }
 
   private preparePageAhead(binding: RealmBinding): void {

@@ -102,15 +102,20 @@ const idlePreparation = (compilesBlockFrames: boolean) => {
   } as unknown as GameClient);
   const modelsFor: unknown[] = [];
   const pagesFor: unknown[] = [];
+  const idleJobs: Array<() => unknown> = [];
+  const requested: string[] = [];
+  let propsLoaded = 0;
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     game: { store: fixture.store },
     compilePipelines: Object.assign(async () => {}, { blocksFrames: () => compilesBlockFrames }),
-    startLocalAssets: () => {},
+    startLocalAssets: () => void (propsLoaded += 1),
     loadRealmModels: (realm: unknown) => modelsFor.push(realm),
+    realmModelPaths: () => ["castle", "farm"],
+    models: { request: (path: string) => void requested.push(path) },
     preparePageAhead: (realm: unknown) => pagesFor.push(realm),
   });
   try {
-    scene.prepareWhileIdle();
+    scene.prepareWhileIdle({ run: (job: () => unknown) => idleJobs.push(job), markInput: () => {}, dispose: () => {} });
   } finally {
     disposeGameSyncSession();
   }
@@ -118,21 +123,35 @@ const idlePreparation = (compilesBlockFrames: boolean) => {
     fixture.store,
     fixture.store.require("Structure", { game_id: 1, entity_id: REALM }),
   );
-  return { modelsFor, pagesFor, center: { col: site!.x, row: site!.y } };
+  return {
+    modelsFor,
+    pagesFor,
+    idleJobs,
+    requested,
+    propsLoaded: () => propsLoaded,
+    center: { col: site!.x, row: site!.y },
+  };
 };
 
 it("prepares the selected realm while the map is idle: realm 7 at its map site, models and terrain page ahead", () => {
-  const { modelsFor, pagesFor, center } = idlePreparation(false);
+  const { modelsFor, pagesFor, idleJobs, center } = idlePreparation(false);
+  expect(idleJobs).toEqual([]);
 
   expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
   expect(modelsFor).toEqual(pagesFor);
 });
 
-it("prepares only the terrain page, made off the main thread, where a compile would block the map's frames", () => {
-  const { modelsFor, pagesFor, center } = idlePreparation(true);
+it("prepares the page at once and leaves each model and the props to its own idle frame where a compile blocks frames", () => {
+  const { modelsFor, pagesFor, idleJobs, requested, propsLoaded, center } = idlePreparation(true);
 
   expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
   expect(modelsFor).toEqual([]);
+  expect(idleJobs).toHaveLength(3);
+  expect(requested).toEqual([]);
+
+  idleJobs.forEach((job) => job());
+  expect(requested).toEqual(["castle", "farm"]);
+  expect(propsLoaded()).toBe(1);
 });
 
 it("redraws an open realm view for a castle raised to City: its grid laid out at City, the new second ring lit", () => {

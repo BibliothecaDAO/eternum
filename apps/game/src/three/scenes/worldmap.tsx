@@ -8,6 +8,7 @@ import { isWithinWorldOriginReach, setWorldOrigin } from "../world-origin";
 import { markShadowCastersChanged } from "../shadow-refresh-policy";
 import { forgetCameraView, publishCameraView } from "./worldmap-camera-view";
 import { followArmyCrossing } from "./worldmap-layer-follow";
+import { createIdleFrames } from "./idle-frames";
 import { SelectedArmyOrders } from "./worldmap-selected-army-orders";
 import { LAYER_PLACES, TileOccupier, type MapLayer } from "@bibliothecadao/types";
 import { SpireManager } from "../managers/spire-manager";
@@ -992,6 +993,7 @@ export default class WorldmapScene extends WarpTravel {
     this.applyDirectionalZoomIntent(detail.zoomOut);
   };
   private handleWorldmapControlsChange = () => {
+    this.idleFrames.markInput();
     if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap) return;
     // The flight tween is leaving this scene: no target-hex, terrain-window or chunk-refresh churn on its way out.
     if (this.cameraOwnedByFlight) return;
@@ -1120,6 +1122,9 @@ export default class WorldmapScene extends WarpTravel {
   private explorePrewarmCancelled = false;
   private explorePrewarmHandle: number | null = null;
   private combatPresentation?: CombatPresentationCoordinator;
+  private readonly idleFrames = createIdleFrames({
+    isBusy: () => Boolean(this.armyManager?.hasMovingArmies()) || this.combatPlaying(),
+  });
   private combatPresentationRuntime!: WorldmapCombatPresentation;
   private armyIndex: number = 0;
   private selectableArmies: SelectableArmy[] = [];
@@ -7933,10 +7938,15 @@ export default class WorldmapScene extends WarpTravel {
       if (this.explorePrewarmCancelled) return;
       this.explorePrewarmHandle = window.setTimeout(() => {
         this.explorePrewarmHandle = null;
-        this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareWhileIdle();
+        this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareWhileIdle(this.idleFrames);
         if (!this.compilePipelines.blocksFrames?.()) void this.runExploreAssetPrewarm();
       }, 1_500);
     });
+  }
+
+  private combatPlaying(): boolean {
+    const stats = this.combatPresentation?.getStats();
+    return Boolean(stats && (stats.arrows.flyingCount > 0 || stats.melee.activeCount > 0));
   }
 
   private async runExploreAssetPrewarm(): Promise<void> {
@@ -8382,6 +8392,7 @@ export default class WorldmapScene extends WarpTravel {
 
   destroy() {
     this.explorePrewarmCancelled = true;
+    this.idleFrames.dispose();
     if (this.explorePrewarmHandle !== null) {
       clearTimeout(this.explorePrewarmHandle);
       this.explorePrewarmHandle = null;
