@@ -6,6 +6,7 @@ import {
   HudButton,
   HudCard,
   HudChip,
+  HudDoneFoot,
   HudPrice,
   HudRanked,
   HudSheet,
@@ -195,7 +196,7 @@ const TileButton = ({
       size="sm"
       title={tile.name}
       picture={<SemanticIcon name={tile.icon} size={40} />}
-      corner={<TileBadge tile={tile} />}
+      corner={tile.standing.kind === "built" ? undefined : <TileBadge standing={tile.standing} group={tile.group} />}
       detail={
         <span className="build-tile-detail">
           {tile.standing.kind === "level" && (
@@ -206,9 +207,10 @@ const TileButton = ({
           {gainShown && tile.gives.value !== undefined && tile.standing.kind !== "level" && (
             <Gives gives={tile.gives} />
           )}
-          {tile.standing.kind !== "built" && <TilePrice standing={tile.standing} />}
+          {tile.standing.kind === "built" ? <HudDoneFoot state={BUILT} /> : <TilePrice standing={tile.standing} />}
         </span>
       }
+      done={tile.standing.kind === "built"}
       selected={chosen}
       tone={chosen && tile.standing.kind === "price" && tile.standing.short ? "bad" : undefined}
       data-locked={isUnavailable(tile.standing) || undefined}
@@ -219,17 +221,23 @@ const TileButton = ({
 
 const asWords = (words: RankedWords | string): RankedWords => (typeof words === "string" ? [words] : words);
 
-const TileBadge = ({ tile: { standing, group } }: { tile: BuildTile }) => {
+const TileBadge = ({
+  standing,
+  group,
+}: {
+  standing: Exclude<BuildTile["standing"], { kind: "built" }>;
+  group: BuildGroup;
+}) => {
   if (standing.kind === "price")
     return group === "unique" ? (
       <span className="build-badge" data-standing="unique">
         {ONE_PER_REALM_MARK}
       </span>
     ) : null;
-  const line = standing.kind === "built" ? BUILT : rankName(standing.level);
+  const line = rankName(standing.level);
   return (
     <span role="img" aria-label={line} data-tip={line} className="build-badge" data-standing={standing.kind}>
-      <SemanticIcon name={standing.kind === "built" ? "check" : "lock"} size={12} />
+      <SemanticIcon name="lock" size={12} />
     </span>
   );
 };

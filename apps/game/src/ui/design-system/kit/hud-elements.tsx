@@ -55,6 +55,7 @@ import {
   type Rank,
   tierNumeral,
   TRY_AGAIN,
+  UNLOCKED,
 } from "./words";
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
@@ -1425,6 +1426,7 @@ export const HudCard = ({
   disabled = false,
   refusal,
   tone,
+  done = false,
   onClick,
   ...rest
 }: {
@@ -1439,6 +1441,7 @@ export const HudCard = ({
   disabled?: boolean;
   refusal?: string;
   tone?: "bad";
+  done?: boolean;
   onClick?: () => void;
 } & Omit<HTMLAttributes<HTMLDivElement>, "title" | "onClick">) => {
   const refusalId = useId();
@@ -1446,7 +1449,14 @@ export const HudCard = ({
   const face = (
     <>
       <span className="ui-card__picture" aria-hidden="true">
-        {picture}
+        {done ? (
+          <span className="ui-card__painting">
+            {picture}
+            <HudPaintingMark tone="done" />
+          </span>
+        ) : (
+          picture
+        )}
       </span>
       <span className="ui-card__foot">
         {refusal !== undefined && (
@@ -1467,6 +1477,7 @@ export const HudCard = ({
       data-selected={selected || undefined}
       data-disabled={disabled || undefined}
       data-tone={tone}
+      data-done={done || undefined}
     >
       {onClick ? (
         <button
@@ -2463,6 +2474,28 @@ export const HudEmpty = ({ icon, line, action }: { icon: IconMeaning; line: stri
  * (never its look), and the rest are the strip's own attributes (a group's role, a title, whether what it opens is
  * open).
  */
+export const HudStateChip = ({ word, tone }: { word: string; tone: "ready" | "done" | "calm" }) => (
+  <span className="ui-state-chip" data-badge-tone={tone}>
+    {word}
+  </span>
+);
+
+export const HudPaintingMark = ({ tone }: { tone: "done" | "locked" }) => (
+  <span className="ui-painting-mark" data-tone={tone} aria-hidden="true">
+    <Icon name={tone === "done" ? "check" : "lock"} size={11} />
+  </span>
+);
+
+export const HudDoneFoot = ({ state }: { state: string }) => (
+  <span data-done-foot className="ui-done-foot">
+    <span className="ui-done-line">
+      <Icon name="check" size={11} />
+      <span>{UNLOCKED}</span>
+    </span>
+    <HudStateChip word={state} tone="done" />
+  </span>
+);
+
 export const HudSegment = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
   ({ className, ...rest }, ref) => <button ref={ref} type="button" {...rest} className={cn("ui-segment", className)} />,
 );

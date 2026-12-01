@@ -634,7 +634,7 @@ it("wears a node's tier as the kit's gem and its price as the kit's price, short
       node.key,
       String(node.tier),
     ]);
-    expect(card(node).querySelector(".research-state-pill")).toBeNull();
+    expect(card(node).querySelector(".ui-state-chip")).toBeNull();
   }
   const priced = broke.filter((node) => node.state === "ready" || node.state === "short");
   const owed = (node: TreeNode) =>

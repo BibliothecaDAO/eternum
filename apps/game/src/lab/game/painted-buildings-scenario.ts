@@ -8,6 +8,7 @@ import {
   StructureType,
 } from "@bibliothecadao/types";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { packedCounts } from "../../testing/frontier/realm-scenario";
 import { spireScenario } from "../../testing/frontier/spire-scenario";
 
 const GUARD_PRECISION = 1_000_000_000n;
@@ -97,6 +98,14 @@ export const paintedBuildingsScenario = (): LabScenario => {
         labor_paid: "0",
       },
     })),
+    {
+      model: "StructureBuildings",
+      key: game.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
+      value: wire({
+        ...game.store.require("StructureBuildings", { game_id: 1, entity_id: 7 }),
+        ...packedCounts([BuildingType.ResourceLabor, ...types]),
+      }),
+    },
   ];
   const occupied = new Set([...game.store.rows("TileOccupancy")].map((tile) => `${tile.col},${tile.row}`));
   const sitePlots = getHexesWithinRadius(game.opensOn.col, game.opensOn.row, 2).filter(
