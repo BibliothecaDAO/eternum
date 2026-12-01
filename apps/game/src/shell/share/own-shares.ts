@@ -6,7 +6,7 @@ import {
   type ShareTally,
 } from "@realms-world/identity";
 import { catalogAspectId } from "@bibliothecadao/types";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
@@ -102,6 +102,15 @@ export const useInvitedFriends = () => {
     queryFn: () => identityClient.invitedFriends(),
     enabled: owner !== null,
     retry: false,
+  });
+};
+
+export const useGiveFragments = () => {
+  const owner = useShareOwner();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (gift: { friend: number; fragments: number; id: string }) => identityClient.giveFragments(gift),
+    onSuccess: () => client.invalidateQueries({ queryKey: [OWN_SHARES, owner, "friends"] }),
   });
 };
 

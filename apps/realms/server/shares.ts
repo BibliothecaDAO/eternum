@@ -12,6 +12,7 @@ import { creditFragmentsOf, isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
 import { intendedAspect, inviteSide } from "./order-intent";
 import { createShareStore } from "./share-store";
+import { createLeaderStore, leaderCodeEvents } from "./referral-leaders";
 import { openSeasonGames } from "./shop-game";
 import type { PendingJoin, ShareGame, SharedLink, SharePayout } from "./share-store";
 
@@ -85,13 +86,15 @@ export async function handleShareFriends(request: Request, auth: IdentityAuth, w
   const store = createShareStore(world.db);
   const glory = game ? await world.glory(game) : null;
   const friends = await store.invitedFriends(sharer);
+  const leaders = createLeaderStore(world.db);
+  const season = await leaders.seasonOf(sharer);
   return json({
-    friends: await Promise.all(
-      friends.map(async ({ realmsId, ...friend }) => ({
-        ...friend,
-        glory: glory && (glory.get(accountKey(await world.accountOf(realmsId))) ?? 0),
-      })),
-    ),
+    friends: friends.map(({ accounts, ...friend }) => ({ ...friend, glory: glory && gloryOf(glory, accounts) })),
+    leader: season && {
+      ...(await leaders.bankOf(sharer, season)),
+      codes: await leaderCodeEvents(sharer, season),
+      open: games.some((open) => open.chainId === season.chainId && open.gameId === season.gameId),
+    },
   });
 }
 
@@ -208,6 +211,9 @@ async function settleShares(world: ShareWorld, now: number, sharer?: string) {
   await store.markActivated([...activated], now);
   return { unsettled: [...unsettled].filter((friend) => !activated.has(friend)).length, games };
 }
+
+export const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
+  Math.max(0, ...accounts.map((account) => glory.get(accountKey(account)) ?? 0));
 
 const friendsWithGlory = async (world: ShareWorld, joins: readonly PendingJoin[], glory: Map<string, number>) => {
   const earned: PendingJoin[] = [];

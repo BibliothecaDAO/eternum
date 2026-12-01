@@ -54,3 +54,8 @@ export const SHARED_MOMENT_WORDS = {
       : `${sharerName(name)} invites you to Frontier`,
   pitch: "A new map every day. Send your armies into the fog and bring home what they find. Your realm is free.",
 } as const;
+
+export const REFERRAL_LABELS = {
+  gift: (leader: string | null) => `Gift from ${sharerName(leader)}`,
+  leaderCodes: "Referral leader",
+} as const;

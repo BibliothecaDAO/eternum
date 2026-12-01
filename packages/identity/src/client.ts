@@ -321,6 +321,17 @@ const ownInviteSchema = Schema.Struct({
   aspect: Schema.optional(Schema.NullOr(Schema.Number)),
 });
 export type OwnInvite = typeof ownInviteSchema.Type;
+const leaderBankFields = {
+  bands: Schema.Array(Schema.Number),
+  earnedCents: Schema.Number,
+  leftCents: Schema.Number,
+};
+const leaderBankSchema = Schema.Struct({
+  ...leaderBankFields,
+  open: Schema.Boolean,
+  codes: Schema.Array(Schema.String),
+});
+export type LeaderBank = typeof leaderBankSchema.Type;
 const invitedFriendsSchema = Schema.Struct({
   friends: Schema.Array(
     Schema.Struct({
@@ -331,8 +342,14 @@ const invitedFriendsSchema = Schema.Struct({
       state: Schema.Literals(INVITED_FRIEND_STATES),
     }),
   ),
+  leader: Schema.NullOr(leaderBankSchema),
 });
 export type InvitedFriends = typeof invitedFriendsSchema.Type;
+const leaderGiftSchema = Schema.Struct({
+  id: Schema.String,
+  fragments: Schema.Number,
+  bank: Schema.Struct(leaderBankFields),
+});
 const directShopTargetSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("fragments"), usdCents: Schema.Number }),
   Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String, gift: Schema.optional(Schema.Literal(true)) }),
@@ -902,6 +919,12 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
   const invitedFriends = async (): Promise<InvitedFriends> =>
     readJson(await request("/shares/friends", { method: "GET", cache: "no-store" }), decode(invitedFriendsSchema));
 
+  const giveFragments = async (gift: { friend: number; fragments: number; id: string }) =>
+    readJson(
+      await request("/referrals/gifts", { method: "POST", body: JSON.stringify(gift) }),
+      decode(leaderGiftSchema),
+    );
+
   const pushRequest = async <T>(
     action: string,
     decode: (value: unknown) => T,
@@ -962,6 +985,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     shareTally,
     createInvite,
     invitedFriends,
+    giveFragments,
     priceFragments,
     payFragments,
     fragmentPayment,

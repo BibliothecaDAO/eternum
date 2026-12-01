@@ -69,7 +69,9 @@ import {
   handleShareFriends,
   handleShareVisit,
   shareWorldOf,
+  signedInRealmsId,
 } from "./shares";
+import { handleLeaderGift, handleOperatorLeaders, handleReferralCashouts } from "./referral-leaders";
 
 /** What the Worker reaches outside its bindings: the colo cache and the shards' Heralds. */
 interface WorkerPlatform {
@@ -179,6 +181,23 @@ export const routeIdentityRequest = async (
       mintAwardCode: awardCodeMinterOf(env),
       now: nowSeconds,
     });
+  }
+  if (pathname === "/api/operator/referral-leaders") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleOperatorLeaders(request, {
+      ...shareWorldOf(env, platform.fetchShard),
+      mintAwardCode: awardCodeMinterOf(env),
+      now: nowSeconds,
+    });
+  }
+  if (pathname === "/api/operator/referral-cashouts") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleReferralCashouts(request, { db: env.DB, now: nowSeconds });
+  }
+  if (pathname === "/api/referrals/gifts" && request.method === "POST") {
+    const leader = await signedInRealmsId(request, auth);
+    if (typeof leader !== "string") return leader;
+    return handleLeaderGift(leader, request, { ...shareWorldOf(env, platform.fetchShard), now: nowSeconds });
   }
   if (pathname === "/api/seal-code/gifted")
     return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard));
