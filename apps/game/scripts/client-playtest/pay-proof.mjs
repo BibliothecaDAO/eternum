@@ -262,12 +262,12 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
   if (!chain) return { blocked: "the run is not inside a game", route };
   const shop = `${route.origin}/shop?chain=${chain}&game=${game}`;
   browser.run(["open", shop]);
-  click(browser, "[data-fragments-delivered] button");
   const opened = await until(
     () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(purchase.button)})))`),
     Date.now() + WAIT_MS,
   );
   if (!opened) return { blocked: `the shop offers no ${purchase.button}`, shop };
+  click(browser, "[data-fragments-delivered] button");
   const before = fragmentsBalance(browser);
   extraScreenshot("shop-before");
   browser.eval(walletScript(wallets));
@@ -295,13 +295,12 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
       offered: walletsOffered(browser),
     };
   if (sent.error) return { failed: sent.error, sent, before, stages: stages.marks };
-  const delivered = await until(
-    () =>
-      browser.read(
-        `JSON.stringify(document.querySelector("[data-fragments-delivered]")?.getAttribute("data-fragments-delivered") ?? null)`,
-      ),
-    Date.now() + DELIVERY_WAIT_MS,
-  );
+  const delivered = await until(() => {
+    const shown = browser.read(
+      `JSON.stringify(document.querySelector("[data-fragments-delivered]")?.getAttribute("data-fragments-delivered") ?? null)`,
+    );
+    return shown === purchase.delivers ? shown : null;
+  }, Date.now() + DELIVERY_WAIT_MS);
   stages.mark("delivered");
   extraScreenshot("delivered");
   const gift = purchase.gift ? await revealedGift(browser, stages, extraScreenshot) : undefined;
@@ -404,6 +403,44 @@ function stageClock() {
     since: (seconds) => (typeof seconds === "number" ? seconds * 1_000 - pressed : null),
   };
 }
+
+async function readHoldings({ browser }) {
+  const asked = await until(
+    () =>
+      browser.read(
+        `JSON.stringify(performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => name.includes("/api/directory?player=")).at(-1) ?? null)`,
+      ),
+    Date.now() + WAIT_MS,
+  );
+  if (!asked) return { failed: "the page never asked the directory for its player" };
+  browser.eval(`(void fetch(${JSON.stringify(asked)}, { cache: "no-store" })
+    .then((response) => response.json())
+    .then(({ shard }) => (window.__proofHoldings = (shard?.games ?? []).map((game) => ({
+      chainId: shard.chainId,
+      gameId: game.game_id,
+      name: game.name,
+      status: game.status,
+      ancientSeal: game.player_state?.ancient_seal ?? null,
+      welcomePack: game.player_state?.welcome_pack ?? null,
+      fragments: game.player_state?.fragments ?? null,
+    })))), true)`);
+  const games = await until(() => browser.read(`JSON.stringify(window.__proofHoldings ?? null)`), Date.now() + WAIT_MS);
+  return games
+    ? { player: new URL(asked).searchParams.get("player"), games }
+    : { failed: "the directory did not answer" };
+}
+
+export const holdingsStep = {
+  name: "read-holdings",
+  settleMs: 0,
+  play: readHoldings,
+  verify: ({ played }) => {
+    if (played.failed) return failed(played.failed, played);
+    if (!played.games.some(({ ancientSeal }) => ancientSeal !== null))
+      return failed("the directory carried no player state for any game", played);
+    return completed(played);
+  },
+};
 
 export const payProofStep = ({ rail, symbol, buys = "fragments" }) => {
   const purchase = PURCHASES[buys];

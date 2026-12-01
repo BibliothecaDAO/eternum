@@ -35,7 +35,7 @@ import {
   LAB_PAGE_READY_WATCH,
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
-import { payProofStep } from "./pay-proof.mjs";
+import { holdingsStep, payProofStep } from "./pay-proof.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   nativeOathConstants as oathRules,
@@ -6568,12 +6568,9 @@ async function takeASeat({ browser }, shared) {
   return { aspect: shared.aspect, orders, game: shared.game };
 }
 
-function payProofSteps(payment) {
+function seatThen(step) {
   const shared = { game: null, aspect: null };
-  return [
-    rehearsalStep({ name: "seat-in-the-game", play: (context) => takeASeat(context, shared) }),
-    payProofStep(payment),
-  ];
+  return [rehearsalStep({ name: "seat-in-the-game", play: (context) => takeASeat(context, shared) }), step];
 }
 
 async function knightsAtHome(browser) {
@@ -7011,27 +7008,32 @@ export const STEP_SETS = {
   "s1-pay-evm": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: payProofSteps({ rail: "evm", symbol: "ETH" }),
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH" })),
   },
   "s1-pay-sol": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: payProofSteps({ rail: "solana", symbol: "SOL" }),
+    steps: seatThen(payProofStep({ rail: "solana", symbol: "SOL" })),
   },
   "s1-pay-welcome": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: payProofSteps({ rail: "evm", symbol: "ETH", buys: "welcome" }),
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "welcome" })),
   },
   "s1-pay-seal": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: payProofSteps({ rail: "evm", symbol: "ETH", buys: "seal" }),
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "seal" })),
+  },
+  "s1-holdings": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(holdingsStep),
   },
   "s1-pay-gift": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: payProofSteps({ rail: "evm", symbol: "ETH", buys: "welcomeGift" }),
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "welcomeGift" })),
   },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },
