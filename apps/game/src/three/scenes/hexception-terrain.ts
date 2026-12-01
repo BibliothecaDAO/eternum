@@ -75,7 +75,7 @@ interface Planar {
   z: number;
 }
 
-interface RealmVillageInput {
+export interface RealmVillageInput {
   castle: HexCell;
   boardRadius: number;
   built: readonly HexCell[];
@@ -108,7 +108,6 @@ export function createHexceptionTerrainRequest(
     pageKey,
     propDensityMultiplier: LOCAL_PROP_DENSITY_MULTIPLIER,
     roadSegments: [],
-    village: village && realmVillage(village, onMap),
     settlementAnchors: ordered
       .filter((cell) => (settled ? settled.has(`${cell.col}:${cell.row}`) : cell.occupied))
       .map(({ col, row }) => ({
@@ -153,7 +152,9 @@ function distanceToSegment(point: Planar, from: Planar, to: Planar): number {
   return Math.hypot(point.x - from.x - dx * share, point.z - from.z - dz * share);
 }
 
-function realmVillage(village: RealmVillageInput, onMap: (hex: HexCell) => HexCell): TerrainVillage {
+export function createHexceptionVillage(village: RealmVillageInput): TerrainVillage {
+  const origin = worldOrigin();
+  const onMap = (hex: HexCell) => ({ col: hex.col + origin.col, row: hex.row + origin.row });
   const gate = realmGateOffset(village.boardRadius);
   return {
     centre: onMap(village.castle),

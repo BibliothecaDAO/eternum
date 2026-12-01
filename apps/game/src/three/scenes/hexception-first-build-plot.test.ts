@@ -39,7 +39,9 @@ const board = () => {
     buildingPreview: null,
     newRingRadius: null,
     isEntered: false,
-    proceduralTerrain: { present: () => {} },
+    buildings: [],
+    structureStage: 0,
+    proceduralTerrain: { present: () => {}, writeVillage: () => {} },
     interactiveHexManager: {
       renderAllHexes: () => {},
       setBandBare: ({ col, row }: { col: number; row: number }, isBare: boolean) =>

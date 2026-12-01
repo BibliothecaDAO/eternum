@@ -27,10 +27,12 @@ import { projectHexToScreen } from "@/three/utils/project-hex-to-screen";
 import { PlotConstructionPicker } from "@/ui/features/settlement/construction/plot-construction-picker";
 import {
   createHexceptionTerrainRequest,
+  createHexceptionVillage,
   getLocalHexDisk,
   getLocalTerrainRegions,
   LOCAL_REGION_RADIUS,
   resolveLocalHexOnMap,
+  type RealmVillageInput,
 } from "./hexception-terrain";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { AudioManager } from "@/audio/core/AudioManager";
@@ -1258,6 +1260,7 @@ export default class HexceptionScene extends HexagonScene {
     if (!this.ownsRealmGeneration(realmGeneration)) return;
 
     this.buildings = reconciliation.buildings;
+    this.applyRealmGround();
 
     const key = buildingKey(reconciliation.position);
     runWithFrameWorkOwner("scene:hexception:building", () => {
@@ -1455,13 +1458,7 @@ export default class HexceptionScene extends HexagonScene {
     const fallbackBiome = this.localBiomeAround(realmCenter, realmCenter.col, realmCenter.row);
     const cellsByKey = new Map<string, TerrainCellInput>();
     const worldPosition = new Vector3();
-    const plotOf = (building: HexceptionBuilding) => {
-      worldPosition.setFromMatrixPosition(building.matrix);
-      return LOCAL_HEX_SPACE.hexForPosition(worldPosition);
-    };
-    const builtPlots = buildings.map(plotOf);
-    const builtKeys = new Set(builtPlots.map((plot) => `${plot.col}:${plot.row}`));
-
+    const builtKeys = new Set(buildings.map((building) => plotKey(plotOf(building))));
     Object.entries(terrainMatricesByBiome).forEach(([biomeKey, matrices]) => {
       const biome = resolveHexceptionBiome(biomeKey, fallbackBiome);
       matrices.forEach((matrix) => {
@@ -1479,24 +1476,22 @@ export default class HexceptionScene extends HexagonScene {
       });
     });
 
-    const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
     return createHexceptionTerrainRequest(
       cellsByKey.values(),
       configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE,
       `hexception:${realmCenter.col},${realmCenter.row}`,
-      {
-        castle,
-        boardRadius: buildableRadius(stage),
-        paving: Math.min(3, Math.max(0, Number(stage))),
-        built: builtPlots.filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
-        paved: buildings.filter((building) => !isFarm(building)).map(plotOf),
-      },
+      realmGroundOf(buildings, stage),
     );
+  }
+
+  private applyRealmGround(): void {
+    this.proceduralTerrain.writeVillage(createHexceptionVillage(realmGroundOf(this.buildings, this.structureStage)));
   }
 
   /** The prepared page, the buildings standing on its surface, the buildable hexes, then the realm is ready. */
   private presentGrid(page: PreparedTerrainPage, mainStructureType: StructureType | undefined): void {
     this.proceduralTerrain.present([page]);
+    this.applyRealmGround();
     this.reconcileAllBuildingInstances(mainStructureType);
     this.interactiveHexManager.renderAllHexes();
     if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingOrNewRing();
@@ -2197,6 +2192,25 @@ function resolveHexceptionBiome(biomeKey: string, fallback: BiomeType): BiomeTyp
   if (biomeKey === "Empty" || biomeKey === BiomeType.None) return fallback;
   const normalized = biomeKey.endsWith("Alt") ? biomeKey.slice(0, -3) : biomeKey;
   return Object.values(BiomeType).includes(normalized as BiomeType) ? (normalized as BiomeType) : fallback;
+}
+
+const plotOf = (building: HexceptionBuilding): HexPosition =>
+  LOCAL_HEX_SPACE.hexForPosition(new Vector3().setFromMatrixPosition(building.matrix));
+
+const plotKey = ({ col, row }: HexPosition) => `${col}:${row}`;
+
+function realmGroundOf(
+  buildings: readonly HexceptionBuilding[],
+  stage: RealmLevels | StructureProgress,
+): RealmVillageInput {
+  const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  return {
+    castle,
+    boardRadius: buildableRadius(stage),
+    paving: Math.min(3, Math.max(0, Number(stage))),
+    built: buildings.map(plotOf).filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
+    paved: buildings.filter((building) => !isFarm(building)).map(plotOf),
+  };
 }
 
 function isFarm(building: HexceptionBuilding): boolean {

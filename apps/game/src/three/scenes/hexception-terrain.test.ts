@@ -9,6 +9,7 @@ import { prepareTerrainPropInstances } from "@/three/terrain/terrain-props";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 import {
   createHexceptionTerrainRequest,
+  createHexceptionVillage,
   getLocalHexDisk,
   getLocalTerrainRegions,
   LOCAL_REGION_RADIUS,
@@ -111,15 +112,11 @@ describe("a realm's walled ground", () => {
       previewBiome: BiomeType.Taiga,
       row,
     }));
-    const request = createHexceptionTerrainRequest(cells, NEUTRAL_BIOME_CLIMATE, "local-realm", {
-      castle,
-      boardRadius,
-      built: [],
-      paved: [],
-      paving: 2,
-    });
-    const centre = terrainHexToWorld(request.village!.centre.col, request.village!.centre.row);
-    const gate = { x: centre.x + request.village!.gate.x, z: centre.z + request.village!.gate.z };
+    const realm = { castle, boardRadius, built: [], paved: [], paving: 2 };
+    const request = createHexceptionTerrainRequest(cells, NEUTRAL_BIOME_CLIMATE, "local-realm", realm);
+    const village = createHexceptionVillage(realm);
+    const centre = terrainHexToWorld(village.centre.col, village.centre.row);
+    const gate = { x: centre.x + village.gate.x, z: centre.z + village.gate.z };
     const trees = prepareTerrainPropInstances(request, new TerrainField(request)).filter(
       ({ archetype }) => getTerrainPropPlacementLayer(archetype) === "canopy",
     );
