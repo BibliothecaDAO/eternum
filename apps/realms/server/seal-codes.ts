@@ -1,5 +1,10 @@
 import { Data, Effect } from "effect";
-import { REDEEM_CODE_KINDS, type RedeemCodeKind, type SealCodeRefusal } from "@realms-world/identity";
+import {
+  fragmentGiftEventId,
+  REDEEM_CODE_KINDS,
+  type RedeemCodeKind,
+  type SealCodeRefusal,
+} from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
 import { directoryShardOf } from "./directory";
@@ -32,7 +37,7 @@ const MAX_SEAL_CODE_MINT_COUNT = 200;
 const ROWS_PER_INSERT = 25;
 const GIFT_ROWS_PER_INSERT = 15;
 const GIFT_SEAL_LABEL = "gift-seal";
-const GIFT_EVENT_PATTERN = /^gift:(0x[0-9a-f]+):(\d+):(\d+)$/;
+const GIFT_EVENT_PATTERN = /^(?:gift|bought):(0x[0-9a-f]+):(\d+):(\d+)$/;
 const HERALD_TIMEOUT_MS = 5_000;
 
 export interface SealCodeWorld {
@@ -54,6 +59,39 @@ export const sealCodeKeysOf = (env: Pick<IdentityEnv, "OPERATOR_TOKEN" | "BETTER
   secret: env.OPERATOR_TOKEN,
   hashKey: env.BETTER_AUTH_SECRET,
 });
+
+export interface BoughtGift {
+  receipt: string;
+  owner: string;
+  chainId: string;
+  gameId: number;
+  kind: RedeemCodeKind;
+}
+
+export const boughtGiftEventId = async ({
+  receipt,
+  chainId,
+  gameId,
+}: Pick<BoughtGift, "receipt" | "chainId" | "gameId">): Promise<string> => {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(receipt)));
+  const purchase = digest.slice(0, 6).reduce((value, byte) => value * 256n + BigInt(byte), 0n);
+  return `bought:${chainId.toLowerCase()}:${gameId}:${purchase}`;
+};
+
+export const giftCodeMinterOf =
+  (env: Pick<IdentityEnv, "DB" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET">) =>
+  async (gift: BoughtGift): Promise<void> => {
+    const keys = sealCodeKeysOf(env);
+    const eventId = await boughtGiftEventId(gift);
+    const code = await deriveGiftSealCode(keys.secret, eventId);
+    const hash = (await sealCodeHashes(readSealCode(code)!, keys.hashKey)).keyed;
+    await env.DB.prepare(
+      `INSERT INTO "seal_codes" ("code_hash", "label", "kind", "expires_at", "gift_event_id", "gifted_by")
+       VALUES (?1, ?2, ?3, NULL, ?4, ?5) ON CONFLICT("gift_event_id") DO NOTHING`,
+    )
+      .bind(hash, GIFT_SEAL_LABEL, gift.kind, eventId, gift.owner)
+      .run();
+  };
 
 export const sealCodeWorldOf = (
   env: Pick<
@@ -114,7 +152,7 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
     const redeemed = yield* holdCode(db, owner, hashes);
     const granted = yield* heldKindOf(db, owner, hashes);
     if (!granted) return yield* answerUnheldCode(db, owner, hashes);
-    if (redeemed.meta.changes === 0) return json({ held: yield* holdsCode(db, owner), granted });
+    if (redeemed.meta.changes === 0) return json({ held: yield* holdsCode(db, owner) });
     yield* sealStorage(() =>
       db
         .prepare('INSERT OR IGNORE INTO "seal_grants" ("owner", "kind", "queued_at") VALUES (?, ?, ?)')
@@ -449,6 +487,7 @@ interface HeraldGiftSealPurchase {
 interface StoredGiftSealRow {
   codeHash: string;
   giftEventId: string;
+  kind: RedeemCodeKind;
   redeemedAt: number | null;
 }
 
@@ -468,10 +507,11 @@ export async function handleGiftedSealCodes(
   if (!owner) return json({ error: "unauthorized" }, 401);
   const requested = readRequestedGiftGame(new URL(request.url));
   if (requested === "invalid") return json({ error: "invalid_game" }, 400);
+  await syncBuyerGiftSeals(world, owner, requested).catch((error: unknown) =>
+    console.warn("[seal-code] Fragments gifts wait for Herald; the stored codes are listed", owner, error),
+  );
   try {
-    await syncBuyerGiftSeals(world, owner, requested);
-    const gifts = await readBuyerGiftSeals(world, owner, requested);
-    return json({ gifts });
+    return json({ gifts: await readBuyerGiftSeals(world, owner, requested) });
   } catch {
     return json({ error: "gift_seals_unavailable" }, 503);
   }
@@ -484,9 +524,6 @@ const readRequestedGiftGame = (url: URL): NamedGame | null | "invalid" => {
   return namedGame(chain, game) ?? "invalid";
 };
 
-const giftEventIdOf = (chainId: string, gameId: number, purchaseId: string) =>
-  `gift:${chainId}:${gameId}:${purchaseId}`;
-
 const syncBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested: NamedGame | null): Promise<void> => {
   const targets = await world.targetsFor(requested);
   if (targets.length === 0) return;
@@ -496,7 +533,7 @@ const syncBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested
   for (const target of targets) {
     const purchases = await fetchConfirmedGiftSeals(world.fetchShard, target, buyerAccount, canonicalBuyer);
     for (const purchase of purchases) {
-      const eventId = giftEventIdOf(target.chainId, target.gameId, purchase.id);
+      const eventId = fragmentGiftEventId(target.chainId, target.gameId, purchase.id);
       const code = await deriveGiftSealCode(world.secret, eventId);
       pending.push({ codeHash: (await sealCodeHashes(readSealCode(code)!, world.hashKey)).keyed, eventId });
     }
@@ -565,7 +602,7 @@ const readBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested
   const rows = (
     await world.db
       .prepare(
-        `SELECT "code_hash" AS "codeHash", "gift_event_id" AS "giftEventId", "redeemed_at" AS "redeemedAt"
+        `SELECT "code_hash" AS "codeHash", "gift_event_id" AS "giftEventId", "kind", "redeemed_at" AS "redeemedAt"
          FROM "seal_codes"
          WHERE "gifted_by" = ?1 AND "gift_event_id" IS NOT NULL`,
       )
@@ -587,6 +624,7 @@ const readBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested
           chainId: event.chainId,
           gameId: event.gameId,
           purchaseId: event.purchaseId,
+          kind: row.kind,
           redeemed: true,
           redeemedAt: row.redeemedAt,
           code: null,
@@ -602,6 +640,7 @@ const readBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested
             chainId: event.chainId,
             gameId: event.gameId,
             purchaseId: event.purchaseId,
+            kind: row.kind,
             redeemed: true,
             redeemedAt: refreshed,
             code: null,
@@ -613,6 +652,7 @@ const readBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested
         chainId: event.chainId,
         gameId: event.gameId,
         purchaseId: event.purchaseId,
+        kind: row.kind,
         redeemed: false,
         redeemedAt: null,
         code: derived,

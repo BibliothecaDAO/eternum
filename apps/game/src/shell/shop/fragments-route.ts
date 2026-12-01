@@ -4,7 +4,9 @@ import type { GameRef } from "@bibliothecadao/eternum/shard";
 import { gameRefOf, type DirectoryGame } from "../herald";
 import { chooseSeason } from "../season-pick";
 
-export type DirectPurchaseTarget = { readonly kind: "pack"; readonly packId: ShopPackId } | { readonly kind: "seal" };
+export type DirectPurchaseTarget =
+  | { readonly kind: "pack"; readonly packId: ShopPackId; readonly gift?: true }
+  | { readonly kind: "seal"; readonly gift?: true };
 
 export const FRAGMENTS_PATH = "/shop";
 

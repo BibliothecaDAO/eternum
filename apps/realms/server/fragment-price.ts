@@ -53,6 +53,7 @@ export async function handleFragmentPrice(
         game: game!,
         targetKind: parsed.targetKind,
         packId: parsed.packId,
+        gift: parsed.gift,
         now: world.now(),
         includeInFlight: true,
         readEntitlements: world.readEntitlements,
@@ -95,9 +96,9 @@ async function recordQuote(
   };
   await world.db
     .prepare(
-      `INSERT INTO "fragment_quotes" ("id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id",
+      `INSERT INTO "fragment_quotes" ("id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id", "gift",
        "cents", "lords_wei", "token", "treasury", "treasury_wei", "ve_lords", "ve_lords_wei", "expires_at", "created_at")
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       quote.id,
@@ -107,6 +108,7 @@ async function recordQuote(
       purchase.fragments,
       purchase.targetKind,
       purchase.packId,
+      purchase.gift ? 1 : 0,
       purchase.cents,
       quote.lordsWei,
       quote.token,

@@ -61,6 +61,11 @@
   color: rgb(var(--hud-ink));
 }
 
+.shop-sheet-gift-row__code small {
+  display: block;
+  color: var(--hud-muted);
+}
+
 .shop-sheet-gift-row__actions {
   display: flex;
   align-items: center;

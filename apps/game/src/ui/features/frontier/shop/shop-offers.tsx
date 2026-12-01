@@ -161,11 +161,13 @@ export const CheckoutProduct = ({
   title,
   cents,
   rewards,
+  note,
 }: {
   art: string;
   title: string;
   cents: number;
   rewards: readonly OfferItem[];
+  note?: string;
 }) => (
   <div className="shop-offers shop-offers__checkout" data-offer-surface="app">
     <img className="shop-offers__checkout-art" src={art} alt="" />
@@ -173,6 +175,7 @@ export const CheckoutProduct = ({
       <h3 className="shop-offers__card-title">{title}</h3>
       <span className="shop-offers__price">{formatDollars(cents)}</span>
     </div>
+    {note && <span className="shop-offers__gift-note">{note}</span>}
     <span className="shop-offers__section-cue">{SHOP_WORDS.youGet}</span>
     <RewardGrid rewards={rewards} />
   </div>

@@ -1,4 +1,5 @@
 import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
+import { isCardPayable } from "@bibliothecadao/eternum/game-client";
 
 import type { IdentityAuth } from "./auth";
 import { stripeCredentialsOf, type IdentityEnv, type StripeCredentials } from "./env";
@@ -119,7 +120,8 @@ export async function handleStripeIntent(
   const seat = await authorizeShop(request, auth, world.access, game);
   if (seat instanceof Response) return seat;
   const parsed = parseDirectTargetBody(body.raw);
-  if ("error" in parsed) return json({ error: parsed.error }, 400);
+  if ("error" in parsed || !isCardPayable(parsed))
+    return json({ error: "error" in parsed ? parsed.error : "invalid_target" }, 400);
   if (parsed.targetKind !== "fragments") {
     try {
       const conflict = await directTargetConflict(world.db, {
@@ -127,6 +129,7 @@ export async function handleStripeIntent(
         game: game!,
         targetKind: parsed.targetKind,
         packId: parsed.packId,
+        gift: false,
         now: world.now(),
         includeInFlight: true,
         readEntitlements: world.readEntitlements,
@@ -503,6 +506,7 @@ async function settleSucceededIntent(
             gameId: stored.gameId,
             targetKind: outcome,
             packId: stored.packId,
+            gift: false,
             now,
           }),
         ]

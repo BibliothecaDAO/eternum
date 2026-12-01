@@ -4,6 +4,7 @@ import type { IdentityAuth } from "./auth";
 import { deriveGiftSealCode, readSealCode, sealCodeHashes } from "./public-codes";
 import {
   deliverQueuedSealGrants,
+  giftCodeMinterOf,
   handleGiftedSealCodes,
   handleOperatorSealCodes,
   handleSealCode,
@@ -176,7 +177,7 @@ it("refuses a Welcome Pack code, unspent, to a player whose game already holds t
   expect(creditPack).toHaveBeenCalledTimes(1);
 });
 
-it("credits a redeemed Welcome Pack code once, even when it is entered again after a new season game opens", async () => {
+it("credits a redeemed Welcome Pack code once and grants nothing on a second entry, even after a new season game opens", async () => {
   let games: NamedGame[] = [GAME];
   const { creditPack, redeem, queued, mint } = await sealCodes(async () => games);
   const { codes } = (await (await mint({ label: "welcome-again", count: 1, kind: "welcome-pack" })).json()) as {
@@ -184,7 +185,7 @@ it("credits a redeemed Welcome Pack code once, even when it is entered again aft
   };
   expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
   games = [{ chainId: "0x1", gameId: 8 }];
-  expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false }]);
   expect(creditPack).toHaveBeenCalledTimes(1);
   expect(await queued()).toEqual([]);
 });
@@ -439,6 +440,7 @@ it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only 
         chainId: "0x1",
         gameId: 7,
         purchaseId: "1",
+        kind: "seal",
         redeemed: false,
         redeemedAt: null,
         code: expectedCode1,
@@ -448,6 +450,7 @@ it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only 
         chainId: "0x1",
         gameId: 7,
         purchaseId: "2",
+        kind: "seal",
         redeemed: false,
         redeemedAt: null,
         code: expectedCode2,
@@ -457,6 +460,7 @@ it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only 
         chainId: "0x1",
         gameId: 8,
         purchaseId: "1",
+        kind: "seal",
         redeemed: false,
         redeemedAt: null,
         code: expectedCode3,
@@ -560,7 +564,7 @@ it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only 
   expect(await holdsSeal(db, "0xb2")).toBe(true);
 });
 
-it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Herald gift-seal responses", async () => {
+it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Herald gift-seal responses, still listing the stored codes", async () => {
   const { db } = await sealCodes([]);
   const authFor = (realmsId: string | null) =>
     ({ api: { getSession: async () => (realmsId ? { user: { realmsId } } : null) } }) as unknown as IdentityAuth;
@@ -602,6 +606,13 @@ it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Her
     ).status,
   ).toBe(400);
 
+  await giftCodeMinterOf({ DB: db, OPERATOR_TOKEN: SECRET, BETTER_AUTH_SECRET: HASH_KEY })({
+    receipt: "starknet:0xb0",
+    owner: PLAYER,
+    chainId: "0x1",
+    gameId: 7,
+    kind: "seal",
+  });
   for (const response of [
     new Response(null, { status: 302, headers: { location: "https://evil.test" } }),
     Response.json({ error: "unavailable" }, { status: 503 }),
@@ -618,11 +629,16 @@ it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Her
       authFor(PLAYER),
       makeWorld(fetchShard),
     );
-    expect([result.status, await result.json()]).toEqual([503, { error: "gift_seals_unavailable" }]);
+    const { gifts } = (await result.json()) as { gifts: { eventId: string; kind: string; code: string | null }[] };
+    expect([
+      result.status,
+      gifts.map(({ eventId, kind }) => ({ bought: eventId.startsWith("bought:"), kind })),
+    ]).toEqual([200, [{ bought: true, kind: "seal" }]]);
+    expect(gifts[0]?.code).toEqual(expect.stringMatching(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/));
   }
 
   const mintedCount = await db
-    .prepare('SELECT COUNT(*) AS "n" FROM "seal_codes" WHERE "gift_event_id" IS NOT NULL')
+    .prepare('SELECT COUNT(*) AS "n" FROM "seal_codes" WHERE "gift_event_id" LIKE \'gift:%\'')
     .first<{ n: number }>();
   expect(Number(mintedCount?.n)).toBe(0);
 });

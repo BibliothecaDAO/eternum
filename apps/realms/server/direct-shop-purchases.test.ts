@@ -19,6 +19,8 @@ import {
   type SettledReceipt,
 } from "./fragment-payments";
 import { handleFragmentPrice } from "./fragment-price";
+import { giftCodeMinterOf, handleGiftedSealCodes } from "./seal-codes";
+import { deliverDirectShopFulfillments } from "./shop-targets";
 import {
   handleStripeIntent,
   handleStripePayment,
@@ -1018,4 +1020,91 @@ it("keeps an old once-only Stripe intent settleable when Stripe refuses cancel",
       reason: "unfulfilled_already_claimed",
     }),
   ]);
+});
+
+it("sells a held Seal or claimed Welcome Pack again as a gift: the payment writes one code of its kind for the buyer and credits nothing", async () => {
+  const { db, lordsWorld, receipts, packCredits, directSeals } = await setup({
+    sealHeld: true,
+    welcomePackClaimed: true,
+  });
+  const keys = { DB: db, OPERATOR_TOKEN: "operator-secret", BETTER_AUTH_SECRET: "hash-secret" };
+  lordsWorld.mintGiftCode = giftCodeMinterOf(keys);
+  const price = (query: string) =>
+    handleFragmentPrice(
+      new Request(`https://realms.test/api/shop/fragments?chain=0x1&game=7&${query}`),
+      signedIn(OWNER),
+      {
+        db,
+        access: async () => true,
+        readEntitlements: lordsWorld.readEntitlements,
+        readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+        payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
+        now: () => NOW,
+      },
+    );
+  const pay = async (query: string, transactionHash: string) => {
+    const quoted = (await (await price(query)).json()) as { target: unknown; quote: { id: string; lordsWei: string } };
+    receipts.set(transactionHash, payingLords(BigInt(quoted.quote.lordsWei)));
+    const paid = await handleFragmentPay(
+      new Request("https://realms.test/api/shop/fragments/pay", {
+        method: "POST",
+        body: JSON.stringify({ quoteId: quoted.quote.id, transactionHash }),
+      }),
+      signedIn(OWNER),
+      lordsWorld,
+    );
+    return { target: quoted.target, paid: (await paid.json()) as { giftEventId?: string } };
+  };
+
+  const repeatable = await price("targetKind=pack&packId=Expedition&gift=1");
+  expect([repeatable.status, await repeatable.json()]).toEqual([400, { error: "invalid_target" }]);
+
+  const sealGift = await pay("targetKind=seal&gift=1", "0xa1");
+  expect(sealGift).toEqual({
+    target: { kind: "seal", gift: true },
+    paid: {
+      state: "delivered",
+      target: { kind: "seal", gift: true },
+      giftEventId: expect.stringMatching(/^bought:0x1:7:\d+$/),
+    },
+  });
+  const welcomeGift = await pay("targetKind=pack&packId=Welcome&gift=1", "0xa2");
+  expect(welcomeGift).toEqual({
+    target: { kind: "pack", packId: "Welcome", gift: true },
+    paid: {
+      state: "delivered",
+      target: { kind: "pack", packId: "Welcome", gift: true },
+      giftEventId: expect.stringMatching(/^bought:0x1:7:\d+$/),
+    },
+  });
+  await db.prepare(`UPDATE "direct_shop_fulfillments" SET "status" = 'pending'`).run();
+  await deliverDirectShopFulfillments(lordsWorld);
+
+  expect([directSeals, packCredits]).toEqual([[], []]);
+  const codes = await db
+    .prepare(`SELECT "kind", "gifted_by" AS "giftedBy", "owner" FROM "seal_codes" ORDER BY "kind"`)
+    .all<{ kind: string; giftedBy: string; owner: string | null }>();
+  expect(codes.results).toEqual([
+    { kind: "seal", giftedBy: OWNER, owner: null },
+    { kind: "welcome-pack", giftedBy: OWNER, owner: null },
+  ]);
+
+  const listed = await handleGiftedSealCodes(new Request("https://realms.test/api/seal-code/gifted"), signedIn(OWNER), {
+    db,
+    secret: keys.OPERATOR_TOKEN,
+    hashKey: keys.BETTER_AUTH_SECRET,
+    buyerAccount: async () => WALLET,
+    targetsFor: async () => [],
+    fetchShard: fetch,
+  });
+  const { gifts } = (await listed.json()) as {
+    gifts: { eventId: string; kind: string; code: string | null; redeemed: boolean }[];
+  };
+  expect(gifts.find(({ eventId }) => eventId === sealGift.paid.giftEventId)?.kind).toBe("seal");
+  expect(gifts.find(({ eventId }) => eventId === welcomeGift.paid.giftEventId)?.kind).toBe("welcome-pack");
+  expect(gifts.map(({ kind, redeemed }) => ({ kind, redeemed })).sort((a, b) => a.kind.localeCompare(b.kind))).toEqual([
+    { kind: "seal", redeemed: false },
+    { kind: "welcome-pack", redeemed: false },
+  ]);
+  expect(gifts.every(({ code }) => typeof code === "string" && code.length > 0)).toBe(true);
 });

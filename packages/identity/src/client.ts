@@ -176,6 +176,22 @@ const orderIntentSchema = Schema.Struct({
 export type OrderIntent = typeof orderIntentSchema.Type;
 export const REDEEM_CODE_KINDS = ["seal", "welcome-pack"] as const;
 export type RedeemCodeKind = (typeof REDEEM_CODE_KINDS)[number];
+const FRAGMENT_GIFT_EVENT = "gift";
+export const fragmentGiftEventId = (chainId: string, gameId: number, purchaseId: string): string =>
+  `${FRAGMENT_GIFT_EVENT}:${chainId}:${gameId}:${purchaseId}`;
+export const isFragmentGiftEvent = (eventId: string): boolean => eventId.startsWith(`${FRAGMENT_GIFT_EVENT}:`);
+type GiftTarget = { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: string };
+export const CODE_PURCHASES = {
+  seal: { kind: "seal" },
+  "welcome-pack": { kind: "pack", packId: "Welcome" },
+} as const satisfies Record<RedeemCodeKind, GiftTarget>;
+export const giftCodeKindOf = (target: GiftTarget): RedeemCodeKind | null =>
+  REDEEM_CODE_KINDS.find((kind) => {
+    const granted: GiftTarget = CODE_PURCHASES[kind];
+    return granted.kind === "seal"
+      ? target.kind === "seal"
+      : target.kind === "pack" && target.packId === granted.packId;
+  }) ?? null;
 const sealCodeSchema = Schema.Struct({
   held: Schema.Boolean,
   granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
@@ -185,6 +201,7 @@ const giftedSealCodeSchema = Schema.Struct({
   chainId: Schema.String,
   gameId: Schema.Number,
   purchaseId: Schema.String,
+  kind: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
   redeemed: Schema.Boolean,
   redeemedAt: Schema.NullOr(Schema.Number),
   code: Schema.NullOr(Schema.String),
@@ -283,8 +300,8 @@ const invitedFriendsSchema = Schema.Struct({
 export type InvitedFriends = typeof invitedFriendsSchema.Type;
 const directShopTargetSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("fragments"), usdCents: Schema.Number }),
-  Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String }),
-  Schema.Struct({ kind: Schema.Literal("seal") }),
+  Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String, gift: Schema.optional(Schema.Literal(true)) }),
+  Schema.Struct({ kind: Schema.Literal("seal"), gift: Schema.optional(Schema.Literal(true)) }),
 ]);
 export type DirectShopTarget = typeof directShopTargetSchema.Type;
 type DirectItemTarget = Exclude<DirectShopTarget, { kind: "fragments" }>;
@@ -310,6 +327,7 @@ const fragmentPaymentSchema = Schema.Struct({
   state: Schema.Literals(["delivering", "delivered"]),
   fragments: Schema.optional(Schema.Number),
   target: Schema.optional(directShopTargetSchema),
+  giftEventId: Schema.optional(Schema.String),
   progress: Schema.optional(Schema.Struct({ confirmations: Schema.Number, needed: Schema.Number })),
 });
 export type FragmentPayment = typeof fragmentPaymentSchema.Type;
@@ -748,6 +766,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     } else {
       params.targetKind = "seal";
     }
+    if (typeof purchase !== "number" && purchase.gift) params.gift = "1";
     return readJson(
       await request(`/shop/fragments?${new URLSearchParams(params)}`, { method: "GET", cache: "no-store" }),
       decode(fragmentPriceSchema),

@@ -999,8 +999,9 @@ Get**, **Get Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost
 packs (100, 500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) and direct cash Pack/Seal checkouts priced in
 dollars, quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and followed until delivered. A
 Pack or Seal checkout shows its art, name, price and **You get** grid; on delivery the purchase opens over the screen,
-each item landing as a card, and **Collect** closes the drawer back to the open shop. Web checkout obeys
-`allowsWebCheckout()` (hidden in store shells). Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
+each item landing as a card (a gift instead shows the code it wrote, with **Copy code** and **Share link**), and
+**Collect** (a gift's **Done**) closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()`
+(hidden in store shells). Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
 `build.sh prove-season-one` (`fragments-packs`, `fragments-pay`, desktop and phone).
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.

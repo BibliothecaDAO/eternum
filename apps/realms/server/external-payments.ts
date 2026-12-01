@@ -52,6 +52,7 @@ import {
   UNSEEN_PAYMENT_SECONDS,
   type TokenUnitsReader,
 } from "./shop-quote";
+import { giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import {
   deliverDirectShopFulfillments,
@@ -114,6 +115,7 @@ export interface ExternalPaymentWorld {
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
   grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
+  mintGiftCode?: ((gift: BoughtGift) => Promise<void>) | undefined;
   now: () => number;
 }
 
@@ -125,6 +127,7 @@ interface ExternalQuoteRow {
   fragments: number;
   targetKind: DirectShopTargetKind;
   packId: string | null;
+  gift: number;
   cents: number;
   rail: ExternalRail;
   networkChainId: number | null;
@@ -141,14 +144,21 @@ interface ExternalQuoteRow {
 }
 
 const COLUMNS = `"id", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
-  "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "rail",
+  "target_kind" AS "targetKind", "pack_id" AS "packId", "gift", "cents", "rail",
   "network_chain_id" AS "networkChainId", "token", "treasury", "units", "expires_at" AS "expiresAt",
   "created_at" AS "createdAt", "tx_hash" AS "txHash", "receipt", "refused", "payer", "paid_units" AS "paidUnits"`;
 
 export const externalPaymentWorldOf = (
   env: Pick<
     IdentityEnv,
-    "DB" | "GUARDIAN" | "ENVIRONMENT" | "EVM_RPC_URL" | "SOLANA_RPC_URL" | "VALUE_RELAY" | "OPERATOR_TOKEN"
+    | "DB"
+    | "GUARDIAN"
+    | "ENVIRONMENT"
+    | "EVM_RPC_URL"
+    | "SOLANA_RPC_URL"
+    | "VALUE_RELAY"
+    | "OPERATOR_TOKEN"
+    | "BETTER_AUTH_SECRET"
   >,
   access?: ShopAccess,
 ): ExternalPaymentWorld => {
@@ -164,6 +174,7 @@ export const externalPaymentWorldOf = (
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
     grantDirectSeal: grantDirectSealOf(env),
+    mintGiftCode: giftCodeMinterOf(env),
     now,
   };
 };
@@ -236,6 +247,7 @@ export async function handleExternalQuote(
         game: game!,
         targetKind: parsed.targetKind,
         packId: parsed.packId,
+        gift: parsed.gift,
         now: world.now(),
         includeInFlight: true,
         readEntitlements: world.readEntitlements,
@@ -428,6 +440,7 @@ async function recordExternalQuote(
     fragments: asked.purchase.fragments,
     targetKind: asked.purchase.targetKind,
     packId: asked.purchase.packId,
+    gift: asked.purchase.gift ? 1 : 0,
     cents: asked.purchase.cents,
     rail: asked.rail,
     networkChainId: asked.rail === "evm" ? (asked.config as EvmPaymentRail).chainId : null,
@@ -445,8 +458,8 @@ async function recordExternalQuote(
   await world.db
     .prepare(
       `INSERT INTO "external_payment_quotes" ("id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id",
-       "cents", "rail", "network_chain_id", "token", "treasury", "units", "expires_at", "created_at")
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       "gift", "cents", "rail", "network_chain_id", "token", "treasury", "units", "expires_at", "created_at")
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       quote.id,
@@ -456,6 +469,7 @@ async function recordExternalQuote(
       quote.fragments,
       quote.targetKind,
       quote.packId,
+      quote.gift,
       quote.cents,
       quote.rail,
       quote.networkChainId,
@@ -556,6 +570,7 @@ async function externalPurchaseOutcome(
     paidEnough: paidUnits >= BigInt(quote.units),
     targetKind: quote.targetKind,
     packId: quote.packId,
+    gift: quote.gift === 1,
     chainId: quote.chainId,
     gameId: quote.gameId,
     receipt: quote.receipt ?? undefined,
@@ -602,6 +617,7 @@ const recordExternalPurchase = (
                   gameId: quote.gameId,
                   targetKind: outcome,
                   packId: quote.packId,
+                  gift: quote.gift === 1,
                   now,
                 }),
               ]

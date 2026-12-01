@@ -62,6 +62,7 @@ import {
   labOrderIntent,
   LAB_INVITE,
   labJoinedShare,
+  labGiftedCodes,
   labSealCode,
   LAB_FRAGMENT_QUOTE,
   LAB_SEAL_CODE,
@@ -416,7 +417,7 @@ const answerIdentity = (screen: LabScreen) => {
     if (code.trim().toUpperCase() !== LAB_SEAL_CODE)
       throw new IdentityRequestError(410, "code_unavailable" satisfies SealCodeRefusal);
     sealCode = { held: true };
-    return sealCode;
+    return { ...sealCode, granted: "seal" as const };
   };
   identityClient.priceFragments = async (_game, purchase) => {
     const cents =
@@ -441,7 +442,11 @@ const answerIdentity = (screen: LabScreen) => {
     };
   };
   identityClient.payFragments = async () => ({ state: "delivering" });
-  identityClient.fragmentPayment = async () => ({ state: "delivered", fragments: 1_000 });
+  identityClient.fragmentPayment = async () => ({
+    state: "delivered",
+    fragments: 1_000,
+    giftEventId: labGiftedCodes(screen)[0]?.eventId,
+  });
   identityClient.shopPaymentMethods = async () => ({
     starknet: true,
     stripe: { publishableKey: "pk_test_lab" },
@@ -462,7 +467,7 @@ const answerIdentity = (screen: LabScreen) => {
       privyAppId: "privy-lab-app",
     },
   });
-  identityClient.giftedSealCodes = async () => ({ gifts: [] });
+  identityClient.giftedSealCodes = async () => ({ gifts: labGiftedCodes(screen) });
   identityClient.readDefaultWallet = async () => null;
   identityClient.addOpeningProgress = async () => ({ reached: [], seen: STANDING_PROMPTS });
   Object.assign(identityClient, {

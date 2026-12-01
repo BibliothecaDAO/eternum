@@ -329,13 +329,15 @@ describe("the shop", () => {
     expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId: "Expedition" });
     act(() => host.querySelector<HTMLButtonElement>("[data-buy-gift-seal]")!.click());
     expect(giftBeforeHeld).toHaveBeenCalledOnce();
-    const { onBuyGiftSeal } = view({ fragments: 1_500, pass: { held: true } });
+    const held = view({ fragments: 1_500, pass: { held: true } });
     act(() => host.querySelector<HTMLButtonElement>("[data-buy-gift-seal]")!.click());
-    expect(onBuyGiftSeal).toHaveBeenCalledOnce();
+    expect(held.onBuyGiftSeal).toHaveBeenCalledOnce();
+    act(() => host.querySelector<HTMLButtonElement>("[data-gift-seal-direct]")!.click());
+    expect(held.onDirectCheckout).toHaveBeenCalledWith({ kind: "seal", gift: true });
     expect(SHOP_ITEM_PRICE.StaminaRefill).toBe(nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL);
     expect(SHOP_PACK_PRICE_CENTS.Refills10).toBe(nativeFragmentConstants.PACK_PRICE_REFILLS_10);
 
-    view({
+    const owned = view({
       fragments: 1_500,
       welcomeClaimed: true,
       gifts: [
@@ -361,7 +363,9 @@ describe("the shop", () => {
     });
     expect(card("Welcome")?.hasAttribute("data-owned")).toBe(true);
     expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.owned);
-    expect(card("Welcome")?.querySelector("button")).toBeNull();
+    expect(card("Welcome")?.querySelector('[data-buy-pack="Welcome"]')).toBeNull();
+    act(() => card("Welcome")!.querySelector<HTMLButtonElement>('[data-gift-pack="Welcome"]')!.click());
+    expect(owned.onDirectCheckout).toHaveBeenLastCalledWith({ kind: "pack", packId: "Welcome", gift: true });
     expect(host.querySelector('[data-gifted-code="GIFTABCD"]')?.textContent).toContain(SHOP_WORDS.giftCodeReady);
     expect(host.querySelector('[data-gifted-code="GIFTDONE"]')?.textContent).toContain(SHOP_WORDS.giftCodeUsed);
   });

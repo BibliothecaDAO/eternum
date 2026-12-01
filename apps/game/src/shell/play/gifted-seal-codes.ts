@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
-import { IdentityRequestError, type GiftedSealCode } from "@realms-world/identity";
+import { IdentityRequestError, isFragmentGiftEvent, type GiftedSealCode } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
 
@@ -51,7 +51,9 @@ export const useGiftedSealCodes = (
       if (!expected || expected.count === 0) return false;
       if (query.state.status === "error" || !query.state.data?.pollable) return false;
       if (attempts.current >= GIFT_POLL_MAX_ATTEMPTS) return false;
-      const confirmed = query.state.data.gifts.filter((gift) => gift.gameId === expected.gameId).length;
+      const confirmed = query.state.data.gifts.filter(
+        (gift) => gift.gameId === expected.gameId && isFragmentGiftEvent(gift.eventId),
+      ).length;
       return confirmed < expected.count ? GIFT_POLL_MS : false;
     },
     retry: false,
