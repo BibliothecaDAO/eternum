@@ -568,6 +568,23 @@ describe("a game's rule rows follow its release", () => {
     ).toEqual([outgoing]);
   });
 
+  it("refuses a release that changes the race terms a live game's heights and altar bars were built on", () => {
+    const economy = { race: { Some: { stage_height: 2000 } }, deep: { Some: { altar_threshold: 1000 } } };
+    const outgoing = { release: 36, definition: { rules: clockRules, economy } };
+    const changed = [
+      { ...economy, race: { Some: { stage_height: 1500 } } },
+      { ...economy, deep: { Some: { altar_threshold: 800 } } },
+    ];
+    for (const next of changed)
+      expect(() =>
+        archiveOutgoingRelease([], outgoing, { release: 37, definition: { rules: clockRules, economy: next } }),
+      ).toThrow("Release 37 changes the race terms of release 36");
+    const retuned = { ...economy, quests: { Some: { essence: 1000 } } };
+    expect(
+      archiveOutgoingRelease([], outgoing, { release: 37, definition: { rules: clockRules, economy: retuned } }),
+    ).toEqual([outgoing]);
+  });
+
   it("holds a rule definition for every release from the oldest archived one through the current release", () => {
     const releases = [...RELEASE_DEFINITIONS.keys()].sort((left, right) => left - right);
     const oldest = releases[0]!;

@@ -164,7 +164,7 @@ afterEach(async () => {
 });
 
 describe("seasonRewardAmountLords", () => {
-  it("matches raceRewards exactly and uses the recorded winner on tied finish heights", () => {
+  it("matches raceRewards exactly and splits the finish bonus between Aspects tied at the finish height", () => {
     const tied = {
       aspect_race: {
         finish_height: 10_000,
@@ -186,7 +186,7 @@ describe("seasonRewardAmountLords", () => {
 
     expect(seasonRewardAmountLords(tied, 1, 1, ROSTER)).toBe(expectedAspect1Own);
     expect(seasonRewardAmountLords(tied, 1, 2, ROSTER)).toBe(expectedAspect2Own);
-    expect(expectedAspect2Own).toBeGreaterThan(expectedAspect1Own);
+    expect(expectedAspect2Own).toBe(expectedAspect1Own);
     expect(seasonRewardAmountLords({ aspect_race: { ...tied.aspect_race, winner: undefined } }, 1, 2, ROSTER)).toBe(0);
     expect(seasonRewardAmountLords(tied, 99, 2, ROSTER)).toBe(0);
   });

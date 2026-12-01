@@ -29,10 +29,10 @@ export const wasReported = (error: unknown): boolean =>
 export type SystemCalls = ReturnType<typeof createSystemCalls>;
 
 export function createSystemCalls({ provider, authHandler }: { provider: any; authHandler?: SystemCallAuthHandler }) {
-  const withAuth = <T extends (...args: any[]) => Promise<any>>(fn: T): T => {
+  const withAuth = <T extends (...args: any[]) => Promise<any>>(fn: T, sendsBeforePlay = false): T => {
     return (async (...args: Parameters<T>) => {
       // A refusal is the game's state, not a failure: it is thrown to the caller and never reported as an error.
-      const refusal = authHandler?.refuseNow?.() ?? null;
+      const refusal = sendsBeforePlay ? null : (authHandler?.refuseNow?.() ?? null);
       if (refusal !== null) throw new ActionRefusedError(refusal);
       try {
         const props = args[0] as SystemProps.SystemSigner;
@@ -225,8 +225,8 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     choose_oath: withAuth(choose_oath),
     buy_item: withAuth(buy_item),
     use_item: withAuth(use_item),
-    buy_seal: withAuth(buy_seal),
-    buy_gift_seal: withAuth(buy_gift_seal),
+    buy_seal: withAuth(buy_seal, true),
+    buy_gift_seal: withAuth(buy_gift_seal, true),
     reroll_oath: withAuth(reroll_oath),
 
     burn_resource_for_resource_production: withAuth(burn_resource_for_resource_production),

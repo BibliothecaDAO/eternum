@@ -32,6 +32,16 @@ describe("a system call", () => {
     expect(provider.burn_resource_for_resource_production).toHaveBeenCalledTimes(1);
   });
 
+  it("sends the Seal and a gift Seal before the game opens to play, which the chain sells from the game's creation", async () => {
+    const provider = {
+      buy_seal: vi.fn().mockResolvedValue({ transaction_hash: "0xb" }),
+      buy_gift_seal: vi.fn().mockResolvedValue({ transaction_hash: "0xc" }),
+    };
+    const calls = createSystemCalls({ provider, authHandler: { refuseNow: () => "Starts in 4m 00s" } });
+    await expect(calls.buy_seal({ signer } as never)).resolves.toEqual({ transaction_hash: "0xb" });
+    await expect(calls.buy_gift_seal({ signer } as never)).resolves.toEqual({ transaction_hash: "0xc" });
+  });
+
   it("reports a failure to its handler once, and marks it reported so its caller logs nothing more", async () => {
     const failure = new Error("Insufficient wheat");
     const provider = { burn_resource_for_resource_production: vi.fn().mockRejectedValue(failure) };

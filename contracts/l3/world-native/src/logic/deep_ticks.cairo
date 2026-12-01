@@ -92,6 +92,13 @@ pub fn assert_caught_up(game_id: u32, context: ExecutionContext) {
     assert_paid_to(game_id, core::cmp::min(context.timestamp, context.game.unbox().end_at) / interval);
 }
 
+pub fn assert_settled_for_credit(game_id: u32, timestamp: u64) {
+    if crate::state::read().deep.paid_tick.read(game_id).is_some() {
+        let game = crate::logic::game::game(game_id);
+        assert_paid_to(game_id, core::cmp::min(timestamp, game.end_at) / crate::clock::armies_tick_seconds(game));
+    }
+}
+
 pub fn assert_paid_to(game_id: u32, tick: u64) {
     let cursor = crate::state::read().deep.paid_tick.read(game_id).expect('missing Deep cursor');
     assert!(cursor >= tick, "The Deep is catching up, try again in a moment");

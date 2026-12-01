@@ -89,6 +89,7 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
   const srcDir = resolve(import.meta.dirname, "../../../contracts/l3/world-native/src");
   const logicDir = resolve(srcDir, "logic");
   const games = readFileSync(resolve(srcDir, "games.cairo"), "utf8");
+  const gameRules = readFileSync(resolve(srcDir, "game.cairo"), "utf8");
   const release = readFileSync(resolve(logicDir, "release.cairo"), "utf8");
   const game = readFileSync(resolve(logicDir, "game.cairo"), "utf8");
   const entry = readFileSync(resolve(logicDir, "entry.cairo"), "utf8");
@@ -107,6 +108,7 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
       ]),
       ...extractFunctionAsserts(release, ["class_of"]),
       ...extractFunctionAsserts(game, ["game"]),
+      ...extractFunctionAsserts(gameRules, ["assert_not_ended"]),
       ...extractFunctionAsserts(entry, [
         "assert_ledger_operator",
         "grant_seal",

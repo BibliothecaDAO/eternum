@@ -182,7 +182,7 @@ pub mod SeasonLogic {
             let owner = actor;
             let game = context.game.unbox();
             assert!(game.dev_mode_on || context.timestamp >= game.start_settling_at, "settling not started");
-            assert!(game.end_at == 0 || context.timestamp < game.end_at, "game ended");
+            crate::game::assert_not_ended(game, context.timestamp);
             let pass = VillagePassKey { game_id, pass_id: command.pass_id };
             self.villages.require_pass(pass, owner);
             let mut raw_root = context.raw_root;

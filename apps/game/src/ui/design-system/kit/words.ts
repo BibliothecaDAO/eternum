@@ -1291,7 +1291,7 @@ export const SEASON_BOARD_WORDS = {
   phoneTitle: COUNTDOWN_WORDS.title,
   noRace: "No Season race in this world.",
   day: (day: number, lastDay: number) => `Day ${formatExact(day)} of ${formatExact(lastDay)}`,
-  poolRule: `${formatExact(ASPECT_REWARD.lordsPerHeight)} LORDS per height · +${formatShort(ASPECT_REWARD.finishBonus)} for 1st`,
+  poolRule: `${formatExact(ASPECT_REWARD.lordsPerHeight)} LORDS per height · +${formatShort(ASPECT_REWARD.finishBonus)} for 1st, shared if tied`,
   pool: (lords: number) => `${formatShort(lords)} LORDS`,
   yourGlory: (rank: number) => `Your Glory · ${formatOrdinal(rank)}`,
   aspectPlace: (aspect: string, rank: number) => `${aspect} · ${formatOrdinal(rank)}`,

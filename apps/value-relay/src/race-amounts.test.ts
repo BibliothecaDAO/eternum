@@ -78,6 +78,18 @@ describe("raceRewards", () => {
     expect(result).toEqual({ total: 0n, rewards: [] });
   });
 
+  it("splits the finish bonus equally among every Aspect that finished on the same tick", () => {
+    const members = [1, 2, 3, 4].map((aspect) => ({ home: BigInt(aspect), aspect, glory: 100n * GLORY }));
+    const tied = raceRewards(facts({ winner: 2, heights: heights(10_000, 10_000, 4_000, 10_000), members }));
+    const third = (100_000n * LORDS) / 3n;
+    expect(tied.rewards.map(({ aspect, amount }) => [aspect, amount])).toEqual([
+      [1, 100_000n * LORDS + third],
+      [2, 100_000n * LORDS + third],
+      [3, 40_000n * LORDS],
+      [4, 100_000n * LORDS + third],
+    ]);
+  });
+
   it("pays no finish bonus when the season ends with no Aspect finished", () => {
     const members = [{ home: 1n, aspect: 1, glory: 100n * GLORY }];
     expect(raceRewards(facts({ heights: heights(9_999, 0, 0, 0), members })).total).toBe(99_990n * LORDS);

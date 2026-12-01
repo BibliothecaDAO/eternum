@@ -355,7 +355,7 @@ pub mod StructuresLogic {
         ) {
             let context = crate::commands::execution_context(game_id, context);
             let game = context.game.unbox();
-            assert!(game.end_at == 0 || context.timestamp < game.end_at, "game ended");
+            crate::game::assert_not_ended(game, context.timestamp);
             crate::logic::map::MapState::release_hyperstructure(tile_key(game_id, coord));
             let mut root = context.raw_root;
             let seed = crate::random::game_root(ref root, game_id);

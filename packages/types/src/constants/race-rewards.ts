@@ -1,4 +1,4 @@
-import { aspectLordsWorth, aspects } from "./aspects";
+import { aspectRaceWei, aspects, raceFinishers } from "./aspects";
 import { aspectRewardShare, sharesAspectReward } from "./orders";
 
 export interface RaceFacts {
@@ -13,19 +13,18 @@ export interface RaceReward {
   amount: bigint;
 }
 
-const LORDS = 10n ** 18n;
-
 export function raceRewards(facts: RaceFacts): { total: bigint; rewards: RaceReward[] } {
   const heights = aspectHeights(facts);
+  const finishers = raceFinishers(facts.heights, facts.winner);
   const rewards = aspects.flatMap(({ id }) =>
-    shareAspectAmount(id, aspectAmount(heights.get(id)!, facts.winner === id), eligibleMembers(facts, id)),
+    shareAspectAmount(
+      id,
+      aspectRaceWei(heights.get(id)!, finishers.includes(id) ? finishers.length : 0),
+      eligibleMembers(facts, id),
+    ),
   );
   rewards.sort((a, b) => (a.home < b.home ? -1 : 1));
   return { total: rewards.reduce((sum, reward) => sum + reward.amount, 0n), rewards };
-}
-
-function aspectAmount(height: number, finishedFirst: boolean) {
-  return BigInt(aspectLordsWorth(height, finishedFirst)) * LORDS;
 }
 
 function shareAspectAmount(aspect: number, amount: bigint, members: RaceFacts["members"]): RaceReward[] {
