@@ -3,6 +3,6 @@ pub const BASE_COUNTS: [u32; 7] = [1, 1, 1, 1, 1, 2, 15];
 
 pub const LABOR_AMOUNT: u128 = 1000;
 
-pub const ESSENCE_AMOUNT: u128 = 1500;
+pub const ESSENCE_AMOUNT: u128 = 1000;
 
 pub const BONUS_PERCENT: u16 = 150;

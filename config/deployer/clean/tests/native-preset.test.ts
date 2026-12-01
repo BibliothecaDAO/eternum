@@ -828,7 +828,7 @@ test("the Deep codec refuses fractional or empty amounts", () => {
   }
 });
 
-const questFixture = () => ({ baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1500, bonusPercent: 150 });
+const questFixture = () => ({ baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, bonusPercent: 150 });
 
 test("the daily quest codec replaces legacy labor and preserves whole reward units", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
@@ -844,7 +844,7 @@ test("the daily quest codec replaces legacy labor and preserves whole reward uni
     expect(built.economy.quests.unwrap()).toEqual({
       base_counts: [1, 1, 1, 1, 1, 2, 15],
       labor: 1000n,
-      essence: 1500n,
+      essence: 1000n,
       bonus_percent: 150,
     });
     for (const invalid of [

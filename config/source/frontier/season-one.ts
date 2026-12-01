@@ -93,7 +93,7 @@ export const frontierSeasonOnePreset = {
     laborStoreCaps: [5000, 15000, 50000, 100000],
   },
   labor: null,
-  dailyQuest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1500, bonusPercent: 150 },
+  dailyQuest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, bonusPercent: 150 },
   banes: {
     quietDays: 3,
     chanceStep: 10,

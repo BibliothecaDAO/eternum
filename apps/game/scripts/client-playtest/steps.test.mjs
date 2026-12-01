@@ -1097,9 +1097,9 @@ it("requires one quest command, its exact receipt, both balances credited by it 
   const sent = {
     command: { fields: { home: "7", day: "0" } },
     answered: [
-      { model: "LaborGrant", value: { home: "7", day: "0", amount: "1000000000000", essence: "1500000000000" } },
+      { model: "LaborGrant", value: { home: "7", day: "0", amount: "1000000000000", essence: "1000000000000" } },
       { model: "ResourceBalance", value: { resource_type: 23, balance: "1500000000000" } },
-      { model: "ResourceBalance", value: { resource_type: 38, balance: "1500000000000" } },
+      { model: "ResourceBalance", value: { resource_type: 38, balance: "1000000000000" } },
     ],
     before: [null, { balance: "500000000000" }, null],
   };
@@ -1110,7 +1110,7 @@ it("requires one quest command, its exact receipt, both balances credited by it 
     answered: [
       sent.answered[0],
       { model: "ResourceBalance", value: { resource_type: 23, balance: "1777000000000" } },
-      { model: "ResourceBalance", value: { resource_type: 38, balance: "1500000000000" } },
+      { model: "ResourceBalance", value: { resource_type: 38, balance: "1000000000000" } },
     ],
     before: [null, { balance: "777000000000" }, null],
   };
@@ -1162,7 +1162,7 @@ it.each([
       answered: [
         ...models.map((model) => ({
           model,
-          value: { home: "7", day: "1", amount: "1000000000000", essence: "1500000000000" },
+          value: { home: "7", day: "1", amount: "1000000000000", essence: "1000000000000" },
         })),
         {
           model: "ResourceBalance",
@@ -1170,7 +1170,7 @@ it.each([
         },
         {
           model: "ResourceBalance",
-          value: { resource_type: 38, balance: String(held.essence + BigInt(credited(1_500_000_000_000n))) },
+          value: { resource_type: 38, balance: String(held.essence + BigInt(credited(1_000_000_000_000n))) },
         },
       ],
       before: [...models.map(() => null), { balance: String(held.labor) }, { balance: String(held.essence) }],

@@ -100,7 +100,7 @@ export const seasonOneDesign = {
     angerAttackStamina: 20,
     furyRefundPercent: 50,
     titansStamina: 60,
-    enlightenmentStaminaPerHour: 40,
+    enlightenmentStaminaPerHour: 45,
     foxRevealDiscountPercent: 20,
     reflectionWellPercent: 80,
     detectionEmptyRevealLimit: 4,
@@ -151,7 +151,7 @@ export const seasonOneDesign = {
     oathReroll: 25,
     ancientSeal: 1000,
   },
-  quest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1500, laborBonusPercent: 150 },
+  quest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, laborBonusPercent: 150 },
   banes: {
     bar: 1000,
     quorumPercent: 25,

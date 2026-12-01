@@ -82,11 +82,11 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
             );
             assert_eq!(
                 crate::logic::resources::balance(home, crate::resources::ESSENCE),
-                essence_before + 1500 * crate::rules::RESOURCE_PRECISION,
+                essence_before + 1000 * crate::rules::RESOURCE_PRECISION,
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 1000 * crate::rules::RESOURCE_PRECISION, 1500 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 1000 * crate::rules::RESOURCE_PRECISION, 1000 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -170,7 +170,7 @@ fn quest_labor(
     let (_, labor, essence) = interact_with_state(
         d.games, || crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)).unwrap(),
     );
-    assert_eq!(essence, 1500 * crate::rules::RESOURCE_PRECISION);
+    assert_eq!(essence, 1000 * crate::rules::RESOURCE_PRECISION);
     labor / crate::rules::RESOURCE_PRECISION
 }
 
@@ -300,7 +300,7 @@ fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 2000 * crate::rules::RESOURCE_PRECISION, 3000 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 2000 * crate::rules::RESOURCE_PRECISION, 2000 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -320,7 +320,7 @@ fn a_full_labor_store_still_collects_essence_and_records_the_actual_grant_once()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 0, 1500 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 0, 1000 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -405,7 +405,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1500 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1000 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -427,7 +427,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id2, home2.entity_id, 0)),
-                Some((d2.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1500 * crate::rules::RESOURCE_PRECISION)),
+                Some((d2.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1000 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
