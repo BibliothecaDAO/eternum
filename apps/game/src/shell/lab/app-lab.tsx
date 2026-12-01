@@ -27,6 +27,7 @@ import { PlayPage } from "../play/play-page";
 import { SharedLinkPage } from "../share/shared-link-page";
 import { FragmentsPage } from "../shop/fragments-page";
 import { CosmeticsPage } from "../cosmetics/cosmetics-page";
+import { ReferralsPage } from "../referrals/referrals-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { PlayerPage, ProfilePage, SettingsRedirect } from "../profile/profile-pages";
 import { PROFILE_PATH } from "../profile/settings-route";
@@ -137,6 +138,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
           <Route path="share/day" element={<LabDayShare />} />
           <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
           <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
@@ -372,9 +374,9 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
 };
 
 const LAB_INVITED_FRIENDS: InvitedFriends["friends"] = [
-  { name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
-  { name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
-  { name: "Aldric", joinedAt: 1_763_772_800, glory: 45, state: "joined" },
+  { id: 3, name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
+  { id: 2, name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
+  { id: 1, name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
 ];
 
 const labInviteOf = (screen: LabScreen, order: number | null) => {
@@ -382,10 +384,10 @@ const labInviteOf = (screen: LabScreen, order: number | null) => {
   const season = chooseSeason(games, LAB_SCREENS[screen].signedIn);
   const seasonAspect = seasonPlayerAspect(season);
   if (season && seasonAspect !== null) {
-    return { code: LAB_SHARE_CODE, aspect: seasonAspect, chainId: season.chainId, gameId: season.game_id };
+    return { code: LAB_SHARE_CODE, aspect: seasonAspect };
   }
   const intentAspect = order !== null ? catalogOrder(order)?.aspect : undefined;
-  return { code: LAB_SHARE_CODE, aspect: intentAspect ?? LAB_INVITE.moment, chainId: null, gameId: null };
+  return { code: LAB_SHARE_CODE, aspect: intentAspect ?? LAB_INVITE.moment };
 };
 
 const answerIdentity = (screen: LabScreen) => {

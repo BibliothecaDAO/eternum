@@ -3,7 +3,7 @@ import "./play-page.css";
 import { aspectName, aspects, formatAmount, orders, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
 import { IdentityRequestError, type OrderIntent } from "@realms-world/identity";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { aspectVariables } from "@/tokens";
@@ -19,10 +19,8 @@ import {
   ASPECT_STEP_WORDS,
   COUNTDOWN_WORDS,
   PRESEASON_WORDS,
-  PROFILE_WORDS,
-  SEASON_INVITE_WORDS,
+  REFERRALS_WORDS,
   TRY_AGAIN,
-  WORDS,
   countdownParts,
   formatUtcOpening,
   type CountdownParts,
@@ -33,6 +31,7 @@ import { ShellWindow } from "../frame/shell-window";
 import { StageFrame } from "../frame/stage-frame";
 import { Loading } from "../loading";
 import { seasonTitle, type SeasonOpening } from "../season";
+import { InviteFriendsButton } from "../referrals/invite-friends-button";
 import { useJoinedShare } from "../share/own-shares";
 import { useRequestSignIn } from "../sign-in/connect";
 import { ageOf } from "./ages";
@@ -40,7 +39,6 @@ import { orderIntentKey, useOrderIntent } from "./order-intent";
 import type { PlayItem } from "./play-board";
 import { ItemVerbButton, RehearsalCard } from "./play-item";
 import { SealCodeCard } from "./seal-code-card";
-import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "./season-invite";
 
 type ChosenOrder = { orderId: number; orderName: string; fullOrderName: string; aspect: AspectId };
 
@@ -89,7 +87,6 @@ export const SeasonCountdown = ({
         <CountdownHero opening={opening} rehearsal={featuredRehearsal} signedIn={signedIn} now={now} />
         <div className="preseason-side">
           <AspectAndInviteCard
-            signedIn={signedIn}
             intentLoading={signedIn && !intent.data && !intent.isError}
             members={members}
             chosenOrder={chosenOrder}
@@ -201,7 +198,6 @@ const RehearsalCallout = ({ item, signedIn, now }: { item: PlayItem; signedIn: b
 };
 
 const AspectAndInviteCard = ({
-  signedIn,
   intentLoading,
   members,
   chosenOrder,
@@ -211,7 +207,6 @@ const AspectAndInviteCard = ({
   retryInvite,
   onPickAspect,
 }: {
-  signedIn: boolean;
   intentLoading: boolean;
   members: OrderIntent["members"] | null;
   chosenOrder: ChosenOrder | null;
@@ -293,61 +288,25 @@ const AspectAndInviteCard = ({
               );
             })}
           </CardGrid>
-          <PreseasonInviteStrip signedIn={signedIn} aspect={chosenOrder?.aspect ?? null} />
+          <PreseasonInviteStrip />
         </>
       )}
     </div>
   </AppPanel>
 );
 
-const InviteStripFrame = ({ rewardLine, children }: { rewardLine: string; children: ReactNode }) => (
+const PreseasonInviteStrip = () => (
   <div data-season-invite className="preseason-invite-strip">
     <div className="preseason-invite-strip__head">
       <span className="preseason-invite-strip__title">
         <Icon name="people" size={20} />
-        <span className="text-app-strong text-app-ink">{SEASON_INVITE_WORDS.title}</span>
+        <span className="text-app-strong text-app-ink">{REFERRALS_WORDS.invite}</span>
       </span>
-      <span className="text-app-label text-app-gold">{rewardLine}</span>
+      <span className="text-app-label text-app-gold">{REFERRALS_WORDS.reward}</span>
     </div>
-    {children}
+    <InviteFriendsButton />
   </div>
 );
-
-const PreseasonInviteStrip = ({ signedIn, aspect }: { signedIn: boolean; aspect: AspectId | null }) => {
-  const requestSignIn = useRequestSignIn();
-  const rewardLine = PROFILE_WORDS.friendReward;
-  if (signedIn && aspect !== null) return <SignedInAspectInvite rewardLine={rewardLine} />;
-  return (
-    <InviteStripFrame rewardLine={rewardLine}>
-      <div className="preseason-invite-strip__row">
-        <p className="text-app-label text-app-muted">
-          {signedIn ? PRESEASON_WORDS.invitePickPrompt : PRESEASON_WORDS.inviteSignedOut}
-        </p>
-        {!signedIn && (
-          <AppButton kind="secondary" size="md" onClick={() => requestSignIn()}>
-            {WORDS.signIn}
-          </AppButton>
-        )}
-      </div>
-    </InviteStripFrame>
-  );
-};
-
-const SignedInAspectInvite = ({ rewardLine }: { rewardLine: string }) => {
-  const invite = useSeasonInvite();
-  if (invite.link.none) return null;
-  return (
-    <InviteStripFrame rewardLine={rewardLine}>
-      <div className="preseason-invite-strip__row">
-        {invite.aspect !== null && (
-          <p className="text-app-label text-app-ink">{SEASON_INVITE_WORDS.line(aspectName(invite.aspect))}</p>
-        )}
-        <CopySeasonInvite invite={invite} size="md" />
-      </div>
-      <SeasonInviteAlerts invite={invite} />
-    </InviteStripFrame>
-  );
-};
 
 const OrderPickWindow = ({
   owner,

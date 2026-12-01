@@ -14,14 +14,7 @@ import {
   type PushRegistration,
 } from "@bibliothecadao/notifications";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./account-rules";
-import {
-  DAY_SHARE_KINDS,
-  INVITED_FRIEND_STATES,
-  SHARE_CARD,
-  SHARE_KINDS,
-  type ShareChannel,
-  type ShareKind,
-} from "./shares";
+import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
 import type { SiwsTypedData } from "./siws";
 import { buildSiwsMessage, payoutWalletStatement } from "./siws";
 import type { IdentityChainId, Session } from "./types";
@@ -278,7 +271,8 @@ const openedShareSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literals(DAY_SHARE_KINDS), ...sharedLinkFields }),
   Schema.Struct({
     kind: Schema.Literal("aspect"),
-    ...sharedLinkFields,
+    moment: Schema.optional(Schema.NullOr(Schema.Number)),
+    name: Schema.NullOr(Schema.String),
     order: Schema.NullOr(Schema.Number),
     members: Schema.NullOr(Schema.Number),
   }),
@@ -288,7 +282,7 @@ export type OpenedShare = typeof openedShareSchema.Type;
 const joinedShareSchema = Schema.NullOr(
   Schema.Union([
     Schema.Struct({
-      kind: Schema.Literals(SHARE_KINDS),
+      kind: Schema.Literals(DAY_SHARE_KINDS),
       chainId: Schema.String,
       gameId: Schema.Number,
       moment: Schema.Number,
@@ -296,9 +290,9 @@ const joinedShareSchema = Schema.NullOr(
     }),
     Schema.Struct({
       kind: Schema.Literal("aspect"),
-      chainId: Schema.Null,
-      gameId: Schema.Null,
-      moment: Schema.Number,
+      chainId: Schema.NullOr(Schema.String),
+      gameId: Schema.NullOr(Schema.Number),
+      moment: Schema.NullOr(Schema.Number),
       name: Schema.NullOr(Schema.String),
     }),
   ]),
@@ -316,14 +310,13 @@ const shareTallySchema = Schema.Struct({
 export type ShareTally = typeof shareTallySchema.Type;
 const ownInviteSchema = Schema.Struct({
   code: Schema.String,
-  aspect: Schema.Number,
-  chainId: Schema.NullOr(Schema.String),
-  gameId: Schema.NullOr(Schema.Number),
+  aspect: Schema.optional(Schema.NullOr(Schema.Number)),
 });
 export type OwnInvite = typeof ownInviteSchema.Type;
 const invitedFriendsSchema = Schema.Struct({
   friends: Schema.Array(
     Schema.Struct({
+      id: Schema.Number,
       name: Schema.NullOr(Schema.String),
       joinedAt: Schema.Number,
       glory: Schema.NullOr(Schema.Number),
@@ -895,10 +888,8 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
   const shareTally = async (): Promise<ShareTally> =>
     readJson(await request("/shares", { method: "GET", cache: "no-store" }), decode(shareTallySchema));
 
-  const createInvite = async (): Promise<OwnInvite | null> => {
-    const response = await request("/shares/invite", { method: "POST" });
-    return response.status === 409 ? null : await readJson(response, decode(ownInviteSchema));
-  };
+  const createInvite = async (): Promise<OwnInvite> =>
+    readJson(await request("/shares/invite", { method: "POST" }), decode(ownInviteSchema));
 
   const invitedFriends = async (): Promise<InvitedFriends> =>
     readJson(await request("/shares/friends", { method: "GET", cache: "no-store" }), decode(invitedFriendsSchema));

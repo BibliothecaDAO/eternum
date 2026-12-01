@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BANNED_WORDS } from "@bibliothecadao/types";
@@ -8,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { planCatalogBaseline } from "./catalog-guards.mjs";
 import {
+  findBannedInDocs,
   PLAIN_WORDS_RULE,
   PLAIN_WORDS_STRICT_RULE,
   plainWordsGuardConfigs,
@@ -58,6 +60,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
     ["Far-Eye in JSX", `export const A = () => <span>Far-Eye</span>;`, PLAIN_WORDS_STRICT_RULE],
     ["far-eye lowercase in string", `export const label = "Use far-eye relic";`, PLAIN_WORDS_STRICT_RULE],
     ["far-eye standalone label", `export const item = { label: "far-eye" };`, PLAIN_WORDS_STRICT_RULE],
+    ["Battle Pass in a shop line", `export const line = "Buy the Battle Pass";`, PLAIN_WORDS_STRICT_RULE],
     ["Pledge in string", `export const cta = "Pledge to Luminary";`, PLAIN_WORDS_RULE],
     ["Redeem in JSX", `export const A = () => <button>Redeem</button>;`, PLAIN_WORDS_RULE],
     ["Army disbanded in template", "export const msg = (a: string) => `${a} disbanded`;", PLAIN_WORDS_RULE],
@@ -198,5 +201,37 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
       additions: ["a.ts"],
       write: undefined,
     });
+  });
+});
+
+describe("plain-words guard reads the player docs too", () => {
+  const docs = (files) => {
+    const repo = mkdtempSync(resolve(tmpdir(), "plain-words-docs-"));
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(dirname(resolve(repo, file)), { recursive: true });
+      writeFileSync(resolve(repo, file), text);
+    }
+    return repo;
+  };
+
+  it("names each docs page line that calls the Ancient Seal a Battle Pass, and leaves the rest and published patch notes alone", () => {
+    const repo = docs({
+      "apps/game/content/patch-notes/2026-12-01.md": "The Ancient Seal is here.\nBuy the battle pass today.\n",
+      "apps/game-docs/docs/pages/frontier/shop.mdx": "# Shop\n\nThe Battle-Pass gives more.\n",
+      "apps/game-docs/docs/pages/frontier/wrapped.mdx": "- Anyone may buy the Battle\n  Pass in the shop.\n",
+      "apps/game-docs/docs/pages/frontier/clean.mdx": "The Ancient Seal gives more.\n",
+    });
+    expect(
+      findBannedInDocs(repo)
+        .map(({ file, line, rule }) => [file, line, rule.banned])
+        .sort(),
+    ).toEqual([
+      ["apps/game-docs/docs/pages/frontier/shop.mdx", 3, "Battle Pass"],
+      ["apps/game-docs/docs/pages/frontier/wrapped.mdx", 1, "Battle Pass"],
+    ]);
+  });
+
+  it("finds nothing in the repository's own player docs", () => {
+    expect(findBannedInDocs(REPO)).toEqual([]);
   });
 });

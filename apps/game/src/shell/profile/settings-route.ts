@@ -1,7 +1,7 @@
 import { COSMETICS_HASH } from "../cosmetics/cosmetics-route";
 import { nextOf, safeNextPath } from "../return-path";
 
-export type ProfileHubTab = "overview" | "cosmetics" | "referrals" | "wallet" | "settings";
+export type ProfileHubTab = "overview" | "cosmetics" | "wallet" | "settings";
 
 export const PROFILE_PATH = "/profile";
 const WALLET_HASH = "#wallet";
@@ -18,7 +18,6 @@ export const ACCOUNT_DELETION_PAGE = "/account/delete";
 export const PROFILE_TAB_HASH: Record<ProfileHubTab, string> = {
   overview: "#realms",
   cosmetics: COSMETICS_HASH,
-  referrals: "#referrals",
   wallet: WALLET_HASH,
   settings: "#settings",
 };

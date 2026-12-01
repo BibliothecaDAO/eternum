@@ -53,28 +53,34 @@ push contact, notifier interval and account class are code constants. Operators 
 ## Shared links
 
 A player's post of a moment (today, a Frontier day from its day-done card) carries the player's own link for that
-moment, `/s/<code>` (`@realms-world/identity`'s `SHARE_KINDS` and `sharePath`). `POST /api/shares` makes it once per
-player, kind, game and moment and hands back the same code after; `POST /api/shares/<code>/posted` records that the
-player opened the post. The landing posts `/api/shares/<code>/visit` (public, on the per-client budget), which keeps the
-browser's first visit under its browser id (the same cookie the referral check reads, given at the visit when the
-browser has none), with the tag the link carried (`{ via }`, the link's own `?via=`: `x` from Post on X, `system` from a
-phone's Share), and answers who shared which moment.
+moment, `/s/<code>` (`@realms-world/identity`'s `ShareKind` and `sharePath`). `POST /api/shares` makes it once per
+player, kind, game and moment and hands back the same code after; `POST /api/shares/invite` makes the player's one
+invite link, ready before they hold an Aspect, and answers it with the Aspect its sharer plays now (no `aspect` while
+Herald cannot say); `POST /api/shares/<code>/posted` records that the player opened the post. The landing posts
+`/api/shares/<code>/visit` (public, on the per-client budget), which keeps the browser's first visit under its browser
+id (the same cookie the referral check reads, given at the visit when the browser has none), with the tag the link
+carried (`{ via }`, the link's own `?via=`: `x` from Post on X, `system` from a phone's Share), and answers who shared
+which moment. An invite names the Aspect its sharer plays when it is opened: in the open Season game, else the one they
+picked before the season, else none (the friend picks); while Herald cannot read it the visit is kept and names no
+`moment`, and `GET /api/shares/joined`, which founding reads, answers `503 aspect_unavailable`. Links shared under the
+earlier per-game invite keep working and resolve the same way.
 
 Sign-up reports nothing of its own. Settlement gives each account made after one of its browsers opened another player's
 link to the first such link (first touch), never to the sharer's own accounts or any account on a browser the sharer was
-signed in on, joined when the account was made. A join counts as activated once the account's homes hold `FRIEND_GLORY`
-Glory in the link's game, as its Herald's `RaceMember` rows say; a pre-season Aspect invite (no game) counts in the
-listed shard's open Frontier games, the first to reach it deciding. Only games that have not ended settle. A Herald that
-cannot answer leaves its joins for the next read. A sharer's tally read settles that sharer's joins; the operator's
-report and the minute cron settle every join.
+signed in on, joined when the account was made. A join counts as activated the first time the account's homes hold
+`FRIEND_GLORY` Glory in any of the listed shard's open Season games, as its Herald's `RaceMember` rows say, whatever
+kind of link brought it (a shared day or the invite). Only games that have not ended settle. A Herald that cannot answer
+leaves its joins for the next read. A sharer's tally read settles that sharer's joins; the operator's report and the
+minute cron settle every join.
 
-An Aspect invite pays its sharer in the friend's game: `FRIEND_FRAGMENTS` for each activated friend, with no cap (in
-`packages/types/src/constants/shop.ts`). A friend on the sharer's mailbox, or on one an already paid friend has,
-activates but pays nothing (one person counts once). Each payout is a `share_payouts` row whose id is the credit's id on
-chain; settlement sends unpaid rows to the relay's `ValueOperator.creditFragments`, which calls `credit_fragments`, and
-marks a row paid once the relay accepts it. A refused or lost delivery is retried on the next settle, and the chain pays
-an id once. A visit from the sharer's own browsers is never counted. A friend who opens the link in one browser (X's
-in-app browser) and signs up in another is not the link's: the browser id is the only tie.
+Every link pays its sharer `FRIEND_FRAGMENTS` once per activated friend, in the game the friend reached the Glory in,
+with no cap (in `packages/types/src/constants/shop.ts`). A friend on the sharer's mailbox, or on one any already paid
+friend of theirs has, activates but pays nothing (one person counts once). Each payout is a `share_payouts` row whose id
+is the credit's id on chain (`friend:<friend>`); settlement sends unpaid rows to the relay's
+`ValueOperator.creditFragments`, which calls `credit_fragments`, and marks a row paid once the relay accepts it. A
+refused or lost delivery is retried on the next settle, and the chain pays an id once. A visit from the sharer's own
+browsers is never counted. A friend who opens the link in one browser (X's in-app browser) and signs up in another is
+not the link's: the browser id is the only tie.
 
 The link unfurls as its own. The Worker also takes the app's `/s/*` route. It serves the page the host serves, with its
 title, description and address saying who shared which moment (`SHARED_MOMENT_WORDS`), and its `og:image` and
@@ -95,10 +101,11 @@ control.
   `{links, posted, visits, joined, activated, friendsPaid, fragmentsEarned}`, its joins settled first; the minute cron
   delivers the payouts they earn.
 - `GET /api/operator/shares` (operator token): every moment's funnel (`moments`: kind, chain, game, moment and its
-  counts), first visits from others' browsers by the tag their link carried (`firstVisitsByTag`: `x`, `system`, and null
-  for none), the sharers who brought the most (`topSharers`, `TOP_SHARERS` in `server/shares.ts`), `settledAt` and
-  `unsettledJoins`, the joins whose Herald could not answer. A tag names the button that made the link, not the app that
-  carried it, and posts are not counted per tag, so visits by tag are not a rate per post.
+  counts; every invite is one row, with no chain, game or moment), first visits from others' browsers by the tag their
+  link carried (`firstVisitsByTag`: `x`, `system`, and null for none), the sharers who brought the most (`topSharers`,
+  `TOP_SHARERS` in `server/shares.ts`), `settledAt` and `unsettledJoins`, the joins whose Herald could not answer. A tag
+  names the button that made the link, not the app that carried it, and posts are not counted per tag, so visits by tag
+  are not a rate per post.
 
 ```bash
 curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shares | jq '.moments[:7]'

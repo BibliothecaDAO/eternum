@@ -3341,15 +3341,15 @@ describe("shared links", () => {
     await env.DB.prepare(`UPDATE "user" SET "name" = 'Dana' WHERE "realmsId" = ?`).bind(sharer.realmsId).run();
     const titans = orders.find(({ fullOrderName }) => fullOrderName === "Order of Titans")!;
 
-    expect([(await ownInvite(sharer)).status, await (await ownInvite(sharer)).json()]).toEqual([
-      409,
-      { error: "no_aspect" },
-    ]);
-    await sharer.browser.request("/api/order-intent", { body: { order: titans.orderId } });
     const made = await ownInvite(sharer);
     expect(made.status).toBe(200);
     const { code } = (await made.json()) as { code: string };
-    expect(await inviteCode(sharer)).toBe(code);
+    expect(await visit(createBrowser(), code)).toEqual([
+      200,
+      { kind: "aspect", moment: null, name: "Dana", order: null, members: null },
+    ]);
+    await sharer.browser.request("/api/order-intent", { body: { order: titans.orderId } });
+    expect(await (await ownInvite(sharer)).json()).toEqual({ code, aspect: titans.aspect });
 
     const friendBrowser = createBrowser();
     const [status, seen] = await visit(friendBrowser, code);
@@ -3372,7 +3372,7 @@ describe("shared links", () => {
     expect(await sharer.tally()).toEqual({
       links: 1,
       posted: 0,
-      visits: 2,
+      visits: 3,
       joined: 1,
       activated: 0,
       friendsPaid: 0,
@@ -3389,12 +3389,7 @@ describe("shared links", () => {
     const code = await inviteCode(sharer);
     expect((await visit(createBrowser(), code))[1]).toMatchObject({ moment: titans.aspect, order: titans.orderId });
     await sharer.browser.request("/api/order-intent", { body: { order: elsewhere.orderId } });
-    expect(await (await ownInvite(sharer)).json()).toEqual({
-      code,
-      aspect: elsewhere.aspect,
-      chainId: null,
-      gameId: null,
-    });
+    expect(await (await ownInvite(sharer)).json()).toEqual({ code, aspect: elsewhere.aspect });
     const friendBrowser = createBrowser();
     expect((await visit(friendBrowser, code))[1]).toMatchObject({ moment: elsewhere.aspect, order: elsewhere.orderId });
     const friend = await player("season-switcher-friend", friendBrowser);
@@ -3414,24 +3409,29 @@ describe("shared links", () => {
       .filter(([operation]) => operation === "creditFragments")
       .map(([, credit]) => credit as Record<string, unknown>);
 
-  it("makes a player's own invite to the Aspect its Herald names in the open Season game, and none for a player with no Aspect", async () => {
+  it("names the Aspect a sharer picked before the season while they have not founded in it yet", async () => {
+    const sharer = await player("pledged-unfounded");
+    const titans = orders.find(({ fullOrderName }) => fullOrderName === "Order of Titans")!;
+    await sharer.browser.request("/api/order-intent", { body: { order: titans.orderId } });
+    publishAspects(sharer.account, null);
+    expect(await (await ownInvite(sharer)).json()).toEqual({ code: expect.any(String), aspect: titans.aspect });
+  });
+
+  it("makes a player one invite link, ready before they have an Aspect, naming the Aspect its Herald knows for them, and keeps the link and the friend who opens it while Herald cannot answer", async () => {
     const sharer = await player("own-inviter");
     publishAspects(sharer.account, null);
-    expect([(await ownInvite(sharer)).status, await (await ownInvite(sharer)).json()]).toEqual([
-      409,
-      { error: "no_aspect" },
-    ]);
-    publishAspects(sharer.account, 4);
     const made = await ownInvite(sharer);
     expect(made.status).toBe(200);
-    const answer = (await made.json()) as { code: string };
-    expect(answer).toEqual({ code: expect.any(String), aspect: 4, chainId, gameId });
-    expect(await (await ownInvite(sharer)).json()).toEqual(answer);
+    const { code } = (await made.json()) as { code: string };
+    publishAspects(sharer.account, 4);
+    expect(await (await ownInvite(sharer)).json()).toEqual({ code, aspect: 4 });
     heralds.delete(`${shard}/games/${gameId}/snapshot?models=Structure%2CHomeAspect&owner=${sharer.account}`);
-    expect([(await ownInvite(sharer)).status, await (await ownInvite(sharer)).json()]).toEqual([
-      503,
-      { error: "aspect_unavailable" },
-    ]);
+    expect([(await ownInvite(sharer)).status, await (await ownInvite(sharer)).json()]).toEqual([200, { code }]);
+    const friendBrowser = createBrowser();
+    expect(await visit(friendBrowser, code)).toEqual([200, { kind: "aspect", name: null, order: null, members: null }]);
+    const friend = await player("own-inviter-friend", friendBrowser);
+    expect((await friend.browser.request("/api/shares/joined")).status).toBe(503);
+    expect(await sharer.tally()).toMatchObject({ visits: 1, joined: 1 });
     expect((await createBrowser().request("/api/shares/invite", { method: "POST" })).status).toBe(401);
   });
 
@@ -3451,9 +3451,15 @@ describe("shared links", () => {
     expect(friends.status).toBe(200);
     expect(await friends.json()).toEqual({
       friends: [
-        { name: null, joinedAt: expect.any(Number), glory: 120, state: "reached" },
-        { name: null, joinedAt: expect.any(Number), glory: FRIEND_GLORY - 1, state: "joined" },
-        { name: "Rowan", joinedAt: expect.any(Number), glory: FRIEND_GLORY, state: "paid" },
+        { id: expect.any(Number), name: null, joinedAt: expect.any(Number), glory: 120, state: "reached" },
+        {
+          id: expect.any(Number),
+          name: null,
+          joinedAt: expect.any(Number),
+          glory: FRIEND_GLORY - 1,
+          state: "joined",
+        },
+        { id: expect.any(Number), name: "Rowan", joinedAt: expect.any(Number), glory: FRIEND_GLORY, state: "paid" },
       ],
     });
     expect(await (await paid.browser.request("/api/shares/friends")).json()).toEqual({ friends: [] });
@@ -3504,7 +3510,7 @@ describe("shared links", () => {
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 2, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
     const paid = {
-      id: `friend:${chainId}:${gameId}:${friend.realmsId}`,
+      id: `friend:${friend.realmsId}`,
       realmsId: sharer.realmsId,
       chainId,
       gameId,
@@ -3546,7 +3552,7 @@ describe("shared links", () => {
     await sharer.browser.request("/api/order-intent", { body: { order: titans.orderId } });
     const made = await ownInvite(sharer);
     const invite = (await made.json()) as { code: string };
-    expect(invite).toEqual({ code: expect.any(String), aspect: titans.aspect, chainId: null, gameId: null });
+    expect(invite).toEqual({ code: expect.any(String), aspect: titans.aspect });
     const friend = await joinBy(invite.code, "testnet-friend");
     relay.mockClear();
     friend.earn(FRIEND_GLORY);
@@ -3558,7 +3564,7 @@ describe("shared links", () => {
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
     expect(fragmentCredits()).toEqual([
       {
-        id: `friend:${chainId}:${gameId}:${friend.realmsId}`,
+        id: `friend:${friend.realmsId}`,
         realmsId: sharer.realmsId,
         chainId,
         gameId,
@@ -3567,7 +3573,7 @@ describe("shared links", () => {
     ]);
   });
 
-  it("counts a sharer's paid friends in the newest game that paid them, never in one whose credit still waits", async () => {
+  it("pays a sharer once per friend, whichever Season game the friend earned their Glory in, and counts none whose credit still waits", async () => {
     const otherGame = gameId + 1;
     withoutSeasonGame();
     const sharer = await player("two-games-sharer");
@@ -3601,11 +3607,17 @@ describe("shared links", () => {
       models: [
         {
           model: "RaceMember",
-          rows: [{ key: "1", value: { game_id: otherGame, entity_id: "1", glory: String(100e9) } }],
+          rows: [1, 2].map((entity) => ({
+            key: String(entity),
+            value: { game_id: otherGame, entity_id: String(entity), glory: String(100e9) },
+          })),
         },
         {
           model: "Structure",
-          rows: [{ key: "1", value: { game_id: otherGame, entity_id: "1", owner: second.account } }],
+          rows: [second, first].map(({ account }, index) => ({
+            key: String(index + 1),
+            value: { game_id: otherGame, entity_id: String(index + 1), owner: account },
+          })),
         },
       ],
     });
@@ -3613,10 +3625,25 @@ describe("shared links", () => {
     relay.mockResolvedValueOnce(Response.json({ error: "fragment_credit_unavailable" }, { status: 503 }));
     expect(await sharer.tally()).toMatchObject({ activated: 3, friendsPaid: 2, fragmentsEarned: 200 });
     await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 200 });
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 2 * FRIEND_FRAGMENTS });
     await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
-    expect(fragmentCredits().map(({ gameId: paidIn }) => paidIn)).toEqual([otherGame, otherGame]);
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 3, fragmentsEarned: 3 * FRIEND_FRAGMENTS });
+    expect(fragmentCredits().map(({ id, gameId: paidIn }) => [id, paidIn])).toEqual([
+      [`friend:${second.realmsId}`, otherGame],
+      [`friend:${second.realmsId}`, otherGame],
+    ]);
+  });
+
+  it("pays a sharer once for a friend who came by their shared day, as for one who came by their invite", async () => {
+    const sharer = await player("day-sharer");
+    const friend = await joinBy(await sharer.share(4), "day-sharer-friend");
+    relay.mockClear();
+    friend.earn(FRIEND_GLORY);
+    for (const _ of [1, 2, 3]) await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
+    expect(fragmentCredits()).toEqual([
+      { id: `friend:${friend.realmsId}`, realmsId: sharer.realmsId, chainId, gameId, amount: FRIEND_FRAGMENTS },
+    ]);
   });
 
   it("pays nothing to a sharer who deleted their account, however late their friend earns the Glory", async () => {
@@ -3685,14 +3712,14 @@ describe("shared links", () => {
     });
   });
 
-  it("unfurls an invite as the sharer inviting to their Aspect", async () => {
+  it("unfurls an invite as the sharer inviting to Frontier, whatever their Aspect", async () => {
     const sharer = await player("inviter-unfurl");
     await env.DB.prepare(`UPDATE "user" SET "name" = 'Orrin' WHERE "realmsId" = ?`).bind(sharer.realmsId).run();
     publishAspects(sharer.account, 4);
     const code = await inviteCode(sharer);
     const [status, html] = await page(code);
     expect(status).toBe(200);
-    expect(tag(html, "og:title")).toBe("Orrin invites you to Insight in Frontier");
+    expect(tag(html, "og:title")).toBe("Orrin invites you to Frontier");
   });
 
   /** A JPEG as the share sheet's browser makes it: its start marker, then the rest of its bytes. */
@@ -3795,6 +3822,25 @@ describe("shared links", () => {
     const after = new Map((await tagsNow()).map(({ tag, visits }) => [tag, visits]));
     const added = (tag: string | null) => (after.get(tag) ?? 0) - (before.get(tag) ?? 0);
     expect([added("x"), added("system"), added(null)]).toEqual([1, 2, 1]);
+  });
+
+  it("reports every invite as one row, whatever game and Aspect an older one was kept with", async () => {
+    const sharer = await player("invite-report");
+    await inviteCode(sharer);
+    await env.DB.prepare(
+      `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at")
+       VALUES ('RPRT2345', ?, 'aspect', ?, ?, 2, 1)`,
+    )
+      .bind(sharer.realmsId, chainId, gameId)
+      .run();
+    const { moments } = (await (
+      await createBrowser().request("/api/operator/shares", { token: OPERATOR_TOKEN })
+    ).json()) as { moments: { kind: string; links: number }[] };
+    const invites = moments.filter(({ kind }) => kind === "aspect");
+    expect(invites).toHaveLength(1);
+    expect(invites[0]).toMatchObject({ chainId: null, gameId: null, moment: null });
+    const links = await env.DB.prepare(`SELECT COUNT(*) AS "links" FROM "share_links" WHERE "kind" = 'aspect'`).first();
+    expect(invites[0]!.links).toBe(links!.links);
   });
 
   it("reports every moment's funnel to the operator only, and leaves joins whose Herald cannot answer for later", async () => {

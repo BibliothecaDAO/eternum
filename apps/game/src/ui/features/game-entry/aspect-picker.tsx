@@ -26,7 +26,7 @@ export const aspectOffer = (
   joined: JoinedShare,
   game: { chainId: string; gameId: number } | null,
 ): AspectOffer | null => {
-  if (joined === null || joined.kind !== "aspect") return null;
+  if (joined === null || joined.kind !== "aspect" || joined.moment === null) return null;
   if (joined.chainId !== null && (joined.chainId !== game?.chainId || joined.gameId !== game.gameId)) return null;
   return { aspect: catalogAspectId(joined.moment), sender: joined.name };
 };
