@@ -414,7 +414,8 @@ export const payProofStep = ({ rail, symbol, buys = "fragments" }) => {
     verify: ({ played }) => {
       if (played.blocked) return blocked(played.blocked, played);
       if (played.failed) return failed(played.failed, played);
-      if (played.delivered !== purchase.delivers) return failed(`the shop did not deliver ${purchase.delivers}`, played);
+      if (played.delivered !== purchase.delivers)
+        return failed(`the shop did not deliver ${purchase.delivers}`, played);
       if (purchase.gift && played.gift?.actions !== 2)
         return failed("the gift reveal shows no code with its two actions", played);
       return completed(played);
