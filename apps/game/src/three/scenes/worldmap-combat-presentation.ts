@@ -11,13 +11,7 @@ import { getWorldPositionForHex } from "../utils";
 
 type CombatPresentationArmies = {
   getArmy(entityId: ID): Pick<ArmyData, "category" | "tier"> | undefined;
-  playCombatClips(
-    attackerId: ID,
-    defenderId: ID,
-    origin: Vector3,
-    target: Vector3,
-    sends?: StrikeSends,
-  ): Promise<void>;
+  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3, sends?: StrikeSends): Promise<void>;
 };
 
 interface StructureFight {
