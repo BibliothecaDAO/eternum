@@ -15,12 +15,18 @@ vi.mock("./wallet-notices", () => ({ resendWalletNotices: () => ({}) }));
 vi.mock("./directory", () => ({ superviseNotifiers: step("notifiers") }));
 vi.mock("./auth", () => ({ walletChainServicesOf: () => ({ paymaster: { canSponsor: false } }) }));
 vi.mock("./account-deletion", () => ({ finishAccountDeletions: step("deletions") }));
-vi.mock("./seal-codes", () => ({ deliverQueuedSealGrants: step("seals"), sealCodeWorldOf: () => ({}) }));
+vi.mock("./seal-codes", () => ({
+  deliverQueuedWelcomePacks: step("packs"),
+  deliverSeals: step("seals"),
+  giftSealWorldOf: () => ({}),
+  mintBoughtGiftSeals: step("gifts"),
+  sealCodeWorldOf: () => ({}),
+}));
 vi.mock("./shares", () => ({ settleShareInvites: step("shares"), shareWorldOf: () => ({}) }));
 import { identityCronSteps, runCronSteps } from "./cron";
 
 const cron = () => runCronSteps(identityCronSteps({} as IdentityEnv));
-const everyStep = ["settle", "notices", "notifiers", "deletions", "seals", "shares"];
+const everyStep = ["settle", "notices", "notifiers", "deletions", "gifts", "seals", "packs", "shares"];
 
 beforeEach(() => {
   ran.steps.length = 0;

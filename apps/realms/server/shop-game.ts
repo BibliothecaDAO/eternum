@@ -1,6 +1,6 @@
 import type { IdentityAuth } from "./auth";
 import { ONCE_ONLY_SHOP_PACKS, spendsFragments, type ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { openSeasonGameIds, readEnrolledAccounts, runningFrontierGameIds } from "./day-open";
+import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts, runningFrontierGameIds } from "./day-open";
 import { directoryShard, directoryShardOf, fetchShardGames, gamesUrl } from "./directory";
 import type { IdentityEnv } from "./env";
 import { readGameFacts, readReleaseCatalogue } from "./game-facts";
@@ -56,15 +56,56 @@ export async function openSeasonGames(
   env: Pick<IdentityEnv, "DB">,
   fetchShard: typeof fetch,
   now: number,
-): Promise<(NamedGame & { shardUrl: string })[]> {
-  const shard = await directoryShard(env.DB);
-  if (!shard) return [];
-  return openSeasonGameIds(await fetchShardGames(shard, gamesUrl(shard, null), fetchShard), now).map((gameId) => ({
-    chainId: gameKey(shard.chainId),
-    gameId,
-    shardUrl: shard.url,
+): Promise<ShardGame[]> {
+  const listing = await shardListing(env, fetchShard);
+  if (!listing) return [];
+  return openSeasonGameIds(listing.games, now).map((gameId) => shardGame(listing.shard, gameId));
+}
+
+export async function openFrontierGames(
+  env: Pick<IdentityEnv, "DB">,
+  fetchShard: typeof fetch,
+  now: number,
+): Promise<OpenFrontierGame[]> {
+  const listing = await shardListing(env, fetchShard);
+  if (!listing) return [];
+  const seasons = new Set(openSeasonGameIds(listing.games, now));
+  return openFrontierGameIds(listing.games, now).map((gameId) => ({
+    ...shardGame(listing.shard, gameId),
+    season: seasons.has(gameId),
   }));
 }
+
+export async function frontierGames(env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch): Promise<FrontierGame[]> {
+  const listing = await shardListing(env, fetchShard);
+  if (!listing) return [];
+  return listing.games
+    .filter((game) => game.mode === "frontier")
+    .map((game) => ({ ...shardGame(listing.shard, game.game_id), settled: game.status === "Settled" }));
+}
+
+export interface ShardGame extends NamedGame {
+  shardUrl: string;
+}
+
+export interface OpenFrontierGame extends ShardGame {
+  season: boolean;
+}
+
+export interface FrontierGame extends ShardGame {
+  settled: boolean;
+}
+
+const shardListing = async (env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch) => {
+  const shard = await directoryShard(env.DB);
+  return shard && { shard, games: await fetchShardGames(shard, gamesUrl(shard, null), fetchShard) };
+};
+
+const shardGame = (shard: { chainId: string; url: string }, gameId: number): ShardGame => ({
+  chainId: gameKey(shard.chainId),
+  gameId,
+  shardUrl: shard.url,
+});
 
 const SHOP_MODELS = ["PlayerEntry", "SliceRules"] as const;
 const ENTITLEMENT_MODELS = ["Seal", "PackClaimed"] as const;

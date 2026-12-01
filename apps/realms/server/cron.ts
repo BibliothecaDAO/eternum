@@ -6,7 +6,13 @@ import { superviseNotifiers } from "./directory";
 import type { IdentityEnv } from "./env";
 import { fragmentPaymentWorldOf, settleFragmentPayments } from "./fragment-payments";
 import { identityL2Configuration } from "./l2";
-import { deliverQueuedSealGrants, sealCodeWorldOf } from "./seal-codes";
+import {
+  deliverQueuedWelcomePacks,
+  deliverSeals,
+  giftSealWorldOf,
+  mintBoughtGiftSeals,
+  sealCodeWorldOf,
+} from "./seal-codes";
 import { settleShareInvites, shareWorldOf } from "./shares";
 import { deliverWalletNotices } from "./wallet-changes";
 import { resendWalletNotices } from "./wallet-notices";
@@ -21,7 +27,9 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "supervise shard notifiers": () => superviseNotifiers(env.DB, env.SHARD_NOTIFIER),
   "finish wallet recoveries": () => finishWalletRecoveries(env),
   "finish account deletions": () => finishAccountDeletions(env),
-  "deliver queued Seal grants": () => deliverQueuedSealGrants(sealCodeWorldOf(env, fetch)),
+  "mint bought gift Seals": () => mintBoughtGiftSeals(giftSealWorldOf(env, fetch)),
+  "deliver redeemed Seals": () => deliverSeals(sealCodeWorldOf(env, fetch)),
+  "deliver queued Welcome Packs": () => deliverQueuedWelcomePacks(sealCodeWorldOf(env, fetch)),
   "settle share invites": () => settleShareInvites(shareWorldOf(env, fetch)),
 });
 

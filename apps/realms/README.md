@@ -144,12 +144,13 @@ curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: app
   opens the gift list.
 - `GET /api/operator/seal-codes` (operator token): returns `{labels: [{label, issued, redeemed, remaining, expired}]}`
   grouped by `label`.
-- `GET /api/seal-code/gifted` (signed-in buyer, optional `?chain=&game=`): syncs confirmed `GiftSealPurchase` rows from
-  Herald (`/games/:gameId/gift-seals?buyer=<account>`), mints one idempotent `seal_codes` row per
-  `gift:<chainId>:<gameId>:<purchaseId>` event (storing only the keyed hash), and returns
-  `{gifts: [{eventId, chainId, gameId, purchaseId, redeemed, redeemedAt, code}]}` with `cache-control: no-store` (`code`
-  is `null` once redeemed; rotating `OPERATOR_TOKEN` transparently re-hashes any still unredeemed gift row so a buyer
-  never loses an unclaimed gift).
+- `GET /api/seal-code/gifted` (signed-in buyer, optional `?chain=&game=`): mints the buyer's own confirmed
+  `GiftSealPurchase` rows from every Frontier game Herald lists (`/games/:gameId/gift-seals?buyer=<account>`), as one
+  idempotent `seal_codes` row per `gift:<chainId>:<gameId>:<purchaseId>` event (storing only the keyed hash), and
+  returns `{gifts: [{eventId, chainId, gameId, purchaseId, redeemed, redeemedAt, code}]}` with `cache-control: no-store`
+  (`code` is `null` once redeemed; rotating `OPERATOR_TOKEN` transparently re-hashes any still unredeemed gift row so a
+  buyer never loses an unclaimed gift). The minute cron's `mint bought gift Seals` step does the same for every buyer,
+  live, rehearsal, ended and settled games alike, so a code needs no one to open the list.
 
 ```bash
 curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: application/json" \
@@ -157,11 +158,22 @@ curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: app
 curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/seal-codes
 ```
 
-A player redeems one code per account in the shop (`POST /api/seal-code`, accepting both `XXXX-XXXX` and unhyphenated
-forms, and `/shop?code=<CODE>` prefills the form), within the account's `CODE_RATE_LIMIT` and the address's
-`PUBLIC_RATE_LIMIT` budgets in `wrangler.jsonc`; a code stored before keyed hashes, under its plain SHA-256 hash, still
-redeems once; the Seal reaches every Frontier game the account entered, through the relay, and a game entered later
-grants it on entry.
+A player redeems codes in the shop (`POST /api/seal-code`, accepting both `XXXX-XXXX` and unhyphenated forms, and
+`/shop?code=<CODE>` prefills the form), within the account's `CODE_RATE_LIMIT` and the address's `PUBLIC_RATE_LIMIT`
+budgets in `wrangler.jsonc`; a code stored before keyed hashes, under its plain SHA-256 hash, still redeems once. An
+account holds one Welcome Pack code for good, and one unbound Seal code at a time. A Seal code binds to the first season
+game (`frontier-*`) it grants in, never to a rehearsal. Once it is bound the account may redeem another, refused (409,
+unspent) while every open season game the account entered holds its Seal. The relay grants the Seal as soon as the code
+is redeemed in an open Frontier game the account entered. The minute cron's `deliver redeemed Seals` step grants it in
+an open game entered later that the code may still grant in: every rehearsal, and the one season game it is bound to (or
+binds to now), never a second season game. It reads from Herald who entered and who holds a Seal, whatever home they
+picked, and grants to those owed one, every minute until the Seal is held. Entering a game grants nothing by itself. A
+bound code's Seal is recorded as granted (`season_granted_at`) once the relay confirms it or Herald shows it held. A
+granted code never moves and is held only while its game is open. One never granted moves to the next season game the
+account enters once its game is no longer open, a redeployed chain's game included, without reading that game. The one
+case left: a Seal granted whose every confirmation was lost until its game closed leaves its code free to grant in the
+next season. `GET /api/seal-code` and each redeem answer say whether the account holds a code and, once granted in an
+open season, which one.
 
 ## Fragments paid in LORDS
 

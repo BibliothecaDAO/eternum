@@ -15,7 +15,8 @@ import {
 } from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
 import { NativeFactStore, questWeek } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, worldBanes } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, seasonGameName, worldBanes } from "@bibliothecadao/types";
+import { buildAspectRoster } from "./aspect-roster";
 import { buildNativeDirectory, directoryFact } from "./read-models";
 import type { FoldRow } from "../types";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
@@ -281,6 +282,46 @@ describe("native directory", () => {
     expect(fold.finalizedGameIds()).toContain("1");
     fold.evictFinalizedGames();
     expect(fold.modelRows("GiftSealPurchase").map(({ value }) => BigInt(value.buyer as string))).toEqual([0xa1n]);
+  });
+
+  it("keeps a finalized Season 1's Seal holders on its Aspect roster", () => {
+    const { fold, native, decoder } = world();
+    native.applyReceipt(
+      fold,
+      receipt(
+        chainRowsAfterSeeding(fold, decoder, [
+          rowEvent("RaceRules", ["1"], {
+            season_days: 30n,
+            stage_height: 2000n,
+            clear_mist_percent: 120n,
+            second_wind_percent: 120n,
+            pale_moon_percent: 80n,
+            spoils_percent: 120n,
+          }),
+          structure("7", "1", "0x111"),
+          structure("8", "1", "0x222"),
+          rowEvent("HomeAspect", ["1", "7"], { aspect: 2 }),
+          rowEvent("HomeAspect", ["1", "8"], { aspect: 2 }),
+          rowEvent("Seal", ["1", "0x111"], { granted_at: 25n }),
+          gameEvent("1", "1", "0", "frontier", seasonGameName(1_900_000_000)),
+        ]),
+      ),
+      11,
+      0,
+    );
+    expect(fold.finalizedGameIds()).toContain("1");
+    const roster = () =>
+      buildAspectRoster((model) => fold.modelRows(model), "1", 2)!.map(({ owner, ancient_seal }) => [
+        owner,
+        ancient_seal,
+      ]);
+    const holders = [
+      ["0x111", true],
+      ["0x222", false],
+    ];
+    expect(roster()).toEqual(holders);
+    fold.evictFinalizedGames();
+    expect(roster()).toEqual(holders);
   });
 
   it("reads native entries, structures and the clock without mirrored configuration rows", () => {
