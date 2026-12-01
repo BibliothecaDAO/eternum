@@ -1856,7 +1856,7 @@ export const syncScopes = {
   Guard: { entities: ["structure_id"] },
   BattleEvent: { entities: ["attacker_id", "defender_id"] },
   ResourceProduction: { entities: ["entity_id"] },
-  Structure: byEntity,
+  Structure: { ...byEntity, homes: ["entity_id"] },
   ResourceBalance: byEntity,
   ResourceWeight: byEntity,
   ResourceArrival: byEntity,

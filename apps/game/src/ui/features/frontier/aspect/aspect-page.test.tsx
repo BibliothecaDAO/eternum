@@ -153,29 +153,15 @@ describe("the race board from native facts", () => {
     expect(read().known!.race!.own!.members.map(({ home }) => home)).toEqual([9n, 7n]);
   });
 
-  it("reads a rival member who has earned nothing as zero Glory while their realm is outside the client's scope", () => {
+  it.each([
+    ["of the player's Aspect", 9],
+    ["of a rival Aspect", 15],
+  ])("keeps a member %s unknown whose home every scope holds but this one does not", (_member, home) => {
     const { store, read } = fixture();
     store.applyFacts(
       (["RaceMember", "Structure"] as const).map((model) => ({
         model,
-        key: store.wireKeyOf(model, { game_id: 1, entity_id: 15 })!,
-        value: null,
-      })),
-    );
-    expect(store.get("Structure", { game_id: 1, entity_id: 15 })).toBeUndefined();
-    const rival = read().known!.race!.aspects.find(({ aspect }) => aspect === 4)!;
-    expect(rival.members.map(({ home, glory, contribution }) => ({ home, glory, contribution }))).toEqual([
-      { home: 15n, glory: 0n, contribution: 0n },
-    ]);
-    expect(store.requireOrAbsent("RaceMember", { game_id: 1, entity_id: 15 }).known?.glory).toBe(0n);
-  });
-
-  it("keeps a member unknown whose realm the client's scope should hold but does not", () => {
-    const { store, read } = fixture();
-    store.applyFacts(
-      (["RaceMember", "Structure"] as const).map((model) => ({
-        model,
-        key: store.wireKeyOf(model, { game_id: 1, entity_id: 9 })!,
+        key: store.wireKeyOf(model, { game_id: 1, entity_id: home })!,
         value: null,
       })),
     );

@@ -3,7 +3,7 @@ import { nativeStoryVariants, nativeSyncScopes } from "../../../../contracts/l3/
 import { gameSyncRegion, gameSyncRowKeys, rowInGameSyncScope, syncScalar, type GameSyncScope } from "./model-manifest";
 
 const SPACING = 21;
-const SETS = ["owners", "entities", "realms", "realmTraits"] as const;
+const SETS = ["owners", "entities", "realms", "realmTraits", "homes"] as const;
 
 type Rule = Partial<Record<(typeof SETS)[number], readonly string[]>> & {
   regions?: readonly { alt: string; x: string; y: string }[];
@@ -47,6 +47,7 @@ describe("rowInGameSyncScope", () => {
         entities: new Set(),
         realms: new Set(),
         realmTraits: new Set(),
+        homes: new Set(),
         regions: new Set(),
       },
     };
@@ -87,6 +88,7 @@ describe("rowInGameSyncScope", () => {
           realms: subset(),
           entities: subset(),
           realmTraits: subset(),
+          homes: subset(),
           regions: new Set(["0:0", "1:0", "0:1", "2:2"].filter(() => next() < 0.4)),
         },
       };

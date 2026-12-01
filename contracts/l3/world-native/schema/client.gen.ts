@@ -2552,6 +2552,9 @@ export const nativeSyncScopes = {
   "Structure": {
     "entities": [
       "entity_id"
+    ],
+    "homes": [
+      "entity_id"
     ]
   },
   "ResourceBalance": {
