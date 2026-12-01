@@ -591,6 +591,7 @@ describe("the shop", () => {
 
   it("lets a Seal holder redeem a Welcome code in the in-game shop, and refuses a second Seal code there", async () => {
     vi.spyOn(identityClient, "redeemSealCode")
+      .mockRejectedValueOnce(new IdentityRequestError(503, "seal_codes_unavailable"))
       .mockResolvedValueOnce({ held: true, granted: "welcome-pack" })
       .mockRejectedValueOnce(new IdentityRequestError(409, "seal_already_held"));
     renderShop([SEAL_ROW]);
@@ -605,7 +606,13 @@ describe("the shop", () => {
     const field = () => host.querySelector("[data-shop=code]")?.textContent;
 
     await apply("WELC2345");
+    await vi.waitFor(() => expect(field()).toContain(TRY_AGAIN));
+    const tryAgain = [...host.querySelectorAll<HTMLButtonElement>("[data-shop=code] button")].find((button) =>
+      button.textContent?.includes(TRY_AGAIN),
+    );
+    await act(async () => tryAgain!.click());
     await vi.waitFor(() => expect(field()).toContain(SEAL_CODE_WORDS.welcomePackGranted));
+    expect(host.querySelector<HTMLInputElement>("[data-shop=code] input")!.value).toBe("");
     await apply("SEAL2345");
     await vi.waitFor(() => expect(field()).toContain(SHOP_WORDS.refused.seal_already_held));
   });

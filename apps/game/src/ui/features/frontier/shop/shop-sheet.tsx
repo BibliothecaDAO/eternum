@@ -550,11 +550,10 @@ const SupplyTile = ({
 export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind) => void }) => {
   const identity = useIdentitySession();
   const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
-  const { redeem, refusalLine, notice } = useRedeemSealCode(owner, onGranted);
-  const [code, setCode] = useState("");
+  const { redeem, code, typeCode, apply, refusalLine, notice } = useRedeemSealCode(owner, { onGranted });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    redeem.mutate(code, { onSuccess: ({ granted }) => granted && setCode("") });
+    apply();
   };
   return (
     <form data-shop="code" className="shop-vault-code" onSubmit={submit}>
@@ -568,10 +567,7 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
             autoComplete="off"
             spellCheck={false}
             value={code}
-            onChange={(typed) => {
-              setCode(typed);
-              redeem.reset();
-            }}
+            onChange={typeCode}
           />
         </span>
         <HudButton
@@ -586,9 +582,7 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
       </span>
       {refusalLine && <HudNotice tone="warn" line={refusalLine} />}
       {notice && <HudNotice tone="good" icon={notice.icon} line={notice.line} />}
-      {redeem.isError && !refusalLine && (
-        <HudNotice tone="bad" line={failureLine("season")} retry={() => redeem.mutate(code)} />
-      )}
+      {redeem.isError && !refusalLine && <HudNotice tone="bad" line={failureLine("season")} retry={apply} />}
     </form>
   );
 };

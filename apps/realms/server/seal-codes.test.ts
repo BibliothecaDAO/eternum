@@ -299,14 +299,15 @@ it("answers a code its own account already redeemed with what it gave, and wheth
   expect(grantSeal).toHaveBeenCalledTimes(1);
 });
 
-it("refuses a Seal code, unspent, to a player whose game already holds a Seal, or whose game cannot say", async () => {
-  const { db, readEntitlements, grantSeal, redeem } = await sealCodes([GAME]);
+it("refuses a Seal code, unspent, to a player whose every game already holds a Seal, or whose game cannot say", async () => {
+  const { db, readEntitlements, grantSeal, redeem } = await sealCodes([GAME, { chainId: "0x1", gameId: 8 }]);
   const ownerOfCharm = async () =>
     db
       .prepare('SELECT "owner" FROM "seal_codes" WHERE "code_hash" = ?')
       .bind(await legacyHash("CHARM234"))
       .first();
-  readEntitlements.mockResolvedValueOnce({ sealHeld: true, claimedPacks: new Set<ShopPackId>() });
+  const sealed = { sealHeld: true, claimedPacks: new Set<ShopPackId>() };
+  readEntitlements.mockResolvedValueOnce(sealed).mockResolvedValueOnce(sealed);
   expect(await redeem(PLAYER, "CHARM234")).toEqual([409, { error: "seal_already_held" }]);
   expect(await ownerOfCharm()).toEqual({ owner: null });
 
@@ -741,7 +742,11 @@ it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Her
 it("treats permanent 409/400 Seal refusals as satisfied, delivers to remaining games, and clears seal_grants", async () => {
   const otherGame: NamedGame = { chainId: "0x1", gameId: 8 };
   const thirdGame: NamedGame = { chainId: "0x1", gameId: 9 };
-  const { grantSeal, redeem, world, queued } = await sealCodes([GAME, otherGame, thirdGame]);
+  const { grantSeal, readEntitlements, redeem, world, queued } = await sealCodes([GAME, otherGame, thirdGame]);
+  readEntitlements.mockImplementation(async (_realmsId, game) => ({
+    sealHeld: game.gameId === GAME.gameId,
+    claimedPacks: new Set<ShopPackId>(),
+  }));
 
   grantSeal
     .mockResolvedValueOnce(Response.json({ error: "seal_already_held" }, { status: 409 }))

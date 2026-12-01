@@ -114,18 +114,13 @@ const SealHeading = ({ held }: { held: boolean }) => (
 );
 
 const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
-  const [code, setCode] = useState(initialCode);
-  const { redeem, refusalLine, notice } = useRedeemSealCode(owner, onGranted);
-  const { reset } = redeem;
+  const { redeem, code, typeCode, apply, refusalLine, notice } = useRedeemSealCode(owner, { initialCode, onGranted });
   useEffect(() => {
-    if (initialCode !== "") {
-      setCode(initialCode);
-      reset();
-    }
-  }, [initialCode, reset]);
+    if (initialCode !== "") typeCode(initialCode);
+  }, [initialCode, typeCode]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    redeem.mutate(code, { onSuccess: ({ granted }) => granted && setCode("") });
+    apply();
   };
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>
@@ -139,10 +134,7 @@ const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
             spellCheck={false}
             value={code}
             error={refusalLine}
-            onChange={(event) => {
-              setCode(event.target.value);
-              reset();
-            }}
+            onChange={(event) => typeCode(event.target.value)}
           />
         </span>
         <AppButton
@@ -155,9 +147,7 @@ const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
         </AppButton>
       </span>
       {notice && <AppNotice tone="good" icon={notice.icon} line={notice.line} />}
-      {redeem.isError && !refusalLine && (
-        <ServiceFailure service="season" error={redeem.error} retry={() => redeem.mutate(code)} />
-      )}
+      {redeem.isError && !refusalLine && <ServiceFailure service="season" error={redeem.error} retry={apply} />}
     </form>
   );
 };

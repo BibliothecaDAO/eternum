@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { SEAL_CODE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 import { IdentityRequestError, type SealCode } from "@realms-world/identity";
 
 import { SealCodeCard } from "./seal-code-card";
@@ -166,12 +166,23 @@ it.each<[string, SealCode, string]>([
   expect(container.querySelector('[role="dialog"]')).toBeNull();
 });
 
-it("shows the Seal as held after a refusal that says the player holds one", async () => {
-  vi.spyOn(identityClient, "getSealCode").mockResolvedValueOnce({ held: false }).mockResolvedValue({ held: true });
-  vi.spyOn(identityClient, "redeemSealCode").mockRejectedValue(new IdentityRequestError(409, "seal_already_held"));
-  const { container } = await mount("/shop?code=SEAL2345");
-  await vi.waitFor(() => expect(container.querySelector('[data-seal-code="open"] form')).not.toBeNull());
+it("keeps the typed code and Try again after the service fails, and empties the field when Try again is granted", async () => {
+  const container = await mountForHolder({}, "/shop", "WELC2345");
+  const read = vi.mocked(identityClient.getSealCode);
+  const reads = read.mock.calls.length;
+  const redeem = vi
+    .spyOn(identityClient, "redeemSealCode")
+    .mockRejectedValueOnce(new IdentityRequestError(503, "seal_codes_unavailable"))
+    .mockResolvedValue({ held: true, granted: "welcome-pack" });
   await submitCode(container);
-  await vi.waitFor(() => expect(container.querySelector('[data-seal-code="held"]')).not.toBeNull());
-  expect(container.textContent).toContain(SHOP_WORDS.refused.seal_already_held);
+  const tryAgain = () =>
+    [...container.querySelectorAll("button")].find((button) => button.textContent?.includes(TRY_AGAIN));
+  await vi.waitFor(() => expect(tryAgain()).toBeDefined());
+  expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("WELC2345");
+  expect(read.mock.calls.length).toBe(reads);
+
+  await act(async () => tryAgain()!.click());
+  await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.welcomePackGranted));
+  expect(redeem.mock.calls).toEqual([["WELC2345"], ["WELC2345"]]);
+  expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("");
 });

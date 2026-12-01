@@ -79,7 +79,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
       if (code.trim().toUpperCase() !== "SEAL2345")
         throw new IdentityRequestError(410, "code_unavailable" satisfies SealCodeRefusal);
       reads.sealHeld = true;
-      return { held: true };
+      return { held: true, granted: "seal" };
     },
   },
   useIdentitySession: () =>

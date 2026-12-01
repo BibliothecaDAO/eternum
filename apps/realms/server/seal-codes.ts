@@ -265,7 +265,7 @@ const bindWelcomeGame = async (world: SealCodeWorld, owner: string): Promise<Nam
   const refused = new Set(grant?.refused.split(" ") ?? []);
   for (const game of await world.enteredGames(owner)) {
     if (refused.has(welcomeGameKey(game))) continue;
-    if (OWNED_IN_GAME["welcome-pack"](await world.readEntitlements(owner, game))) continue;
+    if ((await world.readEntitlements(owner, game)).claimedPacks.has("Welcome")) continue;
     await world.db
       .prepare(
         `UPDATE "seal_grants" SET "chain_id" = ?, "game_id" = ?
@@ -303,16 +303,17 @@ const clearWelcomePackGrant = async (db: D1Database, owner: string) => {
 
 const holdsCode = (db: D1Database, owner: string) => sealStorage(() => holdsSeal(db, owner));
 
-const OWNED_IN_GAME = {
-  seal: ({ sealHeld }) => sealHeld,
-  "welcome-pack": ({ claimedPacks }) => claimedPacks.has("Welcome"),
-} satisfies Record<RedeemCodeKind, (entitlements: Awaited<ReturnType<ReadShopEntitlements>>) => boolean>;
+type Entitlements = Awaited<ReturnType<ReadShopEntitlements>>;
+
+const OWNED_IN_GAMES = {
+  seal: (games) => games.length > 0 && games.every(({ sealHeld }) => sealHeld),
+  "welcome-pack": (games) => games.some(({ claimedPacks }) => claimedPacks.has("Welcome")),
+} satisfies Record<RedeemCodeKind, (games: readonly Entitlements[]) => boolean>;
 
 const alreadyOwns = (world: SealCodeWorld, owner: string, kind: RedeemCodeKind) =>
   sealStorage(async () => {
-    for (const game of await world.enteredGames(owner))
-      if (OWNED_IN_GAME[kind](await world.readEntitlements(owner, game))) return true;
-    return false;
+    const games = await world.enteredGames(owner);
+    return OWNED_IN_GAMES[kind](await Promise.all(games.map((game) => world.readEntitlements(owner, game))));
   });
 
 const holdsCodeOf = (db: D1Database, owner: string, kind: RedeemCodeKind) =>

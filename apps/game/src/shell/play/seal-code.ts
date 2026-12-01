@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import {
   IdentityRequestError,
   isSealCodeRefusal,
@@ -22,20 +23,35 @@ export const useSealCode = (owner: string | null) =>
     enabled: owner !== null,
   });
 
-export const useRedeemSealCode = (owner: string | null, onGranted?: (kind: RedeemCodeKind) => void) => {
+export const useRedeemSealCode = (
+  owner: string | null,
+  { initialCode = "", onGranted }: { initialCode?: string; onGranted?: (kind: RedeemCodeKind) => void } = {},
+) => {
   const client = useQueryClient();
+  const [code, setCode] = useState(initialCode);
   const redeem = useMutation({
     mutationFn: (typed: string) => identityClient.redeemSealCode(typed),
-    onSuccess: (saved) => {
+    onSuccess: (saved, sent) => {
       client.setQueryData(sealCodeKey(owner), saved);
       if (!saved.granted) return;
+      setCode((typed) => (typed === sent ? "" : typed));
       playSound("shop.reward");
       onGranted?.(saved.granted);
     },
-    onError: () => client.invalidateQueries({ queryKey: sealCodeKey(owner) }),
   });
+  const { reset } = redeem;
+  const typeCode = useCallback(
+    (typed: string) => {
+      setCode(typed);
+      reset();
+    },
+    [reset],
+  );
   return {
     redeem,
+    code,
+    typeCode,
+    apply: () => redeem.mutate(code),
     refusalLine: refusalLineOf(redeem.error),
     notice: noticeOf(redeem.data),
   };
