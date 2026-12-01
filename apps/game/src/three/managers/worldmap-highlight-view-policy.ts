@@ -11,7 +11,7 @@ export function resolveHighlightViewTuning(cameraView: number): HighlightViewTun
   switch (cameraView) {
     case 1:
       return {
-        routeOpacity: 0.14,
+        routeOpacity: 0.18,
         endpointOpacity: 0.21,
         frontierOpacity: 0.28,
         routeScale: 0.88,
@@ -20,7 +20,7 @@ export function resolveHighlightViewTuning(cameraView: number): HighlightViewTun
       };
     case 3:
       return {
-        routeOpacity: 0.22,
+        routeOpacity: 0.26,
         endpointOpacity: 0.3,
         frontierOpacity: 0.4,
         routeScale: 0.98,
@@ -30,7 +30,7 @@ export function resolveHighlightViewTuning(cameraView: number): HighlightViewTun
     case 2:
     default:
       return {
-        routeOpacity: 0.16,
+        routeOpacity: 0.2,
         endpointOpacity: 0.24,
         frontierOpacity: 0.32,
         routeScale: 0.92,
