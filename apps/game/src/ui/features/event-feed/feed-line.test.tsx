@@ -637,4 +637,3 @@ it("names a fight's defender, a rival, in their Aspect's colour from their home 
     ["Krump", "3"],
   ]);
 });
-
