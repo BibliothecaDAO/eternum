@@ -17,7 +17,7 @@ import {
   RESOURCE_PRECISION,
 } from "@bibliothecadao/types";
 import type { IconMeaning } from "../../../design-system/icon-meaning";
-import { PICK_EFFECT_WORDS as WORDS } from "../../../design-system/kit/words";
+import { figureStepPieces, PICK_EFFECT_WORDS as WORDS } from "../../../design-system/kit/words";
 
 import type { PickEffectBase } from "../pick-effect-format";
 
@@ -33,7 +33,7 @@ const signedPercent = (percent: number) => formatPercent(percent / 100, { signed
 const fromTo = (from: string, to: string): OathHero => ({ from, to });
 
 export const heroPieces = (hero: OathHero): string[] =>
-  typeof hero === "string" ? [hero] : [hero.from, `→ ${hero.to}`];
+  typeof hero === "string" ? [hero] : figureStepPieces(hero.from, hero.to);
 
 export const heroText = (hero: OathHero): string => heroPieces(hero).join(" ");
 

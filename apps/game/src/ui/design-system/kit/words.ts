@@ -2654,9 +2654,13 @@ export const automationRefusal = (ordersAllowed: boolean, hydrated: boolean): st
 function figureStep(from: string, to: string): string;
 function figureStep(from: RankedWords | string, to: RankedWords | string): RankedWords | string;
 function figureStep(from: RankedWords | string, to: RankedWords | string): RankedWords | string {
-  if (typeof from === "string" && typeof to === "string") return `${from} → ${to}`;
-  return [...asRanked(from), " → ", ...asRanked(to)];
+  if (typeof from === "string" && typeof to === "string") return figureStepPieces(from, to).join(" ");
+  return [...asRanked(from), ` ${FIGURE_STEP_MARK} `, ...asRanked(to)];
 }
+
+const FIGURE_STEP_MARK = "→";
+
+export const figureStepPieces = (from: string, to: string): [string, string] => [from, `${FIGURE_STEP_MARK} ${to}`];
 
 /**
  * The castle's tree, read as a tree (the owner's pick, 20 October: "Branches"): its branches, how each node stands,
@@ -2861,7 +2865,7 @@ export const PICK_EFFECT_WORDS = {
   detectionUnit: "reveals guarantee a find",
   skillDamage: (below: string) => `damage below ${below} ${STAMINA}`,
   revealRewards: "tile reveal rewards",
-  titansMax: (from: string, to: string) => `max ${STAMINA} & now (${from} → ${to})`,
+  titansMax: (from: string, to: string) => `max ${STAMINA} & now (${figureStep(from, to)})`,
   titansMaxGain: `max ${STAMINA} & now`,
   deepPoison: `${DEEP} poison drain`,
   deepPoisonTitle: DEEP_WORDS.poisonTitle,

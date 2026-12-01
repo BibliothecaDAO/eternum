@@ -34,7 +34,7 @@ import {
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 
-import { oathName, oathStatBadge } from "../army/oath-details";
+import { oathEffectDescription, oathName } from "../army/oath-details";
 import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
 import { HudPopoverRoot } from "../hud/hud-popover";
 import { type GuardRelicKind, relicBoostCompactStat, relicCompactStat } from "../relics/relic-catalog";
@@ -357,12 +357,13 @@ const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]
     ) : (
       <ul className="unit-details-popover__list">
         {oaths.map((id) => {
-          const badge = oathStatBadge(id, { deepLossPerTick });
           return (
             <li key={id} className="unit-details-popover__item" data-unit-oath={id}>
               <OrderEmblem order={id} size={16} decorative />
               <span className="unit-details-popover__item-name">{oathName(id)}</span>
-              <span className="unit-details-popover__item-effect">{`${badge.hero} ${badge.unit}`}</span>
+              <span className="unit-details-popover__item-effect">
+                {oathEffectDescription(id, { deepLossPerTick })}
+              </span>
             </li>
           );
         })}
