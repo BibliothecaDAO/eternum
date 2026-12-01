@@ -1,4 +1,5 @@
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
 import { realmSkinPainting, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -11,7 +12,7 @@ import type { PriceKind } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { knownAmount } from "@/ui/utils/utils";
 import { buildablePlotCount, configManager, getBalance, ResourceManager } from "@bibliothecadao/eternum";
-import { BUILDINGS_CENTER, RESOURCE_PRECISION, ResourcesIds, TroopTier, formatRate } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, RESOURCE_PRECISION, ResourcesIds, formatRate } from "@bibliothecadao/types";
 
 import { realmPerHour, secondsUntilHeld } from "../hud/army-order";
 import { CastleResearch, type CastleSide, type CastleUpgradeOrder, CastleView } from "./castle-view";
@@ -115,7 +116,7 @@ const castleSide = (store: NativeFactStore, gameId: number, level: number, paint
     slots: configManager.getArmySlots(level),
     wheatStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Wheat)),
     laborStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Labor)),
-    maxArmySize: configManager.getMaxArmySize(level, TroopTier.T1),
+    maxArmySize: configManager.getMaxArmySize(level, FRONTIER_TROOP_TIER),
   };
 };
 
