@@ -354,10 +354,10 @@ describe("a leader's gift whose answer was lost", () => {
     await vi.waitFor(() => expect(buttonsNamed(page, REFERRALS_WORDS.give)).toHaveLength(3));
     return { page, friends };
   };
-  const pickerOf = (page: HTMLElement) => page.querySelector<HTMLElement>("[data-referrals-give]")!;
-  const bundlesOf = (page: HTMLElement) =>
+  const pickerOf = (page: Element) => page.querySelector<HTMLElement>("[data-referrals-give]")!;
+  const bundlesOf = (page: Element) =>
     [...pickerOf(page).querySelectorAll<HTMLButtonElement>("button")].slice(0, 3);
-  const openPicker = (page: HTMLElement) =>
+  const openPicker = (page: Element) =>
     act(async () => (buttonsNamed(page, REFERRALS_WORDS.give)[1] as HTMLElement).click());
 
   it("is sent again as the same gift after Close and reopen, and no other gift can be sent before it is answered", async () => {
