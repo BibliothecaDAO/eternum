@@ -36,12 +36,6 @@ const EVERY_TROOP = Object.values(TroopType).flatMap((category) =>
   Object.values(TroopTier).map((tier) => ({ category, tier })),
 );
 
-/**
- * The studio's armies, drawn the way the world map's army manager draws them: each troop through the shipped army
- * model and its troop-and-tier table, at the map's scale and on its ground, and handed to the articulated character
- * only where the map hands it (`shouldPresentArmyProcedurally`: the T1 knight). A march is the model's own movement,
- * a fall the map's (the knight's ragdoll, else the model removed under the skull).
- */
 export class StudioArmies {
   private readonly model: ArmyModel;
   private readonly clipTroops: ClipTroopArmyLayer;
@@ -121,7 +115,6 @@ export class StudioArmies {
   }
 
   update(delta: number): void {
-    this.model.updateMovements(delta);
     this.clipTroops.sync(this.clipTroopPresentations());
     this.clipTroops.update(delta);
     this.ready.clear();
@@ -132,10 +125,6 @@ export class StudioArmies {
       setLegacyModelVisible: (entityId, visible) => this.model.setEntityRepresentationVisible(entityId, visible),
     });
     this.model.flushInstanceUploads();
-    if ([...this.armies.keys()].some((id) => this.model.isEntityMoving(id))) {
-      this.model.requestBoundsUpdate();
-      this.model.applyPendingBounds();
-    }
   }
 
   dispose(): void {
@@ -151,8 +140,8 @@ export class StudioArmies {
         {
           entityId: army.entityId,
           category: army.category,
-          motion: this.model.getEntityMotion(army.entityId),
-          groundSpeed: this.model.getEntityGroundSpeed(army.entityId) ?? 0,
+          motion: "idle",
+          groundSpeed: 0,
           position: instance.position,
           rotation: instance.rotation,
           color: army.color,
