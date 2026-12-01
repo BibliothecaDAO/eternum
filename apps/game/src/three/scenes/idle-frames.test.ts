@@ -82,6 +82,20 @@ describe("idle frames", () => {
     expect(ran).toEqual([1]);
   });
 
+  it("answers a wait at the next idle frame, and at once when flushed", async () => {
+    const { idle, frame, advance } = harness();
+    let woke = 0;
+    void idle.whenIdle().then(() => (woke += 1));
+    void idle.whenIdle().then(() => (woke += 1));
+    advance(1_000);
+    await frame();
+    expect(woke).toBe(1);
+
+    idle.flush();
+    await Promise.resolve();
+    expect(woke).toBe(2);
+  });
+
   it("drops what is left and stops listening once disposed", async () => {
     const { idle, frame, advance, listening } = harness();
     const ran: number[] = [];

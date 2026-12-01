@@ -154,6 +154,7 @@ import {
   MeshStandardMaterial,
   Object3D,
   Raycaster,
+  Scene,
   Vector2,
   Vector3,
 } from "three";
@@ -167,6 +168,14 @@ import { HexHoverLabel } from "../utils/labels/hex-hover-label";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 
 const loader = gltfLoader;
+
+const drawnParts = (object: Object3D): Object3D[] => {
+  const parts: Object3D[] = [];
+  object.traverse((child) => {
+    if ("geometry" in child) parts.push(child);
+  });
+  return parts;
+};
 const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
 /** How long a castle upgrade's new ring stays lit before the board rests. */
 const NEW_RING_LIT_MS = 2_400;
@@ -326,6 +335,7 @@ export default class HexceptionScene extends HexagonScene {
   private buildingUpdateUnsubscribe: (() => void) | null = null;
   private isInitialized = false;
   private localAssets: Promise<void> | null = null;
+  private idleCompiles: IdleFrames | null = null;
   private lastRealmKey?: string;
   private activeRealmGeneration = 0;
   private readonly gridBuilds = new RealmGridBuilds();
@@ -368,7 +378,9 @@ export default class HexceptionScene extends HexagonScene {
     super(SceneName.Hexception, controls, game, mouse, raycaster, sceneManager);
 
     this.proceduralTerrain = new ProceduralTerrain({
-      compilePipelines: this.compilePipelines,
+      compilePipelines: Object.assign((object: Object3D, scene: Scene) => this.compileRealmObject(object, scene), {
+        blocksFrames: () => this.compilePipelines.blocksFrames?.() ?? false,
+      }),
       scene: this.scene,
     });
     this.scene.add(this.proceduralTerrain.object3d);
@@ -667,8 +679,18 @@ export default class HexceptionScene extends HexagonScene {
     }
     // Its pipelines compile now, behind the held map frame, rather than on the realm's first frame. Only the loaded
     // model is compiled, never the placed buildings: their render objects are made on their own first draw.
-    await this.compilePipelines(model, this.scene);
+    await this.compileRealmObject(model, this.scene);
     return { model, animations: gltf.animations };
+  }
+
+  private async compileRealmObject(object: Object3D, targetScene: Scene): Promise<void> {
+    const idle = this.idleCompiles;
+    if (!idle || this.isEntered) return this.compilePipelines(object, targetScene);
+    for (const part of drawnParts(object)) {
+      if (!this.isEntered) await idle.whenIdle();
+      if (this.isEntered) return this.compilePipelines(object, targetScene);
+      await this.compilePipelines(part, targetScene);
+    }
   }
 
   private getOrCreateBuildingPreview(): BuildingPreview {
@@ -727,6 +749,8 @@ export default class HexceptionScene extends HexagonScene {
     this.startLocalAssets();
     const { structure, position: realmPosition } = this.selectRouteStructure(contractPosition);
     this.isEntered = true;
+    this.idleCompiles?.flush();
+    this.idleCompiles = null;
     this.bootstrapSceneOwnership();
 
     const realmKey = `${realmPosition.col},${realmPosition.row}`;
@@ -1704,8 +1728,9 @@ export default class HexceptionScene extends HexagonScene {
     if (!realm) return;
     this.preparePageAhead(realm);
     if (this.compilePipelines.blocksFrames?.()) {
-      for (const path of this.realmModelPaths(realm)) idle.run(() => this.models.request(path));
-      idle.run(() => this.startLocalAssets());
+      this.idleCompiles = idle;
+      for (const path of this.realmModelPaths(realm)) idle.run(() => void this.models.request(path));
+      idle.run(() => void this.startLocalAssets());
       return;
     }
     this.startLocalAssets();

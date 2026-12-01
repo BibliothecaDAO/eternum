@@ -5,6 +5,7 @@ import type { GameClient } from "@bibliothecadao/eternum";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
+import { Group, Mesh, Scene, type Object3D } from "three";
 
 const { TileManager, WorldUpdateListener, structureMapPosition } = await import("@bibliothecadao/eternum");
 const { frontierDay } = await import("@/ui/features/frontier/deploy/deploy-fixture");
@@ -375,4 +376,31 @@ it("starts a realm visit when opening an unowned realm on a hex route and leaves
   scene.selectRouteStructure(REALM_TILE);
   expect(visit).toHaveBeenLastCalledWith(null);
   disposeGameSyncSession();
+});
+
+it("compiles a model one drawn part per idle frame before the realm is shown, and the rest at once when it is entered", async () => {
+  const compiled: string[] = [];
+  const idleFrames: Array<() => void> = [];
+  const scene = Object.assign(Object.create(HexceptionScene.prototype), {
+    isEntered: false,
+    idleCompiles: { whenIdle: () => new Promise<void>((resolve) => idleFrames.push(resolve)) },
+    compilePipelines: async (object: Object3D) => void compiled.push(object.name),
+  });
+  const castle = new Group();
+  castle.name = "castle";
+  for (const name of ["wall", "tower", "gate"]) castle.add(Object.assign(new Mesh(), { name }));
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  const compiling = scene.compileRealmObject(castle, new Scene());
+  await settle();
+  expect(compiled).toEqual([]);
+
+  idleFrames.shift()!();
+  await settle();
+  expect(compiled).toEqual(["wall"]);
+
+  scene.isEntered = true;
+  idleFrames.shift()!();
+  await compiling;
+  expect(compiled).toEqual(["wall", "castle"]);
 });

@@ -1,7 +1,9 @@
-export type IdleJob = () => Promise<unknown> | void;
+export type IdleJob = () => void;
 
 export interface IdleFrames {
   run(job: IdleJob): void;
+  whenIdle(): Promise<void>;
+  flush(): void;
   markInput(): void;
   dispose(): void;
 }
@@ -36,14 +38,14 @@ export function createIdleFrames({
       looping = false;
       return;
     }
-    requestFrame(() => void step());
+    requestFrame(step);
   };
-  const step = async () => {
+  const step = () => {
     if (disposed) return;
     if (isIdle()) {
       const job = queue.shift()!;
       try {
-        await job();
+        job();
       } catch (error) {
         console.warn("[IdleFrames] An idle job failed", error);
       }
@@ -51,13 +53,19 @@ export function createIdleFrames({
     nextFrame();
   };
 
+  const run = (job: IdleJob) => {
+    if (disposed) return;
+    queue.push(job);
+    if (looping) return;
+    looping = true;
+    nextFrame();
+  };
+
   return {
-    run(job) {
-      if (disposed) return;
-      queue.push(job);
-      if (looping) return;
-      looping = true;
-      nextFrame();
+    run,
+    whenIdle: () => (disposed ? Promise.resolve() : new Promise<void>((resolve) => run(resolve))),
+    flush() {
+      for (const job of queue.splice(0)) job();
     },
     markInput,
     dispose() {
