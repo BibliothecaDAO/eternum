@@ -31,6 +31,10 @@ export interface ScreenArea {
 /** An open sheet (the HUD kit's HudSheet and the app kit's Sheet) marks itself with this attribute. */
 const SHEET_ATTRIBUTE = "data-kit-sheet";
 
+const HUD_HUNG_ATTRIBUTE = "data-hud-hung";
+
+export const HUD_HUNG_MARK = { [HUD_HUNG_ATTRIBUTE]: "" };
+
 /**
  * The map's open area on screen, where what the HUD sends the camera to stays in sight: between the side columns, below
  * their tops and a phone's top band, and above the foot (the order bubbles; a phone's action row, dock and place bar,
@@ -43,16 +47,14 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
     column.getBoundingClientRect(),
   );
   const sheets = [...root.querySelectorAll(`[${SHEET_ATTRIBUTE}]`)]
+    .filter((sheet) => !sheet.closest(`[${HUD_TOP_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}]`))
     .map((sheet) => sheet.getBoundingClientRect())
     .filter((sheet) => sheet.height > 0 && sheet.left < middle && sheet.right > middle);
   const feet = [
     ...[...root.querySelectorAll(`[${HUD_FOOT_ATTRIBUTE}]`)].map((foot) => foot.getBoundingClientRect()),
-    ...sheets.filter((sheet) => !hangsFromTop(sheet, viewport.height)),
+    ...sheets,
   ];
-  const tops = [
-    ...[...root.querySelectorAll(`[${HUD_TOP_ATTRIBUTE}]`)].map((top) => top.getBoundingClientRect()),
-    ...sheets.filter((sheet) => hangsFromTop(sheet, viewport.height)),
-  ].map((top) => top.bottom);
+  const tops = [...root.querySelectorAll(`[${HUD_TOP_ATTRIBUTE}]`)].map((top) => top.getBoundingClientRect().bottom);
   const columnsTop = columns.length > 0 ? Math.max(0, Math.min(...columns.map((column) => column.top))) : 0;
   const top = Math.max(columnsTop, ...tops);
   return {
@@ -62,8 +64,6 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
     bottom: Math.max(top, Math.min(viewport.height, ...feet.map((foot) => foot.top))),
   };
 }
-
-const hangsFromTop = (sheet: DOMRect, viewportHeight: number): boolean => sheet.top + sheet.bottom < viewportHeight;
 
 export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => void) => {
   const read = () => follow(openMapArea({ width: window.innerWidth, height: window.innerHeight }));

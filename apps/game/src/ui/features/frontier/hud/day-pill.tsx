@@ -2,6 +2,7 @@ import { UNKNOWN } from "@bibliothecadao/types";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon } from "@/ui/design-system/icon";
+import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 import type { ReactNode } from "react";
 import { DAY, dayEnds, dayLeft, dayLeftCompact, phraseText, TODAY, tomorrowLasts } from "@/ui/design-system/kit/words";
@@ -41,7 +42,7 @@ export const FrontierDayClock = ({
   const finished = useGameFinished();
   if (finished) return <GameFinishedPill />;
   return (
-    <div className="frontier-day-wrap pointer-events-auto">
+    <div {...HUD_HUNG_MARK} className="frontier-day-wrap pointer-events-auto">
       <button
         type="button"
         aria-label={TODAY}
