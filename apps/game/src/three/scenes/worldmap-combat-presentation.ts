@@ -33,7 +33,7 @@ export class WorldmapCombatPresentation {
   constructor(private readonly deps: WorldmapCombatPresentationDeps) {}
 
   replayIndexed(update: BattleEventSystemUpdate): void {
-    const { attackerId, defenderId, winnerId } = update.battleData;
+    const { attackerId, defenderId, attackerFell, defenderFell } = update.battleData;
     const attacker = this.deps.armyManager.getArmy(attackerId);
     const attackerArmyHex = attacker ? this.deps.getArmyDisplayPosition(attackerId) : undefined;
     const attackerStructureHex = attackerArmyHex ? undefined : this.deps.getStructureHexPosition(attackerId);
@@ -60,14 +60,14 @@ export class WorldmapCombatPresentation {
     const played = arrowsLand ? [clips.played, arrowsLand] : [clips.played];
     if (attackerStructureHex && this.deps.onStructureCombat) {
       played.push(
-        this.deps.onStructureCombat(attackerId, { targetPosition: target, defeated: winnerId === defenderId }),
+        this.deps.onStructureCombat(attackerId, { targetPosition: target, defeated: attackerFell }),
       );
     }
     if (defenderStructureHex && this.deps.onStructureCombat) {
       played.push(
         this.deps.onStructureCombat(defenderId, {
           targetPosition: origin,
-          defeated: winnerId === attackerId,
+          defeated: defenderFell,
           fallsAt: clips.blow,
         }),
       );

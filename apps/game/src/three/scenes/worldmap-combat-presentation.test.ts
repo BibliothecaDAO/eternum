@@ -31,7 +31,9 @@ function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
 }
 
 const battle = (attackerId: number, defenderId: number, winnerId = defenderId) =>
-  ({ battleData: { attackerId, defenderId, winnerId } }) as unknown as BattleEventSystemUpdate;
+  ({
+    battleData: { attackerId, defenderId, attackerFell: winnerId === defenderId, defenderFell: winnerId === attackerId },
+  }) as unknown as BattleEventSystemUpdate;
 
 describe("WorldmapCombatPresentation", () => {
   it("replays a confirmed battle in one coordinator call without animating actors", () => {

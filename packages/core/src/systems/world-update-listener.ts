@@ -147,7 +147,8 @@ export class WorldUpdateListener {
               defenderId,
               attackerOwner,
               defenderOwner,
-              winnerId,
+              attackerFell: fell(battle.attacker),
+              defenderFell: fell(battle.defender),
               maxReward,
               timestamp: integer(battle.timestamp),
             },
@@ -156,6 +157,13 @@ export class WorldUpdateListener {
     };
   }
 }
+
+/** A fight's side fell when it has no troops left: the contract's winner rule, whose `winner_id` names an owner. */
+const fell = (side: unknown): boolean => {
+  const after = fields(side)?.after;
+  if (after === undefined) throw new Error("Malformed battle side");
+  return BigInt(String(after)) === 0n;
+};
 
 /** The transaction that emitted an event: what ties a payout to its battle on the wire. */
 const transactionOf = (event: Fields): string => {
