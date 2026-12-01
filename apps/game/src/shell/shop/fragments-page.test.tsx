@@ -672,6 +672,9 @@ it("sells the Ancient Seal for Fragments from the app Shop in a game before its 
   const buy = sealFragmentsBuy(page, "buy_seal");
   expect(buy?.textContent).toBe(formatCharge(SEAL_FRAGMENTS));
   expect(buy?.disabled).toBe(false);
+  expect(sealFragmentsBuy(page, "buy_gift_seal")?.textContent).toBe(
+    `${SHOP_WORDS.giftShort} · ${formatCharge(SEAL_FRAGMENTS)}`,
+  );
   await act(async () => buy!.click());
   await settled(() => expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41));
   expect(gameCommands.submitted).toEqual([{ gameId: GAME.gameId, call: "buy_seal", signer: gameCommands.signer }]);
