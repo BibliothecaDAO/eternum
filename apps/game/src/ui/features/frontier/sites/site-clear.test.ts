@@ -162,7 +162,12 @@ describe("the site-cleared moment", () => {
     window.addEventListener("rewardChestRequest", onRequest);
     try {
       const blow = Promise.resolve();
-      playSiteClear({ clear: { siteId: SITE, kind: "Ruin", reward: null, troopsLost: 0 }, at: { x: 1, y: 1 }, blow, burst });
+      playSiteClear({
+        clear: { siteId: SITE, kind: "Ruin", reward: null, troopsLost: 0 },
+        at: { x: 1, y: 1 },
+        blow,
+        burst,
+      });
       await blow;
       expect(burst).toHaveBeenCalledOnce();
       expect(plays).toEqual([]);
