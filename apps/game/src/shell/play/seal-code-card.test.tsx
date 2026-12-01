@@ -5,7 +5,8 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
+import { SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { IdentityRequestError, type SealCode } from "@realms-world/identity";
 
 import { SealCodeCard } from "./seal-code-card";
 
@@ -98,4 +99,73 @@ it("preserves the embedded shop-code-well layout while prefilling ?code=<CODE>",
   await vi.waitFor(() =>
     expect(container.querySelector('section.shop-code-well[data-seal-code="held"]')).not.toBeNull(),
   );
+});
+
+const holderForms = [
+  ["full", {}, "/shop"],
+  ["embedded", { embedded: true }, "/shop"],
+  ["compact", { compact: true }, "/play"],
+] as const;
+
+const mountForHolder = async (options: { compact?: boolean; embedded?: boolean }, path: string, code: string) => {
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: true });
+  const { container } = await mount(`${path}?code=${code}`, options);
+  await vi.waitFor(() => expect(container.querySelector('[data-seal-code="held"] input')).not.toBeNull());
+  expect(container.textContent).toContain(SEAL_CODE_WORDS.held);
+  expect(container.querySelector<HTMLInputElement>("input")!.value).toBe(code);
+  return container;
+};
+
+const submitCode = (container: HTMLElement) =>
+  act(async () => container.querySelector<HTMLFormElement>("form")!.requestSubmit());
+
+it.each(holderForms)("lets a Seal holder redeem a Welcome code from a link in the %s form", async (_, options, path) => {
+  const container = await mountForHolder(options, path, "WELC2345");
+  const redeem = vi
+    .spyOn(identityClient, "redeemSealCode")
+    .mockResolvedValue({ held: true, granted: "welcome-pack" });
+  await submitCode(container);
+  expect(redeem).toHaveBeenCalledWith("WELC2345");
+  await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.welcomePackGranted));
+  expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("");
+});
+
+it.each(holderForms)("tells a Seal holder a second Seal code gives nothing, in the %s form", async (_, options, path) => {
+  const container = await mountForHolder(options, path, "SEAL2345");
+  vi.spyOn(identityClient, "redeemSealCode").mockRejectedValue(new IdentityRequestError(409, "seal_already_held"));
+  await submitCode(container);
+  await vi.waitFor(() => expect(container.textContent).toContain(SHOP_WORDS.refused.seal_already_held));
+  expect(container.querySelector("input")).not.toBeNull();
+});
+
+it.each<[string, SealCode, string]>([
+  ["a Seal", { held: true, redeemed: { kind: "seal", queued: false } }, SEAL_CODE_WORDS.held],
+  [
+    "a Welcome Pack on its way",
+    { held: true, redeemed: { kind: "welcome-pack", queued: true } },
+    SEAL_CODE_WORDS.welcomePackGranted,
+  ],
+  [
+    "a delivered Welcome Pack",
+    { held: true, redeemed: { kind: "welcome-pack", queued: false } },
+    SEAL_CODE_WORDS.refused.welcome_pack_held,
+  ],
+])("says what the player's own code already gave when it is typed again: %s", async (_, answer, line) => {
+  const container = await mountForHolder({}, "/shop", "MINE2345");
+  vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue(answer);
+  await submitCode(container);
+  await vi.waitFor(() =>
+    expect([...container.querySelectorAll("form .app-notice")].map((notice) => notice.textContent)).toEqual([line]),
+  );
+  expect(container.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it("shows the Seal as held after a refusal that says the player holds one", async () => {
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValueOnce({ held: false }).mockResolvedValue({ held: true });
+  vi.spyOn(identityClient, "redeemSealCode").mockRejectedValue(new IdentityRequestError(409, "seal_already_held"));
+  const { container } = await mount("/shop?code=SEAL2345");
+  await vi.waitFor(() => expect(container.querySelector('[data-seal-code="open"] form')).not.toBeNull());
+  await submitCode(container);
+  await vi.waitFor(() => expect(container.querySelector('[data-seal-code="held"]')).not.toBeNull());
+  expect(container.textContent).toContain(SHOP_WORDS.refused.seal_already_held);
 });

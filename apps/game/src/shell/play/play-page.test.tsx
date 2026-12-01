@@ -728,8 +728,8 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     await settle();
     expect(reads.redeemed).toEqual(["TAKEN234", "seal2345"]);
     expect(card().getAttribute("data-seal-code")).toBe("held");
-    expect(card().textContent).toContain("Your Ancient Seal is held");
-    expect(card().querySelector("input")).toBeNull();
+    expect(card().textContent).toContain(SEAL_CODE_WORDS.held);
+    expect(card().querySelector("input")!.value).toBe("");
   });
 
   it("says a choice that was not kept did not go through, and keeps it on Try again", async () => {

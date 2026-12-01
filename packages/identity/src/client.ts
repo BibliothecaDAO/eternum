@@ -197,6 +197,7 @@ export const giftCodeKindOf = (target: GiftTarget): RedeemCodeKind | null =>
 const sealCodeSchema = Schema.Struct({
   held: Schema.Boolean,
   granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+  redeemed: Schema.optional(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), queued: Schema.Boolean })),
 });
 const giftedSealCodeSchema = Schema.Struct({
   eventId: Schema.String,
@@ -256,7 +257,7 @@ export const SHOP_RELAY_REFUSALS = [
 export type ShopRelayRefusal = (typeof SHOP_RELAY_REFUSALS)[number];
 export const isShopRelayRefusal = (code: string | undefined): code is ShopRelayRefusal =>
   (SHOP_RELAY_REFUSALS as readonly (string | undefined)[]).includes(code);
-type SealCode = typeof sealCodeSchema.Type;
+export type SealCode = typeof sealCodeSchema.Type;
 
 /**
  * A moment a player shares, as its link records it: its kind, the game it was played in, and which one (the day, or

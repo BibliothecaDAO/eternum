@@ -1448,8 +1448,8 @@ describe("identity Worker", () => {
 
     expect(await first.held()).toEqual({ held: false });
     expect(await first.redeem(` ${alpha.toLowerCase()} `)).toEqual([200, { held: true, granted: "seal" }]);
-    expect(await first.redeem(alpha)).toEqual([200, { held: true }]);
-    expect(await first.redeem(brave)).toEqual([200, { held: true }]);
+    expect(await first.redeem(alpha)).toEqual([200, { held: true, redeemed: { kind: "seal", queued: false } }]);
+    expect(await first.redeem(brave)).toEqual([409, { error: "seal_already_held" }]);
     expect(await first.held()).toEqual({ held: true });
     expect(await second.redeem(alpha)).toEqual([410, { error: "code_unavailable" }]);
     expect(await second.held()).toEqual({ held: false });
