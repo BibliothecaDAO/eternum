@@ -54,10 +54,9 @@ function groundSeen(pose: StudioPose, aspect: number): { x: number; z: number; d
 it.each(TAKE_NAMES.flatMap((name) => (Object.keys(STUDIO_FRAMES) as StudioFrame[]).map((frame) => ({ name, frame }))))(
   "the $name take in $frame never shows the land's edge before the haze has covered it",
   ({ name, frame }) => {
-    const { x, z } = terrainHexToWorld(STUDIO_PLACES.realm.col, STUDIO_PLACES.realm.row);
-    const path = takePath(STUDIO_TAKES[name], { ...places, realm: [x, 0, z] }, frame);
+    const path = takePath(STUDIO_TAKES[name], standing, frame);
     const { width, height } = STUDIO_FRAMES[frame];
-    const start = { target: [x, 0, z], distance: 10, tilt: 50, turn: 0, fov: 38 } as StudioPose;
+    const start: StudioPose = { target: [0, 0, 0], distance: 10, tilt: 50, turn: 0, fov: 38 };
     const seconds = pathDuration(path);
     const bare = Array.from({ length: 49 }, (_, index) => poseAt(path, (seconds * index) / 48, start)).flatMap((pose) =>
       groundSeen(pose, width / height).filter(

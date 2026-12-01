@@ -136,7 +136,7 @@
         "wait": 500
       }
     ],
-    "seconds": 7
+    "seconds": 12
   },
   {
     "name": "frontier/hud",

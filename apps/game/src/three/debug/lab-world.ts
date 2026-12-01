@@ -189,6 +189,7 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
   let readLight: (() => LabLight) | null = null;
   let last = performance.now();
   let held = false;
+  let disposed = false;
   let stepped: { seconds: number; draw: () => void; fail: (reason: Error) => void } | null = null;
 
   const advance = (seconds: number) => {
@@ -242,6 +243,7 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
     },
     step: (seconds, drawn) =>
       new Promise((resolve, reject) => {
+        if (disposed) return reject(new Error("The lab world was disposed"));
         if (stepped) return reject(new Error("The lab world is already drawing a step"));
         stepped = { seconds, fail: reject, draw: () => void drawn().then(resolve, reject) };
       }),
@@ -253,6 +255,7 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
       triangles: renderer.info.render.triangles,
     }),
     dispose() {
+      disposed = true;
       stepped?.fail(new Error("The lab world was disposed"));
       renderer.setAnimationLoop(null);
       observer.disconnect();

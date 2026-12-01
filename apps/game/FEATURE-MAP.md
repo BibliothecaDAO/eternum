@@ -967,7 +967,9 @@ breathe on the fey's). Instance phases differ; clearing a site removes its guard
 beasts and their landmarks share the settlements' south-facing orientation, toward the fixed map camera at every hex and
 zoom. The idle motion remains in model-local coordinates.
 
-`/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer.
+`/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer. Art → **Motion**
+(`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and beast. Studio → **Set**
+(`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
 
 `verify:beasts` checks every delivery's budgets, footprint and exact `sourceSha256`/`fitSha256` hashes against its
 committed `asset-sources/tripo/` source GLB and `fit.json` through `ship-model.mjs`; `verify:fallen-realm` checks
