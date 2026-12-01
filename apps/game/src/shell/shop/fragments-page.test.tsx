@@ -539,7 +539,7 @@ it("lets a player without a linked wallet browse packs and apply a Seal code, pr
       clock: { start_main_at: 100, end_at: 9_999_999_999 },
     },
   ];
-  vi.spyOn(identityClient, "getSealCode").mockResolvedValueOnce({ held: false }).mockResolvedValue({ held: true });
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
   const redeem = vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({ held: true, granted: "seal" });
   const price = vi.spyOn(identityClient, "priceFragments");
   const page = await mount("/shop");

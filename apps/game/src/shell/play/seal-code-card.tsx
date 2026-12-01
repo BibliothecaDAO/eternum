@@ -25,8 +25,7 @@ export const SealCodeCard = ({
   const initialCode = prefilledCode(search);
   const held = useSealCode(owner);
   const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
-  if (held.isError && !held.data)
-    return <ServiceFailure service="season" error={held.error} retry={() => void held.refetch()} />;
+  if (held.isError) return <ServiceFailure service="season" error={held.error} retry={() => void held.refetch()} />;
   if (!held.data) return null;
   const heldLine = heldLineOf(held.data);
   const form = { owner, initialCode, onGranted: setGranted };

@@ -10,7 +10,6 @@ import {
 
 import type { IdentityAuth } from "./auth";
 import { readSealStanding, type SealStanding } from "./day-open";
-import { directoryShardOf } from "./directory";
 import {
   deriveGiftSealCode,
   deriveSealCodes,
@@ -20,7 +19,13 @@ import {
   sealCodeHashes,
   type SealCodeHashes,
 } from "./public-codes";
-import { creditPackOf, grantSealOf, isPermanentRelayRefusal, type PackCredit } from "./fragment-credit";
+import {
+  creditPackOf,
+  grantSealOf,
+  isPermanentRelayRefusal,
+  permanentRelayRefusalOutcome,
+  type PackCredit,
+} from "./fragment-credit";
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import type { AwardCode } from "./operator-credits";
@@ -31,13 +36,11 @@ import {
   frontierGames,
   namedGame,
   openFrontierGames,
-  seasonSealsOf,
   shopEntitlementsOf,
   type EnteredGames,
   type FrontierGame,
   type NamedGame,
   type OpenFrontierGame,
-  type ReadSeasonSeals,
   type ReadShopEntitlements,
   type ShardGame,
 } from "./shop-game";
@@ -58,8 +61,7 @@ export interface SealCodeWorld {
   allowsAttempt: (owner: string) => Promise<boolean>;
   enteredGames: EnteredGames;
   openGames: () => Promise<OpenFrontierGame[]>;
-  seasonSeals: ReadSeasonSeals;
-  readStanding: (game: NamedGame) => Promise<SealStanding>;
+  readStanding: (game: OpenFrontierGame) => Promise<SealStanding>;
   grantSeal: (game: NamedGame, realmsId: string) => Promise<Response>;
   creditPack: (credit: PackCredit) => Promise<Response>;
   readEntitlements: ReadShopEntitlements;
@@ -137,12 +139,7 @@ export const sealCodeWorldOf = (
   allowsAttempt: async (owner) => (await env.CODE_RATE_LIMIT.limit({ key: `seal-code:${owner}` })).success,
   enteredGames: enteredGamesOf(env, fetchShard, () => Math.floor(Date.now() / 1000)),
   openGames: () => openFrontierGames(env, fetchShard, Math.floor(Date.now() / 1000)),
-  seasonSeals: seasonSealsOf(env, fetchShard, () => Math.floor(Date.now() / 1000)),
-  readStanding: async ({ chainId, gameId }) => {
-    const shard = await directoryShardOf(env.DB, chainId);
-    if (!shard) throw new Error(`no shard for chain ${chainId}`);
-    return readSealStanding(shard.url, gameId);
-  },
+  readStanding: ({ shardUrl, gameId }) => readSealStanding(shardUrl, gameId),
   grantSeal: (game, realmsId) => grantSealOf(env)({ ...game, realmsId }),
   creditPack: creditPackOf(env),
   readEntitlements: shopEntitlementsOf(env, () => Math.floor(Date.now() / 1000)),
@@ -201,11 +198,11 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
         redeemed: {
           kind: granted,
           queued: granted === "welcome-pack" && (yield* isPackQueued(db, owner)),
-          ...(granted === "seal" ? yield* redeemedSeasonOf(world, owner, hashes) : {}),
+          ...(granted === "seal" ? yield* redeemedSeasonOf(world, hashes) : {}),
         },
       });
     yield* Effect.promise(() => deliverGrant(world, owner, granted));
-    return json({ held: yield* holdsCode(db, owner), granted });
+    return json({ ...(yield* sealCodeOf(world, owner)), granted });
   });
 }
 
@@ -268,7 +265,7 @@ export async function deliverSeals(world: SealCodeWorld, owner: string | null = 
   const codes = await heldSealCodes(world.db, owner);
   if (codes.length === 0) return;
   const games = await world.openGames();
-  const pass = sealPass(world, games, codes);
+  const pass = sealPass(games, codes);
   const delivered = await Promise.allSettled(games.map((game) => deliverGameSeals(world, pass, game)));
   const failed = games.flatMap((game, index) => {
     const result = delivered[index]!;
@@ -280,28 +277,17 @@ export async function deliverSeals(world: SealCodeWorld, owner: string | null = 
 interface SealPass {
   codesOf: ReadonlyMap<string, readonly HeldSealCode[]>;
   isOpen: (season: NamedGame) => boolean;
-  closedStanding: (season: NamedGame) => Promise<SealStanding>;
 }
 
-const sealPass = (
-  world: SealCodeWorld,
-  games: readonly OpenFrontierGame[],
-  codes: readonly HeldSealCode[],
-): SealPass => {
-  const open = new Set(games.map((game) => seasonKey(game)));
+const sealPass = (games: readonly OpenFrontierGame[], codes: readonly HeldSealCode[]): SealPass => {
   const codesOf = new Map<string, HeldSealCode[]>();
   for (const code of codes) codesOf.set(code.owner, [...(codesOf.get(code.owner) ?? []), code]);
-  const closed = new Map<string, Promise<SealStanding>>();
-  return {
-    codesOf,
-    isOpen: (season) => open.has(seasonKey(season)),
-    closedStanding: (season) => {
-      const key = seasonKey(season);
-      const standing = closed.get(key) ?? world.readStanding(season);
-      closed.set(key, standing);
-      return standing;
-    },
-  };
+  return { codesOf, isOpen: isOpenAmong(games) };
+};
+
+const isOpenAmong = (games: readonly OpenFrontierGame[]) => {
+  const open = new Set(games.map((game) => seasonKey(game)));
+  return (season: NamedGame) => open.has(seasonKey(season));
 };
 
 const seasonKey = ({ chainId, gameId }: NamedGame) => `${chainId}:${gameId}`;
@@ -311,40 +297,67 @@ const deliverGameSeals = async (world: SealCodeWorld, pass: SealPass, game: Open
   const failures: string[] = [];
   for (const [owner, codes] of pass.codesOf) {
     const account = BigInt(codes[0]!.address);
-    if (!entered.has(account) || sealed.has(account)) continue;
+    if (!entered.has(account)) continue;
     try {
-      if (!(await claimSealFor(world, pass, game, codes))) continue;
-      const sent = await world.grantSeal({ chainId: game.chainId, gameId: game.gameId }, owner);
-      if (sent.ok) continue;
-      if (await isPermanentRelayRefusal(sent))
-        console.warn("[seal-code] a redeemed Seal was refused", owner, game.gameId);
-      else failures.push(`seal_grant_${sent.status} ${owner}`);
+      const granted = sealed.has(account) ? owesGrant(codes, game) : await sendSeal(world, pass, game, codes);
+      if (granted) await recordGranted(world.db, owner, game);
     } catch (error) {
-      failures.push(`${String(error)} ${owner}`);
+      failures.push(`${error instanceof Error ? error.message : String(error)} ${owner}`);
     }
   }
   if (failures.length > 0) throw new Error(failures.join(", "));
 };
 
-const claimSealFor = async (
+const owesGrant = (codes: readonly HeldSealCode[], game: NamedGame) =>
+  codes.some((code) => code.grantedAt === null && isBoundTo(code, game));
+
+const sendSeal = async (
   world: SealCodeWorld,
   pass: SealPass,
   game: OpenFrontierGame,
   codes: readonly HeldSealCode[],
 ): Promise<boolean> => {
-  if (!game.season) return true;
-  const bound = codes.filter((code) => boundSeason(code).season);
-  if (bound.some((code) => seasonKey(boundSeason(code).season!) === seasonKey(game))) return true;
-  const unbound = codes.find((code) => !boundSeason(code).season);
-  if (unbound) return moveCodeTo(world.db, unbound, game);
-  for (const code of bound) if (await isUnusedElsewhere(pass, game, code)) return moveCodeTo(world.db, code, game);
+  if (!(await claimSealFor(world.db, pass, game, codes))) return false;
+  const { owner } = codes[0]!;
+  const sent = await world.grantSeal({ chainId: game.chainId, gameId: game.gameId }, owner);
+  if (sent.ok) return true;
+  const refusal = await permanentRelayRefusalOutcome("seal", sent);
+  if (refusal === "unfulfilled_already_held") return true;
+  if (refusal === null) throw new Error(`seal_grant_${sent.status}`);
+  console.warn("[seal-code] a redeemed Seal was refused", owner, game.gameId);
   return false;
 };
 
-const isUnusedElsewhere = async (pass: SealPass, game: NamedGame, code: HeldSealCode): Promise<boolean> => {
-  const season = boundSeason(code).season!;
-  if (season.chainId !== game.chainId || pass.isOpen(season)) return false;
-  return !(await pass.closedStanding(season)).sealed.has(BigInt(code.address));
+const claimSealFor = async (
+  db: D1Database,
+  pass: SealPass,
+  game: OpenFrontierGame,
+  codes: readonly HeldSealCode[],
+): Promise<boolean> => {
+  if (!game.season || codes.some((code) => isBoundTo(code, game))) return true;
+  const free = codes.find((code) => !boundSeason(code).season) ?? codes.find((code) => isFreed(pass, code));
+  return free !== undefined && moveCodeTo(db, free, game);
+};
+
+const isBoundTo = (code: CodeSeason, game: NamedGame): boolean => {
+  const { season } = boundSeason(code);
+  return season !== undefined && seasonKey(season) === seasonKey(game);
+};
+
+const isFreed = (pass: SealPass, code: CodeSeason): boolean => {
+  const { season } = boundSeason(code);
+  return season !== undefined && code.grantedAt === null && !pass.isOpen(season);
+};
+
+const recordGranted = async (db: D1Database, owner: string, game: NamedGame) => {
+  await db
+    .prepare(
+      `UPDATE "seal_codes" SET "season_granted_at" = ?4
+       WHERE "owner" = ?1 AND "kind" = 'seal' AND "season_chain" = ?2 AND "season_game" = ?3
+       AND "season_granted_at" IS NULL`,
+    )
+    .bind(owner, game.chainId, game.gameId, Math.floor(Date.now() / 1000))
+    .run();
 };
 
 const moveCodeTo = async (db: D1Database, code: HeldSealCode, game: NamedGame): Promise<boolean> => {
@@ -352,6 +365,7 @@ const moveCodeTo = async (db: D1Database, code: HeldSealCode, game: NamedGame): 
     .prepare(
       `UPDATE "seal_codes" SET "season_chain" = ?2, "season_game" = ?3
        WHERE "code_hash" = ?1 AND "season_chain" IS ?4 AND "season_game" IS ?5
+       AND "season_granted_at" IS NULL
        AND NOT EXISTS (
          SELECT 1 FROM "seal_codes" AS "bound"
          WHERE "bound"."owner" = "seal_codes"."owner" AND "bound"."kind" = 'seal'
@@ -445,29 +459,27 @@ const clearWelcomePackGrant = async (db: D1Database, owner: string) => {
 interface CodeSeason {
   chainId: string | null;
   gameId: number | null;
+  grantedAt: number | null;
 }
 
-const CODE_SEASON = '"season_chain" AS "chainId", "season_game" AS "gameId"';
+const CODE_SEASON = '"season_chain" AS "chainId", "season_game" AS "gameId", "season_granted_at" AS "grantedAt"';
 
 const boundSeason = (code: CodeSeason | null): { season?: NamedGame } =>
   code && code.chainId !== null && code.gameId !== null
     ? { season: { chainId: code.chainId, gameId: code.gameId } }
     : {};
 
-type SealCodeState = { state: "unbound" | "owed" } | { state: "bound" | "spent"; season: NamedGame };
-
-const sealStateOf = async (world: SealCodeWorld, owner: string, code: CodeSeason): Promise<SealCodeState> => {
-  const { season } = boundSeason(code);
-  if (!season) return { state: "unbound" };
-  try {
-    const standing = (await world.seasonSeals(owner)).find((game) => seasonKey(game) === seasonKey(season));
-    if (!standing || standing.open) return { state: "bound", season };
-    return standing.sealHeld ? { state: "spent", season } : { state: "owed" };
-  } catch (error) {
-    console.warn("[seal-code] a bound code's season cannot be read; it reads as still held", season, error);
-    return { state: "bound", season };
-  }
-};
+const openSeasonAmong = (world: SealCodeWorld, granted: readonly CodeSeason[]) =>
+  Effect.promise(async (): Promise<NamedGame | undefined> => {
+    const seasons = granted.flatMap((code) => boundSeason(code).season ?? []);
+    if (seasons.length === 0) return undefined;
+    try {
+      return seasons.find(isOpenAmong(await world.openGames()));
+    } catch (error) {
+      console.warn("[seal-code] the open games cannot be read; a granted code reads as still held", error);
+      return seasons[0];
+    }
+  });
 
 const ownedSealCodes = (db: D1Database, owner: string) =>
   sealStorage(
@@ -476,7 +488,7 @@ const ownedSealCodes = (db: D1Database, owner: string) =>
         await db
           .prepare(
             `SELECT ${CODE_SEASON} FROM "seal_codes" WHERE "owner" = ? AND "kind" = 'seal'
-             ORDER BY "season_game" IS NULL DESC, "redeemed_at" DESC`,
+             ORDER BY "redeemed_at" DESC`,
           )
           .bind(owner)
           .all<CodeSeason>()
@@ -485,15 +497,14 @@ const ownedSealCodes = (db: D1Database, owner: string) =>
 
 const sealCodeOf = (world: SealCodeWorld, owner: string) =>
   Effect.gen(function* () {
-    for (const code of yield* ownedSealCodes(world.db, owner)) {
-      const held = yield* Effect.promise(() => sealStateOf(world, owner, code));
-      if (held.state === "bound") return { held: true, season: held.season };
-      if (held.state !== "spent") return { held: true };
-    }
-    return { held: false };
+    const codes = yield* ownedSealCodes(world.db, owner);
+    const granted = codes.filter((code) => code.grantedAt !== null);
+    if (granted.length < codes.length) return { held: true };
+    const season = yield* openSeasonAmong(world, granted);
+    return season ? { held: true, season } : { held: false };
   });
 
-const redeemedSeasonOf = (world: SealCodeWorld, owner: string, hashes: SealCodeHashes) =>
+const redeemedSeasonOf = (world: SealCodeWorld, hashes: SealCodeHashes) =>
   Effect.gen(function* () {
     const code = yield* sealStorage(() =>
       world.db
@@ -501,13 +512,10 @@ const redeemedSeasonOf = (world: SealCodeWorld, owner: string, hashes: SealCodeH
         .bind(hashes.keyed, hashes.legacy)
         .first<CodeSeason>(),
     );
-    if (!code) return {};
-    const held = yield* Effect.promise(() => sealStateOf(world, owner, code));
-    if (held.state === "unbound" || held.state === "owed") return {};
-    return { season: { ...held.season, open: held.state === "bound" } };
+    const { season } = boundSeason(code);
+    if (!season || code?.grantedAt === null) return {};
+    return { season: { ...season, open: (yield* openSeasonAmong(world, [code!])) !== undefined } };
   });
-
-const holdsCode = (db: D1Database, owner: string) => sealStorage(() => holdsSeal(db, owner));
 
 type Entitlements = Awaited<ReturnType<ReadShopEntitlements>>;
 

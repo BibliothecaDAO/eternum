@@ -43,7 +43,6 @@ export const useRedeemSealCode = (
     onSuccess: (saved, sent) => {
       client.setQueryData(sealCodeKey(owner), saved);
       if (!saved.granted) return;
-      void client.invalidateQueries({ queryKey: sealCodeKey(owner) });
       setCode((typed) => (typed === sent ? "" : typed));
       playSound("shop.reward");
       onGranted?.(saved.granted);
