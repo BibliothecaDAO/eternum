@@ -1688,6 +1688,9 @@ export const REFILL = "Refill";
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
 
+const benefitDuration = (days: number | null): string =>
+  days === null ? "for the season" : formatCount(days, "day", "days");
+
 export const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${FRAGMENTS} ${formatExact(held)}`,
@@ -1709,13 +1712,9 @@ export const SHOP_WORDS = {
   owned: "Owned",
   bestValue: "Best value",
   itemCount: (kind: ShopItemKind, count: number) => `${formatExact(count)} ${SHOP_ITEM_WORDS[kind].name}`,
-  welcomeBoost: (days: number, percent: number) =>
-    `${formatExact(days)} days of +${formatExact(percent)}% daily quest rewards`,
-  welcomeDrip: (days: number, dailyDrip: number) =>
-    `+${formatCount(dailyDrip, FRAGMENT, FRAGMENTS)} per daily quest for ${formatExact(days)} days`,
-  dailyQuests: "Daily quests",
-  perDailyQuest: "Each daily quest",
-  forDays: (label: string, days: number) => `${label} for ${formatExact(days)} days`,
+  questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
+  questFragments: (days: number | null) => `${FRAGMENTS} per daily quest · ${benefitDuration(days)}`,
+  benefit: (figure: string, label: string) => `${figure} ${label}`,
   aspectSkins: "Aspect skins",
   packsHeading: "Packs",
   fragmentsHeading: FRAGMENTS,
@@ -1736,9 +1735,7 @@ export const SHOP_WORDS = {
   copied: "Copied",
   refillItemShort: (held: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(held)}`,
   pass: ANCIENT_SEAL,
-  questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
-  sealDailyDrip: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)} / daily quest`,
   fragmentsOnly: `${FRAGMENTS} only`,
   skinsIncluded: (count: number) => `All ${formatCount(count, "Aspect skin", "Aspect skins")}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives this bonus`,
@@ -1749,7 +1746,6 @@ export const SHOP_WORDS = {
   getFragmentsShort: "+ Get",
   getSealShort: "Get Seal",
   suppliesHeading: "Match Supplies",
-  instantToBag: "Instant to bag",
   refused: {
     seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
     pack_already_claimed: "You already bought this once-only pack.",
@@ -1762,7 +1758,6 @@ export const SHOP_WORDS = {
 
 export const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${FRAGMENTS}`,
-  unitPrice: (cents: number) => `${formatCount(cents, "cent")} each`,
   noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
   walletPending: "Checking your wallet…",
   webCheckoutOnly: `${FRAGMENTS} purchases are available on the web.`,

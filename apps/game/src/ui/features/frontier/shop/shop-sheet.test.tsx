@@ -54,6 +54,8 @@ import {
   TRY_AGAIN,
 } from "@/ui/design-system/kit/words";
 
+const WELCOME_DAYS = SHOP_PACK_CONTENTS.Welcome.boostDays;
+
 const PLAYER = "0x111";
 
 let host: HTMLDivElement;
@@ -176,14 +178,29 @@ describe("the shop", () => {
       FRAGMENTS_PAGE_WORDS.pack(nativeFragmentConstants.WELCOME_PACK_FRAGMENTS),
       SHOP_WORDS.itemCount("StaminaRefill", nativeFragmentConstants.WELCOME_PACK_REFILLS),
       SHOP_WORDS.itemCount("OathReroll", nativeFragmentConstants.WELCOME_PACK_REROLLS),
-      SHOP_WORDS.welcomeBoost(5, 50),
-      SHOP_WORDS.welcomeDrip(5, nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
+      SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(WELCOME_DAYS)),
+      SHOP_WORDS.benefit(
+        `+${nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS}`,
+        SHOP_WORDS.questFragments(WELCOME_DAYS),
+      ),
     ]);
-    const welcomeGrid = purchaseItems({ kind: "pack", packId: "Welcome" }, 50).map(({ label }) => label);
-    expect(welcomeGrid.slice(-2)).toEqual([
-      SHOP_WORDS.forDays(SHOP_WORDS.dailyQuests, 5),
-      SHOP_WORDS.forDays(SHOP_WORDS.perDailyQuest, 5),
+  });
+
+  it("words the Seal's and the Welcome Pack's daily quest benefits by one template, the season or the pack's own days", () => {
+    const lines = (purchase: Parameters<typeof purchaseItems>[0]) =>
+      purchaseItems(purchase, 50).map(({ line }) => line);
+    expect(lines({ kind: "seal" }).slice(0, 2)).toEqual([
+      SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(null)),
+      SHOP_WORDS.benefit(`+${nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS}`, SHOP_WORDS.questFragments(null)),
     ]);
+    expect(lines({ kind: "pack", packId: "Welcome" }).slice(-2)).toEqual([
+      SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(WELCOME_DAYS)),
+      SHOP_WORDS.benefit(
+        `+${nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS}`,
+        SHOP_WORDS.questFragments(WELCOME_DAYS),
+      ),
+    ]);
+    expect(WELCOME_DAYS * 86_400).toBe(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS);
   });
 
   it("lists a pack's contents only when it holds more than one kind of item, so a ×10 pack says ×10 once", () => {

@@ -99,7 +99,7 @@ const PackContentChips = ({ packId }: { packId: ShopPackId }) => (
   <span className="shop-offers__chips">
     {packContents(packId).map(({ kind, count }) => (
       <span key={kind} className="shop-offers__chip" aria-label={SHOP_WORDS.itemCount(kind, count)}>
-        <Icon name={shopItemMeaning(kind)} size={20} />
+        <Icon name={shopItemMeaning(kind)} size={16} />
         {SHOP_WORDS.bagCount(count)}
       </span>
     ))}
@@ -116,8 +116,10 @@ export const PackTile = ({ packId, actions }: { packId: ShopPackId; actions: Rea
           {SHOP_WORDS.bestValue}
         </span>
       )}
-      <img className="shop-offers__tile-art" src={shopPackArt(packId)} alt="" loading="lazy" />
-      {savings !== null && <SaveBadge percent={savings} />}
+      <span className="shop-offers__tile-frame">
+        <img className="shop-offers__tile-art" src={shopPackArt(packId)} alt="" loading="lazy" />
+        {savings !== null && <SaveBadge percent={savings} />}
+      </span>
       <span className="shop-offers__tile-name">{SHOP_WORDS.packs[packId]}</span>
       {packHoldsSeveralKinds(packId) && <PackContentChips packId={packId} />}
       <span className="shop-offers__tile-actions">{actions}</span>

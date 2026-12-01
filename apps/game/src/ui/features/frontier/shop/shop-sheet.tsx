@@ -17,14 +17,7 @@ import {
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import {
-  bundleForFragments,
-  FRAGMENT_CENTS,
-  formatCharge,
-  formatDollars,
-  formatShort,
-  STORE_PRODUCTS,
-} from "@bibliothecadao/types";
+import { bundleForFragments, formatCharge, formatDollars, formatShort, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
@@ -263,7 +256,7 @@ export const ShopView = ({
             <SuppliesGrid fragments={fragments} bag={bag} buyingItem={buyingItem} onBuyItem={onBuyItem} />
           )}
           {webCheckout && (
-            <OfferSection title={SHOP_WORDS.packsHeading} cue={SHOP_WORDS.instantToBag}>
+            <OfferSection title={SHOP_WORDS.packsHeading}>
               <OfferShelf data-shop-packs="">
                 {REPEATABLE_SHOP_PACKS.map((packId) => (
                   <PackTile
@@ -280,7 +273,7 @@ export const ShopView = ({
             </OfferSection>
           )}
           {webCheckout && (
-            <OfferSection title={SHOP_WORDS.fragmentsHeading} cue={FRAGMENTS_PAGE_WORDS.unitPrice(FRAGMENT_CENTS)}>
+            <OfferSection title={SHOP_WORDS.fragmentsHeading}>
               <OfferShelf data-fragment-packs="">
                 {FRAGMENT_PRODUCTS.map(([product, pack]) => (
                   <FragmentTile

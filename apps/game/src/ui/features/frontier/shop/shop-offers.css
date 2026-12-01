@@ -234,16 +234,28 @@
 
 .shop-offers__shelf {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: theme(spacing.3);
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: theme(spacing.2);
 }
 
-.shop-offers[data-offer-surface="app"] .shop-offers__shelf {
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+.shop-offers__shelves {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
 }
 
-.shop-offers .shop-offers__shelf[data-fragment-packs] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
+  .shop-offers__shelves {
+    flex-direction: row;
+  }
+
+  .shop-offers__shelves > :first-child {
+    flex: 4 1 0;
+  }
+
+  .shop-offers__shelves > :nth-child(2) {
+    flex: 3 1 0;
+  }
 }
 
 .shop-offers__tile {
@@ -257,6 +269,29 @@
   border-radius: var(--offer-radius);
   background: linear-gradient(var(--offer-card-2), var(--offer-card));
   color: var(--offer-ink);
+}
+
+.shop-offers__tile-frame {
+  position: relative;
+  width: 100%;
+}
+
+.shop-offers .shop-offers__tile .shop-offers__save {
+  top: auto;
+  bottom: 2px;
+  right: 2px;
+  width: auto;
+  height: auto;
+  padding: 0 theme(spacing.2);
+  border-width: 1px;
+}
+
+.shop-offers .shop-offers__tile .shop-offers__ribbon {
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 theme(spacing.2);
+  border-radius: 6px;
 }
 
 .shop-offers__tile[data-best] {
@@ -277,7 +312,7 @@
   place-items: center;
   text-align: center;
   font-family: var(--offer-face);
-  font-size: var(--offer-text-body);
+  font-size: var(--offer-text-label);
   line-height: 1.15;
 }
 
@@ -299,8 +334,8 @@
 .shop-offers__chip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 1px theme(spacing.2) 1px 1px;
+  gap: 1px;
+  padding: 0 theme(spacing.1) 0 0;
   border-radius: 9999px;
   background: var(--offer-well);
   font-weight: 800;
