@@ -112,6 +112,7 @@ export const accountDeletion = (db: D1Database, user: User, realmsId: string, no
   db.prepare(`UPDATE "fragment_quotes" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
   db.prepare(`DELETE FROM "external_payment_quotes" WHERE "owner" = ? AND "tx_hash" IS NULL`).bind(realmsId),
   db.prepare(`UPDATE "external_payment_quotes" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
+  db.prepare(`UPDATE "refused_payments" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
   db.prepare(`UPDATE "stripe_payment_intents" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
   db.prepare(`DELETE FROM "session" WHERE "userId" = ?`).bind(user.id),
   db.prepare(`DELETE FROM "account" WHERE "userId" = ?`).bind(user.id),

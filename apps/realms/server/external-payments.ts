@@ -45,6 +45,7 @@ import {
   type StoreProduct,
 } from "./fragment-payments";
 import { json, readBody } from "./http";
+import { keepRefusedPayment } from "./refused-payments";
 import {
   isInPaymentWindow,
   isPaidInQuoteTime,
@@ -379,9 +380,8 @@ export async function settleExternalPayments(world: ExternalPaymentWorld) {
   for (const quote of await unsettledExternalQuotes(world.db)) {
     try {
       const confirmed = await confirmExternalPayment(world, quote);
-      if (!confirmed.refused && !(await outcomeOf(world.db, confirmed)) && isUnseen(world, confirmed)) {
-        await refuse(world.db, confirmed.id);
-      }
+      if (confirmed.refused || confirmed.confirming || !isOverdue(world, confirmed)) continue;
+      if (!(await outcomeOf(world.db, confirmed))) await refuse(world.db, confirmed.id);
     } catch (error) {
       console.warn("[shop] an external payment waits for the next minute", quote.rail, quote.txHash, error);
     }
@@ -486,7 +486,7 @@ async function recordExternalQuote(
   return quote;
 }
 
-type ConfirmedQuote = ExternalQuoteRow & { confirmations?: number | undefined };
+type ConfirmedQuote = ExternalQuoteRow & { confirming?: true; confirmations?: number | undefined };
 
 const confirmationsOf = (verification: EvmTransferVerification | SolanaTransferVerification) =>
   "confirmations" in verification ? verification.confirmations : undefined;
@@ -501,16 +501,16 @@ async function confirmExternalPayment(world: ExternalPaymentWorld, quote: Extern
   if (!quote.txHash || !quote.receipt || quote.refused || (await outcomeOf(world.db, quote))) return quote;
   const verification = await verifyExternalTransfer(world, quote, quote.txHash);
   if (verification.status === "pending") return quote;
-  if (verification.status === "confirming") return { ...quote, confirmations: confirmationsOf(verification) };
-  if (verification.status === "reverted") {
+  if (verification.status === "confirming")
+    return { ...quote, confirming: true, confirmations: confirmationsOf(verification) };
+  if (verification.status === "reverted" || verification.status === "unrelated") {
     await refuse(world.db, quote.id);
     return { ...quote, refused: 1 };
   }
+  const { txHash, receipt } = quote;
+  if (verification.status === "unmatched") return refuseAndKeep(world, quote, { txHash, receipt });
   if (verification.status === "unquoted") {
-    if (!isInPaymentWindow(verification.timestamp, quote)) {
-      await refuse(world.db, quote.id);
-      return { ...quote, refused: 1 };
-    }
+    if (!isInPaymentWindow(verification.timestamp, quote)) return refuseAndKeep(world, quote, { txHash, receipt });
     await recordExternalPurchase(world.db, quote, verification, "unfulfilled_unquoted", quote.receipt, world.now());
     return { ...quote, payer: verification.payer, paidUnits: verification.paidUnits.toString() };
   }
@@ -715,13 +715,26 @@ const claimExternalQuote = async (db: D1Database, quote: ExternalQuoteRow, txHas
       .run()
   ).meta.changes === 1;
 
-const refuse = (db: D1Database, id: string) =>
+const refusal = (db: D1Database, id: string) =>
   db
     .prepare(`UPDATE "external_payment_quotes" SET "refused" = 1, "tx_hash" = NULL, "receipt" = NULL WHERE "id" = ?`)
-    .bind(id)
-    .run();
+    .bind(id);
 
-const isUnseen = (world: ExternalPaymentWorld, quote: ExternalQuoteRow) =>
+const refuse = (db: D1Database, id: string) => refusal(db, id).run();
+
+async function refuseAndKeep(
+  world: ExternalPaymentWorld,
+  quote: ExternalQuoteRow,
+  claimed: { txHash: string; receipt: string },
+) {
+  await world.db.batch([
+    keepRefusedPayment(world.db, { rail: quote.rail, ...claimed, owner: quote.owner, now: world.now() }),
+    refusal(world.db, quote.id),
+  ]);
+  return { ...quote, refused: 1 };
+}
+
+const isOverdue = (world: ExternalPaymentWorld, quote: ExternalQuoteRow) =>
   world.now() > quote.expiresAt + UNSEEN_PAYMENT_SECONDS;
 
 const normalizeHashForRail = (rail: ExternalRail, txHash: unknown): string | null =>

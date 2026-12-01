@@ -166,18 +166,64 @@ the transfers of that token from the account's default or linked wallet to the t
 `store_receipts` as `lords:<transaction>` and delivers the Fragments to the quote's game through the relay
 (`credit_fragments`, the receipt as its id), so a retry pays once. The minute cron finishes what a request left open. A
 payment that reverted or that no wallet of the account sent is refused; one below the quote, after the quote expired or
-past the daily limit is kept for a refund. A wallet's transfer pays one quote, whenever it was sent. The operator pays
-each refund by hand from the list, then records the transfer that paid it, which takes it off the list; recording the
-same transfer again changes nothing, and another transfer for a refund already recorded is refused:
+past the daily limit is kept for a refund. A transaction that succeeded and paid the treasury (on Ethereum and Solana,
+that names it), but that no quote could be paid with, is refused and kept in `refused_payments`: its quote takes another
+transaction, and the list's `reviews` name it, without a payer or an amount, until a quote claims it. A wallet's
+transfer pays one quote, whenever it was sent. The operator pays each refund by hand from the list, then records the
+transfer that paid it, which takes it off the list; recording the same transfer again changes nothing, and another
+transfer for a refund already recorded is refused:
 
 ```bash
-curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shop/refunds | jq '.refunds'
+curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shop/refunds | jq '{refunds, reviews}'
 curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shop/refunds \
   -d '{"transactionHash":"<the payment>","refundTransaction":"<the transfer that refunded it>"}'
 ```
+
+A review whose reason is `refused` is refunded in this order, never sending before it is closed:
+
+1. Read it on its chain. If it owes nothing, post `{"dismiss":"<the payment>"}`: it leaves the list, until a player
+   posts it again.
+2. Close it. It moves to `refunds` as `unfulfilled_closed`, and no quote can be paid with it. `payment_settled` names
+   what already happened to it: send nothing.
+
+   ```bash
+   curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shop/refunds \
+     -d '{"close":"<the payment>"}'
+   ```
+
+3. Send the money back.
+4. Record the refund as above. `payment_open` means it was not closed.
+
+Delivering a payment and closing it write the same `store_receipts` row, so only one of them happens.
 
 ## Public reads for the docs site
 
 `GET /api/stats/accounts` returns one number, `{ "accounts": n }`: the accounts that signed in and were not deleted,
 cached an hour per colo. It, `/api/directory` and `/api/profiles` are readable from the environment's docs site
 (`docs.origin` in `deploy/first/environments.json`).
+
+## A shop payment on no list
+
+A payment answered 202 is kept only in the player's browser until its chain shows it. A refused one is in the list's
+`reviews` (above) unless it never named the treasury or was dismissed. For a player who says they paid and whose payment
+is on neither list:
+
+1. Get the transaction's hash from the player. Without it, look for a transfer to the treasury
+   (`contracts/common/addresses/`, or the rails of `packages/chain`) that matches no receipt in step 2.
+2. Read its receipt. With `unfulfilled_unquoted` (also in `reviews`) go on: step 4 can still deliver it. Any other row
+   means it is handled, delivered or owed a refund already: stop. The id is `lords:<hash>` (lowercase, no leading
+   zeros), `evm:<chain id>:<hash>` or `sol:<signature>`.
+
+   ```bash
+   pnpm --dir apps/realms exec wrangler d1 execute DB --remote --env production \
+     --command "SELECT outcome FROM store_receipts WHERE receipt = 'lords:<hash>'"
+   ```
+
+3. Find its quote. EVM USDC carries the quote's id, without dashes, in its calldata; ETH, the quote's `units` modulo
+   10^9 in its value; Solana, the quote's id as its memo: look it up in `external_payment_quotes`. A LORDS transfer
+   names only the wallet that sent it.
+4. If it paid a quote of the player's, they submit it again for that quote (`POST /api/shop/external/pay` or
+   `/api/shop/fragments/pay`), signed in, with the sending wallet linked for LORDS. Step 2 then says what became of it.
+   It is safe to repeat.
+5. If it is refused again and paid the treasury, it is now in `reviews`: follow the steps above. If it is not, it never
+   named the treasury, and nothing is owed.
