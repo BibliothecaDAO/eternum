@@ -1,3 +1,4 @@
+import { createContext, useContext, useEffect } from "react";
 import { IdentityRequestError, type FragmentPayment, type ShopPaymentMethods } from "@realms-world/identity";
 import { isAllowedEvmPaymentChain, isAllowedSolanaPaymentCluster } from "@realms-world/chain";
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
@@ -31,6 +32,19 @@ export interface SentPayment {
 }
 
 export const directTargetCents = directShopTargetCents;
+
+export const PaymentBusyContext = createContext<(busy: boolean) => void>(() => undefined);
+
+export const useReportPaymentBusy = (busy: boolean) => {
+  const report = useContext(PaymentBusyContext);
+  useEffect(() => {
+    report(busy);
+    return () => report(false);
+  }, [busy, report]);
+};
+
+export const cancelCheckoutLabel = (target?: DirectPurchaseTarget): string =>
+  target ? FRAGMENTS_PAGE_WORDS.goBack : FRAGMENTS_PAGE_WORDS.cancelCheckout;
 
 export const purchaseSummary = (
   fragments: number,

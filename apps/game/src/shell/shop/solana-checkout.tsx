@@ -9,7 +9,14 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
 import { EXTERNAL_PAY_TOKEN_ICONS, ExternalPayTokens, PayingFrom } from "./external-pay-tokens";
-import { purchaseSummary, shopRefusalOf, type SentPayment, type ShopGameRef } from "./fragment-payment";
+import {
+  purchaseSummary,
+  shopRefusalOf,
+  type SentPayment,
+  type ShopGameRef,
+  cancelCheckoutLabel,
+  useReportPaymentBusy,
+} from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { PrivyWallets, usePrivyWallet } from "./privy-wallet";
 import { sendSolanaPayment } from "./solana-wallet";
@@ -33,6 +40,7 @@ const SolanaCheckout = (props: SolanaCheckoutProps) => (
 
 const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
   const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
+  useReportPaymentBusy(stage !== "idle");
   const [error, setError] = useState<unknown>(null);
 
   const [token, setToken] = useState<OfferedPayToken>(tokens[0]!);
@@ -111,7 +119,7 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
           </AppButton>
           <AppButton kind="quiet" disabled={stage !== "idle"} onClick={onCancel}>
-            {FRAGMENTS_PAGE_WORDS.cancelCheckout}
+            {cancelCheckoutLabel(target)}
           </AppButton>
         </div>
       </div>
