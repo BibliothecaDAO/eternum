@@ -1,13 +1,4 @@
-import {
-  Color,
-  FloatType,
-  Vector3,
-  type Camera,
-  type Object3D,
-  type PerspectiveCamera,
-  type RenderTarget,
-  type Scene,
-} from "three";
+import { FloatType, type Camera, type Object3D, type RenderTarget, type Scene } from "three";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
 import { smaa } from "three/addons/tsl/display/SMAANode.js";
@@ -16,18 +7,13 @@ import {
   dot,
   emissive,
   mix,
-  max,
   mrt,
-  mx_fractal_noise_float,
-  normalize,
   output,
   pass,
-  pow,
   renderOutput,
   screenCoordinate,
   screenUV,
   smoothstep,
-  step,
   uniform,
   vec3,
   vec4,
@@ -45,34 +31,12 @@ export interface Lens {
   focus: number;
   depth: number;
   bokeh: number;
-  air: Air;
-}
-
-export interface Air {
-  hazeFrom: number;
-  hazeTo: number;
-  horizon: Color;
-  zenith: Color;
-  sun: Color;
-  sunDirection: Vector3;
-  seconds: number;
 }
 
 const lensUniforms = (lens: Lens) => ({
   focus: uniform(lens.focus),
   depth: uniform(lens.depth),
   bokeh: uniform(lens.bokeh),
-  hazeFrom: uniform(lens.air.hazeFrom),
-  hazeTo: uniform(lens.air.hazeTo),
-  horizon: uniform(new Vector3().setFromColor(lens.air.horizon)),
-  zenith: uniform(new Vector3().setFromColor(lens.air.zenith)),
-  sun: uniform(new Vector3().setFromColor(lens.air.sun)),
-  sunDirection: uniform(lens.air.sunDirection.clone()),
-  seconds: uniform(lens.air.seconds),
-  forward: uniform(new Vector3(0, 0, -1)),
-  right: uniform(new Vector3(1, 0, 0)),
-  up: uniform(new Vector3(0, 1, 0)),
-  far: uniform(1),
 });
 type LensUniforms = ReturnType<typeof lensUniforms>;
 
@@ -92,18 +56,10 @@ export class MapFinish {
     this.lens.focus.value = lens.focus;
     this.lens.depth.value = lens.depth;
     this.lens.bokeh.value = lens.bokeh;
-    this.lens.hazeFrom.value = lens.air.hazeFrom;
-    this.lens.hazeTo.value = lens.air.hazeTo;
-    this.lens.horizon.value.setFromColor(lens.air.horizon);
-    this.lens.zenith.value.setFromColor(lens.air.zenith);
-    this.lens.sun.value.setFromColor(lens.air.sun);
-    this.lens.sunDirection.value.copy(lens.air.sunDirection);
-    this.lens.seconds.value = lens.air.seconds;
   }
 
   render(scene: Object3D, camera: Camera): void {
     this.finish ??= createFinish(this.renderer, scene, camera, this.lens);
-    if (this.lens) aimLens(this.lens, camera as PerspectiveCamera);
     this.finish.render(scene, camera);
   }
 
@@ -142,8 +98,7 @@ function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera,
   const colour = scenePass.getTextureNode("output");
   const glow = bloom(scenePass.getTextureNode("emissive"), GLOW.strength, GLOW.radius, GLOW.threshold);
   configurePassRenderTarget(compilingRenderer, scenePass);
-  const aired = lens ? throughAir(colour, scenePass.getViewZNode(), lens) : colour;
-  const glowing = aired.add(asColour(glow));
+  const glowing = colour.add(asColour(glow));
   const focused = lens ? dof(glowing, scenePass.getViewZNode(), lens.focus, lens.depth, lens.bokeh) : null;
   const lit = focused ? asColour(focused) : glowing;
   const toned = renderOutput(vec4(afternoon(lit.rgb), 1));
@@ -189,38 +144,6 @@ function configurePassRenderTarget(renderer: FinishCompilingRenderer, scenePass:
   if (renderer.reversedDepthBuffer === true && target.depthTexture !== null) {
     target.depthTexture.type = FloatType;
   }
-}
-
-function aimLens(lens: LensUniforms, camera: PerspectiveCamera): void {
-  camera.updateMatrixWorld();
-  const rise = Math.tan((camera.fov * Math.PI) / 360);
-  camera.matrixWorld.extractBasis(lens.right.value, lens.up.value, lens.forward.value);
-  lens.right.value.normalize().multiplyScalar(rise * camera.aspect);
-  lens.up.value.normalize().multiplyScalar(rise);
-  lens.forward.value.normalize().negate();
-  lens.far.value = camera.far;
-}
-
-const SKY_FROM_FAR = 0.95;
-const CLOUD_TINT = vec3(1, 0.97, 0.93);
-
-function throughAir(colour: Node<"vec4">, viewZ: Node<"float">, lens: LensUniforms): Node<"vec4"> {
-  const distance = viewZ.negate();
-  const across = screenUV.x.mul(2).sub(1);
-  const upward = screenUV.y.mul(2).oneMinus();
-  const ray = normalize(lens.forward.add(lens.right.mul(across)).add(lens.up.mul(upward)));
-  const toSun = max(dot(ray, lens.sunDirection), 0);
-  const sun = lens.sun;
-  const low = lens.horizon;
-  const horizon = low.add(sun.mul(pow(toSun, 6).mul(0.25)));
-  const drift = ray.xz.div(max(ray.y, 0.06)).mul(0.55).add(lens.seconds.mul(0.012));
-  const cloud = smoothstep(0.02, 0.55, mx_fractal_noise_float(vec3(drift, lens.seconds.mul(0.01)), 4)).mul(
-    smoothstep(0.03, 0.2, ray.y),
-  );
-  const clear = mix(horizon, lens.zenith, smoothstep(0, 0.45, ray.y)).add(sun.mul(pow(toSun, 64).mul(0.6)));
-  const sky = mix(clear, CLOUD_TINT.mul(low.add(sun.mul(0.35))), cloud.mul(0.75));
-  const hazed = mix(colour.rgb, horizon, smoothstep(lens.hazeFrom, lens.hazeTo, distance));
-  return vec4(mix(hazed, sky, step(lens.far.mul(SKY_FROM_FAR), distance)), 1);
 }
 
 const asColour = (node: object) => node as unknown as Node<"vec4">;

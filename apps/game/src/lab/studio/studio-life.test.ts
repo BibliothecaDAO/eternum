@@ -17,15 +17,11 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
   const terrain = {
     sampleSurface: () => ({ height: 0 }),
     sampleHeight: () => 0,
-    queueShroudReveal: vi.fn(),
     present: vi.fn(),
-    cancelShroudReveals: vi.fn(),
     refreshPropOccupancy: vi.fn(),
   };
   Object.assign(stage, {
     context: { camera: new PerspectiveCamera(), controls: { target: new Vector3(), enabled: true }, terrain },
-    openLand: {},
-    foggedLand: [{}, {}, {}, {}],
   });
   return stage;
 }
@@ -41,6 +37,7 @@ async function rollFrames(stage: StudioStage, speed: number, settled: () => bool
 function bridgeOver(stage: StudioStage) {
   const view = {
     setClean: vi.fn(),
+    setLight: vi.fn(),
     setTake: vi.fn((name: string | null) => name === null && stage.pose()),
     frame: () => "landscape" as const,
   };
@@ -74,14 +71,6 @@ describe.each([0.25, 1, 2])("at world speed %s×", (speed) => {
     expect(played).toEqual(cues.toSorted((a, b) => a.at - b.at).map((cue) => cue.trigger));
   });
 
-  it("the exploration uncovers all three hexes and the explorer arrives before the take ends", async () => {
-    const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
-    let ended = false;
-    void stage.play(STUDIO_TAKES.explore.path(stage.places())).then(() => (ended = true));
-    await rollFrames(stage, speed, () => ended);
-    expect(stage.status()).toMatchObject({ explored: 3, walking: false });
-  });
-
   it("the Hyperstructure take leaves the tower complete", async () => {
     const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
     let ended = false;
@@ -96,9 +85,9 @@ describe("what is rolling", () => {
     const stage = stageOnBareLand();
     const { view, bridge } = bridgeOver(stage);
     const first = bridge.take("battle");
-    const second = bridge.take("explore");
+    const second = bridge.take("realm-tiers");
     await first;
-    expect(view.setTake.mock.calls).toEqual([["battle"], ["explore"]]);
+    expect(view.setTake.mock.calls).toEqual([["battle"], ["realm-tiers"]]);
     await rollFrames(stage, 1, () => view.setTake.mock.calls.length > 2);
     await second;
     expect(view.setTake).toHaveBeenLastCalledWith(null);
@@ -147,12 +136,23 @@ describe("the set", () => {
     stage.dispose();
   });
 
+  it("gives the set its trees and its light back on a reset", () => {
+    const stage = stageOnBareLand();
+    const { world, view, bridge } = bridgeOver(stage);
+    void bridge.take("realm-tiers");
+    bridge.reset();
+    const occupied = vi.mocked(stage["context"]!.terrain.refreshPropOccupancy).mock.lastCall![0];
+    expect(occupied(7, 5)).toBe(false);
+    expect(vi.mocked(world.setSun).mock.lastCall).toEqual([null]);
+    expect(vi.mocked(view.setLight).mock.lastCall).toEqual(["noon"]);
+  });
+
   it("stands everything again on a reset", () => {
     const stage = stageOnBareLand();
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "explorer"]);
+    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle"]);
   });
 });
 

@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import type { StudioKey, StudioPose } from "./camera-path";
 import { createStudioBridge, STUDIO_TROOPS, type StudioBridge } from "./bridge";
 import { StudioStage } from "./stage";
-import { STUDIO_FRAMES, STUDIO_LIGHTS, STUDIO_TAKES, isStudioTake, type StudioFrame } from "./takes";
+import { STUDIO_FRAMES, STUDIO_LIGHTS, STUDIO_TAKES, isStudioTake, type StudioFrame, type StudioLight } from "./takes";
 import { mountStudio, type MountedStudio } from "./world";
 import "./view.css";
 
@@ -26,6 +26,7 @@ export function StudioLabView() {
   const [keys, setKeys] = useState<StudioKey[]>([]);
   const [fov, setFov] = useState(34);
   const [bokeh, setBokeh] = useState(0);
+  const [light, setLight] = useState<StudioLight>("noon");
   const setQuery = (changes: Record<string, string | null>) =>
     setParams(
       (previous) => {
@@ -59,6 +60,7 @@ export function StudioLabView() {
             setFov(stage.pose().fov);
             setBokeh(stage.pose().bokeh ?? 0);
           },
+          setLight,
           frame: () => viewControls.current.frame,
         });
         studio.current = { stage, bridge };
@@ -138,9 +140,6 @@ export function StudioLabView() {
             </button>
             <button disabled={!bridge} onClick={() => bridge?.trigger("defeat")}>
               Defender falls
-            </button>
-            <button disabled={!bridge} onClick={() => bridge?.trigger("explore")}>
-              Explore a hex
             </button>
             <button disabled={!bridge} onClick={() => bridge?.trigger("realm")}>
               Realm's next tier
@@ -233,8 +232,8 @@ export function StudioLabView() {
               <select
                 aria-label="Time of day"
                 disabled={!bridge}
-                defaultValue="noon"
-                onChange={(event) => bridge?.light(event.target.value as keyof typeof STUDIO_LIGHTS)}
+                value={light}
+                onChange={(event) => bridge?.light(event.target.value as StudioLight)}
               >
                 {Object.keys(STUDIO_LIGHTS).map((name) => (
                   <option key={name}>{name}</option>

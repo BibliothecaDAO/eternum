@@ -112,33 +112,6 @@ export const STUDIO_TAKES = {
       ],
     }),
   },
-  explore: {
-    label: "Exploration",
-    shot: "A crane down from high over the fog onto the explorer's shoulder, tracking it as it uncovers three hexes.",
-    cast: ["explorer"],
-    light: "noon",
-    sun: null,
-    portrait: { distance: 1.2, turn: 0 },
-    path: ({ exploreStart }) => ({
-      keys: [
-        { t: 0, target: exploreStart, distance: 30, tilt: 30, turn: 168, fov: 36 },
-        {
-          t: 7,
-          target: [exploreStart[0] - 1, exploreStart[1], exploreStart[2] + 4.5],
-          distance: 8,
-          tilt: 66,
-          turn: 172,
-          fov: 30,
-          bokeh: 1.2,
-        },
-      ],
-      cues: [
-        { at: 0.8, trigger: "explore" },
-        { at: 2.6, trigger: "explore" },
-        { at: 4.4, trigger: "explore" },
-      ],
-    }),
-  },
   "realm-tiers": {
     label: "Realm through its tiers",
     shot: "A low crane circling one realm in late light: each level sinks in dust and the next rises, the camera backing away to hold it whole.",
@@ -155,21 +128,6 @@ export const STUDIO_TAKES = {
         { t: 10.4, target: above(realm, 1.6), distance: 8, tilt: 85, turn: 20, ease: "out" },
       ],
       cues: [2.2, 4.8, 7.4].map((at, index) => ({ at, trigger: "realm", args: { level: index + 1 } })),
-    }),
-  },
-  establisher: {
-    label: "Wide establisher",
-    shot: "A high crane pulling up and out over the whole set: realm, tower, armies and the fog's edge, lightning on the far hills.",
-    cast: ["realm", "hyperstructure", "battle", "explorer"],
-    light: "noon",
-    sun: null,
-    portrait: { distance: 1.4, turn: 0 },
-    path: ({ realm, hyperstructure }) => ({
-      keys: [
-        { t: 0, target: above(realm, 0.5), distance: 12, tilt: 68, turn: -20, fov: 32 },
-        { t: 9, target: between(realm, hyperstructure), distance: 42, tilt: 50, turn: 8, fov: 36 },
-      ],
-      cues: [{ at: 7, trigger: "strike" }],
     }),
   },
 } satisfies Record<string, StudioTake>;

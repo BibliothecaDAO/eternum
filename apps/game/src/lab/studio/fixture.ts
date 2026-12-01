@@ -12,23 +12,12 @@ interface LandExtent {
   columns: number;
   rows: number;
 }
-const OPEN_LAND: LandExtent = { colFrom: -8, rowFrom: -12, columns: 34, rows: 30 };
-const FOGGED_LAND: LandExtent = { colFrom: 0, rowFrom: 0, columns: 24, rows: 18 };
+const LAND: LandExtent = { colFrom: -8, rowFrom: -12, columns: 42, rows: 36 };
 
-export const isOnOpenLand = ({ col, row }: Hex): boolean =>
-  col >= OPEN_LAND.colFrom &&
-  col < OPEN_LAND.colFrom + OPEN_LAND.columns &&
-  row >= OPEN_LAND.rowFrom &&
-  row < OPEN_LAND.rowFrom + OPEN_LAND.rows;
-const EXPLORE_STEPS = 3;
+export const isOnLand = ({ col, row }: Hex): boolean =>
+  col >= LAND.colFrom && col < LAND.colFrom + LAND.columns && row >= LAND.rowFrom && row < LAND.rowFrom + LAND.rows;
 
-/**
- * The studio's set: one stretch of land holding a subject for each shot, apart enough that a close camera on one
- * leaves the others out of frame. The south-west corner lies under fog, with an explorer on its edge.
- */
 export const STUDIO_PLACES = (() => {
-  const exploreStart = { col: 5, row: 11 };
-  const exploreRoute = walkSouth(exploreStart, EXPLORE_STEPS);
   const realm = { col: 7, row: 5 };
   return {
     realm,
@@ -37,28 +26,21 @@ export const STUDIO_PLACES = (() => {
     attacker: { col: 13, row: 12 },
     // The hex beside the attacker, east of it on the same row.
     defender: { col: 14, row: 12 },
-    exploreStart,
-    exploreRoute,
   };
 })();
 
-export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "exploreRoute" | "guards">;
+export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards">;
 
-/** The set's terrain with the first `revealed` steps of the explorer's route uncovered. */
-export function createStudioTerrainRequest(revealed: number | null): TerrainPageRequest {
-  const fogged = revealed !== null;
-  const land = fogged ? FOGGED_LAND : OPEN_LAND;
-  const uncovered = new Set(STUDIO_PLACES.exploreRoute.slice(0, revealed ?? 0).map(hexKey));
+export function createStudioTerrainRequest(): TerrainPageRequest {
   const occupied = new Set([STUDIO_PLACES.realm, STUDIO_PLACES.hyperstructure].map(hexKey));
-  const cells: TerrainCellInput[] = Array.from({ length: land.columns * land.rows }, (_, index) => {
-    const hex = { col: land.colFrom + (index % land.columns), row: land.rowFrom + Math.floor(index / land.columns) };
+  const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => {
+    const hex = { col: LAND.colFrom + (index % LAND.columns), row: LAND.rowFrom + Math.floor(index / LAND.columns) };
     const biome = studioBiomeAt(hex);
-    const explored = !fogged || !isUnderFog(hex) || uncovered.has(hexKey(hex));
     return {
       ...hex,
-      biome: explored ? biome : null,
+      biome,
       previewBiome: biome,
-      explored,
+      explored: true,
       occupied: occupied.has(hexKey(hex)),
     };
   });
@@ -67,7 +49,7 @@ export function createStudioTerrainRequest(revealed: number | null): TerrainPage
     climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 },
     halo: [],
     mapCenter: 0,
-    pageKey: `lab-studio:${revealed ?? "open"}`,
+    pageKey: "lab-studio",
     roadSegments: [],
     settlementAnchors: [
       { ...STUDIO_PLACES.realm, level: 1, structureId: "studio-realm", structureType: StructureType.Realm },
@@ -75,13 +57,6 @@ export function createStudioTerrainRequest(revealed: number | null): TerrainPage
     strictBiomeParity: false,
     subdivisions: 3,
   };
-}
-
-export const STUDIO_EXPLORE_STEPS = EXPLORE_STEPS;
-
-function isUnderFog({ col, row }: Hex): boolean {
-  if (col === STUDIO_PLACES.exploreStart.col && row === STUDIO_PLACES.exploreStart.row) return false;
-  return row >= 12 + Math.sin(col * 0.9) * 0.6 && col <= 10 + Math.sin(row * 0.7);
 }
 
 export function studioBiomeAt({ col, row }: Hex): BiomeType {
@@ -92,18 +67,6 @@ export function studioBiomeAt({ col, row }: Hex): BiomeType {
   if (x > 19 || y < 2) return BiomeType.Taiga;
   if (Math.hypot(x - 13.5, y - 12) < 4.5) return BiomeType.Grassland;
   return BiomeType.TemperateDeciduousForest;
-}
-
-function walkSouth(start: Hex, steps: number): Hex[] {
-  const route: Hex[] = [];
-  let current = start;
-  for (let step = 0; step < steps; step += 1) {
-    current = terrainNeighborCoordinates(current.col, current.row)
-      .filter((hex) => hex.row === current.row + 1)
-      .toSorted((a, b) => a.col - b.col)[0];
-    route.push(current);
-  }
-  return route;
 }
 
 const hexKey = ({ col, row }: Hex) => `${col}:${row}`;

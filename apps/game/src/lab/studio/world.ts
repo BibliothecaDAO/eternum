@@ -29,6 +29,7 @@ export async function mountStudio(
     sunFrom: null,
   };
   try {
+    lab.ground.showSky();
     await lab.ground.loadProps();
     await stage.prepare({
       scene: lab.scene,
@@ -47,8 +48,8 @@ export async function mountStudio(
     (delta) => {
       stage.update(delta);
       const lens = stage.lens();
-      lab.ground.fitShadowTo(lens.focus);
-      lab.setLens({ ...lens, air: lab.ground.air(lens.focus) });
+      lab.ground.focusOn(lens.focus);
+      lab.setLens(lens);
     },
     () => light,
   );

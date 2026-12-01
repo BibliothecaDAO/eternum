@@ -8,7 +8,7 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   Scene,
-  type Vector3,
+  Vector3,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { isCoarsePointer } from "@/utils/pointer";
@@ -16,7 +16,7 @@ import { env } from "../../../env";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "../effects/world-sun-shadows";
 import { WeatherType } from "../managers/weather-manager";
-import type { Air, Lens } from "../map-finish";
+import type { Lens } from "../map-finish";
 import { createPipelineCompiler, type PipelineCompilingRenderer } from "../pipeline-compiler";
 import type { RendererSurfaceLike } from "../renderer-backend";
 import { initializeRendererBackendRuntime } from "../renderer-backend-runtime";
@@ -24,13 +24,12 @@ import { configureRendererColorOutput } from "../renderer-color-output";
 import { ProceduralTerrain } from "../terrain/procedural-terrain";
 import type { TerrainPageRequest } from "../terrain/terrain-types";
 import { configureGltfTextureSupport } from "../utils/gltf-loader";
-import { HAZE_PAST_FOCUS } from "./lab-haze";
+import { LabSky } from "./lab-sky";
 import { WeatherLabRuntime } from "./weather-lab-runtime";
 
 const MAX_FRAME_SECONDS = 0.05;
 const SHADOW_HALF = { least: 6, most: 20 };
-const HORIZON_LIFT = 1.35;
-const ZENITH = new Color(0.1, 0.3, 0.72);
+const SUN_DIRECTION = new Vector3();
 
 export interface LabLight {
   cycleProgress: number;
@@ -58,7 +57,8 @@ class LabGround {
   private props: Promise<void> | null = null;
   private signature = "";
   private weatherShown: WeatherType | null = null;
-  private seconds = 0;
+  private sky: LabSky | null = null;
+  private focus = 0;
 
   constructor(
     private readonly scene: Scene,
@@ -94,28 +94,18 @@ class LabGround {
     return true;
   }
 
-  air(focus: number): Air {
-    const sky = this.scene.background as Color;
-    const sunDirection = this.sun.position.clone().sub(this.sun.target.position).normalize();
-    return {
-      hazeFrom: focus + HAZE_PAST_FOCUS.from,
-      hazeTo: focus + HAZE_PAST_FOCUS.to,
-      horizon: sky.clone().multiplyScalar(HORIZON_LIFT),
-      zenith: sky.clone().multiply(ZENITH),
-      sun: this.sun.color.clone(),
-      sunDirection,
-      seconds: this.seconds,
-    };
+  showSky(): void {
+    this.sky = new LabSky(this.scene);
   }
 
-  fitShadowTo(reach: number): void {
-    const half = Math.min(SHADOW_HALF.most, Math.max(SHADOW_HALF.least, reach));
+  focusOn(distance: number): void {
+    this.focus = distance;
+    const half = Math.min(SHADOW_HALF.most, Math.max(SHADOW_HALF.least, distance));
     Object.assign(this.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1 });
     this.sun.shadow.camera.updateProjectionMatrix();
   }
 
   frame(delta: number, light: LabLight): void {
-    this.seconds += delta;
     this.terrain.update(delta);
     this.terrain.setGridAtRest(light.grid ? 1 : 0);
     if (light.weather !== this.weatherShown) {
@@ -128,6 +118,13 @@ class LabGround {
     });
     if (light.sunFrom) this.sun.position.copy(this.sun.target.position).add(light.sunFrom);
     this.weather.update(delta, this.atmosphere);
+    this.sky?.update(
+      this.scene.background as Color,
+      this.sun.color,
+      SUN_DIRECTION.copy(this.sun.position).sub(this.sun.target.position).normalize(),
+      this.focus,
+      delta,
+    );
   }
 
   dispose(): void {

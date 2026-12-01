@@ -91,20 +91,6 @@ export class StudioArmies {
     this.syncDrawnArmies();
   }
 
-  /** Marches an army from where its model stands to the hex, as the map plays a move; a walk still playing walks on. */
-  march(entityId: number, to: Hex): void {
-    const army = this.armies.get(entityId);
-    const from = this.model.getEntityWorldPosition(entityId)?.clone();
-    const slot = this.model.getEntitySlot(entityId);
-    if (!army || !from || slot === undefined) return;
-    this.model.startMovement(entityId, [from, this.hexPosition(to).clone()], slot, army.category, army.tier);
-    army.hex = to;
-  }
-
-  isMarching(entityId: number): boolean {
-    return this.model.isEntityMoving(entityId);
-  }
-
   /** The army falls as a defeated army leaves the map. False when it is not on the set. */
   defeat(entityId: number): boolean {
     const army = this.armies.get(entityId);

@@ -48,7 +48,12 @@ export interface StudioRecording {
 export function createStudioBridge(
   stage: StudioStage,
   world: StudioWorld,
-  view: { setClean(clean: boolean): void; setTake(take: string | null): void; frame(): StudioFrame },
+  view: {
+    setClean(clean: boolean): void;
+    setTake(take: string | null): void;
+    setLight(light: StudioLight): void;
+    frame(): StudioFrame;
+  },
 ) {
   let clock: LabClock = { scale: 1 };
   const trigger = (name: string, args: Record<string, unknown> = {}) => {
@@ -63,15 +68,18 @@ export function createStudioBridge(
     const live = await stage.play(path);
     if (live && playback === rolling) view.setTake(null);
   };
+  const lightSet = (light: StudioLight, sun: [number, number, number] | null) => {
+    world.setLight(STUDIO_LIGHTS[light]);
+    world.setSun(sun);
+    view.setLight(light);
+  };
   const takeOnSet = (name: string, frame: StudioFrame) => {
     if (!isStudioTake(name)) throw new Error(`Unknown studio take: ${name}`);
     stage.reset(STUDIO_TAKES[name].cast);
-    world.setLight(STUDIO_LIGHTS[STUDIO_TAKES[name].light]);
-    world.setSun(STUDIO_TAKES[name].sun);
+    lightSet(STUDIO_TAKES[name].light, STUDIO_TAKES[name].sun);
     return takePath(STUDIO_TAKES[name], stage.places(), frame);
   };
   const record = async ({ take, frame, fps, sink }: StudioRecording) => {
-    if (isStudioTake(take)) await stage.landFor(STUDIO_TAKES[take].cast);
     const random = Math.random;
     const now = performance.now;
     let recordedMs = performance.now();
@@ -103,18 +111,17 @@ export function createStudioBridge(
   return {
     version: 2,
     trigger,
-    take: (name: string) => {
-      const ready = isStudioTake(name) ? stage.landFor(STUDIO_TAKES[name].cast) : null;
-      const start = () => roll(name, takeOnSet(name, view.frame()));
-      return ready ? ready.then(start) : start();
-    },
+    take: (name: string) => roll(name, takeOnSet(name, view.frame())),
     takes: () => Object.keys(STUDIO_TAKES),
     frames: () => STUDIO_FRAMES,
     triggers: () => [...STUDIO_TRIGGERS],
     path: (path: StudioPath) => roll("path", path),
     record,
     stop: () => stage.stop(),
-    reset: () => stage.reset(),
+    reset: () => {
+      stage.reset();
+      lightSet("noon", null);
+    },
     pose: (pose?: Partial<StudioPose>) => {
       if (pose) stage.setPose({ ...stage.pose(), ...pose });
       return stage.pose();
@@ -130,7 +137,7 @@ export function createStudioBridge(
       world.setClock(clock);
       return clock;
     },
-    light: (time: StudioLight | number) => world.setLight(typeof time === "number" ? time : STUDIO_LIGHTS[time]),
+    light: (light: StudioLight) => lightSet(light, null),
     weather: (weather: `${WeatherType}`) => world.setWeather(weather as WeatherType),
     clean: (clean = true) => view.setClean(clean),
     status: () => ({ ...stage.status(), clock, pose: stage.pose(), frame: view.frame() }),

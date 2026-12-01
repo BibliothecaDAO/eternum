@@ -16,7 +16,6 @@ import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
-import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { gltfLoader } from "@/three/utils/utils";
 
@@ -31,22 +30,20 @@ import {
   type StudioPath,
   type StudioPose,
 } from "./camera-path";
-import { STUDIO_EXPLORE_STEPS, STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./fixture";
+import { STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./fixture";
 
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
-export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "explore", "realm", "strike"] as const;
+export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "strike"] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
 /** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
-const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle", "explorer"] as const;
+const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle"] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
 const ATTACKER = 1;
 const DEFENDER = 2;
-const EXPLORER = 3;
 const FIRST_GUARD = 10;
 const HYPERSTRUCTURE_DESIGN = 17;
-const EXPLORER_TROOP: StudioTroop = { category: TroopType.Knight, tier: TroopTier.T1 };
 const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
 const GUARD_TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
@@ -66,17 +63,8 @@ export interface StudioContext {
   compile: PipelineCompiler;
 }
 
-/**
- * The studio's world on the lab's land: a realm whose tier is set on a call, a Hyperstructure that rises on one, two
- * armies that fight through the world map's own combat bridge, and an explorer that marches into the fog and uncovers
- * it the way an explore does, every army drawn as the world map draws it (armies.ts). It also runs the camera: free
- * under the mouse, or along a path that plays its cues on time.
- */
 export class StudioStage {
   private context: StudioContext | null = null;
-  private openLand: PreparedTerrainPage | null = null;
-  private foggedLand: PreparedTerrainPage[] = [];
-  private foggedFloor: Promise<void> | null = null;
   private readonly realms: SettlementModel[] = [];
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
@@ -91,7 +79,6 @@ export class StudioStage {
   private cast = new Set<StudioSubject>(STUDIO_SUBJECTS);
   private realmLevel = 0;
   private hyperstructureProgress = 0;
-  private explored = 0;
   private defenderDown = false;
   private take: {
     path: StudioPath;
@@ -110,8 +97,8 @@ export class StudioStage {
     const { scene, terrain, compile } = context;
     // The armies place themselves by the game's map centre, read from its rules.
     installLabGameRules(new NativeFactStore());
-    this.openLand = await terrain.preparePageAsync(createStudioTerrainRequest(null));
-    terrain.present([this.openLand], await terrain.prepareFogMaskAsync([this.openLand]));
+    const land = await terrain.preparePageAsync(createStudioTerrainRequest());
+    terrain.present([land], await terrain.prepareFogMaskAsync([land]));
     for (const level of BASE_REALM_KIT_LEVELS) {
       const asset = REALM_ASSETS[realmModelIndex(level, false)];
       const gltf = await gltfLoader.loadAsync(asset.path);
@@ -124,7 +111,6 @@ export class StudioStage {
       scene.add(realm.group);
       this.realms.push(realm);
     }
-    this.dust = new RiggedBeastEffects(scene, context.camera);
     this.hyperstructure = new HyperstructureModel(1);
     await compile(this.hyperstructure.group, scene);
     scene.add(this.hyperstructure.group);
@@ -141,36 +127,22 @@ export class StudioStage {
     await this.armies.whenReady();
   }
 
-  /**
-   * The world as it stood before any moment played (a foundation, a settlement, the fog closed, both armies up), with
-   * only `cast` on the set.
-   */
   reset(cast: readonly StudioSubject[] = STUDIO_SUBJECTS): void {
     this.stop();
     this.cast = new Set(cast);
     this.growth = null;
-    this.dust?.clear();
+    this.sweepDust();
     this.setRealmLevel(0);
     this.resetHyperstructure();
-    this.explored = 0;
-    this.context?.terrain.cancelShroudReveals();
-    const land = this.foggedStands() ? this.foggedLand[0] : this.openLand;
-    if (land) this.context?.terrain.present([land]);
+    this.context?.terrain.refreshPropOccupancy(() => false);
     this.defenderDown = false;
     this.placeArmies();
-  }
-
-  landFor(cast: readonly StudioSubject[]): Promise<void> | null {
-    if (!cast.includes("explorer") || this.foggedLand.length > 0) return null;
-    this.foggedFloor ??= this.prepareFoggedLand();
-    return this.foggedFloor;
   }
 
   trigger(name: Exclude<StudioTrigger, "strike">, args: Record<string, unknown> = {}): void {
     if (name === "rise") this.rise(Number(args.progress ?? 100));
     else if (name === "attack") this.attack();
     else if (name === "defeat") this.defeat();
-    else if (name === "explore") this.explore();
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
@@ -181,7 +153,7 @@ export class StudioStage {
 
   /** Where each subject stands, for paths framed around it. */
   places(): Record<StudioPlace, [number, number, number]> {
-    const names = ["realm", "hyperstructure", "attacker", "defender", "exploreStart"] as const;
+    const names = ["realm", "hyperstructure", "attacker", "defender"] as const;
     return Object.fromEntries(names.map((name) => [name, this.placeAt(name).toArray()])) as Record<
       StudioPlace,
       [number, number, number]
@@ -193,7 +165,7 @@ export class StudioStage {
     return { ...poseFromCamera(camera.position.toArray(), controls.target.toArray(), camera.fov), bokeh: this.bokeh };
   }
 
-  lens(): Omit<Lens, "air"> {
+  lens(): Lens {
     const distance = this.requireContext().camera.position.distanceTo(this.requireContext().controls.target);
     return { focus: distance, depth: distance * LENS_DEPTH_SHARE, bokeh: this.bokeh };
   }
@@ -234,8 +206,6 @@ export class StudioStage {
       takeSeconds: this.take?.elapsed ?? 0,
       realmLevel: this.realmLevel,
       hyperstructureProgress: this.hyperstructureProgress,
-      explored: this.explored,
-      walking: this.armies?.isMarching(EXPLORER) ?? false,
       defenderDown: this.defenderDown,
       troops: this.troops,
       cast: [...this.cast],
@@ -318,35 +288,6 @@ export class StudioStage {
     this.defenderDown = this.armies?.defeat(DEFENDER) ?? false;
   }
 
-  /**
-   * The explorer marches onto the next hidden hex of its route, which is uncovered from the hex it left. One called
-   * while it still walks sends it on from where it is, as the map replaces a walk.
-   */
-  private explore(): void {
-    const { terrain } = this.requireContext();
-    if (this.explored >= STUDIO_EXPLORE_STEPS) return;
-    const from = this.explorerHex();
-    const to = STUDIO_PLACES.exploreRoute[this.explored];
-    this.explored += 1;
-    terrain.queueShroudReveal(to.col, to.row, from);
-    const uncovered = this.foggedLand[this.explored];
-    if (uncovered) terrain.present([uncovered]);
-    this.armies?.march(EXPLORER, to);
-  }
-
-  private foggedStands(): boolean {
-    return this.cast.has("explorer") && this.foggedLand.length > 0;
-  }
-
-  private async prepareFoggedLand(): Promise<void> {
-    const { terrain } = this.requireContext();
-    this.foggedLand = await Promise.all(
-      Array.from({ length: STUDIO_EXPLORE_STEPS + 1 }, (_, revealed) =>
-        terrain.preparePageAsync(createStudioTerrainRequest(revealed)),
-      ),
-    );
-  }
-
   private clearSightLines(path: StudioPath): void {
     const lines = sightLines(path, this.pose());
     this.context?.terrain.refreshPropOccupancy((col, row) => {
@@ -377,6 +318,12 @@ export class StudioStage {
     if (risen >= REALM_RISE_SECONDS) this.growth = null;
   }
 
+  private sweepDust(): void {
+    if (!this.context?.scene) return;
+    this.dust?.dispose();
+    this.dust = new RiggedBeastEffects(this.context.scene, this.context.camera);
+  }
+
   private raiseDust(): void {
     const at = this.placeAt("realm");
     for (let puff = 0; puff < REALM_DUST_PUFFS; puff += 1) {
@@ -402,11 +349,10 @@ export class StudioStage {
     this.realms.forEach((realm, index) => (realm.group.visible = this.cast.has("realm") && index === this.realmLevel));
   }
 
-  /** The armies the cast holds, where they stand now: the battle's two facing each other, the explorer on its route. */
   private placeArmies(): void {
     const armies = this.armies;
     if (!armies) return;
-    const { attacker, defender, exploreRoute } = STUDIO_PLACES;
+    const { attacker, defender } = STUDIO_PLACES;
     const battle = this.cast.has("battle");
     if (battle)
       armies.place({
@@ -439,20 +385,6 @@ export class StudioStage {
         color: "#e1b955",
       });
     });
-    const at = this.explorerHex();
-    if (this.cast.has("explorer"))
-      armies.place({
-        entityId: EXPLORER,
-        ...EXPLORER_TROOP,
-        hex: at,
-        yaw: facing(at, exploreRoute[Math.min(this.explored, exploreRoute.length - 1)]),
-        color: "#e1b955",
-      });
-    else armies.withdraw(EXPLORER);
-  }
-
-  private explorerHex() {
-    return this.explored === 0 ? STUDIO_PLACES.exploreStart : STUDIO_PLACES.exploreRoute[this.explored - 1];
   }
 
   private advanceTake(delta: number): void {

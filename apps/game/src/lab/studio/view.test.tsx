@@ -19,13 +19,9 @@ vi.mock("./world", () => ({
         terrain: {
           sampleSurface: () => ({ height: 0 }),
           sampleHeight: () => 0,
-          present: vi.fn(),
-          cancelShroudReveals: vi.fn(),
           refreshPropOccupancy: vi.fn(),
         },
       },
-      openLand: {},
-      foggedLand: [{}],
     });
     return {
       world: {
@@ -80,7 +76,7 @@ it("frames the next take for the ratio picked, on the same world", async () => {
 it("settles a take silently when the page leaves mid-take, and takes its bridge with it", async () => {
   await openStudio();
   let take: Promise<void> | undefined;
-  await act(async () => void (take = studio()!.take("explore")));
+  await act(async () => void (take = studio()!.take("realm-tiers")));
   await act(async () => root.unmount());
   await expect(take).resolves.toBeUndefined();
   expect(studio()).toBeUndefined();
