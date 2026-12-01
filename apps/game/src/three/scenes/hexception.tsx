@@ -7,7 +7,7 @@ import {
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { presentResult } from "@/three/presented-results";
 import { holdPartHeadings } from "../structures/held-heading";
-import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
+import { frontierPaintedBuildingPath, tieredBuildingFamily } from "../structures/frontier-painted-buildings";
 import { buildingTypeTier, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
@@ -1455,13 +1455,12 @@ export default class HexceptionScene extends HexagonScene {
     const fallbackBiome = this.localBiomeAround(realmCenter, realmCenter.col, realmCenter.row);
     const cellsByKey = new Map<string, TerrainCellInput>();
     const worldPosition = new Vector3();
-    const builtKeys = new Set(
-      buildings.map((building) => {
-        worldPosition.setFromMatrixPosition(building.matrix);
-        const coordinate = LOCAL_HEX_SPACE.hexForPosition(worldPosition);
-        return `${coordinate.col}:${coordinate.row}`;
-      }),
-    );
+    const plotOf = (building: HexceptionBuilding) => {
+      worldPosition.setFromMatrixPosition(building.matrix);
+      return LOCAL_HEX_SPACE.hexForPosition(worldPosition);
+    };
+    const builtPlots = buildings.map(plotOf);
+    const builtKeys = new Set(builtPlots.map((plot) => `${plot.col}:${plot.row}`));
 
     Object.entries(terrainMatricesByBiome).forEach(([biomeKey, matrices]) => {
       const biome = resolveHexceptionBiome(biomeKey, fallbackBiome);
@@ -1489,10 +1488,8 @@ export default class HexceptionScene extends HexagonScene {
         castle,
         boardRadius: buildableRadius(stage),
         paving: Math.min(3, Math.max(0, Number(stage))),
-        built: [...builtKeys]
-          .map((key) => key.split(":").map(Number))
-          .map(([col, row]) => ({ col: col!, row: row! }))
-          .filter((cell) => cell.col !== castle.col || cell.row !== castle.row),
+        built: builtPlots.filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
+        paved: buildings.filter((building) => !isFarm(building)).map(plotOf),
       },
     );
   }
@@ -2200,4 +2197,8 @@ function resolveHexceptionBiome(biomeKey: string, fallback: BiomeType): BiomeTyp
   if (biomeKey === "Empty" || biomeKey === BiomeType.None) return fallback;
   const normalized = biomeKey.endsWith("Alt") ? biomeKey.slice(0, -3) : biomeKey;
   return Object.values(BiomeType).includes(normalized as BiomeType) ? (normalized as BiomeType) : fallback;
+}
+
+function isFarm(building: HexceptionBuilding): boolean {
+  return tieredBuildingFamily(building.category as BuildingType) === "farm";
 }

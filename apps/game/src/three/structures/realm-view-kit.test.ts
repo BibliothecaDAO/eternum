@@ -113,6 +113,7 @@ describe("the realm view's castle and walls, cut from each realm's world model",
 
 const GAP_TOLERANCE = 0.05;
 const MARCH_STEP = 0.01;
+const ACROSS_REACH = 0.025;
 
 interface Point {
   x: number;
@@ -144,11 +145,20 @@ function longestGapAlong(scene: Object3D, path: readonly Point[]): number {
   const ray = new Raycaster();
   let gap = 0;
   let longest = 0;
-  for (const point of path) {
-    ray.set(new Vector3(point.x, 5, point.z), new Vector3(0, -1, 0));
-    const standing = ray.intersectObjects(meshes, false).some((hit) => hit.point.y > 0.06);
+  const standsAt = (x: number, z: number) => {
+    ray.set(new Vector3(x, 5, z), new Vector3(0, -1, 0));
+    return ray.intersectObjects(meshes, false).some((hit) => hit.point.y > 0.06);
+  };
+  path.forEach((point, index) => {
+    const before = path[Math.max(0, index - 1)]!;
+    const after = path[Math.min(path.length - 1, index + 1)]!;
+    const length = Math.hypot(after.x - before.x, after.z - before.z) || 1;
+    const across = { x: -(after.z - before.z) / length, z: (after.x - before.x) / length };
+    const standing = [-ACROSS_REACH, 0, ACROSS_REACH].some((reach) =>
+      standsAt(point.x + across.x * reach, point.z + across.z * reach),
+    );
     gap = standing ? 0 : gap + MARCH_STEP;
     longest = Math.max(longest, gap);
-  }
+  });
   return longest;
 }

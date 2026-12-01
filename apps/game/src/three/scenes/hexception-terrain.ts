@@ -4,7 +4,7 @@ import type { TerrainCellInput, TerrainPageRequest, TerrainVillage } from "@/thr
 import { resolveSettlementLandCell } from "@/three/terrain/terrain-settlement-ground";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER } from "@/three/terrain/terrain-props";
 import { TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
-import { VILLAGE_GATE_LANE_LENGTH, villageCells } from "@/three/terrain/village-lanes";
+import { VILLAGE_GATE_ROAD, villageCells } from "@/three/terrain/village-lanes";
 import { realmGateOffset } from "@/three/structures/realm-view-kit";
 import { worldOrigin } from "@/three/world-origin";
 
@@ -79,6 +79,7 @@ interface RealmVillageInput {
   castle: HexCell;
   boardRadius: number;
   built: readonly HexCell[];
+  paved: readonly HexCell[];
   paving: number;
 }
 
@@ -135,8 +136,8 @@ function settledCells(
   const outward = Math.hypot(gate.x, gate.z) || 1;
   const from = { x: centre.x + gate.x, z: centre.z + gate.z };
   const to = {
-    x: from.x + (gate.x / outward) * VILLAGE_GATE_LANE_LENGTH,
-    z: from.z + (gate.z / outward) * VILLAGE_GATE_LANE_LENGTH,
+    x: from.x + (gate.x / outward) * VILLAGE_GATE_ROAD.length,
+    z: from.z + (gate.z / outward) * VILLAGE_GATE_ROAD.length,
   };
   const onGateLane = cells.filter((cell) => {
     const at = terrainHexToWorld(cell.col, cell.row);
@@ -162,6 +163,7 @@ function realmVillage(village: RealmVillageInput, onMap: (hex: HexCell) => HexCe
       board: getLocalHexDisk(village.castle, village.boardRadius).map(onMap),
       castle: onMap(village.castle),
       built: village.built.map(onMap),
+      paved: village.paved.map(onMap),
       gate,
     }),
   };

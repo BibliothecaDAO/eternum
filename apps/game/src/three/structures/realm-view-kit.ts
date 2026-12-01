@@ -18,6 +18,7 @@ const CORNER_REACH = 0.14;
 const GATE_REACH = 0.36;
 const GATE_TUCK = 0.03;
 const GROUND_TOUCH = 0.02;
+const GATE_LINE_DEPTH = 0.06;
 
 interface Planar {
   readonly x: number;
@@ -289,7 +290,8 @@ function footprintWidthOf(module: RealmKitParts): number {
   const bounds = new Box3();
   for (const part of module.masonry) {
     part.geometry.computeBoundingBox();
-    if (part.geometry.boundingBox!.min.y < GROUND_TOUCH) bounds.union(part.geometry.boundingBox!);
+    const box = part.geometry.boundingBox!;
+    if (box.min.y < GROUND_TOUCH && Math.abs(centreOf(part)[1]) < GATE_LINE_DEPTH) bounds.union(box);
   }
   return bounds.isEmpty() ? 0 : bounds.max.x - bounds.min.x;
 }

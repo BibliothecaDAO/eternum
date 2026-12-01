@@ -6,6 +6,7 @@ import { terrainHexToWorld } from "./terrain-coordinates";
 import type { TerrainVillage } from "./terrain-types";
 
 export const VILLAGE_CELL = 1;
+export const VILLAGE_PAVED = 2;
 
 export class TerrainVillageMap {
   readonly texture: DataTexture;
@@ -27,7 +28,7 @@ export class TerrainVillageMap {
     this.texels.fill(0);
     for (const cell of village?.cells ?? []) {
       const at = biomeMapTexel(cell.col - origin.col, cell.row - origin.row) * 4;
-      this.texels[at] = VILLAGE_CELL;
+      this.texels[at] = VILLAGE_CELL | (cell.paved ? VILLAGE_PAVED : 0);
       this.texels[at + 1] = cell.lanes;
     }
     this.texture.needsUpdate = true;

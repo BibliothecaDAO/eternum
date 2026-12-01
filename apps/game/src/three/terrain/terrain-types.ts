@@ -43,6 +43,7 @@ export interface TerrainVillageCell {
   col: number;
   row: number;
   lanes: number;
+  paved: boolean;
 }
 
 export interface TerrainVillage {
