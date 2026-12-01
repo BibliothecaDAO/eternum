@@ -36,7 +36,7 @@ import { SealCodeCard } from "../play/seal-code-card";
 import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { nextOf } from "../return-path";
-import { SEASON_SPENDS_FRAGMENTS, questBonusPercentOf } from "../season";
+import { SEASON_SPENDS_FRAGMENTS, questBonusOf } from "../season";
 import { usePayer } from "../value/use-payer";
 import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
 import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
@@ -91,7 +91,7 @@ const SignedInShopPage = ({ account, owner }: { account: string; owner: string }
     explicitGame === null && directory.isError
       ? { error: directory.error, retry: () => void directory.refetch() }
       : null;
-  const questBonusPercent = questBonusPercentOf(useShopGameEntry(game));
+  const questBonusPercent = questBonusOf(useShopGameEntry(game))?.full ?? null;
   const webCheckout = allowsWebCheckout();
   const { payer, passkey, failed, retry } = usePayer();
   const linkWalletTo = linkWalletHref(`${pathname}${search}`);

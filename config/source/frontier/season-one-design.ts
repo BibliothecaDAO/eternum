@@ -151,7 +151,7 @@ export const seasonOneDesign = {
     oathReroll: 25,
     ancientSeal: 1000,
   },
-  quest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, laborBonusPercent: 150 },
+  quest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, bonusPercent: 150, realmBonusPercent: 125 },
   banes: {
     bar: 1000,
     quorumPercent: 25,

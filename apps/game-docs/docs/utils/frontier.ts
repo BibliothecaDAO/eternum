@@ -832,8 +832,8 @@ export const FRONTIER = {
     count: n(dailyQuests.length),
     labor: n(questPreset.labor),
     essence: n(questPreset.essence),
-    bonusPercent: `${n(questPreset.bonusPercent)}%`,
     bonusExtra: `+${n(questPreset.bonusPercent - 100)}%`,
+    realmBonusExtra: `+${n(questRules.REALM_BONUS_PERCENT - 100)}%`,
     sealDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS),
     welcomeDailyFragments: n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     combinedDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
@@ -848,11 +848,13 @@ export const FRONTIER = {
       const mult = CONTRACT.questLevelStep ** level;
       const labor = questPreset.labor * mult;
       const essence = questPreset.essence * mult;
-      const bonusLabor = Math.round((labor * questPreset.bonusPercent) / 100);
+      const paidAt = (percent: number) =>
+        `${n(Math.floor((labor * percent) / 100))} labor + ${n(Math.floor((essence * percent) / 100))} Essence`;
       return {
         level: castleLevelLabel(level),
-        base: `${n(labor)} labor + ${n(essence)} Essence`,
-        bonusLabor: `${n(bonusLabor)} labor`,
+        base: paidAt(100),
+        realmBonus: paidAt(questRules.REALM_BONUS_PERCENT),
+        bonus: paidAt(questPreset.bonusPercent),
       };
     }),
     list: dailyQuests.map((quest, index) => ({
@@ -1036,7 +1038,7 @@ export const FRONTIER = {
     statusNote: anySpendEnabled
       ? "Spending Fragments is on."
       : `Spending Fragments is turned off during the final testnet (${SEASON_ONE_CALENDAR.testnetDates} UTC).`,
-    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with crypto without converting first; you can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
+    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with crypto without converting first; you can also gift a Seal pass code (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
     sealPaysNext: SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS),
     staminaRule: `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
@@ -1050,7 +1052,7 @@ export const FRONTIER = {
     fillRelicsFragments: n(fragments.ITEM_PRICE_FILL_RELICS),
     welcomePackPrice: dollars(SHOP_PACK_PRICE_CENTS.Welcome),
     welcomePackDays: n(welcomePackDaysValue),
-    welcomePackSummary: `Once per account. Grants ${n(fragments.WELCOME_PACK_FRAGMENTS)} Fragments, ${n(fragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(fragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor (non-stacking with Ancient Seal or Realm NFT; highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with Ancient Seal to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
+    welcomePackSummary: `Once per account. Grants ${n(fragments.WELCOME_PACK_FRAGMENTS)} Fragments, ${n(fragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(fragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the Ancient Seal or a Realm NFT; the highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with Ancient Seal to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
     expeditionPackPrice: dollars(SHOP_PACK_PRICE_CENTS.Expedition),
     expeditionPackSummary: `${n(fragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(fragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(fragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
     refills10PackPrice: dollars(SHOP_PACK_PRICE_CENTS.Refills10),

@@ -413,11 +413,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   code's wait included): the realm under its Order's emblem, one bar with what runs (**Signing in**, **Preparing your
   realm**, **Loading the map**, **Entering the world**), its percent (the steps' spans, the map's following the opening
   view's model loads), and **About N s left** once the rate is known. Lab: `/lab/app/home/doorway/map`.
-- Returning to a Frontier home with no daily-claim source (Play → **Resume**): when you hold linked-wallet Realms, entry
-  reuses the picker as **Choose a quest bonus**. Select one Realm, then **Add this quest bonus**; nothing is submitted
-  before confirmation. Realms already backing a home in this game are marked **Taken** and cannot be selected.
-  **Continue with my free home** enters without attaching a source; with no sources to offer, entry resumes normally. A
-  home can gain only one source, which cannot be replaced. Its identity and existing traits stay unchanged.
+- Returning to a Frontier home (Play → **Resume**) goes straight on: a Realm is chosen only when the home is founded,
+  and founding free is final.
 - Sign-in from You or Settings returns to the page it was asked from.
 - Play's former addresses, shared publicly (`/blitz`, `/frontier`, `/eternum`, `/dominion`), lead to Play: a permanent
   redirect on a full load (`public/_redirects`), and Play in the app (`RETIRED_PLAY_PATHS` in `src/app.tsx`).
@@ -991,14 +988,15 @@ swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-ref
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
 moment is reached (an army runs out of stamina). Its header shows the player's Fragment balance and **+ Get** (web
 checkout), above a `HudTabs` strip (**Featured**, **Supplies**, **Packs**, **Seal**). **Featured** shows the **Ancient
-Seal** hero card (daily drip + quest bonus from `QuestRules`; an account whose Realm already pays it reads **Your Realm
-already gives this bonus**; **Get Seal** for 1,000 Fragments or while short the smallest Fragment bundle covering the
-gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row exists it says the Ancient Seal
-is held), the **Match Supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill Relics** with owned badges, plus
-**Expedition Pack** on web), **Value Packs** (once-only **Welcome Pack** + ×10 bundles), and the **Have a code?** field.
-**Supplies** shows **My Bag**, Fragment-only singles, and the Fragments row with **Get Fragments**; **Packs** shows the
-full **Welcome Pack** banner and repeatable cash-only packs; **Seal** shows the full **Ancient Seal** card with all 4
-Season 1 Aspect skins and **Have a code?**. Kit lab: `shop`, `shop-ready`, `shop-held`.
+Seal** hero card (daily drip + quest bonus from `QuestRules`; a home settled on its Realm reads what the Seal raises its
+bonus to, one settled on a Wonder that it already gives it; **Get Seal** for 1,000 Fragments or while short the smallest
+Fragment bundle covering the gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row
+exists it says the Ancient Seal is held), the **Match Supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
+Relics** with owned badges, plus **Expedition Pack** on web), **Value Packs** (once-only **Welcome Pack** + ×10
+bundles), and the **Have a code?** field. **Supplies** shows **My Bag**, Fragment-only singles, and the Fragments row
+with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and repeatable cash-only packs; **Seal** shows
+the full **Ancient Seal** card with all 4 Season 1 Aspect skins and **Have a code?**. Kit lab: `shop`, `shop-ready`,
+`shop-held`.
 
 **Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **+
 Get**, **Get Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's
@@ -1055,10 +1053,10 @@ also cover Ward, Plunder, expiry and incomplete snapshots in the site-card regre
 
 A Season 1 free home chooses one of four Aspects on the game entry screen. Tap its card to found the home; its four
 Orders and current member count come from the shared catalog and Herald's directory. A held Realm inherits its Order's
-Aspect. A founded home can attach only a held Realm from that Aspect. An account that kept an Order before the season
-founds in that Order's Aspect (its Orders offered, the other Aspects shut). A held Realm in another Aspect than the kept
-Order or a friend's invite is warned once: **Play my Realm** (keeps the quest bonus) or **Join <Aspect> for free** (a
-free home in that Aspect, no Realm sent).
+Aspect. A founded home takes no Realm later. An account that kept an Order before the season founds in that Order's
+Aspect (its Orders offered, the other Aspects shut). A held Realm in another Aspect than the kept Order or a friend's
+invite is warned once: **Play my Realm** (keeps the quest bonus) or **Join <Aspect> for free** (a free home in that
+Aspect, no Realm sent).
 
 Presentation: `/lab/app/wallet-ready/doorway/aspect`, `aspect-realm`, `aspect-kept` and `realm-side` (the warning) under
 `/lab/app/wallet-ready/doorway/` mount the production picker;
@@ -1072,8 +1070,10 @@ The player deploys from the dock.
 
 Games with quest rules show today's shared quest on the Frontier HUD, with the home's progress and reward. Complete the
 count, then press Collect. The collected mark appears when the grant receipt arrives. A completed quest keeps the level
-at which it finished; upgrading before completion increases the required count. Held-Realm homes receive the configured
-labor bonus. Published presets keep quests disabled until their action producers are wired.
+at which it finished; upgrading before completion increases the required count. A home settled on its Realm is paid
+`REALM_BONUS_PERCENT` of its Labor and Essence; one on a Wonder, an Ancient Seal or the Welcome Pack's days
+`QuestRules.bonus_percent`; the highest pays. Published presets keep quests disabled until their action producers are
+wired.
 
 `/lab/game?scenario=quest` opens a completed quest on the real HUD. The canonical
 `pnpm playtest --steps lab-daily-quest` run presses Collect, checks the provider's home/day payload, the receipt and

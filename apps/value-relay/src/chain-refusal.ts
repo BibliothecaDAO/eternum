@@ -45,11 +45,8 @@ export const REALM_REGISTRATION_REFUSALS: readonly ChainRefusalRule[] = [
   { reason: "conflicting entry entitlement", status: 409, code: "conflicting_entry_entitlement" },
   { reason: "Realm already registered", status: 409, code: "realm_registration_refused" },
   { reason: "Realm reserved for another owner", status: 409, code: "realm_registration_refused" },
-  { reason: "Realm belongs to another Aspect", status: 409, code: "realm_registration_refused" },
-  { reason: "owner has no open home", status: 409, code: "realm_registration_refused" },
-  { reason: "home owner changed", status: 409, code: "realm_registration_refused" },
+  { reason: "home already founded", status: 409, code: "realm_registration_refused" },
   { reason: "invalid canonical realm", status: 409, code: "realm_registration_refused" },
-  { reason: "invalid home source", status: 409, code: "realm_registration_refused" },
   { reason: "held Realm uses catalogue", status: 409, code: "realm_registration_refused" },
 ];
 

@@ -26,10 +26,12 @@ import {
 } from "./quests";
 
 const BONUS_SOURCES = {
+  settled_realm: { model: "SettledRealm", key: "1:1", value: { game_id: 1, realm_id: 1, home: 7 } },
   seals: { model: "Seal", key: "1:0x111", value: { game_id: 1, account: "0x111", granted_at: 100 } },
-  holds_realm: { model: "SettledRealm", key: "1:123", value: { game_id: 1, realm_id: 123, home: 7 } },
   quest_boosts: { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: 200 } },
 } satisfies Record<string, Parameters<NativeFactStore["applyFacts"]>[0][number]>;
+
+const WONDER_HELD = { model: "SettledRealm", key: "1:538", value: { game_id: 1, realm_id: 538, home: 7 } } as const;
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
 
@@ -38,8 +40,8 @@ function chainBonusSources(): string[] {
     new URL("../../../../../contracts/l3/world-native/src/logic/quests.cairo", import.meta.url),
     "utf8",
   );
-  const body = source.match(/pub fn labor_bonus\([^]*?\n}\n/)![0];
-  return [...body.matchAll(/\.(\w+)\.read\(|\b(holds_\w+)\(/g)].map((read) => read[1] ?? read[2]!).sort();
+  const body = source.match(/pub fn quest_bonus\([^]*?\n}\n/)![0];
+  return [...body.matchAll(/\.(\w+)\.read\(|\b(settled_\w+)\(/g)].map((read) => read[1] ?? read[2]!).sort();
 }
 
 function fixture() {
@@ -161,22 +163,48 @@ describe("daily quest facts", () => {
     });
   });
 
-  it("reads every labor bonus source the chain's labor_bonus reads, and no other", () => {
+  it("reads every quest bonus source the chain's quest_bonus reads, and no other", () => {
     expect(Object.keys(BONUS_SOURCES).sort()).toEqual(chainBonusSources());
   });
 
-  const BOOST_OF = { seals: "seal", holds_realm: "realm", quest_boosts: "boost" } as const;
+  const ROWS = { ...BONUS_SOURCES, wonder: WONDER_HELD };
+  const WONDER_HOME = { realm_id: 538, has_wonder: true };
+  const COMBINED: {
+    held: (keyof typeof ROWS)[];
+    home?: typeof WONDER_HOME;
+    source: string | null;
+    percent: number;
+  }[] = [
+    { held: ["settled_realm"], source: "realm", percent: 25 },
+    { held: ["wonder"], home: WONDER_HOME, source: "wonder", percent: 50 },
+    { held: ["wonder"], source: null, percent: 0 },
+    { held: ["settled_realm"], home: WONDER_HOME, source: null, percent: 0 },
+    { held: ["seals"], source: "seal", percent: 50 },
+    { held: ["quest_boosts"], source: "boost", percent: 50 },
+    { held: ["settled_realm", "seals"], source: "seal", percent: 50 },
+    { held: ["settled_realm", "quest_boosts"], source: "boost", percent: 50 },
+    { held: ["wonder", "quest_boosts"], home: WONDER_HOME, source: "wonder", percent: 50 },
+    { held: ["wonder", "quest_boosts"], source: "boost", percent: 50 },
+    { held: ["wonder", "seals", "quest_boosts"], home: WONDER_HOME, source: "seal", percent: 50 },
+  ];
+  const LEVELS = [1, 2, 3, 4] as const;
 
-  it.each(Object.entries(BONUS_SOURCES))(
-    "applies only the labor bonus to a %s home at the completed level, and names its source",
-    (name, row) => {
+  it.each(COMBINED.flatMap((one) => LEVELS.map((level) => ({ ...one, level }))))(
+    "pays $held on home $home the highest bonus, $percent% on labor and Essence, once, at level $level",
+    ({ held, home, source, percent, level }) => {
       const { store, read, progress } = fixture();
-      progress(30, 2);
-      store.applyFacts([row]);
+      const row = store.require("Structure", { game_id: 1, entity_id: 7 });
+      if (home)
+        store.applyFacts([
+          { model: "Structure", key: "1:7", value: { ...row, metadata: { ...row.metadata, ...home } } },
+        ]);
+      progress(15 * level, level);
+      store.applyFacts(held.map((name) => ROWS[name]));
+      const paid = (base: number) =>
+        BigInt((base * 2 ** (level - 1) * (100 + percent)) / 100) * BigInt(RESOURCE_PRECISION);
       expect(read()?.reading.known).toMatchObject({
-        target: 30n,
-        reward: { labor: 3000n * BigInt(RESOURCE_PRECISION), essence: 3000n * BigInt(RESOURCE_PRECISION) },
-        boost: { source: BOOST_OF[name as keyof typeof BOOST_OF], percent: 50 },
+        reward: { labor: paid(1000), essence: paid(1500) },
+        boost: source === null ? null : { source, percent },
       });
     },
   );

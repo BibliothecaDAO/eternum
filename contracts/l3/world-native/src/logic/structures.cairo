@@ -380,7 +380,7 @@ pub mod StructuresLogic {
                 crate::settlement::SettlementCreation::Realm(realm) => {
                     record.metadata.realm_id = realm.realm_id;
                     record.metadata.order = realm.traits.order;
-                    record.metadata.has_wonder = realm.traits.wonder != 1;
+                    record.metadata.has_wonder = realm.traits.wonder != crate::realms::NO_WONDER;
                     record.resources_packed = pack_realm_resources(realm.traits.resources);
                 },
                 crate::settlement::SettlementCreation::Village(village) => {

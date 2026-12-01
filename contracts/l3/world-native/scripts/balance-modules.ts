@@ -19,7 +19,12 @@ type PresetDefinition = ReturnType<typeof buildNativePreset>;
 type CairoValue = bigint | number | boolean | string | CairoRow;
 type CairoRow = { [field: string]: CairoValue };
 type CairoScalar = Exclude<CairoValue, CairoRow>;
-type QuestRules = { base_counts: CairoScalar[]; labor: CairoScalar; essence: CairoScalar; bonus_percent: CairoScalar };
+type QuestRules = {
+  base_counts: CairoScalar[];
+  labor: CairoScalar;
+  essence: CairoScalar;
+  bonus_percent: CairoScalar;
+};
 type BaneRules = {
   chance_step: CairoScalar;
   quorum_percent: CairoScalar;
@@ -548,10 +553,12 @@ function assertQuestsPlayable(quests: QuestRules): void {
   const labor = BigInt(quests.labor);
   const essence = BigInt(quests.essence);
   if (labor === 0n || essence === 0n) refuse("empty quest reward");
-  if (Number(quests.bonus_percent) < 100) refuse("the bonus reduces the reward");
+  const realmBonus = cairoConstant("src/quests.cairo", "REALM_BONUS_PERCENT");
+  if (realmBonus < 100) refuse("the bonus reduces the reward");
+  if (Number(quests.bonus_percent) < realmBonus) refuse("a Realm pays more than the highest bonus");
   const largest = ((1n << 128n) - 1n) / BigInt(cairoConstant("src/rules.cairo", "RESOURCE_PRECISION"));
-  if ((labor * 8n * BigInt(quests.bonus_percent)) / 100n > largest || essence * 8n > largest)
-    refuse("the reward exceeds a resource amount");
+  const most = (amount: bigint) => (amount * 8n * BigInt(quests.bonus_percent)) / 100n;
+  if (most(labor) > largest || most(essence) > largest) refuse("the reward exceeds a resource amount");
 }
 
 function assertBanesPlayable(banes: BaneRules, quietDays: number): void {

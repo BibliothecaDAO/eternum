@@ -20,9 +20,10 @@ pill to open the quest bar, track your count, and press **Collect** when finishe
 - Rewards start at {FRONTIER.quest.labor} labor and {FRONTIER.quest.essence} Essence at
   {FRONTIER.realm.castleLevelInline[0]} and multiply by {FRONTIER.quest.levelStep} at each castle level
   ({FRONTIER.quest.levelScale}).
-- A **Realm NFT** (a Realms collection NFT held in your linked payout wallet), an **Ancient Seal**, or an active
-  **Welcome Pack** ({FRONTIER.shop.welcomePackDays} days) boosts daily quest labor by {FRONTIER.quest.bonusExtra} (to
-  {FRONTIER.quest.bonusPercent}), non-stacking (highest applies).
+- A home settled on a **Realm NFT** (a Realms collection NFT held in your linked payout wallet) boosts daily quest labor
+  and Essence by {FRONTIER.quest.realmBonusExtra}. A home settled on a **Wonder Realm NFT**, an **Ancient Seal**, or an
+  active **Welcome Pack** ({FRONTIER.shop.welcomePackDays} days) boosts both by {FRONTIER.quest.bonusExtra}. They do not
+  stack: the highest applies. A Realm NFT only held, or bought after you found your home, adds nothing.
 - An **Ancient Seal** adds +{FRONTIER.quest.sealDailyFragments} Fragments each time you collect your daily quest
   ({FRONTIER.quest.sealSeasonDrip} over {FRONTIER.day.seasonDays} days — {FRONTIER.shop.sealPaysNext}). An active
   **Welcome Pack** adds +{FRONTIER.quest.welcomeDailyFragments} Fragments per daily quest for
@@ -51,9 +52,9 @@ On World Bane or rival Team Bane days, a bane quest replaces today's daily quest
 
 ## Rewards by castle level
 
-| Castle level                     | Base reward                     | Labor with Realm NFT or Seal          |
-| -------------------------------- | ------------------------------- | ------------------------------------- |
-| {FRONTIER.quest.levels[0].level} | {FRONTIER.quest.levels[0].base} | {FRONTIER.quest.levels[0].bonusLabor} |
-| {FRONTIER.quest.levels[1].level} | {FRONTIER.quest.levels[1].base} | {FRONTIER.quest.levels[1].bonusLabor} |
-| {FRONTIER.quest.levels[2].level} | {FRONTIER.quest.levels[2].base} | {FRONTIER.quest.levels[2].bonusLabor} |
-| {FRONTIER.quest.levels[3].level} | {FRONTIER.quest.levels[3].base} | {FRONTIER.quest.levels[3].bonusLabor} |
+| Castle level                     | Base reward                     | On a Realm NFT                        | On a Wonder, or with a Seal or a Welcome Pack |
+| -------------------------------- | ------------------------------- | ------------------------------------- | --------------------------------------------- |
+| {FRONTIER.quest.levels[0].level} | {FRONTIER.quest.levels[0].base} | {FRONTIER.quest.levels[0].realmBonus} | {FRONTIER.quest.levels[0].bonus}              |
+| {FRONTIER.quest.levels[1].level} | {FRONTIER.quest.levels[1].base} | {FRONTIER.quest.levels[1].realmBonus} | {FRONTIER.quest.levels[1].bonus}              |
+| {FRONTIER.quest.levels[2].level} | {FRONTIER.quest.levels[2].base} | {FRONTIER.quest.levels[2].realmBonus} | {FRONTIER.quest.levels[2].bonus}              |
+| {FRONTIER.quest.levels[3].level} | {FRONTIER.quest.levels[3].base} | {FRONTIER.quest.levels[3].realmBonus} | {FRONTIER.quest.levels[3].bonus}              |

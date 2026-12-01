@@ -1,6 +1,7 @@
 import "./profile-view.css";
 
 import { canonicalRealm } from "@bibliothecadao/eternum";
+import { settledRealmBonus } from "@bibliothecadao/eternum/game-client";
 import { aspectName, catalogOrder, formatAmount } from "@bibliothecadao/types";
 import { profileOfIdentityUser } from "@realms-world/identity";
 import { useState, type CSSProperties } from "react";
@@ -38,7 +39,7 @@ import { Loading } from "../loading";
 import { ageOf } from "../play/ages";
 import { useOrderIntent } from "../play/order-intent";
 import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "../play/season-invite";
-import { questBonusPercentOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
+import { questBonusOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
 import { chooseSeason } from "../season-pick";
 import { HistoryRow } from "../season-tab/history-row";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
@@ -240,7 +241,7 @@ const SHOWCASE_REALMS = 9;
 export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) => {
   const { wallet, held } = useHeldRealms();
   const directory = useDirectory();
-  const questBonusPercent = questBonusPercentOf(chooseSeason(directory.data?.games ?? [], true));
+  const questBonus = questBonusOf(chooseSeason(directory.data?.games ?? [], true));
   const [allOpen, setAllOpen] = useState(false);
   if (wallet === null) {
     return (
@@ -296,10 +297,10 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
                       <span className="truncate">{order.orderName}</span>
                     </span>
                   )}
-                  {questBonusPercent !== null && questBonusPercent > 0 && (
+                  {questBonus !== null && settledRealmBonus(questBonus, realmId) > 0 && (
                     <span className="profile-realm-tile__bonus">
-                      <Icon name="labor" size={12} />
-                      {HOME_STEP_WORDS.questBonus(questBonusPercent)}
+                      <Icon name="reward" size={12} />
+                      {HOME_STEP_WORDS.questBonus(settledRealmBonus(questBonus, realmId))}
                     </span>
                   )}
                 </div>

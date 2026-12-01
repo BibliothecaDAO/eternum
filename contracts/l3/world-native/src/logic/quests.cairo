@@ -1,5 +1,5 @@
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::quests::QuestProgress;
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
+use crate::quests::{QuestBonus, QuestProgress};
 use crate::resources::ResourceKey;
 
 const SEAL_DRIP_BIT: u8 = 1;
@@ -12,25 +12,34 @@ pub fn read(home: ResourceKey, day: u64) -> QuestProgress {
 }
 
 #[cfg(feature: "blitz")]
-fn reward(_bonus: bool, _level: u8) -> (u128, u128) {
+fn reward(_bonus: QuestBonus, _level: u8) -> (u128, u128) {
     panic!("daily quests are disabled")
 }
 
 #[cfg(not(feature: "blitz"))]
-fn reward(bonus: bool, level: u8) -> (u128, u128) {
-    let percent = if bonus {
-        crate::balance::quests::BONUS_PERCENT
-    } else {
-        100
+fn reward(bonus: QuestBonus, level: u8) -> (u128, u128) {
+    let percent = match bonus {
+        QuestBonus::Nothing => 100,
+        QuestBonus::Realm => crate::quests::REALM_BONUS_PERCENT.into(),
+        QuestBonus::Highest => crate::balance::quests::BONUS_PERCENT,
     };
     crate::quests::reward(crate::balance::quests::LABOR_AMOUNT, crate::balance::quests::ESSENCE_AMOUNT, percent, level)
 }
 
-pub fn labor_bonus(home: ResourceKey, owner: starknet::ContractAddress, timestamp: u64) -> bool {
+pub fn quest_bonus(home: ResourceKey, owner: starknet::ContractAddress, timestamp: u64) -> QuestBonus {
     let state = crate::state::read();
-    state.entry.seals.read((home.game_id, owner)).is_some()
-        || holds_realm(home, owner)
-        || timestamp < state.entry.quest_boosts.read((home.game_id, owner))
+    if state.entry.seals.read((home.game_id, owner)).is_some()
+        || timestamp < state.entry.quest_boosts.read((home.game_id, owner)) {
+        return QuestBonus::Highest;
+    }
+    match settled_realm(home, owner) {
+        Some(metadata) => if metadata.has_wonder {
+            QuestBonus::Highest
+        } else {
+            QuestBonus::Realm
+        },
+        None => QuestBonus::Nothing,
+    }
 }
 
 pub fn grant_daily_fragment_drip(game_id: u32, actor: starknet::ContractAddress, day: u64, timestamp: u64) {
@@ -64,17 +73,19 @@ pub fn grant_daily_fragment_drip(game_id: u32, actor: starknet::ContractAddress,
     }
 }
 
-fn holds_realm(home: ResourceKey, owner: starknet::ContractAddress) -> bool {
+fn settled_realm(home: ResourceKey, owner: starknet::ContractAddress) -> Option<crate::structures::StructureMetadata> {
     let state = crate::state::read();
-    let Some(source) = state.settlements.entitlements.read((home.game_id, owner)) else {
-        return false;
-    };
-    source.pass_kind == crate::settlement::HELD_REALM_KIND
-        && state
-            .settlements
-            .held_realm_homes
-            .read((home.game_id, source.realm_id.try_into().unwrap())) == home
-            .entity_id
+    let source = state.settlements.entitlements.read((home.game_id, owner))?;
+    let metadata = state.structures.structures.entry((home.game_id, home.entity_id)).metadata.read();
+    let realm_id: u32 = metadata.realm_id.into();
+    let settled = source.pass_kind == crate::settlement::HELD_REALM_KIND
+        && source.realm_id == realm_id.into()
+        && state.settlements.held_realm_homes.read((home.game_id, realm_id)) == home.entity_id;
+    if settled {
+        Some(metadata)
+    } else {
+        None
+    }
 }
 
 #[starknet::component]
@@ -193,7 +204,7 @@ pub mod QuestState {
             level: u8,
             context: crate::commands::ExecutionContext,
         ) -> crate::entry::LaborGrant {
-            let (labor, essence) = super::reward(super::labor_bonus(home, actor, context.timestamp), level);
+            let (labor, essence) = super::reward(super::quest_bonus(home, actor, context.timestamp), level);
             let resources = IResourceOperationsLibraryDispatcher {
                 class_hash: crate::logic::release::class_of(home.game_id, crate::slots::RESOURCES),
             };

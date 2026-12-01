@@ -989,7 +989,7 @@ export const HudLab = () => {
             fragments={lab.shop.fragments}
             pass={lab.shop.held ? { held: true } : { held: false, buying: false, onBuy: noop }}
             questBonus={50}
-            bonusHeld={null}
+            bonusNote={null}
             bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0 }}
             welcomeClaimed={lab.shop.held}
             buyingItem={null}

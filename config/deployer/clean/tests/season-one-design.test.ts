@@ -3,6 +3,7 @@ import release from "../../../../contracts/l3/world-native/schema/release-defini
 import {
   nativeFragmentConstants as fragments,
   nativeOathConstants as oaths,
+  nativeQuestConstants as questRules,
   nativeRaceConstants as race,
   nativeResearchConstants as research,
   nativeRuleConstants as rules,
@@ -244,7 +245,8 @@ function generatedSeasonOne(): Design {
       baseCounts: quests.base_counts,
       labor: Number(quests.labor),
       essence: Number(quests.essence),
-      laborBonusPercent: quests.bonus_percent,
+      bonusPercent: quests.bonus_percent,
+      realmBonusPercent: questRules.REALM_BONUS_PERCENT,
     },
     banes: {
       bar: deep.altar_threshold,
