@@ -35,7 +35,7 @@ interface LoopRenderer extends RendererSurfaceLike {
   setAnimationLoop(callback: (() => void) | null): void;
 }
 
-export class LabGround {
+class LabGround {
   readonly terrain = new ProceduralTerrain();
   private readonly atmosphere: WorldAtmosphereController;
   private readonly sun = new DirectionalLight();

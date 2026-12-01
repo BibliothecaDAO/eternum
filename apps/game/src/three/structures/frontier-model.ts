@@ -261,7 +261,7 @@ function layerColour(layer: Node<"float">, stop: "low" | "mid" | "hot") {
   );
 }
 
-export function createBeastPhoenixGlow(
+function createBeastPhoenixGlow(
   layer: Node<"float"> = beastLayerNode(),
   phaseOffset: Node<"float"> = phase,
   clock: Node<"float"> = time,
@@ -305,7 +305,7 @@ export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, lay
   return material;
 }
 
-export function createBeastEmberMaterial(
+function createBeastEmberMaterial(
   layer: Node<"float"> = beastLayerNode(),
   clock: Node<"float"> = time,
   strengthScale: Node<"float"> = float(1),
