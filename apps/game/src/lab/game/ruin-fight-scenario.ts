@@ -15,6 +15,8 @@ import {
   wire,
 } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-scenario";
+import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { offeredPick } from "./oath-pick-scenario";
 
 const PRECISION = 1_000_000_000n;
 /** The realm the army comes from, and whose player the lab signs as. */
@@ -29,6 +31,27 @@ const RELIC = { kind: "Blade", rank: 2 } as const;
 const ATTACK_STAMINA = 50n;
 
 export const ruinFightScenario = (): LabScenario => ruinScenario(ARMY_TROOPS, GUARD_TROOPS, besideOnOpenLand);
+
+export const ruinFightOathScenario = (): LabScenario => {
+  const fight = ruinFightScenario();
+  return {
+    ...fight,
+    answer: (command, chain, now) => {
+      const answered = fight.answer(command, chain, now);
+      return command.kind === "BattleGuard" ? [...answered, earnedOathPick(chain)] : answered;
+    },
+  };
+};
+
+const earnedOathPick = (chain: NativeFactStore): LabFact => {
+  const key = { game_id: 1, explorer_id: SPIRE_ARMY };
+  const progress = chain.require("ArmyProgress", key);
+  return {
+    model: "ArmyProgress",
+    key: chain.wireKeyOf("ArmyProgress", key)!,
+    value: wire({ ...progress, oath_pick: offeredPick(oaths.POWER) }),
+  };
+};
 
 /**
  * The owner's card of 31 October (/lab/game?scenario=ruin-far): 1,626 knights two tiles from a ruin guarded by 3,000,

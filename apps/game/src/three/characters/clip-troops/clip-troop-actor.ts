@@ -68,7 +68,6 @@ export class ClipTroopActor {
   private readonly clothColor = new Color(0xffffff);
   private playing: AnimationAction | null = null;
   private fallen = false;
-  private settle: (() => void) | null = null;
   private hit: { action: AnimationAction; at: number; land: () => void } | null = null;
 
   constructor(
@@ -106,23 +105,19 @@ export class ClipTroopActor {
     return this.playing?.getClip().name ?? null;
   }
 
-  playOnce(clip: string, onHit?: () => void): Promise<void> {
+  playOnce(clip: string, onHit?: () => void): void {
     const action = this.actions.get(clip);
-    if (!action || LOOPING_CLIPS.has(clip)) {
-      onHit?.();
-      return Promise.resolve();
-    }
-    this.settleOneShot();
+    if (!action || LOOPING_CLIPS.has(clip)) return onHit?.();
+    this.landHit();
     if (action === this.playing) action.reset().play();
     else this.play(clip);
     if (onHit) this.hit = { action, at: strikeHitTime(action.getClip()), land: onHit };
-    return new Promise((resolve) => (this.settle = resolve));
   }
 
   play(clip: string): void {
     const next = this.actions.get(clip) ?? this.actions.get(RESTING_CLIP);
     if (!next || next === this.playing) return;
-    this.settleOneShot();
+    this.landHit();
     next.timeScale = 1;
     next.reset().play();
     if (this.playing) this.playing.crossFadeTo(next, CROSSFADE_SECONDS, false);
@@ -165,7 +160,7 @@ export class ClipTroopActor {
   }
 
   dispose(): void {
-    this.settleOneShot();
+    this.landHit();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.object);
     this.shieldLogo?.dispose();
@@ -179,16 +174,9 @@ export class ClipTroopActor {
     hit?.land();
   }
 
-  private settleOneShot(): void {
-    this.landHit();
-    const settle = this.settle;
-    this.settle = null;
-    settle?.();
-  }
-
   private returnToRest(finished: AnimationAction): void {
     if (finished !== this.playing) return;
-    this.settleOneShot();
+    this.landHit();
     if (finished.getClip().name === FINAL_CLIP) {
       this.fallen = true;
       return;

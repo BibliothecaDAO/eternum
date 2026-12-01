@@ -72,11 +72,14 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
         ...progress,
         oath_slots: research.OATH_SLOTS_BASE,
         oaths: full ? heldSet(research.OATH_SLOTS_BASE) : 0,
-        oath_pick: fightOath - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8),
+        oath_pick: offeredPick(fightOath),
       }),
     },
   ]);
 }
+
+export const offeredPick = (fightOath: number): number =>
+  fightOath - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
 
 function heldSet(count: number): number {
   return [oaths.GIANTS, oaths.SKILL, oaths.PERFECTION]

@@ -50,6 +50,7 @@ vi.mock("@/hooks/context/game-context", () => ({
   useGame: () => ({
     setup: {
       systemCalls: { choose_oath: state.chooseOath, reroll_oath: state.rerollOath },
+      store: { get: () => undefined },
     },
     account: { account: state.signer },
   }),
@@ -75,6 +76,7 @@ vi.mock("../pick-effect-text", async (importOriginal) => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { FrontierOathPick } from "./oath-pick";
+import { showVictoryBurst, VictoryBurst } from "../sites/victory-burst";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -105,6 +107,21 @@ afterEach(() => {
   host.remove();
   pickArmy(null);
   vi.unstubAllGlobals();
+});
+
+it("waits while the clear's Victory burst plays, and opens the moment a tap ends it", () => {
+  act(() =>
+    root.render(
+      <>
+        <VictoryBurst />
+        <FrontierOathPick realm={{ game_id: 1 } as never} />
+      </>,
+    ),
+  );
+  act(() => showVictoryBurst({ siteId: 1, kind: "Camp", reward: null, troopsLost: 0 }, { x: 200, y: 300 }));
+  expect(host.querySelector("[data-oath-pick]")).toBeNull();
+  act(() => window.dispatchEvent(new Event("pointerdown")));
+  expect(host.querySelector("[data-oath-pick]")).not.toBeNull();
 });
 
 it("waits on its army until the army is picked, then offers three compact cards and swears the one chosen by name", async () => {

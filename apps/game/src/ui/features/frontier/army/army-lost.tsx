@@ -3,8 +3,6 @@ import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { FIGHT_WORDS } from "@/ui/design-system/kit/words";
 import { useEffect, useRef } from "react";
 
-import { useFightResultsHeld } from "../sites/fight-playback";
-
 /** How long the loss stands in the panel before it closes by itself: long enough to read its two lines. */
 export const ARMY_LOST_MS = 3_000;
 
@@ -18,13 +16,10 @@ export const ArmyLostSheet = ({ onClose }: { onClose: () => void }) => {
   useEffect(() => {
     close.current = onClose;
   });
-  const held = useFightResultsHeld();
   useEffect(() => {
-    if (held) return;
     const closes = setTimeout(() => close.current(), ARMY_LOST_MS);
     return () => clearTimeout(closes);
-  }, [held]);
-  if (held) return null;
+  }, []);
   return (
     <HudSheet label={FIGHT_WORDS.armyLost} onClose={onClose}>
       <p className="flex items-center gap-3 text-hud-body text-hud-ink" role="status">

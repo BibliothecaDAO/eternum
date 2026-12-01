@@ -48,7 +48,7 @@ import { supplyPostScenario } from "./supply-post-scenario";
 import { empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
 import { bagScenario, shopScenario } from "../../testing/frontier/shop-scenario";
-import { ruinFarScenario, ruinFightScenario } from "./ruin-fight-scenario";
+import { ruinFarScenario, ruinFightOathScenario, ruinFightScenario } from "./ruin-fight-scenario";
 import { seasonOpensScenario } from "./season-opens-scenario";
 import { settleScenario } from "./settle-scenario";
 import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "../../testing/frontier/spire-scenario";
@@ -109,6 +109,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "after-battle": afterBattleScenario,
   "point-spent": pointSpentScenario,
   "ruin-fight": ruinFightScenario,
+  "ruin-fight-oath": ruinFightOathScenario,
   "ruin-far": ruinFarScenario,
   camp: campScenario,
   "cleared-camp": clearedCampScenario,
