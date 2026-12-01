@@ -40,7 +40,7 @@ import { useFragmentCommandEnabled, useFragmentsHeld } from "../value/fragments"
 import { useAccountItemCount } from "../value/shop-items";
 import type { PickEffectBase } from "../pick-effect-format";
 import { usePickEffectBase } from "../pick-effect-text";
-import { useVictoryBurstShown } from "../sites/victory-burst";
+import { useVictoryBurstPlaying } from "../sites/victory-burst";
 import { heroText, oathEffectDescription, oathName, oathStatBadge, type OathHero } from "./oath-details";
 import { OathHeroFigure } from "./oath-hero-figure";
 import { playOnApplied, playSound } from "@/audio/sound-cues";
@@ -63,8 +63,8 @@ export function FrontierOathPick({ realm }: { realm: NativeRows["Structure"] | n
   const canReroll = useFragmentCommandEnabled("RerollOath");
   const fragments = useFragmentsHeld();
   const rerollsHeld = useAccountItemCount("OathReroll");
-  const victoryShown = useVictoryBurstShown();
-  if (!allowed || !army || victoryShown) return null;
+  const victoryPlaying = useVictoryBurstPlaying();
+  if (!allowed || !army || victoryPlaying) return null;
   const rerollAllowed = army.ethereal !== DEEP_DEPTH && canReroll;
   return (
     <WaitingOathPick

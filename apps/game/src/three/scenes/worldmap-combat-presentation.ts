@@ -29,8 +29,20 @@ export interface WorldmapCombatPresentationDeps {
   onStructureCombat?: (entityId: ID, options: StructureFight) => void;
 }
 
+const BLOW_LANDS_BY_MS = 3_000;
+
+const landsByAtLatest = (blow: Promise<void>): Promise<void> =>
+  Promise.race([blow, new Promise<void>((landed) => setTimeout(landed, BLOW_LANDS_BY_MS))]);
+
 export class WorldmapCombatPresentation {
+  private readonly blows = new Map<ID, Promise<void>>();
+
   constructor(private readonly deps: WorldmapCombatPresentationDeps) {}
+
+  blowOn(defenderId: ID): Promise<void> {
+    const blow = this.blows.get(defenderId);
+    return blow ? landsByAtLatest(blow) : Promise.resolve();
+  }
 
   replayIndexed(update: BattleEventSystemUpdate): void {
     const { attackerId, defenderId, attackerFell, defenderFell } = update.battleData;
@@ -57,6 +69,10 @@ export class WorldmapCombatPresentation {
             })
         : undefined;
     const blow = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, sends);
+    this.blows.set(defenderId, blow);
+    void blow.then(() => {
+      if (this.blows.get(defenderId) === blow) this.blows.delete(defenderId);
+    });
     if (attackerStructureHex) {
       this.deps.onStructureCombat?.(attackerId, { targetPosition: target, defeated: attackerFell, struck: false });
     }

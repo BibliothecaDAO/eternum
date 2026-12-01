@@ -12,24 +12,27 @@ import { create } from "zustand";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
-const BURST_REACH = { side: 150, above: 150, below: 120 };
+const ABOVE_THE_FIGHT_PX = 96;
+const BURST_REACH = { side: 150, above: ABOVE_THE_FIGHT_PX + 140, below: 16 };
 
 interface Burst {
   clear: SiteClear;
   at: { x: number; y: number };
 }
 
-const useVictoryBurstStore = create<{ burst: Burst | null }>(() => ({ burst: null }));
+const useVictoryBurstStore = create<{ burst: Burst | "due" | null }>(() => ({ burst: null }));
+
+export const victoryBurstDue = (): void => useVictoryBurstStore.setState({ burst: "due" });
 
 export const showVictoryBurst = (clear: SiteClear, at: Burst["at"]): void =>
   useVictoryBurstStore.setState({ burst: { clear, at } });
 
 const endVictoryBurst = (): void => useVictoryBurstStore.setState({ burst: null });
 
-export const useVictoryBurstShown = (): boolean => useVictoryBurstStore((state) => state.burst !== null);
+export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore((state) => state.burst !== null);
 
 export const VictoryBurst = () => {
-  const burst = useVictoryBurstStore((state) => state.burst);
+  const burst = useVictoryBurstStore((state) => (state.burst === "due" ? null : state.burst));
   useEffect(() => {
     if (!burst) return;
     const ends = setTimeout(endVictoryBurst, VICTORY_BURST_MS);
@@ -45,7 +48,12 @@ export const VictoryBurst = () => {
 const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   const opensPost = useClearOpenedPost(clear.siteId);
   const { x, y } = keptOnScreen(at);
-  const placed = { left: x, top: y, "--victory-burst-ms": `${VICTORY_BURST_MS}ms` } as CSSProperties;
+  const placed = {
+    left: x,
+    top: y,
+    "--victory-burst-ms": `${VICTORY_BURST_MS}ms`,
+    "--victory-burst-lift": `${ABOVE_THE_FIGHT_PX}px`,
+  } as CSSProperties;
   return (
     <div
       role="status"
@@ -55,9 +63,6 @@ const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
       style={placed}
     >
       <span className="victory-burst__ring" aria-hidden="true" />
-      <span className="victory-burst__crest" aria-hidden="true">
-        <Icon name="victory" size={64} />
-      </span>
       <b className="victory-burst__word">{FIGHT_RESULT.victory}</b>
       {opensPost && (
         <span className="victory-burst__figure" data-tone="gold">

@@ -78,7 +78,7 @@ vi.mock("../pick-effect-text", async (importOriginal) => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { FrontierOathPick } from "./oath-pick";
-import { showVictoryBurst, VictoryBurst } from "../sites/victory-burst";
+import { showVictoryBurst, victoryBurstDue, VictoryBurst } from "../sites/victory-burst";
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 
 let host: HTMLDivElement;
@@ -114,7 +114,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("waits while the clear's Victory burst plays, and opens the moment a tap ends it", () => {
+it("waits while the clear's Victory burst is due at the blow and while it plays, and opens the moment a tap ends it", () => {
   state.gameStore = { get: () => undefined };
   setBlockTimestampSource(() => 1_000);
   const tick = vi.spyOn(configManager, "getTick").mockReturnValue(60);
@@ -126,6 +126,10 @@ it("waits while the clear's Victory burst plays, and opens the moment a tap ends
       </>,
     ),
   );
+  act(() => victoryBurstDue());
+  expect(host.querySelector("[data-oath-pick]")).toBeNull();
+  act(() => window.dispatchEvent(new Event("pointerdown")));
+  expect(host.querySelector("[data-oath-pick]")).toBeNull();
   act(() => showVictoryBurst({ siteId: 1, kind: "Camp", reward: null, troopsLost: 0 }, { x: 200, y: 300 }));
   expect(host.querySelector("[data-oath-pick]")).toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));

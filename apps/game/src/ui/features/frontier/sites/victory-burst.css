@@ -3,19 +3,21 @@
   z-index: 45;
   display: flex;
   width: 0;
-  height: 0;
   flex-direction: column;
   align-items: center;
+  gap: 6px;
+  padding-bottom: var(--victory-burst-lift);
   overflow: visible;
+  translate: 0 -100%;
   pointer-events: none;
   animation: victory-burst-goes var(--victory-burst-ms) var(--hud-ease) forwards;
 }
 .victory-burst__ring {
   position: absolute;
-  top: 0;
+  top: 28px;
   left: 0;
-  width: 280px;
-  height: 280px;
+  width: 240px;
+  height: 240px;
   translate: -50% -50%;
   border: 3px solid rgb(var(--hud-gold) / 0.9);
   border-radius: var(--hud-radius-round);
@@ -23,48 +25,31 @@
   box-shadow: 0 0 48px rgb(var(--hud-gold) / 0.55);
   animation: victory-burst-ring 700ms var(--hud-ease) forwards;
 }
-.victory-burst__crest {
-  display: flex;
-  width: 104px;
-  height: 104px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  translate: 0 -78px;
-  border: 3px solid var(--hud-selected);
-  border-radius: var(--hud-radius-round);
-  background: radial-gradient(circle, var(--hud-surface-from), var(--hud-surface-to));
-  box-shadow:
-    0 0 32px rgb(var(--hud-gold) / 0.7),
-    var(--hud-shadow-panel);
-  animation: victory-burst-crest 520ms var(--hud-ease) both;
-}
 .victory-burst__word {
   flex: none;
-  translate: 0 -66px;
   color: rgb(var(--hud-gold));
   font-family: var(--hud-font-display);
   font-size: clamp(36px, 9vw, 56px);
+  line-height: 1;
   letter-spacing: 0.06em;
   text-shadow:
     0 0 18px rgb(var(--hud-gold) / 0.75),
     0 3px 0 rgb(var(--hud-dark) / 0.65);
   white-space: nowrap;
-  animation: victory-burst-word 600ms 120ms var(--hud-ease) both;
+  animation: victory-burst-word 600ms var(--hud-ease) both;
 }
 .victory-burst__figure {
   display: flex;
   flex: none;
   align-items: center;
   gap: 6px;
-  translate: 0 -58px;
   border-radius: var(--hud-radius-round);
   background: rgb(var(--hud-dark) / 0.55);
   padding: 3px 12px;
   font-size: var(--hud-text-strong);
   font-weight: 700;
   white-space: nowrap;
-  animation: victory-burst-word 600ms 320ms var(--hud-ease) both;
+  animation: victory-burst-word 600ms 200ms var(--hud-ease) both;
 }
 .victory-burst__figure[data-tone="gold"] {
   color: rgb(var(--hud-gold));
@@ -79,19 +64,6 @@
   }
   to {
     opacity: 0;
-    scale: 1;
-  }
-}
-@keyframes victory-burst-crest {
-  0% {
-    opacity: 0;
-    scale: 0.3;
-  }
-  60% {
-    opacity: 1;
-    scale: 1.18;
-  }
-  100% {
     scale: 1;
   }
 }
@@ -114,7 +86,6 @@
   .victory-burst__ring {
     display: none;
   }
-  .victory-burst__crest,
   .victory-burst__word,
   .victory-burst__figure {
     animation: none;

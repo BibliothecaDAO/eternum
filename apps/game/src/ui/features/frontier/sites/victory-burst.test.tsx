@@ -64,7 +64,7 @@ it("bursts Victory where the fight stood, as no panel and nothing a press can la
 it("keeps the whole burst on screen when the fight stands at the screen's edge", () => {
   act(() => showVictoryBurst(clearOf(null, 0), { x: window.innerWidth + 40, y: 10 }));
   const shown = host.querySelector<HTMLElement>("[data-victory-burst]")!;
-  expect([shown.style.left, shown.style.top]).toEqual([`${window.innerWidth - 150}px`, "150px"]);
+  expect([shown.style.left, shown.style.top]).toEqual([`${window.innerWidth - 150}px`, "236px"]);
 });
 
 it("rises the troops the fight cost in red beside it", () => {
