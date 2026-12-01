@@ -35,12 +35,17 @@ import {
 } from "./solana-wallet";
 import StripeCheckout from "./stripe-checkout";
 
-const privy = vi.hoisted(() => ({ connecting: null as unknown }));
+const privy = vi.hoisted(() => ({
+  connecting: null as unknown,
+  connectLater: false,
+  finishConnect: null as ((wallet: unknown) => void) | null,
+}));
 vi.mock("@privy-io/react-auth", () => ({
   PrivyProvider: ({ children }: { children: ReactNode }) => children,
   useConnectWallet: (callbacks?: { onSuccess?: (params: { wallet: unknown }) => void }) => ({
     connectWallet: () => {
-      if (privy.connecting) callbacks?.onSuccess?.({ wallet: privy.connecting });
+      if (privy.connectLater) privy.finishConnect = (wallet) => callbacks?.onSuccess?.({ wallet });
+      else if (privy.connecting) callbacks?.onSuccess?.({ wallet: privy.connecting });
     },
   }),
 }));
@@ -61,12 +66,31 @@ const EVM_PAYER = "0x2222222222222222222222222222222222222222";
 const EVM_TX_HASH = `0x${"ab".repeat(32)}`;
 const EVM_QUOTE_ID = "123e4567-e89b-12d3-a456-426614174000";
 const EVM_QUOTE_MEMO = "123e4567e89b12d3a456426614174000";
+const LATER_QUOTE_ID = "223e4567-e89b-12d3-a456-426614174000";
 const SOL_USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const SOL_TREASURY = "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ";
 const SOL_TREASURY_ATA = "DdNBfMPBox3D6WCwjzahYDKBoD8ZYvHPgBLBkJSC5VW2";
 const SOL_PAYER = encodeBase58(new Uint8Array(32).fill(1));
 const SOL_BLOCKHASH = encodeBase58(new Uint8Array(32).fill(5));
 const SOL_SIGNATURE = new Uint8Array(64).fill(9);
+
+const evmQuote = (id: string, expiresAt = 9999999999) => ({
+  fragments: 1_000,
+  cents: 1_000,
+  quote: {
+    id,
+    rail: "evm" as const,
+    chainId: 1,
+    token: EVM_USDC,
+    treasury: EVM_TREASURY,
+    symbol: "USDC",
+    decimals: 6,
+    units: "10000000",
+    memo: EVM_QUOTE_MEMO,
+    recentBlockhash: null,
+    expiresAt,
+  },
+});
 
 const privyEthereumWallet = (provider: Eip1193Provider) => ({
   type: "ethereum",
@@ -157,6 +181,8 @@ afterEach(async () => {
   delete (window as { Stripe?: unknown }).Stripe;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  privy.connectLater = false;
+  privy.finishConnect = null;
 });
 
 describe("available payment rails", () => {
@@ -320,9 +346,9 @@ describe("EVM USDC checkout", () => {
     },
   );
 
-  it("asks for no quote and sends nothing while the player closes Privy without connecting a wallet", async () => {
+  it("asks for the quote as Pay opens Privy, and sends nothing while the player closes Privy without connecting a wallet", async () => {
     privy.connecting = null;
-    const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment");
+    const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(evmQuote(EVM_QUOTE_ID));
     const host = await render(
       <EvmCheckout
         game={GAME}
@@ -335,9 +361,54 @@ describe("EVM USDC checkout", () => {
       />,
     );
     await act(async () => (host.querySelector('[data-external-pay="usdc"]') as HTMLButtonElement).click());
-    expect(quoteSpy).not.toHaveBeenCalled();
+    expect(quoteSpy).toHaveBeenCalledOnce();
     expect(host.querySelector("[data-paying-from]")).toBeNull();
   });
+
+  it.each([
+    { waitedMs: 20_000, paidQuote: EVM_QUOTE_ID, quotesAsked: 1 },
+    { waitedMs: 31_000, paidQuote: LATER_QUOTE_ID, quotesAsked: 2 },
+  ])(
+    "pays with the quote asked at Pay while it still lasts as long again as the wallet took to connect ($waitedMs ms of a 60 s quote)",
+    async ({ waitedMs, paidQuote, quotesAsked }) => {
+      const provider: Eip1193Provider = {
+        request: async ({ method }) => {
+          if (method === "eth_requestAccounts") return [EVM_PAYER];
+          if (method === "eth_chainId") return "0x1";
+          if (method === "eth_sendTransaction") return EVM_TX_HASH;
+          throw new Error(`unexpected ${method}`);
+        },
+      };
+      privy.connectLater = true;
+      const pressedAt = Date.now();
+      const expiresAt = Math.floor((pressedAt + 60_000) / 1_000);
+      const quoteSpy = vi
+        .spyOn(identityClient, "quoteExternalPayment")
+        .mockResolvedValueOnce(evmQuote(EVM_QUOTE_ID, expiresAt))
+        .mockResolvedValueOnce(evmQuote(LATER_QUOTE_ID, expiresAt + 60));
+      vi.spyOn(identityClient, "payExternalPayment").mockResolvedValue({ state: "delivering" });
+      const onPaid = vi.fn();
+      const host = await render(
+        <EvmCheckout
+          game={GAME}
+          privyAppId="privy-test-app"
+          tokens={EVM_TOKENS}
+          chainId={1}
+          fragments={1_000}
+          onPaid={onPaid}
+          onCancel={() => {}}
+        />,
+      );
+      await act(async () => (host.querySelector('[data-external-pay="usdc"]') as HTMLButtonElement).click());
+      expect(quoteSpy).toHaveBeenCalledOnce();
+
+      vi.spyOn(Date, "now").mockReturnValue(pressedAt + waitedMs);
+      await act(async () => privy.finishConnect!(privyEthereumWallet(provider)));
+      await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+      expect(quoteSpy).toHaveBeenCalledTimes(quotesAsked);
+      expect(onPaid).toHaveBeenCalledWith(expect.objectContaining({ quoteId: paidQuote }));
+    },
+  );
 
   it("persists the EVM tx hash via onPaid even when payExternalPayment rejects after wallet broadcast", async () => {
     const provider: Eip1193Provider = {

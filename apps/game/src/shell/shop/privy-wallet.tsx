@@ -51,25 +51,58 @@ const isWalletOf = <C extends WalletChain>(
   wallet: BaseConnectedEthereumWallet | BaseConnectedSolanaWallet,
 ): wallet is ConnectedWallets[C] => wallet.type === chain;
 
-export function usePrivyWallet<C extends WalletChain>(chain: C, payWith: (wallet: ConnectedWallets[C]) => void) {
+interface EarlyQuote<Q> {
+  readonly askedAt: number;
+  readonly quote: Promise<Q>;
+}
+
+type ExpiringQuote = { readonly quote: { readonly expiresAt: number } };
+
+const lastsAsLongAgain = (expiresAt: number, askedAt: number) => {
+  const now = Date.now();
+  return expiresAt * 1_000 - now >= now - askedAt;
+};
+
+export function usePrivyCheckout<C extends WalletChain, Q extends ExpiringQuote>(
+  chain: C,
+  askQuote: () => Promise<Q>,
+  payWith: (wallet: ConnectedWallets[C], quote: Promise<Q>) => void,
+) {
   const [wallet, setWallet] = useState<ConnectedWallets[C] | null>(null);
   const paysOnConnect = useRef(false);
-  const pay = useRef(payWith);
-  pay.current = payWith;
+  const early = useRef<EarlyQuote<Q> | null>(null);
+  const latest = useRef({ askQuote, payWith });
+  latest.current = { askQuote, payWith };
+  const quoteToPay = async () => {
+    const held = early.current;
+    early.current = null;
+    const answer = held ? await held.quote.catch(() => null) : null;
+    return held && answer && lastsAsLongAgain(answer.quote.expiresAt, held.askedAt)
+      ? answer
+      : latest.current.askQuote();
+  };
   const { connectWallet } = useConnectWallet({
     onSuccess: ({ wallet: connected }) => {
       if (!isWalletOf(chain, connected)) return;
       setWallet(connected);
-      if (paysOnConnect.current) pay.current(connected);
+      if (paysOnConnect.current) latest.current.payWith(connected, quoteToPay());
       paysOnConnect.current = false;
     },
     onError: () => {
       paysOnConnect.current = false;
+      early.current = null;
     },
   });
   const connect = (thenPay: boolean) => {
     paysOnConnect.current = thenPay;
     connectWallet({ walletChainType: WALLET_CHAIN_TYPES[chain] });
   };
-  return { wallet, connect };
+  const press = () => {
+    if (wallet) return latest.current.payWith(wallet, latest.current.askQuote());
+    const quote = latest.current.askQuote();
+    quote.catch(() => {});
+    early.current = { askedAt: Date.now(), quote };
+    connect(true);
+  };
+  return { wallet, press, changeWallet: () => connect(false) };
 }

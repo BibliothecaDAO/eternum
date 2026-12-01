@@ -18,7 +18,7 @@ import {
   useReportPaymentBusy,
 } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
-import { PrivyWallets, usePrivyWallet } from "./privy-wallet";
+import { PrivyWallets, usePrivyCheckout } from "./privy-wallet";
 import { sendSolanaPayment } from "./solana-wallet";
 
 interface SolanaCheckoutProps {
@@ -47,16 +47,19 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
   const summary = purchaseSummary(fragments, target);
   const refusal = shopRefusalOf(error);
 
-  const pay = async (payer: BaseConnectedSolanaWallet) => {
+  const askQuote = () =>
+    identityClient.quoteExternalPayment(
+      target
+        ? { chainId: game.chainId, gameId: game.gameId, target, rail: "solana", token: token.key }
+        : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "solana", token: token.key },
+    );
+
+  const pay = async (payer: BaseConnectedSolanaWallet, quoting: ReturnType<typeof askQuote>) => {
     if (stage !== "idle") return;
     setError(null);
     setStage("sending");
     try {
-      const { quote } = await identityClient.quoteExternalPayment(
-        target
-          ? { chainId: game.chainId, gameId: game.gameId, target, rail: "solana", token: token.key }
-          : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "solana", token: token.key },
-      );
+      const { quote } = await quoting;
       if (!quote.memo || !quote.recentBlockhash) {
         throw new Error("Solana quote missing memo or recentBlockhash");
       }
@@ -82,8 +85,11 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
     }
   };
 
-  const { wallet, connect } = usePrivyWallet("solana", (connected) => void pay(connected));
-  const press = () => (wallet ? void pay(wallet) : connect(true));
+  const { wallet, press, changeWallet } = usePrivyCheckout(
+    "solana",
+    askQuote,
+    (connected, quoting) => void pay(connected, quoting),
+  );
 
   return (
     <AppPanel icon="brand-sol" title={FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster))}>
@@ -94,7 +100,7 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
             wallet={wallet.meta.name}
             address={wallet.address}
             disabled={stage !== "idle"}
-            onChange={() => connect(false)}
+            onChange={changeWallet}
           />
         )}
         <ExternalPayTokens tokens={tokens} chosen={token} disabled={stage !== "idle"} onChoose={setToken} />
