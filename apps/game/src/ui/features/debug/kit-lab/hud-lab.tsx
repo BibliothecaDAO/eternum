@@ -3,7 +3,7 @@ import { buildingOpensAtLevel, buildStoryEventPresentation } from "@bibliothecad
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 
-import { BuildingType, FRONTIER_TROOP_NAMES, rankName, TroopType, type AspectId } from "@bibliothecadao/types";
+import { BEASTS, BuildingType, FRONTIER_TROOP_NAMES, rankName, TroopType, type AspectId } from "@bibliothecadao/types";
 import type { AlertsPopupAsk } from "@/shell/profile/alerts-ask";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -217,7 +217,7 @@ const CAMP_CARD: LabSite = {
 };
 const RUIN_CARD: LabSite = {
   site: "Ruin",
-  beast: { name: "Troll", beast: "troll", combatClass: TroopType.Knight },
+  beast: { name: BEASTS.troll.name, beast: "troll", combatClass: TroopType.Knight },
   army: ARMY_CHIP,
   guard: 3_400,
   figures: PRESET_TROOP_FIGURES,
@@ -497,7 +497,7 @@ const SEASON_BOARD_YOU_FIRST = [
  */
 const OWNERS_CAMP: LabSite = {
   site: "Camp",
-  beast: { name: "Troll", beast: "troll", combatClass: TroopType.Knight },
+  beast: { name: BEASTS.troll.name, beast: "troll", combatClass: TroopType.Knight },
   army: { art: "knight-t1", troops: 1_500, category: TroopType.Knight },
   guard: 1_300,
   figures: PRESET_TROOP_FIGURES,
@@ -596,7 +596,7 @@ const STATES = {
     site: {
       ...CAMP_CARD,
       name: "Shadeglow",
-      beast: { name: "Troll", beast: "troll", combatClass: "Knight" },
+      beast: { name: BEASTS.troll.name, beast: "troll", combatClass: "Knight" },
       army: { ...ARMY_CHIP, troops: 7_100 },
       guard: 1_300,
       fight: FIGHT(140),

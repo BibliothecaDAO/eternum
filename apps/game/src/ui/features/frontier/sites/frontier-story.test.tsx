@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { buildStoryEventPresentation, configManager, type SiteKind } from "@bibliothecadao/eternum";
-import { siteName } from "@bibliothecadao/types";
+import { BEASTS, siteName } from "@bibliothecadao/types";
 import { campBeside, SITE, SITE_TILE } from "./site-fixture";
 
 vi.stubGlobal("localStorage", { getItem: () => null });
 afterEach(() => vi.restoreAllMocks());
 const KINDS = ["Camp", "Rift", "Ruin", "Beasts"] as const;
-const SPECIES = { Camp: "Troll", Rift: "Fairy", Ruin: "Wyvern", Beasts: "Cyclops" };
+const SPECIES = { Camp: BEASTS.troll.name, Rift: "Fairy", Ruin: "Wyvern", Beasts: "Cyclops" };
 
 function encounter(kind: SiteKind) {
   const { store } = campBeside(kind);

@@ -948,7 +948,7 @@ actual clear. The **All** alert feed includes the relic result. Lab: `/lab/game?
 
 Standing sites share one species identity between model, plate, selected card and a fight's forces in history. Each
 site's beast is read from one table by family and layer (`BEASTS` in `packages/types/src/words/nouns.ts`): on the
-Surface, roaming Beasts show Cyclops for the lowly encounter and Wraith for the stronger encounter, a camp shows Troll,
+Surface, roaming Beasts show Cyclops for the lowly encounter and Wraith for the stronger encounter, a camp shows Orc,
 a rift Fairy hovering above it and a ruin Wyvern in its masonry. Each layer below has its own beast of the same family
 and mark; a beast without its own model stands as its fallback's model at its own size. A game without a Deep (the base,
 Devcon and playground presets) has a fourth personal layer, whose beasts are the ones Season 0 showed there

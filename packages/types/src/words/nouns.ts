@@ -217,7 +217,7 @@ export const BEASTS = {
   wraith: { name: "Wraith", family: "band", layer: 0, scale: 1, model: "wraith", idle: lift(1.2, 0.028) },
   banshee: { name: "Banshee", family: "band", layer: 1, scale: 1, model: "banshee", idle: lift(1.5, 0.024) },
   lich: { name: "Lich", family: "band", layer: 2, scale: 1, model: "lich", idle: lift(0.9, 0.02) },
-  troll: { name: "Troll", family: "camp", layer: 0, scale: 0.85, model: "troll", idle: breath(1.1, 0.014) },
+  troll: { name: "Orc", family: "camp", layer: 0, scale: 0.85, model: "troll", idle: breath(1.1, 0.014) },
   golem: { name: "Golem", family: "camp", layer: 1, scale: 0.85, model: "golem", idle: breath(0.7, 0.01) },
   ettin: { name: "Ettin", family: "camp", layer: 2, scale: 0.85, model: "ettin", idle: breath(1.3, 0.016) },
   fairy: { name: "Fairy", family: "rift", layer: 0, scale: 0.75, model: "dark-fey", idle: hover },
