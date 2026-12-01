@@ -290,6 +290,25 @@ describe("holding the sun", () => {
   });
 });
 
+describe("a signed-in Frontier player's entry", () => {
+  const verify = STEP_SETS.player.steps.find((step) => step.name === "enter-on-map").verify;
+
+  it("passes an entry that opened the realm without its Barracks, then reached the map", () => {
+    expect(verify({ seen: onTheMap, played: { opensRealm: true, enteredOn: "hex" } }).status).toBe("completed");
+  });
+
+  it("fails an entry that skipped the realm while its Barracks was still to build", () => {
+    expect(verify({ seen: onTheMap, played: { opensRealm: true, enteredOn: null } }).status).toBe("failed");
+  });
+
+  it("takes a realm with its Barracks, or no realm of one's own, straight to the map", () => {
+    expect(verify({ seen: onTheMap, played: { opensRealm: false } }).status).toBe("completed");
+    expect(verify({ seen: onTheMap, played: { opensRealm: null } }).status).toBe("completed");
+    const onTheRealm = { ...onTheMap, scene: "hex", rendered: "hex", place: "Realm" };
+    expect(verify({ seen: onTheRealm, played: { opensRealm: false } }).status).toBe("failed");
+  });
+});
+
 describe("entering Frontier", () => {
   const verify = verifyOf("enter-on-map");
 

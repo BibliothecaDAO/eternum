@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { loadOpening, seeLine, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+import type { ACCOUNT_OPENING_MOMENTS } from "@realms-world/identity";
 
-export const STANDING_PROMPTS = ["alerts-popup"] as const;
-type StandingPrompt = (typeof STANDING_PROMPTS)[number];
+type StandingPrompt = (typeof ACCOUNT_OPENING_MOMENTS)[number];
 
 const useUnanswered = (prompt: StandingPrompt): boolean => {
   const identity = useIdentitySession();

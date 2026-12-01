@@ -146,11 +146,12 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   realm, then the map on it, in the same page, that realm selected and the camera on it), the realm and back to the map,
   then a minute of watching.
 - **As a player** (`--player <email>`), entering through the Frontier card's Resume or Play on the home page with the
-  browser's own click, and past a new day's summary (Continue): enter on the map, select the army with the most stamina,
-  open and close production, the next order's life (below), explore twice (tap a tile beside the army, then tap it
-  again; on a desktop, right-click the tile whose hover offers Explore), then the next order dropped by leaving the map.
-  Orders use the map's default zoom; the army must be deployed. The next order is a phone's: on a desktop an order goes
-  from the map at once, so its steps are blocked there; play them with `--viewport 390x844`.
+  browser's own click, and past a new day's summary (Continue): enter on the map (a realm with no Barracks yet must open
+  on the Realm first, then the map is pressed), select the army with the most stamina, open and close production, the
+  next order's life (below), explore twice (tap a tile beside the army, then tap it again; on a desktop, right-click the
+  tile whose hover offers Explore), then the next order dropped by leaving the map. Orders use the map's default zoom;
+  the army must be deployed. The next order is a phone's: on a desktop an order goes from the map at once, so its steps
+  are blocked there; play them with `--viewport 390x844`.
 - **Saved player state.** Pass `--storage-state /private/player-storage.json` with `--player` to restore and renew an
   existing dev identity. If that state is signed out, the run refuses before sending an email code. Without `--player`
   the file only seeds the page's storage, a returning player's settings for one.

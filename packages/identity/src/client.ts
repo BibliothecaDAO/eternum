@@ -150,6 +150,8 @@ export type PreparedWalletCall = typeof preparedWalletCallSchema.Type;
 export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
+export const ACCOUNT_OPENING_MOMENTS = ["alerts-popup"] as const;
+export const OPENING_SEASON_PATTERN = /^0x[0-9a-fA-F]{1,64}:[0-9]{1,10}$/;
 
 /** The moments an account's interface has opened to and the lines it has been told, as sets of the game's own names. */
 const openingProgressSchema = Schema.Struct({
@@ -683,12 +685,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     return readJson(response, parseNotificationPreferences);
   };
 
-  const getOpeningProgress = async (): Promise<OpeningProgress> =>
-    readJson(await request("/opening", { method: "GET", cache: "no-store" }), decode(openingProgressSchema));
   /** Adds moments to the account's sets; adding one it holds changes nothing. */
-  const addOpeningProgress = async (additions: Partial<OpeningProgress>): Promise<OpeningProgress> =>
+  const addOpeningProgress = async (
+    additions: Partial<OpeningProgress>,
+    season: string | null,
+  ): Promise<OpeningProgress> =>
     readJson(
-      await request("/opening", { method: "POST", body: JSON.stringify(additions) }),
+      await request(`/opening${season ? `?season=${encodeURIComponent(season)}` : ""}`, {
+        method: "POST",
+        body: JSON.stringify(additions),
+      }),
       decode(openingProgressSchema),
     );
 
@@ -908,7 +914,6 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     updateUser,
     getNotificationPreferences,
     saveNotificationPreferences,
-    getOpeningProgress,
     addOpeningProgress,
     getOrderIntent,
     chooseOrder,
