@@ -567,23 +567,74 @@ it("allows mobile feed rows to wrap so battle outcomes are never truncated mid-w
 });
 
 it.each([
-  ["explored", () => story(KRUMP, "ExplorationReward", { explorer_id: 71, coord: { x: 2147483651, y: 2147483652, alt: false }, resource_type: ResourcesIds.Essence, amount: scaled(646.7) })],
-  ["cleared", () => story(KRUMP, "SitePayout", { site_id: CAMP, category: StructureType.Camp, reward: { resource_type: ResourcesIds.Labor, amount: scaled(700) } })],
-  ["attacked", () => story(KRUMP, "BattleEvent", { attacker_id: 71, defender_id: CAMP, attacker: { player: KRUMP, category: "Knight", tier: "T1", before: scaled(7000), after: scaled(6500), roll: 0 }, defender: { player: "0x0", category: "Knight", tier: "T1", before: scaled(1400), after: "0", roll: 0 } })],
-  ["raised", () => story(KRUMP, "ExplorerCreateStory", { explorer_id: 71, category: "Knight", tier: "T1", amount: scaled(455) })],
-  ["moved", () => story(KRUMP, "TroopsTransferred", { amount: "0xfef3160600", source: { Explorer: "0x1703b000000026" }, target: { Explorer: "0x1703b00000002a" } })],
-  ["built", () => story(KRUMP, "BuildingPlacementStory", { coord: { x: 2147483651, y: 2147483652, alt: false }, category: 3, change: "Created" })],
-  ["built (paid)", () => story(KRUMP, "BuildingPaymentStory", { coord: { x: 2147483651, y: 2147483652, alt: false }, category: 3 })],
+  [
+    "explored",
+    () =>
+      story(KRUMP, "ExplorationReward", {
+        explorer_id: 71,
+        coord: { x: 2147483651, y: 2147483652, alt: false },
+        resource_type: ResourcesIds.Essence,
+        amount: scaled(646.7),
+      }),
+  ],
+  [
+    "cleared",
+    () =>
+      story(KRUMP, "SitePayout", {
+        site_id: CAMP,
+        category: StructureType.Camp,
+        reward: { resource_type: ResourcesIds.Labor, amount: scaled(700) },
+      }),
+  ],
+  [
+    "attacked",
+    () =>
+      story(KRUMP, "BattleEvent", {
+        attacker_id: 71,
+        defender_id: CAMP,
+        attacker: { player: KRUMP, category: "Knight", tier: "T1", before: scaled(7000), after: scaled(6500), roll: 0 },
+        defender: { player: "0x0", category: "Knight", tier: "T1", before: scaled(1400), after: "0", roll: 0 },
+      }),
+  ],
+  [
+    "raised",
+    () => story(KRUMP, "ExplorerCreateStory", { explorer_id: 71, category: "Knight", tier: "T1", amount: scaled(455) }),
+  ],
+  [
+    "moved",
+    () =>
+      story(KRUMP, "TroopsTransferred", {
+        amount: "0xfef3160600",
+        source: { Explorer: "0x1703b000000026" },
+        target: { Explorer: "0x1703b00000002a" },
+      }),
+  ],
+  [
+    "built",
+    () =>
+      story(KRUMP, "BuildingPlacementStory", {
+        coord: { x: 2147483651, y: 2147483652, alt: false },
+        category: 3,
+        change: "Created",
+      }),
+  ],
+  [
+    "built (paid)",
+    () => story(KRUMP, "BuildingPaymentStory", { coord: { x: 2147483651, y: 2147483652, alt: false }, category: 3 }),
+  ],
   ["created a Realm", () => story(KRUMP, "RealmCreatedStory", { coord: { x: 2147483650, y: 2147483652, alt: false } })],
   ["levelled up", () => story(KRUMP, "StructureLevelUpStory", { new_level: 1 })],
-])("names a rival whose home the map does not hold in their Aspect's colour on a '%s' row, from Herald's roster", async (_kind, row) => {
-  game.store.applyFacts([{ model: "RaceRules", key: "0xa500", value: wire(raceRules()) }] as never);
-  rosterOwners.set(4, ["0x511", KRUMP]);
-  await draw(row());
-  await act(async () => new Promise((settled) => setTimeout(settled, 0)));
-  const named = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
-  expect([named.textContent, named.getAttribute("data-aspect")]).toEqual(["Krump", "4"]);
-});
+])(
+  "names a rival whose home the map does not hold in their Aspect's colour on a '%s' row, from Herald's roster",
+  async (_kind, row) => {
+    game.store.applyFacts([{ model: "RaceRules", key: "0xa500", value: wire(raceRules()) }] as never);
+    rosterOwners.set(4, ["0x511", KRUMP]);
+    await draw(row());
+    await act(async () => new Promise((settled) => setTimeout(settled, 0)));
+    const named = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
+    expect([named.textContent, named.getAttribute("data-aspect")]).toEqual(["Krump", "4"]);
+  },
+);
 
 it("names a fight's defender, a rival the map does not hold, in their Aspect's colour from Herald's roster", async () => {
   game.store.applyFacts([{ model: "RaceRules", key: "0xa500", value: wire(raceRules()) }] as never);

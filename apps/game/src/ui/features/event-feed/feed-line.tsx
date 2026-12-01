@@ -185,8 +185,7 @@ const ObjectWords = ({
     )}
     {"player" in object ? (
       <>
-        <Name text={names(object.player)} aspect={aspect} />{" "}
-        <SealHolderMark account={object.player} size={14} />
+        <Name text={names(object.player)} aspect={aspect} /> <SealHolderMark account={object.player} size={14} />
       </>
     ) : (
       <HudRanked words={object.name} />
