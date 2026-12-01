@@ -13,7 +13,7 @@ export const patchNotes = [
           "kind": "new",
           "icon": "shop",
           "title": "Shop",
-          "line": "Fragments buy the Ancient Seal, Stamina Refills, Oath Rerolls and Fill Relics, in the app and in a game. Fragments are paid by card, Apple Pay or Google Pay, or with Starknet, Ethereum or Solana."
+          "line": "Fragments buy the Ancient Seal, Stamina Refills, Oath Rerolls and Fill Relics, in the app and in a game. Buy Fragments with Starknet, Ethereum or Solana."
         },
         {
           "kind": "new",
