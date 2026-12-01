@@ -609,9 +609,7 @@ describe("the shop", () => {
       session: { user: { realmsId: "0xa1" } } as never,
       error: null,
     });
-    renderShop([
-      { model: "GiftSealPurchase", key: "0x61f7", value: { game_id: 1, id: "1", buyer: PLAYER } },
-    ]);
+    renderShop([{ model: "GiftSealPurchase", key: "0x61f7", value: { game_id: 1, id: "1", buyer: PLAYER } }]);
     await vi.waitFor(() => expect(host.querySelector('[data-gifted-code="GAME-2345"]')).not.toBeNull(), {
       timeout: 4_500,
     });
