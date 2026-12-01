@@ -90,7 +90,7 @@ afterEach(() => {
   shown.scene = SceneName.Hexception;
 });
 
-it("prepares the selected realm while the map is idle: realm 7 at its map site, models and terrain page ahead", () => {
+const idlePreparation = (compilesBlockFrames: boolean) => {
   const fixture = frontierDay();
   useUIStore.setState({ structureEntityId: REALM });
   installActiveGameClient({
@@ -104,6 +104,7 @@ it("prepares the selected realm while the map is idle: realm 7 at its map site, 
   const pagesFor: unknown[] = [];
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     game: { store: fixture.store },
+    compilePipelines: Object.assign(async () => {}, { blocksFrames: () => compilesBlockFrames }),
     startLocalAssets: () => {},
     loadRealmModels: (realm: unknown) => modelsFor.push(realm),
     preparePageAhead: (realm: unknown) => pagesFor.push(realm),
@@ -113,14 +114,25 @@ it("prepares the selected realm while the map is idle: realm 7 at its map site, 
   } finally {
     disposeGameSyncSession();
   }
-
   const site = structureMapPosition(
     fixture.store,
     fixture.store.require("Structure", { game_id: 1, entity_id: REALM }),
   );
-  expect(site).not.toBeNull();
-  expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center: { col: site!.x, row: site!.y } })]);
+  return { modelsFor, pagesFor, center: { col: site!.x, row: site!.y } };
+};
+
+it("prepares the selected realm while the map is idle: realm 7 at its map site, models and terrain page ahead", () => {
+  const { modelsFor, pagesFor, center } = idlePreparation(false);
+
+  expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
   expect(modelsFor).toEqual(pagesFor);
+});
+
+it("prepares only the terrain page, made off the main thread, where a compile would block the map's frames", () => {
+  const { modelsFor, pagesFor, center } = idlePreparation(true);
+
+  expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
+  expect(modelsFor).toEqual([]);
 });
 
 it("redraws an open realm view for a castle raised to City: its grid laid out at City, the new second ring lit", () => {
