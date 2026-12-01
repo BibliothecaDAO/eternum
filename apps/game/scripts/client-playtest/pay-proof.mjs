@@ -255,12 +255,12 @@ const fragmentsBalance = (browser) =>
     `JSON.stringify(document.querySelector("[data-fragments-balance]")?.getAttribute("aria-label") ?? null)`,
   );
 
-async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, purchase }) {
+async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, purchase, inSeason }) {
   const wallets = proofWallets();
   const route = browser.read(`JSON.stringify({ origin: location.origin, path: location.pathname })`);
   const [, chain, game] = route.path.match(/^\/g\/([^/]+)\/(\d+)/) ?? [];
   if (!chain) return { blocked: "the run is not inside a game", route };
-  const shop = `${route.origin}/shop?chain=${chain}&game=${game}`;
+  const shop = inSeason ? `${route.origin}/shop` : `${route.origin}/shop?chain=${chain}&game=${game}`;
   browser.run(["open", shop]);
   const opened = await until(
     () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(purchase.button)})))`),
@@ -442,12 +442,12 @@ export const holdingsStep = {
   },
 };
 
-export const payProofStep = ({ rail, symbol, buys = "fragments" }) => {
+export const payProofStep = ({ rail, symbol, buys = "fragments", inSeason = false }) => {
   const purchase = PURCHASES[buys];
   return {
     name: `${purchase.name}-in-${symbol.toLowerCase()}`,
     settleMs: 0,
-    play: (context) => payWithProofWallet(context, { rail, symbol, purchase }),
+    play: (context) => payWithProofWallet(context, { rail, symbol, purchase, inSeason }),
     verify: ({ played }) => {
       if (played.blocked) return blocked(played.blocked, played);
       if (played.failed) return failed(played.failed, played);
