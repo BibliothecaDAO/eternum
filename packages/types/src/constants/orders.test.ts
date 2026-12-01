@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { aspects, orders } from "./orders";
+import { aspects } from "./aspects";
+import { orders } from "./orders";
 
 describe("Order Aspects", () => {
   it("places every canonical Order in exactly one of four complete Aspects", () => {

@@ -163,7 +163,9 @@ pnpm race status --addresses dev --shard 0x… --game 7
   redeploy the relay and the co-signer box from it: until then the relay skips races and the co-signer refuses race
   signatures. If the step stops after its deployment printed the address, write that address into the book by hand
   rather than deploying a second class.
-- `fund` approves and funds one race in a single transaction, once, in whole LORDS, from the ledger admin account.
+- `fund` approves and funds one race in a single transaction, once, in whole LORDS, from the ledger admin account. It
+  refuses less than the most the race can owe: every Aspect at the release's finish height plus the finish bonus
+  (`raceLordsCeiling`), since a race whose total exceeds its pool can be neither posted nor closed.
 - `status` prints the race as the class answers it and, with `VALUE_RELAY_URL` set to the game's origin, the relay's
   receipt of the rewards that were still unpaid when it closed (home, amount, reason).
 

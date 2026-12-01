@@ -76,6 +76,7 @@ const declaredType = (object) => {
 const IMAGE_PATH = /^\/(images|icons|tokens)\//;
 const LAYER_CATALOG = new URL("../../../packages/types/src/words/nouns.ts", import.meta.url);
 const ORDERS_CATALOG = new URL("../../../packages/types/src/constants/orders.ts", import.meta.url);
+const ASPECTS_CATALOG = new URL("../../../packages/types/src/constants/aspects.ts", import.meta.url);
 const writtenText = (node) => {
   if (node?.type === "Literal" && typeof node.value === "string") return node.value;
   if (node?.type === "TemplateLiteral" && node.expressions.length === 0) return node.quasis[0].value.cooked;
@@ -114,14 +115,19 @@ export const readLayerNames = (source = readFileSync(LAYER_CATALOG, "utf8")) => 
     ...writtenNames("ETERNUM_MAP_NAMES", eternumNames),
   ];
 };
-export const readAspectAndOrderNames = (source = readFileSync(ORDERS_CATALOG, "utf8")) => {
-  const declarations = tseslint.parser
-    .parseForESLint(source)
-    .ast.body.flatMap((node) => node.declaration?.declarations ?? []);
-  const aspectNames = tupleElements(declarations, "aspects").map((entry) => propertyText(entry, "name"));
+const declarationsOf = (source) =>
+  tseslint.parser.parseForESLint(source).ast.body.flatMap((node) => node.declaration?.declarations ?? []);
+export const readAspectAndOrderNames = (
+  source = readFileSync(ORDERS_CATALOG, "utf8"),
+  aspectSource = readFileSync(ASPECTS_CATALOG, "utf8"),
+) => {
+  const declarations = declarationsOf(source);
+  const aspectNames = tupleElements(declarationsOf(aspectSource), "aspects").map((entry) =>
+    propertyText(entry, "name"),
+  );
   const orderNames = tupleElements(declarations, "orders").map((entry) => propertyText(entry, "fullOrderName"));
   if (aspectNames.length === 0 || aspectNames.includes(undefined)) {
-    throw new Error(`No aspects names in ${ORDERS_CATALOG.pathname}`);
+    throw new Error(`No aspects names in ${ASPECTS_CATALOG.pathname}`);
   }
   if (orderNames.length === 0 || orderNames.includes(undefined)) {
     throw new Error(`No orders fullOrderName entries in ${ORDERS_CATALOG.pathname}`);

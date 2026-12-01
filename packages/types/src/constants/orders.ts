@@ -1,4 +1,5 @@
 import type { AspectId, IOrder } from "../types";
+import { ASPECT_REWARD, aspects } from "./aspects";
 import { RESOURCE_PRECISION } from "./utils";
 
 export const orders: IOrder[] = [
@@ -130,18 +131,6 @@ export const catalogOrder = (orderId: number): IOrder => {
 };
 
 export const orderAspect = (orderId: number): AspectId | null => catalogOrder(orderId).aspect;
-
-export const aspects = [
-  { id: 1, name: "Prowess" },
-  { id: 2, name: "Luminary" },
-  { id: 3, name: "Havoc" },
-  { id: 4, name: "Insight" },
-] as const satisfies readonly { id: AspectId; name: string }[];
-
-export const ASPECT_REWARD = { lordsPerHeight: 10, finishBonus: 100_000, gloryToShare: 100 } as const;
-
-export const aspectLordsWorth = (height: number, finishedFirst: boolean): number =>
-  height * ASPECT_REWARD.lordsPerHeight + (finishedFirst ? ASPECT_REWARD.finishBonus : 0);
 
 export const sharesAspectReward = (glory: bigint): boolean =>
   glory >= BigInt(ASPECT_REWARD.gloryToShare) * BigInt(RESOURCE_PRECISION);
