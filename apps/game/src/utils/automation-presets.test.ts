@@ -5,7 +5,6 @@ import {
   calculatePresetAllocations,
   getAutomationOverallocation,
   inferRealmPreset,
-  REALM_PRESETS,
 } from "@bibliothecadao/eternum/automation";
 
 describe("calculatePresetAllocations", () => {
@@ -60,5 +59,4 @@ describe("inferRealmPreset", () => {
   });
 });
 
-describe("REALM_PRESETS", () => {
-});
+describe("REALM_PRESETS", () => {});

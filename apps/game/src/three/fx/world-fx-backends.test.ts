@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveRendererFxCapabilities } from "../renderer-fx-capabilities";
 import { createWorldFxBackend } from "./world-fx-backends";
@@ -120,8 +119,7 @@ describe("createWorldFxBackend", () => {
   });
 });
 
-describe("world effect words", () => {
-});
+describe("world effect words", () => {});
 
 describe("webgpu billboard sizing", () => {
   it("preserves rectangular texture aspect ratio instead of forcing a square quad", () => {

@@ -2,8 +2,6 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProceduralTerrainDebugRendererHandle } from "@/three/debug/procedural-terrain-debug-renderer";
-
-import { StudioArmies } from "./armies";
 import { createStudioBridge } from "./bridge";
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES } from "./takes";

@@ -9,8 +9,8 @@ import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
-import { AspectEmissaryDock, EmissaryCard } from "./aspect-emissary-dock";
-import { BUILD, DAY_BANNER_WORDS, MENU, OK, OPENING_WORDS, SETTINGS } from "@/ui/design-system/kit/words";
+import { AspectEmissaryDock } from "./aspect-emissary-dock";
+import { BUILD, MENU, OK, OPENING_WORDS, SETTINGS } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;

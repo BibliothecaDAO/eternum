@@ -9,10 +9,8 @@ import {
   needLine,
   readResearchLinks,
   readResearchTree,
-  researchActionName,
   researchEffectLine,
   researchEraForLevel,
-  researchVerb,
   type RealmResearchFacts,
 } from "./research-tree";
 import { RESEARCH_TREE } from "@/ui/design-system/kit/words";

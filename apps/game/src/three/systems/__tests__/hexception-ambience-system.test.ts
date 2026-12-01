@@ -1,6 +1,4 @@
 import {
-  AdditiveBlending,
-  BackSide,
   DataTexture,
   Mesh,
   MeshBasicMaterial,
@@ -55,7 +53,6 @@ function findEdgeMist(scene: Scene): Points | undefined {
 // ───────── Feature 1: Central Settlement Light ─────────
 
 describe("CentralSettlementLight", () => {
-
   it("light has warm color (r > g > b)", () => {
     const { scene } = createFixture();
     const light = findPointLight(scene)!;
@@ -112,7 +109,6 @@ describe("CentralSettlementLight", () => {
 // ───────── Feature 2: Radial Color Temperature ─────────
 
 describe("RadialColorTemperature", () => {
-
   it("DataTexture center pixel RGB has higher R than B (warm)", () => {
     const { scene } = createFixture();
     const mesh = findMeshWithPlane(scene)!;
@@ -172,7 +168,6 @@ describe("RadialColorTemperature", () => {
 // ───────── Feature 6: Subtle Background ─────────
 
 describe("SubtleBackground", () => {
-
   it("DataTexture has some bright pixels (stars) against dark background", () => {
     const { scene } = createFixture();
     const mesh = findMeshWithSphere(scene)!;
@@ -243,7 +238,6 @@ describe("SubtleBackground", () => {
 // ───────── Feature 3: Ground Fog Layer ─────────
 
 describe("GroundFogLayer", () => {
-
   it("all initial particle Y positions are between 0.05 and 0.4", () => {
     const { scene } = createFixture();
     const fog = findGroundFog(scene)!;
@@ -341,7 +335,6 @@ describe("GroundFogLayer", () => {
 // ───────── Feature 4: Edge Boundary Mist ─────────
 
 describe("EdgeBoundaryMist", () => {
-
   it("no particles placed within 60% of grid radius from center", () => {
     const { system, scene } = createFixture();
     const gridRadius = 10;

@@ -26,7 +26,6 @@ class MemoryStorage {
 }
 (globalThis as unknown as { localStorage: Storage }).localStorage = new MemoryStorage() as unknown as Storage;
 import {
-  DEFAULT_RESOURCE_AUTOMATION_PERCENTAGES,
   DONKEY_DEFAULT_RESOURCE_PERCENT,
   MAX_RESOURCE_ALLOCATION_PERCENT,
   isAutomationResourceBlocked,
@@ -236,6 +235,5 @@ describe("useAutomationStore", () => {
     });
   });
 
-  describe("DEFAULT_RESOURCE_AUTOMATION_PERCENTAGES", () => {
-  });
+  describe("DEFAULT_RESOURCE_AUTOMATION_PERCENTAGES", () => {});
 });

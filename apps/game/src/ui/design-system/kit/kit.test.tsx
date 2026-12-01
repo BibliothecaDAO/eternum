@@ -2,7 +2,6 @@ import { formatDuration } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ClockLine } from "./clock-line";
@@ -118,7 +117,6 @@ describe("a shortfall's line", () => {
 });
 
 describe("Pill", () => {
-
   it("runs its step when it is a button, and crosses out the icon of a prize that does not come", () => {
     const onClick = vi.fn();
     act(() =>

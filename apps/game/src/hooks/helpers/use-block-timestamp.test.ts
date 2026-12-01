@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { selectCoarseCurrentDefaultTick, selectCurrentDefaultTick, useCurrentDefaultTick } from "./use-block-timestamp";
+import { selectCoarseCurrentDefaultTick, selectCurrentDefaultTick } from "./use-block-timestamp";
 
 const buildTimestampState = (currentDefaultTick: number) => ({
   currentBlockTimestamp: currentDefaultTick,

@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { StructureType } from "@bibliothecadao/types";
 import { describe, expect, it, vi } from "vitest";
 import { type DoubleClickTarget, runWorldmapDoubleClick } from "./worldmap-double-click";

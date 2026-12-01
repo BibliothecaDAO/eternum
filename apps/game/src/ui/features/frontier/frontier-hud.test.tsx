@@ -16,9 +16,7 @@ import {
   ATTACK_REFUSAL_WORDS,
   HUD_GLORY_WORDS,
   POOL_NOT_PUBLISHED,
-  PROFILE_WORDS,
   SEASON,
-  SETTINGS_WORDS,
   SHOP_WORDS,
 } from "@/ui/design-system/kit/words";
 

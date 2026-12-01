@@ -23,7 +23,7 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconPixelsForSize } from "@/ui/design-system/icon";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { ATTACK_REFUSAL_WORDS, CHAT_WORDS, WORDS } from "@/ui/design-system/kit/words";
-import { flush, useOpeningStore } from "./opening/opening-store";
+import { useOpeningStore } from "./opening/opening-store";
 import { FIGHT_PORTRAIT_SIZE, preloadTroopPortraits } from "./sites/fight-side";
 import { siteVerb } from "./sites/tile-card";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";

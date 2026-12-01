@@ -14,10 +14,9 @@ import {
   nativeMember,
   type OwnGloryRow,
 } from "@/shell/season-tab/glory-rows";
-import { HUD_QUERIES } from "@/tokens";
 import { ASPECT_PAGE_WORDS, DAY_BANNER_WORDS, SEASON_BOARD_WORDS, TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
 import type { RaceMemberRow } from "@bibliothecadao/eternum/game-client";
-import { formatShort, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonStanding } from "./season-leaderboard";
 
 vi.mock("@/hooks/use-player-profile", () => ({

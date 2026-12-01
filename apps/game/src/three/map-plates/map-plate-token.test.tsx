@@ -3,12 +3,10 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-
-import type { RankedWords } from "@bibliothecadao/types";
 import { COMBAT_MARK_WORDS } from "@/ui/design-system/kit/words";
 import { Plate } from "./map-plates";
 
-import { Token, tokenReading, tokenSize } from "./map-plate-token";
+import { Token, tokenReading } from "./map-plate-token";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
 
 const army: ArmyPlate = {
@@ -154,5 +152,4 @@ describe("a plate opened", () => {
   });
 });
 
-describe("a Shrine's plate opened", () => {
-});
+describe("a Shrine's plate opened", () => {});

@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  WORLDMAP_CAMERA_ZOOM,
-  resolveWorldmapCameraFieldOfViewDegrees,
-  resolveWorldmapCameraPitchDegrees,
-} from "./worldmap-camera-view-profile";
+import { WORLDMAP_CAMERA_ZOOM, resolveWorldmapCameraPitchDegrees } from "./worldmap-camera-view-profile";
 
 describe("worldmap camera profile", () => {
   it("tilts the camera monotonically toward top-down as the zoom distance grows", () => {

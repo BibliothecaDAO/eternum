@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createRendererBackendCapabilities, createRendererInitDiagnostics } from "./renderer-backend";
+import { createRendererBackendCapabilities } from "./renderer-backend";
 
-describe("createRendererInitDiagnostics", () => {
-});
+describe("createRendererInitDiagnostics", () => {});
 
 describe("createRendererBackendCapabilities", () => {
   it("defaults every declared capability to false", () => {

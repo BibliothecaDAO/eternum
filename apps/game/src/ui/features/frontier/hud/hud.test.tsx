@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { Sheet } from "@/ui/design-system/kit/sheet";
 import { dayOf } from "@bibliothecadao/eternum";
 import { FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
 
@@ -18,7 +17,6 @@ import { ArmyToken, OpenSlot } from "./army-token";
 import { useChatKey } from "./chat-key";
 import { dayClock, dayBounds, endedDay, seasonDay } from "./day-clock";
 import { armyName } from "./dock-armies";
-import { HudBands } from "./hud-bands";
 import { useOnePanel } from "./one-panel";
 import { MenuPage } from "./menu-page";
 import { OrderBar } from "./order-bar";
@@ -27,7 +25,6 @@ import { DayPill } from "./day-pill";
 import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
-import { HUD_PLACES } from "./hud-places";
 import { SHOP_WORDS, unreadFeedEvents } from "@/ui/design-system/kit/words";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
 import { readRealmBag } from "../value/shop-items";
@@ -776,8 +773,7 @@ describe("the chat key", () => {
   });
 });
 
-describe("the HUD's panels", () => {
-});
+describe("the HUD's panels", () => {});
 
 it.each([81, 84, 85])("shows the last %ih day with its real countdown and no tomorrow", (hours) => {
   const endAt = hours * 3600;

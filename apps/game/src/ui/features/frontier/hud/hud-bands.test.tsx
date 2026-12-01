@@ -42,20 +42,6 @@ const draw = (page?: boolean) =>
     ),
   );
 
-/** The bands' parts in reading order, each with the HUD band it stands in (its top, foot or side column). */
-const parts = () =>
-  [...host.querySelectorAll("[data-part]")].map((part) => {
-    const band = part.closest("[data-hud-top], [data-hud-foot], [data-hud-column]");
-    const kind = band?.hasAttribute("data-hud-top")
-      ? "top"
-      : band?.hasAttribute("data-hud-foot")
-        ? "foot"
-        : band
-          ? "column"
-          : "map";
-    return `${part.getAttribute("data-part")}:${kind}`;
-  });
-
 it("tells a sheet where the strip ends, as it tells it where the place bar starts, so the map keeps its least share", () => {
   holdPhone(false);
   vi.stubGlobal("innerHeight", 640);
