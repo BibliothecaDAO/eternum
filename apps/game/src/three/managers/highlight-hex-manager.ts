@@ -27,7 +27,8 @@ import { resolveHighlightViewTuning } from "./worldmap-highlight-view-policy";
 
 const FRONTIER_ACCENT_COLOR = new Color(0x84f1ff);
 const ENDPOINT_ACCENT_LIFT = new Color(0xffffff);
-const MAX_HIGHLIGHTS = 500;
+const ROLLED_IN_TILES = 120;
+const ROLL_IN_SECONDS = 0.35;
 const FACE_STEPS = 4;
 
 interface PlateCopy {
@@ -209,7 +210,7 @@ export class HighlightHexManager {
    * unchanged set (a new block, a zoom band) changes nothing on screen.
    */
   highlightHexes(descriptors: ActionHighlightDescriptor[]) {
-    const next = descriptors.slice(0, MAX_HIGHLIGHTS);
+    const next = descriptors;
     const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor), descriptor]));
     if (isAlreadyDrawn(next, drawn)) {
       return;
@@ -297,9 +298,16 @@ export class HighlightHexManager {
       getScale: (descriptor: ActionHighlightDescriptor) => number;
     },
   ): void {
-    const copies = descriptors.slice(0, MAX_HIGHLIGHTS).map((descriptor) => {
+    let rolling = 0;
+    const rollsIn = descriptors.map((descriptor) => {
+      const rolls = entry.isEntering(descriptor) && rolling < ROLLED_IN_TILES;
+      if (rolls) rolling += 1;
+      return rolls;
+    });
+    const stepDelay = Math.min(this.rolloutConfig.stepDelay, ROLL_IN_SECONDS / Math.max(1, rolling));
+    const copies = descriptors.map((descriptor, index) => {
       const { x, z } = this.space.positionForHex(descriptor.hex);
-      const scale = entry.isEntering(descriptor) ? this.rolloutConfig.initialScale : style.getScale(descriptor);
+      const scale = rollsIn[index] ? this.rolloutConfig.initialScale : style.getScale(descriptor);
       return { x, z, scale, color: style.getColor(descriptor).clone() };
     });
     this.drapeLayer(layer, copies);
@@ -307,8 +315,8 @@ export class HighlightHexManager {
     let enteringIndex = 0;
     copies.forEach((copy, index) => {
       const descriptor = descriptors[index];
-      if (!entry.isEntering(descriptor)) return;
-      const startTime = enteringIndex * this.rolloutConfig.stepDelay;
+      if (!rollsIn[index]) return;
+      const startTime = enteringIndex * stepDelay;
       enteringIndex += 1;
       timeline.to(
         copy,

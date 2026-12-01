@@ -81,9 +81,11 @@ export function layOnGround(
   const index = shape.getIndex();
   if (index) {
     const indices = new Uint32Array(copies.length * index.count);
-    for (let copy = 0; copy < copies.length; copy++)
-      for (let entry = 0; entry < index.count; entry++)
-        indices[copy * index.count + entry] = index.getX(entry) + copy * source.count;
+    const entries = index.array;
+    for (let copy = 0; copy < copies.length; copy++) {
+      const offset = copy * source.count;
+      for (let entry = 0; entry < index.count; entry++) indices[copy * index.count + entry] = entries[entry] + offset;
+    }
     geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   }
   geometry.computeBoundingSphere();
@@ -106,15 +108,15 @@ export function layCopyOnGround(
 ): void {
   const source = shape.getAttribute("position");
   const target = geometry.getAttribute("position");
+  const from = source.array;
+  const into = target.array as Float32Array;
+  const stride = source.itemSize;
   const scale = copy.scale ?? 1;
   const y = terrain.sampleHeight(copy.x, copy.z) + lift;
-  for (let vertex = 0; vertex < source.count; vertex++) {
-    target.setXYZ(
-      copyIndex * source.count + vertex,
-      copy.x + source.getX(vertex) * scale,
-      y,
-      copy.z - source.getY(vertex) * scale,
-    );
+  for (let vertex = 0, at = copyIndex * source.count * 3; vertex < source.count; vertex++, at += 3) {
+    into[at] = copy.x + from[vertex * stride] * scale;
+    into[at + 1] = y;
+    into[at + 2] = copy.z - from[vertex * stride + 1] * scale;
   }
   target.needsUpdate = true;
 }

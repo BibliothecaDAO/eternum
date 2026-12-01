@@ -110,6 +110,24 @@ describe("HighlightHexManager drawing a selection", () => {
     expect(drawnHexes(manager)).toEqual(["1,0@0.92", "2,0@0.92"]);
   });
 
+  it("draws every hex of a range far past five hundred, the whole range at full scale within half a second", () => {
+    const manager = new HighlightHexManager(new THREE.Scene(), FLAT_TERRAIN_SURFACE, gridSpace);
+    const range = Array.from({ length: 3_000 }, (_, index) => step(index % 60, Math.floor(index / 60)));
+
+    manager.highlightHexes(range as never);
+    const drawn = drawnHexes(manager);
+    expect(drawn).toHaveLength(3_000);
+    expect(drawn.filter((plate) => plate.endsWith("@0.01"))).toHaveLength(120);
+
+    gsap.updateRoot((animationClock += 0.2));
+    const midway = drawnHexes(manager);
+    expect(midway.filter((plate) => plate.endsWith("@0.92")).length).toBeGreaterThan(2_880);
+    expect(midway.filter((plate) => plate.endsWith("@0.01")).length).toBeGreaterThan(30);
+
+    gsap.updateRoot((animationClock += 0.3));
+    expect(drawnHexes(manager).filter((plate) => !plate.endsWith("@0.92"))).toEqual([]);
+  });
+
   it("leaves an unchanged selection on screen when it is published again", () => {
     const { manager } = select([step(1, 0), step(2, 0), step(3, 0, "Explore")]);
 
