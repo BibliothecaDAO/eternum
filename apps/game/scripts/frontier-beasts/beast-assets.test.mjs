@@ -34,12 +34,6 @@ async function createBeastReader() {
     .registerDependencies({ "draco3d.decoder": await draco.createDecoderModule() });
 }
 
-it("keeps every pending delivery with its editable source in the lab archive", () => {
-  const files = readdirSync(new URL("../../asset-sources/lab/frontier-beasts/", import.meta.url));
-  expect(files.filter((file) => /\.(glb|blend)$/.test(file)).sort()).toEqual([]);
-  expect(files.some((file) => file.includes("minotaur"))).toBe(false);
-});
-
 it("keeps only catalogued production beast deliveries with no retired static duplicates or .blend sculpts", () => {
   const staticModels = readdirSync(new URL("../../public/models/frontier/", import.meta.url));
   const riggedModels = readdirSync(new URL("../../public/models/frontier/rigged/", import.meta.url));

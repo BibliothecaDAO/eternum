@@ -19,9 +19,9 @@ export function labArtwork(enabled: boolean): Plugin {
   return {
     name: "lab-artwork",
     configResolved(config) {
-      directory = resolve(config.root, "asset-sources/lab");
+      directory = resolve(config.root, "asset-sources");
       if (config.publicDir && existsSync(resolve(config.publicDir, "lab")))
-        throw new Error("Move lab artwork to asset-sources/lab; public files are deployed to players.");
+        throw new Error("Move lab artwork to asset-sources; public files are deployed to players.");
     },
     configureServer: install,
     configurePreviewServer: install,

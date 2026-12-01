@@ -48,7 +48,6 @@
     "optimize:outposts": "node scripts/outposts/optimize-outpost.mjs",
     "verify:outposts": "node scripts/outposts/verify-outpost.mjs",
     "prove:day-end": "node ./scripts/prove-lab-day-end.mjs",
-    "prove:season-one": "node ./scripts/prove-season-one.mjs",
     "prove:map-context": "node ./scripts/sheet-map/prove.mjs",
     "build:app-backgrounds": "node ./asset-sources/app-backgrounds/build.mjs",
     "brand:surfaces": "tsx scripts/build-brand-surfaces.ts",

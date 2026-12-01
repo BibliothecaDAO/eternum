@@ -35,7 +35,7 @@ export async function buildResourceHistory() {
   const expected = Object.values(entries)
     .flatMap((entry) => (entry.url ? [entry.url.split("/").pop()] : []))
     .sort();
-  const actual = (await readdir(`${repo}/apps/game/asset-sources/lab/rss-icons/history`)).sort();
+  const actual = (await readdir(`${repo}/apps/game/asset-sources/rss-icons/history`)).sort();
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("Missing or unwired historical artwork.");
   console.log(
     `Historical set: ${expected.length} pinned committed images and the SAT glyph, ${meanings.length} resources.`,

@@ -259,7 +259,7 @@ export const LAB_SCREENS = {
   "preseason-invited-pick": { signedIn: true, games: [] },
   "preseason-testnet": { signedIn: false, games: [liveTestnet] },
   "preseason-testnet-chosen": { signedIn: true, games: [liveTestnet] },
-  fragments: { signedIn: true, games: [] },
+  fragments: { signedIn: true, games: [frontier(true)] },
   home: { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   // Play for a player with the longest name an account takes (packages/identity account-rules), with the install
   // notice: the desktop bar must hold both at its narrowest width.
