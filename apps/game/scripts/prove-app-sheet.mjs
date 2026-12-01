@@ -165,7 +165,7 @@ const OPENING_PAGES = [
         {
           name: "fragments-pay",
           path: FRAGMENTS_SHOP,
-          pressing: { after: "[data-fragment-packs]", selector: '[data-buy-fragments="1000"]' },
+          pressing: { after: "[data-fragment-packs]", selector: '[data-offer-buy="fragments:1000"]' },
           shown: "[data-shop-checkout-drawer]",
         },
       ]

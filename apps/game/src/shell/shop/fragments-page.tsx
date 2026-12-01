@@ -1,21 +1,33 @@
 import "./fragments-page.css";
 
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ANCIENT_SEAL, STORE_PRODUCTS, formatCharge, formatDollars } from "@bibliothecadao/types";
-import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import { ANCIENT_SEAL, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
-import { SEAL_ART_URL, shopPackArt, shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
+import { Icon } from "@/ui/design-system/icon";
 import {
   FragmentTile,
   OfferCard,
+  OfferNote,
   OfferPair,
   OfferSection,
   OfferShelf,
+  OfferShelves,
+  offerTarget,
   PackTile,
   ShopOffers,
+  type OfferBuy,
 } from "@/ui/features/frontier/shop/shop-offers";
+import {
+  firstSealFor,
+  SealConfirm,
+  sealPrices,
+  sealSales,
+  type SealFor,
+} from "@/ui/features/frontier/shop/shop-confirm";
 import {
   packRetailCents,
   packSavingsPercent,
@@ -40,6 +52,7 @@ import { SEASON_SPENDS_FRAGMENTS, questBonusPercentOf } from "../season";
 import { usePayer } from "../value/use-payer";
 import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
 import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
+import { APP_CONFIRM_SURFACE } from "./app-confirm-surface";
 import { APP_GIFT_SURFACE } from "./app-gift-surface";
 import { GiftedSealCodesList } from "./gifted-seal-codes-list";
 import { useSealFragments, type SealCall, type SealFragments } from "./seal-fragments";
@@ -240,61 +253,24 @@ const useOwnedOffers = (game: ShopGameRef | null): OwnedOffers => {
   return { seal: state?.ancient_seal === true, welcome: state?.welcome_pack === true };
 };
 
-const DirectBuy = ({
-  cents,
-  target,
-  gift,
-  showBuyAction,
-  canBuyNow,
-  onBuy,
-}: {
-  cents: number;
-  target: string;
-  gift?: IconMeaning;
-  showBuyAction: boolean;
-  canBuyNow: boolean;
-  onBuy: () => void;
-}) =>
-  showBuyAction ? (
-    <AppButton kind="primary" icon={gift} disabled={!canBuyNow} data-direct-buy={target} onClick={onBuy}>
-      {gift ? SHOP_WORDS.giftAction(cents) : formatDollars(cents)}
-    </AppButton>
-  ) : (
-    <span className="shop-offers__price">{formatDollars(cents)}</span>
-  );
-
-const SEAL_FRAGMENTS = nativeFragmentConstants.SEAL_FRAGMENTS;
-
 const SEAL_CALL_WORDS = {
   buy_seal: { busy: SHOP_WORDS.getting, failed: SHOP_WORDS.passFailed },
   buy_gift_seal: { busy: SHOP_WORDS.gifting, failed: SHOP_WORDS.giftFailed },
 } satisfies Record<SealCall, { busy: string; failed: string }>;
 
-const SealFragmentsBuy = ({ spend, call, label }: { spend: SealFragments; call: SealCall; label: string }) => (
-  <AppButton
-    kind="secondary"
-    icon="fragment"
-    data-buy-seal-fragments={call}
-    disabled={spend.fragments < SEAL_FRAGMENTS || (spend.sending !== null && spend.sending !== call)}
-    busy={spend.sending === call ? SEAL_CALL_WORDS[call].busy : undefined}
-    onClick={() => spend.buy(call)}
-  >
-    {label}
-  </AppButton>
-);
+const sealCallOf = (spend: SealFragments | null, call: SealCall) => ({
+  spend: spend && (() => spend.buy(call)),
+  busy: spend?.sending ? SEAL_CALL_WORDS[spend.sending].busy : undefined,
+});
 
-const SealNote = ({ spend, gift }: { spend: SealFragments | null; gift: boolean }) =>
-  spend?.failed ? (
-    <AppNotice tone="bad" line={SEAL_CALL_WORDS[spend.failed].failed} />
-  ) : gift ? (
-    <GiftNote />
-  ) : undefined;
-
-const GiftNote = () => <span className="shop-offers__section-cue">{SHOP_WORDS.giftNote}</span>;
+const SealNote = ({ spend, gift }: { spend: SealFragments | null; gift: boolean }) => {
+  if (spend?.failed) return <OfferNote tone="bad" line={SEAL_CALL_WORDS[spend.failed].failed} />;
+  return gift ? <OfferNote line={SHOP_WORDS.giftNote} /> : null;
+};
 
 const WelcomeNote = ({ owned, showBuyAction }: { owned: OwnedOffers; showBuyAction: boolean }) => {
-  if (owned.welcome) return showBuyAction ? <GiftNote /> : null;
-  return owned.seal ? <span className="shop-offers__section-cue">{SHOP_WORDS.bonusHeld(ANCIENT_SEAL)}</span> : null;
+  if (owned.welcome) return showBuyAction ? <OfferNote line={SHOP_WORDS.giftNote} /> : null;
+  return owned.seal ? <OfferNote line={SHOP_WORDS.bonusHeld(ANCIENT_SEAL)} /> : null;
 };
 
 const ShopGallery = ({
@@ -318,8 +294,19 @@ const ShopGallery = ({
 }) => {
   const giftsQuery = useGiftedSealCodes(owner);
   const gifts = giftsQuery.data?.gifts ?? [];
-  const buying = { showBuyAction, canBuyNow };
   const sealSpend = useSealFragments(game, owner);
+  const [sealFor, setSealFor] = useState<SealFor | null>(null);
+  const sales = sealSales({
+    held: owned.seal,
+    me: sealCallOf(sealSpend, "buy_seal"),
+    gift: sealCallOf(sealSpend, "buy_gift_seal"),
+    dollars: showBuyAction,
+  });
+  const sealSale = sales.me ?? sales.gift;
+  const buy = (target: DirectPurchaseTarget): OfferBuy | null =>
+    showBuyAction
+      ? { target: offerTarget.direct(target), disabled: !canBuyNow, onBuy: () => onBuyDirect(target) }
+      : null;
   return (
     <div className="shop-spend" data-shop-spend>
       <ShopOffers surface="app">
@@ -332,24 +319,10 @@ const ShopGallery = ({
             owned={owned.welcome}
             savings={packSavingsPercent("Welcome")}
             wasCents={packRetailCents("Welcome")}
-            actions={
-              owned.welcome ? (
-                <DirectBuy
-                  {...buying}
-                  cents={SHOP_PACK_PRICE_CENTS.Welcome}
-                  target="gift:pack:Welcome"
-                  gift={shopPackMeaning("Welcome")}
-                  onBuy={() => onBuyDirect({ kind: "pack", packId: "Welcome", gift: true })}
-                />
-              ) : (
-                <DirectBuy
-                  {...buying}
-                  cents={SHOP_PACK_PRICE_CENTS.Welcome}
-                  target="pack:Welcome"
-                  onBuy={() => onBuyDirect({ kind: "pack", packId: "Welcome" })}
-                />
-              )
-            }
+            prices={[{ dollars: SHOP_PACK_PRICE_CENTS.Welcome }]}
+            buy={buy(
+              owned.welcome ? { kind: "pack", packId: "Welcome", gift: true } : { kind: "pack", packId: "Welcome" },
+            )}
             note={<WelcomeNote owned={owned} showBuyAction={showBuyAction} />}
           />
           <OfferCard
@@ -360,90 +333,56 @@ const ShopGallery = ({
             owned={owned.seal}
             savings={null}
             wasCents={null}
-            actions={
-              owned.seal ? (
-                <>
-                  <DirectBuy
-                    {...buying}
-                    cents={SEAL_PRICE_CENTS}
-                    target="gift:seal"
-                    gift="final-seal"
-                    onBuy={() => onBuyDirect({ kind: "seal", gift: true })}
-                  />
-                  {sealSpend && (
-                    <SealFragmentsBuy
-                      spend={sealSpend}
-                      call="buy_gift_seal"
-                      label={`${SHOP_WORDS.giftPass} · ${formatCharge(SEAL_FRAGMENTS)}`}
-                    />
-                  )}
-                </>
-              ) : (
-                <>
-                  <DirectBuy
-                    {...buying}
-                    cents={SEAL_PRICE_CENTS}
-                    target="seal"
-                    onBuy={() => onBuyDirect({ kind: "seal" })}
-                  />
-                  {sealSpend && (
-                    <SealFragmentsBuy spend={sealSpend} call="buy_seal" label={formatCharge(SEAL_FRAGMENTS)} />
-                  )}
-                  {sealSpend && (
-                    <SealFragmentsBuy
-                      spend={sealSpend}
-                      call="buy_gift_seal"
-                      label={`${SHOP_WORDS.giftShort} · ${formatCharge(SEAL_FRAGMENTS)}`}
-                    />
-                  )}
-                </>
-              )
+            prices={sealSale ? sealPrices(sealSale) : [{ dollars: SEAL_PRICE_CENTS }]}
+            buy={
+              sealSale && {
+                target: offerTarget.direct(sealSale.target),
+                disabled: (!canBuyNow && sealSpend === null) || (sealSpend?.sending ?? null) !== null,
+                onBuy: () => setSealFor(firstSealFor(sales)),
+              }
             }
             note={<SealNote spend={sealSpend} gift={owned.seal && showBuyAction} />}
           />
         </OfferPair>
-        <OfferSection title={SHOP_WORDS.packsHeading}>
-          <OfferShelf data-app-shop-packs="">
-            {REPEATABLE_SHOP_PACKS.map((packId) => (
-              <PackTile
-                key={packId}
-                packId={packId}
-                actions={
-                  <DirectBuy
-                    {...buying}
-                    cents={SHOP_PACK_PRICE_CENTS[packId]}
-                    target={`pack:${packId}`}
-                    onBuy={() => onBuyDirect({ kind: "pack", packId })}
-                  />
-                }
-              />
-            ))}
-          </OfferShelf>
-        </OfferSection>
-        {showBuyAction && (
-          <OfferSection title={SHOP_WORDS.fragmentsHeading}>
-            <OfferShelf data-fragment-packs="">
-              {FRAGMENT_PRODUCTS.map(([product, pack]) => (
-                <FragmentTile
-                  key={product}
-                  product={product}
-                  fragments={pack.fragments}
-                  actions={
-                    <AppButton
-                      kind="primary"
-                      disabled={!canBuyNow}
-                      data-buy-fragments={pack.fragments}
-                      onClick={() => onBuyFragments(pack.fragments)}
-                    >
-                      {formatDollars(pack.cents)}
-                    </AppButton>
-                  }
-                />
+        <OfferShelves>
+          <OfferSection title={SHOP_WORDS.packsHeading} tiles={REPEATABLE_SHOP_PACKS.length}>
+            <OfferShelf data-app-shop-packs="">
+              {REPEATABLE_SHOP_PACKS.map((packId) => (
+                <PackTile key={packId} packId={packId} buy={buy({ kind: "pack", packId })} />
               ))}
             </OfferShelf>
           </OfferSection>
-        )}
+          {showBuyAction && (
+            <OfferSection title={SHOP_WORDS.fragmentsHeading} tiles={FRAGMENT_PRODUCTS.length}>
+              <OfferShelf data-fragment-packs="">
+                {FRAGMENT_PRODUCTS.map(([product, pack]) => (
+                  <FragmentTile
+                    key={product}
+                    product={product}
+                    buy={{
+                      target: offerTarget.fragments(pack.fragments),
+                      disabled: !canBuyNow,
+                      onBuy: () => onBuyFragments(pack.fragments),
+                    }}
+                  />
+                ))}
+              </OfferShelf>
+            </OfferSection>
+          )}
+        </OfferShelves>
       </ShopOffers>
+      {sealFor && (
+        <SealConfirm
+          surface={APP_CONFIRM_SURFACE}
+          sales={sales}
+          sealFor={sealFor}
+          onSealFor={setSealFor}
+          fragments={sealSpend?.fragments ?? 0}
+          webCheckout={showBuyAction}
+          onCheckout={onBuyDirect}
+          onDone={() => setSealFor((current) => (current === sealFor ? null : current))}
+        />
+      )}
       <div className="shop-code-column">
         <SealCodeCard owner={owner} embedded />
         {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />}

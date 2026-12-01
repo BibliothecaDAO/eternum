@@ -1,0 +1,15 @@
+.shop-confirm {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.shop-confirm-art {
+  display: grid;
+  place-items: center;
+}
+
+.shop-confirm__body {
+  display: flex;
+  flex-direction: column;
+  gap: theme(spacing.3);
+}

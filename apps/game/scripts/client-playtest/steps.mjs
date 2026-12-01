@@ -1077,12 +1077,12 @@ async function getThePass({ browser }) {
     browser.tapPlace("Shop");
     shop = { name: "Shop" };
   }
-  const pass = await readUntil(
-    () => browser.read(sheetButton(`${wordAt("SHOP_WORDS.getSealShort")}$`)),
-    Boolean,
-    SHEET_WAIT_MS,
-  );
-  if (!pass) return { shop: shop.name, pass };
+  const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
+  if (!card) return { shop: shop.name, card };
+  browser.tap(card.offset);
+  const pay = `^${wordTemplateAt("SHOP_WORDS.payFragments", ["[0-9,]+ \\S+"])}$`;
+  const pass = await readUntil(() => browser.read(sheetButton(pay, "[data-shop-confirm]")), Boolean, SHEET_WAIT_MS);
+  if (!pass) return { shop: shop.name, card: card.name, pass };
   watchFor(browser, "pass-held", passHeld);
   browser.tap(pass.offset);
   return {
@@ -1091,6 +1091,17 @@ async function getThePass({ browser }) {
     region: browser.read(sheetRegion('[data-kit-sheet] [data-shop-offer="seal"]')),
   };
 }
+
+const SEAL_CARD = `JSON.stringify((() => {
+  const card = document.querySelector('[data-kit-sheet] [data-offer-buy="seal"]');
+  if (!card) return null;
+  card.scrollIntoView({ block: "nearest" });
+  const rect = card.getBoundingClientRect();
+  return {
+    name: card.getAttribute("data-offer-buy"),
+    offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)],
+  };
+})())`;
 
 const passHeld = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuySeal").at(-1);

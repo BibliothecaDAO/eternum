@@ -17,7 +17,7 @@ export interface SealFragments {
   readonly fragments: number;
   readonly sending: SealCall | null;
   readonly failed: SealCall | null;
-  readonly buy: (call: SealCall) => void;
+  readonly buy: (call: SealCall) => Promise<void>;
 }
 
 export const useSealFragments = (game: ShopGameRef | null, owner: string): SealFragments | null => {
@@ -28,10 +28,10 @@ export const useSealFragments = (game: ShopGameRef | null, owner: string): SealF
   const [sent, setSent] = useState<{ call: SealCall; failed: boolean } | null>(null);
   if (!game || fragments === null) return null;
 
-  const buy = (call: SealCall) => {
+  const buy = async (call: SealCall) => {
     if (sent && !sent.failed) return;
     setSent({ call, failed: false });
-    sendSealCall(game, owner, call, sent !== null).then(
+    await sendSealCall(game, owner, call, sent !== null).then(
       (block) => {
         if (block === null) void directory.refetch();
         else awaitDirectoryBlock(block);

@@ -2025,7 +2025,7 @@ it("displays held Fragments on the HUD realm card and closed shop when fragment 
     );
     expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
     expect(document.querySelector("[data-shop-get-fragments]")).toBeNull();
-    expect(document.querySelector("[data-buy-seal-fragments]")).toBeNull();
+    expect(document.querySelector("[data-offer-buy]")).toBeNull();
   } finally {
     window.history.replaceState(null, "", route);
   }

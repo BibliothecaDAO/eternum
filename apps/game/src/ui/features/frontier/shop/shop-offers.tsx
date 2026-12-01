@@ -1,10 +1,11 @@
 import "./shop-offers.css";
 
-import type { ReactNode } from "react";
-import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { formatDollars, formatExact, type STORE_PRODUCTS } from "@bibliothecadao/types";
+import type { CSSProperties, ReactNode } from "react";
+import { SHOP_PACK_PRICE_CENTS, type ShopItemKind, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { formatCharge, formatDollars, formatExact, STORE_PRODUCTS } from "@bibliothecadao/types";
 
 import { fragmentBundleArt, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
+import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { Icon } from "@/ui/design-system/icon";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 
@@ -16,6 +17,12 @@ import {
   type OfferItem,
 } from "../value/shop-items";
 
+export const OfferNote = ({ line, tone }: { line: string; tone?: "good" | "bad" }) => (
+  <span className="shop-offers__note" data-tone={tone}>
+    {line}
+  </span>
+);
+
 export const ShopOffers = ({ surface, children }: { surface: "app" | "hud"; children: ReactNode }) => (
   <div className="shop-offers" data-offer-surface={surface}>
     {children}
@@ -24,8 +31,25 @@ export const ShopOffers = ({ surface, children }: { surface: "app" | "hud"; chil
 
 export const OfferPair = ({ children }: { children: ReactNode }) => <div className="shop-offers__pair">{children}</div>;
 
-export const OfferSection = ({ title, cue, children }: { title: string; cue?: string; children: ReactNode }) => (
-  <section className="shop-offers__section">
+export const OfferShelves = ({ children }: { children: ReactNode }) => (
+  <div className="shop-offers__shelves">{children}</div>
+);
+
+export const OfferSection = ({
+  title,
+  cue,
+  tiles,
+  children,
+}: {
+  title: string;
+  cue?: string;
+  tiles?: number;
+  children: ReactNode;
+}) => (
+  <section
+    className="shop-offers__section"
+    style={tiles === undefined ? undefined : ({ "--shelf-tiles": tiles } as CSSProperties)}
+  >
     <header className="shop-offers__section-head">
       <h3 className="shop-offers__section-title">{title}</h3>
       {cue && <span className="shop-offers__section-cue">{cue}</span>}
@@ -34,11 +58,76 @@ export const OfferSection = ({ title, cue, children }: { title: string; cue?: st
   </section>
 );
 
-export const OfferShelf = ({ children, ...data }: { children: ReactNode } & Record<`data-${string}`, string>) => (
-  <ul className="shop-offers__shelf" {...data}>
+type DataAttributes = { [key: `data-${string}`]: string | undefined };
+
+export const OfferShelf = ({ children, ...data }: { children: ReactNode } & DataAttributes) => (
+  <div className="shop-offers__shelf" {...data}>
     {children}
-  </ul>
+  </div>
 );
+
+export type OfferPrice = { readonly dollars: number } | { readonly fragments: number };
+
+export const offerTarget = {
+  direct: (target: DirectPurchaseTarget) =>
+    `${target.gift ? "gift:" : ""}${target.kind === "seal" ? "seal" : `pack:${target.packId}`}`,
+  fragments: (fragments: number) => `fragments:${fragments}`,
+  item: (kind: ShopItemKind) => `item:${kind}`,
+};
+
+export type OfferBuy = { readonly target: string; readonly onBuy: () => void; readonly disabled?: boolean };
+
+const BuyCard = ({
+  className,
+  buy,
+  children,
+  ...data
+}: { className: string; buy: OfferBuy | null; children: ReactNode } & DataAttributes) =>
+  buy ? (
+    <button
+      type="button"
+      className={className}
+      data-offer-buy={buy.target}
+      disabled={buy.disabled}
+      onClick={buy.onBuy}
+      {...data}
+    >
+      {children}
+    </button>
+  ) : (
+    <div className={className} {...data}>
+      {children}
+    </div>
+  );
+
+const PriceFigure = ({ price }: { price: OfferPrice }) =>
+  "dollars" in price ? (
+    <span>{formatDollars(price.dollars)}</span>
+  ) : (
+    <span className="shop-offers__price-fragments" aria-label={SHOP_WORDS.fragments(price.fragments)}>
+      <Icon name="fragment" size={18} />
+      {formatCharge(price.fragments)}
+    </span>
+  );
+
+const PriceTag = ({
+  prices,
+  gift,
+  wasCents = null,
+}: {
+  prices: readonly OfferPrice[];
+  gift: boolean;
+  wasCents?: number | null;
+}) =>
+  prices.length > 0 && (
+    <span className="shop-offers__price-tag" data-offer-price="">
+      {gift && <span>{SHOP_WORDS.giftShort}</span>}
+      {prices.map((price) => (
+        <PriceFigure key={"dollars" in price ? "dollars" : "fragments"} price={price} />
+      ))}
+      {wasCents !== null && <s className="shop-offers__was">{formatDollars(wasCents)}</s>}
+    </span>
+  );
 
 const SaveBadge = ({ percent }: { percent: number }) => (
   <span className="shop-offers__save">{SHOP_WORDS.saveBadge(percent)}</span>
@@ -59,7 +148,8 @@ export const OfferCard = ({
   owned,
   savings,
   wasCents,
-  actions,
+  prices,
+  buy,
   note,
 }: {
   offer: "seal" | "Welcome";
@@ -69,30 +159,64 @@ export const OfferCard = ({
   owned: boolean;
   savings: number | null;
   wasCents: number | null;
-  actions: ReactNode;
+  prices: readonly OfferPrice[];
+  buy: OfferBuy | null;
   note?: ReactNode;
 }) => (
-  <section className="shop-offers__card" data-shop-offer={offer} data-owned={owned ? "" : undefined}>
+  <BuyCard className="shop-offers__card" buy={buy} data-shop-offer={offer} data-owned={owned ? "" : undefined}>
     {owned ? <OwnedRibbon /> : <span className="shop-offers__ribbon">{SHOP_WORDS.oncePerSeason}</span>}
     <img className="shop-offers__card-art" src={art} alt="" />
-    <div className="shop-offers__card-copy">
-      <h3 className="shop-offers__card-title">{title}</h3>
-      <ul className="shop-offers__perks">
+    <span className="shop-offers__card-copy">
+      <span className="shop-offers__card-title">{title}</span>
+      <span className="shop-offers__perks">
         {perks.map((perk) => (
-          <li key={perk.line} className="shop-offers__perk">
+          <span key={perk.line} className="shop-offers__perk">
             <Icon name={perk.icon} size={26} />
             <span>{perk.line}</span>
-          </li>
+          </span>
         ))}
-      </ul>
-      <div className="shop-offers__actions">
-        {actions}
-        {!owned && wasCents !== null && <s className="shop-offers__was">{formatDollars(wasCents)}</s>}
-      </div>
+      </span>
       {note}
-    </div>
+    </span>
+    <PriceTag prices={prices} gift={owned} wasCents={owned ? null : wasCents} />
     {!owned && savings !== null && <SaveBadge percent={savings} />}
-  </section>
+  </BuyCard>
+);
+
+export const OfferTile = ({
+  art,
+  name,
+  details,
+  corner,
+  ribbon,
+  best,
+  prices,
+  buy,
+  ...data
+}: {
+  art: ReactNode;
+  name: ReactNode;
+  details?: ReactNode;
+  corner?: ReactNode;
+  ribbon?: string;
+  best?: boolean;
+  prices: readonly OfferPrice[];
+  buy: OfferBuy | null;
+} & DataAttributes) => (
+  <BuyCard className="shop-offers__tile" buy={buy} data-best={best ? "" : undefined} {...data}>
+    {ribbon && (
+      <span className="shop-offers__ribbon" data-tone="hot">
+        {ribbon}
+      </span>
+    )}
+    <span className="shop-offers__tile-frame">
+      {art}
+      {corner}
+    </span>
+    <span className="shop-offers__tile-name">{name}</span>
+    {details}
+    <PriceTag prices={prices} gift={false} />
+  </BuyCard>
 );
 
 const PackContentChips = ({ packId }: { packId: ShopPackId }) => (
@@ -106,45 +230,40 @@ const PackContentChips = ({ packId }: { packId: ShopPackId }) => (
   </span>
 );
 
-export const PackTile = ({ packId, actions }: { packId: ShopPackId; actions: ReactNode }) => {
+export const PackTile = ({ packId, buy }: { packId: ShopPackId; buy: OfferBuy | null }) => {
   const savings = packSavingsPercent(packId);
-  const best = packId === BEST_VALUE_PACK;
   return (
-    <li className="shop-offers__tile" data-shop-pack={packId} data-best={best ? "" : undefined}>
-      {best && (
-        <span className="shop-offers__ribbon" data-tone="hot">
-          {SHOP_WORDS.bestValue}
-        </span>
-      )}
-      <span className="shop-offers__tile-frame">
-        <img className="shop-offers__tile-art" src={shopPackArt(packId)} alt="" loading="lazy" />
-        {savings !== null && <SaveBadge percent={savings} />}
-      </span>
-      <span className="shop-offers__tile-name">{SHOP_WORDS.packs[packId]}</span>
-      {packHoldsSeveralKinds(packId) && <PackContentChips packId={packId} />}
-      <span className="shop-offers__tile-actions">{actions}</span>
-    </li>
+    <OfferTile
+      data-shop-pack={packId}
+      art={<img className="shop-offers__tile-art" src={shopPackArt(packId)} alt="" loading="lazy" />}
+      corner={savings !== null && <SaveBadge percent={savings} />}
+      ribbon={packId === BEST_VALUE_PACK ? SHOP_WORDS.bestValue : undefined}
+      best={packId === BEST_VALUE_PACK}
+      name={SHOP_WORDS.packs[packId]}
+      details={packHoldsSeveralKinds(packId) && <PackContentChips packId={packId} />}
+      prices={[{ dollars: SHOP_PACK_PRICE_CENTS[packId] }]}
+      buy={buy}
+    />
   );
 };
 
-export const FragmentTile = ({
-  product,
-  fragments,
-  actions,
-}: {
-  product: keyof typeof STORE_PRODUCTS;
-  fragments: number;
-  actions: ReactNode;
-}) => (
-  <li className="shop-offers__tile" data-fragment-bundle={fragments}>
-    <img className="shop-offers__tile-art" src={fragmentBundleArt(product)} alt="" loading="lazy" />
-    <span className="shop-offers__tile-name shop-offers__tile-name--amount">
-      <Icon name="fragment" size={22} />
-      {formatExact(fragments)}
-    </span>
-    <span className="shop-offers__tile-actions">{actions}</span>
-  </li>
-);
+export const FragmentTile = ({ product, buy }: { product: keyof typeof STORE_PRODUCTS; buy: OfferBuy | null }) => {
+  const { fragments, cents } = STORE_PRODUCTS[product];
+  return (
+    <OfferTile
+      data-fragment-bundle={String(fragments)}
+      art={<img className="shop-offers__tile-art" src={fragmentBundleArt(product)} alt="" loading="lazy" />}
+      name={
+        <span className="shop-offers__tile-amount">
+          <Icon name="fragment" size={22} />
+          {formatExact(fragments)}
+        </span>
+      }
+      prices={[{ dollars: cents }]}
+      buy={buy}
+    />
+  );
+};
 
 const RewardGrid = ({ rewards }: { rewards: readonly OfferItem[] }) => (
   <ul className="shop-offers__rewards">
