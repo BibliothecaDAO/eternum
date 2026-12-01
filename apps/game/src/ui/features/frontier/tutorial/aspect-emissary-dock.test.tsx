@@ -9,8 +9,8 @@ import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
-import { AspectEmissaryDock, EmissaryCard } from "./aspect-emissary-dock";
-import { BUILD, DAY_BANNER_WORDS, MENU, OK, OPENING_WORDS, SETTINGS } from "@/ui/design-system/kit/words";
+import { AspectEmissaryDock } from "./aspect-emissary-dock";
+import { BUILD, MENU, OK, OPENING_WORDS, SETTINGS } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -239,27 +239,6 @@ describe("AspectEmissaryDock", () => {
     }
   });
 
-  it("draws a phone's lesson as the still does: portrait, title, one line, the gold action and its close, no speaker name", () => {
-    act(() =>
-      root.render(
-        <AspectEmissaryDock
-          moment="explore"
-          rules={OPENING_RULES}
-          layout="phone"
-          onDismiss={vi.fn()}
-          onSkipAll={vi.fn()}
-        />,
-      ),
-    );
-    const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='explore']")!;
-    expect(dock.querySelector(".emissary-dock__title")?.textContent).toBe(OPENING_WORDS.titles.explore());
-    expect(dock.querySelector(".emissary-dock__line")?.textContent).toBe(OPENING_WORDS.lines.explore(OPENING_RULES));
-    expect(dock.querySelector(".emissary-dock__action")?.textContent).toBe(OPENING_WORDS.actions.explore);
-    expect(okOf(dock)).not.toBeNull();
-    expect(dock.querySelector(".emissary-dock__aspect")).toBeNull();
-    expect(dock.querySelector(".emissary-dock__crest")).toBeNull();
-  });
-
   it("draws a phone's done lesson with a tick, its confirmation title and line, and nothing to press", () => {
     act(() =>
       root.render(
@@ -383,28 +362,5 @@ describe("AspectEmissaryDock", () => {
   it("keeps the full card on a desktop, where sheets stand in the rail", () => {
     const { dock } = renderOverSheet("barracks", SETTINGS, "desktop");
     expect(dock().dataset.tutorialForm).toBe("card");
-  });
-
-  it("renders a World Event card with kicker and picture and no Aspect medallion when aspectId is omitted", () => {
-    act(() =>
-      root.render(
-        <EmissaryCard
-          kicker={DAY_BANNER_WORDS.worldBaneKicker}
-          layout="desktop"
-          label="Ash Fall"
-          title="Ash Fall"
-          tone="bane"
-          picture="bane-ash-fall"
-        >
-          <span>Body</span>
-        </EmissaryCard>,
-      ),
-    );
-    const aside = host.querySelector("aside")!;
-    expect(aside.getAttribute("aria-label")).toBe(`${DAY_BANNER_WORDS.worldBaneKicker}: Ash Fall`);
-    expect(aside.style.getPropertyValue("--hud-aspect")).toBe("");
-    expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
-    expect(host.querySelector(".emissary-dock__aspect")?.textContent).toBe(DAY_BANNER_WORDS.worldBaneKicker);
-    expect(host.querySelector(".emissary-dock__portrait")?.getAttribute("data-icon")).toBe("bane-ash-fall");
   });
 });

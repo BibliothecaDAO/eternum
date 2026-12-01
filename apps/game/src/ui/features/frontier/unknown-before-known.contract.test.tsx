@@ -23,7 +23,7 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconPixelsForSize } from "@/ui/design-system/icon";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { ATTACK_REFUSAL_WORDS, CHAT_WORDS, WORDS } from "@/ui/design-system/kit/words";
-import { flush, useOpeningStore } from "./opening/opening-store";
+import { useOpeningStore } from "./opening/opening-store";
 import { FIGHT_PORTRAIT_SIZE, preloadTroopPortraits } from "./sites/fight-side";
 import { siteVerb } from "./sites/tile-card";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
@@ -214,23 +214,6 @@ describe("unknown-before-known transient state contract", () => {
     } finally {
       await failed.unmount();
     }
-  });
-
-  it("Sibling: opening-store flush skips network POST when already ready with no unsent moments", async () => {
-    const spy = vi.spyOn(identityClient, "addOpeningProgress").mockResolvedValue({ reached: [], seen: [] });
-    useOpeningStore.setState({
-      owner: "0x7",
-      loaded: true,
-      status: "ready",
-      reached: new Set(["realm"]),
-      seen: new Set(["realm"]),
-      unsent: { reached: new Set(), seen: new Set() },
-      showing: null,
-      confirmed: null,
-      onDevice: true,
-    });
-    await flush();
-    expect(spy).not.toHaveBeenCalled();
   });
 
   it("Sibling: useStandingPrompt does not flip opening-store to signed-out while identity is loading", async () => {

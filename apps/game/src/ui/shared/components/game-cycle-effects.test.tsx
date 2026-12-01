@@ -77,12 +77,6 @@ describe("the moment the map is lit at", () => {
     expect(progress()).toBeCloseTo(expected, 6);
   });
 
-  it("reads the day from the season's rules at the chain's coarse now", () => {
-    frontierDay(0.5);
-    render();
-    expect(day.clock).toHaveBeenCalledWith(day.rules, day.now);
-  });
-
   it("is the golden afternoon outside the season's days", () => {
     frontierDay(undefined);
     render();

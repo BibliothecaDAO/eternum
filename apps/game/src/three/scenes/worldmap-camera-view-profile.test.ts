@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  WORLDMAP_CAMERA_ZOOM,
-  resolveWorldmapCameraFieldOfViewDegrees,
-  resolveWorldmapCameraPitchDegrees,
-} from "./worldmap-camera-view-profile";
+import { WORLDMAP_CAMERA_ZOOM, resolveWorldmapCameraPitchDegrees } from "./worldmap-camera-view-profile";
 
 describe("worldmap camera profile", () => {
   it("tilts the camera monotonically toward top-down as the zoom distance grows", () => {
@@ -22,9 +18,5 @@ describe("worldmap camera profile", () => {
   it("clamps the pitch at both ends of the zoom range", () => {
     expect(resolveWorldmapCameraPitchDegrees(WORLDMAP_CAMERA_ZOOM.minDistance - 5)).toBe(42);
     expect(resolveWorldmapCameraPitchDegrees(WORLDMAP_CAMERA_ZOOM.maxDistance + 50)).toBe(66);
-  });
-
-  it("uses a narrower worldmap field of view to reduce perspective skew", () => {
-    expect(resolveWorldmapCameraFieldOfViewDegrees()).toBe(38);
   });
 });

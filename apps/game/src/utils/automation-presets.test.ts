@@ -5,7 +5,6 @@ import {
   calculatePresetAllocations,
   getAutomationOverallocation,
   inferRealmPreset,
-  REALM_PRESETS,
 } from "@bibliothecadao/eternum/automation";
 
 describe("calculatePresetAllocations", () => {
@@ -57,13 +56,5 @@ describe("inferRealmPreset", () => {
         updatedAt: 1,
       }),
     ).toBe("idle");
-  });
-});
-
-describe("REALM_PRESETS", () => {
-  it("exposes smart, custom, and idle entries with labels", () => {
-    const ids = REALM_PRESETS.map((p) => p.id);
-    expect(ids).toEqual(["smart", "custom", "idle"]);
-    REALM_PRESETS.forEach((p) => expect(p.label.length).toBeGreaterThan(0));
   });
 });

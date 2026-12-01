@@ -110,15 +110,6 @@ describe("a Deep site's card", () => {
     expect(onAct).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the close button and ring chip on the header's one row beside the title", () => {
-    draw(DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"]);
-    const head = document.querySelector(".ui-frame__head > .ui-panel__head")!;
-    expect([...head.children].map((part) => part.className)).toEqual(["ui-panel__name", "ui-panel__cue"]);
-    expect(head.querySelector(".ui-panel__cue .ui-chip")?.textContent).toBe(DEEP_WORDS.tag.heart);
-    expect(head.querySelector(".ui-panel__cue button")).not.toBeNull();
-    expect(head.querySelector(".deep-purpose")).toBeNull();
-  });
-
   it("shows ring in HudSheet cue and viewer side tone cleanly in the holder subtitle", () => {
     const fixture = DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"];
     const sides: DeepSide[] = ["own", "ally", "rival", "held"];

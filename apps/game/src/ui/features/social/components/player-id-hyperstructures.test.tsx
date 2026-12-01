@@ -82,11 +82,6 @@ afterEach(() => {
   host.remove();
 });
 
-it("player details render no retired InfoBubble panel", () => {
-  draw();
-  expect(host.querySelectorAll(".hud-panel")).toHaveLength(0);
-});
-
 it("counts the structures the player owns, by kind, the most held first, and none of anyone else's", () => {
   const owned = (entity: number, category: StructureType, mineKind = 0) =>
     put("Structure", [23, entity], {

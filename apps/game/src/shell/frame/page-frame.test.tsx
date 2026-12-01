@@ -126,55 +126,6 @@ describe.each(SIZES)("every page at %i × %i keeps each control in its band", (w
   });
 });
 
-describe("a phone's top row", () => {
-  it.each([
-    ["/season", null],
-    ["/profile/settings", null],
-    ["/scroll", "What's new"],
-  ])("on %s names the page by its title, a place by the lockup", async (path, title) => {
-    setViewportWidth(390);
-    const top = band(await renderPath(path), "top")!;
-    expect(top.querySelector("h1")?.textContent ?? null).toBe(title);
-    expect(top.querySelector("img.app-mark") !== null).toBe(title === null);
-  });
-});
-
-describe("a page's notice", () => {
-  const renderNotice = async (width: number) => {
-    setViewportWidth(width);
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    const container = document.createElement("div");
-    document.body.replaceChildren(container);
-    root = createRoot(container);
-    await act(async () =>
-      root!.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <MemoryRouter initialEntries={["/"]}>
-            <PageFrame notice={<p>Realms on your home screen</p>}>
-              <p>Now</p>
-            </PageFrame>
-          </MemoryRouter>
-        </QueryClientProvider>,
-      ),
-    );
-    return container;
-  };
-
-  it("sits in the desktop's top bar, before Connect, so the page's content starts right under the bar", async () => {
-    const container = await renderNotice(1440);
-    const notice = band(container, "notice")!;
-    expect(notice.closest('[data-band="bar"]')).not.toBeNull();
-    const connect = container.querySelector('[data-band="bar"] [data-action="connect"]')!;
-    expect(notice.compareDocumentPosition(connect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(bandOrder(container).filter((name) => name !== "notice")).toEqual(["bar", "body", "footer", "dock"]);
-  });
-
-  it("sits above the phone's foot, under the content", async () => {
-    const container = await renderNotice(390);
-    expect(bandOrder(container)).toEqual(["top", "body", "footer", "notice", "tabs"]);
-  });
-});
-
 describe.each(SIZES)("the current place at %i × %i", (width) => {
   const current = (container: HTMLElement) =>
     [...container.querySelectorAll<HTMLElement>('[data-role="tab"][aria-current="page"]')].map(

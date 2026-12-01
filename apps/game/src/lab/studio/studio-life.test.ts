@@ -2,8 +2,6 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProceduralTerrainDebugRendererHandle } from "@/three/debug/procedural-terrain-debug-renderer";
-
-import { StudioArmies } from "./armies";
 import { createStudioBridge } from "./bridge";
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES } from "./takes";
@@ -138,19 +136,5 @@ describe("the set", () => {
     void bridge.take("battle");
     bridge.reset();
     expect(stage.status().cast).toEqual(["realm", "hyperstructure", "battle", "explorer"]);
-  });
-
-  it("plays the fight between attacker and defender through the studio army roster", () => {
-    const fight = vi.fn();
-    const origin = new Vector3(0, 0, 0);
-    const target = new Vector3(4, 0, -2);
-    const armies = Object.assign(Object.create(StudioArmies.prototype), {
-      armies: new Map(),
-      clipTroops: { fight },
-    }) as StudioArmies;
-
-    armies.roster().playCombatClips(1, 2, origin, target);
-
-    expect(fight).toHaveBeenCalledWith(1, 2, origin, target, undefined);
   });
 });

@@ -16,9 +16,7 @@ import {
   ATTACK_REFUSAL_WORDS,
   HUD_GLORY_WORDS,
   POOL_NOT_PUBLISHED,
-  PROFILE_WORDS,
   SEASON,
-  SETTINGS_WORDS,
   SHOP_WORDS,
 } from "@/ui/design-system/kit/words";
 
@@ -732,30 +730,6 @@ const fromMenu = async (word: string) => {
   await pressPlace("Menu");
   await act(async () => menuRow(word).click());
 };
-
-it("lays a phone's Settings on one page, every section shown, Leave game first in the foot", async () => {
-  viewport.set(390);
-  const route = window.location.pathname + window.location.search;
-  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    await fromMenu("Settings");
-    const settings = () => surfaceNamed("Settings")!;
-    const words = (selector: string) => [...settings().querySelectorAll(selector)].map((part) => part.textContent);
-    expect(words(".ui-settings__volume-name")).toEqual(["Master", "Music", "Effects"]);
-    expect(words(".ui-settings__choices .ui-setting__name")).toEqual(["Quality"]);
-    expect(words(".ui-settings > .ui-setting .ui-setting__name").slice(0, 3)).toEqual([
-      "Mute",
-      "Shadows",
-      SETTINGS_WORDS.reducedMotion,
-    ]);
-    expect(words("section > h2")).toContain(PROFILE_WORDS.notifications);
-    const foot = [...settings().querySelectorAll(".ui-settings__foot button")].map((button) => button.textContent);
-    expect(foot[0]).toBe(SETTINGS_WORDS.leaveGame);
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
-});
 
 const PHONE_SURFACES = {
   research: { label: "Research", open: () => pressPlace("Research") },

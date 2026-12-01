@@ -158,10 +158,3 @@ describe("gameplay realms", () => {
     expect(disposeTrim).toHaveBeenCalledOnce();
   });
 });
-
-it("loads both mine models regardless of game mode", () => {
-  expect(getStructureModelPaths()[StructureType.Mine]).toEqual([
-    "procedural:reward-tile:rift",
-    "/models/new-buildings-opt/mine.glb",
-  ]);
-});

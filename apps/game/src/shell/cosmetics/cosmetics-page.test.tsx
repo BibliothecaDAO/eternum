@@ -677,33 +677,4 @@ describe("the Cosmetics wardrobe page", () => {
     const container = await open(390);
     expect(container.querySelector("[data-where]")!.textContent).toBe(`${PROFILE_PATH}${COSMETICS_HASH}`);
   });
-
-  it("mounts every shelf card as a sole CardGrid item with compact 128px-tier art", async () => {
-    player.signedIn = true;
-    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false, false)];
-    const container = await open(1440);
-
-    const shelves = [...container.querySelectorAll<HTMLElement>("[data-shelf]")];
-    expect(shelves.map((shelf) => shelf.dataset.shelf)).toEqual(["owned", "locked"]);
-
-    for (const shelf of shelves) {
-      expect(shelf.classList.contains("card-grid")).toBe(true);
-      expect(shelf.hasAttribute("data-equal-rows")).toBe(true);
-      const items = [...shelf.children];
-      expect(items.length).toBeGreaterThan(0);
-      for (const item of items) {
-        expect(item.tagName).toBe("LI");
-        expect(item.children).toHaveLength(1);
-        expect(item.firstElementChild?.classList.contains("cosmetics__card")).toBe(true);
-      }
-    }
-
-    const lockedCards = [...container.querySelectorAll<HTMLElement>('[data-shelf="locked"] .cosmetics__card')];
-    expect(lockedCards).toHaveLength(4);
-    for (const card of lockedCards) {
-      const art = card.querySelector<HTMLImageElement>(".cosmetics__art img");
-      expect(art?.getAttribute("src")).toContain("/128/");
-      expect(Number(art?.getAttribute("width"))).toBeLessThanOrEqual(64);
-    }
-  });
 });

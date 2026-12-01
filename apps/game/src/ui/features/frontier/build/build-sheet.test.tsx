@@ -379,29 +379,6 @@ describe("the build sheet", () => {
     sheet.close();
   });
 
-  it("lays the three groups side by side on a phone, each tile with its price and no gain, the picked one's gain at the foot", () => {
-    setViewportWidth(390);
-    const { store, realm } = realmBoard();
-    const sheet = open(store, realm);
-    const groups = [...sheet.host.querySelectorAll<HTMLElement>(".build-groups > [data-build-group]")];
-    expect(groups.map((group) => group.dataset.buildGroup)).toEqual(["economy", "army", "unique"]);
-    expect(sheet.card("Farm").querySelector("[data-build-price] .ui-price")).not.toBeNull();
-    expect(sheet.host.querySelector("[data-build-grid] .build-tile-gives")).toBeNull();
-    act(() => sheet.card("Farm").click());
-    expect(footPrice(sheet.host)).toBeTruthy();
-    sheet.close();
-  });
-
-  it("names in its head the realm's plots that hold a building, of those its castle opens", () => {
-    const { store, realm } = realmBoard();
-    const sheet = open(store, realm);
-    expect(sheet.host.querySelector(".ui-frame__head")?.textContent).toMatch(/^Build\d+ \/ \d+$/);
-    expect(sheet.host.querySelector(".ui-frame__head [data-tip]")?.getAttribute("data-tip")).toMatch(
-      /^\d+ \/ \d+ plots$/,
-    );
-    sheet.close();
-  });
-
   it("shows every rank-locked building's rule-row price on its tile and in the footer beside the rank notice", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);

@@ -20,14 +20,9 @@ interface WorldmapLifecycleFixture {
     fxManager: number;
     resourceFXManager: number;
   };
-  switchOffCalls: number;
-  interactionResetCalls: number;
-  refreshRequests: number;
   setup: () => void;
   switchOff: () => void;
   destroy: () => void;
-  updateVisibleChunks: () => boolean;
-  requestChunkRefresh: () => void;
 }
 
 export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
@@ -39,11 +34,7 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
     testTroopDiffFx?: (diff?: number) => void;
   } = {};
 
-  let isSwitchedOff = false;
   let isUrlChangedListenerAttached = false;
-  let switchOffCalls = 0;
-  let interactionResetCalls = 0;
-  let refreshRequests = 0;
   const destroyCalls = {
     armyManager: 0,
     structureManager: 0,
@@ -67,26 +58,12 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
     isUrlChangedListenerAttached = decision.nextIsUrlChangedListenerAttached;
   };
 
-  const resetInteractionSelectionForSwitchOff = () => {
-    interactionResetCalls += 1;
-  };
-
   return {
     debugWindow,
     listenerAdds,
     listenerRemoves,
     destroyCalls,
-    get switchOffCalls() {
-      return switchOffCalls;
-    },
-    get interactionResetCalls() {
-      return interactionResetCalls;
-    },
-    get refreshRequests() {
-      return refreshRequests;
-    },
     setup() {
-      isSwitchedOff = false;
       installWorldmapDebugHooks(debugWindow, {
         testMaterialSharing: () => {},
         testTroopDiffFx: () => {},
@@ -94,9 +71,6 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
       syncUrlChangedListenerLifecycle("setup");
     },
     switchOff() {
-      switchOffCalls += 1;
-      isSwitchedOff = true;
-      resetInteractionSelectionForSwitchOff();
       syncUrlChangedListenerLifecycle("switchOff");
     },
     destroy() {
@@ -124,18 +98,6 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
           },
         },
       });
-    },
-    updateVisibleChunks() {
-      if (isSwitchedOff) {
-        return false;
-      }
-      return true;
-    },
-    requestChunkRefresh() {
-      if (isSwitchedOff) {
-        return;
-      }
-      refreshRequests += 1;
     },
   };
 }

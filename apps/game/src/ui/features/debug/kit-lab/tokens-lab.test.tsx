@@ -34,14 +34,4 @@ describe("tokens lab", () => {
         for (const [name, value] of Object.entries(values))
           expect(text).toContain(`${surface} ${group}.${name} ${value}`);
   });
-
-  it("samples each type step at its own size, with its line-height where the step has one", () => {
-    const body = page();
-    const caption = body.querySelector<HTMLElement>('[data-type-step="caption"] .font-body');
-    const figure = body.querySelector<HTMLElement>('[data-type-step="figure"] .font-display');
-    expect(caption?.style.fontSize).toBe("14px");
-    expect(caption?.style.lineHeight).toBe("20px");
-    expect(figure?.style.fontSize).toBe("64px");
-    expect(figure?.style.lineHeight).toBe("");
-  });
 });

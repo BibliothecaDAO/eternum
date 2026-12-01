@@ -45,11 +45,6 @@ export class LightningEffectSystem {
     return this.ambientPurpleLight;
   }
 
-  /** Returns true if lightning is currently active */
-  get isLightningActive(): boolean {
-    return this.lightningEndTime > 0;
-  }
-
   /**
    * Check if lightning should end, trigger new lightning based on cycle progress,
    * and update storm light position/intensity.

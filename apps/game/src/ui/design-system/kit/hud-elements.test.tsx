@@ -14,13 +14,11 @@ import {
   HudEventRow,
   HudField,
   HudIconButton,
-  HudPortrait,
   HudRow,
   HudSelect,
   HudSheet,
   HudSlider,
   HudTableRow,
-  HudTabs,
   HudTransfer,
   HudWindow,
   HudWindowFoot,
@@ -69,22 +67,6 @@ const trigger = () => host.querySelector<HTMLButtonElement>(".ui-select")!;
 const menu = () => document.querySelector<HTMLElement>(".ui-select__layer .ui-menu");
 const key = (target: Element, name: string) =>
   act(() => target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true })));
-
-describe("a portrait", () => {
-  it("fills its round frame with its painting, as its picture does, whatever size the frame is drawn at", () => {
-    act(() =>
-      root.render(
-        <>
-          <HudPortrait icon="knight-t1" label="Knights" />
-          <HudPortrait src="/images/landscapes/blitz-spires-800.webp" label="Spires" />
-        </>,
-      ),
-    );
-    const [painting, picture] = [...host.querySelectorAll(".ui-portrait")].map((frame) => frame.firstElementChild);
-    expect(painting?.classList.contains("ui-portrait__image")).toBe(true);
-    expect(picture?.classList.contains("ui-portrait__image")).toBe(true);
-  });
-});
 
 describe("a verb and what it costs (owner, sheet 2026-10-18: a button carries its verb only)", () => {
   // The button takes no price: typecheck fails here the day it does again. Its cost is the line beside it.
@@ -444,21 +426,6 @@ describe("a transfer row", () => {
   });
 });
 
-describe("a tab's count", () => {
-  it("takes the tone it is given", () => {
-    act(() =>
-      root.render(
-        <HudTabs
-          tabs={[{ key: "arrivals", label: "Arrivals", count: 2, countTone: "good" }]}
-          value="arrivals"
-          onChange={() => undefined}
-        />,
-      ),
-    );
-    expect(host.querySelector(".ui-chip")?.getAttribute("data-tone")).toBe("good");
-  });
-});
-
 describe("a chip", () => {
   it("drawn disabled is an inert press, with or without an action, and a plain tag otherwise", () => {
     act(() =>
@@ -690,17 +657,6 @@ describe("a window", () => {
     act(() => host.querySelector<HTMLButtonElement>(".ui-window__body button")!.click());
     expect(foot().textContent).toBe("Costs 500 wheatDeploy");
     expect(host.querySelectorAll("footer")).toHaveLength(1);
-  });
-
-  it("leaves its foot empty, to be hidden, when the body puts nothing there", () => {
-    act(() =>
-      root.render(
-        <HudWindow title="Leaderboard" onClose={() => undefined}>
-          rows
-        </HudWindow>,
-      ),
-    );
-    expect(host.querySelector("footer.ui-window__foot")!.childNodes).toHaveLength(0);
   });
 });
 

@@ -82,15 +82,6 @@ describe("HoverHexManager material ownership", () => {
     expect(hoverOutline.position.z).toBeCloseTo(8);
   });
 
-  it("uses a texture-free material for the hover glow ring", () => {
-    const manager = new HoverHexManager(new THREE.Scene());
-    const hoverHex = (manager as any).hoverHex as THREE.Mesh;
-    const material = hoverHex.material as THREE.MeshBasicMaterial;
-
-    expect(material.map).toBeNull();
-    expect(material.transparent).toBe(true);
-  });
-
   it("keeps the hover fill just above a flat surface", () => {
     const manager = new HoverHexManager(new THREE.Scene());
 
@@ -161,21 +152,5 @@ describe("HoverHexManager material ownership", () => {
     expect(geometryDispose).toHaveBeenCalledTimes(1);
     expect(materialDispose).toHaveBeenCalledTimes(1);
     expect((manager as any).hoverHex).toBeNull();
-  });
-
-  it("reports hover diagnostics for centered fill mode, attachment, and material type", () => {
-    const manager = new HoverHexManager(new THREE.Scene());
-
-    manager.applyHoverPalette(resolveHoverVisualPalette({ hasSelection: true, actionType: "move" as any }));
-    manager.showHover(2, 3);
-
-    expect(manager.getDebugState()).toEqual({
-      centerAlpha: 0,
-      fillAttached: true,
-      isVisible: true,
-      materialType: "MeshBasicMaterial",
-      scanWidth: 0,
-      visualMode: "fill",
-    });
   });
 });

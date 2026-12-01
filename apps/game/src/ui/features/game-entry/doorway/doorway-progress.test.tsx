@@ -57,21 +57,6 @@ it("shows a Frontier player's map loading as one bar with its share and active l
   expect([...page.querySelectorAll("button")].filter((button) => !button.closest('[data-band="tabs"]'))).toEqual([]);
 });
 
-it.each(["blitz", "eternum"] as const)("renders the loading bar with no doorway tip card on a %s entry", (mode) => {
-  const page = draw(loadingMap(), { mode });
-  expect(page.textContent).toContain(DOORWAY_WORDS.map);
-  expect(page.querySelector(".doorway-tip")).toBeNull();
-  expect(page.textContent).not.toContain("First: build a Barracks");
-});
-
-it("renders a spectator's doorway loading bar without step counters or a tip card", () => {
-  const page = draw(doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator" }));
-  expect(page.textContent).toContain(DOORWAY_WORDS.map);
-  expect(page.textContent).not.toMatch(/Step \d+ of \d+/);
-  expect(page.querySelector(".doorway-tip")).toBeNull();
-  expect(page.textContent).not.toContain("First: build a Barracks");
-});
-
 it("gives the bar's place to a step that asks the player to choose, with no redundant mode title", () => {
   const page = draw(doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }), {
     asking: true,

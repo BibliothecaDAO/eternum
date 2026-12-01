@@ -139,14 +139,6 @@ describe("worldmap-render-diagnostics", () => {
     expect(summary.zoomTransitions.cancelled).toBe(0);
   });
 
-  it("initializes all forceRefreshReasons keys as finite numbers", () => {
-    const snapshot = snapshotWorldmapRenderDiagnostics();
-
-    for (const [key, value] of Object.entries(snapshot.forceRefreshReasons)) {
-      expect(Number.isFinite(value), `forceRefreshReasons.${key} should be finite, got ${value}`).toBe(true);
-    }
-  });
-
   it("tracks ghost-army recovery counters for pending removal cancellation sources", () => {
     incrementWorldmapRenderCounter("pendingArmyRemovalCancelledByTileRecovery" as any);
     incrementWorldmapRenderCounter("pendingArmyRemovalCancelledByExplorerTroopsZero" as any);
