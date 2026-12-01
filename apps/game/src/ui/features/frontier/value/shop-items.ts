@@ -37,10 +37,21 @@ type ShopPurchase = { readonly kind: "seal" } | { readonly kind: "pack"; readonl
 
 const SEASON_ONE_REALM_SKINS = REALM_SKINS.filter((skin) => skin.family === "season-1");
 
-const questBonusItem = (percent: number | null, label: string, line: (percent: number) => string): OfferItem[] =>
-  percent !== null && percent > 0
-    ? [{ icon: "reward", figure: `+${formatExact(percent)}%`, label, line: line(percent) }]
-    : [];
+const benefitItem = (icon: IconMeaning, figure: string, label: string): OfferItem => ({
+  icon,
+  figure,
+  label,
+  line: SHOP_WORDS.benefit(figure, label),
+});
+
+const benefitItems = (questBonusPercent: number | null, dailyFragments: number, days: number | null): OfferItem[] => [
+  ...(questBonusPercent !== null && questBonusPercent > 0
+    ? [benefitItem("reward", `+${formatExact(questBonusPercent)}%`, SHOP_WORDS.questBonus(days))]
+    : []),
+  ...(dailyFragments > 0
+    ? [benefitItem("fragment", `+${formatExact(dailyFragments)}`, SHOP_WORDS.questFragments(days))]
+    : []),
+];
 
 const packItems = (packId: ShopPackId, questBonusPercent: number | null): readonly OfferItem[] => {
   const content = SHOP_PACK_CONTENTS[packId];
@@ -53,32 +64,12 @@ const packItems = (packId: ShopPackId, questBonusPercent: number | null): readon
       label: SHOP_WORDS.items[kind].name,
       line: SHOP_WORDS.itemCount(kind, count),
     })),
-    ...(days > 0
-      ? questBonusItem(questBonusPercent, SHOP_WORDS.forDays(SHOP_WORDS.dailyQuests, days), (percent) =>
-          SHOP_WORDS.welcomeBoost(days, percent),
-        )
-      : []),
-    ...(content.dailyDripFragments > 0
-      ? [
-          {
-            icon: "fragment" as const,
-            figure: `+${formatExact(content.dailyDripFragments)}`,
-            label: SHOP_WORDS.forDays(SHOP_WORDS.perDailyQuest, days),
-            line: SHOP_WORDS.welcomeDrip(days, content.dailyDripFragments),
-          },
-        ]
-      : []),
+    ...(days > 0 ? benefitItems(questBonusPercent, content.dailyDripFragments, days) : []),
   ];
 };
 
 const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
-  ...questBonusItem(questBonusPercent, SHOP_WORDS.dailyQuests, SHOP_WORDS.questBonus),
-  {
-    icon: "fragment",
-    figure: `+${formatExact(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS)}`,
-    label: SHOP_WORDS.perDailyQuest,
-    line: SHOP_WORDS.sealDailyDrip(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS),
-  },
+  ...benefitItems(questBonusPercent, nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS, null),
   {
     icon: realmSkinIcon(SEASON_ONE_REALM_SKINS[0]!, RealmLevels.Kingdom),
     figure: formatExact(SEASON_ONE_REALM_SKINS.length),
