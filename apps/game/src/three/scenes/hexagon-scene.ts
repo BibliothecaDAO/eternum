@@ -72,7 +72,6 @@ import {
   resolveCameraTransitionStart,
 } from "./hexagon-scene-camera-transition";
 import { destroyHexagonSceneOwnedManagers } from "./hexagon-scene-ownership-lifecycle";
-import type { IdleFrames } from "./idle-frames";
 import { LightningEffectSystem } from "./lightning-effect-system";
 import { resolveWorldmapZoomBand } from "./worldmap-zoom/worldmap-zoom-band-policy";
 
@@ -1317,7 +1316,7 @@ export abstract class HexagonScene {
 
   public abstract setup(context?: SceneSetupContext): void | Promise<void>;
   public prepareWhileFlying(): void {}
-  public prepareWhileIdle(_idle: IdleFrames): void {}
+  public prepareWhileIdle(): void {}
   /** Resolves once the scene has something worth showing; a flight holds the outgoing frame until then. */
   public whenPresentable(): Promise<void> {
     return Promise.resolve();

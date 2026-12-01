@@ -5,7 +5,6 @@ import type { GameClient } from "@bibliothecadao/eternum";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
-import { Group, Mesh, Scene, type Object3D } from "three";
 
 const { TileManager, WorldUpdateListener, structureMapPosition } = await import("@bibliothecadao/eternum");
 const { frontierDay } = await import("@/ui/features/frontier/deploy/deploy-fixture");
@@ -103,20 +102,15 @@ const idlePreparation = (compilesBlockFrames: boolean) => {
   } as unknown as GameClient);
   const modelsFor: unknown[] = [];
   const pagesFor: unknown[] = [];
-  const idleJobs: Array<() => unknown> = [];
-  const requested: string[] = [];
-  let propsLoaded = 0;
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     game: { store: fixture.store },
     compilePipelines: Object.assign(async () => {}, { blocksFrames: () => compilesBlockFrames }),
-    startLocalAssets: () => void (propsLoaded += 1),
+    startLocalAssets: () => {},
     loadRealmModels: (realm: unknown) => modelsFor.push(realm),
-    realmModelPaths: () => ["castle", "farm"],
-    models: { request: (path: string) => void requested.push(path) },
     preparePageAhead: (realm: unknown) => pagesFor.push(realm),
   });
   try {
-    scene.prepareWhileIdle({ run: (job: () => unknown) => idleJobs.push(job), markInput: () => {}, dispose: () => {} });
+    scene.prepareWhileIdle();
   } finally {
     disposeGameSyncSession();
   }
@@ -124,35 +118,21 @@ const idlePreparation = (compilesBlockFrames: boolean) => {
     fixture.store,
     fixture.store.require("Structure", { game_id: 1, entity_id: REALM }),
   );
-  return {
-    modelsFor,
-    pagesFor,
-    idleJobs,
-    requested,
-    propsLoaded: () => propsLoaded,
-    center: { col: site!.x, row: site!.y },
-  };
+  return { modelsFor, pagesFor, center: { col: site!.x, row: site!.y } };
 };
 
 it("prepares the selected realm while the map is idle: realm 7 at its map site, models and terrain page ahead", () => {
-  const { modelsFor, pagesFor, idleJobs, center } = idlePreparation(false);
-  expect(idleJobs).toEqual([]);
+  const { modelsFor, pagesFor, center } = idlePreparation(false);
 
   expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
   expect(modelsFor).toEqual(pagesFor);
 });
 
-it("prepares the page at once and leaves each model and the props to its own idle frame where a compile blocks frames", () => {
-  const { modelsFor, pagesFor, idleJobs, requested, propsLoaded, center } = idlePreparation(true);
+it("prepares only the terrain page, made off the main thread, where a compile would block the map's frames", () => {
+  const { modelsFor, pagesFor, center } = idlePreparation(true);
 
   expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
   expect(modelsFor).toEqual([]);
-  expect(idleJobs).toHaveLength(3);
-  expect(requested).toEqual([]);
-
-  idleJobs.forEach((job) => job());
-  expect(requested).toEqual(["castle", "farm"]);
-  expect(propsLoaded()).toBe(1);
 });
 
 it("redraws an open realm view for a castle raised to City: its grid laid out at City, the new second ring lit", () => {
@@ -376,31 +356,4 @@ it("starts a realm visit when opening an unowned realm on a hex route and leaves
   scene.selectRouteStructure(REALM_TILE);
   expect(visit).toHaveBeenLastCalledWith(null);
   disposeGameSyncSession();
-});
-
-it("compiles a model one drawn part per idle frame before the realm is shown, and the rest at once when it is entered", async () => {
-  const compiled: string[] = [];
-  const idleFrames: Array<() => void> = [];
-  const scene = Object.assign(Object.create(HexceptionScene.prototype), {
-    isEntered: false,
-    idleCompiles: { whenIdle: () => new Promise<void>((resolve) => idleFrames.push(resolve)) },
-    compilePipelines: async (object: Object3D) => void compiled.push(object.name),
-  });
-  const castle = new Group();
-  castle.name = "castle";
-  for (const name of ["wall", "tower", "gate"]) castle.add(Object.assign(new Mesh(), { name }));
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-  const compiling = scene.compileRealmObject(castle, new Scene());
-  await settle();
-  expect(compiled).toEqual([]);
-
-  idleFrames.shift()!();
-  await settle();
-  expect(compiled).toEqual(["wall"]);
-
-  scene.isEntered = true;
-  idleFrames.shift()!();
-  await compiling;
-  expect(compiled).toEqual(["wall", "castle"]);
 });
