@@ -59,6 +59,18 @@ export const shopScenario = (): LabScenario => {
   };
 };
 
+export const bagScenario = (): LabScenario => {
+  const shop = shopScenario();
+  const player = BigInt(shop.player);
+  shop.store.applyFacts([
+    accountItemHeld(shop.player, "StaminaRefill", 2),
+    accountItemHeld(shop.player, "OathReroll", 3),
+    accountItemHeld(shop.player, "FillRelics", 1),
+    { model: "Seal", key: SEAL_KEY, value: wire({ game_id: 1, account: player, granted_at: BigInt(shop.startsAt) }) },
+  ] as never);
+  return shop;
+};
+
 const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, now: number): LabFact[] => {
   const kind = command.fields.item_kind as ShopItemKind;
   const current = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: kind })?.count ?? 0;

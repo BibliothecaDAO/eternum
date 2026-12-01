@@ -1,6 +1,7 @@
 import { configManager } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
+  SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
   SHOP_PACK_CONTENTS,
   SHOP_PACK_IDS,
@@ -13,6 +14,7 @@ import { FRAGMENT_CENTS, FRAGMENTS, formatExact, RealmLevels } from "@bibliothec
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { readSealHolder } from "@/hooks/use-seal-holder";
 import { REALM_SKINS, realmSkinIcon } from "@/three/cosmetics/realm-skins";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
@@ -134,6 +136,19 @@ export const readAccountItems = (
   OathReroll: readAccountItemCount(store, gameId, account, "OathReroll"),
   FillRelics: readAccountItemCount(store, gameId, account, "FillRelics"),
 });
+
+export interface RealmBag {
+  readonly items: readonly { readonly kind: ShopItemKind; readonly count: number }[];
+  readonly sealed: boolean;
+}
+
+export const readRealmBag = (store: NativeFactStore, gameId: number, account: bigint): RealmBag => {
+  const held = readAccountItems(store, gameId, account);
+  return {
+    items: SHOP_ITEM_KINDS.map((kind) => ({ kind, count: held[kind] })),
+    sealed: readSealHolder(store, gameId, account),
+  };
+};
 
 export const readPackClaimed = (
   store: Pick<NativeFactStore, "get">,

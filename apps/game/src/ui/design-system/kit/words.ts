@@ -592,6 +592,7 @@ export const REALM_CARD_WORDS = {
   nextRank: "Next rank",
   needs: "Needs",
   stores: "Stores",
+  bag: "Bag",
   lordsReading: "loading wallet…",
   lordsUnread: "could not load wallet",
   noAnswer: "Failed",
