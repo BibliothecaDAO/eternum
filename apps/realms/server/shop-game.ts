@@ -1,3 +1,5 @@
+import { isSeasonGame } from "@bibliothecadao/types";
+
 import type { IdentityAuth } from "./auth";
 import { ONCE_ONLY_SHOP_PACKS, spendsFragments, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts, runningFrontierGameIds } from "./day-open";
@@ -84,6 +86,34 @@ export async function frontierGames(env: Pick<IdentityEnv, "DB">, fetchShard: ty
     .map((game) => ({ ...shardGame(listing.shard, game.game_id), settled: game.status === "Settled" }));
 }
 
+interface SeasonSeal extends NamedGame {
+  open: boolean;
+  sealHeld: boolean;
+}
+
+export type ReadSeasonSeals = (realmsId: string) => Promise<SeasonSeal[]>;
+
+export const seasonSealsOf = (
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN">,
+  fetchShard: typeof fetch,
+  now: () => number,
+): ReadSeasonSeals => {
+  const accountOf = playerAccounts(env);
+  return async (realmsId) => {
+    const listing = await shardListing(env, fetchShard, await accountOf(realmsId));
+    if (!listing) return [];
+    const open = new Set(openSeasonGameIds(listing.games, now()));
+    return listing.games
+      .filter((game) => isSeasonGame(game.name))
+      .map((game) => ({
+        chainId: gameKey(listing.shard.chainId),
+        gameId: game.game_id,
+        open: open.has(game.game_id),
+        sealHeld: game.player_state?.ancient_seal === true,
+      }));
+  };
+};
+
 export interface ShardGame extends NamedGame {
   shardUrl: string;
 }
@@ -96,9 +126,9 @@ export interface FrontierGame extends ShardGame {
   settled: boolean;
 }
 
-const shardListing = async (env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch) => {
+const shardListing = async (env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch, player: string | null = null) => {
   const shard = await directoryShard(env.DB);
-  return shard && { shard, games: await fetchShardGames(shard, gamesUrl(shard, null), fetchShard) };
+  return shard && { shard, games: await fetchShardGames(shard, gamesUrl(shard, player), fetchShard) };
 };
 
 const shardGame = (shard: { chainId: string; url: string }, gameId: number): ShardGame => ({

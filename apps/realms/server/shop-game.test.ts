@@ -7,7 +7,7 @@ import { nativeCommandBits } from "../../../contracts/l3/world-native/schema/com
 import { readEnrolledAccounts } from "./day-open";
 import { readGameFacts, readReleaseCatalogue } from "./game-facts";
 import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
-import { enteredGamesOf, namedGame, shopAccessOf } from "./shop-game";
+import { enteredGamesOf, namedGame, seasonSealsOf, shopAccessOf } from "./shop-game";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -143,6 +143,33 @@ it("seats no one who is not enrolled in that game, and no one in a game that doe
 it("throws while the shard's enrollment cannot be read, never seating on a guess", async () => {
   const access = await shopOn([gameOf(1)], new Error("Herald 503"));
   await expect(access("0xa1", { chainId: CHAIN, gameId: 1 })).rejects.toThrow("Herald 503");
+});
+
+it("reads each season game's end and the player's Seal in it from the directory, settled games included, and no rehearsal", async () => {
+  const sealed = (id: number, status: string, ancient_seal: boolean) => ({
+    ...gameOf(id, status),
+    player_state: { ancient_seal },
+  });
+  const { env } = await envOn([], []);
+  const asked: string[] = [];
+  const fetchShard = (async (input: RequestInfo | URL) => {
+    asked.push(String(input));
+    return Response.json({
+      chain: CHAIN,
+      games: [
+        sealed(1, "Live", true),
+        sealed(2, "Settled", true),
+        sealed(3, "Ended", false),
+        { ...sealed(4, "Live", true), name: testnetGameName(START) },
+      ],
+    });
+  }) as typeof fetch;
+  expect(await seasonSealsOf(env, fetchShard, () => NOW)("0xa1")).toEqual([
+    { chainId: CHAIN, gameId: 1, open: true, sealHeld: true },
+    { chainId: CHAIN, gameId: 2, open: false, sealHeld: true },
+    { chainId: CHAIN, gameId: 3, open: false, sealHeld: false },
+  ]);
+  expect(asked).toEqual([`https://shard.test/games?player=${accountOf("0xa1")}`]);
 });
 
 it("names a game by its chain and a positive whole id, or by nothing", () => {

@@ -158,9 +158,10 @@ account holds one Welcome Pack code for good, and one unbound Seal code at a tim
 game (`frontier-*`) it grants in, never to a rehearsal; once it is bound the account may redeem another, and a code
 whose season ended without the Seal is free for the next season game the account enters. The relay grants the Seal as
 soon as the code is redeemed in an open Frontier game the account entered. The minute cron's `deliver redeemed Seals`
-step grants it in any open game entered later: it reads from Herald who entered and who holds a Seal, whatever home they
-picked, and grants to those owed one. Entering a game grants nothing by itself. `GET /api/seal-code` answers whether the
-account still holds a code and, once bound, its season.
+step grants it in an open game entered later that the code may still grant in: every rehearsal, and the one season game
+it is bound to (or binds to now), never a second season game. It reads from Herald who entered and who holds a Seal,
+whatever home they picked, and grants to those owed one. Entering a game grants nothing by itself. `GET /api/seal-code`
+answers whether the account still holds a code and, once bound, its season.
 
 ## Fragments paid in LORDS
 

@@ -59,6 +59,12 @@ const sealCodes = async (entered: NamedGame[] | EnteredGames, allowsAttempt = as
   const sealed = new Map<number, Set<bigint>>();
   const entrants = new Map<number, Set<bigint>>();
   const rehearsals = new Set<number>();
+  const seasons = new Map<number, NamedGame>();
+  const openSeasonGames = async () => {
+    const games = (await enteredGames(PLAYER)).filter(({ gameId }) => !rehearsals.has(gameId));
+    for (const game of games) seasons.set(game.gameId, game);
+    return games;
+  };
   const grantSeal = vi.fn(async (game: NamedGame, realmsId: string) => {
     sealed.set(game.gameId, new Set([...(sealed.get(game.gameId) ?? []), BigInt(realmsId)]));
     return Response.json({});
@@ -73,6 +79,14 @@ const sealCodes = async (entered: NamedGame[] | EnteredGames, allowsAttempt = as
     hashKey: HASH_KEY,
     allowsAttempt,
     enteredGames,
+    seasonSeals: async (owner) => {
+      const open = await openSeasonGames();
+      return [...seasons.values()].map((game) => ({
+        ...game,
+        open: open.some(({ gameId }) => gameId === game.gameId),
+        sealHeld: sealed.get(game.gameId)?.has(BigInt(owner)) === true,
+      }));
+    },
     openGames: async () =>
       (await enteredGames(PLAYER)).map(
         (game): OpenFrontierGame => ({
@@ -203,6 +217,7 @@ it("binds a redeemed code to the first season game it grants in, never to a rehe
   expect(await grantsSealIn(db, PLAYER, SEASON_TWO)).toBe(true);
   expect(await grantsSealIn(db, PLAYER, { chainId: "0x1", gameId: 10 })).toBe(false);
   expect(await grantsSealIn(db, PLAYER, null)).toBe(true);
+  expect(await grantsSealIn(db, PLAYER, { chainId: "not hex", gameId: SEASON_TWO.gameId })).toBe(false);
   games = [SEASON_TWO, { chainId: "0x1", gameId: 10 }];
   await deliverSeals(world);
   expect(grantSeal.mock.calls.filter(([game]) => game.gameId === 10)).toEqual([]);
@@ -261,12 +276,12 @@ it("says a code is held while its season is open, owed or unreadable, and no lon
   expect(await redeem(PLAYER, "CHARM234")).toEqual([200, { held: true, granted: "seal" }]);
   expect(await held(PLAYER)).toEqual({ held: true, season: GAME });
 
-  const openGames = world.openGames;
-  world.openGames = async () => {
+  const seasonSeals = world.seasonSeals;
+  world.seasonSeals = async () => {
     throw new Error("games directory answered 503");
   };
   expect(await held(PLAYER)).toEqual({ held: true, season: GAME });
-  world.openGames = openGames;
+  world.seasonSeals = seasonSeals;
 
   games = [];
   sealed.clear();
