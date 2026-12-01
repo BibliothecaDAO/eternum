@@ -19,13 +19,7 @@ import {
   sealCodeHashes,
   type SealCodeHashes,
 } from "./public-codes";
-import {
-  creditPackOf,
-  grantSealOf,
-  isPermanentRelayRefusal,
-  permanentRelayRefusalOutcome,
-  type PackCredit,
-} from "./fragment-credit";
+import { creditPackOf, grantSealOf, isPermanentRelayRefusal, type PackCredit } from "./fragment-credit";
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import type { AwardCode } from "./operator-credits";
@@ -321,9 +315,7 @@ const sendSeal = async (
   const { owner } = codes[0]!;
   const sent = await world.grantSeal({ chainId: game.chainId, gameId: game.gameId }, owner);
   if (sent.ok) return true;
-  const refusal = await permanentRelayRefusalOutcome("seal", sent);
-  if (refusal === "unfulfilled_already_held") return true;
-  if (refusal === null) throw new Error(`seal_grant_${sent.status}`);
+  if (!(await isPermanentRelayRefusal(sent))) throw new Error(`seal_grant_${sent.status}`);
   console.warn("[seal-code] a redeemed Seal was refused", owner, game.gameId);
   return false;
 };

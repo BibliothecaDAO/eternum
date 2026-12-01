@@ -117,7 +117,8 @@ async function openEntry(target: RealmEntryTarget, claim: RealmEntryClaim) {
 type OpenEntry = Awaited<ReturnType<typeof openEntry>>;
 
 async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, entry: OpenEntry) {
-  if (Number(singleRow(entry.snapshot, "GameRelease").release_id) < nativeReleaseConstants.SEAL_RELEASE) return;
+  if (Number(singleRow(entry.snapshot, "GameRelease").release_id) < nativeReleaseConstants.SEAL_RELEASE)
+    throw new PlayerRequestError(409, "seal_not_granted");
   const granted = entry.snapshot.models
     .find((model) => model.model === "Seal")!
     .rows.some(({ value }) => sameFelt(String(value.account), claim.account));
@@ -125,7 +126,7 @@ async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, e
   const held = await target.identity.holdsSeal(claim.realmsId, seasonOf(entry, claim)).catch(() => {
     throw new PlayerRequestError(503, "seal_check_unavailable");
   });
-  if (!held) return;
+  if (!held) throw new PlayerRequestError(409, "seal_not_granted");
   try {
     await entry.operator.admin("grant_seal", { game_id: claim.gameId, account: claim.account });
   } catch (error) {

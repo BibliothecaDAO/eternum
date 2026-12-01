@@ -161,12 +161,12 @@ is redeemed in an open Frontier game the account entered. The minute cron's `del
 an open game entered later that the code may still grant in: every rehearsal, and the one season game it is bound to (or
 binds to now), never a second season game. It reads from Herald who entered and who holds a Seal, whatever home they
 picked, and grants to those owed one, every minute until the Seal is held. Entering a game grants nothing by itself. A
-bound code's Seal is recorded as granted (`season_granted_at`) once the relay confirms it, refuses it as already held,
-or Herald shows it held. A granted code never moves and is held only while its game is open. One never granted moves to
-the next season game the account enters once its game is no longer open, a redeployed chain's game included, without
-reading that game. The one case left: a Seal granted whose every confirmation was lost until its game closed leaves its
-code free to grant in the next season. `GET /api/seal-code` and each redeem answer say whether the account holds a code
-and, once granted in an open season, which one.
+bound code's Seal is recorded as granted (`season_granted_at`) once the relay confirms it or Herald shows it held. A
+granted code never moves and is held only while its game is open. One never granted moves to the next season game the
+account enters once its game is no longer open, a redeployed chain's game included, without reading that game. The one
+case left: a Seal granted whose every confirmation was lost until its game closed leaves its code free to grant in the
+next season. `GET /api/seal-code` and each redeem answer say whether the account holds a code and, once granted in an
+open season, which one.
 
 ## Fragments paid in LORDS
 
