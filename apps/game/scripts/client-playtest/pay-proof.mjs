@@ -291,8 +291,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
     () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(checkout)})))`),
     Date.now() + WAIT_MS,
   );
-  if (!chooseToken(browser, symbol))
-    return { failed: `the checkout offers no ${symbol}`, before };
+  if (!chooseToken(browser, symbol)) return { failed: `the checkout offers no ${symbol}`, before };
   extraScreenshot(`checkout-${symbol.toLowerCase()}`);
   const key = symbol.toLowerCase();
   const stages = stageClock();
@@ -516,12 +515,12 @@ async function captureLabPayPicker({ browser, extraScreenshot }) {
   const chosen = await until(
     () =>
       browser.read(
-        `JSON.stringify(${tileTitled("ETH")}?.getAttribute("aria-pressed") === "true" ? document.querySelector("[data-wallet-action]")?.textContent ?? "" : null)`,
+        `JSON.stringify(${tileTitled("ETH")}?.getAttribute("aria-pressed") === "true" ? { action: document.querySelector("[data-wallet-action]")?.textContent ?? null } : null)`,
       ),
     Date.now() + WAIT_MS,
   );
   extraScreenshot("pay-in-eth");
-  return chosen === null ? { failed: "choosing ETH did not select it", offered } : { offered, action: chosen };
+  return chosen ? { offered, action: chosen.action } : { failed: "choosing ETH did not select it", offered };
 }
 
 export const labPayPickerStep = {
