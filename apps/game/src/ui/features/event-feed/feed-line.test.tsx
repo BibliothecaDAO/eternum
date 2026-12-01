@@ -84,13 +84,13 @@ beforeEach(() => {
   root = createRoot(host);
   queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   herald.clear();
-  rosters.clear();
+  rosterOwners.clear();
   appQueryClient.clear();
   vi.stubGlobal("fetch", async (address: string) => {
     const rosterAspect = /\/games\/1\/aspects\/(\d+)\/members/.exec(address)?.[1];
     if (rosterAspect !== undefined) {
       const offset = Number(new URL(address).searchParams.get("offset"));
-      return new Response(JSON.stringify(rosterPage(Number(rosterAspect), offset)));
+      return new Response(JSON.stringify(rosterPageOfOne(Number(rosterAspect), offset)));
     }
     const site = herald.get(Number(/\/games\/1\/sites\/(\d+)$/.exec(address)?.[1]));
     return site
@@ -107,10 +107,9 @@ afterEach(async () => {
 let queries: QueryClient;
 /** The sites Herald holds by entity, as it serves them: every scalar in hex, the way its fold writes rows. */
 const herald = new Map<number, Record<string, unknown>>();
-/** Each Aspect's member owners, as Herald's roster serves them: a page of one member, so every read pages. */
-const rosters = new Map<number, string[]>();
-const rosterPage = (aspect: number, offset: number) => {
-  const owners = rosters.get(aspect) ?? [];
+const rosterOwners = new Map<number, string[]>();
+const rosterPageOfOne = (aspect: number, offset: number) => {
+  const owners = rosterOwners.get(aspect) ?? [];
   return {
     game_id: "1",
     aspect,
@@ -579,7 +578,7 @@ it.each([
   ["levelled up", () => story(KRUMP, "StructureLevelUpStory", { new_level: 1 })],
 ])("names a rival whose home the map does not hold in their Aspect's colour on a '%s' row, from Herald's roster", async (_kind, row) => {
   game.store.applyFacts([{ model: "RaceRules", key: "0xa500", value: wire(raceRules()) }] as never);
-  rosters.set(4, ["0x511", KRUMP]);
+  rosterOwners.set(4, ["0x511", KRUMP]);
   await draw(row());
   await act(async () => new Promise((settled) => setTimeout(settled, 0)));
   const named = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
@@ -588,7 +587,7 @@ it.each([
 
 it("names a fight's defender, a rival the map does not hold, in their Aspect's colour from Herald's roster", async () => {
   game.store.applyFacts([{ model: "RaceRules", key: "0xa500", value: wire(raceRules()) }] as never);
-  rosters.set(3, [KRUMP]);
+  rosterOwners.set(3, [KRUMP]);
   await draw(
     story(DJIZUS, "BattleEvent", {
       attacker_id: 70,
