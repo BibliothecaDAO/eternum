@@ -35,7 +35,7 @@ import { cellHash } from "./terrain-cell-hash";
 import { layerFloorAir } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import { terrainWaveTile } from "./terrain-detail-tile";
-import { groundSurface } from "./terrain-ground-node";
+import { groundSurface, pavedVillageGround } from "./terrain-ground-node";
 import { riftGroundLook } from "./terrain-rift-node";
 import {
   TERRAIN_DEEP_WATER_DEPTH,
@@ -296,7 +296,8 @@ function createTerrainGroundMaterial(
   const gloss = surface.get("gloss") as Node<"float">;
   const glow = (surface.get("glow") as Node<"vec3">).add(rift.get("glow") as Node<"vec3">);
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
-  const ground = drawHexGrid(mesh === "layer" ? underLayerAir(albedo, inputs.top) : albedo, grid);
+  const quiet = mesh === "land" ? pavedVillageGround(villageMap, positionLocal.xz) : float(0);
+  const ground = drawHexGrid(mesh === "layer" ? underLayerAir(albedo, inputs.top) : albedo, grid, quiet);
   material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
   material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;
@@ -320,7 +321,7 @@ function liftDarkSurface(baseColor: Node<"vec3">): Node<"vec3"> {
   return baseColor.mul(baseLuminance.pow(-0.3));
 }
 
-function drawHexGrid(surfaceColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"> {
+function drawHexGrid(surfaceColor: Node<"vec3">, grid: TerrainGrid, quiet: Node<"float"> = float(0)): Node<"vec3"> {
   const edgeDistance = terrainHexEdgeDistance(positionLocal.xz);
   const pixelWidth = fwidth(edgeDistance).max(0.001);
   const border = smoothstep(0.004, pixelWidth.mul(MAP_MARKS.grid.widthPixels).add(0.004), edgeDistance).oneMinus();
@@ -334,7 +335,9 @@ function drawHexGrid(surfaceColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"
   const near = (point: Node<"vec2">) =>
     smoothstep(MAP_MARKS.grid.focusOuter, MAP_MARKS.grid.focusInner, positionWorld.xz.distance(point));
   const strength = mix(grid.rest, 1, max(near(grid.focus.xy), near(grid.focus.zw)));
-  return applyEndgameFrost(mix(surfaceColor, borderColor, border.mul(strength).mul(normalLocal.y.abs())));
+  return applyEndgameFrost(
+    mix(surfaceColor, borderColor, border.mul(strength).mul(normalLocal.y.abs()).mul(quiet.oneMinus())),
+  );
 }
 
 function withSpireStone(

@@ -10,6 +10,7 @@ interface VillageLaneInput {
   readonly board: readonly HexCell[];
   readonly castle: HexCell;
   readonly built: readonly HexCell[];
+  readonly paved: readonly HexCell[];
   readonly gate: Corner;
 }
 
@@ -18,13 +19,13 @@ interface Corner {
   readonly z: number;
 }
 
-export const VILLAGE_PATH = { halfWidth: 0.06, swing: 0.015 } as const;
+export const VILLAGE_PATH = { halfWidth: 0.09, swing: 0.012, kerb: 0.022 } as const;
 export const VILLAGE_PATH_REACH = VILLAGE_PATH.halfWidth + VILLAGE_PATH.swing;
-export const VILLAGE_GATE_LANE_LENGTH = 1.5;
+export const VILLAGE_GATE_ROAD = { halfWidth: 0.17, length: 4 } as const;
 
 const SHARED_EDGE_COST = 0.35;
 
-export function villageCells({ board, castle, built, gate }: VillageLaneInput): TerrainVillageCell[] {
+export function villageCells({ board, castle, built, paved, gate }: VillageLaneInput): TerrainVillageCell[] {
   const graph = cornerGraph(board);
   const onLane = new Set<string>();
   const laneEdges = new Set<string>();
@@ -41,15 +42,34 @@ export function villageCells({ board, castle, built, gate }: VillageLaneInput): 
     laneEdges,
     new Set([keyOf(nearestCorner(graph, { x: castleCentre.x + gate.x, z: castleCentre.z + gate.z }))]),
   );
+  const pavedKeys = new Set(paved.map(keyOfCell));
+  const insidePaving = edgesWithin(board.filter((cell) => pavedKeys.has(keyOfCell(cell))));
   return board.map((cell) => {
     const ring = cornersOf(cell).map(keyOf);
-    const lanes = ring.reduce(
-      (mask, corner, edge) =>
-        laneEdges.has(edgeKey(corner, ring[(edge + 1) % ring.length]!)) ? mask | (1 << edge) : mask,
-      0,
-    );
-    return { col: cell.col, row: cell.row, lanes };
+    const lanes = ring.reduce((mask, corner, edge) => {
+      const key = edgeKey(corner, ring[(edge + 1) % ring.length]!);
+      return laneEdges.has(key) && !insidePaving.has(key) ? mask | (1 << edge) : mask;
+    }, 0);
+    return { col: cell.col, row: cell.row, lanes, paved: pavedKeys.has(keyOfCell(cell)) };
   });
+}
+
+function edgesWithin(cells: readonly HexCell[]): Set<string> {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const cell of cells) {
+    const ring = cornersOf(cell).map(keyOf);
+    ring.forEach((corner, edge) => {
+      const key = edgeKey(corner, ring[(edge + 1) % ring.length]!);
+      if (seen.has(key)) shared.add(key);
+      seen.add(key);
+    });
+  }
+  return shared;
+}
+
+function keyOfCell(cell: HexCell): string {
+  return `${cell.col}:${cell.row}`;
 }
 
 function frame(cell: HexCell, onLane: Set<string>, laneEdges: Set<string>): void {

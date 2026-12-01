@@ -219,8 +219,8 @@ function buildSettlement(parts: RealmKitParts): void {
   addTimberGatePosts(parts);
   addWallBanners(parts, {
     slots: [
-      { x: -0.35, y: 0.36, z: 0.67 },
-      { x: 0.35, y: 0.36, z: 0.67 },
+      { x: -0.24, y: 0.36, z: 0.78 },
+      { x: 0.24, y: 0.36, z: 0.78 },
     ],
     width: 0.14,
     railColor: BASE_PALETTE.timberDark,

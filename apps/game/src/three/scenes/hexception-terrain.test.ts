@@ -115,6 +115,7 @@ describe("a realm's walled ground", () => {
       castle,
       boardRadius,
       built: [],
+      paved: [],
       paving: 2,
     });
     const centre = terrainHexToWorld(request.village!.centre.col, request.village!.centre.row);
