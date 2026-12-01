@@ -1,15 +1,22 @@
 import { readDailyQuest } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { type LabScenario, wire } from "@/testing/frontier/facts";
 import { spireScenario } from "./spire-scenario";
 
-const LAB_QUEST_BASE_COUNTS = [1, 1, 1, 1, 1, 2, 15];
+const SEASON_QUESTS = release.definition.economy.quests.Some;
 
 export const labQuestRulesFact = (key = "0xa70") => ({
   model: "QuestRules" as const,
   key,
-  value: { game_id: 1, base_counts: LAB_QUEST_BASE_COUNTS, labor: 1000, essence: 1500, bonus_percent: 150 },
+  value: {
+    game_id: 1,
+    base_counts: SEASON_QUESTS.base_counts,
+    labor: Number(SEASON_QUESTS.labor),
+    essence: Number(SEASON_QUESTS.essence),
+    bonus_percent: SEASON_QUESTS.bonus_percent,
+  },
 });
 
 /** A completed quest on the real HUD; the lab supplies the contract's collection result. */
@@ -38,7 +45,7 @@ export function questScenario(): LabScenario {
         game_id: 1,
         home: 7,
         day: today.day,
-        progress: LAB_QUEST_BASE_COUNTS[today.reading.known!.quest.id],
+        progress: SEASON_QUESTS.base_counts[today.reading.known!.quest.id],
         completed_level: 1,
       },
     },

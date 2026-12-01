@@ -59,6 +59,9 @@ import { DESKTOP_MIN_WIDTH, judgeHudLayout, MAP_LEAST_SHARE } from "./hud-layout
 
 const VEIL = layerName(1);
 const HOLLOW = layerName(2);
+const SEASON_QUESTS = release.definition.economy.quests.Some;
+const QUEST_LABOR_GRANT = String(BigInt(SEASON_QUESTS.labor) * BigInt(RESOURCE_PRECISION));
+const QUEST_ESSENCE_GRANT = String(BigInt(SEASON_QUESTS.essence) * BigInt(RESOURCE_PRECISION));
 const T2_KNIGHT_STAMINA_MAX = release.definition.rules.troop_stamina_config.stamina_knight_max * 1.2;
 const KNIGHT_OATH_TIER_ONE_PRICE = release.definition.structures.research.find(
   ({ row, tier }) => row === researchRules.ROW_KNIGHT_OATHS && tier === 1,
@@ -1568,8 +1571,8 @@ const DAILY_QUEST_STEPS = [
         Number(sent.command.fields.day) === 0 &&
         Number(receipt?.home) === 7 &&
         Number(receipt?.day) === 0 &&
-        receipt?.amount === "1000000000000" &&
-        receipt?.essence === "1500000000000" &&
+        receipt?.amount === QUEST_LABOR_GRANT &&
+        receipt?.essence === QUEST_ESSENCE_GRANT &&
         balances.length === 2 &&
         balanceChange(sent, ResourcesIds.Labor) === BigInt(receipt.amount) &&
         balanceChange(sent, ResourcesIds.Essence) === BigInt(receipt.essence)
@@ -1658,8 +1661,8 @@ const baneCollectionSteps = (expected) => [
           ({ value }) =>
             Number(value.home) === 7 &&
             Number(value.day) === 1 &&
-            value.amount === "1000000000000" &&
-            value.essence === "1500000000000",
+            value.amount === QUEST_LABOR_GRANT &&
+            value.essence === QUEST_ESSENCE_GRANT,
         ) &&
         balances.length === 2 &&
         balanceChange(sent, ResourcesIds.Labor) ===

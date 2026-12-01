@@ -1,5 +1,5 @@
 {
-  "release": 35,
+  "release": 36,
   "definition": {
     "rules": {
       "battle_config": {
@@ -2218,7 +2218,7 @@
             15
           ],
           "labor": "1000",
-          "essence": "1500",
+          "essence": "1000",
           "bonus_percent": 150
         }
       },

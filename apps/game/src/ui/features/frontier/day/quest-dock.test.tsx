@@ -207,7 +207,7 @@ describe("bane collection", () => {
     game.draw();
     expect(collect()?.disabled).toBe(false);
     expect(reward("Labor")).toBe("2,000 Labor");
-    expect(reward("Essence")).toBe("3,000 Essence");
+    expect(reward("Essence")).toBe("2,000 Essence");
     await act(async () => collect()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(host.querySelector('[aria-label="Collected"]')).toBeNull();
