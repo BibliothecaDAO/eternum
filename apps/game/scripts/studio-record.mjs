@@ -90,7 +90,7 @@ function recordTake(browser, receiver, urlBase, take, frame, { width, height }) 
   mkdirSync(framesDirectory);
   receiver.into(framesDirectory);
   browser.run(["set", "viewport", String(width), String(height)]);
-  browser.run(["open", `${urlBase}/lab/studio?${new URLSearchParams({ clean: "1", capture: "1", frame })}`]);
+  browser.run(["open", `${urlBase}/lab/studio?${new URLSearchParams({ clean: "1", capture: "1", hold: "1", frame })}`]);
   browser.run([
     "wait",
     "--fn",

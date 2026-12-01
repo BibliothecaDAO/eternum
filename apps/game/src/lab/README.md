@@ -149,9 +149,9 @@ world map draws them (`studio/armies.ts`). A take stands only its own subjects o
   `weather(name)`, `clean(on)`, `reset()`, `status()`.
 - **Record:**
   `pnpm --dir apps/game studio:record --take <name|all> --frame <landscape|portrait|all> --fps 30 --out <fresh-dir>`
-  starts the dev client, steps the take frame by frame on a fixed clock and a seeded random, and encodes each to
-  `<take>-<frame>.mp4` (H.264, CRF 14) with `transcript.json`. Rerun it for the same clip; recordings are evidence,
-  never committed.
+  starts the dev client, opens the set held (`hold=1`: the world's clock stands still until the take starts), steps the
+  take frame by frame on a fixed clock and a seeded random, and encodes each to `<take>-<frame>.mp4` (H.264, CRF 14)
+  with `transcript.json`. Rerun it for the same clip; recordings are evidence, never committed.
 
 `/lab/game?scenario=battle-target` sends Archers through two attacks on a melee beast; `deep-battle-target` faces
 Knights in a guard slot. Select the army, open the site card and Attack twice. The landing playtest's

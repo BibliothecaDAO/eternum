@@ -8,6 +8,7 @@ import type { Lens } from "@/three/map-finish";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { WorldmapCombatPresentation } from "@/three/scenes/worldmap-combat-presentation";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
+import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
 import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
@@ -36,7 +37,6 @@ const DEFENDER = 2;
 const EXPLORER = 3;
 const HYPERSTRUCTURE_DESIGN = 17;
 const EXPLORER_TROOP: StudioTroop = { category: TroopType.Knight, tier: TroopTier.T1 };
-const REALM_LEVELS = [0, 1, 2, 3] as const;
 const LENS_DEPTH_SHARE = 0.4;
 
 export interface StudioContext {
@@ -93,7 +93,7 @@ export class StudioStage {
       ),
     );
     terrain.present([this.pages[0]], await terrain.prepareFogMaskAsync([this.pages[0]]));
-    for (const level of REALM_LEVELS) {
+    for (const level of BASE_REALM_KIT_LEVELS) {
       const asset = REALM_ASSETS[realmModelIndex(level, false)];
       const gltf = await gltfLoader.loadAsync(asset.path);
       const realm = new SettlementModel(gltf, 1, "realm");

@@ -12,7 +12,11 @@ export interface MountedStudio {
   dispose(): void;
 }
 
-export async function mountStudio(container: HTMLElement, stage: StudioStage): Promise<MountedStudio> {
+export async function mountStudio(
+  container: HTMLElement,
+  stage: StudioStage,
+  { held }: { held: boolean },
+): Promise<MountedStudio> {
   const lab = await mountLabWorld(container, "studio");
   const light: LabLight = { cycleProgress: STUDIO_LIGHTS.noon, place: null, weather: WeatherType.SUNNY, grid: false };
   try {
@@ -37,6 +41,7 @@ export async function mountStudio(container: HTMLElement, stage: StudioStage): P
     },
     () => light,
   );
+  if (held) lab.pause();
   return {
     world: {
       strike: () => lab.ground.weather.strike(),
@@ -44,7 +49,9 @@ export async function mountStudio(container: HTMLElement, stage: StudioStage): P
       setLight: (cycleProgress) => (light.cycleProgress = cycleProgress),
       setWeather: (weather) => (light.weather = weather),
       pause: () => lab.pause(),
-      resume: () => lab.resume(),
+      resume: () => {
+        if (!held) lab.resume();
+      },
       advance: (seconds) => lab.advance(seconds),
       capture: () => canvasFrame(lab.canvas),
     },

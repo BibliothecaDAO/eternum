@@ -16,6 +16,7 @@ const RISE_STEPS = [30, 60, 90, 100];
 export function StudioLabView() {
   const [params, setParams] = useSearchParams();
   const clean = params.get("clean") === "1";
+  const held = useRef(params.get("hold") === "1");
   const frame: StudioFrame = params.get("frame") === "portrait" ? "portrait" : "landscape";
   const stageBox = useRef<HTMLDivElement>(null);
   const studio = useRef<{ stage: StudioStage; bridge: StudioBridge } | null>(null);
@@ -46,7 +47,7 @@ export function StudioLabView() {
     let active = true;
     let mounted: MountedStudio | null = null;
     const stage = new StudioStage((name, args) => studio.current?.bridge.trigger(name, args));
-    void mountStudio(stageBox.current!, stage)
+    void mountStudio(stageBox.current!, stage, { held: held.current })
       .then((result) => {
         mounted = result;
         if (!active) return result.dispose();

@@ -71,13 +71,13 @@ export function createStudioBridge(
     return takePath(STUDIO_TAKES[name], stage.places(), frame);
   };
   const record = async ({ take, frame, fps, sink }: StudioRecording) => {
-    const path = takeOnSet(take, frame);
-    const frames = Math.ceil((pathDuration(path) + RECORD_TAIL_SECONDS) * fps);
     const random = Math.random;
     Math.random = seededRandom(RECORD_SEED);
     world.pause();
     world.setClock({ scale: 1 });
     try {
+      const path = takeOnSet(take, frame);
+      const frames = Math.ceil((pathDuration(path) + RECORD_TAIL_SECONDS) * fps);
       const played = roll(take, path);
       for (let index = 0; index < frames; index += 1) {
         world.advance(1 / fps);
