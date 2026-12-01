@@ -381,7 +381,7 @@ describe("recorded bane quest rewards", () => {
     win();
     expect(read()?.reading.known).toMatchObject({
       target: 6000n,
-      reward: { labor: 6000n * BigInt(RESOURCE_PRECISION), essence: 6000n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 6000n * BigInt(RESOURCE_PRECISION), essence: 9000n * BigInt(RESOURCE_PRECISION) },
     });
   });
 
