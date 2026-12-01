@@ -180,8 +180,8 @@ describe("rigged Frontier beasts runtime", () => {
       layer: 0,
     });
 
-    expect(layer.triggerCombat(1, { targetPosition: new Vector3(-6, 0, 4), defeated: false })).toBe(true);
-    expect(layer.triggerCombat(2, { targetPosition: new Vector3(6, 0, 4), defeated: false })).toBe(true);
+    expect(layer.triggerCombat(1, { targetPosition: new Vector3(-6, 0, 4), defeated: false })).not.toBeNull();
+    expect(layer.triggerCombat(2, { targetPosition: new Vector3(6, 0, 4), defeated: false })).not.toBeNull();
 
     layer.mount(1, {
       species: "wyvern",
@@ -303,7 +303,7 @@ describe("rigged Frontier beasts runtime", () => {
     expect(layer.group.children[0].rotation.y).toBe(0);
 
     const attackerPos = new Vector3(10, 0, 4);
-    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false })).toBe(true);
+    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false })).not.toBeNull();
     expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), attackerPos), 3);
 
     const directions = [
@@ -313,7 +313,7 @@ describe("rigged Frontier beasts runtime", () => {
       new Vector3(4 + Math.sqrt(3), 0, 5),
     ];
     for (const target of directions) {
-      expect(layer.triggerCombat(42, { targetPosition: target, defeated: false })).toBe(true);
+      expect(layer.triggerCombat(42, { targetPosition: target, defeated: false })).not.toBeNull();
       expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), target), 3);
     }
 
@@ -345,8 +345,11 @@ describe("rigged Frontier beasts runtime", () => {
     ).toBe(true);
     expect(layer.group.children[0].rotation.y).toBeCloseTo(0, 3);
 
-    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false })).toBe(true);
+    let attackEnded = false;
+    void layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false })!.then(() => (attackEnded = true));
     expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), attackerPos), 3);
+    await Promise.resolve();
+    expect(attackEnded).toBe(false);
     layer.update(3.0, {
       cameraPosition: new Vector3(4, 10, 14),
       maxDistance: 60,
@@ -356,6 +359,15 @@ describe("rigged Frontier beasts runtime", () => {
       } as never,
     });
     expect(layer.group.children[0].rotation.y).toBeCloseTo(0, 3);
+    await Promise.resolve();
+    expect(attackEnded).toBe(true);
+
+    let hiddenEnded = false;
+    void layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false })!.then(() => (hiddenEnded = true));
+    layer.setVisible(false);
+    await Promise.resolve();
+    expect(hiddenEnded).toBe(true);
+    layer.setVisible(true);
 
     layer.update(0.1, {
       cameraPosition: new Vector3(4, 10, 14),
@@ -366,7 +378,7 @@ describe("rigged Frontier beasts runtime", () => {
       } as never,
     });
 
-    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: true })).toBe(true);
+    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: true })).not.toBeNull();
     layer.unmount(42);
     expect(mountedIds(layer)).toEqual([]);
     expect(layer.group.children).toHaveLength(1);

@@ -30,6 +30,7 @@ export class CombatPresentationCoordinator {
   private readonly meleeImpacts = new MeleeImpactSystem();
   private presentationSequence = 0;
   private disposed = false;
+  private readonly landing = new Map<string, () => void>();
 
   public constructor(scene: Scene) {
     this.projectiles = new ArrowProjectileSystem({
@@ -44,10 +45,12 @@ export class CombatPresentationCoordinator {
     scene.add(this.projectiles.group, this.meleeImpacts.group);
   }
 
-  public replayIndexed(presentation: CombatPresentation): boolean {
+  public replayIndexed(presentation: CombatPresentation, onLanded?: () => void): boolean {
     if (this.disposed || !supportsPresentation(presentation.troopType)) return false;
     const presentationId = `indexed:${++this.presentationSequence}`;
     this.spawnPresentation(presentation, presentationId);
+    if (onLanded && presentation.troopType === TroopType.Archer) this.landing.set(presentationId, onLanded);
+    else onLanded?.();
     return true;
   }
 
@@ -62,6 +65,17 @@ export class CombatPresentationCoordinator {
     const elapsed = Number.isFinite(deltaSeconds) ? Math.min(Math.max(0, deltaSeconds), 0.1) : 0;
     this.projectiles.update(elapsed);
     this.meleeImpacts.update(elapsed);
+    for (const [presentationId, landed] of this.landing) {
+      if (this.projectiles.hasFlying(presentationId)) continue;
+      this.landing.delete(presentationId);
+      landed();
+    }
+  }
+
+  private landAll(): void {
+    const landed = [...this.landing.values()];
+    this.landing.clear();
+    for (const land of landed) land();
   }
 
   public getStats(): CombatPresentationStats {
@@ -71,6 +85,7 @@ export class CombatPresentationCoordinator {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.landAll();
     this.projectiles.dispose();
     this.meleeImpacts.dispose();
   }

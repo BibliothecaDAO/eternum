@@ -2083,8 +2083,20 @@ export class StructureManager {
     }
   }
 
-  public triggerBeastCombat(entityId: ID, options: { targetPosition: Readonly<Vector3>; defeated: boolean }): void {
-    if (this.riggedBeasts?.triggerCombat(entityId, options)) return;
+  public triggerBeastCombat(
+    entityId: ID,
+    options: { targetPosition: Readonly<Vector3>; defeated: boolean },
+  ): Promise<void> {
+    const rigged = this.riggedBeasts?.triggerCombat(entityId, options);
+    if (rigged) return rigged;
+    this.turnStaticBeastToFight(entityId, options);
+    return Promise.resolve();
+  }
+
+  private turnStaticBeastToFight(
+    entityId: ID,
+    options: { targetPosition: Readonly<Vector3>; defeated: boolean },
+  ): void {
     if (options.defeated) {
       this.staticBeastCombatYaw?.delete(entityId);
       return;

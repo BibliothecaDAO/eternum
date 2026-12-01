@@ -240,6 +240,7 @@ export class RiggedBeastActor {
   private activeAction: BeastMotionAction = "idle";
   private effectShown = false;
   private returnToIdleAfterOneShot = false;
+  private settle: (() => void) | null = null;
 
   constructor(
     template: GLTF,
@@ -288,11 +289,21 @@ export class RiggedBeastActor {
     });
   }
 
+  public playOnce(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): Promise<void> {
+    if (!this.clips[action] || action === "idle") return Promise.resolve();
+    this.playAction(action, options);
+    return new Promise((resolve) => {
+      this.settle?.();
+      this.settle = resolve;
+    });
+  }
+
   public playAction(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): void {
     const next = this.clips[action] ?? this.clips.idle;
     if (!next) return;
     const busy = !options.forceRestart && this.playing === next && next.isRunning();
     if (busy) return;
+    this.settleFight();
     if (options.targetPosition) {
       this.combatTarget = (this.combatTarget ?? new Vector3()).copy(options.targetPosition);
       this.combatYaw = worldYawBetween(this.position, options.targetPosition, this.root.rotation.y);
@@ -314,8 +325,14 @@ export class RiggedBeastActor {
     this.returnToIdleAfterOneShot = Boolean(options.returnToIdle && !looping && action !== "death");
   }
 
+  public settleFight(): void {
+    const settle = this.settle;
+    this.settle = null;
+    settle?.();
+  }
+
   public isInCombat(): boolean {
-    return this.returnToIdleAfterOneShot;
+    return this.returnToIdleAfterOneShot || this.settle !== null;
   }
 
   public isPlayingDeath(): boolean {
@@ -330,6 +347,7 @@ export class RiggedBeastActor {
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
     this.mixer.update(deltaSeconds);
+    if (this.playing && !this.playing.isRunning()) this.settleFight();
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
       this.combatTarget = null;
@@ -344,6 +362,7 @@ export class RiggedBeastActor {
   }
 
   public dispose(): void {
+    this.settleFight();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.removeFromParent();
@@ -555,15 +574,18 @@ export class RiggedBeastLayer {
     actor.dispose();
   }
 
-  public triggerCombat(entityId: ID, options: { targetPosition?: Readonly<Vector3>; defeated: boolean }): boolean {
+  public triggerCombat(
+    entityId: ID,
+    options: { targetPosition?: Readonly<Vector3>; defeated: boolean },
+  ): Promise<void> | null {
     const actor = this.actors.get(entityId);
-    if (!actor) return false;
-    actor.playAction(options.defeated ? "death" : "attack", {
+    if (!actor) return null;
+    const played = actor.playOnce(options.defeated ? "death" : "attack", {
       targetPosition: options.targetPosition,
       returnToIdle: !options.defeated,
       forceRestart: true,
     });
-    return true;
+    return this.visible ? played : Promise.resolve();
   }
 
   public forEachMountedEntityId(callback: (entityId: ID) => void): void {
@@ -573,6 +595,7 @@ export class RiggedBeastLayer {
   public setVisible(visible: boolean): void {
     this.visible = visible;
     this.group.visible = visible;
+    if (!visible) for (const actor of [...this.actors.values(), ...this.dying]) actor.settleFight();
     this.effects?.setVisible(visible);
     if (!visible) this.clearDying();
   }

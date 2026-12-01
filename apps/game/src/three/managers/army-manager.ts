@@ -2830,13 +2830,15 @@ ${
     });
   }
 
-  public playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3): void {
+  public playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3): Promise<void> {
     const attacker = this.toNumericId(attackerId);
     const defender = this.toNumericId(defenderId);
     this.armyModel.setEntityFacing(attacker, target);
     this.armyModel.setEntityFacing(defender, origin);
-    this.clipTroopArmyLayer.strike(attacker, target);
-    this.clipTroopArmyLayer.takeBlow(defender, origin);
+    return Promise.all([
+      this.clipTroopArmyLayer.strike(attacker, target),
+      this.clipTroopArmyLayer.takeBlow(defender, origin),
+    ]).then(() => undefined);
   }
 
   /**

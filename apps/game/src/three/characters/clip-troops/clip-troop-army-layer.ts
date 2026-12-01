@@ -135,24 +135,24 @@ export class ClipTroopArmyLayer {
     return lit;
   }
 
-  strike(entityId: number, target: Vector3): void {
+  strike(entityId: number, target: Vector3): Promise<void> {
     const record = this.actors.get(entityId);
-    if (!record) return;
+    if (!record) return Promise.resolve();
     const { position, rotation } = record.actor.object;
     record.combatYaw = worldYawBetween(position, target, rotation.y);
     rotation.set(0, record.combatYaw, 0);
-    record.actor.play(STRIKE_CLIP);
+    return record.actor.playOnce(STRIKE_CLIP);
   }
 
-  takeBlow(entityId: number, attacker?: Vector3): void {
+  takeBlow(entityId: number, attacker?: Vector3): Promise<void> {
     const record = this.actors.get(entityId);
-    if (!record) return;
+    if (!record) return Promise.resolve();
     if (attacker) {
       const { position, rotation } = record.actor.object;
       record.combatYaw = worldYawBetween(position, attacker, rotation.y);
       rotation.set(0, record.combatYaw, 0);
     }
-    record.actor.play(BLOW_TAKEN_CLIP);
+    return record.actor.playOnce(BLOW_TAKEN_CLIP);
   }
 
   fall(entityId: number): void {

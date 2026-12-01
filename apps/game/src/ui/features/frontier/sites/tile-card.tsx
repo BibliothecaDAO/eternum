@@ -30,6 +30,7 @@ import { type ArmyOrder, type Cost, isCovered, useArmyStamina, useOrderAt } from
 import { armyArt } from "../hud/dock-armies";
 import { useApproachTile } from "./approach";
 import { fightIsSent, fightWasNotSent, useFightRefusal } from "./fight-refusal";
+import { fightConfirmed, holdFightResults, releaseFightResults } from "./fight-playback";
 import { useSelectedOwnArmy } from "./selected-army";
 import { readSiteCard, type SiteAttack, type SiteCardPlan } from "./site-card-plan";
 import { SiteCardView, type SiteVerb } from "./site-card-view";
@@ -213,10 +214,13 @@ export const sendAttackOrder = async ({
     await sendOnce("army", armyId, { order: "attack" }, () => {
       sent = true;
       fightIsSent();
+      holdFightResults(armyId);
       playUnitCommandSound("attack");
       return send();
     });
+    fightConfirmed(armyId);
   } catch (error) {
+    releaseFightResults(armyId);
     fightWasNotSent({
       armyId,
       targetId: defenderId,

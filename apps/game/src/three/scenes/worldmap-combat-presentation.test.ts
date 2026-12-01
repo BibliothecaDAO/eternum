@@ -40,6 +40,7 @@ describe("WorldmapCombatPresentation", () => {
     expect(h.combatPresentation.replayIndexed).toHaveBeenCalledTimes(1);
     expect(h.combatPresentation.replayIndexed).toHaveBeenCalledWith(
       expect.objectContaining({ attackerId: 1, defenderId: 2, tier: TroopTier.T2, troopType: TroopType.Knight }),
+      expect.any(Function),
     );
   });
 
