@@ -580,7 +580,9 @@ it("shows Melee and Ranged marks on both attacker and defender portraits without
     ).toBe(each.theirsMark);
     expect(document.querySelector("[data-strike-order]")).toBeNull();
     expect(document.querySelector('[data-fight-side="ours"]')?.getAttribute("aria-label")).toBe("Army 2,000 → —");
-    expect(document.querySelector('[data-fight-side="theirs"]')?.getAttribute("aria-label")).toBe(`${BEASTS.troll.name} 1,000 → —`);
+    expect(document.querySelector('[data-fight-side="theirs"]')?.getAttribute("aria-label")).toBe(
+      `${BEASTS.troll.name} 1,000 → —`,
+    );
   }
 });
 
