@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { patchNotes } from "../generated/patch-notes";
+import { PATCH_KINDS } from "./patch-note";
 
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 // Signed out: What's new is read by anyone.
@@ -29,13 +30,12 @@ const SECTIONS = [
   ["blitz", "Blitz"],
   ["eternum", "Eternum"],
 ] as const;
-const KINDS = ["new", "balance", "fix"];
 const asRead = (note: (typeof patchNotes)[number]) => ({
   title: note.title,
   sections: SECTIONS.filter(([mode]) => note.modes[mode].length > 0).map(([mode, name]) => [
     name,
     note.modes[mode]
-      .toSorted((left, right) => KINDS.indexOf(left.kind) - KINDS.indexOf(right.kind))
+      .toSorted((left, right) => PATCH_KINDS.indexOf(left.kind) - PATCH_KINDS.indexOf(right.kind))
       .map((change) => [change.title, change.line]),
   ]),
 });

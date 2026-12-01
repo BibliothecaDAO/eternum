@@ -99,8 +99,30 @@ it("reads each release into its sections, newest first, and writes the same file
   expect(output()).toBe(first);
 });
 
+it("reads Highlights first and each change under the system heading above it", () => {
+  const grouped = `${FRONT}\n## Frontier\n\n### Highlights\n\n- {move} **Day one**: A new day.\n\n### Balance\n\n#### Realm\n\n- {wheat} **Farm**: Less wheat. \`300 → 240\`\n\n#### The Deep\n\n- {move} **Archive**: More height. \`1 → 2\`\n`;
+  expect(generate({ "2026-12-02.md": grouped }).status).toBe(0);
+  expect(notesOf(output())[0].modes.frontier).toStrictEqual([
+    { kind: "highlight", icon: "move", title: "Day one", line: "A new day." },
+    { kind: "balance", group: "Realm", icon: "wheat", title: "Farm", line: "Less wheat.", from: "300", to: "240" },
+    { kind: "balance", group: "The Deep", icon: "move", title: "Archive", line: "More height.", from: "1", to: "2" },
+  ]);
+});
+
 it.each([
   ["a file not named for a real day", "2026-02-30.md", RELEASE, "named for its day"],
+  [
+    "an unknown system",
+    "2026-10-29.md",
+    RELEASE.replace("### Fixes", "### Fixes\n\n#### Weather"),
+    'unknown system "Weather"',
+  ],
+  [
+    "systems out of order",
+    "2026-10-29.md",
+    `${FRONT}\n## Blitz\n\n### Balance\n\n#### The Deep\n\n- {move} **A**: a.\n\n#### Realm\n\n- {move} **B**: b.\n`,
+    'system "Realm" is out of order',
+  ],
   ["a missing summary", "2026-10-29.md", '---\ntitle: "T"\n---\n', "summary"],
   ["an unknown mode", "2026-10-29.md", RELEASE.replace("## Blitz", "## Unknown"), 'unknown mode "Unknown"'],
   [
@@ -119,6 +141,12 @@ it.each([
   ["a release with no change", "2026-10-29.md", FRONT, "at least one change"],
   ["an unknown icon", "2026-10-29.md", RELEASE.replace("{wheat}", "{barley}"), 'unknown icon "barley"'],
   ["a change without its name", "2026-10-29.md", RELEASE.replace("**Selection holds**: ", ""), "a change reads"],
+  [
+    "a Balance change that moves no figure, from the first release written to that rule",
+    "2026-11-24.md",
+    RELEASE.replace(" \`0.03 → 0.05\`", ""),
+    'a Balance change moves a figure, `old → new`; "Wheat on the march" moves none',
+  ],
   [
     "prose between the changes",
     "2026-10-29.md",

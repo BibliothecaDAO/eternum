@@ -2425,7 +2425,7 @@ export const NEWS_WORDS = {
   /** A release's first section: what changed in every mode. */
   allModes: "All modes",
   /** The kinds of change a mode's section groups. */
-  kinds: { new: "New", balance: "Balance", fix: "Fixes" },
+  kinds: { highlight: "Highlights", new: "New", balance: "Balance", fix: "Fixes" },
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
   newest: (title: string, day: string) => `${title} · ${day}`,
