@@ -7025,6 +7025,11 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "seal" })),
   },
+  "s1-pay-season-seal": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "seal", inSeason: true })),
+  },
   "s1-holdings": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
