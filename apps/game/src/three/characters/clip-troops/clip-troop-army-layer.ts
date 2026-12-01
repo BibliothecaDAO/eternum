@@ -2,7 +2,6 @@ import { TroopTier, TroopType } from "@bibliothecadao/types";
 import type { Euler, Scene, Vector3 } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
-import type { ArmyPace } from "../../types/army";
 import {
   createTroopTriumphEffect,
   disposeTroopTriumphEffect,
@@ -15,7 +14,7 @@ import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from ".
 import { T1_CLIP_TROOP_MODELS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
 
-export type ClipTroopMotion = (typeof TROOP_CLIPS)["rest" | "walk" | "run"];
+export type ClipTroopMotion = (typeof TROOP_CLIPS)["rest" | "run"];
 
 export interface ClipTroopArmyPresentation {
   entityId: number;
@@ -68,8 +67,8 @@ export function resolveClipTroopModel(
   return !isNaval && tier === TroopTier.T1 ? T1_CLIP_TROOP_MODELS[category] : undefined;
 }
 
-export const armyGroundSpeedOf = (category: TroopType, tier: TroopTier, isNaval: boolean, pace: ArmyPace): number =>
-  armyGroundSpeed(pace, resolveClipTroopModel(category, tier, isNaval)?.strideSpeeds);
+export const armyGroundSpeedOf = (category: TroopType, tier: TroopTier, isNaval: boolean): number =>
+  armyGroundSpeed(resolveClipTroopModel(category, tier, isNaval)?.runStride);
 
 export interface ClipTroopArmyLayerOptions {
   loadTemplate?: LoadTemplate;
@@ -340,6 +339,6 @@ function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyP
 }
 
 function strideRate(category: TroopType, { motion, groundSpeed }: ClipTroopArmyPresentation): number {
-  const strideSpeed = motion === "idle" ? undefined : T1_CLIP_TROOP_MODELS[category].strideSpeeds?.[motion];
+  const strideSpeed = motion === TROOP_CLIPS.run ? T1_CLIP_TROOP_MODELS[category].runStride : undefined;
   return strideSpeed && groundSpeed ? groundSpeed / strideSpeed : 1;
 }

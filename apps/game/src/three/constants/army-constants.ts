@@ -1,7 +1,7 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { isProceduralShipPath, proceduralShipPath } from "../characters/ships/ship-kit";
-import { type ArmyPace, ModelType } from "../types/army";
+import { ModelType } from "../types/army";
 import { modelPath } from "../utils/model-url";
 
 /** The scale every army model is drawn at on the world map (and in the lab's studio, which draws them the same way). */
@@ -16,13 +16,11 @@ export const ARMY_PLATE_HEIGHT = 1.45;
 /** The tallest army as drawn over its tile, a T3 ship (army-plate-height.test.ts measures it). */
 export const ARMY_MODEL_TOP = 1.28;
 export const ARMY_MOVEMENT_SPEED = 3.75;
-export const ARMY_PACE_SPEED: Record<ArmyPace, number> = { walk: 1, run: 1.5 };
+export const ARMY_MARCH_PACE = 1.5;
 export const STRIDE_CADENCE = 1.6;
 
-export const armyGroundSpeed = (pace: ArmyPace, strideSpeeds?: Readonly<Record<ArmyPace, number>>): number =>
-  strideSpeeds ? strideSpeeds[pace] * STRIDE_CADENCE : ARMY_MOVEMENT_SPEED * ARMY_PACE_SPEED[pace];
-
-export const ORDER_PACE = { explore: "walk", move: "run" } as const satisfies Record<string, ArmyPace>;
+export const armyGroundSpeed = (runStride?: number): number =>
+  runStride ? runStride * STRIDE_CADENCE : ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE;
 
 export const TROOP_TO_MODEL: Record<TroopType, Record<TroopTier, ModelType>> = {
   [TroopType.Knight]: {

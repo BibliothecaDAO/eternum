@@ -3,7 +3,6 @@ import { configManager } from "@bibliothecadao/eternum";
 import { Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArmyManager } from "./army-manager";
-import { ORDER_PACE } from "@/three/constants/army-constants";
 
 const ARMY = 7;
 const GAME = 1;
@@ -94,30 +93,3 @@ describe("an army through its spire", () => {
   });
 });
 
-describe("an army's pace", () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it("walks to a tile the player sent it to explore, then runs to one it is moved to over explored land", async () => {
-    vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
-    const manager = managerWithArmyBesideSpire();
-    const pace = () => manager.armyModel.startMovement.mock.lastCall?.[5];
-
-    manager.expectOrderedRoute(ARMY, { hexes: [tile(25, 46), tile(26, 46)], pace: ORDER_PACE.explore });
-    await manager.moveArmy(ARMY, tile(26, 46));
-    expect(pace()).toBe("walk");
-
-    manager.expectOrderedRoute(ARMY, { hexes: [tile(26, 46), tile(27, 46)], pace: ORDER_PACE.move });
-    await manager.moveArmy(ARMY, tile(27, 46));
-    expect(pace()).toBe("run");
-  });
-
-  it("runs when its facts move it with no order of the player's, as a move over explored land", async () => {
-    vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
-    const manager = managerWithArmyBesideSpire();
-
-    manager.expectOrderedRoute(ARMY, { hexes: [tile(25, 46), tile(26, 46)], pace: ORDER_PACE.explore });
-    await manager.moveArmy(ARMY, tile(25, 47));
-
-    expect(manager.armyModel.startMovement.mock.lastCall?.[5]).toBe("run");
-  });
-});

@@ -5,7 +5,7 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { T1_CLIP_TROOP_MODELS } from "./clip-troop-models";
+import { T1_CLIP_TROOP_MODELS, TROOP_CLIPS } from "./clip-troop-models";
 
 const SAMPLES = 240;
 
@@ -35,7 +35,7 @@ const sampleAt = (sampler: AnimationSampler, time: number): number[] => {
   return from.map((value, component) => value + (to[component] - value) * share);
 };
 
-const measureStrideSpeeds = async (file: string, worldScale: number) => {
+const measureRunStride = async (file: string, worldScale: number) => {
   const root = (await readModel(file)).getRoot();
   const parents = new Map<Node, Node>();
   root.listNodes().forEach((node) => node.listChildren().forEach((child) => parents.set(child, node)));
@@ -77,17 +77,16 @@ const measureStrideSpeeds = async (file: string, worldScale: number) => {
     }
     return (travel / duration) * worldScale;
   };
-  return { walk: speedOf("walk"), run: speedOf("run") };
+  return speedOf(TROOP_CLIPS.run);
 };
 
-describe("a foot troop's stride speeds", () => {
+describe("a foot troop's run stride", () => {
   it.each(
     Object.values(T1_CLIP_TROOP_MODELS).flatMap((model) =>
-      model.strideSpeeds ? [{ file: model.file, worldScale: model.worldScale, strides: model.strideSpeeds }] : [],
+      model.runStride ? [{ file: model.file, worldScale: model.worldScale, runStride: model.runStride }] : [],
     ),
-  )("are the ground its planted foot covers in $file's walk and run clips", async ({ file, worldScale, strides }) => {
-    const measured = await measureStrideSpeeds(file, worldScale);
-    expect(Math.abs(measured.walk / strides.walk - 1)).toBeLessThan(0.03);
-    expect(Math.abs(measured.run / strides.run - 1)).toBeLessThan(0.03);
+  )("is the ground its planted foot covers in $file's run clip", async ({ file, worldScale, runStride }) => {
+    const measured = await measureRunStride(file, worldScale);
+    expect(Math.abs(measured / runStride - 1)).toBeLessThan(0.03);
   });
 });

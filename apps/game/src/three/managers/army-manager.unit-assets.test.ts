@@ -58,7 +58,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   let model = ModelType.Archer2;
   let inFrustum = true;
   const clipPresented: { entityId: number; motion: string; color: string; shieldEmblem?: TroopShieldEmblem }[][] = [];
-  let pace: "walk" | "run" | undefined;
+  let moving = false;
   const prewarmTemplates = vi.fn(async () => {});
   const contentLadder = { armyModels: true, clipTroops: true };
   const armyRecord: {
@@ -95,8 +95,8 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     armyModel: {
       getInstanceData: () => ({ position }),
       getAssignedModelType: () => model,
-      getEntityPace: () => pace,
-      getEntityGroundSpeed: () => (pace ? 2 : undefined),
+      getEntityMotion: () => (moving ? "run" : "idle"),
+      getEntityGroundSpeed: () => (moving ? 2 : undefined),
       updateMovements: vi.fn(),
       flushInstanceUploads: vi.fn(),
     },
@@ -142,7 +142,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
 
   const insight = aspects[3]!;
   writeRealm(store, 0, insight.id);
-  pace = "run";
+  moving = true;
   tick(0.05, false);
   expect(clipPresented.at(-1)).toEqual([
     expect.objectContaining({

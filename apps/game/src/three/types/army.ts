@@ -12,8 +12,6 @@ export interface MovementData {
   targetRotation: number;
 }
 
-export type ArmyPace = "walk" | "run";
-
 export interface SplineMovementData {
   spline: CatmullRomCurve3;
   totalLength: number;
@@ -29,7 +27,6 @@ export interface SplineMovementData {
   endpointCache: Vector3;
   // Terrain speed
   currentSpeedMultiplier: number;
-  pace: ArmyPace;
   category: TroopType;
   tier: TroopTier;
   // Rhythmic bob + arrival slam

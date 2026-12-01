@@ -23,7 +23,7 @@ import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import { strikeHitTime } from "../../utils/clip-moments";
 
 export const RESTING_CLIP = TROOP_CLIPS.rest;
-const LOOPING_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.walk, TROOP_CLIPS.run]);
+const LOOPING_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.run]);
 const FINAL_CLIP = TROOP_CLIPS.fall;
 const CROSSFADE_SECONDS = 0.2;
 
