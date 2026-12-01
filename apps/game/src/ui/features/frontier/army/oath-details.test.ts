@@ -122,7 +122,9 @@ describe("an Oath's card", () => {
     const titans = card(oaths.TITANS, TroopType.Knight).unit;
     for (const figure of [knightMax, knightMax + oaths.TITANS_STAMINA]) expect(titans).toContain(String(figure));
     expect(heroText(card(oaths.ANGER, TroopType.Knight).hero)).toBe(`${attack} → ${oaths.ANGER_ATTACK_STAMINA}`);
-    expect(heroText(card(oaths.FURY, TroopType.Knight).hero)).toBe(`+${Math.floor((attack * oaths.FURY_REFUND_PERCENT) / 100)}`);
+    expect(heroText(card(oaths.FURY, TroopType.Knight).hero)).toBe(
+      `+${Math.floor((attack * oaths.FURY_REFUND_PERCENT) / 100)}`,
+    );
     expect(heroText(card(oaths.FURY, TroopType.Knight, oathBit(oaths.ANGER)).hero)).toBe(
       `+${Math.floor((oaths.ANGER_ATTACK_STAMINA * oaths.FURY_REFUND_PERCENT) / 100)}`,
     );
