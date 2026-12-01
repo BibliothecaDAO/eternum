@@ -355,8 +355,7 @@ describe("a leader's gift whose answer was lost", () => {
     return { page, friends };
   };
   const pickerOf = (page: Element) => page.querySelector<HTMLElement>("[data-referrals-give]")!;
-  const bundlesOf = (page: Element) =>
-    [...pickerOf(page).querySelectorAll<HTMLButtonElement>("button")].slice(0, 3);
+  const bundlesOf = (page: Element) => [...pickerOf(page).querySelectorAll<HTMLButtonElement>("button")].slice(0, 3);
   const openPicker = (page: Element) =>
     act(async () => (buttonsNamed(page, REFERRALS_WORDS.give)[1] as HTMLElement).click());
 
