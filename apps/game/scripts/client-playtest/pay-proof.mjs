@@ -280,7 +280,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
     () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(checkout)})))`),
     Date.now() + WAIT_MS,
   );
-  if (!click(browser, `[data-external-pay-tokens] button`, symbol))
+  if (!click(browser, `[data-pay-tokens] button`, symbol))
     return { failed: `the checkout offers no ${symbol}`, before };
   extraScreenshot(`checkout-${symbol.toLowerCase()}`);
   const key = symbol.toLowerCase();
@@ -474,6 +474,46 @@ export const purchasesStep = {
   name: "purchases-and-rewards",
   settleMs: 0,
   play: capturePurchases,
+  verify: ({ played }) => (played.failed ? failed(played.failed, played) : completed(played)),
+};
+
+const LAB_SHOP = "/lab/app/fragments/shop?capture=1";
+
+async function captureLabPayPicker({ browser, extraScreenshot }) {
+  const origin = browser.read(`JSON.stringify(location.origin)`);
+  browser.run(["open", `${origin}${LAB_SHOP}`]);
+  const pack = '[data-buy-fragments="1000"]';
+  const opened = await until(
+    () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(pack)})))`),
+    Date.now() + WAIT_MS,
+  );
+  if (!opened) return { failed: "the lab shop offers no 1,000 Fragments pack" };
+  click(browser, pack);
+  await until(() => click(browser, '[data-shop-checkout-drawer] [data-rail="starknet"]'), Date.now() + WAIT_MS);
+  if (!click(browser, "[data-shop-checkout-drawer] .shop-checkout button"))
+    return { failed: "no Pay button in the Starknet checkout" };
+  const offered = await until(
+    () =>
+      browser.read(
+        `JSON.stringify(document.querySelector("[data-starknet-pay]") ? [...document.querySelectorAll("[data-pay-tokens] button")].map((button) => button.textContent) : null)`,
+      ),
+    Date.now() + WAIT_MS,
+  );
+  if (!offered) return { failed: "the Starknet checkout shows no token to pay in" };
+  extraScreenshot("pay-picker");
+  click(browser, "[data-pay-tokens] button", "ETH");
+  const payIn = await until(
+    () => browser.read(`JSON.stringify(document.querySelector('[data-starknet-pay="eth"]')?.textContent ?? null)`),
+    Date.now() + WAIT_MS,
+  );
+  extraScreenshot("pay-in-eth");
+  return payIn ? { offered, payIn } : { failed: "choosing ETH names no Pay in ETH button", offered };
+}
+
+export const labPayPickerStep = {
+  name: "starknet-pay-picker",
+  settleMs: 0,
+  play: captureLabPayPicker,
   verify: ({ played }) => (played.failed ? failed(played.failed, played) : completed(played)),
 };
 
