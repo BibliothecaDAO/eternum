@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { CLOSE, INVITE_WORDS, REFERRALS_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 import { openXPost } from "@/utils/x-post";
@@ -43,7 +44,7 @@ const Referrals = ({ owner }: { owner: string }) => {
   const leader = read.data?.leader ?? null;
   return (
     <div className="referrals-host">
-      <div className="referrals" data-referrals>
+      <CardGrid as="div" className="referrals" data-referrals>
         <InviteCard />
         {leader && <LeaderCard owner={owner} bank={leader} />}
         <AppPanel
@@ -60,7 +61,7 @@ const Referrals = ({ owner }: { owner: string }) => {
             <AppSkeleton />
           )}
         </AppPanel>
-      </div>
+      </CardGrid>
     </div>
   );
 };
