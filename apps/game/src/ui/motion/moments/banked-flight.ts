@@ -21,7 +21,7 @@ export const flyToBankedCounter = ({
   from,
   count,
   popMs = 0,
-  leaves = Promise.resolve(),
+  leaves,
   announce,
   onLanded,
 }: {
@@ -45,8 +45,10 @@ export const flyToBankedCounter = ({
     onLanded?.();
   };
   const fly = () => flySprites({ from, to: counter, icon: resourceIcon(resourceId), count, popMs, onArrive: land });
-  void leaves.then(() => {
+  const leave = () => {
     fly();
     setTimeout(land, RELEASE_AFTER_MS);
-  });
+  };
+  if (leaves) void leaves.then(leave);
+  else leave();
 };

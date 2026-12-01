@@ -180,4 +180,18 @@ describe("WorldmapCombatPresentation", () => {
     await waited;
     expect(order).toEqual(["defender 9", "defender 2"]);
   });
+
+  it("lands a blow its clips never play, as when the map stops drawing mid-fight, within three seconds", async () => {
+    vi.useFakeTimers();
+    const h = createHarness();
+    h.armyManager.playCombatClips.mockReturnValueOnce(new Promise<void>(() => {}));
+    h.runtime.replayIndexed(battle(1, 2, 1));
+    let landed = false;
+    void h.runtime.blowOn(2).then(() => (landed = true));
+    await vi.advanceTimersByTimeAsync(2_900);
+    expect(landed).toBe(false);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(landed).toBe(true);
+    vi.useRealTimers();
+  });
 });

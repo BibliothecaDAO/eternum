@@ -29,13 +29,19 @@ export interface WorldmapCombatPresentationDeps {
   onStructureCombat?: (entityId: ID, options: StructureFight) => void;
 }
 
+const BLOW_LANDS_BY_MS = 3_000;
+
+const landsByAtLatest = (blow: Promise<void>): Promise<void> =>
+  Promise.race([blow, new Promise<void>((landed) => setTimeout(landed, BLOW_LANDS_BY_MS))]);
+
 export class WorldmapCombatPresentation {
   private readonly blows = new Map<ID, Promise<void>>();
 
   constructor(private readonly deps: WorldmapCombatPresentationDeps) {}
 
   blowOn(defenderId: ID): Promise<void> {
-    return this.blows.get(defenderId) ?? Promise.resolve();
+    const blow = this.blows.get(defenderId);
+    return blow ? landsByAtLatest(blow) : Promise.resolve();
   }
 
   replayIndexed(update: BattleEventSystemUpdate): void {
