@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { dailyQuest } from "./daily-quest";
+import { hash } from "starknet";
+import { describe, expect, it, vi } from "vitest";
+import { dailyQuest, questWeek } from "./daily-quest";
+
+vi.mock("starknet", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("starknet")>();
+  return {
+    ...actual,
+    hash: { ...actual.hash, computePoseidonHashOnElements: vi.fn(actual.hash.computePoseidonHashOnElements) },
+  };
+});
 
 describe("daily quest calendar", () => {
   it("matches the contract's three-week vector", () => {
@@ -14,6 +23,16 @@ describe("daily quest calendar", () => {
         expect([...days.slice(week * 7, week * 7 + 7)].sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
       for (let day = 1; day < days.length; day++) expect(days[day]).not.toBe(days[day - 1]);
     }
+  });
+  it("reads a week's quests again without hashing, the HUD reading them on every render", () => {
+    const hashing = vi.mocked(hash.computePoseidonHashOnElements);
+    const first = questWeek(987n, 30);
+    expect(hashing).toHaveBeenCalled();
+    hashing.mockClear();
+
+    expect(questWeek(987n, 30)).toEqual(first);
+    expect(dailyQuest(987n, 31)).toBe(first.find(({ day }) => day === 31)!.quest);
+    expect(hashing).not.toHaveBeenCalled();
   });
   it("rejects invalid days", () => {
     for (const day of [-1, 0.5, NaN, Infinity]) expect(() => dailyQuest(5n, day)).toThrow("Invalid quest day");
