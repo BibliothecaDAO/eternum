@@ -185,9 +185,7 @@ const ObjectWords = ({
     )}
     {"player" in object ? (
       <>
-        <HudAspectName aspect={aspect} className="text-hud-strong">
-          {names(object.player)}
-        </HudAspectName>{" "}
+        <Name text={names(object.player)} aspect={aspect} />{" "}
         <SealHolderMark account={object.player} size={14} />
       </>
     ) : (
