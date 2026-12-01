@@ -137,12 +137,13 @@ curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: app
   opens the gift list.
 - `GET /api/operator/seal-codes` (operator token): returns `{labels: [{label, issued, redeemed, remaining, expired}]}`
   grouped by `label`.
-- `GET /api/seal-code/gifted` (signed-in buyer, optional `?chain=&game=`): syncs confirmed `GiftSealPurchase` rows from
-  Herald (`/games/:gameId/gift-seals?buyer=<account>`), mints one idempotent `seal_codes` row per
-  `gift:<chainId>:<gameId>:<purchaseId>` event (storing only the keyed hash), and returns
-  `{gifts: [{eventId, chainId, gameId, purchaseId, redeemed, redeemedAt, code}]}` with `cache-control: no-store` (`code`
-  is `null` once redeemed; rotating `OPERATOR_TOKEN` transparently re-hashes any still unredeemed gift row so a buyer
-  never loses an unclaimed gift).
+- `GET /api/seal-code/gifted` (signed-in buyer, optional `?chain=&game=`): mints the buyer's own confirmed
+  `GiftSealPurchase` rows from every Frontier game Herald lists (`/games/:gameId/gift-seals?buyer=<account>`), as one
+  idempotent `seal_codes` row per `gift:<chainId>:<gameId>:<purchaseId>` event (storing only the keyed hash), and
+  returns `{gifts: [{eventId, chainId, gameId, purchaseId, redeemed, redeemedAt, code}]}` with `cache-control: no-store`
+  (`code` is `null` once redeemed; rotating `OPERATOR_TOKEN` transparently re-hashes any still unredeemed gift row so a
+  buyer never loses an unclaimed gift). The minute cron's `mint bought gift Seals` step does the same for every buyer,
+  live, rehearsal, ended and settled games alike, so a code needs no one to open the list.
 
 ```bash
 curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: application/json" \
@@ -153,8 +154,10 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
 A player redeems one code per account in the shop (`POST /api/seal-code`, accepting both `XXXX-XXXX` and unhyphenated
 forms, and `/shop?code=<CODE>` prefills the form), within the account's `CODE_RATE_LIMIT` and the address's
 `PUBLIC_RATE_LIMIT` budgets in `wrangler.jsonc`; a code stored before keyed hashes, under its plain SHA-256 hash, still
-redeems once; the Seal reaches every Frontier game the account entered, through the relay, and a game entered later
-grants it on entry.
+redeems once. The relay grants the Seal as soon as the code is redeemed in an open Frontier game the account entered.
+The minute cron's `deliver redeemed Seals` step grants it in any open game entered later: it reads from Herald who
+entered and who holds a Seal, whatever home they picked, and grants to those owed one. Entering a game grants nothing by
+itself.
 
 ## Fragments paid in LORDS
 
