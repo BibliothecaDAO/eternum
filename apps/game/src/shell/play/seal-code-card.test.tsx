@@ -212,15 +212,14 @@ const shownHeld = async (code: SealCode) => {
   return { held: container.querySelector("[data-seal-code]")!.getAttribute("data-seal-code"), container };
 };
 
-it("says a held Seal is for the first season entered, then for this season, and asks for a code again once it ended", async () => {
-  const unbound = await shownHeld({ held: true });
-  expect([unbound.held, unbound.container.textContent?.includes(SEAL_CODE_WORDS.heldLine)]).toEqual(["held", true]);
-  directory.games = [seasonGame("Live")];
-  const bound = await shownHeld({ held: true, season: SEASON });
-  expect([bound.held, bound.container.textContent?.includes(SEAL_CODE_WORDS.boundLine)]).toEqual(["held", true]);
-  for (const games of [[seasonGame("Ended")], []]) {
+it("says whose season a held Seal is for, and asks for a code once the server says none is held, whatever the directory lists", async () => {
+  for (const games of [undefined, [], [seasonGame("Live")], [seasonGame("Ended")]]) {
     directory.games = games;
-    expect((await shownHeld({ held: true, season: SEASON })).held).toBe("open");
+    const unbound = await shownHeld({ held: true });
+    expect([unbound.held, unbound.container.textContent?.includes(SEAL_CODE_WORDS.heldLine)]).toEqual(["held", true]);
+    const bound = await shownHeld({ held: true, season: SEASON });
+    expect([bound.held, bound.container.textContent?.includes(SEAL_CODE_WORDS.boundLine)]).toEqual(["held", true]);
+    expect((await shownHeld({ held: false })).held).toBe("open");
   }
 });
 
@@ -230,8 +229,22 @@ it("names the season a code typed again was used for", async () => {
   vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({
     held: true,
     season: SEASON,
-    redeemed: { kind: "seal", queued: false, season: SEASON },
+    redeemed: { kind: "seal", queued: false, season: { ...SEASON, open: true } },
   });
   await submitCode(container);
   await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.usedFor("Season 3")));
+});
+
+it.each([
+  ["open, unlisted by the directory", true, SEAL_CODE_WORDS.boundLine],
+  ["ended", false, SEAL_CODE_WORDS.refused.code_unavailable],
+])("says what a code typed again was used for when its season is %s", async (_, open, line) => {
+  directory.games = [];
+  const container = await mountForHolder({}, "/shop", "MINE2345");
+  vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({
+    held: open,
+    redeemed: { kind: "seal", queued: false, season: { ...SEASON, open } },
+  });
+  await submitCode(container);
+  await vi.waitFor(() => expect(container.textContent).toContain(line));
 });

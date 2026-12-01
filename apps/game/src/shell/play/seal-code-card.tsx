@@ -8,7 +8,6 @@ import { SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import type { RedeemCodeKind } from "@realms-world/identity";
 
-import { useDirectory } from "../herald";
 import { heldLineOf, useRedeemSealCode, useSealCode } from "./seal-code";
 
 const prefilledCode = (search: string): string => new URLSearchParams(search).get("code")?.trim() ?? "";
@@ -25,12 +24,11 @@ export const SealCodeCard = ({
   const { search } = useLocation();
   const initialCode = prefilledCode(search);
   const held = useSealCode(owner);
-  const games = useDirectory().data?.games;
   const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
   if (held.isError && !held.data)
     return <ServiceFailure service="season" error={held.error} retry={() => void held.refetch()} />;
   if (!held.data) return null;
-  const heldLine = heldLineOf(held.data, games);
+  const heldLine = heldLineOf(held.data);
   const form = { owner, initialCode, onGranted: setGranted };
   return (
     <>
