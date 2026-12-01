@@ -36,7 +36,7 @@ import { create } from "zustand";
 
 import { oathEffectDescription, oathName } from "../army/oath-details";
 import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
-import { HudPopoverRoot } from "../hud/hud-popover";
+import { HudPopoverRoot, useHudPixels } from "../hud/hud-popover";
 import { type GuardRelicKind, relicBoostCompactStat, relicCompactStat } from "../relics/relic-catalog";
 import { CombatMarkBadge, combatMarkOf } from "../sites/combat-mark";
 import { buildingForTroop } from "./troop-traits-card";
@@ -137,7 +137,7 @@ export const UnitDetailsTrigger = ({
   }, [clearHold, id]);
 
   useDismissOnOutsidePress(pinned, close, triggerRef, popoverRef);
-  const position = usePopoverPosition(triggerRef, popoverRef, open, root.scale);
+  const position = usePopoverPosition(triggerRef, popoverRef, open);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "touch") return;
@@ -487,8 +487,8 @@ function usePopoverPosition(
   trigger: RefObject<HTMLElement>,
   popover: RefObject<HTMLElement>,
   open: boolean,
-  scale: number,
 ) {
+  const toHud = useHudPixels();
   const [position, setPosition] = useState<{ left: number; top: number; above: boolean } | null>(null);
   useLayoutEffect(() => {
     if (!open) {
@@ -498,30 +498,41 @@ function usePopoverPosition(
     const update = () => {
       const triggerEl = trigger.current;
       if (!triggerEl) return;
-      const rect = triggerEl.getBoundingClientRect();
-      const vw = window.innerWidth || 1024;
-      const vh = window.innerHeight || 768;
+      const drawn = (element: HTMLElement) => {
+        const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+        return {
+          left: toHud(left),
+          right: toHud(right),
+          top: toHud(top),
+          bottom: toHud(bottom),
+          width: toHud(width),
+          height: toHud(height),
+        };
+      };
+      const rect = drawn(triggerEl);
+      const vw = toHud(window.innerWidth || 1024);
+      const vh = toHud(window.innerHeight || 768);
+      const height = (popover.current && drawn(popover.current).height) || POPOVER_ESTIMATED_HEIGHT;
       const width = Math.min(POPOVER_WIDTH, vw - VIEWPORT_MARGIN * 2);
-      const sheetRect = triggerEl.closest<HTMLElement>("[data-kit-sheet]")?.getBoundingClientRect();
-      if (sheetRect) {
+      const sheet = triggerEl.closest<HTMLElement>("[data-kit-sheet]");
+      if (sheet) {
+        const sheetRect = drawn(sheet);
         const leftSpace = sheetRect.left - POPOVER_GAP - VIEWPORT_MARGIN;
         const rightSpace = vw - sheetRect.right - POPOVER_GAP - VIEWPORT_MARGIN;
         if (Math.max(leftSpace, rightSpace) >= width) {
           const left = leftSpace >= rightSpace ? sheetRect.left - POPOVER_GAP - width : sheetRect.right + POPOVER_GAP;
-          const height = popover.current?.getBoundingClientRect().height || POPOVER_ESTIMATED_HEIGHT;
           const top = Math.max(VIEWPORT_MARGIN, Math.min(vh - height - VIEWPORT_MARGIN, rect.top));
-          setPosition({ left: Math.round(left / scale), top: Math.round(top / scale), above: false });
+          setPosition({ left: Math.round(left), top: Math.round(top), above: false });
           return;
         }
       }
       const center = rect.left + rect.width / 2;
       const left = Math.max(VIEWPORT_MARGIN, Math.min(vw - width - VIEWPORT_MARGIN, center - width / 2));
-      const height = popover.current?.getBoundingClientRect().height || POPOVER_ESTIMATED_HEIGHT;
       const above = rect.top > vh * 0.45;
       const top = above
         ? Math.max(VIEWPORT_MARGIN + height, Math.min(vh - VIEWPORT_MARGIN, rect.top - POPOVER_GAP))
         : Math.max(VIEWPORT_MARGIN, Math.min(vh - height - VIEWPORT_MARGIN, rect.bottom + POPOVER_GAP));
-      setPosition({ left: Math.round(left / scale), top: Math.round(top / scale), above });
+      setPosition({ left: Math.round(left), top: Math.round(top), above });
     };
     update();
     window.addEventListener("resize", update);
@@ -530,7 +541,7 @@ function usePopoverPosition(
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [open, trigger, popover, scale]);
+  }, [open, trigger, popover, toHud]);
   return position;
 }
 
