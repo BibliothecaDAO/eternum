@@ -40,23 +40,13 @@ const LABOR_HELD = 18_000n * BigInt(RESOURCE_PRECISION);
 export const realmScenario = (): LabScenario => {
   const spire = spireScenario();
   const buildings = spire.store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
-  const standing = [BuildingType.ResourceLabor, ...FIRST_RING];
-  const counts = standing.reduce<bigint[]>(
-    (packed, category) => setBuildingCount(category, packed, standing.filter((item) => item === category).length),
-    [0n, 0n, 0n],
-  );
   spire.store.applyFacts([
     ...firstRingBuilt(),
     ...castlePriced(),
     {
       model: "StructureBuildings",
       key: spire.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
-      value: {
-        ...buildings,
-        packed_counts_1: counts[0],
-        packed_counts_2: counts[1],
-        packed_counts_3: counts[2],
-      },
+      value: { ...buildings, ...packedCounts([BuildingType.ResourceLabor, ...FIRST_RING]) },
     },
   ] as never);
   return {
@@ -64,6 +54,14 @@ export const realmScenario = (): LabScenario => {
     answer: (command, chain, now) =>
       command.kind === "LevelUp" ? raiseRealm(chain) : spire.answer(command, chain, now),
   };
+};
+
+export const packedCounts = (standing: readonly BuildingType[]) => {
+  const counts = standing.reduce<bigint[]>(
+    (packed, category) => setBuildingCount(category, packed, standing.filter((item) => item === category).length),
+    [0n, 0n, 0n],
+  );
+  return { packed_counts_1: counts[0]!, packed_counts_2: counts[1]!, packed_counts_3: counts[2]! };
 };
 
 /** The castle's levels priced in labor alone, as the castle card reads them, and labor for realm 7 up to an Empire. */
@@ -127,12 +125,6 @@ const REALM_WORLD_STANDING = [BuildingType.ResourceLabor, BuildingType.ResourceW
 export const realmWorldScenario = (): LabScenario => {
   const race = raceScenario();
   const buildings = race.store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
-  const standingWithCastle = [BuildingType.ResourceLabor, ...REALM_WORLD_STANDING];
-  const counts = standingWithCastle.reduce<bigint[]>(
-    (packed, category) =>
-      setBuildingCount(category, packed, standingWithCastle.filter((item) => item === category).length),
-    [0n, 0n, 0n],
-  );
   const plots = getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]).slice(0, REALM_WORLD_STANDING.length);
   const balanceFact = (resourceType: ResourcesIds, amount: bigint, fallbackKey: string): LabFact => ({
     model: "ResourceBalance",
@@ -215,9 +207,7 @@ export const realmWorldScenario = (): LabScenario => {
       key: race.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
       value: {
         ...buildings,
-        packed_counts_1: counts[0],
-        packed_counts_2: counts[1],
-        packed_counts_3: counts[2],
+        ...packedCounts([BuildingType.ResourceLabor, ...REALM_WORLD_STANDING]),
         population: { ...buildings.population, current: REALM_WORLD_STANDING.length },
       },
     },

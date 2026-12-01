@@ -6,9 +6,12 @@ import {
   HudActions,
   HudButton,
   HudCard,
+  HudDoneFoot,
   HudPage,
+  HudPaintingMark,
   HudPrice,
   HudRanked,
+  HudStateChip,
   HudTier,
 } from "@/ui/design-system/kit/hud-elements";
 import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
@@ -318,7 +321,6 @@ const TreeNodeCard = ({ node, picked, onPick }: { node: TreeNode; picked: boolea
   const mark = nodeMark(node);
   const look = STATE_LOOK[node.state];
   const missing = firstMissing(node);
-  const price = node.needs.filter(isPrice);
 
   if (!richCard)
     return (
@@ -332,6 +334,7 @@ const TreeNodeCard = ({ node, picked, onPick }: { node: TreeNode; picked: boolea
         type="button"
         data-node={node.key}
         data-state={node.state}
+        data-done={node.state === "done" || undefined}
         data-selected={picked || undefined}
         data-tip={node.branch === "castle" ? node.gives.line : undefined}
         aria-pressed={picked}
@@ -341,11 +344,7 @@ const TreeNodeCard = ({ node, picked, onPick }: { node: TreeNode; picked: boolea
         <div className="research-node__head">
           <span className="research-node__icon">
             <Icon name={node.icon} size={32} />
-            {mark && (
-              <span className="research-node__mark" data-tone={mark} aria-hidden="true">
-                <Icon name={MARK_ICON[mark]} size={11} />
-              </span>
-            )}
+            {mark && <HudPaintingMark tone={mark} />}
           </span>
           <div className="research-node__body">
             <span className={cn("research-node__title", look.text)}>{node.name}</span>
@@ -356,32 +355,37 @@ const TreeNodeCard = ({ node, picked, onPick }: { node: TreeNode; picked: boolea
           </div>
         </div>
         <div className="research-node__foot">
-          <span className="research-node__foot-left">
-            {node.state === "done" ? (
-              <span className="research-node__unlocked">
-                <Icon name="check" size={11} />
-                <span>{RESEARCH_TREE.unlocked}</span>
-              </span>
-            ) : node.state === "ready" || node.state === "short" ? (
-              <HudPrice
-                size="sm"
-                prices={price
-                  .filter((need) => need.need > 0)
-                  .map((need) => ({ of: need.kind, amount: need.need, short: !need.met }))}
-              />
-            ) : (
-              missing && (
-                <span data-lock-reason className="research-node__reason">
-                  <Icon name={needIcon(missing)} size={12} />
-                  <span>{needLine(missing)}</span>
-                </span>
-              )
-            )}
-          </span>
-          <NodeBadge node={node} missing={missing} />
+          <NodeFoot node={node} missing={missing} />
         </div>
       </button>
     </div>
+  );
+};
+
+const NodeFoot = ({ node, missing }: { node: TreeNode; missing: Need | undefined }) => {
+  if (node.state === "done") return <HudDoneFoot state={RESEARCH_TREE.states.done} />;
+  return (
+    <>
+      <span className="research-node__foot-left">
+        {node.state === "ready" || node.state === "short" ? (
+          <HudPrice
+            size="sm"
+            prices={node.needs
+              .filter(isPrice)
+              .filter((need) => need.need > 0)
+              .map((need) => ({ of: need.kind, amount: need.need, short: !need.met }))}
+          />
+        ) : (
+          missing && (
+            <span data-lock-reason className="research-node__reason">
+              <Icon name={needIcon(missing)} size={12} />
+              <span>{needLine(missing)}</span>
+            </span>
+          )
+        )}
+      </span>
+      <NodeBadge node={node} missing={missing} />
+    </>
   );
 };
 
@@ -416,19 +420,12 @@ const nodeMark = (node: TreeNode): NodeMark | undefined =>
   node.state === "done" ? "done" : node.state === "locked" && node.tier === 0 ? "locked" : undefined;
 
 const NodeBadge = ({ node, missing }: { node: TreeNode; missing: Need | undefined }) => {
-  if (node.state === "ready") return <StatePill word={RESEARCH_TREE.states.ready} tone="ready" />;
-  if (node.state === "done") return <StatePill word={RESEARCH_TREE.states.done} tone="done" />;
+  if (node.state === "ready") return <HudStateChip word={RESEARCH_TREE.states.ready} tone="ready" />;
   if (node.tier > 0) return <HudTier tier={node.tier as Rank} size="line" />;
   if (missing?.kind === "level" && node.era > 0)
-    return <StatePill word={RESEARCH_TREE.eraBadge(tierNumeral((node.era + 1) as Rank))} tone="calm" />;
-  return <StatePill word={RESEARCH_TREE.states[node.state]} tone="calm" />;
+    return <HudStateChip word={RESEARCH_TREE.eraBadge(tierNumeral((node.era + 1) as Rank))} tone="calm" />;
+  return <HudStateChip word={RESEARCH_TREE.states[node.state]} tone="calm" />;
 };
-
-const StatePill = ({ word, tone }: { word: string; tone: "ready" | "done" | "calm" }) => (
-  <span className="research-state-pill" data-badge-tone={tone}>
-    {word}
-  </span>
-);
 
 const TierPips = ({ node }: { node: TreeNode }) => (
   <span className="research-pips" data-pips={node.maxTier} aria-hidden="true">

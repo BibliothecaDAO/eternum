@@ -13,7 +13,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { toast } from "@/ui/features/event-feed/notify";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { costLine, PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
-import { FREE, priceRaised, startsNewArmies } from "@/ui/design-system/kit/words";
+import { BUILT, FREE, priceRaised, startsNewArmies, UNLOCKED } from "@/ui/design-system/kit/words";
 import { buildingOpensAtLevel, configManager, type GameClient, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { type GameClientSetup, nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
 import {
@@ -550,8 +550,11 @@ describe("the build sheet", () => {
       }),
     ] as never);
     const built = open(store, atKingdom(realm));
-    const corner = built.card("Supply yard").closest(".ui-card")!.querySelector(".ui-card__corner [data-standing]")!;
-    expect([corner.getAttribute("aria-label"), corner.getAttribute("data-standing")]).toEqual(["Built", "built"]);
+    const builtCard = built.card("Supply yard").closest(".ui-card")!;
+    expect(builtCard.hasAttribute("data-done")).toBe(true);
+    expect(builtCard.querySelector(".ui-painting-mark")?.getAttribute("data-tone")).toBe("done");
+    expect(builtCard.querySelector("[data-done-foot]")?.textContent).toBe(`${UNLOCKED}${BUILT}`);
+    expect(builtCard.querySelector(".ui-card__corner")).toBeNull();
     expect(price(built, "Supply yard")).toBeNull();
     built.close();
   });

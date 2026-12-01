@@ -1468,6 +1468,7 @@ export const UNIT_DETAILS_WORDS = {
 export const SIZE_ROW = { fewer: "One fewer", more: "One more", max: "Max" } as const;
 export const BUILD = "Build";
 export const BUILT = "Built";
+export const UNLOCKED = "Unlocked";
 export const BUILD_GROUPS = {
   economy: "Economy",
   army: "Army",
@@ -2672,7 +2673,6 @@ export const RESEARCH_TREE = {
   },
   currentEra: "Current",
   readyCount: (count: number) => `${RESEARCH_STATES.ready} (${formatExact(count)})`,
-  unlocked: "Unlocked",
   eraBadge: (numeral: string) => `Era ${numeral}`,
   promptPick: "Tap a node to see its price",
   states: RESEARCH_STATES,

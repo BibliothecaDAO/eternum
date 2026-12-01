@@ -2454,6 +2454,89 @@ button.ui-card__choose:disabled {
   top: 5px;
   right: 5px;
 }
+.ui-card__painting {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ui-pick[data-done] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, rgb(var(--hud-gold)) 13%, var(--hud-surface-from)),
+    color-mix(in srgb, rgb(var(--hud-gold)) 5%, var(--hud-well))
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, rgb(var(--hud-gold)) 14%, transparent);
+}
+.ui-pick[data-done]:not([data-selected], [aria-pressed="true"]) {
+  border-color: color-mix(in srgb, rgb(var(--hud-gold)) 68%, transparent);
+}
+.ui-painting-mark {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  display: flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--hud-radius-round);
+  border: 1px solid var(--hud-divider);
+  background: var(--hud-surface-from);
+}
+.ui-painting-mark[data-tone="done"] {
+  border-color: rgb(var(--hud-gold));
+  background: rgb(var(--hud-gold));
+  color: rgb(var(--hud-dark));
+}
+.ui-painting-mark[data-tone="locked"] {
+  color: var(--hud-muted);
+}
+.ui-done-foot {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px theme(spacing.2);
+}
+.ui-card[data-size="sm"] .ui-done-foot {
+  justify-content: center;
+}
+.ui-done-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgb(var(--hud-gold));
+  font-size: var(--hud-text-badge);
+  line-height: 1;
+}
+.ui-state-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  border: 1px solid var(--hud-divider);
+  border-radius: var(--hud-radius-chip);
+  background: var(--hud-surface-to);
+  padding: 1px theme(spacing[1.5]);
+  color: var(--hud-muted);
+  font-size: var(--hud-text-badge);
+  line-height: 1.2;
+  font-weight: var(--hud-weight-strong);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ui-state-chip[data-badge-tone="ready"] {
+  border-color: var(--hud-good);
+  background: var(--hud-good);
+  color: rgb(var(--hud-dark));
+}
+.ui-state-chip[data-badge-tone="done"] {
+  border-color: color-mix(in srgb, rgb(var(--hud-gold)) 55%, transparent);
+  background: color-mix(in srgb, rgb(var(--hud-gold)) 15%, var(--hud-surface-to));
+  color: rgb(var(--hud-gold));
+}
 .ui-card__refusal {
   color: var(--hud-muted);
   font-size: var(--hud-text-label);
