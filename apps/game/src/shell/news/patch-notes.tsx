@@ -1,4 +1,5 @@
 import { formatContentDay } from "@bibliothecadao/types";
+import { Fragment } from "react";
 
 import { Icon } from "@/ui/design-system/icon";
 import { AppPanel, AppRow } from "@/ui/design-system/kit/app-elements";
@@ -23,7 +24,6 @@ export const PatchHead = ({ note }: { note: PatchNote }) => (
   </header>
 );
 
-/** A section's changes, grouped New, Balance, Fixes. */
 export const PatchChanges = ({ changes }: { changes: readonly PatchChange[] }) => (
   <>
     {PATCH_KINDS.map((kind) => {
@@ -31,24 +31,31 @@ export const PatchChanges = ({ changes }: { changes: readonly PatchChange[] }) =
       return ofKind.length === 0 ? null : (
         <section key={kind} aria-label={NEWS_WORDS.kinds[kind]}>
           <h4 className="px-5 pb-1 pt-3 text-app-label text-app-muted">{NEWS_WORDS.kinds[kind]}</h4>
-          {ofKind.map((change) => (
-            <AppRow
-              key={change.title}
-              lead={<Icon name={change.icon} size={32} />}
-              title={change.title}
-              detail={change.line}
-              trail={
-                change.from !== undefined && change.to !== undefined ? (
-                  <Move from={change.from} to={change.to} />
-                ) : undefined
-              }
-            />
+          {ofKind.map((change, index) => (
+            <Fragment key={`${change.group ?? ""}:${change.title}`}>
+              {startsGroup(ofKind, index) && (
+                <h5 className="px-5 pb-1 pt-2 text-app-label text-app-ink">{change.group}</h5>
+              )}
+              <AppRow
+                lead={<Icon name={change.icon} size={32} />}
+                title={change.title}
+                detail={change.line}
+                trail={
+                  change.from !== undefined && change.to !== undefined ? (
+                    <Move from={change.from} to={change.to} />
+                  ) : undefined
+                }
+              />
+            </Fragment>
           ))}
         </section>
       );
     })}
   </>
 );
+
+const startsGroup = (changes: readonly PatchChange[], index: number): boolean =>
+  changes[index]!.group !== undefined && changes[index]!.group !== changes[index - 1]?.group;
 
 /** A number that moved: the old one struck, then the new. */
 const Move = ({ from, to }: { from: string; to: string }) => (

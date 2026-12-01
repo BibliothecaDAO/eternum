@@ -22,7 +22,21 @@ const NOT_RELEASES = new Set(["AGENTS.md", "CLAUDE.md"]);
 /** Each mode's heading, in the order a release lists them. */
 const MODES = { "All modes": "all", Frontier: "frontier", Blitz: "blitz", Eternum: "eternum" };
 /** Each kind's heading, in the order a mode lists them. */
-const KINDS = { New: "new", Balance: "balance", Fixes: "fix" };
+const KINDS = { Highlights: "highlight", New: "new", Balance: "balance", Fixes: "fix" };
+const GROUPS = Object.fromEntries(
+  [
+    "Realm",
+    "Armies and combat",
+    "Exploration and layers",
+    "The Deep",
+    "Oaths",
+    "Relics",
+    "Quests",
+    "Banes",
+    "Shop and Fragments",
+    "Season and rewards",
+  ].map((name) => [name, name]),
+);
 /** `{icon} **Name**: the line`, ending with `` `old → new` `` where a number moved. */
 const CHANGE = /^\{([a-z0-9-]+)\} \*\*([^*]+)\*\*: (.+?)(?: `([^`→]+) → ([^`→]+)`)?$/;
 
@@ -78,6 +92,7 @@ function readModes(where, content, icons) {
   const modes = Object.fromEntries(Object.values(MODES).map((mode) => [mode, []]));
   let mode = null;
   let kind = null;
+  let group = null;
   for (const token of marked.lexer(content)) {
     if (token.type === "space") continue;
     if (token.type === "heading" && token.depth === 2) {
@@ -85,10 +100,15 @@ function readModes(where, content, icons) {
       kind = null;
     } else if (token.type === "heading" && token.depth === 3 && mode !== null) {
       kind = nextInOrder(where, KINDS, token.text, kind, "kind");
+      group = null;
+    } else if (token.type === "heading" && token.depth === 4 && kind !== null) {
+      group = nextInOrder(where, GROUPS, token.text, group, "system");
     } else if (token.type === "list" && kind !== null) {
-      for (const item of token.items) modes[mode].push(readChange(where, item.text, kind, icons));
+      for (const item of token.items) modes[mode].push(readChange(where, item.text, kind, group, icons));
     } else {
-      throw new Error(`${where}: only ## modes, ### kinds and their list items belong here, not "${token.raw.trim()}"`);
+      throw new Error(
+        `${where}: only ## modes, ### kinds, #### systems and their list items belong here, not "${token.raw.trim()}"`,
+      );
     }
   }
   return modes;
@@ -105,7 +125,7 @@ function nextInOrder(where, known, heading, previous, what) {
   return key;
 }
 
-function readChange(where, text, kind, icons) {
+function readChange(where, text, kind, group, icons) {
   const line = text.replace(/\s+/g, " ").trim();
   const match = line.match(CHANGE);
   if (!match) throw new Error(`${where}: a change reads "{icon} **Name**: the line", not "${line}"`);
@@ -113,6 +133,7 @@ function readChange(where, text, kind, icons) {
   if (!icons.has(icon)) throw new Error(`${where}: unknown icon "${icon}" in "${title}"`);
   return {
     kind,
+    ...(group !== null && { group }),
     icon,
     title,
     line: said,

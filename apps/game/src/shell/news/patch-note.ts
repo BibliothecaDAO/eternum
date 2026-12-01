@@ -7,8 +7,7 @@ import type { IconMeaning } from "../../ui/design-system/icon-meaning";
 export const PATCH_MODES = ["all", "frontier", "blitz", "eternum"] as const;
 export type PatchMode = (typeof PATCH_MODES)[number];
 
-/** The kinds of change a section groups, in their order: New, Balance, Fixes. */
-export const PATCH_KINDS = ["new", "balance", "fix"] as const;
+export const PATCH_KINDS = ["highlight", "new", "balance", "fix"] as const;
 type PatchKind = (typeof PATCH_KINDS)[number];
 
 /**
@@ -17,6 +16,7 @@ type PatchKind = (typeof PATCH_KINDS)[number];
  */
 export type PatchChange = {
   kind: PatchKind;
+  group?: string;
   icon: IconMeaning;
   title: string;
   line: string;
