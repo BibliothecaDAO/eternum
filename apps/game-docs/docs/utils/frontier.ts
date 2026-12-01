@@ -819,6 +819,7 @@ export const FRONTIER = {
       )
       .join("; "),
     lore: researchRow(research.ROW_LORE).map((step) => ({ ...step, opensAt: rankName(loreOpensAtLevel(step.tier)) })),
+    buildingRanks: n(researchRow(research.ROW_FARM).length),
     outputStep: pct(frontierPreset.board.outputStepBps),
   },
   attributes: {
@@ -929,6 +930,7 @@ export const FRONTIER = {
   })),
   race: {
     stages: n(raceRules.STAGE_COUNT),
+    lastTriumphStage: n(raceRules.STAGE_COUNT - 1),
     stageHeight: n(racePreset.stageHeight),
     finishHeight: n(finishHeight),
     lordsPerHeight: n(ASPECT_REWARD.lordsPerHeight),
