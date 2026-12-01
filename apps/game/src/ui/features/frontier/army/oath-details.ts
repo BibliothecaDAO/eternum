@@ -32,7 +32,10 @@ interface OathStatBadge {
 const signedPercent = (percent: number) => formatPercent(percent / 100, { signed: true });
 const fromTo = (from: string, to: string): OathHero => ({ from, to });
 
-export const heroText = (hero: OathHero): string => (typeof hero === "string" ? hero : `${hero.from} → ${hero.to}`);
+export const heroPieces = (hero: OathHero): string[] =>
+  typeof hero === "string" ? [hero] : [hero.from, `→ ${hero.to}`];
+
+export const heroText = (hero: OathHero): string => heroPieces(hero).join(" ");
 
 const attackIcon = (base: PickEffectBase): IconMeaning => base.combatIcon ?? "attack";
 
