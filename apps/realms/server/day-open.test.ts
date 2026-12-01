@@ -1,7 +1,14 @@
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
 import { fetchHeraldGameSnapshot } from "@bibliothecadao/eternum/game-client";
 import { expect, it, vi } from "vitest";
-import { planDayOpenings, readEnrolledAccounts, type DayOpenGame } from "./day-open";
+import {
+  openFrontierGameIds,
+  openSeasonGameIds,
+  planDayOpenings,
+  readEnrolledAccounts,
+  readSealStanding,
+  type DayOpenGame,
+} from "./day-open";
 
 // Mock only the network; decoding, the claim and the seeded schedule use the built public SDK.
 vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
@@ -106,4 +113,47 @@ it.each([81, 84, 85])("opens the actual final day of an %ih season and never pre
   ]);
   for (const at of [lastStart, end - 1, end, end + 1])
     expect(planDayOpenings([partial], at * 1000, 60_000)).toEqual({ prepare: [], nextAlarmAt: null });
+});
+
+it("lists the Frontier games still open, rehearsals included, and only season games for a season", () => {
+  const named = (game_id: number, name: string, status: string, end_at = 0, mode = "frontier") => ({
+    ...game,
+    game_id,
+    name,
+    mode,
+    status,
+    clock: { ...game.clock, end_at },
+  });
+  const games = [
+    named(1, "frontier-1800000000", "Live"),
+    named(2, "testnet-1800000000", "Registration"),
+    named(3, "frontier-1700000000", "Ended"),
+    named(4, "frontier-1600000000", "Settled"),
+    named(5, "frontier-1500000000", "Live", 1_500),
+    named(6, "Blitz", "Live", 0, "blitz"),
+  ] as Parameters<typeof openSeasonGameIds>[0];
+  expect(openFrontierGameIds(games, 2_000)).toEqual([1, 2]);
+  expect(openFrontierGameIds(games, 1_000)).toEqual([1, 2, 5]);
+  expect(openSeasonGameIds(games, 2_000)).toEqual([1]);
+});
+
+it("reads who entered and who holds a Seal in one request, and refuses a snapshot that omits either", async () => {
+  const snapshot = (models: { model: string; rows: { key: string; value: object }[] }[]) =>
+    vi.mocked(fetchHeraldGameSnapshot).mockResolvedValueOnce({ game_id: "1", models } as never);
+  const entry = {
+    model: "PlayerEntry",
+    rows: [{ key: "0x1", value: { game_id: 1, owner: "0x111", player: "0xdead" } }],
+  };
+  const seal = { model: "Seal", rows: [{ key: "0x2", value: { game_id: 1, account: "0x222", granted_at: "5" } }] };
+  snapshot([entry, seal]);
+  const standing = await readSealStanding("https://shard.test", 1);
+  expect([...standing.entered]).toEqual([0x111n]);
+  expect([...standing.sealed]).toEqual([0x222n]);
+  expect(vi.mocked(fetchHeraldGameSnapshot).mock.lastCall).toEqual([
+    { url: "https://shard.test" },
+    1,
+    ["PlayerEntry", "Seal"],
+  ]);
+  snapshot([entry]);
+  await expect(readSealStanding("https://shard.test", 1)).rejects.toThrow("Game 1 snapshot omitted Seal");
 });

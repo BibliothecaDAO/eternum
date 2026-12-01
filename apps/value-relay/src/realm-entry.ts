@@ -75,8 +75,10 @@ const HELD_REALM_KIND = 2;
 
 export async function registerHomeSource(target: RealmEntryTarget, claim: RealmEntryClaim): Promise<HomeSource> {
   const entry = await openEntry(target, claim);
-  await grantHeldSeal(target, claim, entry);
-  if (claim.sealOnly) return {};
+  if (claim.sealOnly) {
+    await grantHeldSeal(target, claim, entry);
+    return {};
+  }
   const previous = readEntitlement(entry.snapshot, claim.account);
   const { realmId } = claim;
   if (realmId !== null)

@@ -1,6 +1,6 @@
 import type { IdentityAuth } from "./auth";
 import { ONCE_ONLY_SHOP_PACKS, spendsFragments, type ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { openSeasonGameIds, readEnrolledAccounts, runningFrontierGameIds } from "./day-open";
+import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts, runningFrontierGameIds } from "./day-open";
 import { directoryShard, directoryShardOf, fetchShardGames, gamesUrl } from "./directory";
 import type { IdentityEnv } from "./env";
 import { readGameFacts, readReleaseCatalogue } from "./game-facts";
@@ -56,15 +56,33 @@ export async function openSeasonGames(
   env: Pick<IdentityEnv, "DB">,
   fetchShard: typeof fetch,
   now: number,
-): Promise<(NamedGame & { shardUrl: string })[]> {
+): Promise<ShardGame[]> {
+  return openGames(env, fetchShard, (games) => openSeasonGameIds(games, now));
+}
+
+export const openFrontierGames = (
+  env: Pick<IdentityEnv, "DB">,
+  fetchShard: typeof fetch,
+  now: number,
+): Promise<ShardGame[]> => openGames(env, fetchShard, (games) => openFrontierGameIds(games, now));
+
+export interface ShardGame extends NamedGame {
+  shardUrl: string;
+}
+
+const openGames = async (
+  env: Pick<IdentityEnv, "DB">,
+  fetchShard: typeof fetch,
+  pick: (games: Awaited<ReturnType<typeof fetchShardGames>>) => number[],
+): Promise<ShardGame[]> => {
   const shard = await directoryShard(env.DB);
   if (!shard) return [];
-  return openSeasonGameIds(await fetchShardGames(shard, gamesUrl(shard, null), fetchShard), now).map((gameId) => ({
+  return pick(await fetchShardGames(shard, gamesUrl(shard, null), fetchShard)).map((gameId) => ({
     chainId: gameKey(shard.chainId),
     gameId,
     shardUrl: shard.url,
   }));
-}
+};
 
 const SHOP_MODELS = ["PlayerEntry", "SliceRules"] as const;
 const ENTITLEMENT_MODELS = ["Seal", "PackClaimed"] as const;

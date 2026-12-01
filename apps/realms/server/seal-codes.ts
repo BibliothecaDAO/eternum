@@ -8,6 +8,7 @@ import {
 } from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
+import { readSealStanding, type SealStanding } from "./day-open";
 import { directoryShardOf } from "./directory";
 import {
   deriveGiftSealCode,
@@ -26,11 +27,13 @@ import { accountKey, playerAccounts } from "./player-accounts";
 import {
   enteredGamesOf,
   namedGame,
+  openFrontierGames,
   openSeasonGames,
   shopEntitlementsOf,
   type EnteredGames,
   type NamedGame,
   type ReadShopEntitlements,
+  type ShardGame,
 } from "./shop-game";
 
 const BODY_BYTES = 256;
@@ -47,6 +50,8 @@ export interface SealCodeWorld {
   hashKey: string;
   allowsAttempt: (owner: string) => Promise<boolean>;
   enteredGames: EnteredGames;
+  openGames: () => Promise<ShardGame[]>;
+  readStanding: (game: ShardGame) => Promise<SealStanding>;
   grantSeal: (game: NamedGame, realmsId: string) => Promise<Response>;
   creditPack: (credit: PackCredit) => Promise<Response>;
   readEntitlements: ReadShopEntitlements;
@@ -123,20 +128,26 @@ export const sealCodeWorldOf = (
   hashKey: sealCodeKeysOf(env).hashKey,
   allowsAttempt: async (owner) => (await env.CODE_RATE_LIMIT.limit({ key: `seal-code:${owner}` })).success,
   enteredGames: enteredGamesOf(env, fetchShard, () => Math.floor(Date.now() / 1000)),
+  openGames: () => openFrontierGames(env, fetchShard, Math.floor(Date.now() / 1000)),
+  readStanding: ({ shardUrl, gameId }) => readSealStanding(shardUrl, gameId),
   grantSeal: (game, realmsId) => grantSealOf(env)({ ...game, realmsId }),
   creditPack: creditPackOf(env),
   readEntitlements: shopEntitlementsOf(env, () => Math.floor(Date.now() / 1000)),
 });
 
-export async function deliverQueuedSealGrants(world: SealCodeWorld): Promise<void> {
+export async function deliverQueuedWelcomePacks(world: SealCodeWorld): Promise<void> {
   const queued = await world.db
-    .prepare('SELECT "owner", "kind" FROM "seal_grants" ORDER BY "queued_at"')
-    .all<{ owner: string; kind: RedeemCodeKind }>();
-  for (const { owner, kind } of queued.results) await deliverGrant(world, owner, kind);
+    .prepare(`SELECT "owner" FROM "seal_grants" WHERE "kind" = 'welcome-pack' ORDER BY "queued_at"`)
+    .all<{ owner: string }>();
+  for (const { owner } of queued.results) await deliverWelcomePack(world, owner);
 }
 
 const deliverGrant = (world: SealCodeWorld, owner: string, kind: RedeemCodeKind) =>
-  kind === "seal" ? deliverSealGrant(world, owner) : deliverWelcomePack(world, owner);
+  kind === "seal"
+    ? deliverSeals(world, owner).catch((error: unknown) =>
+        console.warn("[seal-code] a redeemed Seal waits for the next cron", owner, error),
+      )
+    : deliverWelcomePack(world, owner);
 
 export function handleSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorld): Promise<Response> {
   return Effect.runPromise(
@@ -174,7 +185,7 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
     if (!redeemed)
       return json({
         held: yield* holdsCode(db, owner),
-        redeemed: { kind: granted, queued: yield* isGrantQueued(db, owner, granted) },
+        redeemed: { kind: granted, queued: granted === "welcome-pack" && (yield* isPackQueued(db, owner)) },
       });
     yield* Effect.promise(() => deliverGrant(world, owner, granted));
     return json({ held: yield* holdsCode(db, owner), granted });
@@ -199,27 +210,52 @@ const answerUnheldCode = (db: D1Database, owner: string, hashes: SealCodeHashes)
 export const holdsSeal = async (db: D1Database, owner: string) =>
   (await db.prepare(`SELECT 1 FROM "seal_codes" WHERE "owner" = ? AND "kind" = 'seal'`).bind(owner).first()) !== null;
 
-const deliverSealGrant = async (world: SealCodeWorld, owner: string) => {
-  try {
-    let waiting = false;
-    for (const game of await world.enteredGames(owner)) {
-      const sent = await world.grantSeal(game, owner).catch((error) => {
-        console.warn("[seal-code] a held code's Seal waits for the next cron", owner, game.gameId, error);
+interface SealHolder {
+  owner: string;
+  address: string;
+}
+
+const sealHolders = async (db: D1Database, owner: string | null): Promise<SealHolder[]> =>
+  (
+    await db
+      .prepare(
+        `SELECT c."owner", a."address" FROM "seal_codes" c
+         JOIN "realms_accounts" a ON a."realmsId" = c."owner"
+         WHERE c."kind" = 'seal' AND (?1 IS NULL OR c."owner" = ?1)`,
+      )
+      .bind(owner)
+      .all<SealHolder>()
+  ).results;
+
+export async function deliverSeals(world: SealCodeWorld, owner: string | null = null): Promise<void> {
+  const holders = await sealHolders(world.db, owner);
+  if (holders.length === 0) return;
+  const games = await world.openGames();
+  const delivered = await Promise.allSettled(games.map((game) => deliverGameSeals(world, game, holders)));
+  const failed = games.flatMap((game, index) => {
+    const result = delivered[index]!;
+    return result.status === "rejected" ? [`${game.gameId}: ${String(result.reason)}`] : [];
+  });
+  if (failed.length > 0) throw new Error(`seals_undelivered: ${failed.join(", ")}`);
+}
+
+const deliverGameSeals = async (world: SealCodeWorld, game: ShardGame, holders: readonly SealHolder[]) => {
+  const { entered, sealed } = await world.readStanding(game);
+  const owed = holders.filter(({ address }) => entered.has(BigInt(address)) && !sealed.has(BigInt(address)));
+  const failures: string[] = [];
+  for (const { owner } of owed) {
+    const sent = await world
+      .grantSeal({ chainId: game.chainId, gameId: game.gameId }, owner)
+      .catch((error: unknown) => {
+        failures.push(`${String(error)} ${owner}`);
         return null;
       });
-      if (!sent) {
-        waiting = true;
-        continue;
-      }
-      if (sent.ok || (await isPermanentRelayRefusal(sent))) continue;
-      waiting = true;
-      console.warn("[seal-code] a held code's Seal waits for the next cron", owner, game.gameId, sent.status);
-    }
-    if (!waiting)
-      await world.db.prepare(`DELETE FROM "seal_grants" WHERE "owner" = ? AND "kind" = 'seal'`).bind(owner).run();
-  } catch (error) {
-    console.warn("[seal-code] a held code's Seal waits for the next cron", owner, error);
+    if (!sent || sent.ok) continue;
+    if (await isPermanentRelayRefusal(sent))
+      console.warn("[seal-code] a redeemed Seal was refused", owner, game.gameId);
+    else failures.push(`seal_grant_${sent.status} ${owner}`);
   }
+  if (failures.length > 0) throw new Error(failures.join(", "));
 };
 
 const deliverWelcomePack = async (world: SealCodeWorld, owner: string) => {
@@ -323,11 +359,13 @@ const holdsCodeOf = (db: D1Database, owner: string, kind: RedeemCodeKind) =>
       null,
   );
 
-const isGrantQueued = (db: D1Database, owner: string, kind: RedeemCodeKind) =>
+const isPackQueued = (db: D1Database, owner: string) =>
   sealStorage(
     async () =>
-      (await db.prepare('SELECT 1 FROM "seal_grants" WHERE "owner" = ? AND "kind" = ?').bind(owner, kind).first()) !==
-      null,
+      (await db
+        .prepare(`SELECT 1 FROM "seal_grants" WHERE "owner" = ? AND "kind" = 'welcome-pack'`)
+        .bind(owner)
+        .first()) !== null,
   );
 
 const unspentKindOf = (db: D1Database, hashes: SealCodeHashes) =>
@@ -365,7 +403,8 @@ const holdAndQueueCode = (db: D1Database, owner: string, hashes: SealCodeHashes)
       db
         .prepare(
           `INSERT OR IGNORE INTO "seal_grants" ("owner", "kind", "queued_at")
-           SELECT "owner", "kind", ?2 FROM "seal_codes" WHERE "code_hash" IN (?3, ?4) AND "owner" = ?1 AND changes() = 1`,
+           SELECT "owner", "kind", ?2 FROM "seal_codes"
+           WHERE "code_hash" IN (?3, ?4) AND "owner" = ?1 AND "kind" = 'welcome-pack' AND changes() = 1`,
         )
         .bind(owner, now, hashes.keyed, hashes.legacy),
     ]);
