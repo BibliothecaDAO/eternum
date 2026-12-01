@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
-import { STORE_PRODUCTS, formatDollars } from "@bibliothecadao/types";
+import { STORE_PRODUCTS } from "@bibliothecadao/types";
 
 import { playSound } from "@/audio/sound-cues";
 import { identityClient } from "@/hooks/context/identity-session";
@@ -16,7 +16,7 @@ import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
-import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { CLOSE, FRAGMENTS_PAGE_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
@@ -37,6 +37,7 @@ import {
   rememberPayment,
   sentPaymentOf,
   shopRefusalOf,
+  purchaseShowcase,
   type PaymentRailKey,
   type SentPayment,
   type ShopGameRef,
@@ -51,6 +52,8 @@ import {
 } from "./in-game-checkout-store";
 import { PAY_TOKEN_ICONS, payTokensForToken, quoteSplitOf, type FragmentQuote, type PayToken } from "./pay-tokens";
 import { PayWith } from "./pay-with";
+import { CheckoutProduct } from "@/ui/features/frontier/shop/shop-offers";
+import { RewardReveal } from "@/ui/features/frontier/shop/reward-reveal";
 
 const StripeCheckout = lazy(() => import("./stripe-checkout"));
 const EvmCheckout = lazy(() => import("./evm-checkout"));
@@ -241,6 +244,7 @@ export function useShopCheckout({
 export const ShopCheckoutDrawer = ({
   checkout,
   game,
+  questBonusPercent,
   wallet,
   passkey,
   phone,
@@ -248,6 +252,7 @@ export const ShopCheckoutDrawer = ({
 }: {
   checkout: ShopCheckoutController;
   game: ShopGameRef | null;
+  questBonusPercent: number | null;
   wallet: CheckoutWalletState;
   passkey: boolean;
   phone: boolean;
@@ -258,6 +263,7 @@ export const ShopCheckoutDrawer = ({
     <CheckoutDrawer phone={phone} canClose={checkout.canCloseDrawer} onClose={checkout.closeDrawer}>
       {checkout.sent ? (
         <Delivery
+          questBonusPercent={questBonusPercent}
           sent={checkout.sent}
           onSettled={checkout.settlePayment}
           onAgain={checkout.resetAfterDelivery}
@@ -278,6 +284,7 @@ export const ShopCheckoutDrawer = ({
           <DirectCheckout
             key={checkout.selection.target.kind === "seal" ? "seal" : checkout.selection.target.packId}
             game={game}
+            questBonusPercent={questBonusPercent}
             target={checkout.selection.target}
             wallet={wallet}
             methods={checkout.methods}
@@ -359,7 +366,16 @@ const SignedInGameShopCheckout = ({
     initialSelection: request.selection,
     onDismiss: onClose,
   });
-  return <ShopCheckoutDrawer checkout={checkout} game={request.game} wallet={wallet} passkey={passkey} phone={phone} />;
+  return (
+    <ShopCheckoutDrawer
+      checkout={checkout}
+      game={request.game}
+      questBonusPercent={request.questBonusPercent}
+      wallet={wallet}
+      passkey={passkey}
+      phone={phone}
+    />
+  );
 };
 
 const CheckoutDrawer = ({
@@ -588,6 +604,7 @@ const useShopRailPay = ({
 
 const DirectCheckout = ({
   game,
+  questBonusPercent,
   target,
   wallet,
   methods,
@@ -595,6 +612,7 @@ const DirectCheckout = ({
   onClear,
 }: {
   game: ShopGameRef;
+  questBonusPercent: number | null;
   target: DirectPurchaseTarget;
   wallet: CheckoutWalletState;
   methods: ShopPaymentMethods | undefined;
@@ -603,6 +621,7 @@ const DirectCheckout = ({
 }) => {
   const tokens = payTokensForToken(L2_LORDS);
   const summary = purchaseSummary(0, target);
+  const showcase = purchaseShowcase(0, target, questBonusPercent);
   const cents = directTargetCents(target);
   const { rails, activeRail, setChosenRail, price, busy, pay } = useShopRailPay({
     game,
@@ -615,14 +634,7 @@ const DirectCheckout = ({
 
   return (
     <div className="shop-stage" data-direct-checkout={target.kind === "seal" ? "seal" : `pack:${target.packId}`}>
-      <div className="shop-direct-item">
-        <Icon name={summary.icon} size={48} />
-        <div className="shop-direct-item__meta">
-          <span className="shop-pack__title">{summary.label}</span>
-          <span className="text-app-label text-app-muted">{SHOP_WORDS.directCheckoutNote}</span>
-        </div>
-        <span className="shop-pack__price">{formatDollars(cents)}</span>
-      </div>
+      <CheckoutProduct art={showcase.art} title={showcase.title} cents={cents} rewards={showcase.rewards} />
       {rails.length > 1 && <RailSelector rails={rails} active={activeRail} onSelect={setChosenRail} />}
       {price.data && !price.data.quote && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.noPrice} />}
       {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
@@ -753,13 +765,6 @@ const CheckoutFoot = ({
   const starknet = activeRail === "starknet";
   return (
     <div className="shop-checkout">
-      <div className="shop-checkout__summary">
-        <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.selectedLabel}</span>
-        <span className="shop-checkout__total">
-          <span>{summary.label}</span>
-          <span className="shop-checkout__dollars">{FRAGMENTS_PAGE_WORDS.price(summary.cents)}</span>
-        </span>
-      </div>
       {starknet && (
         <div className="shop-methods">
           <span className="shop-methods__icons" aria-hidden="true">
@@ -832,11 +837,13 @@ const Pay = ({
 };
 
 const Delivery = ({
+  questBonusPercent,
   sent,
   onSettled,
   onAgain,
   onDone,
 }: {
+  questBonusPercent: number | null;
   sent: SentPayment;
   onSettled: () => void;
   onAgain: () => void;
@@ -848,6 +855,7 @@ const Delivery = ({
     refetchInterval: (query) => (query.state.data?.state === "delivering" ? POLL_MS : false),
     retry: false,
   });
+  const showcase = purchaseShowcase(sent.fragments, sent.target, questBonusPercent);
   const refusal = shopRefusalOf(payment.error);
   const terminalRefusal = refusal !== null && refusal !== "quote_expired";
   const delivered = payment.data?.state === "delivered";
@@ -882,20 +890,14 @@ const Delivery = ({
     );
   if (!delivered)
     return <AppNotice line={sent.target ? FRAGMENTS_PAGE_WORDS.deliveringItem : FRAGMENTS_PAGE_WORDS.delivering} />;
-  const summary = purchaseSummary(sent.fragments, sent.target);
-  const deliveredLine =
-    sent.target?.kind === "seal"
-      ? FRAGMENTS_PAGE_WORDS.deliveredSeal
-      : sent.target?.kind === "pack"
-        ? FRAGMENTS_PAGE_WORDS.deliveredPack(sent.target.packId)
-        : FRAGMENTS_PAGE_WORDS.delivered(sent.fragments);
   return (
-    <div className="flex flex-col gap-3" data-fragments-delivered={sent.target ? sent.target.kind : sent.fragments}>
-      <AppNotice tone="good" icon={summary.icon} line={deliveredLine} />
-      <AppButton kind="primary" size="lg" icon={summary.icon} onClick={onDone ?? onAgain}>
-        {FRAGMENTS_PAGE_WORDS.backToShop}
-      </AppButton>
-    </div>
+    <RewardReveal
+      title={showcase.revealTitle}
+      art={showcase.art}
+      rewards={showcase.rewards}
+      delivered={sent.target ? sent.target.kind : String(sent.fragments)}
+      onCollect={onDone ?? onAgain}
+    />
   );
 };
 

@@ -115,7 +115,7 @@ export interface ShopViewProps {
 export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
   const sold = useFragmentsSold();
   const reading = useShopReading(realm);
-  const openShopCheckout = useOpenShopCheckout();
+  const openShopCheckout = useOpenShopCheckout(reading?.questBonus ?? null);
   if (!sold) {
     return <ShopClosedView fragments={reading?.fragments ?? null} code={<ShopCodeField />} onClose={onClose} />;
   }
@@ -575,13 +575,13 @@ export const useReturnToShop = (openShop: () => void) => {
   }, [hash, navigate, openShop, pathname, search]);
 };
 
-const useOpenShopCheckout = () => {
+const useOpenShopCheckout = (questBonusPercent: number | null) => {
   const location = useLocation();
   return (selection: CheckoutSelection) => {
     if (!allowsWebCheckout()) return;
     const game = parsePlayRoute(location);
     if (!game) return;
-    useInGameShopCheckoutStore.getState().open(game, selection);
+    useInGameShopCheckoutStore.getState().open(game, selection, questBonusPercent);
   };
 };
 

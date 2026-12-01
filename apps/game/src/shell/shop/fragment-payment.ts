@@ -4,10 +4,12 @@ import { FRAGMENT_CENTS } from "@bibliothecadao/types";
 import { directShopTargetCents, nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { fragmentsArt, SEAL_ART_URL, shopPackArt, shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { fragmentsItem, purchaseItems, type OfferItem } from "@/ui/features/frontier/value/shop-items";
 
+import { useDirectory } from "../herald";
 import type { DirectPurchaseTarget } from "./fragments-route";
 
 const KEY = "realms.fragment-payment";
@@ -53,6 +55,38 @@ export const purchaseSummary = (
     label: SHOP_WORDS.packs[target.packId],
     icon: shopPackMeaning(target.packId),
   };
+};
+
+interface PurchaseShowcase {
+  readonly art: string;
+  readonly title: string;
+  readonly revealTitle: string;
+  readonly rewards: readonly OfferItem[];
+}
+
+export const purchaseShowcase = (
+  fragments: number,
+  target: DirectPurchaseTarget | undefined,
+  questBonusPercent: number | null,
+): PurchaseShowcase => {
+  const title = purchaseSummary(fragments, target).label;
+  if (!target)
+    return {
+      art: fragmentsArt(fragments),
+      title,
+      revealTitle: SHOP_WORDS.fragmentsAdded,
+      rewards: [fragmentsItem(fragments)],
+    };
+  const rewards = purchaseItems(target, questBonusPercent);
+  if (target.kind === "seal") return { art: SEAL_ART_URL, title, revealTitle: SHOP_WORDS.sealYours, rewards };
+  return { art: shopPackArt(target.packId), title, revealTitle: SHOP_WORDS.opened(title), rewards };
+};
+
+export const useShopGameEntry = (game: ShopGameRef | null) => {
+  const directory = useDirectory();
+  return game
+    ? directory.data?.games.find((listed) => listed.chainId === game.chainId && listed.game_id === game.gameId)
+    : undefined;
 };
 
 const isShopRefusal = (code: string | undefined): code is ShopRefusal =>

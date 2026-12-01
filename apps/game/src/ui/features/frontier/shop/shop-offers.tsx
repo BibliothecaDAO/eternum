@@ -143,3 +143,37 @@ export const FragmentTile = ({
     <span className="shop-offers__tile-actions">{actions}</span>
   </li>
 );
+
+const RewardGrid = ({ rewards }: { rewards: readonly OfferItem[] }) => (
+  <ul className="shop-offers__rewards">
+    {rewards.map((reward) => (
+      <li key={reward.label} className="shop-offers__reward">
+        <Icon name={reward.icon} size={40} />
+        <b>{reward.figure}</b>
+        <small>{reward.label}</small>
+      </li>
+    ))}
+  </ul>
+);
+
+export const CheckoutProduct = ({
+  art,
+  title,
+  cents,
+  rewards,
+}: {
+  art: string;
+  title: string;
+  cents: number;
+  rewards: readonly OfferItem[];
+}) => (
+  <div className="shop-offers shop-offers__checkout" data-offer-surface="app">
+    <img className="shop-offers__checkout-art" src={art} alt="" />
+    <div className="shop-offers__checkout-head">
+      <h3 className="shop-offers__card-title">{title}</h3>
+      <span className="shop-offers__price">{formatDollars(cents)}</span>
+    </div>
+    <span className="shop-offers__section-cue">{SHOP_WORDS.youGet}</span>
+    <RewardGrid rewards={rewards} />
+  </div>
+);

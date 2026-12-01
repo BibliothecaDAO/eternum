@@ -1,0 +1,124 @@
+.reward-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: theme(spacing.4);
+  padding: theme(spacing.4);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--gold) 35%, transparent), transparent 38%),
+    radial-gradient(circle at 50% 40%, var(--app-surface-2), var(--app-ground) 75%);
+  color: var(--app-ink);
+  animation: reward-reveal-in 240ms ease-out both;
+}
+
+.reward-reveal__rays {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 1400px;
+  height: 1400px;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(color-mix(in srgb, var(--gold) 13%, transparent) 0 6deg, transparent 6deg 18deg);
+  mask-image: radial-gradient(closest-side, black 20%, transparent 70%);
+  animation: reward-reveal-spin 40s linear infinite;
+}
+
+.reward-reveal__title {
+  position: relative;
+  font-family: var(--app-face-title);
+  font-size: var(--app-text-title);
+  line-height: 1.1;
+  text-align: center;
+  color: var(--gold);
+}
+
+.reward-reveal__art {
+  position: relative;
+  width: min(300px, 55vw);
+  aspect-ratio: 1;
+  object-fit: contain;
+  mask-image: radial-gradient(closest-side, black 72%, transparent 100%);
+  animation: reward-reveal-pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.reward-reveal__loot {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: theme(spacing.3);
+  max-width: 720px;
+}
+
+.reward-reveal__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 128px;
+  padding: theme(spacing.2) theme(spacing.1);
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: linear-gradient(var(--app-surface-2), var(--app-surface));
+  box-shadow: 0 0 22px color-mix(in srgb, var(--gold) 35%, transparent);
+  text-align: center;
+  animation: reward-reveal-pop 360ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.reward-reveal__card b {
+  font-size: var(--app-text-heading);
+  font-weight: 800;
+}
+
+.reward-reveal__card small {
+  color: var(--gold);
+  font-size: var(--app-text-label);
+  font-weight: 700;
+}
+
+.reward-reveal__collect {
+  position: relative;
+  min-width: 220px;
+}
+
+@media (max-width: 639px) {
+  .reward-reveal__title {
+    font-size: var(--app-text-heading);
+  }
+
+  .reward-reveal__card {
+    width: 104px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward-reveal,
+  .reward-reveal__rays,
+  .reward-reveal__art,
+  .reward-reveal__card {
+    animation: none;
+  }
+}
+
+@keyframes reward-reveal-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes reward-reveal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes reward-reveal-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}

@@ -227,28 +227,6 @@
   color: var(--gold2);
 }
 
-.shop-direct-item {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  border: 1.5px solid rgb(var(--app-gold) / 0.5);
-  border-radius: var(--app-radius-panel);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, rgb(var(--app-gold)) 13%, var(--app-surface-2)),
-    color-mix(in srgb, var(--app-surface) 96%, transparent)
-  );
-  padding: 0.9rem 1rem;
-}
-
-.shop-direct-item__meta {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
 .shop-rails {
   display: flex;
   flex-direction: column;
@@ -280,31 +258,6 @@
   border-radius: var(--app-radius-control);
   background: var(--app-well);
   padding: 0.9rem 1rem;
-}
-
-.shop-checkout__summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.shop-checkout__total {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  font-family: var(--app-face-strong);
-  font-size: var(--app-text-body);
-  font-weight: var(--app-weight-strong);
-  font-variant-numeric: tabular-nums;
-  color: var(--app-ink);
-}
-
-.shop-checkout__dollars {
-  font-family: var(--app-face-title);
-  font-size: 1.25rem;
-  color: var(--gold2);
 }
 
 .shop-methods {
