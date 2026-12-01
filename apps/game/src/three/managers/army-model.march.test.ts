@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ArmyModel } from "./army-model";
 import { armyGroundSpeedOf } from "../characters/clip-troops/clip-troop-army-layer";
 import { worldYawBetween } from "../utils/unit-facing";
+import { getHexForWorldPosition } from "../utils";
+import { resolveTerrainSpeedMultiplier } from "../utils/spline-path";
 
 vi.mock("@/ui/config", async (importOriginal) => ({ ...(await importOriginal<object>()), FELT_CENTER: () => 0 }));
 
@@ -71,6 +73,27 @@ describe("a marching army", () => {
     expect(run).toBeLessThan(walk);
     expect(run / walk).toBeGreaterThanOrEqual(speed("walk") / speed("run") - 0.02);
     expect(run / walk).toBeLessThan(speed("walk") / speed("run") + 0.15);
+  });
+
+  it("sails at a ship's speed once it boards, not at the stride its march started with", () => {
+    const shore = getHexForWorldPosition(tile(4)).col;
+    const biomeAt = (col: number) => (col < shore ? BiomeType.Grassland : BiomeType.Ocean);
+    const model = new ArmyModel(new Scene(), (col) => biomeAt(col));
+    model.updateInstance(ARMY, 0, tile(0), new Vector3(1, 1, 1), new Euler());
+    const path = Array.from({ length: 9 }, (_, column) => tile(column));
+    model.startMovement(ARMY, path, 0, TroopType.Knight, TroopTier.T1, "walk");
+    const speedNear = (column: number) => {
+      while (model.isEntityMoving(ARMY) && model.getInstanceData(ARMY)!.position.x < tile(column).x) {
+        model.updateMovements(1 / 60);
+      }
+      return model.getEntityGroundSpeed(ARMY)!;
+    };
+    const onLand = speedNear(3);
+    const atSea = speedNear(8);
+    const stride = (sailing: boolean, biome: BiomeType) =>
+      armyGroundSpeedOf(TroopType.Knight, TroopTier.T1, sailing, "walk") * resolveTerrainSpeedMultiplier(biome);
+    expect(onLand / stride(false, BiomeType.Grassland)).toBeCloseTo(1, 1);
+    expect(atSea / stride(true, BiomeType.Ocean)).toBeCloseTo(1, 1);
   });
 
   it("faces its movement direction on every frame from anticipation through settlement across hex directions", () => {

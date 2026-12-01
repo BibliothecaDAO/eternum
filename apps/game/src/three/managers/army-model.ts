@@ -1067,7 +1067,8 @@ export class ArmyModel {
         finalTangent: null,
         currentSpeedMultiplier: 1.0,
         pace,
-        groundSpeed: armyGroundSpeedOf(category, tier, isShipModel(this.getAssignedModelType(entityId)), pace),
+        category,
+        tier,
         elapsedTime: 0,
         arrivalSlamTimer: 0,
         isArrivalSlamming: false,
@@ -1259,7 +1260,7 @@ export class ArmyModel {
       (targetMultiplier - splineData.currentSpeedMultiplier) *
       Math.min(1, ArmyModel.SPEED_MULTIPLIER_LERP_RATE * deltaTime);
 
-    const currentSpeed = splineData.groundSpeed * splineData.currentSpeedMultiplier;
+    const currentSpeed = this.groundSpeedNow(entityId, splineData);
 
     // Advance journey progress with terrain-adjusted speed
     const progressResult = resolveJourneyProgressUpdate({
@@ -1601,7 +1602,12 @@ export class ArmyModel {
   public getEntityGroundSpeed(entityId: number): number | undefined {
     if (!this.movingInstances.has(entityId)) return undefined;
     const spline = this.splineMovingInstances.get(entityId);
-    return spline ? spline.groundSpeed * spline.currentSpeedMultiplier : undefined;
+    return spline ? this.groundSpeedNow(entityId, spline) : undefined;
+  }
+
+  private groundSpeedNow(entityId: number, spline: SplineMovementData): number {
+    const sailing = isShipModel(this.entityModelMap.get(entityId));
+    return armyGroundSpeedOf(spline.category, spline.tier, sailing, spline.pace) * spline.currentSpeedMultiplier;
   }
 
   /**
