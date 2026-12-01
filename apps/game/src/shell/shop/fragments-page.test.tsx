@@ -1098,6 +1098,7 @@ it("lets Starknet checkout cancel back to the offer and lets a failing Delivery 
   const sameVisit = await mount("/shop");
   await act(async () => sameVisit.querySelector<HTMLButtonElement>('[data-buy-fragments="500"]')!.click());
   await press(sameVisit, FRAGMENTS_PAGE_WORDS.pay(500));
+  await payInChosenToken(sameVisit);
   await settled(() => expect(liveWallet.transactions()).toHaveLength(1));
   await settled(() => expect(sameVisit.textContent).toContain(TRY_AGAIN));
   await act(async () =>
