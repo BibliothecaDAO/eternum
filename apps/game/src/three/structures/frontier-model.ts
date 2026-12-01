@@ -340,7 +340,7 @@ export function createBeastEmberMaterial(
   return material;
 }
 
-export function createBeastEmberGeometry(bounds: Box3, layer?: InstancedBufferAttribute): BufferGeometry {
+function createBeastEmberGeometry(bounds: Box3, layer?: InstancedBufferAttribute): BufferGeometry {
   const top = Math.max(0.45, bounds.isEmpty() ? 0.85 : bounds.max.y);
   const span = Math.max(
     0.24,

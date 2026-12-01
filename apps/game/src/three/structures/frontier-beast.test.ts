@@ -154,31 +154,26 @@ describe("Frontier guard identity", () => {
       beast: "troll",
       name: "Orc",
       scale: 0.85,
-      idle: BEASTS.troll.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Rift), 1, 9)).toEqual({
       beast: "dark-fey",
       name: "Dark fey",
       scale: 0.75,
-      idle: { motion: "hover" },
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Ruin), 1, 9)).toEqual({
       beast: "hydra",
       name: "Hydra",
       scale: 1.2,
-      idle: BEASTS.hydra.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, 6_500), 1, 9)).toEqual({
       beast: "cyclops",
       name: "Cyclops",
       scale: 1,
-      idle: BEASTS.cyclops.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, 10_000), 1, 9)).toEqual({
       beast: "wraith",
       name: "Wraith",
       scale: 1,
-      idle: BEASTS.wraith.idle,
     });
     expect(() => readStandingFrontierBeast(withDeep(fourth(StructureType.Ruin)), 1, 9)).toThrow(
       "No ruin beast on layer 3",
@@ -239,7 +234,6 @@ describe("Frontier guard identity", () => {
         beast: beastModel(camp),
         name: camp.name,
         scale: 0.85,
-        idle: camp.idle,
       });
       expect(frontierSiteComposition(StructureType.Camp)).toEqual({
         baseScale: 1,
@@ -251,7 +245,6 @@ describe("Frontier guard identity", () => {
         beast: beastModel(rift),
         name: rift.name,
         scale: 0.75,
-        idle: rift.idle,
       });
       expect(frontierSiteComposition(StructureType.Rift)).toEqual({
         baseScale: 1,

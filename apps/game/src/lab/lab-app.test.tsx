@@ -17,7 +17,7 @@ function Tool({ name }: { name: string }) {
   }, [name]);
   return <canvas aria-label={name} data-address={`${location.pathname}${location.search}`} />;
 }
-vi.mock("./beast-motion/beast-motion-view", () => ({ BeastMotionView: () => <Tool name="beast-motion" /> }));
+vi.mock("./motion/motion-view", () => ({ MotionView: () => <Tool name="motion" /> }));
 vi.mock("./biomes/biomes-lab-view", () => ({ BiomesLabView: () => <Tool name="biomes" /> }));
 vi.mock("./day-end/view", () => ({ DayEndLabView: () => <Tool name="day-end" /> }));
 vi.mock("./studio/view", () => ({ StudioLabView: () => <Tool name="studio" /> }));
@@ -136,7 +136,7 @@ it.each([
   ["/lab/kit/windows/settings", "kit-windows", "HUD", "In game"],
   ["/lab/app/home/profile", "app", "HUD", "App pages"],
   ["/lab/day-end?case=late-block", "day-end", "Game", "Day end"],
-  ["/lab/beast-motion?action=attack&layer=2", "beast-motion", "Art", "Beast motion"],
+  ["/lab/motion?subject=troll&clip=attack_2", "motion", "Art", "Motion"],
   ["/lab/studio?take=battle&mode=frontier", "studio", "Studio", "Set"],
 ])("opens %s through the common bootstrap, in its room and page", async (at, name, room, page) => {
   await openLab(at);
@@ -224,10 +224,10 @@ it("keeps the game and the Phone choice across the sheet's views", async () => {
 it("disposes the old page, restores where it was left on return, and releases the viewport on exit", async () => {
   await openLab("/lab/biomes?layer=3&rendererMode=webgpu-force-webgl");
   await findTool("biomes");
-  await press("Pages", "Beast motion");
-  await findTool("beast-motion");
+  await press("Pages", "Motion");
+  await findTool("motion");
   expect(lifecycle.disposed).toContain("biomes");
-  expect(lifecycle.active).toEqual(new Set(["beast-motion"]));
+  expect(lifecycle.active).toEqual(new Set(["motion"]));
   await press("Pages", "Biomes");
   expect(address()).toBe("/lab/biomes?layer=3&rendererMode=webgpu-force-webgl");
   await act(async () => {

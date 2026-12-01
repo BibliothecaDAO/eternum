@@ -23,7 +23,7 @@ import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import { strikeHitTime } from "../../utils/clip-moments";
 
 export const RESTING_CLIP = TROOP_CLIPS.rest;
-const LOOPING_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.run]);
+export const LOOPING_TROOP_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.run]);
 const FINAL_CLIP = TROOP_CLIPS.fall;
 const CROSSFADE_SECONDS = 0.2;
 
@@ -94,7 +94,7 @@ export class ClipTroopActor {
   }
 
   get isLocomoting(): boolean {
-    return this.playing !== null && LOOPING_CLIPS.has(this.playing.getClip().name);
+    return this.playing !== null && LOOPING_TROOP_CLIPS.has(this.playing.getClip().name);
   }
 
   get hasFallen(): boolean {
@@ -107,7 +107,7 @@ export class ClipTroopActor {
 
   playOnce(clip: string, onHit?: () => void): void {
     const action = this.actions.get(clip);
-    if (!action || LOOPING_CLIPS.has(clip)) return onHit?.();
+    if (!action || LOOPING_TROOP_CLIPS.has(clip)) return onHit?.();
     this.landHit();
     if (action === this.playing) action.reset().play();
     else this.play(clip);
@@ -188,7 +188,7 @@ export class ClipTroopActor {
 
 function createClipAction(mixer: AnimationMixer, clip: AnimationClip): AnimationAction {
   const action = mixer.clipAction(clip);
-  if (LOOPING_CLIPS.has(clip.name)) return action.setLoop(LoopRepeat, Infinity);
+  if (LOOPING_TROOP_CLIPS.has(clip.name)) return action.setLoop(LoopRepeat, Infinity);
   action.setLoop(LoopOnce, 1);
   action.clampWhenFinished = true;
   return action;

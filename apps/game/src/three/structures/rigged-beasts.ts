@@ -23,10 +23,14 @@ import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
-import type { BeastMotionAction } from "./beast-motion";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
 import { createRiggedBeastLayerMaterial, type BeastLayer } from "./frontier-model";
 import { RiggedBeastEffects, type SpellSchool } from "./rigged-beast-effects";
+
+const BEAST_MOTION_ACTIONS = ["idle", "attack", "hit", "death"] as const;
+export type BeastMotionAction = (typeof BEAST_MOTION_ACTIONS)[number];
+export const isBeastMotionAction = (name: string): name is BeastMotionAction =>
+  BEAST_MOTION_ACTIONS.some((action) => action === name);
 
 export type RiggedAttackEffect =
   | { readonly kind: "blow"; readonly at: number; readonly point: readonly [number, number, number] }
@@ -125,8 +129,6 @@ export const RIGGED_BEAST_LIST: readonly RiggedBeastSpec[] = RIGGED_FRONTIER_BEA
   (species) => RIGGED_BEAST_SPECS[species],
 );
 
-export const RIGGED_BEAST_COUNT = RIGGED_BEAST_LIST.length;
-
 export function riggedBeastRenderScale(species: RiggedBeastSpecies, catalogScale: number): number {
   return catalogScale * RIGGED_BEAST_SPECS[species].fitScale;
 }
@@ -222,6 +224,7 @@ export interface RiggedBeastActionOptions {
   readonly targetPosition?: Readonly<Vector3>;
   readonly returnToIdle?: boolean;
   readonly forceRestart?: boolean;
+  readonly clip?: string;
 }
 
 export class RiggedBeastActor {
@@ -292,7 +295,8 @@ export class RiggedBeastActor {
   }
 
   public playAction(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): void {
-    const variant = action === "idle" ? action : (pickClipVariant([...this.clips.keys()], action) ?? action);
+    const variant =
+      options.clip ?? (action === "idle" ? action : (pickClipVariant([...this.clips.keys()], action) ?? action));
     const next = this.clips.get(variant) ?? this.clips.get("idle");
     if (!next) return;
     const busy = !options.forceRestart && this.playing === next && next.isRunning();
@@ -316,6 +320,10 @@ export class RiggedBeastActor {
     this.activeAction = next === this.clips.get(variant) ? action : "idle";
     this.effectShown = false;
     this.returnToIdleAfterOneShot = Boolean(options.returnToIdle && !looping && action !== "death");
+  }
+
+  public get playingClip(): string | null {
+    return this.playing?.getClip().name ?? null;
   }
 
   public abandonFight(): void {
