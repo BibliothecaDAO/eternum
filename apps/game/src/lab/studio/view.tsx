@@ -54,7 +54,9 @@ export function StudioLabView() {
           setClean: (on) => viewControls.current.setClean(on),
           setTake: (name) => {
             viewControls.current.setTake(name);
-            if (name === null) setFov(stage.pose().fov);
+            if (name !== null) return;
+            setFov(stage.pose().fov);
+            setBokeh(stage.pose().bokeh ?? 0);
           },
           frame: () => viewControls.current.frame,
         });

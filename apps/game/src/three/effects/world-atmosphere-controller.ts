@@ -1,4 +1,3 @@
-import type { GameModeId } from "@/config/game-modes";
 import { WORLD_ATMOSPHERE_PRESETS, type TimeOfDayColors } from "./world-atmosphere-presets";
 import type { LayerPlace } from "@bibliothecadao/types";
 import { DAY_PHASE_PROGRESS, resolveDayPhase } from "@/utils/cycle-progress";
@@ -121,7 +120,6 @@ export class WorldAtmosphereController {
     hemisphereLight: HemisphereLight,
     ambientLight: AmbientLight,
     fog: Fog,
-    _gameMode: GameModeId = "blitz",
   ) {
     this.scene = scene;
     this.directionalLight = directionalLight;

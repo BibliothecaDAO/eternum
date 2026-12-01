@@ -11,15 +11,11 @@ const arg = (name, fallback) => {
   const index = process.argv.indexOf(name);
   return index < 0 ? fallback : process.argv[index + 1];
 };
-const FRAMES = {
-  landscape: { width: 1920, height: 1080 },
-  portrait: { width: 1080, height: 1920 },
-};
 const base = arg("--base-url", null);
 const port = arg("--port", "4432");
 const fps = Number(arg("--fps", "30"));
 const out = resolve(arg("--out", `.context/studio-${Date.now()}`));
-const frameNames = arg("--frame", "both") === "both" ? Object.keys(FRAMES) : [arg("--frame", "landscape")];
+const frameArg = arg("--frame", "all");
 const takeArg = arg("--take", "all");
 const RECORD_TIMEOUT_MS = 20 * 60 * 1000;
 
@@ -88,8 +84,7 @@ function encode(framesDirectory, mp4) {
   );
 }
 
-function recordTake(browser, receiver, urlBase, take, frame) {
-  const { width, height } = FRAMES[frame];
+function recordTake(browser, receiver, urlBase, take, frame, { width, height }) {
   const name = `${take}-${frame}`;
   const framesDirectory = join(out, `${name}-frames`);
   mkdirSync(framesDirectory);
@@ -140,7 +135,10 @@ try {
         browser.run(["open", `${urlBase}/lab/studio?clean=1&capture=1`]);
         browser.run(["wait", "--fn", "Boolean(window.__studio)", "--timeout", "180000"]);
         const takes = takeArg === "all" ? browser.read("JSON.stringify(window.__studio.takes())") : [takeArg];
-        for (const take of takes) for (const frame of frameNames) recordTake(browser, receiver, urlBase, take, frame);
+        const frames = browser.read("JSON.stringify(window.__studio.frames())");
+        const frameNames = frameArg === "all" ? Object.keys(frames) : [frameArg];
+        for (const take of takes)
+          for (const frame of frameNames) recordTake(browser, receiver, urlBase, take, frame, frames[frame]);
         const errors = browser.run(["errors"]);
         transcript.errors = errors;
         if (errors.trim()) throw new Error(`The page logged errors:\n${errors}`);

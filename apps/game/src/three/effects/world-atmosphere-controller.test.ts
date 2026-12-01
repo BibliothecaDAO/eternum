@@ -1,11 +1,10 @@
-import type { GameModeId } from "@/config/game-modes";
 import { LAYER_PLACES } from "@bibliothecadao/types";
 import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { MIST_LOOKS, mistColourOf } from "../terrain/terrain-mist-node";
 import { WorldAtmosphereController } from "./world-atmosphere-controller";
 
-function createFixture(gameMode?: GameModeId) {
+function createFixture() {
   const scene = new Scene();
   scene.background = new Color(0x111111);
 
@@ -17,7 +16,7 @@ function createFixture(gameMode?: GameModeId) {
   const ambientLight = new AmbientLight(0xcccccc, 0.5);
   const fog = new Fog(0x222222, 5, 50);
 
-  const manager = new WorldAtmosphereController(scene, directionalLight, hemisphereLight, ambientLight, fog, gameMode);
+  const manager = new WorldAtmosphereController(scene, directionalLight, hemisphereLight, ambientLight, fog);
   manager.params.progressSmoothing = 1;
   manager.params.sunPositionEasing = 1;
   manager.params.colorTransitionSpeed = 1;
@@ -434,7 +433,7 @@ it("lets the biome lab disable the moon through weather updates", () => {
 });
 
 it("eases progress smoothly across day rollover without snapping and exposes shownProgress", () => {
-  const fixture = createFixture("frontier");
+  const fixture = createFixture();
   fixture.manager.params.progressSmoothing = 0.05;
   fixture.manager.params.colorTransitionSpeed = 0.05;
   fixture.manager.update(66.67);

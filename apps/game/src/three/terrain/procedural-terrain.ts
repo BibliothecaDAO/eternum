@@ -4,7 +4,6 @@ import type { LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import { layerOfSurface } from "./layer-biomes";
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
-import type { GameModeId } from "@/config/game-modes";
 import { TerrainWildlife } from "./terrain-wildlife";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import {
@@ -169,7 +168,6 @@ export class ProceduralTerrain {
     scene,
   }: {
     streaming?: boolean;
-    gameMode?: GameModeId;
     deepFloor?: DeepFloorUniforms;
     compilePipelines?: PipelineCompiler;
     scene?: Scene;

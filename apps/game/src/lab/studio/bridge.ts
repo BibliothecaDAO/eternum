@@ -7,7 +7,7 @@ import { DAY_PHASE_PROGRESS } from "@/utils/cycle-progress";
 import type { StudioTroop } from "./armies";
 import { pathDuration, type StudioPath, type StudioPose } from "./camera-path";
 import { STUDIO_TRIGGERS, type StudioStage, type StudioTrigger } from "./stage";
-import { STUDIO_TAKES, isStudioTake, takePath, type StudioFrame } from "./takes";
+import { STUDIO_FRAMES, STUDIO_TAKES, isStudioTake, takePath, type StudioFrame } from "./takes";
 
 export const STUDIO_LIGHTS = {
   night: 0,
@@ -98,6 +98,7 @@ export function createStudioBridge(
     trigger,
     take: (name: string) => roll(name, takeOnSet(name, view.frame())),
     takes: () => Object.keys(STUDIO_TAKES),
+    frames: () => STUDIO_FRAMES,
     triggers: () => [...STUDIO_TRIGGERS],
     path: (path: StudioPath) => roll("path", path),
     record,

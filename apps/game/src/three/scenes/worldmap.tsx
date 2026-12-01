@@ -1197,7 +1197,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private initializeWorldmapSceneServices(): void {
     this.fxManager = new FXManager(this.scene);
-    this.proceduralTerrain = new WorldmapProceduralTerrain(getGameModeId(), {
+    this.proceduralTerrain = new WorldmapProceduralTerrain({
       compilePipelines: this.compilePipelines,
       scene: this.scene,
     });
