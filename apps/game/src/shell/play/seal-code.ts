@@ -16,6 +16,7 @@ import { isGameOver } from "@/runtime/world/directory";
 import { SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import { type DirectoryGame, useDirectory } from "../herald";
+import { seasonTitle } from "../season";
 
 const sealCodeKey = (owner: string | null) => ["sealCode", owner] as const;
 
@@ -95,7 +96,7 @@ const redeemedSealLine = (season: CodeSeason | undefined, games: readonly Direct
   if (!season) return SEAL_CODE_WORDS.heldLine;
   const game = games && seasonGameOf(games, season);
   if (!game) return SEAL_CODE_WORDS.refused.code_unavailable;
-  return game.season_number == null ? SEAL_CODE_WORDS.boundLine : SEAL_CODE_WORDS.usedFor(game.season_number);
+  return SEAL_CODE_WORDS.usedFor(seasonTitle(game));
 };
 
 const refusalLineOf = (error: unknown): string | undefined => {

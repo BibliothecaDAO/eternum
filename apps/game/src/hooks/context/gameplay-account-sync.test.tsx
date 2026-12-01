@@ -23,7 +23,8 @@ vi.mock("@bibliothecadao/eternum", async () => {
   joinRealmsAccount.mockImplementation(account.joinRealmsAccount);
   return { ...account, getOrCreateDeviceKey: () => ({ privateKey: "0x1", publicKey: "0x2" }), joinRealmsAccount };
 });
-vi.mock("@bibliothecadao/eternum/game-client", () => ({
+vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
   configureGameplayAccountSubmits: (account: unknown) => account,
 }));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({

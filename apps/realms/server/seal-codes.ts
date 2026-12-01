@@ -793,6 +793,11 @@ interface UnmintedGift {
   buyer: string;
 }
 
+const giftEventRange = (chainId: string, gameId: number): [string, string] => {
+  const prefix = fragmentGiftEventId(chainId, gameId, "");
+  return [prefix, `${prefix.slice(0, -1)};`];
+};
+
 const withoutCode = async (
   db: D1Database,
   { chainId, gameId }: NamedGame,
@@ -800,8 +805,8 @@ const withoutCode = async (
 ): Promise<UnmintedGift[]> => {
   if (purchases.length === 0) return [];
   const { results } = await db
-    .prepare('SELECT "gift_event_id" AS "eventId" FROM "seal_codes" WHERE "gift_event_id" LIKE ?')
-    .bind(`${fragmentGiftEventId(chainId, gameId, "")}%`)
+    .prepare('SELECT "gift_event_id" AS "eventId" FROM "seal_codes" WHERE "gift_event_id" >= ? AND "gift_event_id" < ?')
+    .bind(...giftEventRange(chainId, gameId))
     .all<{ eventId: string }>();
   const minted = new Set(results.map(({ eventId }) => eventId));
   return purchases
