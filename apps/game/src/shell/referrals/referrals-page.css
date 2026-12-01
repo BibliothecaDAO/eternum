@@ -1,9 +1,3 @@
-.referrals-friends {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
 .referrals-friends__list {
   display: flex;
   flex-direction: column;
