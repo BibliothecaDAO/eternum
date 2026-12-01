@@ -406,7 +406,15 @@ function stageClock() {
 }
 
 async function readHoldings({ browser }) {
-  browser.eval(`(void fetch("/api/directory", { cache: "no-store" })
+  const asked = await until(
+    () =>
+      browser.read(
+        `JSON.stringify(performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => name.includes("/api/directory?player=")).at(-1) ?? null)`,
+      ),
+    Date.now() + WAIT_MS,
+  );
+  if (!asked) return { failed: "the page never asked the directory for its player" };
+  browser.eval(`(void fetch(${JSON.stringify(asked)}, { cache: "no-store" })
     .then((response) => response.json())
     .then(({ shard }) => (window.__proofHoldings = (shard?.games ?? []).map((game) => ({
       chainId: shard.chainId,
@@ -421,7 +429,7 @@ async function readHoldings({ browser }) {
     () => browser.read(`JSON.stringify(window.__proofHoldings ?? null)`),
     Date.now() + WAIT_MS,
   );
-  return games ? { games } : { failed: "the directory did not answer" };
+  return games ? { player: new URL(asked).searchParams.get("player"), games } : { failed: "the directory did not answer" };
 }
 
 export const holdingsStep = {
