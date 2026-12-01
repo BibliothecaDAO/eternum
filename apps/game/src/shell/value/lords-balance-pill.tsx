@@ -25,13 +25,21 @@ const TopBarHoldings = () => {
   return (
     <span className="app-bar__holdings" data-topbar-holdings>
       {lords !== null && (
-        <span className="app-bar__balance" data-lords-balance aria-label={`${formatShort(lords)} ${LORDS}`}>
+        <span
+          className="app-bar__balance app-bar__well"
+          data-lords-balance
+          aria-label={`${formatShort(lords)} ${LORDS}`}
+        >
           <Icon name="lords" size={18} />
           <span>{formatShort(lords)}</span>
         </span>
       )}
       {fragments !== null && (
-        <span className="app-bar__balance" data-fragments-balance aria-label={`${formatShort(fragments)} ${FRAGMENTS}`}>
+        <span
+          className="app-bar__balance app-bar__well"
+          data-fragments-balance
+          aria-label={`${formatShort(fragments)} ${FRAGMENTS}`}
+        >
           <Icon name="fragment" size={18} />
           <span>{formatShort(fragments)}</span>
         </span>
