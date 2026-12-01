@@ -654,6 +654,25 @@ describe("HeraldGameSyncTransport", () => {
     writer.cancel();
   });
 
+  it("delivers a diff's events before its rows, so an event meets the world its transaction started from", async () => {
+    const harness = streamHarness();
+    const order: string[] = [];
+    const onFacts = harness.handlers.onFacts;
+    harness.handlers.onEvent = (event) => void order.push(`event ${event.model}`);
+    harness.handlers.onFacts = (batch) => {
+      order.push(`rows ${batch.facts.length}`);
+      onFacts(batch);
+    };
+    const { socket, writer } = await attached(harness);
+    snapshot("epoch-a", 0, "0x1", 1).forEach((message) => socket.receive(message));
+    const update = diff("epoch-a", 1, "0x1", 2, true);
+    socket.receive({ ...update, set: [...update.set, { key: "0xbattle", model: "BattleEvent", value: {} }] });
+    expect(order.map((delivery) => delivery.split(" ")[0])).toEqual(["event", "rows"]);
+    expect(order[0]).toBe("event BattleEvent");
+    expect(harness.factBatches()).toHaveLength(1);
+    writer.cancel();
+  });
+
   it("delivers nothing from a rejected diff and recovers through a fresh snapshot", async () => {
     vi.useFakeTimers();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
