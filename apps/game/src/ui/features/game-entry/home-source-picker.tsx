@@ -93,16 +93,14 @@ export function HomeSourcePicker({
   const layout = useLayout();
   const desktop = layout === "desktop";
   const sources = useHomeSources();
-  const choices = choicesOf(sources)
-    .filter((choice) => aspect === null || aspectOfOrder(choice.order) === aspect)
-    .map((choice) => ({ ...choice, taken: takenRealmIds.includes(choice.realmId) }));
+  const choices = homeChoices(sources, takenRealmIds, aspect);
   const available = choices.filter((choice) => !isTaken(choice));
   const hasSource = available.length > 0;
   const hasChoices = choices.length > 0;
   useEffect(() => {
     if (sources.ready) onSourceAvailable?.(hasChoices);
   }, [sources.ready, hasChoices, onSourceAvailable]);
-  const offered = usePickOffered(available, sources.ready, registered, value, onChange, disabled);
+  const offered = pickedChoice(available, value) !== undefined || (value === "" && available.length === 0);
   const settled = registered !== null || (sources.ready && offered && (!requireSource || hasSource));
   useEffect(() => {
     onSettled(settled);
@@ -195,21 +193,15 @@ const byRealmOrder = (a: Choice, b: Choice) =>
 
 const pickedChoice = (choices: Choice[], value: string) => choices.find((choice) => valueOf(choice) === value);
 
-function usePickOffered(
-  choices: Choice[],
-  ready: boolean,
-  registered: number | null,
-  value: string,
-  onChange: (value: string) => void,
-  disabled: boolean,
-) {
-  const first = choices[0] ? valueOf(choices[0]) : "";
-  const offered = pickedChoice(choices, value) !== undefined || (value === "" && first === "");
-  const settle = registered === null && !disabled && ready && !offered;
-  useEffect(() => {
-    if (settle) onChange(first);
-  }, [settle, first, onChange]);
-  return offered;
+const homeChoices = (sources: HomeSources, takenRealmIds: readonly number[], aspect: AspectId | null): Choice[] =>
+  choicesOf(sources)
+    .filter((choice) => aspect === null || aspectOfOrder(choice.order) === aspect)
+    .map((choice) => ({ ...choice, taken: takenRealmIds.includes(choice.realmId) }));
+
+export function useChosenRealm(picked: string, takenRealmIds: readonly number[], aspect: AspectId | null): string {
+  const available = homeChoices(useHomeSources(), takenRealmIds, aspect).filter((choice) => !isTaken(choice));
+  if (available.some((choice) => valueOf(choice) === picked)) return picked;
+  return available[0] ? valueOf(available[0]) : "";
 }
 
 function Featured({

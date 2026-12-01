@@ -1,5 +1,5 @@
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import type { JoinedShare } from "@realms-world/identity";
+import type { HeldRealm, JoinedShare } from "@realms-world/identity";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { LAB_GUARDIAN, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerLabChat } from "@/shell/lab/lab-chat";
@@ -172,6 +172,7 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     // The home page's entry reads the game's clock against the wall clock, as a live chain's runs with it: a game
     // entered from there has its clock in wall seconds, the lab chain's offset from it added.
     scenario.entersFromHome ? Math.floor(startedAt / 1000) - scenario.startsAt : 0,
+    scenario.held ?? [],
   );
   answerAccountJoin(LAB_SHARD_RPC, LAB_ACCOUNT_CLASS);
   answerHeraldSocket(herald);
@@ -230,6 +231,7 @@ const answerDirectory = (
   read: (url: URL) => unknown,
   playerStateNow: () => ReturnType<typeof playerState>,
   clockOffset: number,
+  held: readonly HeldRealm[],
 ) => {
   const network = window.fetch.bind(window);
   const manifest = {
@@ -321,6 +323,7 @@ const answerDirectory = (
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
     if (url.pathname === "/api/guardian") return json(LAB_GUARDIAN);
     if (url.pathname === "/api/factory/calendar") return json({ phases: [] });
+    if (url.pathname === "/api/value/held-realms") return json({ realms: held.map(({ realmId }) => realmId), held });
     if (url.pathname === "/api/directory")
       return json({
         shard: {

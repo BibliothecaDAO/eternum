@@ -39,7 +39,7 @@ import { clearedCampScenario } from "./cleared-camp-scenario";
 import { dayTurnScenario } from "../../testing/frontier/day-turn-scenario";
 import { exploreScenario } from "../../testing/frontier/explore-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
-import type { LabScenario } from "@/testing/frontier/facts";
+import { LAB_LINKED_WALLET, type LabScenario } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
@@ -128,6 +128,11 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "stamina-mist": () => staminaScenario(false),
   "stamina-wind": () => staminaScenario(true),
   settle: settleScenario,
+  "aspect-settle-held": () => ({
+    ...aspectSettleScenario(),
+    wallet: LAB_LINKED_WALLET,
+    held: [{ realmId: 4786, map: null }],
+  }),
   "aspect-settle": aspectSettleScenario,
   "aspect-settle-invited": aspectSettleInvitedScenario,
   explore: () => exploreScenario(),
