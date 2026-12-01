@@ -234,28 +234,8 @@
 
 .shop-offers__shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(158px, calc(50% - theme(spacing.1))), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(158px, calc(50% - theme(spacing.1))), 1fr));
   gap: theme(spacing.2);
-}
-
-.shop-offers__shelves {
-  display: flex;
-  flex-direction: column;
-  gap: inherit;
-}
-
-@container (min-width: 1200px) {
-  .shop-offers__shelves {
-    flex-direction: row;
-  }
-
-  .shop-offers__shelves > :first-child {
-    flex: 4 1 0;
-  }
-
-  .shop-offers__shelves > :nth-child(2) {
-    flex: 3 1 0;
-  }
 }
 
 .shop-offers__tile {
