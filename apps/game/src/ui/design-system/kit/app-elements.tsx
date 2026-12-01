@@ -286,7 +286,7 @@ const AppBarLink = ({ place }: { place: AppBarPlace }) =>
       aria-current={place.current ? "page" : undefined}
       aria-label={place.place !== undefined ? `${place.place}: ${place.label}` : undefined}
       data-player={place.portrait !== undefined || undefined}
-      className={cn("app-bar__place", place.portrait !== undefined && "app-bar__player")}
+      className={cn("app-bar__place", place.portrait !== undefined && "app-bar__player app-bar__well")}
     >
       {place.portrait !== undefined ? (
         <>

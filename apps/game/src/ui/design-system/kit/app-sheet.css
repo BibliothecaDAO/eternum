@@ -381,8 +381,22 @@
     white-space: nowrap;
   }
 }
+.app-bar__well {
+  --app-bar-well-drop: 0 3px 8px color-mix(in srgb, var(--shade) 60%, transparent);
+  border: 1px solid rgb(var(--app-gold) / 0.35);
+  border-top-color: rgb(var(--app-gold) / 0.6);
+  border-radius: var(--app-radius-chip);
+  background: var(--chip-ground);
+  box-shadow: inset 0 2px 6px color-mix(in srgb, var(--shade) 60%, transparent);
+  color: var(--gold2);
+}
 .app-bar__player {
   padding-right: theme(spacing.1);
+}
+.app-bar__player .app-portrait {
+  box-shadow:
+    0 0 0 1px var(--shade),
+    var(--app-bar-well-drop);
 }
 
 /* ── Tabs: views of one thing; the chosen one raised. ── */

@@ -2,22 +2,36 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 0.4rem;
+  gap: 1rem;
 }
 
 .app-bar__balance {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 0.35rem;
-  border: 1px solid rgb(var(--app-gold) / 0.45);
-  border-radius: var(--app-radius-round);
-  background: var(--app-well);
-  padding: 0.25rem 0.65rem;
+  margin-left: 1rem;
+  padding: 0.2rem 0.7rem 0.2rem 1.6rem;
   font-family: var(--app-face-control);
   font-size: var(--app-text-label);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--gold2);
+}
+
+.app-bar__balance > img {
+  position: absolute;
+  top: 50%;
+  left: -1rem;
+  width: 2rem;
+  height: 2rem;
+  transform: translateY(-50%);
+  border: 2px solid var(--primary-rim);
+  border-radius: var(--app-radius-round);
+  background: radial-gradient(circle at 50% 35%, var(--plate2), var(--veil));
+  box-shadow:
+    0 0 0 1px var(--shade),
+    var(--app-bar-well-drop),
+    inset 0 1px 0 color-mix(in srgb, var(--primary-rim) 25%, transparent);
+  padding: 0.3rem;
 }
