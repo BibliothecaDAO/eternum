@@ -1795,8 +1795,6 @@ export const FRAGMENTS_PAGE_WORDS = {
   goBack: "Go back",
   buyFragmentsInstead: `Buy ${FRAGMENTS} instead`,
   directCheckoutHeading: "Direct checkout",
-  veLordsSplit: (treasuryLords: number, veLords: number) =>
-    `${formatExact(treasuryLords)} LORDS to treasury · ${formatExact(veLords)} LORDS to veLords`,
   sealCardTitle: `The ${ANCIENT_SEAL}`,
   sealInGameNote: (fragments: number) => `Or ${formatExact(fragments)} ${FRAGMENTS} inside the game`,
   closedTitle: `${FRAGMENTS} shop closed`,
@@ -1806,7 +1804,6 @@ export const FRAGMENTS_PAGE_WORDS = {
   price: (cents: number) => formatDollars(cents),
   pay: (cents: number) => `Pay ${formatDollars(cents)}`,
   pricing: "Getting your price…",
-  treasuryReceives: (lords: number) => `The treasury receives ${formatExact(lords)} LORDS`,
   noPrice: "Price unavailable. Try again in a minute.",
   dailyCap: `That is more ${FRAGMENTS} than one day allows.`,
   delivering: `Sending your ${FRAGMENTS}…`,

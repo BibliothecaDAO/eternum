@@ -106,7 +106,6 @@ import { installWallet } from "@/ui/modules/identity/test-wallet";
 import { setViewportWidth } from "../frame/test-viewport";
 import { linkWalletHref } from "../profile/settings-route";
 import { SEASON_SPENDS_FRAGMENTS } from "../season";
-import { lordsOf } from "../value/ledger";
 import { FragmentsPage } from "./fragments-page";
 import { FRAGMENTS_PATH } from "./fragments-route";
 import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "./in-game-checkout-store";
@@ -272,9 +271,7 @@ it("offers the store's Fragment bundles in dollars without steering Seal buyers 
   expect(page.textContent).not.toContain("ETH");
   await press(page, "Pay $5.00");
   expect(price).toHaveBeenCalledWith(GAME, 500);
-  expect(page.textContent).toContain(
-    FRAGMENTS_PAGE_WORDS.veLordsSplit(lordsOf(QUOTE_SPLIT.treasuryWei), lordsOf(QUOTE_SPLIT.veLordsWei)),
-  );
+  expect(page.querySelector("[data-fragment-quote] .app-figure")?.textContent).toBe(FRAGMENTS_PAGE_WORDS.price(500));
   expect(page.textContent).not.toContain("Paid as");
   await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
@@ -836,12 +833,6 @@ it("emits both 95% treasury and 5% veLords transfers when a Starknet quote carri
   });
   vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivered", fragments: 500 });
   vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
-
-  installWallet("argentX", { account: WALLET, approves: false });
-  const preview = await mountOpenDrawer();
-  await press(preview, FRAGMENTS_PAGE_WORDS.pay(500));
-  expect(preview.textContent).toContain(FRAGMENTS_PAGE_WORDS.veLordsSplit(1_900, 100));
-  await unmounts.pop()!();
 
   const wallet = installWallet("argentX", { account: WALLET });
   const page = await mountOpenDrawer();
