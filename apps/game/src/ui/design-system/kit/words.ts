@@ -1740,7 +1740,7 @@ export const SHOP_WORDS = {
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
   fragmentsOnly: `${FRAGMENTS} only`,
   skinsIncluded: (count: number) => `All ${formatCount(count, "Aspect skin", "Aspect skins")}`,
-  bonusHeld: (holder: string) => `Your ${holder} already gives this bonus`,
+  bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
   getting: "Getting…",
   passFailed: `Could not buy ${ANCIENT_SEAL}.`,
   short: (held: number, more: number, cents: number) =>
@@ -1819,7 +1819,7 @@ export const FRAGMENTS_PAGE_WORDS = {
     `Your wallet holds too little to pay ${formatDollars(cents)}. Add ${symbols.join(", ")} to it.`,
   refused: {
     payment_refused: "The payment was refused.",
-    refund_due: "Payment was short or late. It will be refunded.",
+    refund_due: "This payment couldn't be delivered as bought, so it will be refunded.",
     quote_expired: "The price expired. Choose again.",
     quote_paid: "This price was already paid.",
     transaction_used: `That payment already bought ${FRAGMENTS}.`,
