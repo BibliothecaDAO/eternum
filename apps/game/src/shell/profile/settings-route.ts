@@ -25,7 +25,7 @@ export const PROFILE_TAB_HASH: Record<ProfileHubTab, string> = {
 
 const PROFILE_TAB_BY_HASH = new Map<string, ProfileHubTab>([
   ...(Object.entries(PROFILE_TAB_HASH) as [ProfileHubTab, string][]).map(([tab, hash]) => [hash, tab] as const),
-  [DEVICES_HASH, "wallet"],
+  [DEVICES_HASH, "settings"],
   [PURCHASES_HASH, "wallet"],
   [DELETE_ACCOUNT_HASH, "settings"],
 ]);

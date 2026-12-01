@@ -8,6 +8,8 @@ vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status:
 
 import { identityClient } from "@/hooks/context/identity-session";
 
+import { PROFILE_WORDS, SIGN_IN_PROVIDER_NAMES } from "@/ui/design-system/kit/words";
+import { SIGN_IN_PROVIDER_MARKS } from "../sign-in/provider-marks";
 import { AccountCard, SignOut } from "./account-card";
 
 const session = {
@@ -33,9 +35,17 @@ it("asks before signing out, with Keep as the safe choice, Sign out neutral as a
   try {
     const button = (word: string) =>
       [...document.querySelectorAll("button")].find((candidate) => candidate.textContent === word);
-    expect(container.textContent).toContain("Google · X · email");
-    // How the player signs in is not a way to a provider: no row of the account wears a provider's mark.
-    expect(container.querySelector('[data-icon^="brand-"]')).toBeNull();
+    const methods = [...container.querySelectorAll<HTMLElement>("[data-sign-in-methods] [role='img']")];
+    expect(
+      methods.map((method) => [
+        method.getAttribute("aria-label"),
+        method.querySelector("[data-icon]")?.getAttribute("data-icon"),
+      ]),
+    ).toEqual([
+      [SIGN_IN_PROVIDER_NAMES.google, SIGN_IN_PROVIDER_MARKS.google],
+      [SIGN_IN_PROVIDER_NAMES.twitter, SIGN_IN_PROVIDER_MARKS.twitter],
+      [PROFILE_WORDS.email, "mail"],
+    ]);
     expect(container.querySelector('[data-icon="lock"]')).not.toBeNull();
     const look = (candidate: HTMLButtonElement | undefined) => [candidate?.dataset.kind, candidate?.dataset.tone];
     expect(look(button("Sign out"))).toEqual(["secondary", undefined]);

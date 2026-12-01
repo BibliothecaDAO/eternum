@@ -31,7 +31,7 @@ import { DeleteAccount } from "./account-deletion";
 import { DevicesCard } from "./devices-page";
 import { NotificationsCard } from "./notifications";
 import { PayoutWalletPanel } from "./payout-wallet-panel";
-import { PurchasesPanel } from "./purchases-panel";
+import { BoughtPanel, CreditedPanel, GiftCodesPanel } from "./purchases-panel";
 import { PlayerCard, ProfileView, RealmsShowcase, RecentGames, useOwnSeasonStanding } from "./profile-view";
 import { hubTabFromLocation, PROFILE_TAB_HASH, PURCHASES_ID, type ProfileHubTab } from "./settings-route";
 import { SharedDaysPanel } from "./shared-days-panel";
@@ -39,12 +39,19 @@ import { useCurrentSeasonReward } from "../value/season-reward-context";
 import { WhatsNewRow } from "../news/whats-new-row";
 
 const HUB_TABS: readonly { key: ProfileHubTab; label: string; short: string; icon: IconMeaning; phone?: true }[] = [
-  { key: "overview", label: PROFILE_WORDS.overviewTab, short: PROFILE_WORDS.overviewShort, icon: "realm" },
+  { key: "overview", label: PROFILE_WORDS.overviewTab, short: PROFILE_WORDS.overviewShort, icon: "person" },
   { key: "cosmetics", label: COSMETICS_WORDS.title, short: COSMETICS_WORDS.title, icon: "crown", phone: true },
-  { key: "referrals", label: PROFILE_WORDS.referralsTab, short: PROFILE_WORDS.referralsShort, icon: "people" },
   { key: "wallet", label: PROFILE_WORDS.walletTab, short: PROFILE_WORDS.walletShort, icon: "backpack" },
-  { key: "settings", label: PROFILE_WORDS.settings, short: PROFILE_WORDS.settingsShort, icon: "person" },
+  { key: "referrals", label: PROFILE_WORDS.referralsTab, short: PROFILE_WORDS.referralsShort, icon: "people" },
+  { key: "settings", label: PROFILE_WORDS.settings, short: PROFILE_WORDS.settingsShort, icon: "settings" },
 ];
+
+const TwoStacks = ({ left, right }: { left: ReactNode; right: ReactNode }) => (
+  <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+    <div className="flex min-w-0 flex-col gap-5">{left}</div>
+    <div className="flex min-w-0 flex-col gap-5">{right}</div>
+  </div>
+);
 
 export const ProfilePage = () => {
   const { hash, search } = useLocation();
@@ -92,6 +99,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
   if (identity.status !== "signed-in") return null;
   const { session } = identity;
   const openTab = (next: ProfileHubTab) => navigate({ hash: PROFILE_TAB_HASH[next], search }, { replace: true });
+  const owner = session.user.realmsId;
   const workspace = (
     <div className="you-workspace" data-you-tab={tab}>
       {tab === "overview" && (
@@ -102,46 +110,58 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
         </>
       )}
       {tab === "cosmetics" && <CosmeticsWorkspace />}
-      {tab === "referrals" && <SharedDaysPanel aspect={standing.aspect} aspectPending={standing.aspectPending} />}
       {tab === "wallet" && (
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <AppPanel title={WALLET_WORDS.payoutWallet} icon="backpack">
-            <PayoutWalletPanel
-              wallet={payout}
-              email={session.user.email}
-              reward={reward}
-              onChanged={() => void useIdentitySessionStore.getState().refresh()}
-            />
-          </AppPanel>
-          <div id="devices" className="scroll-mt-4">
-            <AppPanel title={PROFILE_WORDS.devices} icon="monitor" flush>
-              <DevicesCard realmsId={session.user.realmsId} />
-            </AppPanel>
-          </div>
-          <div id={PURCHASES_ID} className="scroll-mt-4 xl:col-span-2">
-            <PurchasesPanel owner={session.user.realmsId} />
-          </div>
-        </div>
+        <TwoStacks
+          left={
+            <>
+              <AppPanel title={WALLET_WORDS.payoutWallet} icon="backpack">
+                <PayoutWalletPanel
+                  wallet={payout}
+                  email={session.user.email}
+                  reward={reward}
+                  onChanged={() => void useIdentitySessionStore.getState().refresh()}
+                />
+              </AppPanel>
+              <GiftCodesPanel owner={owner} />
+            </>
+          }
+          right={
+            <div id={PURCHASES_ID} className="flex scroll-mt-4 flex-col gap-5">
+              <BoughtPanel owner={owner} />
+              <CreditedPanel owner={owner} />
+            </div>
+          }
+        />
       )}
+      {tab === "referrals" && <SharedDaysPanel aspect={standing.aspect} aspectPending={standing.aspectPending} />}
       {tab === "settings" && (
-        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-          <div className="flex flex-col gap-5">
-            <AccountCard session={session} />
-            <SignOut />
-            <DeleteAccount email={session.user.email} />
-          </div>
-          <div className="flex flex-col gap-5">
-            <AppPanel title={PROFILE_WORDS.notifications} icon="notifications">
-              <NotificationsCard />
-            </AppPanel>
-            <AppPanel flush>
-              <AppSetting icon="music" name={PROFILE_WORDS.music} control={<MusicSwitch />} />
-            </AppPanel>
-            <AppPanel flush>
-              <WhatsNewRow />
-            </AppPanel>
-          </div>
-        </div>
+        <TwoStacks
+          left={
+            <>
+              <AccountCard session={session} />
+              <div id="devices" className="scroll-mt-4">
+                <AppPanel title={PROFILE_WORDS.devices} icon="monitor" flush>
+                  <DevicesCard realmsId={owner} />
+                </AppPanel>
+              </div>
+              <AppPanel flush>
+                <AppSetting icon="music" name={PROFILE_WORDS.music} control={<MusicSwitch />} />
+              </AppPanel>
+              <AppPanel flush>
+                <WhatsNewRow />
+              </AppPanel>
+            </>
+          }
+          right={
+            <>
+              <AppPanel title={PROFILE_WORDS.notifications} icon="notifications">
+                <NotificationsCard />
+              </AppPanel>
+              <SignOut />
+              <DeleteAccount email={session.user.email} />
+            </>
+          }
+        />
       )}
     </div>
   );

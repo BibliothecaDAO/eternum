@@ -97,7 +97,7 @@ describe("the wallet recovery email", () => {
     expect(email).toMatchObject({
       subject: "Realms wallet recovery started",
       idempotencyKey: "notice-3",
-      text: `A new passkey will take over your Realms wallet ${WALLET} in 7 days. If you did not start this recovery, open Realms, go to You → Wallet & Devices → Payout wallet, and cancel it with your passkey.`,
+      text: `A new passkey will take over your Realms wallet ${WALLET} in 7 days. If you did not start this recovery, open Realms, go to You → Wallet → Payout wallet, and cancel it with your passkey.`,
     });
     expect(email.html).toContain(`>${WALLET}</td>`);
     expect(email.html).toContain('alt="Realms: Recovery started"');

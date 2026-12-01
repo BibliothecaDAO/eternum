@@ -20,37 +20,46 @@ import { GiftedSealCodesList } from "../shop/gifted-seal-codes-list";
 
 const accountHistoryKey = (owner: string) => ["accountHistory", owner] as const;
 
-export const PurchasesPanel = ({ owner }: { owner: string }) => {
-  const history = useQuery({ queryKey: accountHistoryKey(owner), queryFn: () => identityClient.accountHistory() });
-  const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
+const useAccountHistory = (owner: string) =>
+  useQuery({ queryKey: accountHistoryKey(owner), queryFn: () => identityClient.accountHistory() });
+
+export const BoughtPanel = ({ owner }: { owner: string }) => {
+  const history = useAccountHistory(owner);
+  return (
+    <AppPanel title={PURCHASES_WORDS.bought} icon="fragment">
+      <HistoryList
+        history={history}
+        empty={PURCHASES_WORDS.nothingBought}
+        rows={(read) => read.purchases.flatMap(purchaseRow)}
+      />
+    </AppPanel>
+  );
+};
+
+export const CreditedPanel = ({ owner }: { owner: string }) => {
+  const history = useAccountHistory(owner);
   const games = useDirectory().data?.games ?? [];
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2" data-purchases="">
-      <AppPanel title={PURCHASES_WORDS.bought} icon="fragment">
-        <HistoryList
-          history={history}
-          empty={PURCHASES_WORDS.nothingBought}
-          rows={(read) => read.purchases.flatMap(purchaseRow)}
-        />
-      </AppPanel>
-      <div className="flex flex-col gap-5">
-        <AppPanel title={PURCHASES_WORDS.credited} icon="reward">
-          <HistoryList
-            history={history}
-            empty={PURCHASES_WORDS.nothingCredited}
-            rows={(read) => [
-              ...read.credits.flatMap((credit) => creditRow(credit, games)),
-              ...read.redeemed.map(redeemedRow),
-            ]}
-          />
-        </AppPanel>
-        {gifts.length > 0 && (
-          <AppPanel>
-            <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />
-          </AppPanel>
-        )}
-      </div>
-    </div>
+    <AppPanel title={PURCHASES_WORDS.credited} icon="reward">
+      <HistoryList
+        history={history}
+        empty={PURCHASES_WORDS.nothingCredited}
+        rows={(read) => [
+          ...read.credits.flatMap((credit) => creditRow(credit, games)),
+          ...read.redeemed.map(redeemedRow),
+        ]}
+      />
+    </AppPanel>
+  );
+};
+
+export const GiftCodesPanel = ({ owner }: { owner: string }) => {
+  const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
+  if (gifts.length === 0) return null;
+  return (
+    <AppPanel>
+      <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />
+    </AppPanel>
   );
 };
 

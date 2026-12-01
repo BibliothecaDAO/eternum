@@ -33,7 +33,7 @@ posts bring.
 | Publication      | The card is made on the device as the sheet opens and published only on the press of Post on X or Share                      | `day-share-sheet.test.tsx`, `day-done.test.tsx`                                  |
 | The landing      | "Ashwalker shared Day 12 of Frontier", Frontier's pitch, Start your adventure; records the visit with the link's tag         | `shell/share/shared-link-page.test.tsx`                                          |
 | The funnel       | links → posted → visits (others' browsers) → joined (account made after a visit on that browser) → activated                 | `identity.test.ts`; `GET /api/operator/shares`                                   |
-| Your shared days | On You once a day was posted: days posted, opened by friends, friends who joined, those who cleared a site                   | `shell/profile/shared-days-panel.test.tsx`; `/lab/app/shared-days/profile`       |
+| Referral program | On You once a day was posted: days posted, opened by friends, friends who joined, those who cleared a site                   | `shell/profile/shared-days-panel.test.tsx`; `/lab/app/shared-days/profile`       |
 
 **Activated** means the friend stands on the season board of the game the link was shared from with a site cleared. The
 season is the window: a clear there counts however late a read finds it, and a clear in another game never does. A join

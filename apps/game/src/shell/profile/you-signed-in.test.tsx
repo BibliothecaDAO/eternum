@@ -32,12 +32,15 @@ import { FRIEND_GLORY } from "@bibliothecadao/types";
 import { SEASON_SPENDS_FRAGMENTS } from "../season";
 import { ProfilePage, SettingsRedirect } from "./profile-pages";
 import {
+  ACCOUNT_DELETION_WORDS,
   COSMETICS_WORDS,
   INVITED_FRIENDS_WORDS,
   INVITE_WORDS,
   PROFILE_WORDS,
+  PURCHASES_WORDS,
   REWARD_WORDS,
   SEASON_INVITE_WORDS,
+  WALLET_WORDS,
 } from "@/ui/design-system/kit/words";
 
 let currentLocation = { pathname: "", search: "", hash: "" };
@@ -96,16 +99,41 @@ describe.each([1440, 390])("You, signed in, at %i px", (width) => {
     expect(active.textContent).not.toContain(REWARD_WORDS.rating);
   });
 
-  it("swaps Overview, Referrals, Wallet and Settings inline on /profile and syncs the URL hash", async () => {
+  it("swaps Profile, Wallet, Referral program and Settings inline on /profile and syncs the URL hash", async () => {
     const page = await open("/profile", width);
     const tabs = [...page.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    expect(tabs).toHaveLength(width >= 1024 ? 4 : 5);
+    const words = tabs.map((tab) => tab.textContent);
+    expect(words).toEqual(
+      width >= 1024
+        ? [PROFILE_WORDS.overviewTab, PROFILE_WORDS.walletTab, PROFILE_WORDS.referralsTab, PROFILE_WORDS.settings]
+        : [
+            PROFILE_WORDS.overviewShort,
+            COSMETICS_WORDS.title,
+            PROFILE_WORDS.walletShort,
+            PROFILE_WORDS.referralsShort,
+            PROFILE_WORDS.settingsShort,
+          ],
+    );
     expect(page.querySelector("[data-you-tab]")?.getAttribute("data-you-tab")).toBe("overview");
     await act(async () => tabs.at(-1)!.click());
     expect(page.querySelector("[data-you-tab]")?.getAttribute("data-you-tab")).toBe("settings");
     expect(currentLocation).toMatchObject({ pathname: "/profile", hash: "#settings" });
-    expect(page.textContent).toContain(PROFILE_WORDS.notifications);
-    expect(page.textContent).toContain("Sign out");
+    const settings = page.querySelector("[data-you-tab]")!.textContent!;
+    expect(settings).toContain(PROFILE_WORDS.notifications);
+    expect(settings).toContain(PROFILE_WORDS.devices);
+    expect(settings.trimEnd().endsWith(ACCOUNT_DELETION_WORDS.title)).toBe(true);
+  });
+
+  it("puts what the player bought and was credited beside the payout wallet on Wallet", async () => {
+    const page = await open("/profile#wallet", width);
+    const wallet = page.querySelector("[data-you-tab]")!;
+    expect(wallet.getAttribute("data-you-tab")).toBe("wallet");
+    const stacks = [...wallet.firstElementChild!.children].map((stack) => stack.textContent ?? "");
+    expect(stacks).toHaveLength(2);
+    expect(stacks[0]).toContain(WALLET_WORDS.payoutWallet);
+    expect(stacks[1]).toContain(PURCHASES_WORDS.bought);
+    expect(stacks[1]).toContain(PURCHASES_WORDS.credited);
+    expect(wallet.textContent).not.toContain(PROFILE_WORDS.devices);
   });
 });
 
@@ -145,14 +173,14 @@ it("redirects /profile/settings to /profile#settings and keeps the phone lockup 
   expect(document.querySelector('[data-band="top"] h1')).toBeNull();
 });
 
-it("redirects /profile/settings?next=%2F to Wallet & Devices instead of Settings", async () => {
+it("redirects /profile/settings?next=%2F to Wallet instead of Settings", async () => {
   const page = await open("/profile/settings?next=%2F", 1440);
   expect(currentLocation).toEqual({ pathname: "/profile", search: "?next=%2F", hash: "#wallet" });
   expect(page.querySelector("[data-you-tab]")?.getAttribute("data-you-tab")).toBe("wallet");
   expect(page.querySelector('[data-payout-wallet="none"]')).not.toBeNull();
 });
 
-it("opens Wallet & Devices inline when sent to link a wallet and keeps the return query across tab switches", async () => {
+it("opens Wallet inline when sent to link a wallet and keeps the return query across tab switches", async () => {
   const page = await open("/profile?next=%2Fshop#wallet", 1440);
   expect(page.querySelector("[data-you-tab]")?.getAttribute("data-you-tab")).toBe("wallet");
   expect(page.querySelector('[data-payout-wallet="none"]')).not.toBeNull();
@@ -160,7 +188,7 @@ it("opens Wallet & Devices inline when sent to link a wallet and keeps the retur
   await act(async () => tabs[0]!.click());
   expect(currentLocation).toEqual({ pathname: "/profile", search: "?next=%2Fshop", hash: "#realms" });
   expect(page.querySelector("[data-you-tab]")?.getAttribute("data-you-tab")).toBe("overview");
-  await act(async () => tabs[2]!.click());
+  await act(async () => tabs[1]!.click());
   expect(currentLocation).toEqual({ pathname: "/profile", search: "?next=%2Fshop", hash: "#wallet" });
   expect(page.querySelector("[data-you-tab]")?.getAttribute("data-you-tab")).toBe("wallet");
 });

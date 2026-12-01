@@ -1634,8 +1634,10 @@ export const DAY_SHARE_WORDS = {
 } as const;
 
 /** What the player's shared days brought, on their own page: each step a friend takes, counted. */
+const REFERRAL_PROGRAM = "Referral program";
+
 export const SHARED_DAYS_WORDS = {
-  title: "Your shared days",
+  title: REFERRAL_PROGRAM,
   funnel: {
     shared: "Shared",
     visits: "Opened",
@@ -2148,11 +2150,11 @@ export const PURCHASES_WORDS = {
 
 export const PROFILE_WORDS = {
   settings: "Settings",
-  overviewTab: "Overview & Realms",
-  overviewShort: "Realms",
-  referralsTab: "Referrals & Invite",
+  overviewTab: "Profile",
+  overviewShort: "Profile",
+  referralsTab: REFERRAL_PROGRAM,
   referralsShort: "Referrals",
-  walletTab: "Wallet & Devices",
+  walletTab: "Wallet",
   walletShort: "Wallet",
   settingsShort: "Settings",
   tabsLabel: "Account sections",
