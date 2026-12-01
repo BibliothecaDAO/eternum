@@ -1,5 +1,12 @@
 import type { IdentityEnv } from "./env";
-import { json, readBody } from "./http";
+import { json } from "./http";
+import {
+  readCreditBody,
+  readJsonBody,
+  recordOperatorCredit,
+  relayBodyOf,
+  type OperatorCreditKind,
+} from "./operator-credits";
 
 export interface FragmentCredit {
   chainId: string;
@@ -45,20 +52,45 @@ const OPERATOR_CREDITS = {
   "direct-seal": "grantDirectSeal",
   seal: "grantSeal",
 } as const satisfies Record<string, keyof ValueOperatorPort>;
-const OPERATOR_CREDIT_BODY_BYTES = 1024;
+
+const RECORDED_CREDITS = {
+  fragments: "fragments",
+  pack: "pack",
+  "direct-seal": "seal",
+} as const satisfies Partial<Record<keyof typeof OPERATOR_CREDITS, OperatorCreditKind>>;
 
 export async function handleOperatorCredit(
   request: Request,
-  env: Pick<IdentityEnv, "VALUE_RELAY">,
+  env: Pick<IdentityEnv, "VALUE_RELAY" | "DB">,
   credit: string,
+  now: () => number,
 ): Promise<Response> {
   if (request.method !== "POST" || !Object.hasOwn(OPERATOR_CREDITS, credit)) return json({ error: "not_found" }, 404);
   const operation = OPERATOR_CREDITS[credit as keyof typeof OPERATOR_CREDITS];
-  const body = await readBody(request, OPERATOR_CREDIT_BODY_BYTES)
-    .then((text) => JSON.parse(text) as unknown)
-    .catch(() => null);
-  return relayResponse(() => env.VALUE_RELAY[operation](body));
+  const raw = await readJsonBody(request);
+  if (!Object.hasOwn(RECORDED_CREDITS, credit)) return relayResponse(() => env.VALUE_RELAY[operation](raw));
+  const body = readCreditBody(raw);
+  if (!body) return json({ error: "invalid_operator_credit" }, 400);
+  const response = await relayResponse(() => env.VALUE_RELAY[operation](relayBodyOf(raw)));
+  if (response.ok)
+    await recordOperatorCredit(env.DB, recordOf(credit as keyof typeof RECORDED_CREDITS, body, raw), now(), "done");
+  return response;
 }
+
+const recordOf = (
+  credit: keyof typeof RECORDED_CREDITS,
+  body: NonNullable<ReturnType<typeof readCreditBody>>,
+  raw: unknown,
+) => {
+  const { amount, packId } = raw as { amount?: unknown; packId?: unknown };
+  return {
+    ...body,
+    kind: RECORDED_CREDITS[credit],
+    amount: typeof amount === "number" ? amount : null,
+    packId: typeof packId === "string" ? packId : null,
+    codeKind: null,
+  };
+};
 
 export const creditFragmentsOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>

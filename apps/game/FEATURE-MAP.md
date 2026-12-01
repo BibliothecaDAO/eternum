@@ -310,9 +310,12 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   no linked wallet the first count is **Link wallet** (Settings, then back). LORDS, chests and cosmetics are not shown
   yet.
 - **Settings & Wallet**: **Name** offers **Save name** once the name differs from the one held; **Wallet & Devices**
-  lists the payout wallet and this device as soon as you are signed in. Sending a player to link a wallet
-  (`/profile?next=…#wallet`) opens Wallet & Devices directly and returns them there once it is linked. Its groups are
-  the app sheet's panels and each setting one of their rows (`AppPanel`, `AppSetting`,
+  lists the payout wallet and this device as soon as you are signed in, then the player's purchases and rewards
+  (`/profile#purchases`): what they bought (item, price, rail, date, a refund marked), what the operators credited to
+  their game account (what, which game, when and why, such as an S1 playtest airdrop) with the codes they redeemed, and
+  their gift codes, used or not, with Copy code and Share link. Lab: `/lab/app/season-running/profile#purchases`.
+  Sending a player to link a wallet (`/profile?next=…#wallet`) opens Wallet & Devices directly and returns them there
+  once it is linked. Its groups are the app sheet's panels and each setting one of their rows (`AppPanel`, `AppSetting`,
   `ui/design-system/kit/app-elements.tsx`); the name is edited in its row, Portrait opens in the app's sheet, and a
   destructive step (sign out, remove a device) asks first in the sheet's dialog over the page (`AppDialog`), Keep or
   Escape its way out.

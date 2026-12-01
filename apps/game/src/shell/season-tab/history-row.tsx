@@ -15,7 +15,7 @@ const ageOfGame = (game: DirectoryGame): AgeMode => (game.mode === "frontier" ? 
 
 export const gameStart = (game: DirectoryGame) => formatClockTime(game.clock.start_main_at);
 
-const gameTitle = (game: DirectoryGame) => `${ageOf(ageOfGame(game)).name} ${gameStart(game)}`;
+export const gameTitle = (game: DirectoryGame) => `${ageOf(ageOfGame(game)).name} ${gameStart(game)}`;
 
 const usePlace = (game: DirectoryGame, player: string) => {
   const board = useLeaderboard(game);

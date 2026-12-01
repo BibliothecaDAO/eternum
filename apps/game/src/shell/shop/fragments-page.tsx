@@ -40,7 +40,8 @@ import { SEASON_SPENDS_FRAGMENTS, questBonusPercentOf } from "../season";
 import { usePayer } from "../value/use-payer";
 import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
 import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
-import { GiftedSealCodesList, type GiftedSealCodesSurface } from "./gifted-seal-codes-list";
+import { APP_GIFT_SURFACE } from "./app-gift-surface";
+import { GiftedSealCodesList } from "./gifted-seal-codes-list";
 import { ShopCheckoutDrawer, useShopCheckout, type CheckoutWalletState } from "./shop-checkout-drawer";
 
 const FRAGMENT_PRODUCTS = Object.entries(STORE_PRODUCTS) as [
@@ -227,18 +228,6 @@ const ShopWorkspace = ({
       />
     </div>
   );
-};
-
-const APP_GIFT_SURFACE: GiftedSealCodesSurface = {
-  kind: "app",
-  heading: (title) => <h3 className="shop-uses__title">{title}</h3>,
-  chip: (tone, text) => <AppChip tone={tone}>{text}</AppChip>,
-  action: (kind, label, onClick) => (
-    <AppButton kind={kind} onClick={onClick}>
-      {label}
-    </AppButton>
-  ),
-  notice: (line) => <AppNotice tone="bad" line={line} />,
 };
 
 type OwnedOffers = { seal: boolean; welcome: boolean };

@@ -20,6 +20,7 @@ import {
 import { creditPackOf, grantSealOf, isPermanentRelayRefusal, type PackCredit } from "./fragment-credit";
 import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
+import type { AwardCode } from "./operator-credits";
 import { accountKey, playerAccounts } from "./player-accounts";
 import {
   enteredGamesOf,
@@ -37,7 +38,7 @@ const MAX_SEAL_CODE_MINT_COUNT = 200;
 const ROWS_PER_INSERT = 25;
 const GIFT_ROWS_PER_INSERT = 15;
 const GIFT_SEAL_LABEL = "gift-seal";
-const GIFT_EVENT_PATTERN = /^(?:gift|bought):(0x[0-9a-f]+):(\d+):(\d+)$/;
+const GIFT_EVENT_PATTERN = /^(?:gift|bought|award):(0x[0-9a-f]+):(\d+):(\d+)$/;
 const HERALD_TIMEOUT_MS = 5_000;
 
 export interface SealCodeWorld {
@@ -68,30 +69,47 @@ export interface BoughtGift {
   kind: RedeemCodeKind;
 }
 
-export const boughtGiftEventId = async ({
+const giftEventIdOf = async (source: "bought" | "award", key: string, chainId: string, gameId: number) => {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)));
+  const event = digest.slice(0, 6).reduce((value, byte) => value * 256n + BigInt(byte), 0n);
+  return `${source}:${chainId.toLowerCase()}:${gameId}:${event}`;
+};
+
+export const boughtGiftEventId = ({
   receipt,
   chainId,
   gameId,
-}: Pick<BoughtGift, "receipt" | "chainId" | "gameId">): Promise<string> => {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(receipt)));
-  const purchase = digest.slice(0, 6).reduce((value, byte) => value * 256n + BigInt(byte), 0n);
-  return `bought:${chainId.toLowerCase()}:${gameId}:${purchase}`;
+}: Pick<BoughtGift, "receipt" | "chainId" | "gameId">): Promise<string> =>
+  giftEventIdOf("bought", receipt, chainId, gameId);
+
+type GiftCodeKeys = Pick<IdentityEnv, "DB" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET">;
+
+const insertGiftCode = async (env: GiftCodeKeys, eventId: string, owner: string, kind: RedeemCodeKind) => {
+  const keys = sealCodeKeysOf(env);
+  const code = await deriveGiftSealCode(keys.secret, eventId);
+  const hash = (await sealCodeHashes(readSealCode(code)!, keys.hashKey)).keyed;
+  await env.DB.prepare(
+    `INSERT INTO "seal_codes" ("code_hash", "label", "kind", "expires_at", "gift_event_id", "gifted_by")
+     VALUES (?1, ?2, ?3, NULL, ?4, ?5) ON CONFLICT("gift_event_id") DO NOTHING`,
+  )
+    .bind(hash, GIFT_SEAL_LABEL, kind, eventId, owner)
+    .run();
 };
 
 export const giftCodeMinterOf =
-  (env: Pick<IdentityEnv, "DB" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET">) =>
-  async (gift: BoughtGift): Promise<void> => {
-    const keys = sealCodeKeysOf(env);
-    const eventId = await boughtGiftEventId(gift);
-    const code = await deriveGiftSealCode(keys.secret, eventId);
-    const hash = (await sealCodeHashes(readSealCode(code)!, keys.hashKey)).keyed;
-    await env.DB.prepare(
-      `INSERT INTO "seal_codes" ("code_hash", "label", "kind", "expires_at", "gift_event_id", "gifted_by")
-       VALUES (?1, ?2, ?3, NULL, ?4, ?5) ON CONFLICT("gift_event_id") DO NOTHING`,
-    )
-      .bind(hash, GIFT_SEAL_LABEL, gift.kind, eventId, gift.owner)
-      .run();
-  };
+  (env: GiftCodeKeys) =>
+  async (gift: BoughtGift): Promise<void> =>
+    insertGiftCode(env, await boughtGiftEventId(gift), gift.owner, gift.kind);
+
+export const awardCodeMinterOf =
+  (env: GiftCodeKeys) =>
+  async (award: AwardCode): Promise<void> =>
+    insertGiftCode(
+      env,
+      await giftEventIdOf("award", award.id, award.chainId, award.gameId),
+      award.realmsId,
+      award.kind,
+    );
 
 export const sealCodeWorldOf = (
   env: Pick<

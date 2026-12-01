@@ -210,6 +210,37 @@ const giftedSealCodeSchema = Schema.Struct({
 });
 export type GiftedSealCode = typeof giftedSealCodeSchema.Type;
 const giftedSealCodesSchema = Schema.Struct({ gifts: Schema.Array(giftedSealCodeSchema) });
+const accountPurchaseSchema = Schema.Struct({
+  id: Schema.String,
+  rail: Schema.Literals(["starknet", "evm", "solana", "stripe"]),
+  target: Schema.Union([
+    Schema.Struct({ kind: Schema.Literal("fragments"), fragments: Schema.Number }),
+    Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String, gift: Schema.Boolean }),
+    Schema.Struct({ kind: Schema.Literal("seal"), gift: Schema.Boolean }),
+  ]),
+  cents: Schema.Number,
+  paidAt: Schema.Number,
+  refunded: Schema.Boolean,
+});
+export type AccountPurchase = typeof accountPurchaseSchema.Type;
+const accountCreditSchema = Schema.Struct({
+  id: Schema.String,
+  chainId: Schema.String,
+  gameId: Schema.Number,
+  kind: Schema.Literals(["fragments", "pack", "seal", "code"]),
+  amount: Schema.NullOr(Schema.Number),
+  packId: Schema.NullOr(Schema.String),
+  codeKind: Schema.NullOr(Schema.Literals(REDEEM_CODE_KINDS)),
+  label: Schema.String,
+  createdAt: Schema.Number,
+});
+export type AccountCredit = typeof accountCreditSchema.Type;
+const accountHistorySchema = Schema.Struct({
+  purchases: Schema.Array(accountPurchaseSchema),
+  credits: Schema.Array(accountCreditSchema),
+  redeemed: Schema.Array(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), redeemedAt: Schema.Number })),
+});
+export type AccountHistory = typeof accountHistorySchema.Type;
 export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable", "welcome_pack_held"] as const;
 export type SealCodeRefusal = (typeof SEAL_CODE_REFUSALS)[number];
 export const isSealCodeRefusal = (code: string | undefined): code is SealCodeRefusal =>
@@ -717,6 +748,8 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(giftedSealCodesSchema),
     );
   };
+  const accountHistory = async (): Promise<AccountHistory> =>
+    readJson(await request("/account/history", { method: "GET", cache: "no-store" }), decode(accountHistorySchema));
   const redeemSealCode = async (code: string): Promise<SealCode> =>
     readJson(await request("/seal-code", { method: "POST", body: JSON.stringify({ code }) }), decode(sealCodeSchema));
 
@@ -919,6 +952,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     chooseOrder,
     getSealCode,
     giftedSealCodes,
+    accountHistory,
     redeemSealCode,
     createShare,
     sharePosted,

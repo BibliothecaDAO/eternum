@@ -1,9 +1,14 @@
-import { questBonusPercent, triumphPercentsOf } from "@bibliothecadao/eternum/game-client";
+import {
+  questBonusPercent,
+  SEAL_PRICE_CENTS,
+  SHOP_PACK_PRICE_CENTS,
+  triumphPercentsOf,
+} from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
-import { orderAspect, StructureType } from "@bibliothecadao/types";
+import { orderAspect, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import type { Session, ShareTally } from "@realms-world/identity";
+import type { AccountHistory, Session, ShareTally } from "@realms-world/identity";
 
 import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
 import type { DoorwayRealm } from "@/ui/features/game-entry/doorway/doorway-screen";
@@ -406,8 +411,65 @@ export const labJoinedShare = (screen: LabScreen) =>
     : null;
 export const labSealCode = (screen: LabScreen) => ({ held: screen === "preseason-sealed" });
 
+export const labAccountHistory = (screen: LabScreen): AccountHistory =>
+  screen === "season-running"
+    ? {
+        purchases: [
+          {
+            id: "lab-quote-2",
+            rail: "starknet",
+            target: { kind: "pack", packId: "Welcome", gift: true },
+            cents: SHOP_PACK_PRICE_CENTS.Welcome,
+            paidAt: NOW - 3_600,
+            refunded: false,
+          },
+          {
+            id: "lab-intent-1",
+            rail: "stripe",
+            target: { kind: "seal", gift: false },
+            cents: SEAL_PRICE_CENTS,
+            paidAt: NOW - 86_400,
+            refunded: false,
+          },
+          {
+            id: "lab-quote-1",
+            rail: "evm",
+            target: { kind: "fragments", fragments: STORE_PRODUCTS["fragments-500"].fragments },
+            cents: STORE_PRODUCTS["fragments-500"].cents,
+            paidAt: NOW - 2 * 86_400,
+            refunded: true,
+          },
+        ],
+        credits: [
+          {
+            id: "s1-playtest:fragments:lab",
+            chainId: LAB_CHAIN,
+            gameId: 1,
+            kind: "fragments",
+            amount: 420,
+            packId: null,
+            codeKind: null,
+            label: "S1 playtest",
+            createdAt: NOW - 7_200,
+          },
+          {
+            id: "s1-playtest:seal:lab",
+            chainId: LAB_CHAIN,
+            gameId: 1,
+            kind: "code",
+            amount: null,
+            packId: null,
+            codeKind: "seal",
+            label: "S1 playtest",
+            createdAt: NOW - 7_100,
+          },
+        ],
+        redeemed: [{ kind: "welcome-pack", redeemedAt: NOW - 3 * 86_400 }],
+      }
+    : { purchases: [], credits: [], redeemed: [] };
+
 export const labGiftedCodes = (screen: LabScreen) =>
-  screen === "preseason-sealed"
+  screen === "preseason-sealed" || screen === "season-running"
     ? [
         {
           eventId: "bought:0x1ab9:1:42",

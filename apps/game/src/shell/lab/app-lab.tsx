@@ -62,6 +62,7 @@ import {
   labOrderIntent,
   LAB_INVITE,
   labJoinedShare,
+  labAccountHistory,
   labGiftedCodes,
   labSealCode,
   LAB_FRAGMENT_QUOTE,
@@ -310,6 +311,7 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
     "fragmentPayment",
     "shopPaymentMethods",
     "giftedSealCodes",
+    "accountHistory",
   ];
   const descriptors = identityMethods.map(
     (name) => [name, Object.getOwnPropertyDescriptor(identityClient, name)] as const,
@@ -469,6 +471,7 @@ const answerIdentity = (screen: LabScreen) => {
     },
   });
   identityClient.giftedSealCodes = async () => ({ gifts: labGiftedCodes(screen) });
+  identityClient.accountHistory = async () => labAccountHistory(screen);
   identityClient.readDefaultWallet = async () => null;
   identityClient.addOpeningProgress = async () => ({ reached: [], seen: ACCOUNT_OPENING_MOMENTS });
   Object.assign(identityClient, {
