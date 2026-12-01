@@ -3,6 +3,7 @@ import {
   isRevertedPayment,
   isSettledPayment,
   lordsSplitPaidBy,
+  transferOf,
   valuePlaneAddress,
   type PaymentReceipt,
 } from "@realms-world/chain";
@@ -37,6 +38,15 @@ import {
   type DirectShopTarget,
   type DirectShopTargetKind,
 } from "./shop-targets";
+import {
+  CLOSED_PAYMENT_OUTCOME,
+  CLOSED_PAYMENT_REFUNDS,
+  closeRefusedPayment,
+  dismissRefusedPayment,
+  keepRefusedPayment,
+  recordRefusedPaymentRefund,
+  REFUSED_PAYMENT_REVIEWS,
+} from "./refused-payments";
 import { normalizeSolanaSignature } from "./solana-payments";
 
 export const DAY_SECONDS = 86_400;
@@ -170,10 +180,7 @@ export async function handleFragmentPay(request: Request, auth: IdentityAuth, wo
   if (quote.transactionHash && !quote.refused) return json({ error: "quote_paid" }, 409);
   if (await quoteByTransaction(world.db, asked.transactionHash)) return json({ error: "transaction_used" }, 409);
   if (world.now() > quote.expiresAt) {
-    const settled = await world.readReceipt(asked.transactionHash);
-    const seen =
-      settled !== null || (world.isTransactionSeen ? await world.isTransactionSeen(asked.transactionHash) : false);
-    if (!seen) return json({ error: "quote_expired" }, 410);
+    if (!(await isSeenOnChain(world, asked.transactionHash))) return json({ error: "quote_expired" }, 410);
   }
   const payers = await world.payersOf(owner);
   if (!(await claimQuote(world.db, quote.id, asked.transactionHash, payers))) {
@@ -200,8 +207,8 @@ export async function settleFragmentPayments(world: FragmentPaymentWorld) {
   for (const quote of await unsettledQuotes(world.db)) {
     try {
       const confirmed = await confirmPayment(world, quote);
-      if (!confirmed.refused && !(await outcomeOf(world.db, confirmed)) && isUnseen(world, confirmed))
-        await refuse(world.db, confirmed.id);
+      if (confirmed.refused || !isOverdue(world, confirmed) || (await outcomeOf(world.db, confirmed))) continue;
+      if (!(await isSeenOnChain(world, confirmed.transactionHash!))) await refuse(world.db, confirmed.id);
     } catch (error) {
       console.warn("[shop] a LORDS payment waits for the next minute", quote.transactionHash, error);
     }
@@ -213,23 +220,27 @@ export async function settleFragmentPayments(world: FragmentPaymentWorld) {
   await deliverDirectShopFulfillments(world);
 }
 
+const QUOTE_OWES_REFUND = `r."outcome" LIKE 'unfulfilled%' AND r."outcome" <> '${CLOSED_PAYMENT_OUTCOME}'`;
+
 export async function handleShopRefunds(db: D1Database) {
   const refunds = await db
     .prepare(
       `SELECT 'lords' AS "rail", q."transaction_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", q."token",
        q."paid_wei" AS "wei", q."owner", r."received_at" AS "receivedAt"
        FROM "store_receipts" r JOIN "fragment_quotes" q ON r."receipt" = 'lords:' || q."transaction_hash"
-       WHERE r."outcome" LIKE 'unfulfilled%' AND q."refund_transaction" IS NULL
+       WHERE ${QUOTE_OWES_REFUND} AND q."refund_transaction" IS NULL
        UNION ALL
        SELECT q."rail" AS "rail", q."tx_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", q."token",
        q."paid_units" AS "wei", q."owner", r."received_at" AS "receivedAt"
         FROM "store_receipts" r JOIN "external_payment_quotes" q ON r."receipt" = q."receipt"
-        WHERE r."outcome" LIKE 'unfulfilled%' AND r."outcome" <> 'unfulfilled_unquoted' AND q."refund_transaction" IS NULL
+        WHERE ${QUOTE_OWES_REFUND} AND r."outcome" <> 'unfulfilled_unquoted' AND q."refund_transaction" IS NULL
        UNION ALL
        SELECT 'stripe' AS "rail", s."intent_id" AS "transactionHash", r."outcome" AS "reason", s."owner" AS "payer", 'usd' AS "token",
        CAST(s."cents" AS TEXT) AS "wei", s."owner", r."received_at" AS "receivedAt"
        FROM "store_receipts" r JOIN "stripe_payment_intents" s ON r."receipt" = 'stripe:' || s."intent_id"
        WHERE r."outcome" LIKE 'unfulfilled%' AND s."refund_id" IS NULL
+       UNION ALL
+       ${CLOSED_PAYMENT_REFUNDS}
        ORDER BY "receivedAt"`,
     )
     .all();
@@ -239,6 +250,8 @@ export async function handleShopRefunds(db: D1Database) {
        q."paid_units" AS "wei", q."owner", r."received_at" AS "receivedAt"
        FROM "store_receipts" r JOIN "external_payment_quotes" q ON r."receipt" = q."receipt"
        WHERE r."outcome" = 'unfulfilled_unquoted' AND q."refund_transaction" IS NULL
+       UNION ALL
+       ${REFUSED_PAYMENT_REVIEWS}
        ORDER BY "receivedAt"`,
     )
     .all();
@@ -248,12 +261,28 @@ export async function handleShopRefunds(db: D1Database) {
 export async function handleShopRefunded(request: Request, db: D1Database) {
   const refund = await readRefund(request);
   if (!refund) return json({ error: "invalid_refund" }, 400);
+  if ("close" in refund) return actOnKept(refund.close, (txHash) => closeRefusedPayment(db, txHash));
+  if ("dismiss" in refund) return actOnKept(refund.dismiss, (txHash) => dismissRefusedPayment(db, txHash));
   const starknet = await recordLordsRefund(db, refund);
   if (starknet) return starknet;
   const external = await recordExternalRefund(db, refund);
   if (external) return external;
   const stripe = await recordStripeRefund(db, refund);
   if (stripe) return stripe;
+  return actOnKept(refund.transactionHash, (txHash) =>
+    recordRefusedPaymentRefund(db, txHash, (rail) =>
+      rail === "lords"
+        ? transactionSpelling(refund.refundTransaction)
+        : externalReferenceSpelling(refund.refundTransaction),
+    ),
+  );
+}
+
+async function actOnKept(reference: string, act: (txHash: string) => Promise<Response | null>) {
+  for (const txHash of new Set([transactionSpelling(reference), externalReferenceSpelling(reference)])) {
+    const answer = txHash ? await act(txHash) : null;
+    if (answer) return answer;
+  }
   return json({ error: "unknown_refund" }, 404);
 }
 
@@ -265,7 +294,7 @@ async function recordLordsRefund(db: D1Database, refund: { transactionHash: stri
     .prepare(
       `SELECT q."refund_transaction" AS "refundTransaction" FROM "fragment_quotes" q
        JOIN "store_receipts" r ON r."receipt" = 'lords:' || q."transaction_hash"
-       WHERE q."transaction_hash" = ? AND r."outcome" LIKE 'unfulfilled%'`,
+       WHERE q."transaction_hash" = ? AND ${QUOTE_OWES_REFUND}`,
     )
     .bind(txHash)
     .first<{ refundTransaction: string | null }>();
@@ -289,7 +318,7 @@ async function recordExternalRefund(db: D1Database, refund: { transactionHash: s
     .prepare(
       `SELECT q."refund_transaction" AS "refundTransaction" FROM "external_payment_quotes" q
        JOIN "store_receipts" r ON r."receipt" = q."receipt"
-       WHERE q."tx_hash" = ? AND r."outcome" LIKE 'unfulfilled%'`,
+       WHERE q."tx_hash" = ? AND ${QUOTE_OWES_REFUND}`,
     )
     .bind(txHash)
     .first<{ refundTransaction: string | null }>();
@@ -410,7 +439,21 @@ async function confirmPayment(world: FragmentPaymentWorld, quote: Quote): Promis
   if (isRevertedPayment(settled.receipt)) return refuse(world.db, quote.id).then(() => ({ ...quote, refused: 1 }));
   if (!isSettledPayment(settled.receipt)) return quote;
   const paid = paymentOf(quote, settled.receipt);
-  if (!paid) return refuse(world.db, quote.id).then(() => ({ ...quote, refused: 1 }));
+  if (!paid && !paysTreasury(quote, settled.receipt))
+    return refuse(world.db, quote.id).then(() => ({ ...quote, refused: 1 }));
+  if (!paid) {
+    await world.db.batch([
+      keepRefusedPayment(world.db, {
+        rail: "lords",
+        txHash: quote.transactionHash,
+        receipt: `lords:${quote.transactionHash}`,
+        owner: quote.owner,
+        now: world.now(),
+      }),
+      refusal(world.db, quote.id),
+    ]);
+    return { ...quote, refused: 1 };
+  }
   const outcome = await purchaseOutcome(world, quote, paid, settled.timestamp);
   await recordPurchase(world.db, quote, paid, outcome, world.now());
   const receipt = `lords:${quote.transactionHash}`;
@@ -425,6 +468,12 @@ interface VerifiedLordsPayment {
   treasuryWei: bigint;
   veLordsWei: bigint;
 }
+
+const paysTreasury = (quote: Quote, receipt: PaymentReceipt) =>
+  (receipt.events ?? []).some((event) => {
+    const transfer = transferOf(event);
+    return transfer?.to === BigInt(quote.treasury) && transfer.wei > 0n;
+  });
 
 function paymentOf(quote: Quote, receipt: PaymentReceipt): VerifiedLordsPayment | null {
   for (const payer of (quote.payers ?? "").split(",").filter(Boolean)) {
@@ -760,10 +809,15 @@ const claimQuote = async (db: D1Database, id: string, transactionHash: string, p
       .run()
   ).meta.changes === 1;
 
-const refuse = (db: D1Database, id: string) =>
-  db.prepare(`UPDATE "fragment_quotes" SET "refused" = 1, "transaction_hash" = NULL WHERE "id" = ?`).bind(id).run();
+const refusal = (db: D1Database, id: string) =>
+  db.prepare(`UPDATE "fragment_quotes" SET "refused" = 1, "transaction_hash" = NULL WHERE "id" = ?`).bind(id);
 
-const isUnseen = (world: FragmentPaymentWorld, quote: Quote) => world.now() > quote.expiresAt + UNSEEN_PAYMENT_SECONDS;
+const refuse = (db: D1Database, id: string) => refusal(db, id).run();
+
+const isOverdue = (world: FragmentPaymentWorld, quote: Quote) => world.now() > quote.expiresAt + UNSEEN_PAYMENT_SECONDS;
+
+const isSeenOnChain = async (world: FragmentPaymentWorld, transactionHash: string) =>
+  (await world.readReceipt(transactionHash)) !== null || ((await world.isTransactionSeen?.(transactionHash)) ?? false);
 
 const signedInOwner = async (request: Request, auth: IdentityAuth) =>
   (await auth.api.getSession({ headers: request.headers }))?.user.realmsId ?? null;
@@ -781,6 +835,10 @@ const readPayment = async (request: Request) => {
 const readRefund = async (request: Request) => {
   try {
     const body = JSON.parse(await readBody(request, PAYMENT_BODY_BYTES)) as Record<string, unknown>;
+    const close = refundReferenceSpelling(body.close);
+    if (close) return { close };
+    const dismiss = refundReferenceSpelling(body.dismiss);
+    if (dismiss) return { dismiss };
     const transactionHash = refundReferenceSpelling(body.transactionHash);
     const refundTransaction = refundReferenceSpelling(body.refundTransaction);
     return transactionHash && refundTransaction ? { transactionHash, refundTransaction } : null;

@@ -48,6 +48,8 @@ export type SolanaTransferVerification =
   | { status: "pending" }
   | { status: "confirming" }
   | { status: "reverted" }
+  | { status: "unmatched" }
+  | { status: "unrelated" }
   | { status: "confirmed"; payer: string; paidUnits: bigint; timestamp: number };
 
 export const normalizeSolanaSignature = (value: unknown): string | null =>
@@ -59,7 +61,10 @@ export function verifySolanaTransaction(
 ): SolanaTransferVerification {
   if (!tx.meta) return { status: "pending" };
   if (tx.meta.err !== null && tx.meta.err !== undefined) return { status: "reverted" };
-  if (!hasMatchingMemo(tx, expected.quoteId)) return { status: "reverted" };
+  const unpaid: SolanaTransferVerification = {
+    status: namesTreasury(tx, expected.treasury) ? "unmatched" : "unrelated",
+  };
+  if (!hasMatchingMemo(tx, expected.quoteId)) return unpaid;
   const accountKeys = tx.transaction?.message?.accountKeys ?? [];
   const { received, payer } =
     expected.token === SOLANA_NATIVE_TOKEN
@@ -70,9 +75,9 @@ export function verifySolanaTransaction(
           expected.token,
           expected.treasury,
         );
-  if (received <= 0n) return { status: "reverted" };
+  if (received <= 0n) return unpaid;
   const resolvedPayer = payer ?? firstSigner(accountKeys);
-  if (!resolvedPayer) return { status: "reverted" };
+  if (!resolvedPayer) return unpaid;
   if (typeof tx.blockTime !== "number" || !Number.isSafeInteger(tx.blockTime)) {
     throw new Error("solana_rpc_block_time_missing");
   }
@@ -192,6 +197,12 @@ async function solanaRpcCall<T>(
   return body.result;
 }
 
+const addressOf = (key: string | { pubkey: string }) => (typeof key === "string" ? key : key.pubkey);
+
+const namesTreasury = (tx: SolanaTransactionResult, treasury: string) =>
+  (tx.transaction?.message?.accountKeys ?? []).some((key) => addressOf(key) === treasury) ||
+  [...(tx.meta?.preTokenBalances ?? []), ...(tx.meta?.postTokenBalances ?? [])].some(({ owner }) => owner === treasury);
+
 function hasMatchingMemo(tx: SolanaTransactionResult, quoteId: string): boolean {
   const all: SolanaInstruction[] = [
     ...(tx.transaction?.message?.instructions ?? []),
@@ -243,7 +254,7 @@ function computeLamportDelta(
   accountKeys: readonly (string | { pubkey: string; signer?: boolean })[],
   treasury: string,
 ): { received: bigint; payer: string | null } {
-  const index = accountKeys.findIndex((key) => (typeof key === "string" ? key : key.pubkey) === treasury);
+  const index = accountKeys.findIndex((key) => addressOf(key) === treasury);
   if (index < 0 || pre[index] === undefined || post[index] === undefined) return { received: 0n, payer: null };
   return { received: BigInt(post[index]!) - BigInt(pre[index]!), payer: null };
 }
