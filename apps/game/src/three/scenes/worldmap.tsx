@@ -7930,17 +7930,17 @@ export default class WorldmapScene extends WarpTravel {
 
   private scheduleExploreAssetPrewarm(): void {
     afterWorldInteractive(() => {
-      if (this.explorePrewarmCancelled || this.compilePipelines.blocksFrames?.()) return;
+      if (this.explorePrewarmCancelled) return;
       this.explorePrewarmHandle = window.setTimeout(() => {
         this.explorePrewarmHandle = null;
-        void this.runExploreAssetPrewarm();
+        this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareWhileIdle();
+        if (!this.compilePipelines.blocksFrames?.()) void this.runExploreAssetPrewarm();
       }, 1_500);
     });
   }
 
   private async runExploreAssetPrewarm(): Promise<void> {
     const steps: Array<() => Promise<void>> = [
-      async () => this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareWhileIdle(),
       () => this.mapSiteManager.prewarmExploreSites(),
       () => this.structureManager.prewarmExploreModels(),
       () => this.armyManager.prewarmExploreModels(),

@@ -1702,9 +1702,10 @@ export default class HexceptionScene extends HexagonScene {
     });
     const realm = selected && this.bindRealm(selected);
     if (!realm) return;
+    this.preparePageAhead(realm);
+    if (this.compilePipelines.blocksFrames?.()) return;
     this.startLocalAssets();
     this.loadRealmModels(realm);
-    this.preparePageAhead(realm);
   }
 
   private readRouteRealm(position: HexPosition): RealmBinding | undefined {
