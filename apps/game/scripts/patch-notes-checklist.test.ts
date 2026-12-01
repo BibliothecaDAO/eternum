@@ -1,4 +1,9 @@
 // @vitest-environment node
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -116,3 +121,64 @@ describe("the patch notes' checklist", () => {
     expect(result.unknownLines).toEqual(["Frontier: Missing"]);
   });
 });
+
+const REPOSITORY = fileURLToPath(new URL("../../..", import.meta.url));
+const CHECKLIST = fileURLToPath(new URL("./patch-notes-checklist.mjs", import.meta.url));
+const QUEST_PRESET = "config/source/frontier/season-one.ts";
+const OATH_RULES = "contracts/l3/world-native/src/oaths.cairo";
+
+const commitTree = (repository: string, message: string) => {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repository, stdio: "pipe" });
+  git("add", "-A");
+  git("-c", "user.name=checklist", "-c", "user.email=checklist@example.com", "commit", "-q", "-m", message);
+};
+
+const rewrite = (repository: string, file: string, change: (source: string) => string) =>
+  writeFileSync(join(repository, file), change(readFileSync(join(repository, file), "utf8")));
+
+it("lists the Frontier preset setting and the contract constant a release moved, composed as its games are", () => {
+  const repository = mkdtempSync(join(tmpdir(), "patch-notes-checklist-"));
+  try {
+    for (const path of [
+      "config",
+      "contracts/l3/world-native/schema",
+      "contracts/l3/world-native/src",
+      "packages/types/src",
+      "apps/game/FEATURE-MAP.md",
+    ])
+      cpSync(join(REPOSITORY, path), join(repository, path), { recursive: true });
+    symlinkSync(join(REPOSITORY, "node_modules"), join(repository, "node_modules"));
+    symlinkSync(join(REPOSITORY, "packages/types/node_modules"), join(repository, "packages/types/node_modules"));
+    execFileSync("git", ["init", "-q"], { cwd: repository });
+    writeFileSync(join(repository, ".gitignore"), "node_modules\n");
+
+    const essence = Number(
+      readFileSync(join(repository, QUEST_PRESET), "utf8").match(/dailyQuest:[^}]*essence: (\d+)/)![1],
+    );
+    const regen = Number(
+      readFileSync(join(repository, OATH_RULES), "utf8").match(/ENLIGHTENMENT_REGEN_STAMINA: u16 = (\d+)/)![1],
+    );
+    rewrite(repository, QUEST_PRESET, (source) =>
+      source.replace(/(dailyQuest:[^}]*essence: )\d+/, `$1${essence + 500}`),
+    );
+    rewrite(repository, OATH_RULES, (source) =>
+      source.replace(/(ENLIGHTENMENT_REGEN_STAMINA: u16 = )\d+/, `$1${regen - 5}`),
+    );
+    commitTree(repository, "release before");
+    rewrite(repository, QUEST_PRESET, (source) => source.replace(/(dailyQuest:[^}]*essence: )\d+/, `$1${essence}`));
+    rewrite(repository, OATH_RULES, (source) =>
+      source.replace(/(ENLIGHTENMENT_REGEN_STAMINA: u16 = )\d+/, `$1${regen}`),
+    );
+    commitTree(repository, "release after");
+
+    const checklist = execFileSync(process.execPath, [CHECKLIST, "--since", "HEAD~1", "--head", "HEAD"], {
+      cwd: repository,
+      encoding: "utf8",
+    });
+
+    expect(checklist).toContain(`rules.dailyQuest.essence: ${essence + 500} → ${essence}`);
+    expect(checklist).toContain(`changed ENLIGHTENMENT_REGEN_STAMINA: ${regen - 5} → ${regen} (${OATH_RULES})`);
+  } finally {
+    rmSync(repository, { recursive: true, force: true });
+  }
+}, 120_000);
