@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { HUD_QUERIES } from "@/tokens";
 import { installHudSheet } from "@/ui/design-system/kit/hud-sheet-test-support";
 import { OATH_PICK, PICK_EFFECT_WORDS } from "@/ui/design-system/kit/words";
-import { formatPercent, formatShort } from "@bibliothecadao/types";
+import { formatShort } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -31,6 +31,7 @@ const state = vi.hoisted(() => ({
   pickBase: {
     attackStamina: 30,
     revealStamina: 20,
+    maxStamina: 180,
     staminaPerSecond: 0.5 / 60,
     deepLossPerTick: 200,
   },
@@ -146,7 +147,7 @@ it("waits on its army until the army is picked, then offers three compact cards 
   ]);
   expect(cards().map((card) => card.querySelector(".oath-choice__effect")?.textContent)).toEqual([
     "+20%",
-    formatPercent(-0.2, { signed: true }),
+    "20 → 16",
     "+25%",
   ]);
   expect(cards().map((card) => card.querySelector(".oath-choice__unit")?.textContent)).toEqual([
@@ -298,7 +299,7 @@ it("pairs compact Discard with a single-line truncatable Swear button across hud
   }
 });
 
-it("tags a hero badge of 7 characters or more as compact while keeping Selected on the chosen card", () => {
+it("tags 7 to 9 character arrow and word hero badges as compact long while keeping Selected on the chosen card", () => {
   state.progress.oath_pick = oaths.DETECTION - 1 + ((oaths.ENLIGHTENMENT - 1) << 4) + ((oaths.REFLECTION - 1) << 8);
   draw();
   expect(cards().map((card) => card.querySelector(".oath-choice__selected")?.textContent ?? null)).toEqual([
@@ -308,8 +309,8 @@ it("tags a hero badge of 7 characters or more as compact while keeping Selected 
   ]);
   expect(cards().map((card) => card.querySelector(".oath-choice__effect")?.getAttribute("data-long"))).toEqual([
     "compact",
-    null,
-    null,
+    "wide",
+    "compact",
   ]);
   expect(cards().every((card) => card.querySelector(".oath-choice__well") !== null)).toBe(true);
 });

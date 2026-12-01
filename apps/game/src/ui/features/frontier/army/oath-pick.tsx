@@ -41,7 +41,8 @@ import { useAccountItemCount } from "../value/shop-items";
 import type { PickEffectBase } from "../pick-effect-format";
 import { usePickEffectBase } from "../pick-effect-text";
 import { useVictoryBurstShown } from "../sites/victory-burst";
-import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
+import { heroText, oathEffectDescription, oathName, oathStatBadge, type OathHero } from "./oath-details";
+import { OathHeroFigure } from "./oath-hero-figure";
 import { playOnApplied, playSound } from "@/audio/sound-cues";
 
 const REDRAW_COST = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL;
@@ -185,9 +186,13 @@ function OathChoice({
   );
 }
 
+const LONG_HERO = 10;
 const COMPACT_LONG_HERO = 7;
 
-const heroLengthBand = (hero: string) => (hero.length >= COMPACT_LONG_HERO ? "compact" : undefined);
+const heroLengthBand = (hero: OathHero) => {
+  const length = heroText(hero).length;
+  return length >= LONG_HERO ? "wide" : length >= COMPACT_LONG_HERO ? "compact" : undefined;
+};
 
 const OathFace = ({ id, pickBase }: { id: number; pickBase: PickEffectBase }) => {
   const badge = oathStatBadge(id, pickBase);
@@ -200,7 +205,7 @@ const OathFace = ({ id, pickBase }: { id: number; pickBase: PickEffectBase }) =>
       <span className="oath-choice__well">
         <span className="oath-choice__effect" data-long={heroLengthBand(badge.hero)}>
           <Icon name={badge.icon} size={28} />
-          {badge.hero}
+          <OathHeroFigure hero={badge.hero} />
         </span>
         <span className="oath-choice__unit">{badge.unit}</span>
       </span>

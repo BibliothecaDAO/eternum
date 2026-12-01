@@ -1,0 +1,14 @@
+.oath-hero {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.3em;
+  row-gap: 0;
+}
+.oath-hero > span {
+  white-space: nowrap;
+}
