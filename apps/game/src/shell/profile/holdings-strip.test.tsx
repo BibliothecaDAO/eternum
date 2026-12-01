@@ -116,7 +116,7 @@ const openYou = async (width: number) => {
 };
 
 describe.each([1440, 390])("Unlinked wallet on You, at %i px", (width) => {
-  it("offers one inline way to open Wallet & Devices when none is linked, and asks for no Realms", async () => {
+  it("offers one inline way to open Wallet when none is linked, and asks for no Realms", async () => {
     const asked = relay(() => held());
     const you = await openYou(width);
     expect(asked).not.toContain(HELD_REALMS);

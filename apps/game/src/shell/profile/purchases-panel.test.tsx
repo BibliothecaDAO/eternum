@@ -15,7 +15,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { FRAGMENTS_PAGE_WORDS, PURCHASES_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import { purchaseSummary } from "../shop/fragment-payment";
-import { PurchasesPanel } from "./purchases-panel";
+import { BoughtPanel, CreditedPanel } from "./purchases-panel";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -87,7 +87,8 @@ const render = async (history: AccountHistory) => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <PurchasesPanel owner="0xa1" />
+        <BoughtPanel owner="0xa1" />
+        <CreditedPanel owner="0xa1" />
       </QueryClientProvider>,
     ),
   );

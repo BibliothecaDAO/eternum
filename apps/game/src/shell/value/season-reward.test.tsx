@@ -21,7 +21,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { LATER, LINK_WALLET, SEASON_REWARD_WORDS, linkWalletBy } from "@/ui/design-system/kit/words";
 
 import type { DirectoryGame } from "../herald";
-import { DEVICES_PATH, linkWalletHref, WALLET_PATH } from "../profile/settings-route";
+import { linkWalletHref, WALLET_PATH } from "../profile/settings-route";
 import {
   deriveSeasonRewardState,
   isTerminalLedgerRead,
@@ -313,10 +313,10 @@ describe("SeasonRewardProvider and SeasonRewardPopup", () => {
     );
   });
 
-  it("stays suppressed whenever the profile wallet tab is open (#wallet, #devices, or ?next=)", async () => {
+  it("stays suppressed whenever the profile wallet tab is open (#wallet or ?next=)", async () => {
     const now = Math.floor(Date.now() / 1000);
     const ledger: SeasonRewardLedgerRead = { postedAt: now - 3600, closed: false, paid: null, transactionHash: null };
-    for (const walletPath of [WALLET_PATH, DEVICES_PATH, linkWalletHref("/shop")]) {
+    for (const walletPath of [WALLET_PATH, linkWalletHref("/shop")]) {
       await mountProvider(ledger, walletPath);
       expect(document.body.querySelector('[role="dialog"]')).toBeNull();
     }

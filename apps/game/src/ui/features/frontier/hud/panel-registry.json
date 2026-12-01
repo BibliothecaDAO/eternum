@@ -324,7 +324,7 @@
     "dev": { "kind": "route", "path": "/scroll" }
   },
   "shell-profile": {
-    "label": "Profile Overview",
+    "label": "Profile",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
     "selector": "[data-surface='shell']",
@@ -333,7 +333,7 @@
     "dev": { "kind": "route", "path": "/profile" }
   },
   "shell-profile-referrals": {
-    "label": "Profile Referrals",
+    "label": "Profile Referral program",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
     "selector": "[data-surface='shell']",
@@ -342,7 +342,7 @@
     "dev": { "kind": "route", "path": "/profile#referrals" }
   },
   "shell-profile-wallet": {
-    "label": "Profile Wallet & Devices",
+    "label": "Profile Wallet",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
     "selector": "[data-surface='shell']",
