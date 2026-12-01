@@ -1,6 +1,7 @@
 import { type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
-import { type HexPosition, type ID, TroopType } from "@bibliothecadao/types";
+import { type HexPosition, type ID } from "@bibliothecadao/types";
 
+import type { StrikeSends } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { ArmyData } from "@/three/types/common";
 
@@ -15,7 +16,7 @@ type CombatPresentationArmies = {
     defenderId: ID,
     origin: Vector3,
     target: Vector3,
-    landing?: Promise<void>,
+    sends?: StrikeSends,
   ): Promise<void>;
 };
 
@@ -50,18 +51,18 @@ export class WorldmapCombatPresentation {
     const origin = getWorldPositionForHex(attackerHex);
     const target = getWorldPositionForHex(defenderHex);
     const effects = this.deps.getCombatPresentation();
-    const arrowsLand =
+    const sends: StrikeSends | undefined =
       attacker && effects
-        ? new Promise<void>((landed) => {
-            const replayed = effects.replayIndexed(
-              { attackerId, defenderId, origin, target, tier: attacker.tier, troopType: attacker.category },
-              landed,
-            );
-            if (!replayed) landed();
-          })
+        ? () =>
+            new Promise<void>((landed) => {
+              const replayed = effects.replayIndexed(
+                { attackerId, defenderId, origin, target, tier: attacker.tier, troopType: attacker.category },
+                landed,
+              );
+              if (!replayed) landed();
+            })
         : undefined;
-    const landing = attacker?.category === TroopType.Archer ? arrowsLand : undefined;
-    const blow = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, landing);
+    const blow = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, sends);
     if (attackerStructureHex) {
       this.deps.onStructureCombat?.(attackerId, { targetPosition: target, defeated: attackerFell, struck: false });
     }

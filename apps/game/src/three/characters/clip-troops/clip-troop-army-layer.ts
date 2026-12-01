@@ -12,10 +12,10 @@ import {
 import { worldYawBetween } from "../../utils/unit-facing";
 import { pickClipVariant } from "../clip-variants";
 import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
-import { T1_CLIP_TROOP_MODELS, type ClipTroopModel } from "./clip-troop-models";
+import { T1_CLIP_TROOP_MODELS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
 
-export type ClipTroopMotion = "idle" | "walk" | "run";
+export type ClipTroopMotion = (typeof TROOP_CLIPS)["rest" | "walk" | "run"];
 
 export interface ClipTroopArmyPresentation {
   entityId: number;
@@ -51,8 +51,11 @@ interface FallenTroop {
 type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | undefined>;
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
 
-const STRIKE_ACTION = "attack";
-const BLOW_TAKEN_CLIP = "hit";
+export type StrikeSends = () => Promise<void>;
+const landsAtOnce: StrikeSends = () => Promise.resolve();
+
+const STRIKE_ACTION = TROOP_CLIPS.strike;
+const BLOW_TAKEN_CLIP = TROOP_CLIPS.blowTaken;
 const FALLEN_LINGER_SECONDS = 1.5;
 
 const MAX_ACTOR_CREATIONS_PER_SYNC = 4;
@@ -150,12 +153,12 @@ export class ClipTroopArmyLayer {
     defenderId: number,
     origin: Vector3,
     target: Vector3,
-    landing?: Promise<void>,
+    sends: StrikeSends = landsAtOnce,
   ): Promise<void> {
-    let landHit = () => {};
-    const hit = new Promise<void>((landed) => (landHit = landed));
-    this.strike(attackerId, target, landHit);
-    const blow = landing ?? hit;
+    let release = () => {};
+    const released = new Promise<void>((loosed) => (release = loosed));
+    this.strike(attackerId, target, release);
+    const blow = released.then(sends);
     void blow.then(() => this.takeBlow(defenderId, origin));
     return blow;
   }

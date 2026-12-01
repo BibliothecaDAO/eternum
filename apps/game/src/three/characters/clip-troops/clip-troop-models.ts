@@ -8,6 +8,15 @@ export interface ClipTroopModel {
   strideSpeeds?: Readonly<Record<ArmyPace, number>>;
 }
 
+export const TROOP_CLIPS = {
+  rest: "idle",
+  walk: "walk",
+  run: "run",
+  strike: "attack",
+  blowTaken: "hit",
+  fall: "death",
+} as const;
+
 const FOOT_WORLD_SCALE = 1.02 / 1.8;
 const MOUNTED_WORLD_SCALE = 1.27 / 2.8605;
 

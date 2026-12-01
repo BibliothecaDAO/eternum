@@ -2,18 +2,19 @@ import { type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { describe, expect, it, vi } from "vitest";
 
+import type { StrikeSends } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 
 import { getWorldPositionForHex } from "../utils";
 
 import { WorldmapCombatPresentation, type WorldmapCombatPresentationDeps } from "./worldmap-combat-presentation";
 
-const blowLands = (blow: Promise<void> = Promise.resolve()) => blow;
+const releasedAtOnce = (sends?: StrikeSends) => (sends ? sends() : Promise.resolve());
 
 function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
   const armyManager = {
     getArmy: vi.fn(() => ({ tier: TroopTier.T2, category: TroopType.Knight })),
-    playCombatClips: vi.fn((..._call: unknown[]) => blowLands()),
+    playCombatClips: vi.fn((...call: unknown[]) => releasedAtOnce(call[4] as StrikeSends | undefined)),
   } satisfies WorldmapCombatPresentationDeps["armyManager"];
 
   const combatPresentation = {
@@ -55,7 +56,7 @@ describe("WorldmapCombatPresentation", () => {
   });
 
   it("has both armies play the fight facing each other with attacker origin and defender target", () => {
-    const playCombatClips = vi.fn((..._call: unknown[]) => blowLands());
+    const playCombatClips = vi.fn((...call: unknown[]) => releasedAtOnce(call[4] as StrikeSends | undefined));
     const armyManager = { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }), playCombatClips };
     const h = createHarness({ armyManager });
 
@@ -105,34 +106,15 @@ describe("WorldmapCombatPresentation", () => {
     expect(onStructureCombat).toHaveBeenLastCalledWith(2, expect.objectContaining({ defeated: true }));
   });
 
-  it("lets a defeated site's beast fall at the attacker's hit, and at an archer's arrows landing", () => {
-    let landHit = () => {};
-    const hit = new Promise<void>((landed) => (landHit = landed));
-    const onStructureCombat = vi.fn(() => Promise.resolve());
-    const knights = createHarness({
-      armyManager: {
-        getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }),
-        playCombatClips: () => blowLands(hit),
-      },
-      getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
-      getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
-      onStructureCombat,
-    });
-    knights.runtime.replayIndexed(battle(1, 2, 1));
-    expect(onStructureCombat).toHaveBeenCalledWith(2, expect.objectContaining({ defeated: true, fallsAt: hit }));
-    landHit();
-
+  it("sends an archer's volley at its release and lets a defeated beast fall when the volley lands", async () => {
+    let release = () => {};
+    const released = new Promise<void>((loosed) => (release = loosed));
     let landArrows = () => {};
+    const onStructureCombat = vi.fn();
     const archers = createHarness({
       armyManager: {
         getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Archer }),
-        playCombatClips: (
-          _attacker: number,
-          _defender: number,
-          _origin: unknown,
-          _target: unknown,
-          landing?: Promise<void>,
-        ) => blowLands(landing ?? hit),
+        playCombatClips: (...call: unknown[]) => released.then(call[4] as StrikeSends),
       },
       getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
       getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
@@ -145,15 +127,23 @@ describe("WorldmapCombatPresentation", () => {
       },
     );
     archers.runtime.replayIndexed(battle(1, 2, 1));
+    expect(archers.combatPresentation.replayIndexed).not.toHaveBeenCalled();
+    release();
+    await released;
+    await Promise.resolve();
+    expect(archers.combatPresentation.replayIndexed).toHaveBeenCalledTimes(1);
     const { fallsAt } = (onStructureCombat.mock.calls.at(-1) as unknown as [number, { fallsAt: Promise<void> }])[1];
-    expect(fallsAt).not.toBe(hit);
+    let fell = false;
+    void fallsAt.then(() => (fell = true));
+    await Promise.resolve();
+    expect(fell).toBe(false);
     landArrows();
-    return expect(fallsAt).resolves.toBeUndefined();
+    await expect(fallsAt).resolves.toBeUndefined();
   });
 
   it("turns both a beast attacker and a defending army toward each other", () => {
     const onStructureCombat = vi.fn();
-    const playCombatClips = vi.fn((..._call: unknown[]) => blowLands());
+    const playCombatClips = vi.fn((...call: unknown[]) => releasedAtOnce(call[4] as StrikeSends | undefined));
     const armyManager = {
       getArmy: vi.fn((id: number) => (id === 1 ? { tier: TroopTier.T1, category: TroopType.Knight } : undefined)),
       playCombatClips,
