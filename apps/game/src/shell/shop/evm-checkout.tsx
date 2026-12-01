@@ -39,7 +39,7 @@ const EvmCheckout = (props: EvmCheckoutProps) => (
 );
 
 const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
-  const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
+  const [stage, setStage] = useState<"idle" | "sending">("idle");
   useReportPaymentBusy(stage !== "idle");
   const [chainRefused, setChainRefused] = useState(false);
   const [contractWallet, setContractWallet] = useState(false);
@@ -88,8 +88,6 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
         ...(target ? { target } : {}),
         rail: "evm",
       });
-      setStage("verifying");
-      await identityClient.payExternalPayment(quote.id, hash).catch(() => {});
     } catch (caught) {
       if (caught instanceof EvmChainRefusedError) {
         setChainRefused(true);
@@ -133,13 +131,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
             icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
             data-external-pay={token.key}
             disabled={stage !== "idle"}
-            busy={
-              stage === "sending"
-                ? FRAGMENTS_PAGE_WORDS.evmSending
-                : stage === "verifying"
-                  ? FRAGMENTS_PAGE_WORDS.externalVerifying
-                  : undefined
-            }
+            busy={stage === "sending" ? FRAGMENTS_PAGE_WORDS.evmSending : undefined}
             onClick={press}
           >
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}

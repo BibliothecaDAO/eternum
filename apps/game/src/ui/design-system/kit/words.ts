@@ -1789,7 +1789,6 @@ export const FRAGMENTS_PAGE_WORDS = {
   payingFrom: (wallet: string, address: string) => `Paying from ${wallet} · ${address}`,
   changeWallet: "Change wallet",
   payIn: (cents: number, symbol: string) => `Pay ${formatDollars(cents)} in ${symbol}`,
-  externalVerifying: "Verifying your transfer…",
   confirmingBlocks: (confirmations: number, needed: number) =>
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
   cancelCheckout: "Choose another amount",

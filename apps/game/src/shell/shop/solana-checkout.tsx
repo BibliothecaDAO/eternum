@@ -39,7 +39,7 @@ const SolanaCheckout = (props: SolanaCheckoutProps) => (
 );
 
 const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
-  const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
+  const [stage, setStage] = useState<"idle" | "sending">("idle");
   useReportPaymentBusy(stage !== "idle");
   const [error, setError] = useState<unknown>(null);
 
@@ -77,8 +77,6 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
         ...(target ? { target } : {}),
         rail: "solana",
       });
-      setStage("verifying");
-      await identityClient.payExternalPayment(quote.id, signature).catch(() => {});
     } catch (caught) {
       setError(caught);
       setStage("idle");
@@ -113,13 +111,7 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
             icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
             data-external-pay={token.key}
             disabled={stage !== "idle"}
-            busy={
-              stage === "sending"
-                ? FRAGMENTS_PAGE_WORDS.solanaSending
-                : stage === "verifying"
-                  ? FRAGMENTS_PAGE_WORDS.externalVerifying
-                  : undefined
-            }
+            busy={stage === "sending" ? FRAGMENTS_PAGE_WORDS.solanaSending : undefined}
             onClick={press}
           >
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
