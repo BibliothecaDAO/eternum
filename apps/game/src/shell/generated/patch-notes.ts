@@ -1034,7 +1034,7 @@ export const patchNotes = [
   {
     "date": "2026-11-02",
     "title": "Devcon season",
-    "summary": "Armies grow by skill points, the Devcon season opens with 300,000 LORDS, and you choose the home your realm is created on.",
+    "summary": "Armies grow by skill points, the Devcon season opens with 300,000 LORDS, and you choose the home your realm is founded on.",
     "modes": {
       "all": [
         {
@@ -1522,7 +1522,7 @@ export const patchNotes = [
           "kind": "new",
           "icon": "realm",
           "title": "Frontier opens",
-          "line": "A new land every day, and your realm keeps what it earns. Free to play: your realm is created as you first enter, and no player can attack it."
+          "line": "A new land every day, and your realm keeps what it earns. Free to play: your realm is founded as you first enter, and no player can attack it."
         },
         {
           "kind": "new",

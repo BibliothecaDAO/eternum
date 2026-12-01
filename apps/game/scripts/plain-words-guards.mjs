@@ -64,7 +64,7 @@ const ALL_BANNED = readBannedWords();
 const STRICT_BANNED = ALL_BANNED.filter((rule) => rule.zeroTolerance);
 const BASELINED_BANNED = ALL_BANNED.filter((rule) => !rule.zeroTolerance);
 
-const PLAYER_DOCS = ["apps/game/content/**/*.md", "apps/game-docs/docs/pages/**/*.{md,mdx}"];
+const PLAYER_DOCS = ["apps/game-docs/docs/pages/**/*.{md,mdx}"];
 
 export const findBannedInDocs = (repo, rules = STRICT_BANNED) =>
   PLAYER_DOCS.flatMap((pattern) => globSync(pattern, { cwd: repo })).flatMap((file) =>

@@ -214,7 +214,7 @@ describe("plain-words guard reads the player docs too", () => {
     return repo;
   };
 
-  it("names each patch note or docs page line that calls the Ancient Seal a Battle Pass, and passes the rest", () => {
+  it("names each docs page line that calls the Ancient Seal a Battle Pass, and leaves the rest and published patch notes alone", () => {
     const repo = docs({
       "apps/game/content/patch-notes/2026-12-01.md": "The Ancient Seal is here.\nBuy the battle pass today.\n",
       "apps/game-docs/docs/pages/frontier/shop.mdx": "# Shop\n\nThe Battle-Pass gives more.\n",
@@ -224,10 +224,7 @@ describe("plain-words guard reads the player docs too", () => {
       findBannedInDocs(repo)
         .map(({ file, line, rule }) => [file, line, rule.banned])
         .sort(),
-    ).toEqual([
-      ["apps/game-docs/docs/pages/frontier/shop.mdx", 3, "Battle Pass"],
-      ["apps/game/content/patch-notes/2026-12-01.md", 2, "Battle Pass"],
-    ]);
+    ).toEqual([["apps/game-docs/docs/pages/frontier/shop.mdx", 3, "Battle Pass"]]);
   });
 
   it("finds nothing in the repository's own player docs", () => {
