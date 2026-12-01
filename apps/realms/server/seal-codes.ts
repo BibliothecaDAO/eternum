@@ -167,16 +167,10 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
     const hashes = yield* Effect.promise(() => sealCodeHashes(code, world.hashKey));
     if ((yield* unspentKindOf(db, hashes)) === "welcome-pack" && (yield* hasClaimedWelcomePack(world, owner)))
       return refuse("welcome_pack_held", 409);
-    const redeemed = yield* holdCode(db, owner, hashes);
+    const redeemed = yield* holdAndQueueCode(db, owner, hashes);
     const granted = yield* heldKindOf(db, owner, hashes);
     if (!granted) return yield* answerUnheldCode(db, owner, hashes);
-    if (redeemed.meta.changes === 0) return json({ held: yield* holdsCode(db, owner) });
-    yield* sealStorage(() =>
-      db
-        .prepare('INSERT OR IGNORE INTO "seal_grants" ("owner", "kind", "queued_at") VALUES (?, ?, ?)')
-        .bind(owner, granted, Math.floor(Date.now() / 1000))
-        .run(),
-    );
+    if (!redeemed) return json({ held: yield* holdsCode(db, owner) });
     yield* Effect.promise(() => deliverGrant(world, owner, granted));
     return json({ held: yield* holdsCode(db, owner), granted });
   });
@@ -225,21 +219,63 @@ const deliverWelcomePack = async (world: SealCodeWorld, owner: string) => {
       .bind(owner)
       .first<{ codeHash: string }>();
     if (!held) return;
-    const games = await world.enteredGames(owner);
-    for (const game of games) {
-      const sent = await world.creditPack({
-        ...game,
-        realmsId: owner,
-        id: `welcome-pack-code:${held.codeHash}`,
-        packId: "Welcome",
-      });
-      if (sent.ok || (await isDeliveredPack(sent))) return await clearWelcomePackGrant(world.db, owner);
-      if (!(await isPermanentRelayRefusal(sent))) return;
-    }
-    if (games.length > 0) await clearWelcomePackGrant(world.db, owner);
+    const game = (await boundWelcomeGame(world.db, owner)) ?? (await bindWelcomeGame(world, owner));
+    if (!game) return;
+    const sent = await world.creditPack({
+      ...game,
+      realmsId: owner,
+      id: `welcome-pack-code:${held.codeHash}`,
+      packId: "Welcome",
+    });
+    if (sent.ok || (await isDeliveredPack(sent))) return await clearWelcomePackGrant(world.db, owner);
+    if (await isPermanentRelayRefusal(sent)) await refuseWelcomeGame(world.db, owner, game);
   } catch (error) {
     console.warn("[seal-code] a held code's Welcome Pack waits for the next cron", owner, error);
   }
+};
+
+const boundWelcomeGame = async (db: D1Database, owner: string): Promise<NamedGame | null> => {
+  const row = await db
+    .prepare(
+      `SELECT "chain_id" AS "chainId", "game_id" AS "gameId" FROM "seal_grants"
+       WHERE "owner" = ? AND "kind" = 'welcome-pack' AND "game_id" IS NOT NULL`,
+    )
+    .bind(owner)
+    .first<NamedGame>();
+  return row ?? null;
+};
+
+const welcomeGameKey = (game: NamedGame) => `${game.chainId.toLowerCase()}:${game.gameId}`;
+
+const bindWelcomeGame = async (world: SealCodeWorld, owner: string): Promise<NamedGame | null> => {
+  const grant = await world.db
+    .prepare(`SELECT "refused_games" AS "refused" FROM "seal_grants" WHERE "owner" = ? AND "kind" = 'welcome-pack'`)
+    .bind(owner)
+    .first<{ refused: string }>();
+  const refused = new Set(grant?.refused.split(" ") ?? []);
+  for (const game of await world.enteredGames(owner)) {
+    if (refused.has(welcomeGameKey(game))) continue;
+    if ((await world.readEntitlements(owner, game)).claimedPacks.has("Welcome")) continue;
+    await world.db
+      .prepare(
+        `UPDATE "seal_grants" SET "chain_id" = ?, "game_id" = ?
+         WHERE "owner" = ? AND "kind" = 'welcome-pack' AND "game_id" IS NULL`,
+      )
+      .bind(game.chainId, game.gameId, owner)
+      .run();
+    return boundWelcomeGame(world.db, owner);
+  }
+  return null;
+};
+
+const refuseWelcomeGame = async (db: D1Database, owner: string, game: NamedGame) => {
+  await db
+    .prepare(
+      `UPDATE "seal_grants" SET "chain_id" = NULL, "game_id" = NULL, "refused_games" = trim("refused_games" || ' ' || ?)
+       WHERE "owner" = ? AND "kind" = 'welcome-pack'`,
+    )
+    .bind(welcomeGameKey(game), owner)
+    .run();
 };
 
 const isDeliveredPack = async (sent: Response) =>
@@ -294,17 +330,26 @@ const heldKindOf = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
     return row?.kind ?? null;
   });
 
-const holdCode = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
-  sealStorage(() =>
-    db
-      .prepare(
-        `UPDATE "seal_codes" SET "owner" = ?1, "redeemed_at" = ?2
-         WHERE "code_hash" IN (?3, ?4) AND "owner" IS NULL AND ("expires_at" IS NULL OR "expires_at" > ?2)
-         AND NOT EXISTS (SELECT 1 FROM "seal_codes" AS "held" WHERE "held"."owner" = ?1 AND "held"."kind" = "seal_codes"."kind")`,
-      )
-      .bind(owner, Math.floor(Date.now() / 1000), hashes.keyed, hashes.legacy)
-      .run(),
-  );
+const holdAndQueueCode = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
+  sealStorage(async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const [held] = await db.batch([
+      db
+        .prepare(
+          `UPDATE "seal_codes" SET "owner" = ?1, "redeemed_at" = ?2
+           WHERE "code_hash" IN (?3, ?4) AND "owner" IS NULL AND ("expires_at" IS NULL OR "expires_at" > ?2)
+           AND NOT EXISTS (SELECT 1 FROM "seal_codes" AS "held" WHERE "held"."owner" = ?1 AND "held"."kind" = "seal_codes"."kind")`,
+        )
+        .bind(owner, now, hashes.keyed, hashes.legacy),
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO "seal_grants" ("owner", "kind", "queued_at")
+           SELECT "owner", "kind", ?2 FROM "seal_codes" WHERE "code_hash" IN (?3, ?4) AND "owner" = ?1 AND changes() = 1`,
+        )
+        .bind(owner, now, hashes.keyed, hashes.legacy),
+    ]);
+    return held!.meta.changes === 1;
+  });
 
 const sealStorage = <T>(read: () => Promise<T>) =>
   Effect.tryPromise({ try: read, catch: () => new SealCodeError({ code: "seal_codes_unavailable", status: 503 }) });

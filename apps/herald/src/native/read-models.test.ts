@@ -274,6 +274,15 @@ describe("native directory", () => {
     ]);
   });
 
+  it("keeps a finalized game's gift Seal purchases, so a code nobody listed before the end can still be minted", () => {
+    const { fold, native } = world();
+    native.applyReceipt(fold, receipt([rowEvent("GiftSealPurchase", ["1", "1"], { buyer: "0xa1" })]), 11, 0);
+    native.applyReceipt(fold, receipt([gameEvent("1", "1")]), 13, 0);
+    expect(fold.finalizedGameIds()).toContain("1");
+    fold.evictFinalizedGames();
+    expect(fold.modelRows("GiftSealPurchase").map(({ value }) => BigInt(value.buyer as string))).toEqual([0xa1n]);
+  });
+
   it("reads native entries, structures and the clock without mirrored configuration rows", () => {
     const { fold, native } = world();
     native.applyReceipt(

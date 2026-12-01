@@ -155,7 +155,7 @@ it("keeps a Welcome Pack queued until the player enters a game, then credits it 
   expect(creditPack).toHaveBeenCalledTimes(2);
 });
 
-it("refuses a Welcome Pack code, unspent, to a player whose game already holds the pack, and settles a pack every game refuses", async () => {
+it("refuses a Welcome Pack code, unspent, to a player whose game already holds the pack, and keeps a pack every game refuses queued for one that can take it", async () => {
   const { db, creditPack, readEntitlements, redeem, world, queued, mint } = await sealCodes([GAME]);
   const { codes } = (await (await mint({ label: "welcome-owned", count: 2, kind: "welcome-pack" })).json()) as {
     codes: string[];
@@ -172,9 +172,59 @@ it("refuses a Welcome Pack code, unspent, to a player whose game already holds t
 
   creditPack.mockResolvedValueOnce(Response.json({ error: "pack_already_claimed" }, { status: 409 }));
   expect(await redeem("0xb2", codes[1]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
-  expect(await queued()).toEqual([]);
+  expect(await queued()).toEqual([{ owner: "0xb2" }]);
+  readEntitlements.mockResolvedValue({ sealHeld: false, claimedPacks: new Set<ShopPackId>(["Welcome"]) });
   await deliverQueuedSealGrants(world);
   expect(creditPack).toHaveBeenCalledTimes(1);
+  expect(await queued()).toEqual([{ owner: "0xb2" }]);
+  expect(
+    await db
+      .prepare('SELECT "owner" FROM "seal_codes" WHERE "code_hash" = ?')
+      .bind(await keyedHash(readSealCode(codes[1]!)!))
+      .first(),
+  ).toEqual({ owner: "0xb2" });
+
+  const NEXT: NamedGame = { chainId: "0x1", gameId: 9 };
+  readEntitlements.mockImplementation(async (_realmsId, game) => ({
+    sealHeld: false,
+    claimedPacks: new Set<ShopPackId>(game.gameId === NEXT.gameId ? [] : ["Welcome"]),
+  }));
+  world.enteredGames = async () => [GAME, NEXT];
+  await deliverQueuedSealGrants(world);
+  expect(creditPack.mock.lastCall![0]).toMatchObject({ ...NEXT, realmsId: "0xb2" });
+  expect(await queued()).toEqual([]);
+});
+
+it("moves a Welcome Pack code past a game that refuses it for good to the next game the player entered, and never back", async () => {
+  const LATER: NamedGame = { chainId: "0x1", gameId: 8 };
+  const { creditPack, redeem, world, queued, mint } = await sealCodes([GAME, LATER]);
+  const { codes } = (await (await mint({ label: "welcome-refused", count: 1, kind: "welcome-pack" })).json()) as {
+    codes: string[];
+  };
+  creditPack.mockResolvedValueOnce(Response.json({ error: "game_not_found" }, { status: 409 }));
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
+  expect(await queued()).toEqual([{ owner: PLAYER }]);
+  await deliverQueuedSealGrants(world);
+  expect(creditPack.mock.calls.map(([credit]) => credit.gameId)).toEqual([GAME.gameId, LATER.gameId]);
+  expect(await queued()).toEqual([]);
+  await deliverQueuedSealGrants(world);
+  expect(creditPack).toHaveBeenCalledTimes(2);
+});
+
+it("sends a Welcome Pack code's credit to the one game it was bound to, even when the player's games change before a retry", async () => {
+  let games: NamedGame[] = [GAME];
+  const { creditPack, redeem, world, queued, mint } = await sealCodes(async () => games);
+  const { codes } = (await (await mint({ label: "welcome-bound", count: 1, kind: "welcome-pack" })).json()) as {
+    codes: string[];
+  };
+  creditPack.mockResolvedValueOnce(Response.json({ error: "value_service_unavailable" }, { status: 503 }));
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
+  expect(await queued()).toEqual([{ owner: PLAYER }]);
+
+  games = [{ chainId: "0x1", gameId: 8 }, GAME];
+  await deliverQueuedSealGrants(world);
+  expect(creditPack.mock.calls.map(([credit]) => credit.gameId)).toEqual([GAME.gameId, GAME.gameId]);
+  expect(await queued()).toEqual([]);
 });
 
 it("credits a redeemed Welcome Pack code once and grants nothing on a second entry, even after a new season game opens", async () => {
