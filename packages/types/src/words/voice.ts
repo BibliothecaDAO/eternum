@@ -127,6 +127,7 @@ export const PLAIN_WORDS: readonly PlainWord[] = [
   { concept: "Your base", word: "Realm" },
   { concept: "Join an Aspect or Tribe", word: "Join" },
   { concept: "Use an invite or gift code", word: "Apply / Use code" },
+  { concept: "The pass bought for a season", word: "Ancient Seal" },
   { concept: "Train troops at a building", word: "Train" },
   { concept: "Send an army onto the map", word: "Deploy" },
   { concept: "Move an army", word: "Move" },
