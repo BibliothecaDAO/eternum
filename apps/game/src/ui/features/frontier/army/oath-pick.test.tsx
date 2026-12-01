@@ -78,6 +78,7 @@ vi.mock("../pick-effect-text", async (importOriginal) => ({
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { FrontierOathPick } from "./oath-pick";
 import { showVictoryBurst, VictoryBurst } from "../sites/victory-burst";
+import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -113,6 +114,8 @@ afterEach(() => {
 
 it("waits while the clear's Victory burst plays, and opens the moment a tap ends it", () => {
   state.gameStore = { get: () => undefined };
+  setBlockTimestampSource(() => 1_000);
+  const tick = vi.spyOn(configManager, "getTick").mockReturnValue(60);
   act(() =>
     root.render(
       <>
@@ -125,6 +128,8 @@ it("waits while the clear's Victory burst plays, and opens the moment a tap ends
   expect(host.querySelector("[data-oath-pick]")).toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(host.querySelector("[data-oath-pick]")).not.toBeNull();
+  setBlockTimestampSource(null);
+  tick.mockRestore();
 });
 
 it("waits on its army until the army is picked, then offers three compact cards and swears the one chosen by name", async () => {
