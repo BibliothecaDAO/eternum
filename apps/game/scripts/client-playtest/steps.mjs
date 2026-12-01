@@ -6619,13 +6619,23 @@ async function openTheSeason(browser) {
 }
 
 const REFERRALS_INVITE = "[data-referrals-invite]";
-const REFERRALS_LINE = `JSON.stringify(document.querySelector(${JSON.stringify(REFERRALS_INVITE)})?.textContent ?? null)`;
+const REFERRALS_LINES = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${REFERRALS_INVITE} p`)})].map((line) => line.textContent))`;
+
+function readerOfTheAspectFriendsStartIn() {
+  const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("REFERRALS_WORDS.startsIn", [name]) }));
+  return (lines) => startsIn.find(({ line }) => lines?.includes(line))?.name ?? null;
+}
 
 async function copyInviteLink({ browser, extraScreenshot }, shared) {
-  const game = JSON.parse(browser.read("JSON.stringify(location.href)"));
+  const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}/referrals`]);
-  const line = await readUntil(() => browser.read(REFERRALS_LINE), Boolean, PLAYABLE_WAIT_MS);
-  if (!line) return { blocked: "the referrals page offers no invite" };
+  const aspectFriendsStartIn = readerOfTheAspectFriendsStartIn();
+  const lines = await readUntil(() => browser.read(REFERRALS_LINES), aspectFriendsStartIn, PLAYABLE_WAIT_MS);
+  const aspect = aspectFriendsStartIn(lines);
+  if (!aspect) return { lines, failed: "the referrals page does not say which Aspect friends start in" };
+  if (shared.aspect && shared.aspect !== aspect)
+    return { lines, failed: `the referrals page does not say friends start in ${shared.aspect}` };
+  shared.aspect = aspect;
   browser.read(`(() => {
     const write = navigator.clipboard.writeText.bind(navigator.clipboard);
     navigator.clipboard.writeText = (text) => { window.__copiedInvite = text; return write(text); };
@@ -6636,7 +6646,7 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
     Boolean,
     PLAYABLE_WAIT_MS,
   );
-  if (!copy) return { line, failed: "the invite's link was never made" };
+  if (!copy) return { lines, failed: "the invite's link was never made" };
   browser.tap(copy.offset);
   shared.link = await readUntil(
     () => browser.read("JSON.stringify(window.__copiedInvite ?? null)"),
@@ -6647,10 +6657,8 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
   browser.run(["open", game]);
   await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
   if (!shared.link || !/\/s\/[A-Za-z0-9]{8}\?via=system$/.test(shared.link))
-    return { line, link: shared.link, failed: "Copy link wrote no invite link" };
-  if (shared.aspect && !line.includes(shared.aspect))
-    return { line, failed: `the referrals page does not say friends start in ${shared.aspect}` };
-  return { line, aspect: shared.aspect, link: shared.link };
+    return { lines, link: shared.link, failed: "Copy link wrote no invite link" };
+  return { lines, aspect: shared.aspect, link: shared.link };
 }
 
 const SHARED_LINK_TITLE = `JSON.stringify(document.querySelector("h1")?.textContent ?? null)`;
