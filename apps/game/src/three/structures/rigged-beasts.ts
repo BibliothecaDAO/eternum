@@ -18,6 +18,7 @@ import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { AnimationVisibilityContext } from "@/three/types/animation";
+import { fallLandsTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
 import { worldYawBetween } from "@/three/utils/unit-facing";
@@ -242,6 +243,7 @@ export class RiggedBeastActor {
   private returnToIdleAfterOneShot = false;
   private settle: (() => void) | null = null;
   private fall: (() => void) | null = null;
+  private fallLandsAt: number | null = null;
 
   constructor(
     template: GLTF,
@@ -328,26 +330,42 @@ export class RiggedBeastActor {
 
   public abandonFight(): void {
     this.settleFight();
-    const fall = this.fall;
-    this.fall = null;
-    fall?.();
+    this.landFall();
   }
 
   public isInCombat(): boolean {
     return this.returnToIdleAfterOneShot || this.settle !== null || this.fall !== null;
   }
 
-  public fallAt(blow: Promise<void>, targetPosition?: Readonly<Vector3>): Promise<void> {
+  public fallAt(blow: Promise<void> | null, targetPosition?: Readonly<Vector3>): Promise<void> {
     this.abandonFight();
-    this.playAction("attack", { targetPosition, forceRestart: true });
     return new Promise((resolve) => {
       this.fall = resolve;
+      if (!blow) return this.startFalling(targetPosition);
+      this.playAction("attack", { targetPosition, forceRestart: true });
       void blow.then(() => {
-        if (this.fall !== resolve) return;
-        this.fall = null;
-        void this.playOnce("death", { targetPosition }).then(resolve);
+        if (this.fall === resolve) this.startFalling(targetPosition);
       });
     });
+  }
+
+  private startFalling(targetPosition?: Readonly<Vector3>): void {
+    const death = this.clips.death;
+    if (!death) return this.landFall();
+    this.playAction("death", { targetPosition });
+    this.fallLandsAt = fallLandsTime(death.getClip());
+  }
+
+  private landFall(): void {
+    const fall = this.fall;
+    this.fall = null;
+    this.fallLandsAt = null;
+    fall?.();
+  }
+
+  private hasFallLanded(): boolean {
+    const death = this.clips.death;
+    return this.fallLandsAt !== null && this.playing === death && death.time >= this.fallLandsAt;
   }
 
   public awaitsDeath(): boolean {
@@ -372,6 +390,7 @@ export class RiggedBeastActor {
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
     this.mixer.update(deltaSeconds);
+    if (this.hasFallLanded()) this.landFall();
     if (this.playing && !this.playing.isRunning()) this.settleFight();
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
@@ -605,13 +624,13 @@ export class RiggedBeastLayer {
   ): Promise<void> | null {
     const actor = this.actors.get(entityId);
     if (!actor) return null;
-    if (options.defeated && options.fallsAt) {
-      const fell = actor.fallAt(options.fallsAt, options.targetPosition);
+    if (options.defeated) {
+      const fell = actor.fallAt(options.fallsAt ?? null, options.targetPosition);
       return this.visible ? fell : Promise.resolve();
     }
-    const played = actor.playOnce(options.defeated ? "death" : "attack", {
+    const played = actor.playOnce("attack", {
       targetPosition: options.targetPosition,
-      returnToIdle: !options.defeated,
+      returnToIdle: true,
       forceRestart: true,
     });
     return this.visible ? played : Promise.resolve();

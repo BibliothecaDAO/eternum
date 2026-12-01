@@ -14,8 +14,7 @@ import {
   Skeleton,
   SkinnedMesh,
   Uint16BufferAttribute,
-  Vector3,
-} from "three";
+  Vector3, VectorKeyframeTrack } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FrostedStandardNodeMaterial } from "@/three/effects/game-map-material-library";
@@ -65,10 +64,13 @@ function makeRiggedGltf(species: RiggedBeastSpecies): GLTF {
 
   const clip = (name: string, duration: number) =>
     new AnimationClip(name, duration, [new NumberKeyframeTrack("mixamorigHips.position[1]", [0, duration], [0, 0.1])]);
+  const fallingDeath = new AnimationClip("death", 3, [
+    new VectorKeyframeTrack("mixamorigHips.position", [0, 1, 2, 3], [0, 1, 0, 0, 1, 0, 0, 0.05, 0, 0, 0, 0]),
+  ]);
 
   return {
     scene: root,
-    animations: [clip("idle", 2), clip("attack", 2.4), clip("hit", 1.2), clip("death", 3.0)],
+    animations: [clip("idle", 2), clip("attack", 2.4), clip("hit", 1.2), fallingDeath],
   } as unknown as GLTF;
 }
 
@@ -279,7 +281,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
-  it("keeps a defeated beast standing, through its site's removal, until the blow lands, then lets it fall", async () => {
+  it("keeps a defeated beast standing, through its site's removal, until the blow lands, and ends its fall when it hits the ground", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const scene = new Scene();
     const camera = new PerspectiveCamera();
@@ -310,9 +312,14 @@ describe("rigged Frontier beasts runtime", () => {
     expect(fallen).toBe(false);
     landBlow();
     await new Promise((settled) => setTimeout(settled, 0));
-    layer.update(3.5);
+    layer.update(1.9);
+    await new Promise((settled) => setTimeout(settled, 0));
+    expect(fallen).toBe(false);
+    layer.update(0.2);
     await new Promise((settled) => setTimeout(settled, 0));
     expect(fallen).toBe(true);
+    expect(layer.group.children).toHaveLength(1);
+    layer.update(1);
     expect(layer.group.children).toHaveLength(0);
     layer.dispose();
   });

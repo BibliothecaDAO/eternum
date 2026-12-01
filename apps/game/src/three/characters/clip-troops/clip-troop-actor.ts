@@ -20,7 +20,7 @@ import { modelPath } from "../../utils/model-url";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
 import type { ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
-import { strikeHitTime } from "./strike-hit";
+import { strikeHitTime } from "../../utils/clip-moments";
 
 export const RESTING_CLIP = "idle";
 const LOOPING_CLIPS: ReadonlySet<string> = new Set([RESTING_CLIP, "walk", "run"]);
