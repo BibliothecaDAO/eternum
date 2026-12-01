@@ -16,7 +16,7 @@ export const layerBiomePaint = (biome: LayerBiome): number => BIOMES_BY_ID.lengt
 
 export const groundNumber = (ground: TerrainGround): number => TERRAIN_GROUNDS.indexOf(ground);
 
-function biomeMapTexel(col: number, row: number): number {
+export function biomeMapTexel(col: number, row: number): number {
   const wrap = (value: number) => ((value % BIOME_MAP_SIZE) + BIOME_MAP_SIZE) % BIOME_MAP_SIZE;
   return wrap(row) * BIOME_MAP_SIZE + wrap(col);
 }

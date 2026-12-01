@@ -1,4 +1,4 @@
-import { Box3, Mesh, type Object3D } from "three";
+import { Box3, Mesh, Raycaster, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { REALM_PATHS } from "./realm-design";
 import { resolveProceduralRealmKit } from "./realm-kit";
@@ -6,7 +6,14 @@ import { BUILDINGS_CENTER } from "@bibliothecadao/types";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { localHexPosition } from "../scenes/hexception-layout";
 import { getLocalHexDisk } from "../scenes/hexception-terrain";
-import { realmCastleKitPath, realmViewSource, realmWallKitPath, resolveRealmViewKit } from "./realm-view-kit";
+import {
+  realmCastleKitPath,
+  realmGateJoint,
+  realmGateOffset,
+  realmViewSource,
+  realmWallKitPath,
+  resolveRealmViewKit,
+} from "./realm-view-kit";
 
 const centre = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 
@@ -62,6 +69,29 @@ describe("the realm view's castle and walls, cut from each realm's world model",
     },
   );
 
+  it.each(RANK_RADII.map((radius) => [radius]))(
+    "opens the gate of a radius %s board in the middle of its south side",
+    (radius) => {
+      const gate = realmGateOffset(radius);
+      expect(gate.x).toBeCloseTo(0, 5);
+      expect(gate.z).toBeGreaterThan(southEdgeOfPlots(radius) - 1.6);
+    },
+  );
+
+  it.each(REALM_PATHS.map((path) => [path]))(
+    "joins %s's gatehouse to both wall ends with no gap at every rank",
+    (path) => {
+      for (const radius of RANK_RADII) {
+        const walls = resolveRealmViewKit(realmWallKitPath(path, radius))!.scene;
+        const joint = realmGateJoint(path, radius)!;
+        expect(joint.ends).toHaveLength(2);
+        for (const end of joint.ends) {
+          expect(longestGapAlong(walls, gateToWall(joint.house, joint.opening, end))).toBeLessThan(GAP_TOLERANCE);
+        }
+      }
+    },
+  );
+
   it("flies each realm's banners on its walls, near the board's edge, and names the realm model both were cut from", () => {
     const flown = REALM_PATHS.filter((path) => {
       const walls = resolveRealmViewKit(realmWallKitPath(path, 3))!;
@@ -80,3 +110,45 @@ describe("the realm view's castle and walls, cut from each realm's world model",
     expect(resolveRealmViewKit(realmCastleKitPath("procedural:camp:freed"))).toBeNull();
   });
 });
+
+const GAP_TOLERANCE = 0.05;
+const MARCH_STEP = 0.01;
+
+interface Point {
+  x: number;
+  z: number;
+}
+
+function gateToWall(house: Point, opening: Point, end: Point): Point[] {
+  const along = { x: end.x - opening.x, z: end.z - opening.z };
+  const length = Math.hypot(along.x, along.z);
+  const start = { x: house.x + (end.x - house.x) * 0.6, z: house.z + (end.z - house.z) * 0.6 };
+  const beyond = { x: end.x + (along.x / length) * 0.5, z: end.z + (along.z / length) * 0.5 };
+  return [...line(start, end), ...line(end, beyond)];
+}
+
+function line(from: Point, to: Point): Point[] {
+  const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / MARCH_STEP);
+  return Array.from({ length: steps + 1 }, (_, index) => ({
+    x: from.x + ((to.x - from.x) * index) / steps,
+    z: from.z + ((to.z - from.z) * index) / steps,
+  }));
+}
+
+function longestGapAlong(scene: Object3D, path: readonly Point[]): number {
+  scene.updateMatrixWorld(true);
+  const meshes: Object3D[] = [];
+  scene.traverse((object) => {
+    if (object instanceof Mesh) meshes.push(object);
+  });
+  const ray = new Raycaster();
+  let gap = 0;
+  let longest = 0;
+  for (const point of path) {
+    ray.set(new Vector3(point.x, 5, point.z), new Vector3(0, -1, 0));
+    const standing = ray.intersectObjects(meshes, false).some((hit) => hit.point.y > 0.06);
+    gap = standing ? 0 : gap + MARCH_STEP;
+    longest = Math.max(longest, gap);
+  }
+  return longest;
+}

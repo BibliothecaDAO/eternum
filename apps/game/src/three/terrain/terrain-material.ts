@@ -1,4 +1,5 @@
 import type { GroundLights } from "./ground-lights";
+import type { TerrainVillageMap } from "./terrain-village-map";
 import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { Vector4, type Texture } from "three";
@@ -58,7 +59,11 @@ export interface TerrainMaterials {
   groundMotion: UniformNode<"float", number>;
 }
 
-export function createTerrainMaterials(biomeMap: Texture, groundLights: GroundLights): TerrainMaterials {
+export function createTerrainMaterials(
+  biomeMap: Texture,
+  villageMap: TerrainVillageMap,
+  groundLights: GroundLights,
+): TerrainMaterials {
   const grid: TerrainGrid = {
     rest: uniform(MAP_MARKS.grid.deepAtRest, "float"),
     focus: uniform(new Vector4().setScalar(TERRAIN_GRID_NO_FOCUS), "vec4"),
@@ -67,8 +72,8 @@ export function createTerrainMaterials(biomeMap: Texture, groundLights: GroundLi
   const groundMotion = uniform(1, "float");
   return {
     grid,
-    land: createTerrainGroundMaterial(biomeMap, groundLights, groundMotion, grid, "land"),
-    layer: createTerrainGroundMaterial(biomeMap, groundLights, groundMotion, grid, "layer"),
+    land: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "land"),
+    layer: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "layer"),
     water: createTerrainWaterMaterial(waterMotion, grid),
     waterMotion,
     groundMotion,
@@ -261,6 +266,7 @@ const GROUND_MESH_INPUTS = {
 
 function createTerrainGroundMaterial(
   biomeMap: Texture,
+  villageMap: TerrainVillageMap,
   groundLights: GroundLights,
   groundMotion: UniformNode<"float", number>,
   grid: TerrainGrid,
@@ -271,6 +277,7 @@ function createTerrainGroundMaterial(
   const inputs: GroundMeshInputs = GROUND_MESH_INPUTS[mesh]();
   const surface = groundSurface({
     biomeMap,
+    villageMap,
     at: positionLocal.xz,
     world: positionWorld,
     meshColour: inputs.colour,

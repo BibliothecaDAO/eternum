@@ -13,8 +13,11 @@ const REALM_CASTLE_PREFIX = "procedural:realm-castle:";
 const REALM_WALL_PREFIX = "procedural:realm-wall:";
 const KEEP_RADIUS = 0.6;
 const SIDE_REACH = 0.12;
+const SIDE_TRIM = 0.12;
 const CORNER_REACH = 0.14;
 const GATE_REACH = 0.36;
+const GATE_TUCK = 0.03;
+const GROUND_TOUCH = 0.02;
 
 interface Planar {
   readonly x: number;
@@ -33,6 +36,12 @@ interface WallModules {
   readonly corner: RealmKitParts;
   readonly gate: RealmKitParts;
   readonly gateWidth: number;
+}
+
+interface GateJoint {
+  readonly opening: Planar;
+  readonly house: Planar;
+  readonly ends: readonly Planar[];
 }
 
 interface BoardEdge {
@@ -87,10 +96,18 @@ function fortificationOf(blueprint: RealmKitBlueprint, radius: number): RealmKit
   const fort: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
   const edges = boardOutline(radius);
   const gate = gateVertexOf(edges);
-  const clearance = modules.gateWidth / 2 / Math.cos(Math.PI / 6);
+  const corners = convexVertices(edges, radius);
+  const trim = SIDE_TRIM * modules.sideLength;
+  const tucked = (modules.gateWidth / 2 - GATE_TUCK) / Math.cos(Math.PI / 6) - trim;
+  const runEnd = (end: Planar, other: Planar) =>
+    sameVertex(end, gate)
+      ? toward(end, other, tucked)
+      : corners.some((corner) => sameVertex(corner.at, end))
+        ? end
+        : toward(end, other, -trim);
   for (const edge of edges) {
-    const from = sameVertex(edge.from, gate) ? toward(edge.from, edge.to, clearance) : edge.from;
-    const to = sameVertex(edge.to, gate) ? toward(edge.to, edge.from, clearance) : edge.to;
+    const from = runEnd(edge.from, edge.to);
+    const to = runEnd(edge.to, edge.from);
     const length = Math.hypot(to.x - from.x, to.z - from.z);
     const count = Math.max(1, Math.round(length / modules.sideLength));
     for (let step = 0; step < count; step += 1) {
@@ -99,12 +116,35 @@ function fortificationOf(blueprint: RealmKitBlueprint, radius: number): RealmKit
       place(fort, modules.side, { origin, outward: edge.outward, stretch: length / count / modules.sideLength });
     }
   }
-  for (const vertex of convexVertices(edges, radius)) {
+  for (const vertex of corners) {
     if (!sameVertex(vertex.at, gate))
       place(fort, modules.corner, { origin: vertex.at, outward: vertex.outward, stretch: 1 });
   }
-  place(fort, modules.gate, { origin: gate, outward: { x: 0, z: 1 }, stretch: 1 });
+  place(fort, modules.gate, {
+    origin: gateJointOf(edges, modules.gateWidth).house,
+    outward: { x: 0, z: 1 },
+    stretch: 1,
+  });
   return fort;
+}
+
+export function realmGateJoint(path: string, radius: number): GateJoint | null {
+  const blueprint = realmKitBlueprint(path);
+  return blueprint ? gateJointOf(boardOutline(radius), wallModulesOf(blueprint).gateWidth) : null;
+}
+
+function gateJointOf(edges: readonly BoardEdge[], gateWidth: number): GateJoint {
+  const gate = gateVertexOf(edges);
+  const clearance = gateWidth / 2 / Math.cos(Math.PI / 6);
+  const ends = edges.flatMap((edge) =>
+    sameVertex(edge.from, gate)
+      ? [toward(edge.from, edge.to, clearance)]
+      : sameVertex(edge.to, gate)
+        ? [toward(edge.to, edge.from, clearance)]
+        : [],
+  );
+  const house = { x: gate.x, z: ends.reduce((sum, end) => sum + end.z, 0) / Math.max(1, ends.length) };
+  return { opening: gate, house, ends };
 }
 
 function wallModulesOf(blueprint: RealmKitBlueprint): WallModules {
@@ -120,7 +160,7 @@ function wallModulesOf(blueprint: RealmKitBlueprint): WallModules {
     const dz = to.z - from.z;
     const t = ((x - from.x) * dx + (z - from.z) * dz) / (dx * dx + dz * dz);
     const distance = Math.abs((x - from.x) * dz - (z - from.z) * dx) / Math.hypot(dx, dz);
-    return t > 0.12 && t < 0.88 && distance < SIDE_REACH;
+    return t > SIDE_TRIM && t < 1 - SIDE_TRIM && distance < SIDE_REACH;
   };
   const near = (point: Planar, reach: number) => (x: number, z: number) => Math.hypot(x - point.x, z - point.z) < reach;
   const atGate = (x: number, z: number) => z > perimeter.gateZ - 0.17 && Math.abs(x) < GATE_REACH;
@@ -142,8 +182,12 @@ function wallModulesOf(blueprint: RealmKitBlueprint): WallModules {
     sideLength: Math.hypot(to.x - from.x, to.z - from.z),
     corner: module(near(corner, CORNER_REACH), { origin: corner, outward: unit(corner), stretch: 1 }),
     gate: gateModule,
-    gateWidth: Math.max(0.3, widthOf(gateModule)),
+    gateWidth: Math.max(0.3, footprintWidthOf(gateModule)),
   };
+}
+
+export function realmGateOffset(radius: number): Planar {
+  return gateVertexOf(boardOutline(radius));
 }
 
 function boardOutline(radius: number): BoardEdge[] {
@@ -177,7 +221,8 @@ function plotCentres(radius: number): Planar[] {
 function gateVertexOf(edges: readonly BoardEdge[]): Planar {
   const vertices = edges.flatMap((edge) => [edge.from, edge.to]);
   return vertices.reduce((best, vertex) =>
-    vertex.z > best.z + 1e-6 || (Math.abs(vertex.z - best.z) < 1e-6 && Math.abs(vertex.x) < Math.abs(best.x))
+    Math.abs(vertex.x) < Math.abs(best.x) - 1e-6 ||
+    (Math.abs(Math.abs(vertex.x) - Math.abs(best.x)) < 1e-6 && vertex.z > best.z)
       ? vertex
       : best,
   );
@@ -240,11 +285,11 @@ function centreOf(part: KitPart): [number, number] {
   return [centre.x, centre.z];
 }
 
-function widthOf(module: RealmKitParts): number {
+function footprintWidthOf(module: RealmKitParts): number {
   const bounds = new Box3();
-  for (const part of [...module.masonry, ...module.glow]) {
+  for (const part of module.masonry) {
     part.geometry.computeBoundingBox();
-    bounds.union(part.geometry.boundingBox!);
+    if (part.geometry.boundingBox!.min.y < GROUND_TOUCH) bounds.union(part.geometry.boundingBox!);
   }
   return bounds.isEmpty() ? 0 : bounds.max.x - bounds.min.x;
 }

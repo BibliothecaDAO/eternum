@@ -34,6 +34,7 @@ import { TerrainField } from "./terrain-field";
 import { createEtherealBorderMaterial } from "./terrain-ethereal-border-material";
 import { createEtherealTerrainMaterial } from "./terrain-ethereal-material";
 import type { TerrainFogMask } from "./terrain-fog-mask";
+import { TerrainVillageMap } from "./terrain-village-map";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { GroundLights } from "./ground-lights";
 import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "./terrain-ground-node";
@@ -145,6 +146,7 @@ export class ProceduralTerrain {
   private readonly etherealBorders = createEtherealBorderMaterial();
   private surfacePresentation: "world" | "ethereal" = "world";
   private readonly biomeMap = new TerrainBiomeMap();
+  private readonly villageMap = new TerrainVillageMap();
   readonly groundLights = new GroundLights();
   private propLod: TerrainPropLod = "near";
   private quality: TerrainQuality = "high";
@@ -190,7 +192,7 @@ export class ProceduralTerrain {
     this.object3d.add(this.presentationGroup);
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
-    this.materials = createTerrainMaterials(this.biomeMap.texture, this.groundLights);
+    this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights);
     setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
     this.fogField.applyRevealToMaterial(this.materials.layer);
@@ -562,6 +564,7 @@ export class ProceduralTerrain {
     ]).forEach((material) => material.dispose());
     clearActiveTerrainBiomeMap(this.biomeMap.texture);
     this.biomeMap.dispose();
+    this.villageMap.dispose();
     this.groundLights.dispose();
   }
 
@@ -588,6 +591,7 @@ export class ProceduralTerrain {
       Biome.sampleField(col + mapCenter, row + mapCenter, climate),
     );
     this.biomeMap.writeLayers(allCells, preparedPage.origin, mapCenter, climate);
+    this.villageMap.write(preparedPage.request.village, preparedPage.origin);
   }
 
   private installPageGeometry(preparedPage: PreparedTerrainPage, presented: PresentedTerrainPage): void {
