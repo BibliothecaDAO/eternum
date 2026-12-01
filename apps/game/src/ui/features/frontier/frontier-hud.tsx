@@ -65,7 +65,7 @@ import type { RealmRankUp } from "./hud/realm-card";
 import { castleUpgradeRefusal } from "./upgrade/castle-upgrade";
 import { HudBands } from "./hud/hud-bands";
 import { MenuPage } from "./hud/menu-page";
-import { useHowToPlay } from "@/ui/modules/how-to-play";
+import { useHowToPlay } from "@/ui/modules/leave-game-links";
 import { useFragmentsHeld } from "./value/fragments";
 import { ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";

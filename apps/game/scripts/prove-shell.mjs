@@ -50,6 +50,7 @@ const READY = `document.documentElement.dataset.bootState === "app-ready" && doc
 const tab = (word) => ({ kind: "tab", word });
 const press = (word) => ({ kind: "press", word });
 const view = (word) => ({ kind: "view", word });
+const row = (word) => ({ kind: "row", word });
 const toggle = (word) => ({ kind: "toggle", word });
 const firstRow = () => ({ kind: "first-row", live: true });
 const finishedGame = () => ({ kind: "finished-game", live: true });
@@ -83,8 +84,7 @@ const END = {
   docs: `[...document.querySelectorAll("a[href]")].some((a) => a.href.startsWith("https://docs.realms.party") && a.target === "_blank")`,
   // Realms' marketplace, You's row (the footer's, signed out), which opens its own site in a new tab.
   market: `[...document.querySelectorAll("a[href]")].some((a) => a.href === "https://realms.market/" && a.target === "_blank")`,
-  // What's new, read from You (lit there; Connect, signed out), a section's tab chosen and its changes under its name.
-  news: `location.pathname === "/scroll" && (${placeLit("You")} || ${placeLit("Connect")}) && [...document.querySelectorAll('[role="tab"][aria-selected="true"]')].some((tab) => tab.innerText.trim() === "Blitz") && [...document.querySelectorAll(".app-panel h2")].some((name) => name.innerText.trim() === "Blitz")`,
+  news: `location.pathname === "/scroll" && (${placeLit("You")} || ${placeLit("Connect")}) && document.querySelectorAll('[data-band="body"] article').length > 1 && [...document.querySelectorAll(".app-panel h2")].some((name) => name.innerText.trim() === "Blitz")`,
   // The terms, read from the footer: a page no place holds, so none is lit (qa-app-1 P3-3).
   terms: `location.pathname === "/terms" && document.querySelectorAll('[data-role="tab"][aria-current="page"]').length === 0`,
   // Connect, open over the page it was asked from: Play from the bar, the lobby from its Sign in.
@@ -106,14 +106,14 @@ const flows = (layout, persona) => {
       // Signed out, You is Connect, and You's rows are the footer's.
       guide: { steps: [link("Guide")], end: END.docs },
       market: { steps: [link("Market")], end: END.market },
-      news: { steps: [link("What's new"), view("Blitz")], end: END.news },
+      news: { steps: [link("What's new")], end: END.news },
       signin: { steps: [tab("Connect")], end: END.connect },
     };
   return {
     ...shared,
     guide: { steps: [tab("You"), link("Guide")], end: END.docs },
     market: { steps: [tab("You"), link("Market")], end: END.market },
-    news: { steps: [tab("You"), press("What's new"), view("Blitz")], end: END.news },
+    news: { steps: [tab("You"), press("Settings"), row("What's new")], end: END.news },
     older: { steps: [tab("You"), finishedGame()], end: END.results },
     alerts: { steps: [tab("You"), press("Settings"), view("Important")], end: END.important, setting: "level" },
     music: { steps: [tab("You"), press("Settings"), toggle("Music")], end: END.musicOn, setting: "music" },
@@ -324,6 +324,7 @@ const FIND = (step, mark) => `(() => {
   else if (step.kind === "press") found = pageControls.find((el) => text(el) === step.word);
   // A view of one thing: a switch's option, or a tab of the app sheet's tabs.
   if (step.kind === "view") found = [...document.querySelectorAll('[role="radio"], [role="tab"]')].find((el) => text(el) === step.word);
+  if (step.kind === "row") found = pageControls.find((el) => el.querySelector(".app-row__title")?.innerText.trim() === step.word);
   if (step.kind === "toggle") found = document.querySelector('[role="switch"][aria-label="' + step.word + '"]');
   // A board's first place: the row ranked 1, itself the button that opens it.
   if (step.kind === "first-row") found = controls(body, "button.app-board__row").find((row) => row.querySelector(".app-rank")?.innerText.trim() === "1");

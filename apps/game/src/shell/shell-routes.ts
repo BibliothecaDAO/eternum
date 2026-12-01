@@ -1,7 +1,7 @@
 import { SHARE_PATH } from "@realms-world/identity";
 
 import { COSMETICS_PATH } from "./cosmetics/cosmetics-route";
-import { WHATS_NEW_PATH } from "./frame/tabs";
+import { WHATS_NEW_PATH } from "./news/news-route";
 import { ACCOUNT_DELETION_PAGE, PROFILE_PATH } from "./profile/settings-route";
 import { FRAGMENTS_PATH } from "./shop/fragments-route";
 

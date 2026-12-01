@@ -30,7 +30,7 @@ import { ContractAddress } from "@bibliothecadao/types";
 
 import { useState } from "react";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { HowToPlayRow, useHowToPlay } from "../how-to-play";
+import { LeaveGameRows, useHowToPlay } from "../leave-game-links";
 import { AppSettings } from "./app-settings";
 import { SettingsSection } from "./settings-section";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
@@ -55,7 +55,7 @@ export const SettingsPanel = () => {
           <NotificationSettings />
         </SettingsSection>
         <AppSettings onShowKeys={() => setKeys(true)} />
-        <HowToPlayRow guide={guide} />
+        <LeaveGameRows guide={guide} />
         <AddressRow />
       </div>
       <footer className="ui-settings__foot">

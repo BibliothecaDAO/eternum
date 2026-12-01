@@ -3,7 +3,7 @@ import { AppLink } from "@/ui/design-system/kit/app-elements";
 import { FOOTER_WORDS, PROFILE_WORDS, WORDS } from "@/ui/design-system/kit/words";
 
 import { COMMUNITY, HOW_TO_PLAY, MARKET } from "../community";
-import { WHATS_NEW_PATH } from "./tabs";
+import { WHATS_NEW_PATH } from "../news/news-route";
 
 /** A link of the footer: its word, where it leads, and a social's official mark before its word. */
 type FooterLink = { word: string; to: string; icon?: IconMeaning };

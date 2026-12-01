@@ -4,6 +4,137 @@ import type { PatchNote } from "../news/patch-note";
 
 export const patchNotes = [
   {
+    "date": "2026-12-02",
+    "title": "Season 1",
+    "summary": "Frontier's first season opens. Four Aspects race to finish their hyperstructure in the Deep, each day is a new expedition, and a daily quest pays your Realm.",
+    "modes": {
+      "all": [
+        {
+          "kind": "new",
+          "icon": "shop",
+          "title": "Shop",
+          "line": "Fragments buy the Ancient Seal, Stamina Refills, Oath Rerolls and Fill Relics, in the app and in a game. Buy Fragments by card, Apple Pay or Google Pay, or with Starknet, Ethereum or Solana."
+        },
+        {
+          "kind": "new",
+          "icon": "person",
+          "title": "You on one page",
+          "line": "Overview and Realms, Referrals and Invite, Wallet and Devices, and Settings are tabs of one page."
+        },
+        {
+          "kind": "new",
+          "icon": "book",
+          "title": "What's new",
+          "line": "Every release is written out in full, newest first. Open it from Settings in You, or from the Menu in a game."
+        }
+      ],
+      "frontier": [
+        {
+          "kind": "new",
+          "icon": "calendar",
+          "title": "A new expedition each day",
+          "line": "Each day has a new map. Your armies, their Oaths and their relics end with the day."
+        },
+        {
+          "kind": "new",
+          "icon": "reward",
+          "title": "Daily quest",
+          "line": "One quest a day, the same for every player. It pays 1,000 Labor and 1,000 Essence, doubled at each Realm level: 2,000, 4,000, then 8,000."
+        },
+        {
+          "kind": "new",
+          "icon": "spire",
+          "title": "The way down",
+          "line": "Find the day's spire to take an army down a layer: the Veil, then the Hollow, then the Deep."
+        },
+        {
+          "kind": "new",
+          "icon": "layers",
+          "title": "The Deep",
+          "line": "One map shared by every player, with four kinds of site: the Hyperstructure archive, the Essence core, the Ethereal mine and the Bane altar. Take a site from its beast, then hold it with your Aspect."
+        },
+        {
+          "kind": "new",
+          "icon": "troops",
+          "title": "Holding a site",
+          "line": "Every 2 minutes in the Deep, each army loses 200 troops. An Essence core pays 300 Essence and an Ethereal mine 300 Labor every 2 minutes to the player guarding it."
+        },
+        {
+          "kind": "new",
+          "icon": "hyperstructure",
+          "title": "The race",
+          "line": "The first Aspect to raise its hyperstructure to a height of 10,000, in 5 stages of 2,000, wins the season. A season lasts 50 days at most."
+        },
+        {
+          "kind": "new",
+          "icon": "lords",
+          "title": "Season rewards",
+          "line": "When the season ends, each Aspect earns 10 LORDS for each point of height, and the first to 10,000 earns 100,000 more. Members with at least 100 Glory share their Aspect's LORDS by their Glory."
+        },
+        {
+          "kind": "new",
+          "icon": "aspect-luminary",
+          "title": "Four Aspects",
+          "line": "Choose Prowess, Luminary, Havoc or Insight, and invite your friends. Players of the same Aspect never fight each other."
+        },
+        {
+          "kind": "new",
+          "icon": "order-power",
+          "title": "Oaths",
+          "line": "An army that earns an Oath chooses 1 of 3 cards. Each Oath changes how that army fights, explores or recovers stamina for the rest of the day."
+        },
+        {
+          "kind": "new",
+          "icon": "relics",
+          "title": "Relics",
+          "line": "5 relics: Blade, Ward, Plunder, Stamina and Antidote. Each tier makes a relic stronger and lasts 30 minutes."
+        },
+        {
+          "kind": "new",
+          "icon": "bane-world",
+          "title": "Banes",
+          "line": "Blood Moon, Mist Tide and Ash Fall can strike the whole world for a day. Holding the Bane altar can stop the leading Aspect's hyperstructure for a day. Your Aspect ends a bane by finishing its bane quest."
+        },
+        {
+          "kind": "new",
+          "icon": "scout-lodge",
+          "title": "Scouts",
+          "line": "A Scout's reveal costs 10 stamina, half of a Knight's."
+        },
+        {
+          "kind": "new",
+          "icon": "camp",
+          "title": "Supply posts",
+          "line": "A camp your Realm cleared refills the armies next to it with troops until the day ends."
+        },
+        {
+          "kind": "new",
+          "icon": "final-seal",
+          "title": "Ancient Seal",
+          "line": "With the Seal, your daily quests pay 150% of their Labor and 20 Fragments each."
+        },
+        {
+          "kind": "balance",
+          "icon": "essence",
+          "title": "Daily quest Essence",
+          "line": "A daily quest pays as much Essence as Labor.",
+          "from": "1,500",
+          "to": "1,000"
+        },
+        {
+          "kind": "balance",
+          "icon": "order-enlightenment",
+          "title": "Enlightenment",
+          "line": "The Oath adds more stamina each hour.",
+          "from": "+10",
+          "to": "+15"
+        }
+      ],
+      "blitz": [],
+      "eternum": []
+    }
+  },
+  {
     "date": "2026-11-02",
     "title": "Devcon season",
     "summary": "Armies grow by skill points, the Devcon season opens with 300,000 LORDS, and you choose the home your realm is founded on.",

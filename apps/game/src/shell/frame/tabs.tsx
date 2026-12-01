@@ -33,8 +33,6 @@ import { usePageAddress } from "./page-address";
 
 type Place = { to: string; word: string; icon: IconMeaning; matches: readonly string[] };
 
-export const WHATS_NEW_PATH = "/scroll";
-
 const YOU_TAB: Place = {
   to: PROFILE_PATH,
   word: WORDS.you,

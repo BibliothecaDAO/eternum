@@ -635,34 +635,6 @@ const QA1_CASES = [
     },
   },
   {
-    name: "whats-new-release",
-    path: "home/scroll",
-    act: async (b, record) => {
-      const oldest = b.evaluate(
-        `[...document.querySelectorAll(".app-panel")].find((panel) => panel.querySelector("h2")?.textContent === "Releases")?.querySelectorAll(".app-row__title").length ?? 0`,
-      );
-      record.releases = oldest;
-      b.evaluate(`(() => {
-        const rows = [...[...document.querySelectorAll(".app-panel")].find((panel) => panel.querySelector("h2")?.textContent === "Releases").querySelectorAll("button.app-row")];
-        rows.at(-1).setAttribute("data-proof-press", "oldest-release");
-      })()`);
-      const refused = clickAsPlayer(b, '[data-proof-press="oldest-release"]');
-      record.presses.push({ press: "the oldest release", status: refused ?? "led" });
-      await sleep(800);
-    },
-    more: (b) => {
-      const head = b.evaluate(`(() => {
-        const panel = [...document.querySelectorAll(".app-panel")].find((each) => each.querySelector("h2")?.textContent === "Patch notes");
-        const box = panel.getBoundingClientRect();
-        return { top: Math.round(box.top), bottom: Math.round(box.bottom), height: innerHeight, focused: document.activeElement?.contains(panel) ?? false };
-      })()`);
-      return [
-        { check: "the picked release's notes are in view (P3-1)", ok: head.top >= 0 && head.top < head.height, head },
-        { check: "and hold the focus (P3-1)", ok: head.focused },
-      ];
-    },
-  },
-  {
     name: "terms-no-place",
     path: "home/terms",
     more: (b) => [
