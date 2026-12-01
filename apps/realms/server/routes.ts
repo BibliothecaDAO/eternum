@@ -37,7 +37,6 @@ import {
 import { handlePaymentMethods } from "./payment-methods";
 import { handleStripeIntent, handleStripePayment, handleStripeWebhook, stripePaymentWorldOf } from "./stripe-payments";
 import { shopAccessOf, shopEntitlementsOf } from "./shop-game";
-import { handlePurchaseCheck, handleStoreReceipt, storeVerifiersOf } from "./store-receipts";
 import { handleOpeningProgress } from "./opening-progress";
 import { handleOrderIntent } from "./order-intent";
 import { readSeasonStart } from "./launch-calendar";
@@ -68,7 +67,6 @@ import {
   handleShareVisit,
   shareWorldOf,
 } from "./shares";
-import { handleWalletCounts } from "./wallet-counts";
 
 /** What the Worker reaches outside its bindings: the colo cache and the shards' Heralds. */
 interface WorkerPlatform {
@@ -174,15 +172,6 @@ export const routeIdentityRequest = async (
     if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleOperatorSealCodes(request, env.DB, sealCodeKeysOf(env), nowSeconds);
   }
-  if (pathname === "/api/shop/purchase-check")
-    return handlePurchaseCheck(request, auth, { access: shopAccessOf(env, platform.fetchShard, nowSeconds) });
-  if (pathname === "/api/shop/receipt")
-    return handleStoreReceipt(request, auth, {
-      db: env.DB,
-      access: shopAccessOf(env, platform.fetchShard, nowSeconds),
-      verifiers: storeVerifiersOf(env),
-      now: nowSeconds,
-    });
   if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env);
   if (pathname === "/api/shop/external/quote")
     return handleExternalQuote(
@@ -235,10 +224,6 @@ export const routeIdentityRequest = async (
   }
   if (pathname === "/api/operator/payout-identity" && request.method === "GET")
     return handlePayoutIdentity(request, env);
-  if (pathname === "/api/operator/wallets" && request.method === "GET") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
-    return handleWalletCounts(env.DB);
-  }
   if (pathname === "/api/directory/shard") return routeDirectoryShard(request, env, platform);
   if (pathname === "/api/guardian" && request.method === "GET") {
     return json({ publicKey: await env.GUARDIAN.publicKey(), accountClassHash: ACCOUNT_CLASS_HASH });
