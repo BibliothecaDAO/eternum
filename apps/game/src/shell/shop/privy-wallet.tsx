@@ -76,10 +76,9 @@ export function usePrivyCheckout<C extends WalletChain, Q extends ExpiringQuote>
   const quoteToPay = async () => {
     const held = early.current;
     early.current = null;
-    const answer = held ? await held.quote.catch(() => null) : null;
-    return held && answer && lastsAsLongAgain(answer.quote.expiresAt, held.askedAt)
-      ? answer
-      : latest.current.askQuote();
+    if (!held) return latest.current.askQuote();
+    const answer = await held.quote;
+    return lastsAsLongAgain(answer.quote.expiresAt, held.askedAt) ? answer : latest.current.askQuote();
   };
   const { connectWallet } = useConnectWallet({
     onSuccess: ({ wallet: connected }) => {
