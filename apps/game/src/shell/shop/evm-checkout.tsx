@@ -19,7 +19,7 @@ import {
   useReportPaymentBusy,
 } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
-import { PrivyWallets, usePrivyWallet } from "./privy-wallet";
+import { PrivyWallets, usePrivyCheckout } from "./privy-wallet";
 
 interface EvmCheckoutProps {
   readonly game: ShopGameRef;
@@ -39,7 +39,7 @@ const EvmCheckout = (props: EvmCheckoutProps) => (
 );
 
 const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
-  const [stage, setStage] = useState<"idle" | "sending" | "verifying">("idle");
+  const [stage, setStage] = useState<"idle" | "sending">("idle");
   useReportPaymentBusy(stage !== "idle");
   const [chainRefused, setChainRefused] = useState(false);
   const [contractWallet, setContractWallet] = useState(false);
@@ -49,32 +49,28 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
   const summary = purchaseSummary(fragments, target);
   const refusal = shopRefusalOf(error);
 
-  const pay = async (payer: BaseConnectedEthereumWallet) => {
+  const askQuote = () =>
+    identityClient.quoteExternalPayment(
+      target
+        ? { chainId: game.chainId, gameId: game.gameId, target, rail: "evm", token: token.key, networkChainId: chainId }
+        : {
+            chainId: game.chainId,
+            gameId: game.gameId,
+            fragments,
+            rail: "evm",
+            token: token.key,
+            networkChainId: chainId,
+          },
+    );
+
+  const pay = async (payer: BaseConnectedEthereumWallet, quoting: ReturnType<typeof askQuote>) => {
     if (stage !== "idle") return;
     setError(null);
     setChainRefused(false);
     setContractWallet(false);
     setStage("sending");
     try {
-      const { quote } = await identityClient.quoteExternalPayment(
-        target
-          ? {
-              chainId: game.chainId,
-              gameId: game.gameId,
-              target,
-              rail: "evm",
-              token: token.key,
-              networkChainId: chainId,
-            }
-          : {
-              chainId: game.chainId,
-              gameId: game.gameId,
-              fragments,
-              rail: "evm",
-              token: token.key,
-              networkChainId: chainId,
-            },
-      );
+      const { quote } = await quoting;
       if (quote.chainId !== chainId) {
         throw new Error(`EVM payment quote chainId ${quote.chainId} does not match configured chain ${chainId}`);
       }
@@ -92,8 +88,6 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
         ...(target ? { target } : {}),
         rail: "evm",
       });
-      setStage("verifying");
-      await identityClient.payExternalPayment(quote.id, hash).catch(() => {});
     } catch (caught) {
       if (caught instanceof EvmChainRefusedError) {
         setChainRefused(true);
@@ -106,8 +100,11 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
     }
   };
 
-  const { wallet, connect } = usePrivyWallet("ethereum", (connected) => void pay(connected));
-  const press = () => (wallet ? void pay(wallet) : connect(true));
+  const { wallet, press, changeWallet } = usePrivyCheckout(
+    "ethereum",
+    askQuote,
+    (connected, quoting) => void pay(connected, quoting),
+  );
   const isTestnet = isTestnetEvmPaymentChain(chainId);
 
   return (
@@ -119,7 +116,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
             wallet={wallet.meta.name}
             address={wallet.address}
             disabled={stage !== "idle"}
-            onChange={() => connect(false)}
+            onChange={changeWallet}
           />
         )}
         <ExternalPayTokens tokens={tokens} chosen={token} disabled={stage !== "idle"} onChoose={setToken} />
@@ -134,13 +131,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
             icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
             data-external-pay={token.key}
             disabled={stage !== "idle"}
-            busy={
-              stage === "sending"
-                ? FRAGMENTS_PAGE_WORDS.evmSending
-                : stage === "verifying"
-                  ? FRAGMENTS_PAGE_WORDS.externalVerifying
-                  : undefined
-            }
+            busy={stage === "sending" ? FRAGMENTS_PAGE_WORDS.evmSending : undefined}
             onClick={press}
           >
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}

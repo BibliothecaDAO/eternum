@@ -1,4 +1,5 @@
 export const QUOTE_SECONDS = 180;
+export const SOLANA_BLOCKHASH_SECONDS = 60;
 export const PRICE_MAX_AGE_SECONDS = 7_200;
 export const UNSEEN_PAYMENT_SECONDS = 3_600;
 const CLOCK_SKEW_SECONDS = 60;

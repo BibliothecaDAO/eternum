@@ -49,6 +49,7 @@ import {
   isInPaymentWindow,
   isPaidInQuoteTime,
   QUOTE_SECONDS,
+  SOLANA_BLOCKHASH_SECONDS,
   UNSEEN_PAYMENT_SECONDS,
   type TokenUnitsReader,
 } from "./shop-quote";
@@ -76,6 +77,8 @@ import {
 const USDC_UNITS_PER_CENT = 10_000n;
 
 type ExternalRail = "evm" | "solana";
+
+const quoteSecondsOf = (rail: ExternalRail) => (rail === "solana" ? SOLANA_BLOCKHASH_SECONDS : QUOTE_SECONDS);
 type ExternalProduct = Exclude<StoreProduct, "lords" | "stripe">;
 
 export interface ExternalPaymentWorld {
@@ -447,7 +450,7 @@ async function recordExternalQuote(
     token: asked.token.address,
     treasury: asked.config.treasury,
     units: units.toString(),
-    expiresAt: now + QUOTE_SECONDS,
+    expiresAt: now + quoteSecondsOf(asked.rail),
     createdAt: now,
     txHash: null,
     receipt: null,

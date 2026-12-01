@@ -307,6 +307,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
   const after = purchase.credits ? await shownBalanceAfter(browser, before, stages) : undefined;
   const paid = sent.kind === "evm" ? sent.sent : base58(Uint8Array.from(sent.sent));
   const quote = quoteRequestTimes(browser);
+  const statusReads = statusReadTimes(browser, stages);
   const server = await serverStages(browser, paid);
   const includedAt = sent.kind === "evm" ? await evmIncludedAt(wallets, paid) : await solanaIncludedAt(paid);
   return {
@@ -317,6 +318,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
     gift,
     before,
     after,
+    statusReads,
     stages: {
       ...stages.marks,
       quoteAsked: stages.since(quote?.askedAt),
@@ -351,6 +353,17 @@ async function shownBalanceAfter(browser, before, stages) {
   stages.mark("balanceShown");
   return after;
 }
+
+const statusReadTimes = (browser, stages) =>
+  (
+    browser.read(
+      `JSON.stringify(performance.getEntriesByType("resource").filter(({ name }) => /\\/shop\\/(external\\/)?pay/.test(name)).map(({ name, startTime, responseEnd }) => ({ path: new URL(name).pathname, askedAt: (performance.timeOrigin + startTime) / 1_000, answeredAt: (performance.timeOrigin + responseEnd) / 1_000 })))`,
+    ) ?? []
+  ).map(({ path, askedAt, answeredAt }) => ({
+    path: path.replace(/[^/]{40,}$/, "<hash>"),
+    asked: stages.since(askedAt),
+    answered: stages.since(answeredAt),
+  }));
 
 const quoteRequestTimes = (browser) =>
   browser.read(`JSON.stringify((() => {

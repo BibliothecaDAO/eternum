@@ -602,6 +602,13 @@ it("quotes native SOL from the feed's price in lamports, with the quote id as it
   expect(product).toBe("solana_sol");
 });
 
+it("ends a Solana quote with its blockhash, a minute after it is asked, and an Ethereum quote after three", async () => {
+  const { quote } = await harness();
+  const expiryOf = async (rail: "evm" | "solana") =>
+    ((await quote({ chain: "0x1", game: 7, fragments: 500, rail }))[1].quote as { expiresAt: number }).expiresAt;
+  expect([await expiryOf("solana"), await expiryOf("evm")]).toEqual([NOW + 60, NOW + 180]);
+});
+
 it("gives every checkout its own quote, so two checkouts paid for the same purchase are both credited", async () => {
   const { quote, pay, evmAnswers, credits } = await harness();
   const ask = async () =>
