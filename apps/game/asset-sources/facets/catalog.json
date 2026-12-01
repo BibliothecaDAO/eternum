@@ -3002,12 +3002,12 @@
     },
     {
       "id": "beast-troll",
-      "label": "Troll",
+      "label": "Orc",
       "family": "Beasts",
       "prompt": "prompts/beast-troll.txt",
       "source": {
         "kind": "painted",
-        "sha256": "95069e8523d11a70b703788b176197efb6dde166eabcd4a41b7bd66e670c3b83"
+        "sha256": "f1d9da7c88d7d706a7a3770141de3ed73ef007ce684e22f5b6ec8adc9cf648aa"
       }
     },
     {

@@ -1378,7 +1378,7 @@
     },
     "beast-troll": {
       "art": "beast-troll",
-      "label": "Troll",
+      "label": "Orc",
       "family": "Beasts"
     },
     "beast-wyvern": {
@@ -1434,6 +1434,16 @@
     "brand-usdc": {
       "token": "brand-usdc",
       "label": "USDC",
+      "family": "Brands"
+    },
+    "brand-sol": {
+      "token": "brand-sol",
+      "label": "SOL",
+      "family": "Brands"
+    },
+    "brand-survivor": {
+      "token": "brand-survivor",
+      "label": "SURVIVOR",
       "family": "Brands"
     },
     "brand-google": {
