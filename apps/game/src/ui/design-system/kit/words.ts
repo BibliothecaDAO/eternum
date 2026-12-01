@@ -2140,6 +2140,17 @@ export const SEASON_WORDS = {
   stageAtHeight: (height: number) => `${formatExact(height)} height`,
 } as const;
 
+export const PURCHASES_WORDS = {
+  bought: "What you bought",
+  credited: "Credited to your account",
+  nothingBought: "Nothing bought yet.",
+  nothingCredited: "Nothing credited yet.",
+  refunded: "Refunded",
+  codeRedeemed: "Code redeemed",
+  game: (gameId: number) => `Game ${formatExact(gameId)}`,
+  day: (unixSeconds: number) => UTC_LONG_DAY_MONTH_YEAR.format(new Date(unixSeconds * 1000)),
+} as const;
+
 export const PROFILE_WORDS = {
   settings: "Settings",
   overviewTab: "Overview & Realms",

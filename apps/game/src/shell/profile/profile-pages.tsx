@@ -31,8 +31,9 @@ import { DeleteAccount } from "./account-deletion";
 import { DevicesCard } from "./devices-page";
 import { NotificationsCard } from "./notifications";
 import { PayoutWalletPanel } from "./payout-wallet-panel";
+import { PurchasesPanel } from "./purchases-panel";
 import { PlayerCard, ProfileView, RealmsShowcase, RecentGames, useOwnSeasonStanding } from "./profile-view";
-import { hubTabFromLocation, PROFILE_TAB_HASH, type ProfileHubTab } from "./settings-route";
+import { hubTabFromLocation, PROFILE_TAB_HASH, PURCHASES_ID, type ProfileHubTab } from "./settings-route";
 import { SharedDaysPanel } from "./shared-days-panel";
 import { useCurrentSeasonReward } from "../value/season-reward-context";
 
@@ -115,6 +116,9 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
             <AppPanel title={PROFILE_WORDS.devices} icon="monitor" flush>
               <DevicesCard realmsId={session.user.realmsId} />
             </AppPanel>
+          </div>
+          <div id={PURCHASES_ID} className="scroll-mt-4 xl:col-span-2">
+            <PurchasesPanel owner={session.user.realmsId} />
           </div>
         </div>
       )}

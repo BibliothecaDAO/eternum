@@ -96,6 +96,7 @@ const DELETED_BY_REALMS_ID = [
   ["default_wallets", "realms_id"],
   ["wallet_recoveries", "realms_id"],
   ["sponsored_executions", "realms_id"],
+  ["operator_credits", "realms_id"],
 ] as const;
 
 /**

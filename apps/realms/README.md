@@ -108,13 +108,18 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
 
 - `POST /api/operator/credits/{fragments,pack,direct-seal,seal}` (operator token): credits a player by hand, as the
   rehearsal and playtest rewards do (`infra/s1-playtest/distribute.py` in the lanes evidence), through the relay's
-  `ValueOperator` binding that settlement uses. Bodies: `fragments` `{chainId, gameId, realmsId, id, amount}`, `pack`
-  `{chainId, gameId, realmsId, id, packId}`, `direct-seal` `{chainId, gameId, realmsId, id}`, `seal`
-  `{chainId, gameId, realmsId}`. The relay checks each body and answers its own refusal; the chain pays an `id` once.
+  `ValueOperator` binding that settlement uses. Bodies: `fragments` `{chainId, gameId, realmsId, id, amount, label}`,
+  `pack` `{chainId, gameId, realmsId, id, packId, label}`, `direct-seal` `{chainId, gameId, realmsId, id, label}`,
+  `seal` `{chainId, gameId, realmsId}`. The relay checks each body and answers its own refusal; the chain pays an `id`
+  once. `label` (the reason the player reads, such as `S1 playtest`) is required on the three credits with an `id`,
+  which are recorded once they land and listed in the player's purchases and rewards (`GET /api/account/history`).
+- `POST /api/operator/awards` (operator token, `{chainId, gameId, realmsId, id, kind, label}`, `kind` `seal` or
+  `welcome-pack`): gives a Seal or a Welcome Pack under an award id, credited to the game when the player does not hold
+  it, else a gift code they own. Each distinct `id` gives one; a resent `id` writes nothing new.
 
 ```bash
 curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: application/json" \
-  -d '{"chainId":"0x1","gameId":7,"realmsId":"0x2","id":"playtest:fragments:ada","amount":500}' \
+  -d '{"chainId":"0x1","gameId":7,"realmsId":"0x2","id":"playtest:fragments:ada","amount":500,"label":"Playtest"}' \
   https://<identity origin>/api/operator/credits/fragments
 ```
 

@@ -30,7 +30,7 @@ export interface ResolvedDirectPurchase {
 
 export const STRIPE_RESERVATION_SECONDS = 600;
 
-const isShopPackId = (value: unknown): value is ShopPackId =>
+export const isShopPackId = (value: unknown): value is ShopPackId =>
   typeof value === "string" && (SHOP_PACK_IDS as readonly string[]).includes(value);
 
 const fragmentsPurchase = (fragments: number): ResolvedDirectPurchase | { error: string } => {

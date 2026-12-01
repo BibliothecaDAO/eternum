@@ -1390,6 +1390,7 @@ describe("identity Worker", () => {
   it("credits through the relay's operator binding only with the operator token, passing each body and refusal through unchanged", async () => {
     const credit = (route: string, body: unknown, token = OPERATOR_TOKEN) =>
       createBrowser().request(`/api/operator/credits/${route}`, { body, token });
+    const label = "S1 playtest";
     const fragments = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "s1-playtest:fragments:ada", amount: 100 };
     relay.mockClear();
     expect((await credit("fragments", fragments, "wrong-token")).status).toBe(401);
@@ -1397,14 +1398,15 @@ describe("identity Worker", () => {
     expect((await credit("tickets", fragments)).status).toBe(404);
     expect(relay).not.toHaveBeenCalled();
     relay.mockResolvedValueOnce(Response.json({ id: "0x77" }));
-    const paid = await credit("fragments", fragments);
+    expect((await credit("fragments", fragments)).status).toBe(400);
+    const paid = await credit("fragments", { ...fragments, label });
     expect([paid.status, await paid.json()]).toEqual([200, { id: "0x77" }]);
     relay.mockResolvedValueOnce(Response.json({ error: "pack_already_claimed" }, { status: 409 }));
     const pack = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "s1-playtest:welcome:ada", packId: "Welcome" };
-    const claimed = await credit("pack", pack);
+    const claimed = await credit("pack", { ...pack, label });
     expect([claimed.status, await claimed.json()]).toEqual([409, { error: "pack_already_claimed" }]);
     const seal = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "s1-playtest:seal:ada" };
-    expect((await credit("direct-seal", seal)).status).toBe(200);
+    expect((await credit("direct-seal", { ...seal, label })).status).toBe(200);
     expect(relay.mock.calls).toEqual([
       ["creditFragments", fragments],
       ["creditPack", pack],

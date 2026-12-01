@@ -7,6 +7,8 @@ export const PROFILE_PATH = "/profile";
 const WALLET_HASH = "#wallet";
 export const WALLET_PATH = `${PROFILE_PATH}${WALLET_HASH}`;
 export const DEVICES_PATH = `${PROFILE_PATH}#devices`;
+export const PURCHASES_ID = "purchases";
+const PURCHASES_HASH = `${PROFILE_PATH}#${PURCHASES_ID}`.slice(PROFILE_PATH.length);
 const DEVICES_HASH = DEVICES_PATH.slice(PROFILE_PATH.length);
 export const DELETE_ACCOUNT_ID = "delete-account";
 export const DELETE_ACCOUNT_PATH = `${PROFILE_PATH}#${DELETE_ACCOUNT_ID}`;
@@ -24,6 +26,7 @@ export const PROFILE_TAB_HASH: Record<ProfileHubTab, string> = {
 const PROFILE_TAB_BY_HASH = new Map<string, ProfileHubTab>([
   ...(Object.entries(PROFILE_TAB_HASH) as [ProfileHubTab, string][]).map(([tab, hash]) => [hash, tab] as const),
   [DEVICES_HASH, "wallet"],
+  [PURCHASES_HASH, "wallet"],
   [DELETE_ACCOUNT_HASH, "settings"],
 ]);
 

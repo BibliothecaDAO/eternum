@@ -2,6 +2,7 @@ import { handlePayoutIdentity } from "./payout-identity";
 import { presentsOperatorToken, SHARE_PATH } from "@realms-world/identity";
 
 import { handleAccountDeletion } from "./account-deletion";
+import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
 import { handleChatRetention } from "./chat/retention";
 import { routeChat } from "./chat/routes";
@@ -17,6 +18,7 @@ import {
 import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { handleOperatorCredit } from "./fragment-credit";
+import { handleOperatorAward } from "./operator-credits";
 import { keepBrowser, noteBrowser } from "./browsers";
 import { ekuboQuote } from "./lords-price";
 import { handleFragmentPrice } from "./fragment-price";
@@ -41,6 +43,7 @@ import { handleOpeningProgress } from "./opening-progress";
 import { handleOrderIntent } from "./order-intent";
 import { readSeasonStart } from "./launch-calendar";
 import {
+  awardCodeMinterOf,
   giftSealWorldOf,
   handleGiftedSealCodes,
   handleOperatorSealCodes,
@@ -166,6 +169,17 @@ export const routeIdentityRequest = async (
       return json({ error: "too_many_attempts" }, 429);
     return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard));
   }
+  if (pathname === "/api/account/history") return handleAccountHistory(request, auth, env.DB);
+  if (pathname === "/api/operator/awards") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleOperatorAward(request, {
+      db: env.DB,
+      relay: env.VALUE_RELAY,
+      readEntitlements: shopEntitlementsOf(env, nowSeconds),
+      mintAwardCode: awardCodeMinterOf(env),
+      now: nowSeconds,
+    });
+  }
   if (pathname === "/api/seal-code/gifted")
     return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard, nowSeconds));
   if (pathname === "/api/operator/seal-codes") {
@@ -220,7 +234,7 @@ export const routeIdentityRequest = async (
   }
   if (pathname.startsWith(OPERATOR_CREDITS_PATH)) {
     if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
-    return handleOperatorCredit(request, env, pathname.slice(OPERATOR_CREDITS_PATH.length));
+    return handleOperatorCredit(request, env, pathname.slice(OPERATOR_CREDITS_PATH.length), nowSeconds);
   }
   if (pathname === "/api/operator/payout-identity" && request.method === "GET")
     return handlePayoutIdentity(request, env);
