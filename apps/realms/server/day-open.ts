@@ -55,14 +55,6 @@ const calendarOf = (game: DayOpenGame) => {
   };
 };
 
-/** The ids of the Frontier games in a day at `now`; a game between days, or not running, is left out. */
-export function runningFrontierGameIds(games: readonly DayOpenGame[], now: number): number[] {
-  return games
-    .filter((game) => game.mode === "frontier" && game.status !== "Ended" && game.status !== "Settled")
-    .filter((game) => dayOf(calendarOf(game), now) !== null)
-    .map((game) => game.game_id);
-}
-
 type NamedGameEntry = DayOpenGame & Pick<HeraldGameDirectoryEntry, "name">;
 
 export const openSeasonGameIds = (games: readonly NamedGameEntry[], now: number): number[] =>
