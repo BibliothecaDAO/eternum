@@ -70,7 +70,7 @@
   color: rgb(var(--hud-gold));
 }
 .victory-burst__figure[data-tone="bad"] {
-  color: rgb(var(--hud-bad));
+  color: var(--hud-bad);
 }
 @keyframes victory-burst-ring {
   from {

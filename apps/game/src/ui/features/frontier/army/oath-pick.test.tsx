@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   rerollsHeld: 0,
   canReroll: true,
   signer: { address: "0x111" },
+  gameStore: undefined as { get: () => undefined } | undefined,
   progress: {
     game_id: 1,
     explorer_id: 12n,
@@ -50,7 +51,7 @@ vi.mock("@/hooks/context/game-context", () => ({
   useGame: () => ({
     setup: {
       systemCalls: { choose_oath: state.chooseOath, reroll_oath: state.rerollOath },
-      store: { get: () => undefined },
+      store: state.gameStore,
     },
     account: { account: state.signer },
   }),
@@ -94,6 +95,7 @@ beforeEach(() => {
   root = createRoot(host);
   vi.clearAllMocks();
   state.fragments = 100;
+  state.gameStore = undefined;
   state.rerollsHeld = 0;
   state.canReroll = true;
   state.progress.oath_slots = 2;
@@ -110,6 +112,7 @@ afterEach(() => {
 });
 
 it("waits while the clear's Victory burst plays, and opens the moment a tap ends it", () => {
+  state.gameStore = { get: () => undefined };
   act(() =>
     root.render(
       <>
