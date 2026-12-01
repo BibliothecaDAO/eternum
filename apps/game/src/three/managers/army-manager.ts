@@ -1,4 +1,6 @@
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { ARMY_RELIC_MODELS, readArmyRelics } from "@/ui/features/frontier/relics/army-relics";
+import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
@@ -224,6 +226,7 @@ export class ArmyManager {
   private unsubscribePlayers?: () => void;
   private readonly unsubscribeArmyProjection: () => void;
   private unsubscribeExplorerTroopsPresentation?: () => void;
+  private unsubscribeArmyRelics?: () => void;
   private unsubscribeStructureOwnership?: () => void;
   private unsubscribeSides?: () => void;
   private unsubscribeTriumphVfx?: () => void;
@@ -290,6 +293,7 @@ export class ArmyManager {
       this.handleArmyProjectionChanges(projectionChangesForLayer(changes, activeMapLayer()));
     });
     this.subscribeToExplorerTroopsPresentation();
+    this.subscribeToArmyRelics();
     this.subscribeToStructureOwnership();
     // Whose an army is may read otherwise (the seats arrive, the viewer starts watching): every plate says it again.
     this.unsubscribeSides = onSidesChanged(() =>
@@ -325,6 +329,23 @@ export class ArmyManager {
     this.unsubscribePlayers = this.store && watchPlayerNames(() => this.refreshOwnerNames());
 
     this.unsubscribeChainTime = useChainTimeStore.subscribe(() => this.handleChainTimeAdvanceSafely());
+  }
+
+  private subscribeToArmyRelics(): void {
+    this.unsubscribeArmyRelics = this.store?.subscribe((changes) => {
+      if (changes.some((change) => ARMY_RELIC_MODELS.some((model) => model === change.model))) this.refreshArmyRelics();
+    });
+  }
+
+  private refreshArmyRelics(): void {
+    const store = this.store;
+    if (!store) return;
+    const gameId = configManager.getActiveGameId();
+    const now = useBlockTimestampStore.getState().currentBlockTimestamp;
+    this.armyPresentations.forEach((_army, entityId) => {
+      const running = readArmyRelics(store, gameId, entityId, now)?.running.map(({ kind }) => kind) ?? [];
+      this.armyModel.setEntityRelics(Number(entityId), running);
+    });
   }
 
   private subscribeToExplorerTroopsPresentation(): void {
@@ -543,6 +564,7 @@ export class ArmyManager {
   private handleChainTimeAdvance(): void {
     this.recomputeStaminaForAllArmies(getBlockTimestamp().currentDefaultTick);
     this.recomputeBattleTimersForAllArmies();
+    this.refreshArmyRelics();
   }
 
   // Debug army spawner state
@@ -2955,6 +2977,8 @@ ${
     this.unsubscribeArmyProjection();
     this.unsubscribeExplorerTroopsPresentation?.();
     this.unsubscribeExplorerTroopsPresentation = undefined;
+    this.unsubscribeArmyRelics?.();
+    this.unsubscribeArmyRelics = undefined;
     this.unsubscribeSides?.();
     this.unsubscribeSides = undefined;
     this.unsubscribeTriumphVfx?.();
