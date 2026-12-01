@@ -2651,9 +2651,13 @@ export const automationRefusal = (ordersAllowed: boolean, hydrated: boolean): st
 function figureStep(from: string, to: string): string;
 function figureStep(from: RankedWords | string, to: RankedWords | string): RankedWords | string;
 function figureStep(from: RankedWords | string, to: RankedWords | string): RankedWords | string {
-  if (typeof from === "string" && typeof to === "string") return `${from} → ${to}`;
-  return [...asRanked(from), " → ", ...asRanked(to)];
+  if (typeof from === "string" && typeof to === "string") return figureStepPieces(from, to).join(" ");
+  return [...asRanked(from), ` ${FIGURE_STEP_MARK} `, ...asRanked(to)];
 }
+
+const FIGURE_STEP_MARK = "→";
+
+export const figureStepPieces = (from: string, to: string): [string, string] => [from, `${FIGURE_STEP_MARK} ${to}`];
 
 /**
  * The castle's tree, read as a tree (the owner's pick, 20 October: "Branches"): its branches, how each node stands,
@@ -2841,8 +2845,8 @@ export const PICK_EFFECT_WORDS = {
   damageDealt: "Damage dealt",
   damageTaken: "Damage taken",
   damageTakenScope: (scope: string) => `Damage taken ${scope}`,
-  staminaRecovery: `${STAMINA_TITLE} recovery`,
-  oathStaminaRecovery: `${STAMINA} recovery`,
+  staminaRegen: `${STAMINA_TITLE} regen`,
+  oathStaminaRegen: `${STAMINA} regen`,
   clearedSiteRewards: `Cleared site ${LABOR.toLowerCase()} & ${ESSENCE}`,
   battleDamageDealt: "battle damage dealt",
   battleDamageTaken: "battle damage taken",
@@ -2858,7 +2862,8 @@ export const PICK_EFFECT_WORDS = {
   detectionUnit: "reveals guarantee a find",
   skillDamage: (below: string) => `damage below ${below} ${STAMINA}`,
   revealRewards: "tile reveal rewards",
-  titansMaxGain: `max ${STAMINA} & now`,
+  titansMax: (from: string, to: string) => `max ${STAMINA} (${figureStep(from, to)})`,
+  titansMaxGain: `max ${STAMINA}`,
   deepPoison: `${DEEP} poison drain`,
   deepPoisonTitle: DEEP_WORDS.poisonTitle,
   deepPoisonTroops: (troops: number) => `${DEEP} poison −${formatExact(troops)} troops / tick`,

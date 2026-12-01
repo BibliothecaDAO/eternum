@@ -5,6 +5,7 @@ import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { usePickEffectBase } from "../pick-effect-text";
 import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
+import { OathHeroFigure } from "./oath-hero-figure";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { ARMY_INSPECT_WORDS, RESEARCH_TREE } from "@/ui/design-system/kit/words";
 import { configManager, OATH_SLOTS_MAX } from "@bibliothecadao/eternum";
@@ -37,7 +38,9 @@ export function ArmyOathEffects({ explorerId }: { explorerId: number }) {
       {held.oaths.map(({ name, badge }) => (
         <li key={name} className="oath-effects__row">
           <b className="oath-effects__name">{name}</b>
-          <span className="oath-effects__hero">{badge.hero}</span>
+          <span className="oath-effects__hero">
+            <OathHeroFigure hero={badge.hero} />
+          </span>
           <span className="oath-effects__unit">{badge.unit}</span>
         </li>
       ))}
