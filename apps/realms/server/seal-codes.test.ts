@@ -713,9 +713,13 @@ it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only 
 
 const SHARD_URL = "https://herald.realms.test";
 
+const PRODUCTION_CHAIN = "0x50524f44554354494f4e5f31386561636232303030656234313063";
+
 const giftShard = async () => {
   const { db } = await sealCodes([]);
-  await db.prepare(`INSERT INTO "shards" ("slot", "url", "chainId") VALUES (1, '${SHARD_URL}', '0x1')`).run();
+  await db
+    .prepare(`INSERT INTO "shards" ("slot", "url", "chainId") VALUES (1, '${SHARD_URL}', '${PRODUCTION_CHAIN}')`)
+    .run();
   await recordApprovedAccount(db, "0xa1", PLAYER);
   await recordApprovedAccount(db, "0xb2", "0xb2");
   const listed = (game_id: number, name: string, status: string, mode = "frontier") => ({
@@ -742,7 +746,7 @@ const giftShard = async () => {
   const fetchShard = vi.fn<typeof fetch>(async (input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (down.has(url.pathname)) return Response.json({ error: "unavailable" }, { status: 503 });
-    if (url.pathname === "/games") return Response.json({ chain: "0x1", games });
+    if (url.pathname === "/games") return Response.json({ chain: PRODUCTION_CHAIN, games });
     const gameId = Number(/^\/games\/(\d+)\/gift-seals$/.exec(url.pathname)![1]);
     const buyer = url.searchParams.get("buyer");
     const rows = purchases.get(gameId) ?? [];
@@ -770,10 +774,10 @@ const giftShard = async () => {
 };
 
 const EVERY_FRONTIER_GIFT = [
-  { event: "gift:0x1:1:1", owner: PLAYER },
-  { event: "gift:0x1:2:1", owner: PLAYER },
-  { event: "gift:0x1:3:1", owner: "0xb2" },
-  { event: "gift:0x1:4:1", owner: PLAYER },
+  { event: `gift:${PRODUCTION_CHAIN}:1:1`, owner: PLAYER },
+  { event: `gift:${PRODUCTION_CHAIN}:2:1`, owner: PLAYER },
+  { event: `gift:${PRODUCTION_CHAIN}:3:1`, owner: "0xb2" },
+  { event: `gift:${PRODUCTION_CHAIN}:4:1`, owner: PLAYER },
 ];
 
 it("mints every confirmed gift Seal purchase once with no player asking: a live season's, a rehearsal's, an ended and a settled game's", async () => {
@@ -785,7 +789,7 @@ it("mints every confirmed gift Seal purchase once with no player asking: a live 
 
   purchases.get(4)!.push({ id: "2", buyer: "0xb2" });
   await mintBoughtGiftSeals(world);
-  expect(await minted()).toEqual([...EVERY_FRONTIER_GIFT, { event: "gift:0x1:4:2", owner: "0xb2" }]);
+  expect(await minted()).toEqual([...EVERY_FRONTIER_GIFT, { event: `gift:${PRODUCTION_CHAIN}:4:2`, owner: "0xb2" }]);
 });
 
 it("keeps minting the games that answer while one is down, and mints that game's purchases once it answers", async () => {
@@ -797,7 +801,7 @@ it("keeps minting the games that answer while one is down, and mints that game's
   down.clear();
   down.add("/games/3/gift-seals");
   await expect(mintBoughtGiftSeals(world)).rejects.toThrow("gift_seals_unread: 3");
-  expect(await minted()).toEqual(EVERY_FRONTIER_GIFT.filter(({ event }) => event !== "gift:0x1:3:1"));
+  expect(await minted()).toEqual(EVERY_FRONTIER_GIFT.filter(({ event }) => event !== `gift:${PRODUCTION_CHAIN}:3:1`));
 
   down.clear();
   await mintBoughtGiftSeals(world);
@@ -810,14 +814,14 @@ it("does not fail for a settled game it cannot read, and fails naming only a run
   const unread = (gameId: number, settled: boolean) =>
     JSON.stringify({
       event: "gift_seals_unread",
-      chainId: "0x1",
+      chainId: PRODUCTION_CHAIN,
       gameId,
       settled,
       error: "Error: gift_seals_http_503",
     });
   down.add("/games/4/gift-seals");
   await mintBoughtGiftSeals(world);
-  expect(await minted()).toEqual(EVERY_FRONTIER_GIFT.filter(({ event }) => event !== "gift:0x1:4:1"));
+  expect(await minted()).toEqual(EVERY_FRONTIER_GIFT.filter(({ event }) => event !== `gift:${PRODUCTION_CHAIN}:4:1`));
   expect(logged.mock.calls).toEqual([[unread(4, true)]]);
 
   logged.mockClear();
@@ -837,9 +841,9 @@ it("lists a buyer's own codes at once for a rehearsal and a settled game, and mi
   const listed = await handleGiftedSealCodes(new Request("https://realms.test/api/seal-code/gifted"), auth, world);
   const { gifts } = (await listed.json()) as { gifts: { eventId: string; gameId: number; code: string | null }[] };
   expect(gifts.map(({ eventId, gameId }) => [eventId, gameId])).toEqual([
-    ["gift:0x1:1:1", 1],
-    ["gift:0x1:2:1", 2],
-    ["gift:0x1:4:1", 4],
+    [`gift:${PRODUCTION_CHAIN}:1:1`, 1],
+    [`gift:${PRODUCTION_CHAIN}:2:1`, 2],
+    [`gift:${PRODUCTION_CHAIN}:4:1`, 4],
   ]);
   for (const { code } of gifts) expect(code).toEqual(expect.stringMatching(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/));
   expect(await minted()).toEqual(EVERY_FRONTIER_GIFT.filter(({ owner }) => owner === PLAYER));
@@ -852,7 +856,7 @@ it("mints nothing for a buyer no player account is recorded for, and mints it on
   expect(await minted()).toEqual(EVERY_FRONTIER_GIFT);
   await recordApprovedAccount(world.db, "0xd4", "0xc3");
   await mintBoughtGiftSeals(world);
-  expect(await minted()).toContainEqual({ event: "gift:0x1:1:2", owner: "0xc3" });
+  expect(await minted()).toContainEqual({ event: `gift:${PRODUCTION_CHAIN}:1:2`, owner: "0xc3" });
 });
 
 it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Herald gift-seal responses, still listing the stored codes", async () => {
