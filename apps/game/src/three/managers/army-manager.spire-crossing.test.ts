@@ -92,4 +92,3 @@ describe("an army through its spire", () => {
     );
   });
 });
-
