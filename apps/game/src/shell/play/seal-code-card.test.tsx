@@ -233,5 +233,5 @@ it("names the season a code typed again was used for", async () => {
     redeemed: { kind: "seal", queued: false, season: SEASON },
   });
   await submitCode(container);
-  await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.usedFor("Season 3")));
+  await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.usedFor(3)));
 });
