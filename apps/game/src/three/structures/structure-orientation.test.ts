@@ -97,14 +97,4 @@ describe("cosmetic skins inherit the facing of their model family", () => {
       }
     }
   });
-
-  it("does not give standalone attachments the facing of the realm they attach to", () => {
-    const attachments = getCosmeticRegistry().filter(
-      (entry) => entry.category === "attachment" && entry.appliesTo.includes(realmTarget),
-    );
-    expect(attachments.length).toBeGreaterThan(0);
-    for (const attachment of attachments) {
-      expect(resolveStructureRotationY(attachment.assetPaths, 1.25)).toBe(1.25);
-    }
-  });
 });

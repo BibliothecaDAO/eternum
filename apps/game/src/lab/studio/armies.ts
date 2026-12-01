@@ -149,7 +149,6 @@ export class StudioArmies {
     reconcileClipTroopArmyRepresentations({
       activeEntityIds: this.articulated,
       readyEntityIds: this.ready,
-      setLegacyAttachmentsVisible: () => {},
       setLegacyModelVisible: (entityId, visible) => this.model.setEntityRepresentationVisible(entityId, visible),
     });
     this.model.flushInstanceUploads();

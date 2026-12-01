@@ -15,10 +15,7 @@ import {
   resolveClipTroopModel,
   type ClipTroopArmyPresentation,
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
-import {
-  CLIP_TROOP_ATTACHMENT_SLOTS,
-  reconcileClipTroopArmyRepresentations,
-} from "@/three/characters/clip-troops/clip-troop-army-representation";
+import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
 import { ASPECT_HEX } from "@/tokens";
 import { resolveTroopHeraldry } from "@/three/characters/clip-troops/troop-heraldry";
@@ -77,8 +74,7 @@ import { AspectId, BiomeType, ID, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType
 import { getEntityName } from "@bibliothecadao/eternum";
 import { Color, Euler, Scene, Vector3 } from "three";
 import { env } from "../../../env";
-import type { AttachmentTransform, CosmeticAttachmentTemplate } from "../cosmetics";
-import { CosmeticAttachmentManager, resolveArmyCosmetic, resolveArmyMountTransforms } from "../cosmetics";
+import { resolveArmyCosmetic } from "../cosmetics";
 import { ArmyData, RenderChunkSize } from "../types";
 import {
   getHexForWorldPosition,
@@ -92,8 +88,6 @@ import { trackGuiFolder, type TrackableGuiFolder } from "../utils/gui-folder-lif
 import { getBattleTimerLeft, getCombatAngles } from "../utils/combat-directions";
 import { MemoryMonitor } from "../utils/memory-monitor";
 import type { HoverLabelShowResult } from "./hover-label-show-result";
-import { removeArmyAttachmentsIfTracked, syncArmyAttachmentState } from "./army-attachment-state";
-import { syncArmyAttachmentTransformState } from "./army-attachment-transforms";
 import { destroyArmyManagerOwnedResources } from "./army-manager-ownership-lifecycle";
 import { FXManager } from "./fx-manager";
 import { armyPathColour } from "./army-path-colour";
@@ -233,16 +227,12 @@ export class ArmyManager {
   private unsubscribeSides?: () => void;
   private unsubscribeTriumphVfx?: () => void;
   private readonly armyProjectionSyncs = new Map<ID, Promise<void>>();
-  private attachmentManager: CosmeticAttachmentManager;
   private readonly activeClipTroopEntityIds = new Set<number>();
   private readonly desiredClipTroopEntityIds = new Set<number>();
   private readonly readyClipTroopEntityIds = new Set<number>();
   private readonly clipTroopArmyLayer: ClipTroopArmyLayer;
   private readonly clipTroopPresentations = new Map<number, ClipTroopArmyPresentation>();
   private readonly clipTroopPresentationBuffer: ClipTroopArmyPresentation[] = [];
-  private armyAttachmentSignatures: Map<number, string> = new Map();
-  private activeArmyAttachmentEntities: Set<number> = new Set();
-  private armyAttachmentTransformScratch = new Map<string, AttachmentTransform>();
   /** The route each of the player's armies was last ordered along, held until its facts move it (expectOrderedRoute). */
   private orderedRoutes = new Map<ID, OrderedRoute>();
   private chunkStride: number;
@@ -263,11 +253,8 @@ export class ArmyManager {
   private guiFolders: TrackableGuiFolder[] = [];
 
   // Reusable objects for memory optimization
-  private readonly tempCosmeticPosition: Vector3 = new Vector3();
   private readonly tempCompactLabelPosition: Vector3 = new Vector3();
   private readonly tempWorldPosition: Vector3 = new Vector3();
-  private readonly setClipTroopFallbackAttachmentVisibility = (entityId: number, visible: boolean) =>
-    this.attachmentManager.setAttachmentSlotsVisible(entityId, CLIP_TROOP_ATTACHMENT_SLOTS, visible);
   private readonly setClipTroopFallbackModelVisibility = (entityId: number, visible: boolean) =>
     this.armyModel.setEntityRepresentationVisible(entityId, visible);
 
@@ -297,7 +284,6 @@ export class ArmyManager {
     this.visibilityManager = visibilityManager;
     this.hexagonScene = hexagonScene;
     this.fxManager = new FXManager(scene, 1, { compilePipelines });
-    this.attachmentManager = new CosmeticAttachmentManager(scene, compilePipelines);
     this.store = gameContext?.store as NativeFactStore | undefined;
     this.unsubscribeArmyProjection = worldSpatialProjection.subscribeArmies((changes) => {
       this.handleArmyProjectionChanges(projectionChangesForLayer(changes, activeMapLayer()));
@@ -1106,8 +1092,6 @@ export class ArmyManager {
     this.visibleArmyPresentationDirty = false;
     this.visibleArmyBuffersDirty = false;
     setWorldmapRenderGauge("visibleArmies", this.visibleArmyOrder.length);
-    this.syncVisibleArmyAttachments();
-    this.updateArmyAttachmentTransforms();
     if (shouldFlushBuffers) {
       this.updateVisibleArmyBuffers();
     }
@@ -1177,7 +1161,6 @@ export class ArmyManager {
     army.cosmeticId = cosmeticPresentation.cosmeticId;
     army.cosmeticAssetPaths = cosmeticPresentation.cosmeticAssetPaths;
     army.usesFallbackCosmeticSkin = cosmeticPresentation.usesFallbackCosmeticSkin;
-    army.attachments = cosmeticPresentation.attachments;
     if (cosmeticPresentation.cosmeticAssignment) {
       this.armyModel.assignCosmeticToEntity(numericId, cosmeticPresentation.cosmeticAssignment);
     } else if (cosmeticPresentation.clearCosmeticAssignment) {
@@ -1247,7 +1230,6 @@ export class ArmyManager {
     this.pathRenderer.removePath(numericId);
     const shouldNotifyMovementVisualCancel =
       options?.notifyMovementVisualCancel === true || this.armyModel.isEntityMoving(numericId);
-    this.removeTrackedArmyAttachments(entityId);
 
     // Clean up movement source bucket before freeing the slot, since
     // freeInstanceSlot kills the movement callback that would normally do this
@@ -1359,76 +1341,6 @@ export class ArmyManager {
   private syncVisibleSlots(): void {
     this.armyModel.setVisibleSlots(this.visibleArmyIndices.values());
     this.plates.retainOnly(this.visibleArmyIndices.keys());
-  }
-
-  private getAttachmentSignature(templates: CosmeticAttachmentTemplate[]): string {
-    if (templates.length === 0) {
-      return "";
-    }
-    return templates
-      .map((template) => `${template.id}:${template.slot ?? ""}`)
-      .toSorted((a, b) => (a > b ? 1 : a < b ? -1 : 0))
-      .join("|");
-  }
-
-  private syncVisibleArmyAttachments(): void {
-    syncArmyAttachmentState({
-      visibleArmies: this.visibleArmyRecords(),
-      activeArmyAttachmentEntities: this.activeArmyAttachmentEntities,
-      armyAttachmentSignatures: this.armyAttachmentSignatures,
-      toNumericId: (entityId) => this.toNumericId(entityId),
-      getAttachmentSignature: (templates) => this.getAttachmentSignature(templates),
-      spawnAttachments: (entityId, templates) => this.spawnArmyAttachments(entityId, templates),
-      removeAttachments: (entityId) => this.attachmentManager.removeAttachments(entityId),
-    });
-  }
-
-  private updateArmyAttachmentTransforms() {
-    if (this.activeArmyAttachmentEntities.size === 0) {
-      return;
-    }
-
-    for (const army of this.visibleArmyRecords()) {
-      const entityId = this.toNumericId(army.entityId);
-      // Phase 3.2: skip non-attachment armies before building the input object.
-      if (!this.activeArmyAttachmentEntities.has(entityId)) {
-        continue;
-      }
-      const instanceData = this.armyModel.getInstanceData(entityId);
-      syncArmyAttachmentTransformState({
-        entityId,
-        army,
-        instanceData,
-        activeArmyAttachmentEntities: this.activeArmyAttachmentEntities,
-        tempPosition: this.tempCosmeticPosition,
-        scale: this.scale,
-        attachmentTransformScratch: this.armyAttachmentTransformScratch,
-        getWorldPositionInto: (out, hexCoords) => this.getArmyWorldPositionInto(out, hexCoords),
-        resolveBiome: (x, y) => this.groundBiomeOrLand(x, y),
-        getModelTypeForEntity: (trackedEntityId, category, tier, biome) =>
-          this.armyModel.getModelTypeForEntity(trackedEntityId, category, tier, biome),
-        resolveMountTransforms: (modelType, baseTransform, scratch) =>
-          resolveArmyMountTransforms(modelType, baseTransform, scratch),
-        updateAttachmentTransforms: (trackedEntityId, baseTransform, mountTransforms) =>
-          this.attachmentManager.updateAttachmentTransforms(trackedEntityId, baseTransform, mountTransforms),
-      });
-    }
-  }
-
-  private removeTrackedArmyAttachments(entityId: ID): void {
-    removeArmyAttachmentsIfTracked({
-      entityId: this.toNumericId(entityId),
-      activeArmyAttachmentEntities: this.activeArmyAttachmentEntities,
-      armyAttachmentSignatures: this.armyAttachmentSignatures,
-      removeAttachments: (trackedEntityId) => this.attachmentManager.removeAttachments(trackedEntityId),
-    });
-  }
-
-  private spawnArmyAttachments(entityId: number, templates: CosmeticAttachmentTemplate[]): void {
-    this.attachmentManager.spawnAttachments(entityId, templates);
-    if (this.activeClipTroopEntityIds.has(entityId)) {
-      this.attachmentManager.setAttachmentSlotsVisible(entityId, CLIP_TROOP_ATTACHMENT_SLOTS, false);
-    }
   }
 
   private async executeRenderForChunk(chunkKey: string, options?: ManagerChunkUpdateOptions): Promise<void> {
@@ -1809,7 +1721,6 @@ export class ArmyManager {
         cosmeticId: cosmetic.skin.cosmeticId,
         cosmeticAssetPaths,
         usesFallbackCosmeticSkin: cosmetic.skin.isFallback,
-        attachments: cosmetic.attachments,
         color,
         category: params.category,
         tier: params.tier,
@@ -2010,7 +1921,6 @@ export class ArmyManager {
 
     const numericEntityId = this.toNumericId(entityId);
     if (this.armyPresentations.get(entityId)?.isMine) presentResult(`army-gone:${numericEntityId}`);
-    this.removeTrackedArmyAttachments(entityId);
 
     // Monitor memory usage before removing army
     this.memoryMonitor?.getCurrentStats(`removeArmy-${entityId}`);
@@ -2304,7 +2214,6 @@ export class ArmyManager {
     this.updateClipTroopArmies(animationContext);
     if (!animationsPaused) this.clipTroopArmyLayer.update(deltaTime);
 
-    // One pass owns moving labels and attachment transforms.
     this.updateVisibleArmyPresentation();
     this.syncArmyBoundsForMovementState();
     this.armyModel.flushInstanceUploads();
@@ -2395,7 +2304,6 @@ export class ArmyManager {
     reconcileClipTroopArmyRepresentations({
       activeEntityIds: this.activeClipTroopEntityIds,
       readyEntityIds: this.readyClipTroopEntityIds,
-      setLegacyAttachmentsVisible: this.setClipTroopFallbackAttachmentVisibility,
       setLegacyModelVisible: this.setClipTroopFallbackModelVisibility,
     });
   }
@@ -2594,43 +2502,15 @@ export class ArmyManager {
     this.armyModel.applyPendingBounds();
   }
 
-  /** Moving labels and attachments follow the same live model instances in one pass. */
   private updateVisibleArmyPresentation() {
-    const hasActiveAttachments = this.activeArmyAttachmentEntities.size > 0;
-    const hasMovingArmies = this.hasMovingArmies();
-
-    if (!hasActiveAttachments && !hasMovingArmies) {
+    if (!this.hasMovingArmies()) {
       return;
     }
 
     for (const army of this.visibleArmyRecords()) {
-      const numericEntityId = this.toNumericId(army.entityId);
-      const instanceData = this.armyModel.getInstanceData(numericEntityId);
-
+      const instanceData = this.armyModel.getInstanceData(this.toNumericId(army.entityId));
       if (instanceData?.isMoving) {
         this.moveArmyCompactLabel(army.entityId, instanceData.position);
-      }
-
-      // Only attachment-bearing armies need the sync, so hoist the membership check here to avoid allocating the
-      // input object and delegate closures for every visible army each frame.
-      if (hasActiveAttachments && this.activeArmyAttachmentEntities.has(numericEntityId)) {
-        syncArmyAttachmentTransformState({
-          entityId: numericEntityId,
-          army,
-          instanceData,
-          activeArmyAttachmentEntities: this.activeArmyAttachmentEntities,
-          tempPosition: this.tempCosmeticPosition,
-          scale: this.scale,
-          attachmentTransformScratch: this.armyAttachmentTransformScratch,
-          getWorldPositionInto: (out, hexCoords) => this.getArmyWorldPositionInto(out, hexCoords),
-          resolveBiome: (x, y) => this.groundBiomeOrLand(x, y),
-          getModelTypeForEntity: (trackedEntityId, category, tier, biome) =>
-            this.armyModel.getModelTypeForEntity(trackedEntityId, category, tier, biome),
-          resolveMountTransforms: (modelType, baseTransform, scratch) =>
-            resolveArmyMountTransforms(modelType, baseTransform, scratch),
-          updateAttachmentTransforms: (trackedEntityId, baseTransform, mountTransforms) =>
-            this.attachmentManager.updateAttachmentTransforms(trackedEntityId, baseTransform, mountTransforms),
-        });
       }
     }
   }
@@ -3118,10 +2998,6 @@ ${
 
     // Tear down FX to avoid lingering RAF loops and textures
     this.fxManager.destroy();
-
-    this.attachmentManager.clear();
-    this.activeArmyAttachmentEntities.clear();
-    this.armyAttachmentSignatures.clear();
 
     this.plates.dispose();
 

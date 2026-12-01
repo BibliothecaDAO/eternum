@@ -1,5 +1,5 @@
 import { StructureType } from "@bibliothecadao/types";
-import { Euler, Object3D, Vector3 } from "three";
+import { Object3D, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { applyVisibleStructurePresentation, PLATE_CLEARANCE } from "./structure-visible-presentation";
@@ -15,19 +15,9 @@ const plateOver = (modelHeight: number, structureType = StructureType.Camp): Vec
     dummy: new Object3D(),
     scratchPosition: new Vector3(),
     scratchCompactLabelPosition: new Vector3(),
-    tempCosmeticPosition: new Vector3(),
-    tempCosmeticRotation: new Euler(),
     getWorldPositionForHexCoordsInto: (col, row, target) => target.set(col, TILE_HEIGHT, row),
     resolveModelHeight: () => modelHeight,
     syncCompactLabel: (_structure, position) => (plate = position.clone()),
-    resolveAttachments: () => [],
-    getAttachmentSignature: () => "",
-    activeAttachmentEntities: new Set(),
-    attachmentSignatures: new Map(),
-    spawnAttachments: () => {},
-    removeAttachments: () => {},
-    resolveMountTransforms: () => undefined,
-    updateAttachmentTransforms: () => {},
   });
   return plate!;
 };

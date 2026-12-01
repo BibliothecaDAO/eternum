@@ -331,7 +331,6 @@ describe("Frontier camp and supply post models", () => {
     const unmount = vi.fn();
     const triggerCombat = vi.fn();
     const manager = Object.assign(bindManager(new Map([[StructureType.Ruin, new Map([[expectedIndex, ruinModel]])]])), {
-      activeStructureAttachmentEntities: new Set<number>(),
       shouldDiscardVisibleStructurePass: () => false,
       hasCosmeticSkin: () => false,
       beastLayerOf: () => 0,
@@ -406,7 +405,6 @@ describe("Frontier camp and supply post models", () => {
         base.dummy.scale.set(1, 1, 1);
         base.dummy.updateMatrix();
       },
-      activeStructureAttachmentEntities: new Set<number>(),
       shouldDiscardVisibleStructurePass: () => false,
       hasCosmeticSkin: () => false,
       beastLayerOf: () => 0,
@@ -576,7 +574,6 @@ describe("Frontier camp and supply post models", () => {
         },
         updateTimedLabelTracking: vi.fn(),
         compactLabelIds: new Set<number>(),
-        activeStructureAttachmentEntities: new Set<number>(),
         beastLayerOf: () => 0,
         applyPendingModelBounds: vi.fn(),
         finalizeVisibleStructurePass: vi.fn(),
@@ -699,9 +696,6 @@ it("draws nothing on a cleared site: no model and no plate, and takes away the p
     resolveStructureCompactLabelPosition: () => new Vector3(),
     requestVisibleStructuresRefreshForEntities: vi.fn(),
     plates,
-    attachmentManager: { removeAttachments: vi.fn() },
-    activeStructureAttachmentEntities: new Set(),
-    structureAttachmentSignatures: new Map(),
     structuresWithActiveTimedLabels: new Set(),
     incomingTroopArrivalsByStructure: new Map(),
     battleDirectionsByStructure: new Map(),

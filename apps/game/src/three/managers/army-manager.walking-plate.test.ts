@@ -37,8 +37,6 @@ const managerWithVisibleArmy = (stamina: number) => {
     visibleArmyIndices: new Map([[ARMY, 0]]),
     movingArmySourceBuckets: new Map(),
     movementStartListeners: new Map(),
-    activeArmyAttachmentEntities: new Set(),
-    armyAttachmentSignatures: new Map(),
     staminaUnresolved: new Set(),
     contentLadder: { labels: true },
     labelPriorityContext: {},

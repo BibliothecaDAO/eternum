@@ -7,9 +7,7 @@ import type { CosmeticRegistryEntry, CosmeticResolutionResult } from "./types";
 interface GlobalOverrideState {
   enabled: boolean;
   armyCosmeticId: string | null;
-  armyAttachmentId: string | null;
   structureCosmeticId: string | null;
-  structureAttachmentId: string | null;
 }
 
 /**
@@ -23,16 +21,12 @@ class CosmeticDebugController {
   private state: GlobalOverrideState = {
     enabled: false,
     armyCosmeticId: null,
-    armyAttachmentId: null,
     structureCosmeticId: null,
-    structureAttachmentId: null,
   };
 
   private guiFolder!: GUI;
   private armyOptions: Record<string, string> = {};
-  private armyAttachmentOptions: Record<string, string> = {};
   private structureOptions: Record<string, string> = {};
-  private structureAttachmentOptions: Record<string, string> = {};
 
   constructor(private readonly root: GUI) {
     this.buildOptions();
@@ -44,25 +38,13 @@ class CosmeticDebugController {
     const registry = getCosmeticRegistry();
 
     this.armyOptions = { None: "" };
-    this.armyAttachmentOptions = { None: "" };
     this.structureOptions = { None: "" };
-    this.structureAttachmentOptions = { None: "" };
 
     registry.forEach((entry) => {
       if (entry.category === "army-skin") {
         this.armyOptions[entry.id] = entry.id;
       } else if (entry.category === "structure-skin") {
         this.structureOptions[entry.id] = entry.id;
-      } else if (entry.category === "attachment") {
-        // Check if attachment applies to armies or structures
-        const appliesToArmy = entry.appliesTo.some((target) => target.startsWith("army:"));
-        const appliesToStructure = entry.appliesTo.some((target) => target.startsWith("structure:"));
-        if (appliesToArmy) {
-          this.armyAttachmentOptions[entry.id] = entry.id;
-        }
-        if (appliesToStructure) {
-          this.structureAttachmentOptions[entry.id] = entry.id;
-        }
       }
     });
   }
@@ -76,20 +58,12 @@ class CosmeticDebugController {
     // Army controls
     const armyFolder = this.guiFolder.addFolder("Army");
     armyFolder.add(this.state, "armyCosmeticId", this.armyOptions).name("Skin").onChange(this.onStateChange.bind(this));
-    armyFolder
-      .add(this.state, "armyAttachmentId", this.armyAttachmentOptions)
-      .name("Attachment")
-      .onChange(this.onStateChange.bind(this));
 
     // Structure controls
     const structureFolder = this.guiFolder.addFolder("Structure");
     structureFolder
       .add(this.state, "structureCosmeticId", this.structureOptions)
       .name("Skin")
-      .onChange(this.onStateChange.bind(this));
-    structureFolder
-      .add(this.state, "structureAttachmentId", this.structureAttachmentOptions)
-      .name("Attachment")
       .onChange(this.onStateChange.bind(this));
 
     this.guiFolder.add({ clear: () => this.clearOverrides() }, "clear").name("Clear Overrides");
@@ -98,12 +72,7 @@ class CosmeticDebugController {
   }
 
   private onStateChange(): void {
-    const idsToPreload = [
-      this.state.armyCosmeticId,
-      this.state.armyAttachmentId,
-      this.state.structureCosmeticId,
-      this.state.structureAttachmentId,
-    ].filter(Boolean) as string[];
+    const idsToPreload = [this.state.armyCosmeticId, this.state.structureCosmeticId].filter(Boolean) as string[];
 
     idsToPreload.forEach((id) => {
       const entry = findCosmeticById(id);
@@ -113,9 +82,7 @@ class CosmeticDebugController {
     console.debug("[CosmeticsDebug] State changed:", {
       enabled: this.state.enabled,
       armySkin: this.state.armyCosmeticId,
-      armyAttachment: this.state.armyAttachmentId,
       structureSkin: this.state.structureCosmeticId,
-      structureAttachment: this.state.structureAttachmentId,
     });
   }
 
@@ -169,40 +136,6 @@ class CosmeticDebugController {
         console.log(`[CosmeticsDebug] Structure cosmetic set to: ${cosmeticId}`);
       },
 
-      setArmyAttachment(cosmeticId: string): void {
-        const entry = findCosmeticById(cosmeticId);
-        if (!entry) {
-          console.error(`[CosmeticsDebug] Cosmetic not found: ${cosmeticId}`);
-          return;
-        }
-        if (entry.category !== "attachment") {
-          console.error(`[CosmeticsDebug] ${cosmeticId} is not an attachment`);
-          return;
-        }
-        controller.state.armyAttachmentId = cosmeticId;
-        controller.state.enabled = true;
-        ensureCosmeticAsset(entry);
-        controller.guiFolder?.controllersRecursive().forEach((c) => c.updateDisplay());
-        console.log(`[CosmeticsDebug] Army attachment set to: ${cosmeticId}`);
-      },
-
-      setStructureAttachment(cosmeticId: string): void {
-        const entry = findCosmeticById(cosmeticId);
-        if (!entry) {
-          console.error(`[CosmeticsDebug] Cosmetic not found: ${cosmeticId}`);
-          return;
-        }
-        if (entry.category !== "attachment") {
-          console.error(`[CosmeticsDebug] ${cosmeticId} is not an attachment`);
-          return;
-        }
-        controller.state.structureAttachmentId = cosmeticId;
-        controller.state.enabled = true;
-        ensureCosmeticAsset(entry);
-        controller.guiFolder?.controllersRecursive().forEach((c) => c.updateDisplay());
-        console.log(`[CosmeticsDebug] Structure attachment set to: ${cosmeticId}`);
-      },
-
       clear(): void {
         controller.clearOverrides();
       },
@@ -223,12 +156,6 @@ class CosmeticDebugController {
           .map((e) => e.id);
       },
 
-      listAttachments(): string[] {
-        return getCosmeticRegistry()
-          .filter((e) => e.category === "attachment")
-          .map((e) => e.id);
-      },
-
       status(): GlobalOverrideState {
         return { ...controller.state };
       },
@@ -240,14 +167,11 @@ CosmeticsDebug Console API:
 CosmeticsDebug.enable()                  - Enable override mode
 CosmeticsDebug.disable()                 - Disable override mode
 CosmeticsDebug.setArmy(id)               - Set global army skin override
-CosmeticsDebug.setArmyAttachment(id)     - Set global army attachment override
 CosmeticsDebug.setStructure(id)          - Set global structure skin override
-CosmeticsDebug.setStructureAttachment(id)- Set global structure attachment override
 CosmeticsDebug.clear()                   - Clear all overrides
 CosmeticsDebug.listRegistry()            - List all registered cosmetics
 CosmeticsDebug.listArmySkins()           - List army skin IDs
 CosmeticsDebug.listStructureSkins()      - List structure skin IDs
-CosmeticsDebug.listAttachments()         - List attachment IDs
 CosmeticsDebug.status()                  - Show current override state
 CosmeticsDebug.help()                    - Show this help
         `);
@@ -260,9 +184,7 @@ CosmeticsDebug.help()                    - Show this help
   clearOverrides(): void {
     this.state.enabled = false;
     this.state.armyCosmeticId = null;
-    this.state.armyAttachmentId = null;
     this.state.structureCosmeticId = null;
-    this.state.structureAttachmentId = null;
     this.guiFolder?.controllersRecursive().forEach((c) => c.updateDisplay());
     console.log("[CosmeticsDebug] Overrides cleared");
   }
@@ -285,31 +207,20 @@ CosmeticsDebug.help()                    - Show this help
     if (!this.state.enabled) return undefined;
 
     const skinId = params.kind === "army" ? this.state.armyCosmeticId : this.state.structureCosmeticId;
-    const attachmentId = params.kind === "army" ? this.state.armyAttachmentId : this.state.structureAttachmentId;
-
-    // Need at least a skin or attachment override to return a result
-    if (!skinId && !attachmentId) return undefined;
-
     const skinEntry = skinId ? findCosmeticById(skinId) : undefined;
-    const attachmentEntry = attachmentId ? findCosmeticById(attachmentId) : undefined;
-
-    if (skinEntry) ensureCosmeticAsset(skinEntry);
-    if (attachmentEntry) ensureCosmeticAsset(attachmentEntry);
-
-    // Collect attachments from both skin and attachment override
-    const attachments = [...(skinEntry?.attachments ?? []), ...(attachmentEntry?.attachments ?? [])];
+    if (!skinEntry) return undefined;
+    ensureCosmeticAsset(skinEntry);
 
     return {
       skin: {
-        cosmeticId: skinEntry?.id ?? attachmentEntry?.id ?? "debug-override",
-        assetPaths: skinEntry?.assetPaths ?? attachmentEntry?.assetPaths ?? [],
+        cosmeticId: skinEntry.id,
+        assetPaths: skinEntry.assetPaths,
         isFallback: false,
-        modelKey: skinEntry?.id ?? params.target,
-        modelType: (skinEntry?.metadata?.baseModelType as any) ?? undefined,
+        modelKey: skinEntry.id,
+        modelType: (skinEntry.metadata?.baseModelType as any) ?? undefined,
         registryEntry: skinEntry,
       },
-      attachments,
-      metadata: skinEntry?.metadata,
+      metadata: skinEntry.metadata,
     };
   }
 }

@@ -44,8 +44,6 @@ const managerWithForeignArmy = () => {
     movingArmySourceBuckets: new Map(),
     movementStartListeners: new Map(),
     movementCompleteListeners: new Map(),
-    activeArmyAttachmentEntities: new Set(),
-    armyAttachmentSignatures: new Map(),
     staminaUnresolved: new Set(),
     contentLadder: { labels: false },
     labelPriorityContext: {},

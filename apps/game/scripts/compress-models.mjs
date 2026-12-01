@@ -20,9 +20,6 @@ const modelsRoot = resolve(appRoot, "public/models");
 const gltfTransform = resolve(appRoot, "node_modules/.bin/gltf-transform");
 const heroModels = new Set(["new-buildings-opt/castle1.glb"]);
 const precompressedTextureSizeLimits = new Map([
-  ["cosmetics/low-res/0x1011401.glb", 1_024],
-  ["cosmetics/low-res/0x305011501.glb", 1_024],
-  ["cosmetics/low-res/0x4040d01.glb", 1_024],
   ["troops/knight-t1.glb", 1_024],
   ["troops/archer-t1.glb", 1_024],
   ["troops/paladin-t1.glb", 1_024],

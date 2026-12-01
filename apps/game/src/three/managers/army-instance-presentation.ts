@@ -20,7 +20,7 @@ export function resolveArmyPresentationPosition(input: {
 export function resolveArmyCosmeticPresentation(input: {
   army: Pick<
     ArmyData,
-    "owner" | "category" | "tier" | "cosmeticId" | "cosmeticAssetPaths" | "usesFallbackCosmeticSkin" | "attachments"
+    "owner" | "category" | "tier" | "cosmeticId" | "cosmeticAssetPaths" | "usesFallbackCosmeticSkin"
   >;
   modelType: ModelType;
   reResolveCosmetics?: boolean;
@@ -28,7 +28,6 @@ export function resolveArmyCosmeticPresentation(input: {
   cosmeticId?: string;
   cosmeticAssetPaths?: string[];
   usesFallbackCosmeticSkin: boolean;
-  attachments: ArmyData["attachments"];
   cosmeticAssignment?:
     | {
         cosmeticId: string;
@@ -42,7 +41,6 @@ export function resolveArmyCosmeticPresentation(input: {
   let cosmeticId = input.army.cosmeticId;
   let cosmeticAssetPaths = input.army.cosmeticAssetPaths;
   let usesFallbackCosmeticSkin = input.army.usesFallbackCosmeticSkin ?? true;
-  let attachments = input.army.attachments;
 
   if (input.reResolveCosmetics) {
     const cosmetic = resolveArmyCosmetic({
@@ -54,7 +52,6 @@ export function resolveArmyCosmeticPresentation(input: {
     cosmeticId = cosmetic.skin.cosmeticId;
     cosmeticAssetPaths = cosmetic.skin.assetPaths;
     usesFallbackCosmeticSkin = cosmetic.skin.isFallback;
-    attachments = cosmetic.attachments;
   }
 
   const hasCosmeticSkin = Boolean(
@@ -65,7 +62,6 @@ export function resolveArmyCosmeticPresentation(input: {
     cosmeticId,
     cosmeticAssetPaths,
     usesFallbackCosmeticSkin,
-    attachments,
     cosmeticAssignment: hasCosmeticSkin
       ? {
           cosmeticId: cosmeticId!,

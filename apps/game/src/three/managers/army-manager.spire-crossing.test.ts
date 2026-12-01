@@ -37,8 +37,6 @@ const managerWithArmyBesideSpire = () => {
     movementStartListeners: new Map(),
     movementCompleteListeners: new Map(),
     movementVisualCancelListeners: new Map(),
-    activeArmyAttachmentEntities: new Set(),
-    armyAttachmentSignatures: new Map(),
     orderedRoutes: new Map(),
     // The map is drawing around the new view: the arrival is drawn once the chunk settles.
     isArmyChunkTransitioning: true,
