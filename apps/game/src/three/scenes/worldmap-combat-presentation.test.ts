@@ -163,4 +163,21 @@ describe("WorldmapCombatPresentation", () => {
     expect(onStructureCombat).toHaveBeenCalledWith(2, { targetPosition: armyPos, defeated: false, struck: false });
     expect(h.combatPresentation.replayIndexed).not.toHaveBeenCalled();
   });
+
+  it("tells when the blow lands on the defender it just fought, and at once for a defender no fight is playing on", async () => {
+    let land = () => {};
+    const blow = new Promise<void>((landed) => (land = landed));
+    const h = createHarness();
+    h.armyManager.playCombatClips.mockReturnValueOnce(blow);
+    h.runtime.replayIndexed(battle(1, 2, 1));
+
+    const order: string[] = [];
+    const waited = h.runtime.blowOn(2).then(() => order.push("defender 2"));
+    await h.runtime.blowOn(9).then(() => order.push("defender 9"));
+    expect(order).toEqual(["defender 9"]);
+
+    land();
+    await waited;
+    expect(order).toEqual(["defender 9", "defender 2"]);
+  });
 });

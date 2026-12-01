@@ -30,7 +30,13 @@ export interface WorldmapCombatPresentationDeps {
 }
 
 export class WorldmapCombatPresentation {
+  private readonly blows = new Map<ID, Promise<void>>();
+
   constructor(private readonly deps: WorldmapCombatPresentationDeps) {}
+
+  blowOn(defenderId: ID): Promise<void> {
+    return this.blows.get(defenderId) ?? Promise.resolve();
+  }
 
   replayIndexed(update: BattleEventSystemUpdate): void {
     const { attackerId, defenderId, attackerFell, defenderFell } = update.battleData;
@@ -57,6 +63,10 @@ export class WorldmapCombatPresentation {
             })
         : undefined;
     const blow = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, sends);
+    this.blows.set(defenderId, blow);
+    void blow.then(() => {
+      if (this.blows.get(defenderId) === blow) this.blows.delete(defenderId);
+    });
     if (attackerStructureHex) {
       this.deps.onStructureCombat?.(attackerId, { targetPosition: target, defeated: attackerFell, struck: false });
     }

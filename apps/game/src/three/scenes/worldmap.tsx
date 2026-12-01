@@ -1785,14 +1785,16 @@ export default class WorldmapScene extends WarpTravel {
         const hex = { col: tile.x, row: tile.y };
         // The fallen site's tile card goes with it; the card of what it paid takes its place.
         letGoOfClearedSite(payout.coord);
-        playSiteClear({
-          clear: payout,
-          at: projectHexToScreen(hex, this.camera),
-          burst: () => {
-            const world = getWorldPositionForHex(hex);
-            this.playBurst(new Vector3(world.x, 0.1, world.z), "site.clear", 1);
-          },
-        });
+        void this.combatPresentationRuntime.blowOn(payout.siteId).then(() =>
+          playSiteClear({
+            clear: payout,
+            at: projectHexToScreen(hex, this.camera),
+            burst: () => {
+              const world = getWorldPositionForHex(hex);
+              this.playBurst(new Vector3(world.x, 0.1, world.z), "site.clear", 1);
+            },
+          }),
+        );
       }),
     );
   }
