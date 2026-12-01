@@ -1,4 +1,5 @@
 import { RESOURCE_PRECISION, aspects } from "@bibliothecadao/types";
+import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import productionRelease from "../../../../deploy/release/production.json";
 import {
   HISTORY_PAGE_DEFAULT,
@@ -26,6 +27,14 @@ const sampleAspectId = aspects[1].id;
 const precisionText = RESOURCE_PRECISION.toLocaleString("en-US");
 const statsCacheText = STATS_CACHE_SECONDS.toLocaleString("en-US");
 const gloryUnitNote = `season-total decimal string scaled by ${precisionText} — divide by ${precisionText} for whole Glory`;
+const ROSTER_MEMBER_FIELDS = {
+  rank: "rank",
+  entity_id: "entity_id",
+  realm_id: "realm_id",
+  owner: "owner",
+  glory: `glory as ${gloryUnitNote}`,
+  ancient_seal: "ancient_seal (whether the owner holds the Ancient Seal in that game)",
+} satisfies Record<keyof HeraldAspectRosterMember, string>;
 
 export const SNAPSHOT_MODELS = [
   "AspectHyperstructure",
@@ -91,7 +100,7 @@ export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
     base: "herald",
     path: "/games/:id/aspects/:aspect_id/members",
     params: `?limit=1..${ROSTER_PAGE_LIMIT} (default ${ROSTER_PAGE_DEFAULT})&offset=0`,
-    returns: `total, limit, offset, and members[] (rank, entity_id, realm_id, owner, glory as ${gloryUnitNote})`,
+    returns: `total, limit, offset, and members[] (${Object.values(ROSTER_MEMBER_FIELDS).join(", ")})`,
   },
   {
     method: "GET",

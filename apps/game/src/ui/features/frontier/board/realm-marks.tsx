@@ -6,6 +6,7 @@ import { HudAspectName, HudPortrait } from "@/ui/design-system/kit/hud-elements"
 import { COSMETICS_WORDS, YOU } from "@/ui/design-system/kit/words";
 import { isWonderPainting, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 import { type AspectId, layerName, rankName } from "@bibliothecadao/types";
 
 const DEPTH_ICONS = ["depth-1", "depth-2", "depth-3"] as const;
@@ -49,11 +50,13 @@ export const LordName = ({
   aspect,
   you = false,
   portrait = false,
+  sealed,
 }: {
   account: string | bigint;
   aspect?: AspectId | null;
   you?: boolean;
   portrait?: boolean;
+  sealed?: boolean;
 }) => {
   const profile = usePlayerProfile(account);
   const reading = usePlayerName(account)!;
@@ -66,6 +69,7 @@ export const LordName = ({
       <HudAspectName aspect={shownAspect} className="truncate">
         {name}
       </HudAspectName>
+      <SealHolderMark account={account} held={sealed} />
     </span>
   );
 };

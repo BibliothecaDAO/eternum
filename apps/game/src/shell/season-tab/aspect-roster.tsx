@@ -156,7 +156,7 @@ const gloryBoardEntry = (row: GloryRow, aspect: AspectId, onClick?: () => void):
   ),
   name: (
     <span className="season-board__identity">
-      <PlayerName account={row.owner} aspect={row.aspect ?? aspect} you={row.own} portrait />
+      <PlayerName account={row.owner} aspect={row.aspect ?? aspect} you={row.own} portrait sealed={row.sealed} />
       {row.order && (
         <span className="season-board__order" aria-label={row.order.orderName} title={row.order.orderName}>
           <OrderEmblem order={row.order.orderId} size={15} />

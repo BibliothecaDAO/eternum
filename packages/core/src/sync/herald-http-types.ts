@@ -246,6 +246,7 @@ export interface HeraldAspectRosterMember {
   realm_id: number;
   owner: string;
   glory: string;
+  ancient_seal: boolean;
 }
 
 /** Immutable ranks at a seeded day's end; confirmed_block is the last block strictly before that instant. */

@@ -36,9 +36,12 @@ const member = (home: number, glory: number): RaceMemberRow => ({
   mine: BigInt(home) === OWN,
 });
 
+const SEAL_HOLDER = 11n;
+
 const identityOf = (home: bigint): GloryIdentity => ({
   owner: `0x${(0x100n + home).toString(16)}`,
   realm_id: Number(home),
+  ancient_seal: home === SEAL_HOLDER,
 });
 
 const nativeRosters = (
@@ -102,7 +105,7 @@ it("keeps each Aspect's top ten that a source names, and adds the player's own r
   expect(boardRows(nativeRosters(native), 2, ownRow(native)).some((row) => row.own)).toBe(false);
 });
 
-it("draws one table row for each board row, the player's own lit", () => {
+it("draws one table row for each board row, the player's own lit and an Ancient Seal holder's name marked", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -133,6 +136,9 @@ it("draws one table row for each board row, the player's own lit", () => {
   expect(drawn.map((row) => row.hasAttribute("data-own"))).toEqual(rows.map((row) => row.own));
   expect(drawn.map((row) => row.querySelector(".ui-aspect-name")?.getAttribute("data-aspect"))).toEqual(
     rows.map((row) => String(row.aspect)),
+  );
+  expect(drawn.map((row) => row.querySelector("[data-seal-holder]") !== null)).toEqual(
+    rows.map((row) => row.key === String(SEAL_HOLDER)),
   );
   act(() => root.unmount());
 });

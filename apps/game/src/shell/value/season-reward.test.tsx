@@ -92,8 +92,22 @@ const ENDED_SEASON: DirectoryGame = {
 };
 
 const ROSTER = [
-  { rank: 1, entity_id: "1", realm_id: 3098, owner: "0x1", glory: String(3_000n * BigInt(RESOURCE_PRECISION)) },
-  { rank: 2, entity_id: "2", realm_id: 3099, owner: "0x2", glory: String(1_000n * BigInt(RESOURCE_PRECISION)) },
+  {
+    rank: 1,
+    entity_id: "1",
+    realm_id: 3098,
+    owner: "0x1",
+    glory: String(3_000n * BigInt(RESOURCE_PRECISION)),
+    ancient_seal: false,
+  },
+  {
+    rank: 2,
+    entity_id: "2",
+    realm_id: 3099,
+    owner: "0x2",
+    glory: String(1_000n * BigInt(RESOURCE_PRECISION)),
+    ancient_seal: false,
+  },
 ];
 
 const SESSION: Session = {

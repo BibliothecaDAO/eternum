@@ -59,7 +59,9 @@ describe("the race board from native facts", () => {
     const home = store.require("Structure", { game_id: 1, entity_id: 7 });
     const named = (entity: bigint) => {
       const realm = entity === 14n ? undefined : store.get("Structure", { game_id: 1, entity_id: entity });
-      return realm ? { owner: `0x${realm.owner.toString(16)}`, realm_id: Number(realm.metadata.realm_id) } : null;
+      return realm
+        ? { owner: `0x${realm.owner.toString(16)}`, realm_id: Number(realm.metadata.realm_id), ancient_seal: false }
+        : null;
     };
     const page = seasonBoard(board, home, (realm) => getStructureName(realm, store).name, true, named);
     expect(page.race.map((row) => [row.aspectId, row.own, row.pool])).toEqual([

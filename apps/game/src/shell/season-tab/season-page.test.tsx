@@ -55,6 +55,7 @@ const roster = vi.hoisted(() => ({
     { total: number; members: { rank: number; owner: string; realm: number; glory: number }[] }
   >,
 }));
+const SEALED_OWNER = "0x4c21";
 const rosterAnswer = (url: URL) => {
   roster.asked.push(`${url.pathname}${url.search}`);
   const aspect = Number(url.pathname.match(/\/aspects\/(\d+)\/members/)?.[1] ?? 1);
@@ -64,6 +65,7 @@ const rosterAnswer = (url: URL) => {
     realm_id: realm,
     owner,
     glory: String(BigInt(glory) * 1_000_000_000n),
+    ancient_seal: owner === SEALED_OWNER,
   });
   const custom = roster.byAspect[aspect];
   const entries = custom?.members ?? [
@@ -474,6 +476,7 @@ it("merges Aspect rosters into one global Glory leaderboard sorted by compareAsp
     realm_id: realmId,
     owner,
     glory: String(BigInt(glory) * 1_000_000_000n),
+    ancient_seal: false,
   });
   const aspectOneMembers = Array.from({ length: 6 }, (_, index) =>
     member(index + 1, String(10 + index), index + 1, "0x4c21", 250 - index * 20),
@@ -605,6 +608,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(items[1]!.textContent).toContain("320");
     expect(items[2]!.textContent).toContain("Volcanic");
     expect(items[2]!.textContent).toContain("260");
+    expect(items.map((item) => item.querySelector("[data-seal-holder]") !== null)).toEqual([false, false, true]);
     const ownTab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
       (tab) => tab.textContent === aspectName(ownAspect),
     )!;

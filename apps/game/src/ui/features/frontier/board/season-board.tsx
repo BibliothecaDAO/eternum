@@ -175,7 +175,7 @@ const listRow = (entry: Entry, own: boolean, names: PlayerNames, devUnlocked: bo
   name: (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
       <PlayerSeatMark account={entry.address} name={names.text(entry.address)} />
-      <LordName account={entry.address} aspect={orderAspect(entry.order)} you={own} />
+      <LordName account={entry.address} aspect={orderAspect(entry.order)} you={own} sealed={entry.ancient_seal} />
     </span>
   ),
   label: names.text(entry.address),

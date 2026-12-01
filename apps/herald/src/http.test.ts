@@ -237,6 +237,10 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
       { key: "14", value: { game_id: "7", entity_id: "14", glory: glory(500), contribution: "0" } },
       { key: "15", value: { game_id: "8", entity_id: "15", glory: glory(900), contribution: "0" } },
     ],
+    Seal: [
+      { key: "7:0x120", value: { game_id: "7", account: "0x120", granted_at: "1" } },
+      { key: "8:0x110", value: { game_id: "8", account: "0x110", granted_at: "1" } },
+    ],
   });
   const roster = createHeraldRequestHandler({
     ...httpState,
@@ -248,7 +252,7 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
     return [response.status, await response.json(), response.headers.get("X-Confirmed-Block")] as const;
   };
 
-  it("lists each member of the Aspect in that game once, by Glory then home, with its realm and owner, a page at a time", async () => {
+  it("lists each member of the Aspect in that game once, by Glory then home, with its realm, owner and that game's Ancient Seal, a page at a time", async () => {
     rows = seasonRows();
     const member = (rank: number, home: number, whole: number) => ({
       rank,
@@ -256,6 +260,7 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
       realm_id: home + 100,
       owner: `0x${home}0`,
       glory: glory(whole),
+      ancient_seal: home === 12,
     });
     expect(await read("/games/7/aspects/1/members")).toEqual([
       200,

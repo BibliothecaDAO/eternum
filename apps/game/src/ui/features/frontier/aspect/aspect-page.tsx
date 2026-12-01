@@ -3,6 +3,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
+import { readSealHolder } from "@/hooks/use-seal-holder";
 import { openPlace } from "@/play/navigation/open-place";
 import { useAllAspectRosters } from "@/shell/herald";
 import {
@@ -100,12 +101,16 @@ function SeasonBoardPage({
   const rules = useExpeditionRules();
   const now = useNowSeconds();
   const served = useAllAspectRosters(game);
-  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules"]);
+  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules", "Seal"]);
   const named = new Map(served.flatMap(({ data }) => data?.members ?? []).map((member) => [member.entity_id, member]));
   const identityOf = (realm: bigint) => {
     const held = setup.store.get("Structure", { game_id: game.gameId, entity_id: realm });
     return held
-      ? { owner: `0x${held.owner.toString(16)}`, realm_id: Number(held.metadata.realm_id) }
+      ? {
+          owner: `0x${held.owner.toString(16)}`,
+          realm_id: Number(held.metadata.realm_id),
+          ancient_seal: readSealHolder(setup.store, game.gameId, held.owner),
+        }
       : (named.get(realm.toString()) ?? null);
   };
   const canEnterDeep = home !== null && realmLayers(setup.store, home).includes("deep");

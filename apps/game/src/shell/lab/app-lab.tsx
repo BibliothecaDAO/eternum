@@ -219,6 +219,7 @@ const labAspectRoster = (
       realm_id: realmId,
       owner,
       glory: String(BigInt(glory) * BigInt(RESOURCE_PRECISION)),
+      ancient_seal: index === 0,
     })),
   };
 };

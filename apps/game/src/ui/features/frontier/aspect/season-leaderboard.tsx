@@ -266,7 +266,7 @@ const GloryTableRow = ({ row }: { row: GloryRow }) => (
     </span>
     {row.aspect !== undefined ? <AspectMark aspect={row.aspect} size={20} decorative /> : <span />}
     <span className="min-w-0">
-      <LordName account={row.owner} aspect={row.aspect ?? null} you={row.own} />
+      <LordName account={row.owner} aspect={row.aspect ?? null} you={row.own} sealed={row.sealed} />
     </span>
     <span className="season-row__order">
       {row.order && (

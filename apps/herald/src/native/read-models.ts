@@ -75,6 +75,7 @@ export const FINALIZED_GAME_MODELS: ReadonlySet<string> = new Set([
 ]);
 
 import { integer, number, address, record, gameRows, required, type Row } from "./values";
+import { sealHolders } from "./seal-holders";
 
 type DailyQuestModel = (typeof DAILY_QUEST_MODELS)[number];
 type QuestRowSelector = "game" | "home" | "entity" | "account" | "bane-game" | "bane-aspect" | "unused";
@@ -236,7 +237,7 @@ function directoryPlayerState(
     structures: structures.map((row) => playerStructure(row, game, settlement, facts, input.timestamp)),
     today_quest: todayQuestOf(number(game.game_id), structures, facts, input, player),
     fragments: fragmentsOf(game, facts, player),
-    ancient_seal: gameRows(facts.seals, game.game_id).some((row) => address(row.account) === player),
+    ancient_seal: sealHolders(facts.seals, game.game_id).has(player),
     welcome_pack: gameRows(facts.packClaims, game.game_id).some(
       (row) => address(row.account) === player && toJsonValue(row.pack_id) === "Welcome" && row.claimed === true,
     ),
