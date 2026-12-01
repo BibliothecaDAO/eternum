@@ -196,6 +196,8 @@ describe("the clip troop army layer", () => {
     const fight = layer.fight(1, 2, origin, target, arrows);
     expect(fight.blow).toBe(arrows);
     landArrows();
+    await Promise.resolve();
+    await Promise.resolve();
     for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
     await expect(fight.played).resolves.toBeUndefined();
   });

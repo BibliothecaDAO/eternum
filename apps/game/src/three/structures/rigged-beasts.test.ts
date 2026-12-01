@@ -309,10 +309,9 @@ describe("rigged Frontier beasts runtime", () => {
     expect(layer.group.children).toHaveLength(1);
     expect(fallen).toBe(false);
     landBlow();
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((settled) => setTimeout(settled, 0));
     layer.update(3.5);
-    await Promise.resolve();
+    await new Promise((settled) => setTimeout(settled, 0));
     expect(fallen).toBe(true);
     expect(layer.group.children).toHaveLength(0);
     layer.dispose();

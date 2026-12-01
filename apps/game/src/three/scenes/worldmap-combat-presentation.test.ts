@@ -168,7 +168,7 @@ describe("WorldmapCombatPresentation", () => {
 
     const beastPos = getWorldPositionForHex({ col: 3, row: 4 });
     const armyPos = getWorldPositionForHex({ col: 1, row: 1 });
-    expect(playCombatClips).toHaveBeenCalledWith(2, 1, beastPos, armyPos);
+    expect(playCombatClips).toHaveBeenCalledWith(2, 1, beastPos, armyPos, undefined);
     expect(onStructureCombat).toHaveBeenCalledWith(2, { targetPosition: armyPos, defeated: false });
     expect(h.combatPresentation.replayIndexed).not.toHaveBeenCalled();
   });
