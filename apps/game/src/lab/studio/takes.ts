@@ -148,7 +148,7 @@ export const STUDIO_TAKES = {
   },
 } satisfies Record<string, StudioTake>;
 
-export type StudioTakeName = keyof typeof STUDIO_TAKES;
+type StudioTakeName = keyof typeof STUDIO_TAKES;
 
 export const isStudioTake = (name: string | null): name is StudioTakeName =>
   name !== null && Object.hasOwn(STUDIO_TAKES, name);

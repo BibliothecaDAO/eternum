@@ -92,7 +92,6 @@ const WEATHER: Record<WeatherType, WeatherProfile> = {
     next: [WeatherType.RAIN, WeatherType.RAIN, WeatherType.CLOUDY],
   },
 };
-export const weatherLighting = (type: WeatherType): Readonly<WeatherLighting> => WEATHER[type].lighting;
 
 const LIGHTING_FIELDS = Object.keys(WEATHER[WeatherType.SUNNY].lighting) as Array<keyof WeatherLighting>;
 const ease = (value: number) => {

@@ -33,7 +33,12 @@ export interface Lens {
   bokeh: number;
 }
 
-type LensUniforms = { [K in keyof Lens]: ReturnType<typeof uniform<number>> };
+const lensUniforms = (lens: Lens) => ({
+  focus: uniform(lens.focus),
+  depth: uniform(lens.depth),
+  bokeh: uniform(lens.bokeh),
+});
+type LensUniforms = ReturnType<typeof lensUniforms>;
 
 export class MapFinish {
   private finish: Finish | undefined;
@@ -45,7 +50,7 @@ export class MapFinish {
     if (Boolean(lens) !== Boolean(this.lens)) {
       this.finish?.dispose();
       this.finish = undefined;
-      this.lens = lens ? { focus: uniform(lens.focus), depth: uniform(lens.depth), bokeh: uniform(lens.bokeh) } : null;
+      this.lens = lens ? lensUniforms(lens) : null;
     }
     if (!lens || !this.lens) return;
     this.lens.focus.value = lens.focus;

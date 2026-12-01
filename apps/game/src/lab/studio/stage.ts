@@ -405,7 +405,7 @@ function facing(from: { col: number; row: number }, to: { col: number; row: numb
 }
 
 /** Puts the camera at a pose and points the controls at its target. */
-function applyPose(camera: PerspectiveCamera, controls: { target: Vector3 }, pose: StudioPose): void {
+export function applyPose(camera: PerspectiveCamera, controls: { target: Vector3 }, pose: StudioPose): void {
   if (camera.fov !== pose.fov) {
     camera.fov = pose.fov;
     camera.updateProjectionMatrix();
