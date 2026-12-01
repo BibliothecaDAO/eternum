@@ -31,6 +31,7 @@ interface StudioTake {
   shot: string;
   cast: readonly StudioSubject[];
   light: StudioLight;
+  sun: [number, number, number] | null;
   portrait: PortraitFraming;
   path: (places: Places) => StudioPath;
 }
@@ -60,6 +61,7 @@ export const STUDIO_TAKES = {
     shot: "A low push-in on a long lens as the tower rises in four contributions, then a crane up and out as it completes.",
     cast: ["hyperstructure"],
     light: "noon",
+    sun: null,
     portrait: { distance: 1.15, turn: 0 },
     path: ({ hyperstructure }) => ({
       keys: [
@@ -89,6 +91,7 @@ export const STUDIO_TAKES = {
     shot: "A ground-level push-in on a long lens, the background soft: the attacker strikes and the defender falls.",
     cast: ["battle"],
     light: "noon",
+    sun: null,
     portrait: { distance: 1.25, turn: 38 },
     path: ({ attacker, defender }) => ({
       keys: [
@@ -114,6 +117,7 @@ export const STUDIO_TAKES = {
     shot: "A crane down from high over the fog onto the explorer's shoulder, tracking it as it uncovers three hexes.",
     cast: ["explorer"],
     light: "noon",
+    sun: null,
     portrait: { distance: 1.2, turn: 0 },
     path: ({ exploreStart }) => ({
       keys: [
@@ -138,8 +142,9 @@ export const STUDIO_TAKES = {
   "realm-tiers": {
     label: "Realm through its tiers",
     shot: "A low crane circling one realm in late light: each level sinks in dust and the next rises, the camera backing away to hold it whole.",
-    cast: ["realm"],
+    cast: ["realm", "guard"],
     light: "afternoon",
+    sun: [-11, 7, 5],
     portrait: { distance: 1.2, turn: 0 },
     path: ({ realm }) => ({
       keys: [
@@ -157,6 +162,7 @@ export const STUDIO_TAKES = {
     shot: "A high crane pulling up and out over the whole set: realm, tower, armies and the fog's edge, lightning on the far hills.",
     cast: ["realm", "hyperstructure", "battle", "explorer"],
     light: "noon",
+    sun: null,
     portrait: { distance: 1.4, turn: 0 },
     path: ({ realm, hyperstructure }) => ({
       keys: [

@@ -29,8 +29,10 @@ const EXPLORE_STEPS = 3;
 export const STUDIO_PLACES = (() => {
   const exploreStart = { col: 5, row: 11 };
   const exploreRoute = walkSouth(exploreStart, EXPLORE_STEPS);
+  const realm = { col: 7, row: 5 };
   return {
-    realm: { col: 7, row: 5 },
+    realm,
+    guards: terrainNeighborCoordinates(realm.col, realm.row),
     hyperstructure: { col: 17, row: 6 },
     attacker: { col: 13, row: 12 },
     // The hex beside the attacker, east of it on the same row.
@@ -40,7 +42,7 @@ export const STUDIO_PLACES = (() => {
   };
 })();
 
-export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "exploreRoute">;
+export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "exploreRoute" | "guards">;
 
 /** The set's terrain with the first `revealed` steps of the explorer's route uncovered. */
 export function createStudioTerrainRequest(revealed: number | null): TerrainPageRequest {

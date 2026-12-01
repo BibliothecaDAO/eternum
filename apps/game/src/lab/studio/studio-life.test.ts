@@ -49,10 +49,12 @@ function bridgeOver(stage: StudioStage) {
     setClock: vi.fn(),
     setLight: vi.fn(),
     setWeather: vi.fn(),
-    pause: vi.fn(),
-    resume: vi.fn(),
-    advance: vi.fn((seconds: number) => stage.update(seconds)),
-    capture: vi.fn(async () => new Blob()),
+    setSun: vi.fn(),
+    hold: vi.fn(),
+    frame: vi.fn(async (seconds: number) => {
+      stage.update(seconds);
+      return new Blob();
+    }),
   };
   return { view, world, bridge: createStudioBridge(stage, world, view) };
 }
@@ -150,7 +152,7 @@ describe("the set", () => {
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "hyperstructure", "battle", "explorer"]);
+    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "explorer"]);
   });
 });
 
@@ -174,7 +176,8 @@ describe("a recording", () => {
     const realNow = performance.now;
     const realRandom = Math.random;
     const stamps: number[] = [];
-    vi.mocked(world.capture).mockImplementation(async () => {
+    vi.mocked(world.frame).mockImplementation(async (seconds) => {
+      stage.update(seconds);
       stamps.push(performance.now());
       return new Blob();
     });
@@ -182,10 +185,10 @@ describe("a recording", () => {
     vi.unstubAllGlobals();
     const frames = Math.ceil((pathDuration(STUDIO_TAKES.battle.path(stage.places())) + 0.6) * 30);
     expect(result.frames).toBe(frames);
-    expect(vi.mocked(world.advance).mock.calls).toEqual([[0], ...Array.from({ length: frames }, () => [1 / 30])]);
+    expect(vi.mocked(world.frame).mock.calls).toEqual([[0], ...Array.from({ length: frames }, () => [1 / 30])]);
     expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
     expect(played).toEqual(["attack", "defeat"]);
-    expect(world.resume).toHaveBeenCalledOnce();
+    expect(vi.mocked(world.hold).mock.calls).toEqual([[true], [false]]);
     expect(
       stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6) &&
         stamps.length === frames + 1,

@@ -161,6 +161,7 @@ export const biomesLabLight = (settings: BiomesLabSettings): LabLight => ({
   place: BIOMES_LAB_LAYERS[settings.layer].place,
   weather: settings.storm ? WeatherType.STORM : WeatherType.SUNNY,
   grid: settings.grid,
+  sunFrom: null,
 });
 
 export interface HeightPlaneSample {

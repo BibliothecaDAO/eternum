@@ -29,6 +29,7 @@ import { WeatherLabRuntime } from "./weather-lab-runtime";
 
 const MAX_FRAME_SECONDS = 0.05;
 const SHADOW_HALF = { least: 6, most: 20 };
+const HORIZON_LIFT = 1.35;
 const ZENITH = new Color(0.1, 0.3, 0.72);
 
 export interface LabLight {
@@ -36,6 +37,7 @@ export interface LabLight {
   place: LayerPlace | null;
   weather: WeatherType;
   grid: boolean;
+  sunFrom: Vector3 | null;
 }
 
 export interface LabClock {
@@ -98,7 +100,7 @@ class LabGround {
     return {
       hazeFrom: focus + HAZE_PAST_FOCUS.from,
       hazeTo: focus + HAZE_PAST_FOCUS.to,
-      horizon: sky.clone().lerp(this.sun.color, 0.3),
+      horizon: sky.clone().multiplyScalar(HORIZON_LIFT),
       zenith: sky.clone().multiply(ZENITH),
       sun: this.sun.color.clone(),
       sunDirection,
@@ -108,7 +110,7 @@ class LabGround {
 
   fitShadowTo(reach: number): void {
     const half = Math.min(SHADOW_HALF.most, Math.max(SHADOW_HALF.least, reach));
-    Object.assign(this.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
+    Object.assign(this.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1 });
     this.sun.shadow.camera.updateProjectionMatrix();
   }
 
@@ -124,6 +126,7 @@ class LabGround {
       snap: true,
       environment: light.place ?? "world",
     });
+    if (light.sunFrom) this.sun.position.copy(this.sun.target.position).add(light.sunFrom);
     this.weather.update(delta, this.atmosphere);
   }
 
@@ -146,9 +149,8 @@ export interface LabWorld {
   readonly compile: ReturnType<typeof createPipelineCompiler>;
   run(step: (delta: number) => void, light: () => LabLight): void;
   setClock(clock: LabClock): void;
-  pause(): void;
-  resume(): void;
-  advance(seconds: number): void;
+  hold(held: boolean): void;
+  step<T>(seconds: number, drawn: () => Promise<T>): Promise<T>;
   setLens(lens: Lens | null): void;
   drawStats(): { drawCalls: number; triangles: number };
   dispose(): void;
@@ -189,6 +191,8 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
   let stepFrame: (delta: number) => void = () => {};
   let readLight: (() => LabLight) | null = null;
   let last = performance.now();
+  let held = false;
+  let stepped: { seconds: number; draw: () => void; fail: (reason: Error) => void } | null = null;
 
   const advance = (seconds: number) => {
     renderer.info.reset();
@@ -202,7 +206,12 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
     const now = performance.now();
     const real = Math.min((now - last) / 1000, MAX_FRAME_SECONDS);
     last = now;
-    advance(real);
+    if (stepped) {
+      const { seconds, draw } = stepped;
+      stepped = null;
+      advance(seconds);
+      draw();
+    } else if (!held) advance(real);
   };
 
   renderer.domElement.style.width = "100%";
@@ -231,14 +240,14 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
     setClock(next) {
       clock = next;
     },
-    pause() {
-      renderer.setAnimationLoop(null);
+    hold(next) {
+      held = next;
     },
-    resume() {
-      last = performance.now();
-      renderer.setAnimationLoop(loop);
-    },
-    advance,
+    step: (seconds, drawn) =>
+      new Promise((resolve, reject) => {
+        if (stepped) return reject(new Error("The lab world is already drawing a step"));
+        stepped = { seconds, fail: reject, draw: () => void drawn().then(resolve, reject) };
+      }),
     setLens(lens) {
       runtime.backend.setLens?.(lens);
     },
@@ -247,6 +256,7 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
       triangles: renderer.info.render.triangles,
     }),
     dispose() {
+      stepped?.fail(new Error("The lab world was disposed"));
       renderer.setAnimationLoop(null);
       observer.disconnect();
       controls.dispose();

@@ -38,16 +38,18 @@ export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "explore", "realm", 
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
 /** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
-const STUDIO_SUBJECTS = ["realm", "hyperstructure", "battle", "explorer"] as const;
+const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle", "explorer"] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
 const ATTACKER = 1;
 const DEFENDER = 2;
 const EXPLORER = 3;
+const FIRST_GUARD = 10;
 const HYPERSTRUCTURE_DESIGN = 17;
 const EXPLORER_TROOP: StudioTroop = { category: TroopType.Knight, tier: TroopTier.T1 };
 const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
+const GUARD_TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
 const REALM_FALL_SECONDS = 0.3;
 const REALM_RISE_SECONDS = 0.9;
 const REALM_DUST_SCALE = 3;
@@ -424,6 +426,19 @@ export class StudioStage {
         color: "#a33b39",
       });
     else armies.withdraw(DEFENDER);
+    STUDIO_PLACES.guards.forEach((hex, index) => {
+      const entityId = FIRST_GUARD + index;
+      if (!this.cast.has("guard")) return armies.withdraw(entityId);
+      const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
+      armies.place({
+        entityId,
+        category,
+        tier: TroopTier.T1,
+        hex,
+        yaw: facing(STUDIO_PLACES.realm, hex),
+        color: "#e1b955",
+      });
+    });
     const at = this.explorerHex();
     if (this.cast.has("explorer"))
       armies.place({

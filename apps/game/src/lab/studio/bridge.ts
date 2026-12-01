@@ -33,10 +33,9 @@ export interface StudioWorld {
   setClock(clock: LabClock): void;
   setLight(cycleProgress: number): void;
   setWeather(weather: WeatherType): void;
-  pause(): void;
-  resume(): void;
-  advance(seconds: number): void;
-  capture(): Promise<Blob>;
+  setSun(from: [number, number, number] | null): void;
+  hold(held: boolean): void;
+  frame(seconds: number): Promise<Blob>;
 }
 
 export interface StudioRecording {
@@ -68,6 +67,7 @@ export function createStudioBridge(
     if (!isStudioTake(name)) throw new Error(`Unknown studio take: ${name}`);
     stage.reset(STUDIO_TAKES[name].cast);
     world.setLight(STUDIO_LIGHTS[STUDIO_TAKES[name].light]);
+    world.setSun(STUDIO_TAKES[name].sun);
     return takePath(STUDIO_TAKES[name], stage.places(), frame);
   };
   const record = async ({ take, frame, fps, sink }: StudioRecording) => {
@@ -77,18 +77,17 @@ export function createStudioBridge(
     let recordedMs = performance.now();
     Math.random = seededRandom(RECORD_SEED);
     performance.now = () => recordedMs;
-    world.pause();
+    world.hold(true);
     world.setClock({ scale: 1 });
     try {
       const path = takeOnSet(take, frame);
       const frames = Math.ceil((pathDuration(path) + RECORD_TAIL_SECONDS) * fps);
       const played = roll(take, path);
-      world.advance(0);
-      await world.capture();
+      await world.frame(0);
       for (let index = 0; index < frames; index += 1) {
         recordedMs += 1000 / fps;
-        world.advance(1 / fps);
-        const response = await fetch(`${sink}/${index}`, { method: "POST", body: await world.capture() });
+        const body = await world.frame(1 / fps);
+        const response = await fetch(`${sink}/${index}`, { method: "POST", body });
         if (!response.ok) throw new Error(`The recorder refused frame ${index}: ${response.status}`);
       }
       stage.stop();
@@ -98,7 +97,7 @@ export function createStudioBridge(
       Math.random = random;
       performance.now = now;
       world.setClock(clock);
-      world.resume();
+      world.hold(false);
     }
   };
   return {

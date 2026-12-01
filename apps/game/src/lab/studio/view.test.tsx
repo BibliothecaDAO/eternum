@@ -33,10 +33,9 @@ vi.mock("./world", () => ({
         setClock: vi.fn(),
         setLight: vi.fn(),
         setWeather: vi.fn(),
-        pause: vi.fn(),
-        resume: vi.fn(),
-        advance: vi.fn(),
-        capture: vi.fn(),
+        setSun: vi.fn(),
+        hold: vi.fn(),
+        frame: vi.fn(),
       },
       dispose: () => stage.dispose(),
     };

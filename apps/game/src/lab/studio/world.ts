@@ -1,3 +1,5 @@
+import { Vector3 } from "three";
+
 import { mountLabWorld, type LabLight } from "@/three/debug/lab-world";
 import { WeatherType } from "@/three/managers/weather-manager";
 
@@ -19,7 +21,13 @@ export async function mountStudio(
   { held }: { held: boolean },
 ): Promise<MountedStudio> {
   const lab = await mountLabWorld(container, "studio");
-  const light: LabLight = { cycleProgress: STUDIO_LIGHTS.noon, place: null, weather: WeatherType.SUNNY, grid: false };
+  const light: LabLight = {
+    cycleProgress: STUDIO_LIGHTS.noon,
+    place: null,
+    weather: WeatherType.SUNNY,
+    grid: false,
+    sunFrom: null,
+  };
   try {
     await lab.ground.loadProps();
     await stage.prepare({
@@ -44,19 +52,16 @@ export async function mountStudio(
     },
     () => light,
   );
-  if (held) lab.pause();
+  lab.hold(held);
   return {
     world: {
       strike: () => lab.ground.weather.strike(),
       setClock: (clock) => lab.setClock(clock),
       setLight: (cycleProgress) => (light.cycleProgress = cycleProgress),
       setWeather: (weather) => (light.weather = weather),
-      pause: () => lab.pause(),
-      resume: () => {
-        if (!held) lab.resume();
-      },
-      advance: (seconds) => lab.advance(seconds),
-      capture: () => canvasFrame(lab.canvas),
+      setSun: (from) => (light.sunFrom = from ? new Vector3(...from) : null),
+      hold: (next) => lab.hold(held || next),
+      frame: (seconds) => lab.step(seconds, () => canvasFrame(lab.canvas)),
     },
     dispose: () => {
       stage.dispose();
