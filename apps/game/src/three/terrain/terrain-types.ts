@@ -64,7 +64,6 @@ export interface TerrainPageRequest {
   plain?: true;
   propDensityMultiplier?: number;
   roadSegments: readonly TerrainRoadSegment[];
-  village?: TerrainVillage;
   settlementAnchors: readonly TerrainSettlementAnchor[];
   strictBiomeParity?: boolean;
   subdivisions?: number;

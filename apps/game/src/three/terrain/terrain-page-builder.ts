@@ -671,7 +671,6 @@ function fingerprintPreparedPage(
       shroud,
       subdivisions: request.subdivisions ?? DEFAULT_SUBDIVISIONS,
       styleVersion: PROCEDURAL_TERRAIN_STYLE_VERSION,
-      village: request.village,
     }),
   );
   hash = hashGeometry(land, hash);

@@ -1,6 +1,6 @@
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { Biome } from "@bibliothecadao/eternum/biome";
-import type { LayerPlace } from "@bibliothecadao/types";
+import type { HexPosition, LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import { layerOfSurface } from "./layer-biomes";
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
@@ -91,6 +91,7 @@ import type {
   TerrainGeometryBuffers,
   TerrainPageRequest,
   TerrainSurfaceSample,
+  TerrainVillage,
 } from "./terrain-types";
 import { releaseDrawnObject } from "../utils/release-drawn-object";
 
@@ -147,6 +148,7 @@ export class ProceduralTerrain {
   private surfacePresentation: "world" | "ethereal" = "world";
   private readonly biomeMap = new TerrainBiomeMap();
   private readonly villageMap = new TerrainVillageMap();
+  private villageOrigin: HexPosition | null = null;
   readonly groundLights = new GroundLights();
   private propLod: TerrainPropLod = "near";
   private quality: TerrainQuality = "high";
@@ -591,7 +593,12 @@ export class ProceduralTerrain {
       Biome.sampleField(col + mapCenter, row + mapCenter, climate),
     );
     this.biomeMap.writeLayers(allCells, preparedPage.origin, mapCenter, climate);
-    this.villageMap.write(preparedPage.request.village, preparedPage.origin);
+    this.villageMap.write(undefined, preparedPage.origin);
+    this.villageOrigin = preparedPage.origin;
+  }
+
+  public writeVillage(village: TerrainVillage): void {
+    if (this.villageOrigin) this.villageMap.write(village, this.villageOrigin);
   }
 
   private installPageGeometry(preparedPage: PreparedTerrainPage, presented: PresentedTerrainPage): void {
