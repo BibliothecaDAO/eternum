@@ -232,6 +232,17 @@ const walletsOffered = (browser) =>
     buttons: [...document.querySelectorAll(${JSON.stringify(PRIVY_WALLET_BUTTON)})].map((button) => button.textContent.trim()),
   })`);
 
+const tileTitled = (symbol) =>
+  `[...document.querySelectorAll("[data-pay-tokens] button")].find((button) => button.querySelector(".app-choice__title")?.textContent === ${JSON.stringify(symbol)})`;
+
+const chooseToken = (browser, symbol) =>
+  browser.read(`JSON.stringify((() => {
+    const tile = ${tileTitled(symbol)};
+    if (!tile || tile.disabled) return false;
+    tile.click();
+    return true;
+  })())`);
+
 const clickContaining = (browser, selector, text) =>
   browser.read(`JSON.stringify((() => {
     const found = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
@@ -280,7 +291,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
     () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(checkout)})))`),
     Date.now() + WAIT_MS,
   );
-  if (!click(browser, `[data-pay-tokens] button`, symbol))
+  if (!chooseToken(browser, symbol))
     return { failed: `the checkout offers no ${symbol}`, before };
   extraScreenshot(`checkout-${symbol.toLowerCase()}`);
   const key = symbol.toLowerCase();
@@ -501,11 +512,11 @@ async function captureLabPayPicker({ browser, extraScreenshot }) {
   );
   if (!offered) return { failed: "the Starknet checkout shows no token to pay in" };
   extraScreenshot("pay-picker");
-  click(browser, "[data-pay-tokens] button", "ETH");
+  if (!chooseToken(browser, "ETH")) return { failed: "the Starknet picker offers no ETH tile to choose", offered };
   const chosen = await until(
     () =>
       browser.read(
-        `JSON.stringify(document.querySelector('[data-pay-tokens] button[aria-pressed="true"]')?.textContent?.includes("ETH") ? document.querySelector("[data-wallet-action]")?.textContent ?? "" : null)`,
+        `JSON.stringify(${tileTitled("ETH")}?.getAttribute("aria-pressed") === "true" ? document.querySelector("[data-wallet-action]")?.textContent ?? "" : null)`,
       ),
     Date.now() + WAIT_MS,
   );
