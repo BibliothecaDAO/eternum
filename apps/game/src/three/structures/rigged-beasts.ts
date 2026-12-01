@@ -51,7 +51,6 @@ export interface RiggedBeastSpec {
   readonly fitScale: number;
   readonly idleHeight: number;
   readonly attack: RiggedAttackEffect;
-  readonly fall: number;
   readonly aura?: { readonly school: SpellSchool; readonly bone: string };
 }
 
@@ -62,7 +61,6 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.35,
     idleHeight: 0.577,
     attack: { kind: "blow", at: 1.33, point: [-0.142, 0.143, 0.696] },
-    fall: 2.27,
   },
   golem: {
     species: "golem",
@@ -70,7 +68,6 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.5 / 0.85,
     idleHeight: 0.66,
     attack: { kind: "blow", at: 1.33, point: [-0.145, 0.343, 0.756] },
-    fall: 2.6,
   },
   wyvern: {
     species: "wyvern",
@@ -78,7 +75,6 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 0.85,
     idleHeight: 0.924,
     attack: { kind: "breath", bone: "mixamorigHead", mouth: [10.7, 5.3, -5.9], from: 0.85, to: 1.85 },
-    fall: 2.6,
   },
   "dark-fey": {
     species: "dark-fey",
@@ -93,7 +89,6 @@ export const RIGGED_BEAST_SPECS = {
       releaseAt: 1.0,
       endAt: 1.55,
     },
-    fall: 2.73,
     aura: { school: "fey", bone: "mixamorigSpine2" },
   },
   wraith: {
@@ -109,7 +104,6 @@ export const RIGGED_BEAST_SPECS = {
       releaseAt: 1.05,
       endAt: 1.6,
     },
-    fall: 2.87,
     aura: { school: "shade", bone: "mixamorigSpine2" },
   },
 } as const satisfies Record<RiggedBeastSpecies, RiggedBeastSpec>;
@@ -243,7 +237,6 @@ export class RiggedBeastActor {
   private returnToIdleAfterOneShot = false;
   private settle: (() => void) | null = null;
   private fall: (() => void) | null = null;
-  private fallLandsAt: number | null = null;
 
   constructor(
     template: GLTF,
@@ -353,19 +346,17 @@ export class RiggedBeastActor {
     const death = this.clips.death;
     if (!death) return this.landFall();
     this.playAction("death", { targetPosition });
-    this.fallLandsAt = fallLandsTime(death.getClip());
   }
 
   private landFall(): void {
     const fall = this.fall;
     this.fall = null;
-    this.fallLandsAt = null;
     fall?.();
   }
 
   private hasFallLanded(): boolean {
     const death = this.clips.death;
-    return this.fallLandsAt !== null && this.playing === death && death.time >= this.fallLandsAt;
+    return this.fall !== null && death !== undefined && this.playing === death && hasLanded(death);
   }
 
   public awaitsDeath(): boolean {
@@ -489,13 +480,14 @@ export class RiggedBeastActor {
   }
 
   private showFall(effects: RiggedBeastEffects): void {
-    if (this.effectShown || !this.playing || this.playing !== this.clips.death || this.playing.time < this.spec.fall) {
-      return;
-    }
+    const death = this.clips.death;
+    if (this.effectShown || !death || this.playing !== death || !hasLanded(death)) return;
     this.effectShown = true;
     effects.dust(this.position, this.renderScale);
   }
 }
+
+const hasLanded = (death: AnimationAction): boolean => death.time >= fallLandsTime(death.getClip());
 
 export interface WorldRiggedBeastPlacement {
   readonly species: RiggedBeastSpecies;
