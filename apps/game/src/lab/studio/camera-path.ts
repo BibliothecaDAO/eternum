@@ -40,6 +40,7 @@ export interface StudioPath {
 }
 
 const MAX_TILT = 89;
+const SIGHT_SAMPLES = 24;
 
 const EASES: Record<Ease, (x: number) => number> = {
   linear: (x) => x,
@@ -66,6 +67,17 @@ export function poseAt(path: StudioPath, seconds: number, start: StudioPose): St
     return blendPoses(from.pose, to.pose, progress);
   }
   return keys[keys.length - 1].pose;
+}
+
+export function sightLines(
+  path: StudioPath,
+  start: StudioPose,
+): { eye: [number, number, number]; target: [number, number, number] }[] {
+  const seconds = pathDuration(path);
+  return Array.from({ length: SIGHT_SAMPLES + 1 }, (_, index) => {
+    const pose = poseAt(path, (seconds * index) / SIGHT_SAMPLES, start);
+    return { eye: cameraPosition(pose), target: pose.target };
+  });
 }
 
 /** Where the camera sits for a pose. */

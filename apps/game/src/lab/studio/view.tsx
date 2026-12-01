@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { StudioKey, StudioPose } from "./camera-path";
-import { createStudioBridge, STUDIO_LIGHTS, STUDIO_TROOPS, type StudioBridge } from "./bridge";
+import { createStudioBridge, STUDIO_TROOPS, type StudioBridge } from "./bridge";
 import { StudioStage } from "./stage";
-import { STUDIO_FRAMES, STUDIO_TAKES, isStudioTake, type StudioFrame } from "./takes";
+import { STUDIO_FRAMES, STUDIO_LIGHTS, STUDIO_TAKES, isStudioTake, type StudioFrame } from "./takes";
 import { mountStudio, type MountedStudio } from "./world";
 import "./view.css";
 

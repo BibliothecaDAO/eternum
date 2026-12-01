@@ -6,8 +6,10 @@ import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terra
 
 type Hex = { col: number; row: number };
 
-const COLUMNS = 24;
-const ROWS = 18;
+const COLUMNS = { from: -10, to: 34 };
+const ROWS = { from: -14, to: 26 };
+const WIDTH = COLUMNS.to - COLUMNS.from;
+const DEPTH = ROWS.to - ROWS.from;
 const EXPLORE_STEPS = 3;
 
 /**
@@ -34,8 +36,8 @@ export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "exploreRoute">;
 export function createStudioTerrainRequest(revealed: number): TerrainPageRequest {
   const uncovered = new Set(STUDIO_PLACES.exploreRoute.slice(0, revealed).map(hexKey));
   const occupied = new Set([STUDIO_PLACES.realm, STUDIO_PLACES.hyperstructure].map(hexKey));
-  const cells: TerrainCellInput[] = Array.from({ length: COLUMNS * ROWS }, (_, index) => {
-    const hex = { col: index % COLUMNS, row: Math.floor(index / COLUMNS) };
+  const cells: TerrainCellInput[] = Array.from({ length: WIDTH * DEPTH }, (_, index) => {
+    const hex = { col: COLUMNS.from + (index % WIDTH), row: ROWS.from + Math.floor(index / WIDTH) };
     const biome = studioBiomeAt(hex);
     const explored = !isUnderFog(hex) || uncovered.has(hexKey(hex));
     return {

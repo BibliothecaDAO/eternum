@@ -20,6 +20,7 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
     queueShroudReveal: vi.fn(),
     present: vi.fn(),
     cancelShroudReveals: vi.fn(),
+    refreshPropOccupancy: vi.fn(),
   };
   Object.assign(stage, {
     context: { camera: new PerspectiveCamera(), controls: { target: new Vector3(), enabled: true }, terrain },

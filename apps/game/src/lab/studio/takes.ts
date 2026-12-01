@@ -1,6 +1,17 @@
+import { DAY_PHASE_PROGRESS } from "@/utils/cycle-progress";
+
 import type { StudioKey, StudioPath } from "./camera-path";
 import type { StudioPlace } from "./fixture";
 import type { StudioSubject } from "./stage";
+
+export const STUDIO_LIGHTS = {
+  night: 0,
+  morning: DAY_PHASE_PROGRESS.morning,
+  noon: DAY_PHASE_PROGRESS.afternoon,
+  afternoon: DAY_PHASE_PROGRESS.lateAfternoon,
+  dusk: DAY_PHASE_PROGRESS.dusk,
+} as const;
+export type StudioLight = keyof typeof STUDIO_LIGHTS;
 
 type Places = Record<StudioPlace, [number, number, number]>;
 
@@ -19,6 +30,7 @@ interface StudioTake {
   label: string;
   shot: string;
   cast: readonly StudioSubject[];
+  light: StudioLight;
   portrait: PortraitFraming;
   path: (places: Places) => StudioPath;
 }
@@ -47,6 +59,7 @@ export const STUDIO_TAKES = {
     label: "Hyperstructure rising",
     shot: "A low push-in on a long lens as the tower rises in four contributions, then a crane up and out as it completes.",
     cast: ["hyperstructure"],
+    light: "noon",
     portrait: { distance: 1.15, turn: 0 },
     path: ({ hyperstructure }) => ({
       keys: [
@@ -75,6 +88,7 @@ export const STUDIO_TAKES = {
     label: "Battle up close",
     shot: "A ground-level push-in on a long lens, the background soft: the attacker strikes and the defender falls.",
     cast: ["battle"],
+    light: "noon",
     portrait: { distance: 1.25, turn: 38 },
     path: ({ attacker, defender }) => ({
       keys: [
@@ -99,6 +113,7 @@ export const STUDIO_TAKES = {
     label: "Exploration",
     shot: "A crane down from high over the fog onto the explorer's shoulder, tracking it as it uncovers three hexes.",
     cast: ["explorer"],
+    light: "noon",
     portrait: { distance: 1.2, turn: 0 },
     path: ({ exploreStart }) => ({
       keys: [
@@ -122,21 +137,26 @@ export const STUDIO_TAKES = {
   },
   "realm-tiers": {
     label: "Realm through its tiers",
-    shot: "A slow orbit on one realm as it grows from settlement to empire, a level every 2 s, one level on screen at a time.",
+    shot: "A low crane circling one realm in late light: each level sinks in dust and the next rises, the camera backing away to hold it whole.",
     cast: ["realm"],
-    portrait: { distance: 1.35, turn: 0 },
+    light: "afternoon",
+    portrait: { distance: 1.2, turn: 0 },
     path: ({ realm }) => ({
       keys: [
-        { t: 0, target: above(realm, 0.6), distance: 8, tilt: 66, turn: -30, fov: 28, bokeh: 0.8 },
-        { t: 8, turn: 30, distance: 9, ease: "linear" },
+        { t: 0, target: above(realm, 0.5), distance: 5.4, tilt: 76, turn: -34, fov: 30, bokeh: 1.4 },
+        { t: 2.2, target: above(realm, 0.6), distance: 6, tilt: 75, turn: -22 },
+        { t: 5, target: above(realm, 0.9), distance: 7.6, tilt: 74, turn: -6, ease: "linear" },
+        { t: 7.8, target: above(realm, 1.3), distance: 9.6, tilt: 73, turn: 12, ease: "linear" },
+        { t: 12, target: above(realm, 1.5), distance: 11, tilt: 71, turn: 30, ease: "out" },
       ],
-      cues: [2, 4, 6].map((at, index) => ({ at, trigger: "realm", args: { level: index + 1 } })),
+      cues: [2.2, 4.8, 7.4].map((at, index) => ({ at, trigger: "realm", args: { level: index + 1 } })),
     }),
   },
   establisher: {
     label: "Wide establisher",
     shot: "A high crane pulling up and out over the whole set: realm, tower, armies and the fog's edge, lightning on the far hills.",
     cast: ["realm", "hyperstructure", "battle", "explorer"],
+    light: "noon",
     portrait: { distance: 1.4, turn: 0 },
     path: ({ realm, hyperstructure }) => ({
       keys: [

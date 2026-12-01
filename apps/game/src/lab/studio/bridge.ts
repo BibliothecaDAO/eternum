@@ -2,20 +2,19 @@ import { TROOP_TIERS, TroopType } from "@bibliothecadao/types";
 
 import type { LabClock } from "@/three/debug/lab-world";
 import { WeatherType } from "@/three/managers/weather-manager";
-import { DAY_PHASE_PROGRESS } from "@/utils/cycle-progress";
 
 import type { StudioTroop } from "./armies";
 import { pathDuration, type StudioPath, type StudioPose } from "./camera-path";
 import { STUDIO_TRIGGERS, type StudioStage, type StudioTrigger } from "./stage";
-import { STUDIO_FRAMES, STUDIO_TAKES, isStudioTake, takePath, type StudioFrame } from "./takes";
-
-export const STUDIO_LIGHTS = {
-  night: 0,
-  morning: DAY_PHASE_PROGRESS.morning,
-  noon: DAY_PHASE_PROGRESS.afternoon,
-  afternoon: DAY_PHASE_PROGRESS.lateAfternoon,
-  dusk: DAY_PHASE_PROGRESS.dusk,
-} as const;
+import {
+  STUDIO_FRAMES,
+  STUDIO_LIGHTS,
+  STUDIO_TAKES,
+  isStudioTake,
+  takePath,
+  type StudioFrame,
+  type StudioLight,
+} from "./takes";
 
 export const STUDIO_TROOPS = {
   knight: TroopType.Knight,
@@ -68,6 +67,7 @@ export function createStudioBridge(
   const takeOnSet = (name: string, frame: StudioFrame) => {
     if (!isStudioTake(name)) throw new Error(`Unknown studio take: ${name}`);
     stage.reset(STUDIO_TAKES[name].cast);
+    world.setLight(STUDIO_LIGHTS[STUDIO_TAKES[name].light]);
     return takePath(STUDIO_TAKES[name], stage.places(), frame);
   };
   const record = async ({ take, frame, fps, sink }: StudioRecording) => {
@@ -125,8 +125,7 @@ export function createStudioBridge(
       world.setClock(clock);
       return clock;
     },
-    light: (time: keyof typeof STUDIO_LIGHTS | number) =>
-      world.setLight(typeof time === "number" ? time : STUDIO_LIGHTS[time]),
+    light: (time: StudioLight | number) => world.setLight(typeof time === "number" ? time : STUDIO_LIGHTS[time]),
     weather: (weather: `${WeatherType}`) => world.setWeather(weather as WeatherType),
     clean: (clean = true) => view.setClean(clean),
     status: () => ({ ...stage.status(), clock, pose: stage.pose(), frame: view.frame() }),

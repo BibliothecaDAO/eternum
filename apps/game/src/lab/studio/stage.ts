@@ -5,6 +5,7 @@ import { Matrix4, Vector3, type PerspectiveCamera, type Scene } from "three";
 
 import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { Lens } from "@/three/map-finish";
+import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { WorldmapCombatPresentation } from "@/three/scenes/worldmap-combat-presentation";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
@@ -21,7 +22,15 @@ import { gltfLoader } from "@/three/utils/utils";
 
 import { installLabGameRules } from "../lab-game-rules";
 import { StudioArmies, type StudioTroop } from "./armies";
-import { cameraPosition, pathDuration, poseAt, poseFromCamera, type StudioPath, type StudioPose } from "./camera-path";
+import {
+  cameraPosition,
+  pathDuration,
+  poseAt,
+  poseFromCamera,
+  sightLines,
+  type StudioPath,
+  type StudioPose,
+} from "./camera-path";
 import { STUDIO_EXPLORE_STEPS, STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./fixture";
 
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
@@ -38,6 +47,11 @@ const EXPLORER = 3;
 const HYPERSTRUCTURE_DESIGN = 17;
 const EXPLORER_TROOP: StudioTroop = { category: TroopType.Knight, tier: TroopTier.T1 };
 const LENS_DEPTH_SHARE = 0.4;
+const SIGHT_CLEARANCE = 2.6;
+const REALM_FALL_SECONDS = 0.3;
+const REALM_RISE_SECONDS = 0.9;
+const REALM_DUST_SCALE = 2.2;
+const REALM_OVERSHOOT = 1.7;
 
 export interface StudioContext {
   scene: Scene;
@@ -58,6 +72,8 @@ export class StudioStage {
   private pages: PreparedTerrainPage[] = [];
   private readonly realms: SettlementModel[] = [];
   private hyperstructure: HyperstructureModel | null = null;
+  private dust: RiggedBeastEffects | null = null;
+  private growth: { to: number; elapsed: number; shown: boolean } | null = null;
   private armies: StudioArmies | null = null;
   private combat: CombatPresentationCoordinator | null = null;
   private combatBridge: WorldmapCombatPresentation | null = null;
@@ -105,6 +121,7 @@ export class StudioStage {
       scene.add(realm.group);
       this.realms.push(realm);
     }
+    this.dust = new RiggedBeastEffects(scene, context.camera);
     this.hyperstructure = new HyperstructureModel(1);
     await compile(this.hyperstructure.group, scene);
     scene.add(this.hyperstructure.group);
@@ -128,6 +145,8 @@ export class StudioStage {
   reset(cast: readonly StudioSubject[] = STUDIO_SUBJECTS): void {
     this.stop();
     this.cast = new Set(cast);
+    this.growth = null;
+    this.dust?.clear();
     this.setRealmLevel(0);
     this.resetHyperstructure();
     this.explored = 0;
@@ -142,7 +161,7 @@ export class StudioStage {
     else if (name === "attack") this.attack();
     else if (name === "defeat") this.defeat();
     else if (name === "explore") this.explore();
-    else this.setRealmLevel(Number(args.level ?? this.realmLevel + 1));
+    else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
   setTroops(troops: Partial<Record<"attacker" | "defender", StudioTroop>>): void {
@@ -164,7 +183,7 @@ export class StudioStage {
     return { ...poseFromCamera(camera.position.toArray(), controls.target.toArray(), camera.fov), bokeh: this.bokeh };
   }
 
-  lens(): Lens {
+  lens(): Omit<Lens, "air"> {
     const distance = this.requireContext().camera.position.distanceTo(this.requireContext().controls.target);
     return { focus: distance, depth: distance * LENS_DEPTH_SHARE, bokeh: this.bokeh };
   }
@@ -183,6 +202,7 @@ export class StudioStage {
     this.stop();
     const { controls } = this.requireContext();
     controls.enabled = false;
+    this.clearSightLines(path);
     return new Promise((resolve) => {
       this.take = { path, start: this.pose(), elapsed: 0, fired: 0, resolve };
       this.advanceTake(0);
@@ -218,6 +238,8 @@ export class StudioStage {
    */
   update(delta: number): void {
     this.advanceTake(delta);
+    this.advanceGrowth(delta);
+    this.dust?.update(delta);
     this.armies?.update(delta);
     this.combat?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
@@ -227,6 +249,7 @@ export class StudioStage {
   dispose(): void {
     this.disposed = true;
     this.stop();
+    this.dust?.dispose();
     this.combat?.dispose();
     this.armies?.dispose();
     for (const model of [...this.realms, this.hyperstructure]) {
@@ -300,8 +323,48 @@ export class StudioStage {
     this.armies?.march(EXPLORER, to);
   }
 
+  private clearSightLines(path: StudioPath): void {
+    const lines = sightLines(path, this.pose());
+    this.context?.terrain.refreshPropOccupancy((col, row) => {
+      const { x, z } = terrainHexToWorld(col, row);
+      return lines.some(({ eye, target }) => distanceToSegment(x, z, eye, target) < SIGHT_CLEARANCE);
+    });
+  }
+
+  private growRealm(level: number): void {
+    const to = Math.max(0, Math.min(this.realms.length - 1, level));
+    if (to === this.realmLevel && !this.growth) return;
+    this.growth = { to, elapsed: 0, shown: false };
+  }
+
+  private advanceGrowth(delta: number): void {
+    const growth = this.growth;
+    if (!growth) return;
+    growth.elapsed += delta;
+    const risen = growth.elapsed - REALM_FALL_SECONDS;
+    if (risen >= 0 && !growth.shown) {
+      growth.shown = true;
+      this.setRealmLevel(growth.to);
+      this.dust?.dust(this.placeAt("realm"), REALM_DUST_SCALE);
+    }
+    const height = risen < 0 ? 1 - (growth.elapsed / REALM_FALL_SECONDS) ** 3 : overshoot(risen / REALM_RISE_SECONDS);
+    this.standRealm(height);
+    if (risen >= REALM_RISE_SECONDS) this.growth = null;
+  }
+
+  private standRealm(height: number): void {
+    const asset = REALM_ASSETS[realmModelIndex(this.realmLevel, false)];
+    const tall = Math.max(0.001, height);
+    const wide = 1 + (1 - Math.min(1, tall)) * 0.12;
+    this.realms[this.realmLevel]?.setMatrixAt(
+      0,
+      this.placementMatrix("realm", facingTheMapCamera(asset.path)).scale(new Vector3(wide, tall, wide)),
+    );
+  }
+
   private setRealmLevel(level: number): void {
     this.realmLevel = Math.max(0, Math.min(this.realms.length - 1, level));
+    this.standRealm(1);
     this.realms.forEach((realm, index) => (realm.group.visible = this.cast.has("realm") && index === this.realmLevel));
   }
 
@@ -398,6 +461,22 @@ function facingTheMapCamera(modelPath: string): number {
 }
 
 /** The yaw that turns a model on hex `from` to face hex `to`. */
+function distanceToSegment(
+  x: number,
+  z: number,
+  [ax, , az]: [number, number, number],
+  [bx, , bz]: [number, number, number],
+): number {
+  const length = (bx - ax) ** 2 + (bz - az) ** 2;
+  const along = length === 0 ? 0 : Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / length));
+  return Math.hypot(x - ax - along * (bx - ax), z - az - along * (bz - az));
+}
+
+const overshoot = (progress: number): number => {
+  const left = Math.min(1, progress) - 1;
+  return 1 + (REALM_OVERSHOOT + 1) * left ** 3 + REALM_OVERSHOOT * left ** 2;
+};
+
 function facing(from: { col: number; row: number }, to: { col: number; row: number }): number {
   const a = terrainHexToWorld(from.col, from.row);
   const b = terrainHexToWorld(to.col, to.row);

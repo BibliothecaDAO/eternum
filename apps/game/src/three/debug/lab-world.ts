@@ -16,7 +16,7 @@ import { env } from "../../../env";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "../effects/world-sun-shadows";
 import { WeatherType } from "../managers/weather-manager";
-import type { Lens } from "../map-finish";
+import type { Air, Lens } from "../map-finish";
 import { createPipelineCompiler, type PipelineCompilingRenderer } from "../pipeline-compiler";
 import type { RendererSurfaceLike } from "../renderer-backend";
 import { initializeRendererBackendRuntime } from "../renderer-backend-runtime";
@@ -27,6 +27,9 @@ import { configureGltfTextureSupport } from "../utils/gltf-loader";
 import { WeatherLabRuntime } from "./weather-lab-runtime";
 
 const MAX_FRAME_SECONDS = 0.05;
+const SHADOW_HALF = { least: 6, most: 20 };
+const ZENITH = new Color(0.1, 0.3, 0.72);
+const HAZE = { from: 24, to: 46 };
 
 export interface LabLight {
   cycleProgress: number;
@@ -53,9 +56,10 @@ class LabGround {
   private props: Promise<void> | null = null;
   private signature = "";
   private weatherShown: WeatherType | null = null;
+  private seconds = 0;
 
   constructor(
-    scene: Scene,
+    private readonly scene: Scene,
     private readonly controls: { target: Vector3 },
   ) {
     configureWorldSunShadows(this.sun, true, 2048);
@@ -88,7 +92,28 @@ class LabGround {
     return true;
   }
 
+  air(): Air {
+    const sky = this.scene.background as Color;
+    const sunDirection = this.sun.position.clone().sub(this.sun.target.position).normalize();
+    return {
+      hazeFrom: HAZE.from,
+      hazeTo: HAZE.to,
+      horizon: sky.clone().lerp(this.sun.color, 0.3),
+      zenith: sky.clone().multiply(ZENITH),
+      sun: this.sun.color.clone(),
+      sunDirection,
+      seconds: this.seconds,
+    };
+  }
+
+  fitShadowTo(reach: number): void {
+    const half = Math.min(SHADOW_HALF.most, Math.max(SHADOW_HALF.least, reach));
+    Object.assign(this.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
+    this.sun.shadow.camera.updateProjectionMatrix();
+  }
+
   frame(delta: number, light: LabLight): void {
+    this.seconds += delta;
     this.terrain.update(delta);
     this.terrain.setGridAtRest(light.grid ? 1 : 0);
     if (light.weather !== this.weatherShown) {

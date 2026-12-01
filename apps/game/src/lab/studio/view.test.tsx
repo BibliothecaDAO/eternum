@@ -21,6 +21,7 @@ vi.mock("./world", () => ({
           sampleHeight: () => 0,
           present: vi.fn(),
           cancelShroudReveals: vi.fn(),
+          refreshPropOccupancy: vi.fn(),
         },
       },
       pages: [{}],

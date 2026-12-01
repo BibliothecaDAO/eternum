@@ -1,9 +1,10 @@
 import { mountLabWorld, type LabLight } from "@/three/debug/lab-world";
 import { WeatherType } from "@/three/managers/weather-manager";
 
-import { STUDIO_LIGHTS, type StudioWorld } from "./bridge";
+import type { StudioWorld } from "./bridge";
 import type { StudioPose } from "./camera-path";
 import type { StudioStage } from "./stage";
+import { STUDIO_LIGHTS } from "./takes";
 
 const OPENING_DISTANCE = 26;
 
@@ -37,7 +38,9 @@ export async function mountStudio(
   lab.run(
     (delta) => {
       stage.update(delta);
-      lab.setLens(stage.lens());
+      const lens = stage.lens();
+      lab.ground.fitShadowTo(lens.focus);
+      lab.setLens({ ...lens, air: lab.ground.air() });
     },
     () => light,
   );
