@@ -16,6 +16,8 @@ const DELIVERY_WAIT_MS = 600_000;
 const POLL_MS = 2_000;
 const FRAGMENTS = 100;
 const PROOF_WALLET = "Proof wallet";
+const EVM_WALLET = { name: "MetaMask", rdns: "io.metamask" };
+const WALLET_NAMES = { evm: EVM_WALLET.name, solana: PROOF_WALLET };
 const PRIVY_WALLET_BUTTON = "#privy-modal-content button";
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -67,6 +69,8 @@ const walletScript = (wallets) => `(() => {
       pending.push({ id: next, kind, payload });
     });
   window.__proofWallet = {
+    discoveries: 0,
+    refused: [],
     take: () => JSON.stringify(pending.splice(0)),
     answer: (id, value, error) => {
       const wait = waiting.get(id);
@@ -77,27 +81,43 @@ const walletScript = (wallets) => `(() => {
     },
   };
   const evmAccount = ${JSON.stringify(wallets.evm.address)};
+  let approved = false;
   const provider = {
     request: async ({ method, params }) => {
-      if (method === "eth_requestAccounts" || method === "eth_accounts") return [evmAccount];
+      if (method === "eth_requestAccounts") {
+        approved = true;
+        return [evmAccount];
+      }
+      if (method === "wallet_requestPermissions") {
+        approved = true;
+        return [{ parentCapability: "eth_accounts" }];
+      }
+      if (method === "eth_accounts") return approved ? [evmAccount] : [];
       if (method === "eth_chainId") return "0x${sepolia.id.toString(16)}";
       if (method === "wallet_switchEthereumChain") return null;
       if (method === "eth_getCode") return "0x";
       if (method === "eth_sendTransaction") return ask("evm", params[0]);
+      window.__proofWallet.refused.push(method);
       throw new Error("The proof wallet does not answer " + method);
     },
+    isMetaMask: true,
     on: () => provider,
     removeListener: () => provider,
   };
+  window.ethereum = provider;
   const info = Object.freeze({
     uuid: "proof-wallet",
-    name: ${JSON.stringify(PROOF_WALLET)},
+    name: ${JSON.stringify(EVM_WALLET.name)},
     icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
-    rdns: "party.realms.proof",
+    rdns: ${JSON.stringify(EVM_WALLET.rdns)},
   });
-  window.addEventListener("eip6963:requestProvider", () =>
-    window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info, provider }) })),
-  );
+  const announce = () =>
+    window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info, provider }) }));
+  window.addEventListener("eip6963:requestProvider", () => {
+    window.__proofWallet.discoveries += 1;
+    announce();
+  });
+  announce();
   const solChains = ["solana:devnet"];
   const solAccount = {
     address: ${JSON.stringify(wallets.solAddress)},
@@ -129,9 +149,9 @@ const walletScript = (wallets) => `(() => {
   return "ready";
 })()`;
 
-async function answerWalletRequests(browser, wallets, deadline, stages) {
+async function answerWalletRequests(browser, wallets, walletName, deadline, stages) {
   while (Date.now() < deadline) {
-    if (stages.marks.walletChosen === undefined && clickContaining(browser, PRIVY_WALLET_BUTTON, PROOF_WALLET))
+    if (stages.marks.walletChosen === undefined && clickContaining(browser, PRIVY_WALLET_BUTTON, walletName))
       stages.mark("walletChosen");
     const asked = browser.read(`window.__proofWallet?.take() ?? "[]"`) ?? [];
     for (const request of asked) {
@@ -191,6 +211,13 @@ const click = (browser, selector, text) =>
     return true;
   })())`);
 
+const walletsOffered = (browser) =>
+  browser.read(`JSON.stringify({
+    discoveries: window.__proofWallet?.discoveries ?? null,
+    refused: window.__proofWallet?.refused ?? null,
+    buttons: [...document.querySelectorAll(${JSON.stringify(PRIVY_WALLET_BUTTON)})].map((button) => button.textContent.trim()),
+  })`);
+
 const clickContaining = (browser, selector, text) =>
   browser.read(`JSON.stringify((() => {
     const found = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
@@ -246,8 +273,8 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
   const key = symbol.toLowerCase();
   const stages = stageClock();
   if (!click(browser, `[data-external-pay="${key}"]`)) return { failed: `no button pays in ${symbol}`, before };
-  const sent = await answerWalletRequests(browser, wallets, Date.now() + WAIT_MS, stages);
-  if (!sent) return { failed: "the checkout asked the wallet for nothing", before, stages: stages.marks };
+  const sent = await answerWalletRequests(browser, wallets, WALLET_NAMES[rail], Date.now() + WAIT_MS, stages);
+  if (!sent) return { failed: "the checkout asked the wallet for nothing", before, stages: stages.marks, offered: walletsOffered(browser) };
   if (sent.error) return { failed: sent.error, sent, before, stages: stages.marks };
   const delivered = await until(
     () =>
