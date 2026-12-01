@@ -56,7 +56,7 @@ const CONDITIONS: Record<number, readonly string[]> = {
   [oaths.BRILLIANCE]: [],
   [oaths.RAGE]: [],
   [oaths.ANGER]: [],
-  [oaths.TITANS]: [WORDS.titansMaxGain],
+  [oaths.TITANS]: WORDS.titansMaxGain.split(" & "),
   [oaths.ENLIGHTENMENT]: [WORDS.oathStaminaRecovery],
   [oaths.FOX]: [],
   [oaths.SKILL]: [String(oaths.SKILL_BELOW_STAMINA)],
