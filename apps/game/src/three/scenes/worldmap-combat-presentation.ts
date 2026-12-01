@@ -66,7 +66,9 @@ export class WorldmapCombatPresentation {
     const clips = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, landing);
     const played = arrowsLand ? [clips.played, arrowsLand] : [clips.played];
     if (attackerStructureHex && this.deps.onStructureCombat) {
-      played.push(this.deps.onStructureCombat(attackerId, { targetPosition: target, defeated: attackerFell, struck: false }));
+      played.push(
+        this.deps.onStructureCombat(attackerId, { targetPosition: target, defeated: attackerFell, struck: false }),
+      );
     }
     if (defenderStructureHex && this.deps.onStructureCombat) {
       played.push(

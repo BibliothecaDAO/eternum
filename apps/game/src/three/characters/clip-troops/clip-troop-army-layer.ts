@@ -174,7 +174,10 @@ export class ClipTroopArmyLayer {
     const { position, rotation } = record.actor.object;
     record.combatYaw = worldYawBetween(position, target, rotation.y);
     rotation.set(0, record.combatYaw, 0);
-    return record.actor.playOnce(pickClipVariant(record.actor.clipNames, STRIKE_ACTION, this.random) ?? STRIKE_ACTION, onHit);
+    return record.actor.playOnce(
+      pickClipVariant(record.actor.clipNames, STRIKE_ACTION, this.random) ?? STRIKE_ACTION,
+      onHit,
+    );
   }
 
   takeBlow(entityId: number, attacker?: Vector3): Promise<void> {
