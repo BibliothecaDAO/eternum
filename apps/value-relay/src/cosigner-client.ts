@@ -15,6 +15,12 @@ export class CosignerRefusal extends Error {
     super(reason);
   }
 }
+export class CosignerWait extends Error {
+  static readonly reason = "cosigner_wallet_change_waiting";
+  constructor() {
+    super(CosignerWait.reason);
+  }
+}
 export const permanentRefusalOf = (reason: unknown) =>
   PERMANENT_COSIGNER_REFUSALS.find((permanent) => permanent === reason) ?? null;
 export function cosignerClient(
@@ -63,6 +69,7 @@ export function cosignerClient(
 async function refusalOf(response: Response) {
   const body =
     response.status === 409 ? ((await response.json().catch(() => null)) as { error?: unknown } | null) : null;
+  if (body?.error === CosignerWait.reason) return new CosignerWait();
   const reason = permanentRefusalOf(body?.error);
   return reason ? new CosignerRefusal(reason) : new Error("cosigner_unavailable");
 }

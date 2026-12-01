@@ -217,7 +217,7 @@ it.each(["rpcUrl", "heraldUrl"] as const)("refuses a public or DNS-selected %s b
   }
   expect(calls.chain).not.toHaveBeenCalled();
 });
-it("withholds the HTTP signature when the independent wallet record refuses a change", async () => {
+it("withholds the HTTP signature and names the wait when the independent wallet record holds a change", async () => {
   wallets.assertWallet.mockImplementation(() => {
     throw new Error("cosigner_wallet_change_waiting");
   });
@@ -230,8 +230,8 @@ it("withholds the HTTP signature when the independent wallet record refuses a ch
     config,
     createCosigner(config, key, wallets, identity),
   );
-  expect(response.status).toBe(503);
-  expect(await response.json()).toEqual({ error: "cosigning_refused" });
+  expect(response.status).toBe(409);
+  expect(await response.json()).toEqual({ error: "cosigner_wallet_change_waiting" });
   expect(wallets.assertWallet).toHaveBeenCalledExactlyOnceWith("0x456", "0x1", "0x123");
 });
 

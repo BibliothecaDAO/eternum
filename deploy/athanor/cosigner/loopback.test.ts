@@ -187,7 +187,8 @@ for (const hostname of ["127.0.0.1", "::1"]) {
         pendingWalletChanges: { count: 0, oldestSince: null },
       });
       wallet = "0x999";
-      expect((await send({ ...payment, wallet })).status).toBe(503);
+      const held = await send({ ...payment, wallet });
+      expect([held.status, await held.json()]).toEqual([409, { error: "cosigner_wallet_change_waiting" }]);
       expect((await health()).pendingWalletChanges).toEqual({ count: 1, oldestSince: 1000 });
       wallet = "0x123";
       expect((await send(payment)).status).toBe(200);

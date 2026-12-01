@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { response } from "../../../packages/value-ledger/test-support/abi";
 import { raceRewardsAbi } from "../../../packages/value-ledger/src/race-rewards-abi";
-import { CosignerRefusal } from "./cosigner-client";
+import { CosignerRefusal, CosignerWait } from "./cosigner-client";
 import { memoryFinalFacts } from "./final-facts";
 import { settleFinishedRaces, settleRace, type RaceReceipt } from "./race-rewards";
 
@@ -192,8 +192,8 @@ it.each(["cosigner_account_identity_changed", "cosigner_wallet_differs"] as cons
         gameId: 7,
         closedAt: 1000 + WEEK,
         unpaid: [
-          { home: "5", amount: "10", reason: "no_payout_wallet" },
-          { home: "9", amount: "20", reason },
+          { home: "5", owner: "0xa5", amount: "10", reason: "no_payout_wallet" },
+          { home: "9", owner: "0xa9", amount: "20", reason },
         ],
       },
     ]);
@@ -213,7 +213,7 @@ it("holds a wallet the player relinked between the relay's read and the co-signe
   expect(receipts).toEqual([]);
 });
 
-it("asks the co-signer for at most twenty homes in a pass while it fails", async () => {
+it("asks the co-signer for at most twenty homes in a pass while it fails, and reports the failure", async () => {
   const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
   cosigner.payRace.mockRejectedValue(new Error("cosigner_unavailable"));
   rpc.read.mockResolvedValue(posted({ total: "25" }));
@@ -245,6 +245,48 @@ it("never closes while a payout wallet cannot be read, and closes once identity 
   expect(receipts).toEqual([{ chainId: "0x2", gameId: 7, closedAt: 1000 + 2 * WEEK, unpaid: [] }]);
 });
 
+it("keeps the race open past the window while one home's wallet waits, and pays the others", async () => {
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (home === "9") throw new CosignerWait();
+    return signature;
+  });
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+  expect(await run()).toBeNull();
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
+  expect(receipts).toEqual([]);
+});
+
+it("spends none of a pass's twenty payments on the held homes ahead of them", async () => {
+  const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (Number(home) <= 3) throw new CosignerWait();
+    return signature;
+  });
+  rpc.read.mockResolvedValue(posted({ total: "25" }));
+  expect(await run({}, { ...settlement, race: { total: 25n, rewards } })).toBeNull();
+  expect(sentCalls().map((call) => call.calldata[2])).toEqual(
+    Array.from({ length: 20 }, (_, index) => String(index + 4)),
+  );
+});
+
+it("asks about at most twenty held homes a pass, and reaches the homes behind them on another pass", async () => {
+  const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (Number(home) <= 21) throw new CosignerWait();
+    return signature;
+  });
+  rpc.read.mockResolvedValue(posted({ total: "25" }));
+  rpc.head.mockResolvedValue({ number: 10, hash: "0xaa", time: 1000 + WEEK });
+  const pass = () => run({}, { ...settlement, race: { total: 25n, rewards } });
+  expect(await pass()).toBeNull();
+  expect(cosigner.payRace).toHaveBeenCalledTimes(20);
+  expect(rpc.execute).not.toHaveBeenCalled();
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1060 + WEEK });
+  expect(await pass()).toBeNull();
+  expect(sentCalls().map((call) => call.calldata[2])).toEqual(["22", "23", "24", "25"]);
+  expect(receipts).toEqual([]);
+});
+
 it("asks past the homes the co-signer refuses for good, so they never hold back the rest of a pass", async () => {
   const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
   cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
@@ -257,7 +299,7 @@ it("asks past the homes the co-signer refuses for good, so they never hold back 
   expect(receipts).toEqual([]);
 });
 
-it("pays the homes the co-signer signs, reports the refusal, and does not close", async () => {
+it("pays the homes the co-signer signs, reports the failure, and does not close", async () => {
   cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
     if (home === "5") throw new Error("cosigner_unavailable");
     return signature;

@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { closeSync, existsSync, openSync, statSync } from "node:fs";
 import type { CosignerWallets } from "../../../apps/value-relay/src/cosigner";
+import { CosignerWait } from "../../../apps/value-relay/src/cosigner-client";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../packages/value-ledger/src/payout-wallet";
 
 /** The co-signer's wallet history on the box, owned by its systemd state directory. */
@@ -13,7 +14,7 @@ interface Wallet {
   since: number | null;
 }
 export interface WalletObservation {
-  event: "cosigner_wallet_change_waiting" | "cosigner_wallet_change_accepted" | "cosigner_account_identity_changed";
+  event: typeof CosignerWait.reason | "cosigner_wallet_change_accepted" | "cosigner_account_identity_changed";
   account: string;
   realmsId: string;
   wallet: string;
@@ -53,7 +54,7 @@ export function openCosignerWallets(
     if (time < since + PAYOUT_WALLET_CHANGE_SECONDS) {
       db.query("UPDATE wallets SET pending=?, since=? WHERE realms_id=?").run(wallet, since, realmsId);
       return {
-        event: "cosigner_wallet_change_waiting",
+        event: CosignerWait.reason,
         account,
         realmsId,
         wallet,
