@@ -7,7 +7,7 @@ import {
   oathRegenBonusPerHour,
   oathStaminaBonus,
 } from "@bibliothecadao/eternum";
-import { nativeOathConstants as oaths, nativeRuleConstants as rules } from "@bibliothecadao/eternum/game-client";
+import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import {
   catalogOrder,
   formatExact,
@@ -28,7 +28,7 @@ interface OathStatBadge {
 }
 
 const signedPercent = (percent: number) => formatPercent(percent / 100, { signed: true });
-const fromTo = (from: string, to: string) => `${from} → ${to}`;
+const changePercent = (from: number, to: number) => signedPercent(Math.round(((to - from) / from) * 100));
 
 const attackIcon = (base: PickEffectBase): IconMeaning => base.combatIcon ?? "attack";
 
@@ -36,10 +36,7 @@ const foxBadge = (base: PickEffectBase): OathStatBadge => ({
   hero:
     base.revealStamina === undefined
       ? signedPercent(-oaths.FOX_REVEAL_DISCOUNT_PERCENT)
-      : fromTo(
-          formatExact(base.revealStamina),
-          formatExact(oathExploreStamina(oathBit(oaths.FOX), base.revealStamina)),
-        ),
+      : changePercent(base.revealStamina, oathExploreStamina(oathBit(oaths.FOX), base.revealStamina)),
   unit: WORDS.revealTileStamina,
   icon: "stamina",
 });
@@ -48,10 +45,7 @@ const angerBadge = (base: PickEffectBase): OathStatBadge => ({
   hero:
     base.attackStamina === undefined
       ? formatExact(oaths.ANGER_ATTACK_STAMINA)
-      : fromTo(
-          formatExact(base.attackStamina),
-          formatExact(oathAttackStamina(oathBit(oaths.ANGER), base.attackStamina)),
-        ),
+      : changePercent(base.attackStamina, oathAttackStamina(oathBit(oaths.ANGER), base.attackStamina)),
   unit: WORDS.attackStaminaCost,
   icon: "stamina",
 });
@@ -65,20 +59,11 @@ const furyBadge = (base: PickEffectBase): OathStatBadge => ({
   icon: "stamina",
 });
 
-const titansBadge = (base: PickEffectBase): OathStatBadge => {
-  const gain = formatGain(oathStaminaBonus(oathBit(oaths.TITANS)));
-  return {
-    hero: gain,
-    unit:
-      base.maxStamina === undefined
-        ? WORDS.titansMaxGain
-        : WORDS.titansMax(
-            formatExact(base.maxStamina),
-            formatExact(base.maxStamina + oathStaminaBonus(oathBit(oaths.TITANS))),
-          ),
-    icon: "stamina",
-  };
-};
+const titansBadge = (): OathStatBadge => ({
+  hero: formatGain(oathStaminaBonus(oathBit(oaths.TITANS))),
+  unit: WORDS.titansMaxGain,
+  icon: "stamina",
+});
 
 const enlightenmentBadge = (base: PickEffectBase): OathStatBadge => {
   const bonusPerSecond = oathRegenBonusPerHour(oathBit(oaths.ENLIGHTENMENT)) / 3600;
@@ -86,7 +71,7 @@ const enlightenmentBadge = (base: PickEffectBase): OathStatBadge => {
     hero:
       base.staminaPerSecond === undefined
         ? formatRate(bonusPerSecond)
-        : fromTo(formatRate(base.staminaPerSecond), formatRate(base.staminaPerSecond + bonusPerSecond)),
+        : changePercent(base.staminaPerSecond, base.staminaPerSecond + bonusPerSecond),
     unit: WORDS.oathStaminaRecovery,
     icon: "stamina",
   };
@@ -108,7 +93,7 @@ const vitriolBadge = (base: PickEffectBase): OathStatBadge => {
       ),
     ) / RESOURCE_PRECISION;
   return {
-    hero: fromTo(formatExact(base.deepLossPerTick), formatExact(reduced)),
+    hero: changePercent(base.deepLossPerTick, reduced),
     unit: WORDS.deepPoison,
     icon: "depth-1",
   };
@@ -132,7 +117,7 @@ const OATH_BADGES: Record<number, (base: PickEffectBase) => OathStatBadge> = {
     icon: "defend",
   }),
   [oaths.REFLECTION]: () => ({
-    hero: fromTo(formatPercent(rules.WELL_REFILL_PERCENT / 100), formatPercent(oaths.REFLECTION_WELL_PERCENT / 100)),
+    hero: formatPercent(oaths.REFLECTION_WELL_PERCENT / 100),
     unit: WORDS.wellRefill,
     icon: "well",
   }),

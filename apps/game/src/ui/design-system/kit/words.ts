@@ -2877,7 +2877,6 @@ export const PICK_EFFECT_WORDS = {
   detectionUnit: "reveals guarantee a find",
   skillDamage: (below: string) => `damage below ${below} ${STAMINA}`,
   revealRewards: "tile reveal rewards",
-  titansMax: (from: string, to: string) => `max ${STAMINA} & now (${from} → ${to})`,
   titansMaxGain: `max ${STAMINA} & now`,
   deepPoison: `${DEEP} poison drain`,
   deepPoisonTitle: DEEP_WORDS.poisonTitle,

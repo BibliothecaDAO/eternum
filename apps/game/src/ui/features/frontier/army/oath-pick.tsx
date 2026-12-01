@@ -183,11 +183,9 @@ function OathChoice({
   );
 }
 
-const LONG_HERO = 10;
 const COMPACT_LONG_HERO = 7;
 
-const heroLengthBand = (hero: string) =>
-  hero.length >= LONG_HERO ? "wide" : hero.length >= COMPACT_LONG_HERO ? "compact" : undefined;
+const heroLengthBand = (hero: string) => (hero.length >= COMPACT_LONG_HERO ? "compact" : undefined);
 
 const OathFace = ({ id, pickBase }: { id: number; pickBase: PickEffectBase }) => {
   const badge = oathStatBadge(id, pickBase);
