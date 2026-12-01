@@ -15,6 +15,7 @@ export interface StudioPose {
   turn: number;
   /** Vertical field of view, degrees: about 25 is a long lens, 38 the game's own. */
   fov: number;
+  bokeh?: number;
 }
 
 type Ease = "linear" | "in" | "out" | "inOut";
@@ -110,6 +111,7 @@ function blendPoses(from: StudioPose, to: StudioPose, progress: number): StudioP
     tilt: mix(from.tilt, to.tilt),
     turn: mix(from.turn, to.turn),
     fov: mix(from.fov, to.fov),
+    ...(from.bokeh !== undefined || to.bokeh !== undefined ? { bokeh: mix(from.bokeh ?? 0, to.bokeh ?? 0) } : {}),
   };
 }
 

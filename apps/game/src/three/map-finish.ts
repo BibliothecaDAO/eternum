@@ -1,5 +1,6 @@
 import { FloatType, type Camera, type Object3D, type RenderTarget, type Scene } from "three";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
 import { smaa } from "three/addons/tsl/display/SMAANode.js";
 import type Node from "three/src/nodes/core/Node.js";
 import {
@@ -13,6 +14,7 @@ import {
   screenCoordinate,
   screenUV,
   smoothstep,
+  uniform,
   vec3,
   vec4,
 } from "three/tsl";
@@ -25,18 +27,39 @@ const LIGHT_TINT = vec3(1.05, 1.0, 0.92);
 const SATURATION = 1.1;
 const VIGNETTE = 0.18;
 
+export interface Lens {
+  focus: number;
+  depth: number;
+  bokeh: number;
+}
+
+type LensUniforms = { [K in keyof Lens]: ReturnType<typeof uniform<number>> };
+
 export class MapFinish {
   private finish: Finish | undefined;
+  private lens: LensUniforms | null = null;
 
   constructor(private readonly renderer: WebGPURenderer) {}
 
+  setLens(lens: Lens | null): void {
+    if (Boolean(lens) !== Boolean(this.lens)) {
+      this.finish?.dispose();
+      this.finish = undefined;
+      this.lens = lens ? { focus: uniform(lens.focus), depth: uniform(lens.depth), bokeh: uniform(lens.bokeh) } : null;
+    }
+    if (!lens || !this.lens) return;
+    this.lens.focus.value = lens.focus;
+    this.lens.depth.value = lens.depth;
+    this.lens.bokeh.value = lens.bokeh;
+  }
+
   render(scene: Object3D, camera: Camera): void {
-    this.finish ??= createFinish(this.renderer, scene, camera);
+    this.finish ??= createFinish(this.renderer, scene, camera, this.lens);
     this.finish.render(scene, camera);
   }
 
   async compileObjectAsync(object: Object3D, camera: Camera, targetScene: Scene): Promise<void> {
-    this.finish ??= createFinish(this.renderer, targetScene, camera);
+    this.finish ??= createFinish(this.renderer, targetScene, camera, this.lens);
     await this.finish.compileObjectAsync(object, camera, targetScene);
   }
 
@@ -63,14 +86,16 @@ interface FinishCompilingRenderer {
   compileAsync(object: Object3D, camera: Camera, targetScene?: Scene | null): Promise<unknown>;
 }
 
-function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera): Finish {
+function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera, lens: LensUniforms | null): Finish {
   const compilingRenderer = renderer as unknown as FinishCompilingRenderer;
   const scenePass = pass(scene, camera);
   scenePass.setMRT(mrt({ output, emissive }));
   const colour = scenePass.getTextureNode("output");
   const glow = bloom(scenePass.getTextureNode("emissive"), GLOW.strength, GLOW.radius, GLOW.threshold);
   configurePassRenderTarget(compilingRenderer, scenePass);
-  const lit = colour.add(asColour(glow));
+  const glowing = colour.add(asColour(glow));
+  const focused = lens ? dof(glowing, scenePass.getViewZNode(), lens.focus, lens.depth, lens.bokeh) : null;
+  const lit = focused ? asColour(focused) : glowing;
   const toned = renderOutput(vec4(afternoon(lit.rgb), 1));
   const smoothed = smaa(toned);
   const dither = cellHash(screenCoordinate.xy, 7).sub(0.5).div(255);
@@ -96,7 +121,10 @@ function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera)
       scenePass.camera = viewer;
       pipeline.render();
     },
-    dispose: () => [pipeline, scenePass, glow, smoothed].forEach((owned) => releasable(owned).dispose()),
+    dispose: () =>
+      [pipeline, scenePass, glow, smoothed, ...(focused ? [focused] : [])].forEach((owned) =>
+        releasable(owned).dispose(),
+      ),
   };
 }
 

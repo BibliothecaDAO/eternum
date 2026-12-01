@@ -5,7 +5,6 @@ import { createPipelineCompiler, type PipelineCompiler } from "@/three/pipeline-
 import { WeatherLabRuntime } from "./weather-lab-runtime";
 import { resetGameEnd } from "@/three/effects/endgame/state";
 import { GameMapMaterialLibrary } from "@/three/effects/game-map-material-library";
-import { WeatherType } from "../managers/weather-manager";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { configureRendererColorOutput } from "@/three/renderer-color-output";
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
@@ -114,18 +113,8 @@ export interface LabStageContext {
   compile: PipelineCompiler;
 }
 
-/** How fast the world runs: `scale` slows or speeds it; `fixedStep` advances every frame by 1/60 s, whatever it took. */
-export interface LabClock {
-  scale: number;
-  fixedStep: boolean;
-}
-
 export interface ProceduralTerrainDebugRendererHandle {
   dispose(): void;
-  setCycleProgress(progress: number): void;
-  setClock(clock: LabClock): void;
-  setWeather(type: WeatherType): void;
-  strike(): void;
 }
 
 type MountProceduralTerrainDebugRendererInput = {
@@ -169,7 +158,6 @@ type TerrainDebugRendererConstructor = new (options: {
 interface TerrainDebugRuntime {
   mapSheet: MapSheetPresentation | null;
   stage: LabStage | null;
-  clock: LabClock;
   gameMode: GameModeId;
   atmosphere: WorldAtmosphereController;
   weather: WeatherLabRuntime;
@@ -269,14 +257,6 @@ async function mountOnCanvas(
           resetGameEnd();
           delete debugWindow.__terrainVerification;
         }
-      },
-      setWeather: (type) => runtime.weather.setWeather(type),
-      strike: () => runtime.weather.strike(),
-      setClock: (clock) => {
-        runtime.clock = clock;
-      },
-      setCycleProgress: (progress) => {
-        runtime.cycleProgress = progress;
       },
     };
   } catch (error) {
@@ -406,7 +386,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   return {
     mapSheet,
     stage: input.stage ?? null,
-    clock: { scale: 1, fixedStep: false },
     atmosphere,
     weather,
     cycleProgress: 50,
@@ -534,10 +513,7 @@ function startAnimation(runtime: TerrainDebugRuntime, input: MountProceduralTerr
       if (runtime.frameSamplesMs.length > 240) runtime.frameSamplesMs.shift();
     }
     previousFrameTime = time;
-    const frameSeconds = runtime.clock.fixedStep
-      ? 1 / 60
-      : Math.min(0.05, Math.max(0, (runtime.frameSamplesMs.at(-1) ?? 0) / 1_000));
-    const deltaSeconds = frameSeconds * runtime.clock.scale;
+    const deltaSeconds = Math.min(0.05, Math.max(0, (runtime.frameSamplesMs.at(-1) ?? 0) / 1_000));
     runtime.controls.update();
     runtime.atmosphere.update(
       runtime.cycleProgress,

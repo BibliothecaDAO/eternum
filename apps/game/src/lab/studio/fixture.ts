@@ -68,15 +68,14 @@ function isUnderFog({ col, row }: Hex): boolean {
   return row >= 12 + Math.sin(col * 0.9) * 0.6 && col <= 10 + Math.sin(row * 0.7);
 }
 
-/** Meadow round the realm, forest and shrub between the subjects, taiga to the north-east, a dry rise by the tower. */
 export function studioBiomeAt({ col, row }: Hex): BiomeType {
   const x = col + Math.sin(row * 0.61) * 1.1;
   const y = row + Math.sin(col * 0.47) * 0.9;
   if (Math.hypot(x - 7, y - 5) < 3.6) return BiomeType.Grassland;
   if (Math.hypot(x - 17, y - 6) < 2.4) return BiomeType.TemperateDesert;
   if (x > 19 || y < 2) return BiomeType.Taiga;
-  if (Math.hypot(x - 13.5, y - 12) < 3.2) return BiomeType.Shrubland;
-  return (Math.floor(x / 3) + Math.floor(y / 3)) % 3 === 0 ? BiomeType.Shrubland : BiomeType.TemperateDeciduousForest;
+  if (Math.hypot(x - 13.5, y - 12) < 4.5) return BiomeType.Grassland;
+  return BiomeType.TemperateDeciduousForest;
 }
 
 function walkSouth(start: Hex, steps: number): Hex[] {

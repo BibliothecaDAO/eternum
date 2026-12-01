@@ -7,8 +7,11 @@ import {
   BIOMES_LAB_STRUCTURES,
   BIOMES_LAB_TROOPS,
   BIOMES_LAB_BANDS,
+  BIOMES_LAB_LAYERS,
   biomesLabBiomeAt,
+  biomesLabLight,
   biomesLabSlots,
+  biomesLabTerrainRequest,
   judgeHeightPlane,
   type BiomesLabSettings,
   type BiomesLabSlot,
@@ -351,7 +354,11 @@ export async function mountBiomesLab(
     const isCurrent = () => token === generation && !disposed;
     const cameraMoved = next.camera !== settings.camera;
     settings = next;
-    const regrounded = await ground.present(next, isCurrent);
+    const regrounded = await ground.present(
+      biomesLabTerrainRequest(next),
+      BIOMES_LAB_LAYERS[next.layer].place,
+      isCurrent,
+    );
     if (!isCurrent()) return;
     if (regrounded || cameraMoved) aimCamera(camera, controls, next, ground.terrain);
     const subjects = `${next.layer}:${next.biome}:${next.mist}:${next.armies}:${next.beasts}:${next.structures}`;
@@ -382,7 +389,7 @@ export async function mountBiomesLab(
         armies.update(delta);
         models.update(delta);
       },
-      () => settings,
+      () => biomesLabLight(settings),
     );
 
     return {

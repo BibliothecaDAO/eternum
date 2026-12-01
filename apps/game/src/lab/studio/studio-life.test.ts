@@ -1,8 +1,8 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ProceduralTerrainDebugRendererHandle } from "@/three/debug/procedural-terrain-debug-renderer";
-import { createStudioBridge } from "./bridge";
+import { createStudioBridge, type StudioWorld } from "./bridge";
+import { pathDuration } from "./camera-path";
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES } from "./takes";
 
@@ -37,9 +37,22 @@ async function rollFrames(stage: StudioStage, speed: number, settled: () => bool
 }
 
 function bridgeOver(stage: StudioStage) {
-  const view = { setClean: vi.fn(), setTake: vi.fn((name: string | null) => name === null && stage.pose()) };
-  const renderer = { strike: vi.fn(), setClock: vi.fn() } as unknown as ProceduralTerrainDebugRendererHandle;
-  return { view, bridge: createStudioBridge(stage, renderer, view) };
+  const view = {
+    setClean: vi.fn(),
+    setTake: vi.fn((name: string | null) => name === null && stage.pose()),
+    frame: () => "landscape" as const,
+  };
+  const world: StudioWorld = {
+    strike: vi.fn(),
+    setClock: vi.fn(),
+    setLight: vi.fn(),
+    setWeather: vi.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    advance: vi.fn((seconds: number) => stage.update(seconds)),
+    capture: vi.fn(async () => new Blob()),
+  };
+  return { view, world, bridge: createStudioBridge(stage, world, view) };
 }
 
 describe.each([0.25, 1, 2])("at world speed %s×", (speed) => {
@@ -136,5 +149,33 @@ describe("the set", () => {
     void bridge.take("battle");
     bridge.reset();
     expect(stage.status().cast).toEqual(["realm", "hyperstructure", "battle", "explorer"]);
+  });
+});
+
+describe("a recording", () => {
+  it("steps the take frame by frame at the rate asked, sends every frame in order and gives the world back", async () => {
+    const played: string[] = [];
+    const stage = stageOnBareLand((trigger, args) => {
+      played.push(trigger);
+      if (trigger !== "strike") stage.trigger(trigger as never, args);
+    });
+    const { world, bridge } = bridgeOver(stage);
+    const posted: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        posted.push(url);
+        return { ok: true, status: 200 };
+      }),
+    );
+    const sink = "http://127.0.0.1:1/frame";
+    const result = await bridge.record({ take: "battle", frame: "landscape", fps: 30, sink });
+    vi.unstubAllGlobals();
+    const frames = Math.ceil((pathDuration(STUDIO_TAKES.battle.path(stage.places())) + 0.6) * 30);
+    expect(result.frames).toBe(frames);
+    expect(vi.mocked(world.advance).mock.calls).toEqual(Array.from({ length: frames }, () => [1 / 30]));
+    expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
+    expect(played).toEqual(["attack", "defeat"]);
+    expect(world.resume).toHaveBeenCalledOnce();
   });
 });

@@ -1,3 +1,4 @@
+import type { LayerPlace } from "@bibliothecadao/types";
 import {
   AmbientLight,
   Color,
@@ -10,26 +11,33 @@ import {
   type Vector3,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import {
-  BIOMES_LAB_LAYERS,
-  BIOMES_LAB_TIMES,
-  biomesLabTerrainRequest,
-  type BiomesLabSettings,
-} from "@/lab/biomes/biomes-lab-catalog";
 import { isCoarsePointer } from "@/utils/pointer";
 import { env } from "../../../env";
 import { WorldAtmosphereController } from "../effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "../effects/world-sun-shadows";
-import { WeatherType, weatherLighting } from "../managers/weather-manager";
+import { WeatherType } from "../managers/weather-manager";
+import type { Lens } from "../map-finish";
 import { createPipelineCompiler, type PipelineCompilingRenderer } from "../pipeline-compiler";
 import type { RendererSurfaceLike } from "../renderer-backend";
 import { initializeRendererBackendRuntime } from "../renderer-backend-runtime";
 import { configureRendererColorOutput } from "../renderer-color-output";
 import { ProceduralTerrain } from "../terrain/procedural-terrain";
+import type { TerrainPageRequest } from "../terrain/terrain-types";
 import { configureGltfTextureSupport } from "../utils/gltf-loader";
+import { WeatherLabRuntime } from "./weather-lab-runtime";
 
-const STORM = weatherLighting(WeatherType.STORM);
 const MAX_FRAME_SECONDS = 0.05;
+
+export interface LabLight {
+  cycleProgress: number;
+  place: LayerPlace | null;
+  weather: WeatherType;
+  grid: boolean;
+}
+
+export interface LabClock {
+  scale: number;
+}
 
 interface LoopRenderer extends RendererSurfaceLike {
   setAnimationLoop(callback: (() => void) | null): void;
@@ -37,14 +45,19 @@ interface LoopRenderer extends RendererSurfaceLike {
 
 class LabGround {
   readonly terrain = new ProceduralTerrain();
+  readonly weather: WeatherLabRuntime;
   private readonly atmosphere: WorldAtmosphereController;
   private readonly sun = new DirectionalLight();
   private readonly ambient = new AmbientLight();
   private readonly hemisphere = new HemisphereLight();
   private props: Promise<void> | null = null;
   private signature = "";
+  private weatherShown: WeatherType | null = null;
 
-  constructor(scene: Scene) {
+  constructor(
+    scene: Scene,
+    private readonly controls: { target: Vector3 },
+  ) {
     configureWorldSunShadows(this.sun, true, 2048);
     scene.add(this.terrain.object3d, this.sun, this.sun.target, this.ambient, this.hemisphere);
     this.atmosphere = new WorldAtmosphereController(
@@ -54,38 +67,43 @@ class LabGround {
       this.ambient,
       new Fog(new Color()),
     );
+    this.weather = new WeatherLabRuntime(scene, this.sun, controls, (x, z) => this.terrain.sampleHeight(x, z));
     this.terrain.setQuality("high");
   }
 
-  async present(settings: BiomesLabSettings, isCurrent: () => boolean): Promise<boolean> {
-    const request = biomesLabTerrainRequest(settings);
-    if (request.pageKey === this.signature) return false;
+  async loadProps(): Promise<void> {
     this.props ??= this.terrain.loadProps();
     await this.props;
+  }
+
+  async present(request: TerrainPageRequest, place: LayerPlace | null, isCurrent: () => boolean): Promise<boolean> {
+    if (request.pageKey === this.signature) return false;
+    await this.loadProps();
     const page = await this.terrain.preparePageAsync(request);
     const fog = await this.terrain.prepareFogMaskAsync([page]);
     if (!isCurrent()) return false;
     this.terrain.present([page], fog);
-    this.terrain.setLayerMist(BIOMES_LAB_LAYERS[settings.layer].place);
+    this.terrain.setLayerMist(place);
     this.signature = request.pageKey;
     return true;
   }
 
-  frame(delta: number, target: Vector3, settings: BiomesLabSettings): void {
+  frame(delta: number, light: LabLight): void {
     this.terrain.update(delta);
-    this.terrain.setGridAtRest(settings.grid ? 1 : 0);
-    const place = BIOMES_LAB_LAYERS[settings.layer].place;
-    this.atmosphere.update(BIOMES_LAB_TIMES[settings.time], target, { snap: true, environment: place ?? "world" });
-    if (settings.storm)
-      this.atmosphere.applyWeatherModulation(
-        STORM.skyDarkness,
-        STORM.fogDensity,
-        STORM.sunOcclusion,
-        STORM.ambientBoost,
-      );
+    this.terrain.setGridAtRest(light.grid ? 1 : 0);
+    if (light.weather !== this.weatherShown) {
+      this.weather.setWeather(light.weather);
+      this.weatherShown = light.weather;
+    }
+    this.atmosphere.update(light.cycleProgress, this.controls.target, {
+      snap: true,
+      environment: light.place ?? "world",
+    });
+    this.weather.update(delta, this.atmosphere);
   }
 
   dispose(): void {
+    this.weather.dispose();
     this.terrain.dispose();
     this.terrain.object3d.removeFromParent();
     this.atmosphere.dispose();
@@ -99,8 +117,14 @@ export interface LabWorld {
   readonly camera: PerspectiveCamera;
   readonly controls: OrbitControls;
   readonly ground: LabGround;
+  readonly canvas: HTMLCanvasElement;
   readonly compile: ReturnType<typeof createPipelineCompiler>;
-  run(step: (delta: number) => void, settings: () => BiomesLabSettings): void;
+  run(step: (delta: number) => void, light: () => LabLight): void;
+  setClock(clock: LabClock): void;
+  pause(): void;
+  resume(): void;
+  advance(seconds: number): void;
+  setLens(lens: Lens | null): void;
   drawStats(): { drawCalls: number; triangles: number };
   dispose(): void;
 }
@@ -114,11 +138,15 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
     search: window.location.search,
   });
   const renderer = runtime.renderer as LoopRenderer;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  configureRendererColorOutput(renderer);
+  configureGltfTextureSupport(runtime.renderer as Parameters<typeof configureGltfTextureSupport>[0]);
   const scene = new Scene();
   scene.background = new Color();
   const camera = new PerspectiveCamera(34, 1, 0.1, 400);
   const controls = new OrbitControls(camera, renderer.domElement);
-  const ground = new LabGround(scene);
+  const ground = new LabGround(scene, controls);
   const compile = createPipelineCompiler({
     getRenderer: () => runtime.renderer as PipelineCompilingRenderer,
     getCamera: () => camera,
@@ -132,11 +160,26 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   });
+  let clock: LabClock = { scale: 1 };
+  let stepFrame: (delta: number) => void = () => {};
+  let readLight: (() => LabLight) | null = null;
+  let last = performance.now();
 
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
-  configureRendererColorOutput(renderer);
-  configureGltfTextureSupport(runtime.renderer as Parameters<typeof configureGltfTextureSupport>[0]);
+  const advance = (seconds: number) => {
+    renderer.info.reset();
+    const delta = seconds * clock.scale;
+    stepFrame(delta);
+    if (readLight) ground.frame(delta, readLight());
+    controls.update();
+    runtime.backend.renderFrame({ mainCamera: camera, mainScene: scene, sceneName });
+  };
+  const loop = () => {
+    const now = performance.now();
+    const real = Math.min((now - last) / 1000, MAX_FRAME_SECONDS);
+    last = now;
+    advance(real);
+  };
+
   renderer.domElement.style.width = "100%";
   renderer.domElement.style.height = "100%";
   renderer.domElement.style.display = "block";
@@ -152,19 +195,27 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
     camera,
     controls,
     ground,
+    canvas: renderer.domElement,
     compile,
-    run(step, settings) {
-      let last = performance.now();
-      renderer.setAnimationLoop(() => {
-        renderer.info.reset();
-        const now = performance.now();
-        const delta = Math.min((now - last) / 1000, MAX_FRAME_SECONDS);
-        last = now;
-        step(delta);
-        ground.frame(delta, controls.target, settings());
-        controls.update();
-        runtime.backend.renderFrame({ mainCamera: camera, mainScene: scene, sceneName });
-      });
+    run(step, light) {
+      stepFrame = step;
+      readLight = light;
+      last = performance.now();
+      renderer.setAnimationLoop(loop);
+    },
+    setClock(next) {
+      clock = next;
+    },
+    pause() {
+      renderer.setAnimationLoop(null);
+    },
+    resume() {
+      last = performance.now();
+      renderer.setAnimationLoop(loop);
+    },
+    advance,
+    setLens(lens) {
+      runtime.backend.setLens?.(lens);
     },
     drawStats: () => ({
       drawCalls: renderer.info.render.drawCalls ?? renderer.info.render.calls,

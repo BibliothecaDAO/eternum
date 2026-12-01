@@ -1,6 +1,7 @@
 import type { Camera, Object3D, RenderTarget, Scene, Texture } from "three";
 
 import type { RendererBuildMode } from "./renderer-build-mode";
+import type { Lens } from "./map-finish";
 
 export type RendererActiveMode = "webgpu" | "webgl2-fallback";
 export type RendererFallbackReason =
@@ -66,6 +67,7 @@ export interface RendererBackend {
   initialize(): Promise<RendererInitDiagnostics>;
   renderFrame(pipeline: RendererFramePipeline): void;
   resize(width: number, height: number): void;
+  setLens?(lens: Lens | null): void;
 }
 
 export interface RendererOverlayPass {

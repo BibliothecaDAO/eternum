@@ -1,18 +1,19 @@
 import type { BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { TroopTier, TroopType, type ID } from "@bibliothecadao/types";
-import { Matrix4, Vector3, type PerspectiveCamera } from "three";
-import type { MapControls } from "three/addons/controls/MapControls.js";
+import { Matrix4, Vector3, type PerspectiveCamera, type Scene } from "three";
 
 import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
-import type { LabStage, LabStageContext } from "@/three/debug/procedural-terrain-debug-renderer";
+import type { Lens } from "@/three/map-finish";
+import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { WorldmapCombatPresentation } from "@/three/scenes/worldmap-combat-presentation";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
-import { REALM_ASSETS } from "@/three/structures/realm-design";
+import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { gltfLoader } from "@/three/utils/utils";
@@ -35,6 +36,16 @@ const DEFENDER = 2;
 const EXPLORER = 3;
 const HYPERSTRUCTURE_DESIGN = 17;
 const EXPLORER_TROOP: StudioTroop = { category: TroopType.Knight, tier: TroopTier.T1 };
+const REALM_LEVELS = [0, 1, 2, 3] as const;
+const LENS_DEPTH_SHARE = 0.4;
+
+export interface StudioContext {
+  scene: Scene;
+  terrain: ProceduralTerrain;
+  camera: PerspectiveCamera;
+  controls: { target: Vector3; enabled: boolean };
+  compile: PipelineCompiler;
+}
 
 /**
  * The studio's world on the lab's land: a realm whose tier is set on a call, a Hyperstructure that rises on one, two
@@ -42,9 +53,8 @@ const EXPLORER_TROOP: StudioTroop = { category: TroopType.Knight, tier: TroopTie
  * it the way an explore does, every army drawn as the world map draws it (armies.ts). It also runs the camera: free
  * under the mouse, or along a path that plays its cues on time.
  */
-export class StudioStage implements LabStage {
-  readonly request = createStudioTerrainRequest(0);
-  private context: LabStageContext | null = null;
+export class StudioStage {
+  private context: StudioContext | null = null;
   private pages: PreparedTerrainPage[] = [];
   private readonly realms: SettlementModel[] = [];
   private hyperstructure: HyperstructureModel | null = null;
@@ -68,10 +78,11 @@ export class StudioStage implements LabStage {
     resolve: (live: boolean) => void;
   } | null = null;
   private disposed = false;
+  private bokeh = 0;
 
   constructor(private readonly onCue: (trigger: string, args: Record<string, unknown>) => void) {}
 
-  async prepare(context: LabStageContext): Promise<void> {
+  async prepare(context: StudioContext): Promise<void> {
     this.context = context;
     const { scene, terrain, compile } = context;
     // The armies place themselves by the game's map centre, read from its rules.
@@ -81,15 +92,14 @@ export class StudioStage implements LabStage {
         terrain.preparePageAsync(createStudioTerrainRequest(revealed)),
       ),
     );
-    for (const asset of REALM_ASSETS.filter((entry) => !entry.wonder && !entry.skin).toSorted(
-      (a, b) => a.level - b.level,
-    )) {
+    terrain.present([this.pages[0]], await terrain.prepareFogMaskAsync([this.pages[0]]));
+    for (const level of REALM_LEVELS) {
+      const asset = REALM_ASSETS[realmModelIndex(level, false)];
       const gltf = await gltfLoader.loadAsync(asset.path);
       const realm = new SettlementModel(gltf, 1, "realm");
       realm.setCount(1);
       realm.setMatrixAt(0, this.placementMatrix("realm", facingTheMapCamera(asset.path)));
       realm.setOrderAt(0, 5);
-      realm.setWonderEntityAt(0, 1001);
       await realm.prepare();
       await compile(realm.group, scene);
       scene.add(realm.group);
@@ -151,11 +161,17 @@ export class StudioStage implements LabStage {
 
   pose(): StudioPose {
     const { camera, controls } = this.requireContext();
-    return poseFromCamera(camera.position.toArray(), controls.target.toArray(), camera.fov);
+    return { ...poseFromCamera(camera.position.toArray(), controls.target.toArray(), camera.fov), bokeh: this.bokeh };
+  }
+
+  lens(): Lens {
+    const distance = this.requireContext().camera.position.distanceTo(this.requireContext().controls.target);
+    return { focus: distance, depth: distance * LENS_DEPTH_SHARE, bokeh: this.bokeh };
   }
 
   setPose(pose: StudioPose): void {
     const { camera, controls } = this.requireContext();
+    this.bokeh = pose.bokeh ?? 0;
     applyPose(camera, controls, pose);
   }
 
@@ -338,8 +354,7 @@ export class StudioStage implements LabStage {
       const cue = cues[take.fired++];
       this.onCue(cue.trigger, cue.args ?? {});
     }
-    const { camera, controls } = this.requireContext();
-    applyPose(camera, controls, poseAt(take.path, take.elapsed, take.start));
+    this.setPose(poseAt(take.path, take.elapsed, take.start));
     if (take.elapsed >= pathDuration(take.path)) this.stop();
   }
 
@@ -367,7 +382,7 @@ export class StudioStage implements LabStage {
     return this.context?.terrain.sampleHeight(x, z) ?? 0;
   }
 
-  private requireContext(): LabStageContext {
+  private requireContext(): StudioContext {
     if (!this.context) throw new Error("The studio stage is not prepared");
     return this.context;
   }
@@ -390,7 +405,7 @@ function facing(from: { col: number; row: number }, to: { col: number; row: numb
 }
 
 /** Puts the camera at a pose and points the controls at its target. */
-export function applyPose(camera: PerspectiveCamera, controls: MapControls, pose: StudioPose): void {
+function applyPose(camera: PerspectiveCamera, controls: { target: Vector3 }, pose: StudioPose): void {
   if (camera.fov !== pose.fov) {
     camera.fov = pose.fov;
     camera.updateProjectionMatrix();

@@ -7,11 +7,22 @@
   font-family: Arial, sans-serif;
   font-size: 13px;
 }
-.studio-lab > canvas {
+.studio-lab {
+  display: grid;
+  place-items: center;
+}
+.studio-frame {
   z-index: 0;
-  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+.studio-frame-landscape {
   width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.studio-frame-portrait {
   height: 100%;
+  aspect-ratio: 9 / 16;
 }
 .studio-panel {
   z-index: 2;
@@ -86,4 +97,8 @@
   margin-top: 14px;
   color: #c0af90;
   line-height: 1.45;
+}
+.studio-panel button[aria-pressed="true"] {
+  background: #d6a44e;
+  color: #18140d;
 }

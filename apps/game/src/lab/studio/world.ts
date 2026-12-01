@@ -1,0 +1,76 @@
+import { mountLabWorld, type LabLight } from "@/three/debug/lab-world";
+import { WeatherType } from "@/three/managers/weather-manager";
+
+import { STUDIO_LIGHTS, type StudioWorld } from "./bridge";
+import type { StudioPose } from "./camera-path";
+import type { StudioStage } from "./stage";
+
+const OPENING_DISTANCE = 26;
+
+export interface MountedStudio {
+  world: StudioWorld;
+  dispose(): void;
+}
+
+export async function mountStudio(container: HTMLElement, stage: StudioStage): Promise<MountedStudio> {
+  const lab = await mountLabWorld(container, "studio");
+  const light: LabLight = { cycleProgress: STUDIO_LIGHTS.noon, place: null, weather: WeatherType.SUNNY, grid: false };
+  try {
+    await lab.ground.loadProps();
+    await stage.prepare({
+      scene: lab.scene,
+      terrain: lab.ground.terrain,
+      camera: lab.camera,
+      controls: lab.controls,
+      compile: lab.compile,
+    });
+  } catch (error) {
+    stage.dispose();
+    lab.dispose();
+    throw error;
+  }
+  stage.setPose(openingPose(stage));
+  lab.run(
+    (delta) => {
+      stage.update(delta);
+      lab.setLens(stage.lens());
+    },
+    () => light,
+  );
+  return {
+    world: {
+      strike: () => lab.ground.weather.strike(),
+      setClock: (clock) => lab.setClock(clock),
+      setLight: (cycleProgress) => (light.cycleProgress = cycleProgress),
+      setWeather: (weather) => (light.weather = weather),
+      pause: () => lab.pause(),
+      resume: () => lab.resume(),
+      advance: (seconds) => lab.advance(seconds),
+      capture: () => canvasFrame(lab.canvas),
+    },
+    dispose: () => {
+      stage.dispose();
+      lab.dispose();
+    },
+  };
+}
+
+function openingPose(stage: StudioStage): StudioPose {
+  const { realm, hyperstructure } = stage.places();
+  return {
+    target: [(realm[0] + hyperstructure[0]) / 2, realm[1], (realm[2] + hyperstructure[2]) / 2],
+    distance: OPENING_DISTANCE,
+    tilt: 55,
+    turn: 0,
+    fov: 34,
+  };
+}
+
+function canvasFrame(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("The studio's canvas gave no frame"))),
+      "image/png",
+    ),
+  );
+}

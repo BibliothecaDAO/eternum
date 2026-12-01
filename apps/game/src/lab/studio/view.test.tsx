@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { Link, MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -10,9 +10,8 @@ import { StudioLabView } from "./view";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-// The renderer is stubbed to a land that answers but draws nothing; the view, bridge and stage are the real ones.
-vi.mock("@/three/debug/procedural-terrain-debug-renderer", () => ({
-  mountProceduralTerrainDebugRenderer: async ({ stage }: { stage: { dispose(): void } }) => {
+vi.mock("./world", () => ({
+  mountStudio: async (_: HTMLElement, stage: { dispose(): void }) => {
     Object.assign(stage, {
       context: {
         camera: new PerspectiveCamera(),
@@ -26,7 +25,19 @@ vi.mock("@/three/debug/procedural-terrain-debug-renderer", () => ({
       },
       pages: [{}],
     });
-    return { dispose: () => stage.dispose(), setClock: vi.fn(), strike: vi.fn() };
+    return {
+      world: {
+        strike: vi.fn(),
+        setClock: vi.fn(),
+        setLight: vi.fn(),
+        setWeather: vi.fn(),
+        pause: vi.fn(),
+        resume: vi.fn(),
+        advance: vi.fn(),
+        capture: vi.fn(),
+      },
+      dispose: () => stage.dispose(),
+    };
   },
 }));
 
@@ -52,19 +63,22 @@ async function openStudio() {
     root.render(
       <MemoryRouter initialEntries={["/lab/studio"]}>
         <StudioLabView />
-        <Link to="/lab/studio?mode=frontier">Frontier</Link>
       </MemoryRouter>,
     ),
   );
 }
 
-it("starts the new world idle when the game changes mid-take", async () => {
+it("frames the next take for the ratio picked, on the same world", async () => {
   await openStudio();
+  const bridge = studio()!;
+  await act(async () => void bridge.take("battle"));
+  const wide = bridge.pose().distance;
+  await act(async () => host.querySelector<HTMLButtonElement>('button[aria-pressed="false"]')!.click());
+  expect(host.querySelector("[data-frame]")?.getAttribute("data-frame")).toBe("portrait");
   await act(async () => void studio()!.take("battle"));
-  expect(page().take).toBe("battle");
-  await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/lab/studio?mode=frontier"]')!.click());
-  expect(studio()!.status().playing).toBe(false);
-  expect(page()).toEqual({ ready: "true", take: "idle", status: "Ready to roll" });
+  expect(studio()).toBe(bridge);
+  expect(studio()!.status().frame).toBe("portrait");
+  expect(studio()!.pose().distance).toBeGreaterThan(wide);
 });
 
 it("settles a take silently when the page leaves mid-take, and takes its bridge with it", async () => {
