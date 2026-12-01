@@ -146,9 +146,13 @@ export const shopAccessOf = (
   fetchShard: typeof fetch,
   now: () => number,
 ): ShopAccess => {
-  const entered = enteredGamesOf(env, fetchShard, now);
-  return async (realmsId, game) =>
-    (await entered(realmsId)).some((open) => open.chainId === game.chainId && open.gameId === game.gameId);
+  const accountOf = playerAccounts(env);
+  return async (realmsId, { chainId, gameId }) => {
+    const open = (await openSeasonGames(env, fetchShard, now())).find(
+      (game) => game.chainId === chainId && game.gameId === gameId,
+    );
+    return open !== undefined && isEnrolled(open.shardUrl, gameId, await accountOf(realmsId));
+  };
 };
 
 const isEnrolled = async (shardUrl: string, gameId: number, account: string) =>
