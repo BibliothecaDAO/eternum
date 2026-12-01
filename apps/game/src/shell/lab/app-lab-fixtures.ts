@@ -405,6 +405,22 @@ export const labJoinedShare = (screen: LabScreen) =>
     ? ({ kind: "aspect", chainId: null, gameId: null, moment: LAB_INVITE.moment, name: LAB_INVITE.name } as const)
     : null;
 export const labSealCode = (screen: LabScreen) => ({ held: screen === "preseason-sealed" });
+
+export const labGiftedCodes = (screen: LabScreen) =>
+  screen === "preseason-sealed"
+    ? [
+        {
+          eventId: "bought:0x1ab9:1:42",
+          chainId: "0x1ab9",
+          gameId: 1,
+          purchaseId: "42",
+          kind: "seal" as const,
+          redeemed: false,
+          redeemedAt: null,
+          code: "K7QM4RXT",
+        },
+      ]
+    : [];
 const LAB_FRAGMENT_LORDS_WEI = 2_750n * 10n ** 18n;
 const LAB_FRAGMENT_SPLIT = splitLordsPayment(LAB_FRAGMENT_LORDS_WEI);
 export const LAB_FRAGMENT_QUOTE = {

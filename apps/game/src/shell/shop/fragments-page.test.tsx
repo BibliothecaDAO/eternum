@@ -68,6 +68,11 @@ const directoryGames = vi.hoisted(() => ({
   refetch: () => {},
 }));
 vi.mock("@/hooks/context/default-wallet", () => ({ useDefaultWallet: () => defaultWallet.read }));
+const sounds = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock("@/audio/sound-cues", async (original) => ({
+  ...(await original<typeof import("@/audio/sound-cues")>()),
+  playSound: sounds.play,
+}));
 vi.mock("../herald", async (original) => ({
   ...(await original<typeof import("../herald")>()),
   useDirectory: () => ({
@@ -220,6 +225,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  sounds.play.mockClear();
   for (const unmount of unmounts.splice(0)) await unmount();
   appChannel.current = "web";
   paymentMethods.read = {
@@ -478,6 +484,8 @@ it.each([1440, 390])(
     });
     expect(redeem).toHaveBeenCalledWith("SEAL2345");
     await vi.waitFor(() => expect(page.querySelector('[data-seal-code="held"]')).not.toBeNull());
+    expect(document.querySelector(`[aria-label="${SHOP_WORDS.sealYours}"]`)).toBeNull();
+    expect(sounds.play).not.toHaveBeenCalledWith("shop.reward");
     expect(page.textContent).toContain("Your Ancient Seal is held");
   },
 );
@@ -521,7 +529,7 @@ it("lets a player without a linked wallet browse packs and apply a Seal code, pr
     },
   ];
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
-  const redeem = vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({ held: true });
+  const redeem = vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({ held: true, granted: "seal" });
   const price = vi.spyOn(identityClient, "priceFragments");
   const page = await mount("/shop");
 
@@ -541,6 +549,11 @@ it("lets a player without a linked wallet browse packs and apply a Seal code, pr
   expect(redeem).toHaveBeenCalledWith("SEAL2345");
   await vi.waitFor(() => expect(page.querySelector('[data-seal-code="held"]')).not.toBeNull());
   expect(page.textContent).toContain(SEAL_CODE_WORDS.held);
+  expect(sounds.play).toHaveBeenCalledWith("shop.reward");
+  const reveal = document.querySelector(`[role="dialog"][aria-label="${SHOP_WORDS.sealYours}"]`);
+  expect(reveal?.textContent).toContain(SHOP_WORDS.aspectSkins);
+  await press(document.body, SHOP_WORDS.collect);
+  expect(document.querySelector(`[aria-label="${SHOP_WORDS.sealYours}"]`)).toBeNull();
   expect(price).not.toHaveBeenCalled();
 
   await act(async () => page.querySelector<HTMLButtonElement>('[data-buy-fragments="1000"]')!.click());
@@ -583,7 +596,7 @@ it("renders the Option B single-column gallery on phone and opens Checkout in a 
   expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 });
 
-it("marks the Welcome Pack and the Ancient Seal owned from the player's directory state, with no buy button", async () => {
+it("marks the Welcome Pack and the Ancient Seal owned from the player's directory state, and offers each as a gift", async () => {
   setViewportWidth(1440);
   directoryGames.games = [
     {
@@ -600,17 +613,71 @@ it("marks the Welcome Pack and the Ancient Seal owned from the player's director
     },
   ];
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: true });
+  paymentMethods.read = { starknet: true, evm: null, solana: null, stripe: { publishableKey: "pk_test_1" } };
+  const giftCode = (eventId: string, kind: "seal" | "welcome-pack", code: string) => ({
+    eventId,
+    chainId: GAME.chainId,
+    gameId: GAME.gameId,
+    purchaseId: eventId,
+    kind,
+    redeemed: false,
+    redeemedAt: null,
+    code,
+  });
+  vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({
+    gifts: [
+      giftCode("bought:old", "seal", "OLDA2345"),
+      giftCode("bought:pack", "welcome-pack", "PACK2345"),
+      giftCode("bought:new", "seal", "NEWB2345"),
+    ],
+  });
+  const wallet = installWallet("argentX", { account: WALLET });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
+    fragments: 0,
+    cents: SEAL_PRICE_CENTS,
+    target: { kind: "seal", gift: true },
+    quote: QUOTE,
+  });
+  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
+  vi.spyOn(identityClient, "payFragments").mockResolvedValue({
+    state: "delivered",
+    target: { kind: "seal", gift: true },
+    giftEventId: "bought:new",
+  });
   const page = await mount("/shop");
+  await vi.waitFor(() => expect(page.querySelector('[data-gifted-code="PACK2345"]')).not.toBeNull());
+  expect(page.querySelector('[data-gifted-code="PACK2345"]')?.textContent).toContain(SHOP_WORDS.packs.Welcome);
+  expect(page.querySelector('[data-gifted-code="OLDA2345"]')?.textContent).toContain(
+    FRAGMENTS_PAGE_WORDS.sealCardTitle,
+  );
   for (const offer of ["seal", "Welcome"]) {
     const card = page.querySelector(`[data-shop-offer="${offer}"]`);
     expect(card?.hasAttribute("data-owned")).toBe(true);
     expect(card?.textContent).toContain(SHOP_WORDS.owned);
     expect(card?.textContent).not.toContain(SHOP_WORDS.oncePerSeason);
-    expect(card?.querySelector("[data-direct-buy]")).toBeNull();
+    expect(card?.textContent).toContain(SHOP_WORDS.giftNote);
+    expect(
+      [...(card?.querySelectorAll("[data-direct-buy]") ?? [])].map((b) => b.getAttribute("data-direct-buy")),
+    ).toEqual([offer === "seal" ? "gift:seal" : "gift:pack:Welcome"]);
   }
+  expect(page.querySelector('[data-direct-buy="gift:seal"]')?.textContent).toBe(
+    SHOP_WORDS.giftAction(SEAL_PRICE_CENTS),
+  );
   for (const packId of REPEATABLE_SHOP_PACKS) {
     expect(page.querySelector(`[data-direct-buy="pack:${packId}"]`)).not.toBeNull();
   }
+
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-direct-buy="gift:seal"]')!.click());
+  const drawer = page.querySelector("[data-shop-checkout-drawer]");
+  expect(drawer?.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
+  expect(drawer?.textContent).toContain(SHOP_WORDS.giftOf(FRAGMENTS_PAGE_WORDS.sealCardTitle));
+  expect(drawer?.textContent).toContain(SHOP_WORDS.giftNote);
+  expect(drawer?.querySelector('[data-rail="stripe"]')).toBeNull();
+
+  await press(page, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+  await settled(() => expect(wallet.transactions()).toHaveLength(1));
+  await settled(() => expect(document.querySelector('[data-gift-code="NEWB2345"]')).not.toBeNull());
+  expect(document.body.textContent).toContain(SHOP_WORDS.giftReady);
 });
 
 it("shows the Ancient Seal and hides all web checkout rails inside Google Play and App Store shells", async () => {

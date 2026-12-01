@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
 import { STORE_PRODUCTS } from "@bibliothecadao/types";
+import { isCardPayable } from "@bibliothecadao/eternum/game-client";
 
 import { playSound } from "@/audio/sound-cues";
 import { identityClient } from "@/hooks/context/identity-session";
@@ -16,7 +17,7 @@ import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
-import { CLOSE, FRAGMENTS_PAGE_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
@@ -53,7 +54,7 @@ import {
 import { PAY_TOKEN_ICONS, payTokensForToken, quoteSplitOf, type FragmentQuote, type PayToken } from "./pay-tokens";
 import { PayWith } from "./pay-with";
 import { CheckoutProduct } from "@/ui/features/frontier/shop/shop-offers";
-import { RewardReveal } from "@/ui/features/frontier/shop/reward-reveal";
+import { GiftReveal, RewardReveal } from "@/ui/features/frontier/shop/reward-reveal";
 
 const StripeCheckout = lazy(() => import("./stripe-checkout"));
 const EvmCheckout = lazy(() => import("./evm-checkout"));
@@ -534,9 +535,9 @@ const useShopRailPay = ({
   const navigate = useNavigate();
   const [waitingWallet, setWaitingWallet] = useState(false);
   const [chosenRail, setChosenRail] = useState<PaymentRailKey | null>(null);
-  const rails = availableRails(methods);
-  const activeRail: PaymentRailKey = chosenRail && rails.includes(chosenRail) ? chosenRail : (rails[0] ?? "starknet");
   const target = typeof purchase === "number" ? undefined : purchase;
+  const rails = availableRails(methods).filter((rail) => rail !== "stripe" || isCardPayable(target));
+  const activeRail: PaymentRailKey = chosenRail && rails.includes(chosenRail) ? chosenRail : (rails[0] ?? "starknet");
   const fragments = typeof purchase === "number" ? purchase : 0;
   const price = useMutation({
     mutationFn: (wanted: number | DirectPurchaseTarget) => identityClient.priceFragments(game, wanted),
@@ -634,7 +635,13 @@ const DirectCheckout = ({
 
   return (
     <div className="shop-stage" data-direct-checkout={target.kind === "seal" ? "seal" : `pack:${target.packId}`}>
-      <CheckoutProduct art={showcase.art} title={showcase.title} cents={cents} rewards={showcase.rewards} />
+      <CheckoutProduct
+        art={showcase.art}
+        title={showcase.title}
+        cents={cents}
+        rewards={showcase.rewards}
+        note={target.gift ? SHOP_WORDS.giftNote : undefined}
+      />
       {rails.length > 1 && <RailSelector rails={rails} active={activeRail} onSelect={setChosenRail} />}
       {price.data && !price.data.quote && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.noPrice} />}
       {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
@@ -890,12 +897,24 @@ const Delivery = ({
     );
   if (!delivered)
     return <AppNotice line={sent.target ? FRAGMENTS_PAGE_WORDS.deliveringItem : FRAGMENTS_PAGE_WORDS.delivering} />;
+  const deliveredAs = sent.target ? sent.target.kind : String(sent.fragments);
+  if (sent.target?.gift)
+    return (
+      <GiftReveal
+        title={showcase.revealTitle}
+        art={showcase.art}
+        name={purchaseSummary(0, sent.target).label}
+        giftEventId={payment.data?.giftEventId ?? null}
+        delivered={deliveredAs}
+        onDone={onDone ?? onAgain}
+      />
+    );
   return (
     <RewardReveal
       title={showcase.revealTitle}
       art={showcase.art}
       rewards={showcase.rewards}
-      delivered={sent.target ? sent.target.kind : String(sent.fragments)}
+      delivered={deliveredAs}
       onCollect={onDone ?? onAgain}
     />
   );

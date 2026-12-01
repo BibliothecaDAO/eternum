@@ -6,6 +6,8 @@ import { shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
+import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
+import type { RedeemCodeKind } from "@realms-world/identity";
 
 import { useRedeemSealCode, useSealCode } from "./seal-code";
 
@@ -23,27 +25,34 @@ export const SealCodeCard = ({
   const { search } = useLocation();
   const initialCode = prefilledCode(search);
   const held = useSealCode(owner);
+  const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
   if (held.isError) return <ServiceFailure service="season" error={held.error} retry={() => void held.refetch()} />;
   if (!held.data) return null;
-  if (compact) return <CompactSealDisclosure owner={owner} held={held.data.held} initialCode={initialCode} />;
-  if (embedded) return <EmbeddedSealCard owner={owner} held={held.data.held} initialCode={initialCode} />;
+  const form = { owner, initialCode, onGranted: setGranted };
   return (
-    <section data-seal-code={held.data.held ? "held" : "open"} className="app-well w-full gap-3 p-4 text-left">
-      <SealHeading held={held.data.held} />
-      {!held.data.held && <RedeemForm owner={owner} initialCode={initialCode} />}
-    </section>
+    <>
+      {compact ? (
+        <CompactSealDisclosure held={held.data.held} form={form} />
+      ) : embedded ? (
+        <EmbeddedSealCard held={held.data.held} form={form} />
+      ) : (
+        <section data-seal-code={held.data.held ? "held" : "open"} className="app-well w-full gap-3 p-4 text-left">
+          <SealHeading held={held.data.held} />
+          {!held.data.held && <RedeemForm {...form} />}
+        </section>
+      )}
+      {granted && <RedeemedReveal granted={granted} onCollect={() => setGranted(null)} />}
+    </>
   );
 };
 
-const EmbeddedSealCard = ({
-  owner,
-  held,
-  initialCode,
-}: {
+type RedeemFormProps = {
   owner: string | null;
-  held: boolean;
   initialCode: string;
-}) => (
+  onGranted: (kind: RedeemCodeKind) => void;
+};
+
+const EmbeddedSealCard = ({ held, form }: { held: boolean; form: RedeemFormProps }) => (
   <section data-seal-code={held ? "held" : "open"} className="app-well shop-code-well w-full gap-2.5 p-3.5 text-left">
     <span className="flex items-center gap-2.5">
       <Icon name="final-seal" size={28} />
@@ -52,19 +61,12 @@ const EmbeddedSealCard = ({
         {held && <span className="text-app-label text-app-muted">{SEAL_CODE_WORDS.heldLine}</span>}
       </span>
     </span>
-    {!held && <RedeemForm owner={owner} initialCode={initialCode} />}
+    {!held && <RedeemForm {...form} />}
   </section>
 );
 
-const CompactSealDisclosure = ({
-  owner,
-  held,
-  initialCode,
-}: {
-  owner: string | null;
-  held: boolean;
-  initialCode: string;
-}) => {
+const CompactSealDisclosure = ({ held, form }: { held: boolean; form: RedeemFormProps }) => {
+  const { initialCode } = form;
   const [expanded, setExpanded] = useState(initialCode !== "");
   useEffect(() => {
     if (initialCode !== "") setExpanded(true);
@@ -96,7 +98,7 @@ const CompactSealDisclosure = ({
       {expanded && (
         <div className="seal-disclosure__body">
           <p className="text-app-label text-app-muted">{SEAL_CODE_WORDS.line}</p>
-          <RedeemForm owner={owner} initialCode={initialCode} />
+          <RedeemForm {...form} />
         </div>
       )}
     </div>
@@ -113,9 +115,9 @@ const SealHeading = ({ held }: { held: boolean }) => (
   </span>
 );
 
-const RedeemForm = ({ owner, initialCode }: { owner: string | null; initialCode: string }) => {
+const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
   const [code, setCode] = useState(initialCode);
-  const { redeem, refusalLine, grantedLine } = useRedeemSealCode(owner);
+  const { redeem, refusalLine, grantedLine } = useRedeemSealCode(owner, onGranted);
   const { reset } = redeem;
   useEffect(() => {
     if (initialCode !== "") {

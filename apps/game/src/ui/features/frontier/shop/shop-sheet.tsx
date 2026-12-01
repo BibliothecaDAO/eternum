@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "starknet";
+import type { RedeemCodeKind } from "@realms-world/identity";
 import { configManager, readLaborBonus, readSeasonPass } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
@@ -59,6 +60,7 @@ import {
   REPEATABLE_SHOP_PACKS,
   purchaseItems,
 } from "../value/shop-items";
+import { RedeemedReveal } from "./reward-reveal";
 import { FragmentTile, OfferCard, OfferSection, OfferShelf, PackTile, ShopOffers } from "./shop-offers";
 
 const FRAGMENT_PRODUCTS = Object.entries(STORE_PRODUCTS) as [
@@ -116,20 +118,31 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   const sold = useFragmentsSold();
   const reading = useShopReading(realm);
   const openShopCheckout = useOpenShopCheckout(reading?.questBonus ?? null);
+  const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
+  const code = <ShopCodeField onGranted={setGranted} />;
+  const reveal = granted && <RedeemedReveal granted={granted} onCollect={() => setGranted(null)} />;
   if (!sold) {
-    return <ShopClosedView fragments={reading?.fragments ?? null} code={<ShopCodeField />} onClose={onClose} />;
+    return (
+      <>
+        <ShopClosedView fragments={reading?.fragments ?? null} code={code} onClose={onClose} />
+        {reveal}
+      </>
+    );
   }
   return (
     reading && (
-      <ShopView
-        {...reading}
-        code={<ShopCodeField />}
-        onGetFragments={(fragments) =>
-          openShopCheckout({ kind: "fragments", fragments: fragments ?? DEFAULT_FRAGMENT_BUNDLE })
-        }
-        onDirectCheckout={(target) => openShopCheckout({ kind: "direct", target })}
-        onClose={onClose}
-      />
+      <>
+        <ShopView
+          {...reading}
+          code={code}
+          onGetFragments={(fragments) =>
+            openShopCheckout({ kind: "fragments", fragments: fragments ?? DEFAULT_FRAGMENT_BUNDLE })
+          }
+          onDirectCheckout={(target) => openShopCheckout({ kind: "direct", target })}
+          onClose={onClose}
+        />
+        {reveal}
+      </>
     )
   );
 };
@@ -214,12 +227,22 @@ export const ShopView = ({
               savings={packSavingsPercent("Welcome")}
               wasCents={packRetailCents("Welcome")}
               actions={
-                !welcomeClaimed &&
-                webCheckout && (
+                webCheckout &&
+                (welcomeClaimed ? (
+                  <HudButton
+                    kind="secondary"
+                    size="sm"
+                    icon={shopPackMeaning("Welcome")}
+                    data-gift-pack="Welcome"
+                    onClick={() => onDirectCheckout({ kind: "pack", packId: "Welcome", gift: true })}
+                  >
+                    {SHOP_WORDS.giftAction(SHOP_PACK_PRICE_CENTS.Welcome)}
+                  </HudButton>
+                ) : (
                   <HudButton kind="primary" size="sm" data-buy-pack="Welcome" onClick={() => buyPack("Welcome")}>
                     {formatDollars(SHOP_PACK_PRICE_CENTS.Welcome)}
                   </HudButton>
-                )
+                ))
               }
             />
           )}
@@ -232,6 +255,7 @@ export const ShopView = ({
               gifting={gifting}
               webCheckout={webCheckout}
               onDirectBuy={() => onDirectCheckout({ kind: "seal" })}
+              onDirectGift={() => onDirectCheckout({ kind: "seal", gift: true })}
               onBuyGiftSeal={onBuyGiftSeal}
             />
           )}
@@ -319,6 +343,7 @@ const SealOffer = ({
   gifting,
   webCheckout,
   onDirectBuy,
+  onDirectGift,
   onBuyGiftSeal,
 }: {
   pass: PassState | null;
@@ -328,6 +353,7 @@ const SealOffer = ({
   gifting: boolean;
   webCheckout: boolean;
   onDirectBuy: () => void;
+  onDirectGift: () => void;
   onBuyGiftSeal: (() => void) | null;
 }) => {
   const held = pass?.held === true;
@@ -341,12 +367,18 @@ const SealOffer = ({
       savings={null}
       wasCents={null}
       actions={
-        held
-          ? onBuyGiftSeal && (
+        held ? (
+          <>
+            {webCheckout && (
+              <HudButton kind="secondary" size="sm" icon="final-seal" data-gift-seal-direct="" onClick={onDirectGift}>
+                {SHOP_WORDS.giftAction(SEAL_PRICE_CENTS)}
+              </HudButton>
+            )}
+            {onBuyGiftSeal && (
               <HudButton
                 kind="secondary"
                 size="sm"
-                icon="final-seal"
+                icon="fragment"
                 data-buy-gift-seal=""
                 disabled={fragments < PASS_PRICE}
                 busy={gifting ? SHOP_WORDS.gifting : undefined}
@@ -354,17 +386,20 @@ const SealOffer = ({
               >
                 {SHOP_WORDS.giftPass} · {formatCharge(PASS_PRICE)}
               </HudButton>
-            )
-          : pass && (
-              <SealBuyButtons
-                pass={pass}
-                fragments={fragments}
-                gifting={gifting}
-                webCheckout={webCheckout}
-                onDirectBuy={onDirectBuy}
-                onBuyGiftSeal={onBuyGiftSeal}
-              />
-            )
+            )}
+          </>
+        ) : (
+          pass && (
+            <SealBuyButtons
+              pass={pass}
+              fragments={fragments}
+              gifting={gifting}
+              webCheckout={webCheckout}
+              onDirectBuy={onDirectBuy}
+              onBuyGiftSeal={onBuyGiftSeal}
+            />
+          )
+        )
       }
       note={<SealNote pass={pass} fragments={fragments} bonusHeld={bonusHeld} />}
     />
@@ -519,10 +554,10 @@ const SupplyTile = ({
   );
 };
 
-export const ShopCodeField = () => {
+export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind) => void }) => {
   const identity = useIdentitySession();
   const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
-  const { redeem, refusalLine, grantedLine } = useRedeemSealCode(owner);
+  const { redeem, refusalLine, grantedLine } = useRedeemSealCode(owner, onGranted);
   const [code, setCode] = useState("");
   const submit = (event: FormEvent) => {
     event.preventDefault();

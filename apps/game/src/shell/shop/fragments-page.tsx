@@ -5,8 +5,8 @@ import { FRAGMENT_CENTS, STORE_PRODUCTS, formatDollars } from "@bibliothecadao/t
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
-import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
-import { Icon } from "@/ui/design-system/icon";
+import { SEAL_ART_URL, shopPackArt, shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import {
   FragmentTile,
   OfferCard,
@@ -251,19 +251,21 @@ const useOwnedOffers = (game: ShopGameRef | null): OwnedOffers => {
 const DirectBuy = ({
   cents,
   target,
+  gift,
   showBuyAction,
   canBuyNow,
   onBuy,
 }: {
   cents: number;
   target: string;
+  gift?: IconMeaning;
   showBuyAction: boolean;
   canBuyNow: boolean;
   onBuy: () => void;
 }) =>
   showBuyAction ? (
-    <AppButton kind="primary" disabled={!canBuyNow} data-direct-buy={target} onClick={onBuy}>
-      {formatDollars(cents)}
+    <AppButton kind="primary" icon={gift} disabled={!canBuyNow} data-direct-buy={target} onClick={onBuy}>
+      {gift ? SHOP_WORDS.giftAction(cents) : formatDollars(cents)}
     </AppButton>
   ) : (
     <span className="shop-offers__price">{formatDollars(cents)}</span>
@@ -274,6 +276,8 @@ const SealFragmentsNote = () => (
     {FRAGMENTS_PAGE_WORDS.sealInGameNote(nativeFragmentConstants.SEAL_FRAGMENTS)}
   </span>
 );
+
+const GiftNote = () => <span className="shop-offers__section-cue">{SHOP_WORDS.giftNote}</span>;
 
 const ShopGallery = ({
   owner,
@@ -308,7 +312,15 @@ const ShopGallery = ({
             savings={packSavingsPercent("Welcome")}
             wasCents={packRetailCents("Welcome")}
             actions={
-              !owned.welcome && (
+              owned.welcome ? (
+                <DirectBuy
+                  {...buying}
+                  cents={SHOP_PACK_PRICE_CENTS.Welcome}
+                  target="gift:pack:Welcome"
+                  gift={shopPackMeaning("Welcome")}
+                  onBuy={() => onBuyDirect({ kind: "pack", packId: "Welcome", gift: true })}
+                />
+              ) : (
                 <DirectBuy
                   {...buying}
                   cents={SHOP_PACK_PRICE_CENTS.Welcome}
@@ -317,6 +329,7 @@ const ShopGallery = ({
                 />
               )
             }
+            note={owned.welcome && showBuyAction ? <GiftNote /> : undefined}
           />
           <OfferCard
             offer="seal"
@@ -327,7 +340,15 @@ const ShopGallery = ({
             savings={null}
             wasCents={null}
             actions={
-              !owned.seal && (
+              owned.seal ? (
+                <DirectBuy
+                  {...buying}
+                  cents={SEAL_PRICE_CENTS}
+                  target="gift:seal"
+                  gift="final-seal"
+                  onBuy={() => onBuyDirect({ kind: "seal", gift: true })}
+                />
+              ) : (
                 <DirectBuy
                   {...buying}
                   cents={SEAL_PRICE_CENTS}
@@ -336,7 +357,7 @@ const ShopGallery = ({
                 />
               )
             }
-            note={!owned.seal && <SealFragmentsNote />}
+            note={owned.seal ? showBuyAction && <GiftNote /> : <SealFragmentsNote />}
           />
         </OfferPair>
         <OfferSection title={SHOP_WORDS.packsHeading} cue={SHOP_WORDS.instantToBag}>

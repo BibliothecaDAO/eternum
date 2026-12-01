@@ -78,8 +78,14 @@ export const purchaseShowcase = (
       rewards: [fragmentsItem(fragments)],
     };
   const rewards = purchaseItems(target, questBonusPercent);
-  if (target.kind === "seal") return { art: SEAL_ART_URL, title, revealTitle: SHOP_WORDS.sealYours, rewards };
-  return { art: shopPackArt(target.packId), title, revealTitle: SHOP_WORDS.opened(title), rewards };
+  const art = target.kind === "seal" ? SEAL_ART_URL : shopPackArt(target.packId);
+  if (target.gift) return { art, title: SHOP_WORDS.giftOf(title), revealTitle: SHOP_WORDS.giftReady, rewards };
+  return {
+    art,
+    title,
+    revealTitle: target.kind === "seal" ? SHOP_WORDS.sealYours : SHOP_WORDS.opened(title),
+    rewards,
+  };
 };
 
 export const useShopGameEntry = (game: ShopGameRef | null) => {

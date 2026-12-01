@@ -1,8 +1,11 @@
 import { useState, type ReactNode } from "react";
 
+import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
+
 import { INVITE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import { giftSealShareUrl, type GiftedSealCode } from "../play/gifted-seal-codes";
+import { purchaseSummary } from "./fragment-payment";
 
 export interface GiftedSealCodesSurface {
   readonly kind: "app" | "hud";
@@ -11,6 +14,8 @@ export interface GiftedSealCodesSurface {
   readonly action: (kind: "quiet" | "secondary", label: string, onClick: () => void) => ReactNode;
   readonly notice: (line: string) => ReactNode;
 }
+
+const kindOf = (gift: GiftedSealCode): RedeemCodeKind => gift.kind ?? "seal";
 
 export const GiftedSealCodesList = ({
   gifts,
@@ -44,8 +49,15 @@ export const GiftedSealCodesList = ({
     const RowTag = surface.kind === "hud" ? "div" : "li";
     const isCopied = (key: string) => copyState?.key === key && copyState.state === "copied";
     return (
-      <RowTag key={gift.eventId} data-gifted-code={gift.code ?? gift.eventId} className={rowClass}>
-        <span className={codeClass}>{label}</span>
+      <RowTag
+        key={gift.eventId}
+        data-gifted-code={gift.code ?? gift.eventId}
+        data-gift-kind={kindOf(gift)}
+        className={rowClass}
+      >
+        <span className={codeClass}>
+          <small>{purchaseSummary(0, CODE_PURCHASES[kindOf(gift)]).label}</small> {label}
+        </span>
         {surface.chip(tone, status)}
         {canShare && (
           <span className={actionsClass}>

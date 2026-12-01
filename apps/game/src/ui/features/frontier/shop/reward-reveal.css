@@ -80,9 +80,47 @@
   font-weight: 700;
 }
 
+.reward-reveal__code {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: theme(spacing.3);
+  padding: theme(spacing.4) theme(spacing.5);
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  background: linear-gradient(var(--app-surface-2), var(--app-surface));
+  text-align: center;
+}
+
+.reward-reveal__code b {
+  font-size: var(--app-text-title);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.reward-reveal__code small {
+  color: var(--app-muted);
+  font-size: var(--app-text-label);
+  font-weight: 700;
+}
+
+.reward-reveal__code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: theme(spacing.2);
+}
+
 .reward-reveal__collect {
   position: relative;
+  display: grid;
   min-width: 220px;
+}
+
+.reward-reveal__collect > button {
+  min-height: 52px;
+  font-size: var(--hud-text-display);
 }
 
 @media (max-width: 639px) {

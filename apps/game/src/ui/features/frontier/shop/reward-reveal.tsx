@@ -1,25 +1,29 @@
 import "./reward-reveal.css";
 
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
 
+import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
+import { giftSealShareUrl, invalidateGiftedSealCodes, useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
+import { purchaseShowcase } from "@/shell/shop/fragment-payment";
 import { Icon } from "@/ui/design-system/icon";
-import { AppButton } from "@/ui/design-system/kit/app-elements";
+import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import type { OfferItem } from "../value/shop-items";
 
-export const RewardReveal = ({
+const RevealStage = ({
   title,
   art,
-  rewards,
   delivered,
-  onCollect,
+  children,
 }: {
   title: string;
   art: string;
-  rewards: readonly OfferItem[];
-  delivered: string;
-  onCollect: () => void;
+  delivered?: string;
+  children: ReactNode;
 }) =>
   createPortal(
     <div
@@ -32,18 +36,96 @@ export const RewardReveal = ({
       <div className="reward-reveal__rays" aria-hidden="true" />
       <h2 className="reward-reveal__title">{title}</h2>
       <img className="reward-reveal__art" src={art} alt="" />
-      <ul className="reward-reveal__loot">
-        {rewards.map((reward, index) => (
-          <li key={reward.label} className="reward-reveal__card" style={{ animationDelay: `${300 + index * 150}ms` }}>
-            <Icon name={reward.icon} size={64} />
-            <b>{reward.figure}</b>
-            <small>{reward.label}</small>
-          </li>
-        ))}
-      </ul>
-      <AppButton kind="primary" size="lg" className="reward-reveal__collect" onClick={onCollect}>
-        {SHOP_WORDS.collect}
-      </AppButton>
+      {children}
     </div>,
     document.body,
   );
+
+export const RewardReveal = ({
+  title,
+  art,
+  rewards,
+  delivered,
+  onCollect,
+}: {
+  title: string;
+  art: string;
+  rewards: readonly OfferItem[];
+  delivered?: string;
+  onCollect: () => void;
+}) => (
+  <RevealStage title={title} art={art} delivered={delivered}>
+    <ul className="reward-reveal__loot">
+      {rewards.map((reward, index) => (
+        <li key={reward.label} className="reward-reveal__card" style={{ animationDelay: `${300 + index * 150}ms` }}>
+          <Icon name={reward.icon} size={64} />
+          <b>{reward.figure}</b>
+          <small>{reward.label}</small>
+        </li>
+      ))}
+    </ul>
+    <span className="reward-reveal__collect">
+      <HudButton kind="primary" onClick={onCollect}>
+        {SHOP_WORDS.collect}
+      </HudButton>
+    </span>
+  </RevealStage>
+);
+
+export const GiftReveal = ({
+  title,
+  art,
+  name,
+  giftEventId,
+  delivered,
+  onDone,
+}: {
+  title: string;
+  art: string;
+  name: string;
+  giftEventId: string | null;
+  delivered: string;
+  onDone: () => void;
+}) => {
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
+  const queryClient = useQueryClient();
+  const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
+  const code = gifts.find((gift) => gift.eventId === giftEventId)?.code ?? null;
+  const [copied, setCopied] = useState<"code" | "link" | null>(null);
+  useEffect(() => {
+    void invalidateGiftedSealCodes(queryClient, owner);
+  }, [queryClient, owner]);
+  const copy = (what: "code" | "link", text: string) =>
+    void navigator.clipboard.writeText(text).then(() => setCopied(what));
+  return (
+    <RevealStage title={title} art={art} delivered={delivered}>
+      <div className="reward-reveal__code" data-gift-code={code ?? ""}>
+        <small>{SHOP_WORDS.giftCodeOf(name)}</small>
+        <b>{code ?? SHOP_WORDS.gifting}</b>
+        {code && (
+          <span className="reward-reveal__code-actions">
+            <HudButton kind="secondary" icon="copy" onClick={() => copy("code", code)}>
+              {copied === "code" ? SHOP_WORDS.copied : SHOP_WORDS.copyCode}
+            </HudButton>
+            <HudButton kind="secondary" icon="share" onClick={() => copy("link", giftSealShareUrl(code))}>
+              {copied === "link" ? SHOP_WORDS.copied : SHOP_WORDS.copyLink}
+            </HudButton>
+          </span>
+        )}
+      </div>
+      <span className="reward-reveal__collect">
+        <HudButton kind="primary" onClick={onDone}>
+          {SHOP_WORDS.done}
+        </HudButton>
+      </span>
+    </RevealStage>
+  );
+};
+
+export const RedeemedReveal = ({ granted, onCollect }: { granted: RedeemCodeKind; onCollect: () => void }) => {
+  const showcase = purchaseShowcase(0, CODE_PURCHASES[granted], null);
+  return (
+    <RewardReveal title={showcase.revealTitle} art={showcase.art} rewards={showcase.rewards} onCollect={onCollect} />
+  );
+};

@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IdentityRequestError, isSealCodeRefusal, isShopRelayRefusal } from "@realms-world/identity";
+import {
+  IdentityRequestError,
+  isSealCodeRefusal,
+  isShopRelayRefusal,
+  type RedeemCodeKind,
+} from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { playSound } from "@/audio/sound-cues";
@@ -14,13 +19,15 @@ export const useSealCode = (owner: string | null) =>
     enabled: owner !== null,
   });
 
-export const useRedeemSealCode = (owner: string | null) => {
+export const useRedeemSealCode = (owner: string | null, onGranted?: (kind: RedeemCodeKind) => void) => {
   const client = useQueryClient();
   const redeem = useMutation({
     mutationFn: (typed: string) => identityClient.redeemSealCode(typed),
     onSuccess: (saved) => {
-      playSound("shop.reward");
       client.setQueryData(sealCodeKey(owner), saved);
+      if (!saved.granted) return;
+      playSound("shop.reward");
+      onGranted?.(saved.granted);
     },
   });
   return {

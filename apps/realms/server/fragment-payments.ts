@@ -25,6 +25,7 @@ import { json, readBody } from "./http";
 import { isPaymentPendingOnL2, readPaymentReceipt } from "./l2";
 import { readLinkedWallet } from "./linked-wallet";
 import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
+import { boughtGiftEventId, giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
 import { isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import {
@@ -62,6 +63,7 @@ export interface FragmentPaymentWorld {
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
   grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
+  mintGiftCode?: ((gift: BoughtGift) => Promise<void>) | undefined;
   readEntitlements?: ReadShopEntitlements | undefined;
   settleExternal?: (() => Promise<void>) | undefined;
   readLordsQuote: LordsQuoteReader;
@@ -83,6 +85,7 @@ export const fragmentPaymentWorldOf = (
     | "L2_RPC_URL"
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
+    | "BETTER_AUTH_SECRET"
     | "EVM_RPC_URL"
     | "SOLANA_RPC_URL"
   >,
@@ -100,6 +103,7 @@ export const fragmentPaymentWorldOf = (
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
     grantDirectSeal: grantDirectSealOf(env),
+    mintGiftCode: giftCodeMinterOf(env),
     readEntitlements: shopEntitlementsOf(env, now),
     settleExternal:
       evmRpcUrlOf(env) || solanaRpcUrlOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
@@ -116,6 +120,7 @@ interface Quote {
   fragments: number;
   targetKind: DirectShopTargetKind;
   packId: string | null;
+  gift: number;
   cents: number | null;
   lordsWei: string;
   token: string;
@@ -148,7 +153,7 @@ export type PaymentOutcome =
   | "disputed";
 
 const QUOTE_COLUMNS = `"id", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
-  "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "lords_wei" AS "lordsWei",
+  "target_kind" AS "targetKind", "pack_id" AS "packId", "gift", "cents", "lords_wei" AS "lordsWei",
   "token", "treasury", "treasury_wei" AS "treasuryWei", "ve_lords" AS "veLords", "ve_lords_wei" AS "veLordsWei",
   "expires_at" AS "expiresAt", "created_at" AS "createdAt", "transaction_hash" AS "transactionHash", "refused", "payers", "paid_wei" AS "paidWei"`;
 
@@ -445,6 +450,7 @@ export async function settlePurchaseOutcome(
     paidEnough: boolean;
     targetKind?: DirectShopTargetKind | undefined;
     packId?: string | null | undefined;
+    gift?: boolean | undefined;
     chainId?: string | undefined;
     gameId?: number | undefined;
     receipt?: string | undefined;
@@ -462,6 +468,7 @@ export async function settlePurchaseOutcome(
         game: { chainId: input.chainId, gameId: input.gameId },
         targetKind,
         packId: input.packId ?? null,
+        gift: input.gift === true,
         now: input.createdAt,
         includeInFlight: false,
         excludeReceipt: input.receipt,
@@ -495,6 +502,7 @@ async function purchaseOutcome(
     paidEnough: paid.treasuryWei >= BigInt(quote.treasuryWei) && paid.veLordsWei >= BigInt(quote.veLordsWei),
     targetKind: quote.targetKind,
     packId: quote.packId,
+    gift: quote.gift === 1,
     chainId: quote.chainId,
     gameId: quote.gameId,
     receipt: `lords:${quote.transactionHash}`,
@@ -595,6 +603,7 @@ const recordPurchase = (
                   gameId: quote.gameId,
                   targetKind: outcome,
                   packId: quote.packId,
+                  gift: quote.gift === 1,
                   now,
                 }),
               ]
@@ -643,6 +652,12 @@ export async function deliverFragmentCredits(
   }
 }
 
+const giftCodeOfDelivery = async (
+  receipt: string,
+  fulfillment: { chainId: string; gameId: number; gift: number },
+): Promise<{ giftEventId?: string }> =>
+  fulfillment.gift === 1 ? { giftEventId: await boughtGiftEventId({ receipt, ...fulfillment }) } : {};
+
 export async function paymentStatusResponse(
   db: D1Database,
   input: {
@@ -681,14 +696,18 @@ export async function paymentStatusResponse(
         : json({ state: "delivering", fragments: input.fragments }, 202);
     }
     if (outcome === "pack" || outcome === "seal") {
-      const status = await db
-        .prepare(`SELECT "status" FROM "direct_shop_fulfillments" WHERE "receipt" = ?`)
+      const fulfillment = await db
+        .prepare(
+          `SELECT "status", "chain_id" AS "chainId", "game_id" AS "gameId", "gift" FROM "direct_shop_fulfillments" WHERE "receipt" = ?`,
+        )
         .bind(input.receipt!)
-        .first<string>("status");
-      if (status === "refused") return json({ error: "refund_due", refund: input.refund }, 409);
-      return status === "delivered"
-        ? json({ state: "delivered", target: input.target }, 200)
-        : json({ state: "delivering", target: input.target }, 202);
+        .first<{ status: string; chainId: string; gameId: number; gift: number }>();
+      if (fulfillment?.status === "refused") return json({ error: "refund_due", refund: input.refund }, 409);
+      if (fulfillment?.status !== "delivered") return json({ state: "delivering", target: input.target }, 202);
+      return json(
+        { state: "delivered", target: input.target, ...(await giftCodeOfDelivery(input.receipt!, fulfillment)) },
+        200,
+      );
     }
     return json({ error: "refund_due", refund: input.refund }, 409);
   }
