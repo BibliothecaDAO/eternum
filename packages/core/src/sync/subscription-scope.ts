@@ -88,7 +88,7 @@ export function deriveGameSyncScope(
   )) {
     entities.add(syncScalar(value.home));
   }
-  const homes = new Set(read("HomeAspect", spacing, everyAspectsHomes).map(({ value }) => syncScalar(value.home)));
+  const memberHomes = new Set(read("HomeAspect", spacing, everyAspectsHomes).map(({ value }) => syncScalar(value.home)));
   for (const { value } of read("TileOccupancy", spacing, [...regions].map(scopeLookup.occupancyIn))) {
     if (hasSingleTilePosition({ entity_id: syncScalar(value.entity_id), category: syncScalar(value.category) }))
       entities.add(syncScalar(value.entity_id));
@@ -108,7 +108,7 @@ export function deriveGameSyncScope(
     owners,
     realms,
     realmTraits,
-    homes,
+    homes: memberHomes,
     regions,
     entities,
   };
