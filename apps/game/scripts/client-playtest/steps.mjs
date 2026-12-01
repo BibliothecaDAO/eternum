@@ -7023,6 +7023,11 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: payProofSteps({ rail: "evm", symbol: "ETH", buys: "welcome" }),
   },
+  "s1-pay-seal": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: payProofSteps({ rail: "evm", symbol: "ETH", buys: "seal" }),
+  },
   "s1-pay-gift": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,

@@ -18,6 +18,7 @@ const FRAGMENTS = 100;
 const PURCHASES = {
   fragments: { name: "pay", button: `[data-buy-fragments="${FRAGMENTS}"]`, delivers: String(FRAGMENTS), credits: true },
   welcome: { name: "welcome-pack", button: '[data-direct-buy="pack:Welcome"]', delivers: "pack", credits: false },
+  seal: { name: "ancient-seal", button: '[data-direct-buy="seal"]', delivers: "seal", credits: false },
   welcomeGift: {
     name: "welcome-gift",
     button: '[data-direct-buy="gift:pack:Welcome"]',
