@@ -39,6 +39,14 @@
     "local": { "kind": "lab-game", "scenario": "shop", "action": "open-shop" },
     "dev": { "action": "open-shop" }
   },
+  "shop-confirm": {
+    "label": "Shop Confirm",
+    "category": "overlay-sheet",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-shop-confirm] [role='alertdialog']",
+    "local": { "kind": "lab-game", "scenario": "shop", "action": "open-shop-confirm" },
+    "dev": { "action": "lab-only" }
+  },
   "season": {
     "label": "Season",
     "category": "hud-surface",
