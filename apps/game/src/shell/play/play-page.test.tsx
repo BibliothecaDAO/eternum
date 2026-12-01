@@ -41,7 +41,6 @@ const reads = vi.hoisted(() => ({
   chosen: [] as number[],
   sealHeld: false,
   redeemed: [] as string[],
-  shared: [] as unknown[],
   joined: null as unknown,
 }));
 
@@ -61,16 +60,6 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
       nextMembers[order] = (nextMembers[order] ?? 0) + 1;
       reads.intent = { order, members: nextMembers };
       return reads.intent;
-    },
-    createInvite: async () => {
-      const { orders } = await import("@bibliothecadao/types");
-      const { seasonPlayerAspect } = await import("../season");
-      const picked = orders.find(({ orderId }) => orderId === reads.intent.order)?.aspect ?? null;
-      const aspect =
-        picked ?? reads.directory.data?.games.map(seasonPlayerAspect).find((each) => each !== null) ?? null;
-      if (aspect === null) return null;
-      reads.shared.push(aspect);
-      return { code: "MRGHT234", aspect, chainId: null, gameId: null };
     },
     getSealCode: async () => ({ held: reads.sealHeld }),
     redeemSealCode: async (code: string) => {
@@ -112,10 +101,9 @@ import {
   COUNTDOWN_WORDS,
   PLAY_WORDS,
   PRESEASON_WORDS,
-  PROFILE_WORDS,
+  REFERRALS_WORDS,
   SEAL_CODE_WORDS,
   SEASON_ERROR,
-  SEASON_INVITE_WORDS,
   tomorrowLasts,
 } from "@/ui/design-system/kit/words";
 
@@ -189,7 +177,6 @@ afterEach(async () => {
   reads.chosen = [];
   reads.sealHeld = false;
   reads.redeemed = [];
-  reads.shared = [];
   reads.joined = null;
   gameEntryPreload.primeGameEntry.mockClear();
   useConnectStore.setState({ request: null });
@@ -520,7 +507,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     );
     expect(countdown.querySelector("[data-preseason-testnet]")).toBeNull();
     expect(countdown.textContent).toContain(COUNTDOWN_WORDS.free);
-    expect(countdown.textContent).toContain(PROFILE_WORDS.friendReward);
+    expect(countdown.textContent).toContain(REFERRALS_WORDS.reward);
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
 
     await act(async () => countdown.querySelector<HTMLButtonElement>('[data-aspect="Luminary"]')!.click());
@@ -602,7 +589,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(countdown.querySelector('button[data-kind="primary"]')?.textContent).toBe("Play Final testnet");
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
     expect(countdown.textContent).toContain(PRESEASON_WORDS.optionalLine);
-    expect(countdown.textContent).toContain(PRESEASON_WORDS.invitePickPrompt);
+    expect(countdown.querySelector("[data-season-invite]")?.textContent).toContain(REFERRALS_WORDS.invite);
     expect(countdown.querySelector('[data-aspect="Prowess"]')?.textContent).toContain("39");
     expect(countdown.querySelector("[data-aspect-shared]")).toBeNull();
     expect(countdown.textContent).not.toContain("100,000 LORDS");
@@ -617,18 +604,13 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(resumable.container.querySelector('button[data-kind="primary"]')?.textContent).toBe("Resume Final testnet");
   });
 
-  it("lets a signed-in player pick an Aspect and Order, then switch to another Aspect and Order while updating the inline invite link", async () => {
+  it("lets a signed-in player pick an Aspect and Order, then switch to another Aspect and Order", async () => {
     reads.directory = answered({ games: [liveTestnet(false)] });
     reads.calendar = answered(seasonOne(startsAt));
     const [giants] = ordersOfAspect(1);
     const [perfection] = ordersOfAspect(2);
     reads.intent = { order: giants!.orderId, members: { [giants!.orderId]: 30 } };
     quietPlay();
-    const written: string[] = [];
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: async (text: string) => void written.push(text) },
-    });
     const page = await mount();
     await settle();
     await settle();
@@ -637,14 +619,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(prowessCard.getAttribute("aria-pressed")).toBe("true");
     expect(prowessCard.querySelector("[data-aspect-joined]")?.textContent).toBe("Joined");
     expect(prowessCard.querySelector("[data-chosen-order]")?.textContent).toContain(giants!.fullOrderName);
-    expect(reads.shared).toEqual([1]);
-    expect(page.container.querySelector("[data-season-invite]")?.textContent).toContain(
-      SEASON_INVITE_WORDS.line("Prowess"),
-    );
-    await press(page.container, SEASON_INVITE_WORDS.copy);
-    await settle();
-    expect(written).toEqual([`${window.location.origin}/s/MRGHT234?via=system`]);
-    expect(page.text()).toContain("Link copied");
 
     await act(async () => page.container.querySelector<HTMLButtonElement>('[data-aspect="Luminary"]')!.click());
     expect([...document.body.querySelectorAll("[data-order]")].map((row) => row.getAttribute("data-order"))).toEqual(
@@ -663,11 +637,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(luminaryCard.getAttribute("aria-pressed")).toBe("true");
     expect(luminaryCard.querySelector("[data-aspect-joined]")?.textContent).toBe("Joined");
     expect(luminaryCard.querySelector("[data-chosen-order]")?.textContent).toContain(perfection!.fullOrderName);
-    expect(reads.shared).toEqual([1, 2]);
-    expect(page.container.querySelector("[data-season-invite]")?.textContent).toContain(
-      SEASON_INVITE_WORDS.line("Luminary"),
-    );
-    expect(page.text()).not.toContain("Link copied");
   });
 
   it("puts the Aspect a friend invited the account to first with who invited it; a game invite is ignored", async () => {
@@ -930,7 +899,6 @@ it("draws the signed-out Play board immediately while identity is pending or fai
   expect(pending.container.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
   expect(pending.text()).not.toContain(WORDS.playFree);
   expect(pending.text()).not.toContain("Sign-in unavailable.");
-  expect(pending.container.querySelector("[data-play-invite]")).toBeNull();
   await cleanup?.();
 
   reads.identity = {

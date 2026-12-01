@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import tseslint from "typescript-eslint";
 import { scanPlayerText } from "../../../scripts/words/player-text.mjs";
 
@@ -63,6 +63,17 @@ const createPlainWordsRule = (rules, { checkCodeTokens = false } = {}) => ({
 const ALL_BANNED = readBannedWords();
 const STRICT_BANNED = ALL_BANNED.filter((rule) => rule.zeroTolerance);
 const BASELINED_BANNED = ALL_BANNED.filter((rule) => !rule.zeroTolerance);
+
+const PLAYER_DOCS = ["apps/game/content/**/*.md", "apps/game-docs/docs/pages/**/*.{md,mdx}"];
+
+export const findBannedInDocs = (repo, rules = STRICT_BANNED) =>
+  PLAYER_DOCS.flatMap((pattern) => globSync(pattern, { cwd: repo })).flatMap((file) =>
+    readFileSync(`${repo}/${file}`, "utf8")
+      .split("\n")
+      .flatMap((text, index) =>
+        rules.filter((rule) => rule.pattern.test(text)).map((rule) => ({ file, line: index + 1, rule })),
+      ),
+  );
 
 export const PLAIN_WORDS_STRICT_RULE = "plain-words/no-zero-tolerance";
 export const PLAIN_WORDS_RULE = "plain-words/no-banned-words";

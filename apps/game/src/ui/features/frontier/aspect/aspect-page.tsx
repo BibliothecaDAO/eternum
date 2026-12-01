@@ -46,7 +46,7 @@ import {
 import { useExpeditionRules, useFrontierRealm } from "../frontier-home";
 import { dayClock } from "../hud/day-clock";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
-import { AspectInvite } from "../invite/aspect-invite";
+import { InviteFriends } from "../invite/invite-friends";
 import { stageTriumphsOf } from "@/shell/season";
 import { boonBadgesFromTriumphs, buildAspectTriumphs, nativeBaneBadge } from "./aspect-status-model";
 import { SeasonLeaderboard, type SeasonLeaderboardProps, type SeasonStanding } from "./season-leaderboard";
@@ -138,7 +138,7 @@ function SeasonBoardPage({
       })}
       names={namesOf(served)}
       day={day}
-      invite={home && <AspectInvite realm={home} />}
+      invite={home && <InviteFriends />}
       goToDeep={goToDeepOf(setup.store, board, home, canEnterDeep, isMapView, onClose)}
       onClose={onClose}
     />

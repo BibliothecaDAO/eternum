@@ -20,7 +20,6 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import {
   FRAGMENTS_PAGE_WORDS,
   HOME_STEP_WORDS,
-  INVITE_WORDS,
   LORDS_EARNED,
   PROFILE_WORDS,
   RANK,
@@ -37,7 +36,7 @@ import { isAspectSeason, useDirectory, useLeaderboard, useRecentResults } from "
 import { Loading } from "../loading";
 import { ageOf } from "../play/ages";
 import { useOrderIntent } from "../play/order-intent";
-import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "../play/season-invite";
+import { InviteFriendsButton } from "../referrals/invite-friends-button";
 import { questBonusPercentOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
 import { chooseSeason } from "../season-pick";
 import { HistoryRow } from "../season-tab/history-row";
@@ -99,12 +98,10 @@ export const PlayerCard = ({
   account,
   own,
   standing: seasonStanding,
-  hideInvite = false,
 }: {
   account: string;
   own: boolean;
   standing: SeasonStanding;
-  hideInvite?: boolean;
 }) => {
   const profile = useCardProfile(account, own);
   const { standing, field, order, aspect, realm } = seasonStanding;
@@ -209,28 +206,11 @@ export const PlayerCard = ({
                   {FRAGMENTS_PAGE_WORDS.title}
                 </AppButton>
               )}
-              {!hideInvite &&
-                (aspect !== null ? (
-                  <InviteAction />
-                ) : (
-                  <AppButton kind="secondary" icon="play" to="/" className="w-full">
-                    {PROFILE_WORDS.joinAspect}
-                  </AppButton>
-                ))}
+              <InviteFriendsButton className="w-full" />
             </div>
           )}
         </div>
       </AppPanel>
-    </div>
-  );
-};
-
-const InviteAction = () => {
-  const invite = useSeasonInvite();
-  return (
-    <div className="flex flex-col gap-2">
-      <CopySeasonInvite invite={invite} size="md" icon="share" label={INVITE_WORDS.copy} className="w-full" />
-      <SeasonInviteAlerts invite={invite} />
     </div>
   );
 };

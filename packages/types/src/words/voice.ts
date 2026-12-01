@@ -184,6 +184,14 @@ export const BANNED_WORDS: readonly BannedWord[] = [
     zeroTolerance: true,
   },
   {
+    banned: "Battle Pass",
+    use: "Ancient Seal",
+    pattern: /\bbattle[- ]?pass(?:es)?\b/i,
+    bad: "Buy the Battle Pass",
+    good: "Buy the Ancient Seal",
+    zeroTolerance: true,
+  },
+  {
     banned: "establish",
     use: "create",
     pattern: /\bestablish(?:ed|ing)?\b/i,

@@ -1,6 +1,5 @@
 import {
   sharePathVia,
-  type InvitedFriends,
   type JoinedShare,
   type ShareChannel,
   type DayShareMoment,
@@ -37,13 +36,17 @@ const useShareOwner = (): string | null => {
  * again gets the same one. `posted` records the post; `publish` hands identity the card the link then unfurls as;
  * `failed` says identity refused or could not make it, and `retry` asks again.
  */
-const useMadeLink = <Made extends { code: string }>(key: readonly unknown[], make: () => Promise<Made | null>) => {
+const useMadeLink = <Made extends { code: string }>(
+  key: readonly unknown[],
+  make: () => Promise<Made>,
+  staleTime: number,
+) => {
   const owner = useShareOwner();
   const made = useQuery({
     queryKey: [OWN_SHARES, owner, ...key],
     queryFn: make,
     enabled: owner !== null,
-    staleTime: ({ state }) => (state.data === null ? 0 : Number.POSITIVE_INFINITY),
+    staleTime,
     retry: 1,
   });
   const link = owner === null ? undefined : made.data;
@@ -61,17 +64,23 @@ const useMadeLink = <Made extends { code: string }>(key: readonly unknown[], mak
 };
 
 export const useShareLink = (moment: DayShareMoment) =>
-  useMadeLink(["link", moment.kind, moment.chainId, moment.gameId, moment.moment], async () => ({
-    code: await identityClient.createShare(moment),
-  }));
+  useMadeLink(
+    ["link", moment.kind, moment.chainId, moment.gameId, moment.moment],
+    async () => ({ code: await identityClient.createShare(moment) }),
+    Number.POSITIVE_INFINITY,
+  );
 
 export const useOwnInvite = () => {
   const pledged = useOrderIntent().intent.data?.order ?? null;
-  const invite = useMadeLink(["invite", pledged], async () => {
-    const made = await identityClient.createInvite();
-    return made && { ...made, aspect: catalogAspectId(made.aspect) };
-  });
-  return { ...invite, aspect: invite.link?.aspect ?? null, none: invite.link === null };
+  const invite = useMadeLink(
+    ["invite", pledged],
+    async () => {
+      const made = await identityClient.createInvite();
+      return { ...made, aspect: made.aspect == null ? made.aspect : catalogAspectId(made.aspect) };
+    },
+    0,
+  );
+  return { ...invite, aspect: invite.link?.aspect };
 };
 
 /** What the account's shared links brought; null without an account, while it is read, or when identity cannot say. */
@@ -86,15 +95,14 @@ export const useShareTally = (): ShareTally | null => {
   return owner !== null && tally.status === "success" ? tally.data : null;
 };
 
-export const useInvitedFriends = (): InvitedFriends["friends"] | null => {
+export const useInvitedFriends = () => {
   const owner = useShareOwner();
-  const friends = useQuery({
+  return useQuery({
     queryKey: [OWN_SHARES, owner, "friends"],
     queryFn: () => identityClient.invitedFriends(),
     enabled: owner !== null,
     retry: false,
   });
-  return owner !== null && friends.status === "success" ? friends.data.friends : null;
 };
 
 /** What is known of the link the account came by: being read, unreadable (with a way to ask again), or read. */

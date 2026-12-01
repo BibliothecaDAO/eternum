@@ -332,14 +332,14 @@
     "local": { "kind": "route", "path": "/lab/app/season-running/profile" },
     "dev": { "kind": "route", "path": "/profile" }
   },
-  "shell-profile-referrals": {
-    "label": "Profile Referral program",
+  "shell-referrals": {
+    "label": "Referral program",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
     "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/profile#referrals" },
-    "dev": { "kind": "route", "path": "/profile#referrals" }
+    "waitFor": "[data-referrals]",
+    "local": { "kind": "route", "path": "/lab/app/season-running/referrals" },
+    "dev": { "kind": "route", "path": "/referrals" }
   },
   "shell-profile-wallet": {
     "label": "Profile Wallet",

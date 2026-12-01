@@ -489,14 +489,6 @@ export const PRESEASON_WORDS = {
   orderTitle: "Choose your Order",
   orderLine: (aspect: string) => `Inside ${aspect}. Your Order is your Realm's name and crest.`,
   playAs: (order: string) => `Play as ${order}`,
-  invitePickPrompt:
-    "Pick an Aspect above to unlock your Season 1 invite link. Friends start in your Aspect when Season 1 opens.",
-  inviteSignedOut: "Sign in to get your Season 1 invite link and earn Fragments when friends join.",
-} as const;
-export const SEASON_INVITE_WORDS = {
-  title: "Bring friends",
-  line: (aspect: string) => `Copy your ${aspect} link. A friend who opens it starts in ${aspect}.`,
-  copy: "Copy invite link",
 } as const;
 /** The day-done card: "Day 12 done · Realm kept · Day 13 is open", and its one verb. */
 export const DAY_DONE = "complete";
@@ -1279,7 +1271,6 @@ export const TRIUMPH_WORDS = {
   hudPillLabel: (name: string, rule: string, timing: string) => `${name} · ${rule} · ${timing}`,
   baneBadge: (name: string, left?: string) => (left ? `${name} · ${left}` : name),
   statusLoading: "Loading status…",
-  inviteFewestNote: (aspect: string) => `Fewest players · invites join ${aspect}`,
 } as const;
 export const HUD_GLORY_WORDS = {
   tip: (glory: number) => DEEP_WORDS.glory(glory),
@@ -1633,26 +1624,17 @@ export const DAY_SHARE_WORDS = {
   brought: (visits: string, joined: string) => `Your days brought ${visits} visits · ${joined} new players`,
 } as const;
 
-/** What the player's shared days brought, on their own page: each step a friend takes, counted. */
 const REFERRAL_PROGRAM = "Referral program";
 
-export const SHARED_DAYS_WORDS = {
+export const REFERRALS_WORDS = {
   title: REFERRAL_PROGRAM,
-  funnel: {
-    shared: "Shared",
-    visits: "Opened",
-    joined: "Joined",
-    activated: `${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
-    fragmentsEarned: `${FRAGMENTS} earned`,
-  },
-  empty: `Share your invite link to bring friends into your Aspect. Each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory} earns you ${formatCount(FRIEND_FRAGMENTS, FRAGMENT, FRAGMENTS)}.`,
-  friendsPaid: "Friends paid",
-} as const;
-
-export const INVITED_FRIENDS_WORDS = {
-  title: "Friends you brought",
+  invite: "Invite friends",
+  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${FRAGMENTS} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
+  startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
+  picksAspect: "Friends who open your link pick their own Aspect.",
+  friends: "Your friends",
+  noFriends: "Friends who join with your link show up here.",
   unnamed: "A friend",
-  empty: `Friends who join with your link appear here with their ${ASPECT_PAGE_WORDS.glory} progress.`,
   glory: DEEP_WORDS.glory,
   states: {
     joined: "Joined",
@@ -1670,6 +1652,7 @@ export const SHARED_LINK_WORDS = {
   opening: "Opening…",
   unknown: "This link is not valid.",
   invites: (name: string | null) => `${sharerName(name)} invites you`,
+  pickAspect: "Pick your Aspect when you create your Realm.",
   orders: (names: readonly string[]) => `Order of ${names.join(", ")}`,
   allies: "Members of one Aspect never fight each other.",
   plays: (name: string | null, order: string) => `${sharerName(name)} plays ${order}.`,
@@ -2157,10 +2140,6 @@ export const PROFILE_WORDS = {
   walletShort: "Wallet",
   settingsShort: "Settings",
   tabsLabel: "Account sections",
-  noAspectInviteTitle: "No invite link yet",
-  noAspectInvite: "Join an Aspect first. Your personal link will appear here.",
-  joinAspect: "Join an Aspect",
-  friendReward: `+${formatExact(FRIEND_FRAGMENTS)} ${FRAGMENTS} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
   guide: "Guide",
   account: "Account",
   notifications: "Notifications",
@@ -2408,8 +2387,7 @@ export const levelLine = (kinds: readonly NotificationKind[], below: Notificatio
 
 /** Invite a friend to the player's Aspect (U13): the panel, its two ways to post the link, and what can go wrong. */
 export const INVITE_WORDS = {
-  title: (aspect: string) => `Invite a friend to ${aspect}`,
-  line: (aspect: string) => `Join me in ${aspect} in Frontier.`,
+  line: (aspect: string | null) => (aspect ? `Join me in ${aspect} in Frontier.` : "Join me in Frontier."),
   post: "Post on X",
   copy: "Copy link",
   copied: "Link copied",
