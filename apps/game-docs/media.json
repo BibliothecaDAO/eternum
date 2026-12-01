@@ -529,24 +529,20 @@
         "wait": 2500
       },
       {
-        "clickText": "Skip tutorial",
-        "optional": true
-      },
-      {
-        "wait": 500
-      },
-      {
-        "clickText": "Skip tutorial",
-        "optional": true
-      },
-      {
-        "wait": 500
-      },
-      {
         "click": "[data-slot-state=\"army\"]"
       },
       {
         "wait": 2000
+      },
+      {
+        "tapUntil": {
+          "waitFor": "[data-slot-state=\"army\"][aria-pressed=\"false\"]",
+          "dismiss": null,
+          "offsets": [[0, 240]]
+        }
+      },
+      {
+        "wait": 1000
       },
       {
         "tapUntil": {
