@@ -4,6 +4,7 @@ import {
   REDEEM_CODE_KINDS,
   type RedeemCodeKind,
   type SealCodeRefusal,
+  type ShopRelayRefusal,
 } from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
@@ -165,24 +166,33 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
     });
     if (code === null) return refuse("invalid_code", 400);
     const hashes = yield* Effect.promise(() => sealCodeHashes(code, world.hashKey));
-    if ((yield* unspentKindOf(db, hashes)) === "welcome-pack" && (yield* hasClaimedWelcomePack(world, owner)))
-      return refuse("welcome_pack_held", 409);
+    const unspent = yield* unspentKindOf(db, hashes);
+    if (unspent && (yield* alreadyOwns(world, owner, unspent))) return refuse(OWNED_REFUSALS[unspent], 409);
     const redeemed = yield* holdAndQueueCode(db, owner, hashes);
     const granted = yield* heldKindOf(db, owner, hashes);
     if (!granted) return yield* answerUnheldCode(db, owner, hashes);
-    if (!redeemed) return json({ held: yield* holdsCode(db, owner) });
+    if (!redeemed)
+      return json({
+        held: yield* holdsCode(db, owner),
+        redeemed: { kind: granted, queued: yield* isGrantQueued(db, owner, granted) },
+      });
     yield* Effect.promise(() => deliverGrant(world, owner, granted));
     return json({ held: yield* holdsCode(db, owner), granted });
   });
 }
 
-const refuse = (refusal: SealCodeRefusal, status: 400 | 409 | 410) => json({ error: refusal }, status);
+const refuse = (refusal: SealCodeRefusal | ShopRelayRefusal, status: 400 | 409 | 410) =>
+  json({ error: refusal }, status);
+
+const OWNED_REFUSALS = {
+  seal: "seal_already_held",
+  "welcome-pack": "welcome_pack_held",
+} satisfies Record<RedeemCodeKind, SealCodeRefusal | ShopRelayRefusal>;
 
 const answerUnheldCode = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
   Effect.gen(function* () {
     const kind = yield* unspentKindOf(db, hashes);
-    if (kind === "seal" && (yield* holdsCode(db, owner))) return json({ held: true });
-    if (kind === "welcome-pack" && (yield* holdsWelcomePackCode(db, owner))) return refuse("welcome_pack_held", 409);
+    if (kind && (yield* holdsCodeOf(db, owner, kind))) return refuse(OWNED_REFUSALS[kind], 409);
     return refuse("code_unavailable", 410);
   });
 
@@ -293,20 +303,31 @@ const clearWelcomePackGrant = async (db: D1Database, owner: string) => {
 
 const holdsCode = (db: D1Database, owner: string) => sealStorage(() => holdsSeal(db, owner));
 
-const hasClaimedWelcomePack = (world: SealCodeWorld, owner: string) =>
+type Entitlements = Awaited<ReturnType<ReadShopEntitlements>>;
+
+const OWNED_IN_GAMES = {
+  seal: (games) => games.length > 0 && games.every(({ sealHeld }) => sealHeld),
+  "welcome-pack": (games) => games.some(({ claimedPacks }) => claimedPacks.has("Welcome")),
+} satisfies Record<RedeemCodeKind, (games: readonly Entitlements[]) => boolean>;
+
+const alreadyOwns = (world: SealCodeWorld, owner: string, kind: RedeemCodeKind) =>
   sealStorage(async () => {
-    for (const game of await world.enteredGames(owner))
-      if ((await world.readEntitlements(owner, game)).claimedPacks.has("Welcome")) return true;
-    return false;
+    const games = await world.enteredGames(owner);
+    return OWNED_IN_GAMES[kind](await Promise.all(games.map((game) => world.readEntitlements(owner, game))));
   });
 
-const holdsWelcomePackCode = (db: D1Database, owner: string) =>
+const holdsCodeOf = (db: D1Database, owner: string, kind: RedeemCodeKind) =>
   sealStorage(
     async () =>
-      (await db
-        .prepare(`SELECT 1 FROM "seal_codes" WHERE "owner" = ? AND "kind" = 'welcome-pack'`)
-        .bind(owner)
-        .first()) !== null,
+      (await db.prepare('SELECT 1 FROM "seal_codes" WHERE "owner" = ? AND "kind" = ?').bind(owner, kind).first()) !==
+      null,
+  );
+
+const isGrantQueued = (db: D1Database, owner: string, kind: RedeemCodeKind) =>
+  sealStorage(
+    async () =>
+      (await db.prepare('SELECT 1 FROM "seal_grants" WHERE "owner" = ? AND "kind" = ?').bind(owner, kind).first()) !==
+      null,
   );
 
 const unspentKindOf = (db: D1Database, hashes: SealCodeHashes) =>

@@ -308,7 +308,7 @@ export const ShopView = ({
           )}
         </ShopOffers>
         {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={HUD_GIFT_SURFACE} />}
-        {pass !== null && !pass.held && code}
+        {code}
       </div>
     </HudSheet>
   );
@@ -562,11 +562,10 @@ const SupplyTile = ({
 export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind) => void }) => {
   const identity = useIdentitySession();
   const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
-  const { redeem, refusalLine, grantedLine } = useRedeemSealCode(owner, onGranted);
-  const [code, setCode] = useState("");
+  const { redeem, code, typeCode, apply, refusalLine, notice } = useRedeemSealCode(owner, { onGranted });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    redeem.mutate(code);
+    apply();
   };
   return (
     <form data-shop="code" className="shop-vault-code" onSubmit={submit}>
@@ -580,10 +579,7 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
             autoComplete="off"
             spellCheck={false}
             value={code}
-            onChange={(typed) => {
-              setCode(typed);
-              redeem.reset();
-            }}
+            onChange={typeCode}
           />
         </span>
         <HudButton
@@ -597,10 +593,8 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
         </HudButton>
       </span>
       {refusalLine && <HudNotice tone="warn" line={refusalLine} />}
-      {grantedLine && <HudNotice tone="good" icon={shopPackMeaning("Welcome")} line={grantedLine} />}
-      {redeem.isError && !refusalLine && (
-        <HudNotice tone="bad" line={failureLine("season")} retry={() => redeem.mutate(code)} />
-      )}
+      {notice && <HudNotice tone="good" icon={notice.icon} line={notice.line} />}
+      {redeem.isError && !refusalLine && <HudNotice tone="bad" line={failureLine("season")} retry={apply} />}
     </form>
   );
 };

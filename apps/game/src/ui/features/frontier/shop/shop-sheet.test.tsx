@@ -455,20 +455,20 @@ describe("the shop", () => {
     expect(onBuy).toHaveBeenCalledOnce();
   });
 
-  it("offers no purchase or code while it is not known whether the account holds the Ancient Seal", () => {
+  it("offers no purchase, and still the code field, while it is not known whether the account holds the Ancient Seal", () => {
     view({ pass: null });
     expect(getPass()).toBeUndefined();
-    expect(host.querySelector("[data-code]")).toBeNull();
+    expect(host.querySelector("[data-code]")).not.toBeNull();
   });
 
-  it("reads a held Ancient Seal from the account's Seal row: owned, no purchase, no code", () => {
+  it("reads a held Ancient Seal from the account's Seal row: owned, no purchase, and still a field for a Welcome code", () => {
     renderShop([SEAL_ROW]);
     expect(card("seal")?.hasAttribute("data-owned")).toBe(true);
     expect(card("seal")?.textContent).toContain(SHOP_WORDS.owned);
     expect(card("seal")?.textContent).not.toContain(SHOP_WORDS.oncePerSeason);
     expect(getPass()).toBeUndefined();
     expect(getDirectPass()).toBeUndefined();
-    expect(host.querySelector("[data-shop=code]")).toBeNull();
+    expect(host.querySelector("[data-shop=code] input")).not.toBeNull();
   });
 
   it("tells the holder of a Realm settled as this home that its Realm pays the quest bonus already", () => {
@@ -604,6 +604,34 @@ describe("the shop", () => {
     }
     expect(redeemSpy).toHaveBeenCalledTimes(4);
     expect(submit.textContent).toBe(SEAL_CODE_WORDS.redeem);
+  });
+
+  it("lets a Seal holder redeem a Welcome code in the in-game shop, and refuses a second Seal code there", async () => {
+    vi.spyOn(identityClient, "redeemSealCode")
+      .mockRejectedValueOnce(new IdentityRequestError(503, "seal_codes_unavailable"))
+      .mockResolvedValueOnce({ held: true, granted: "welcome-pack" })
+      .mockRejectedValueOnce(new IdentityRequestError(409, "seal_already_held"));
+    renderShop([SEAL_ROW]);
+    const apply = async (code: string) => {
+      const input = host.querySelector<HTMLInputElement>("[data-shop=code] input")!;
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, code);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => host.querySelector<HTMLButtonElement>('[data-shop=code] button[type="submit"]')!.click());
+    };
+    const field = () => host.querySelector("[data-shop=code]")?.textContent;
+
+    await apply("WELC2345");
+    await vi.waitFor(() => expect(field()).toContain(TRY_AGAIN));
+    const tryAgain = [...host.querySelectorAll<HTMLButtonElement>("[data-shop=code] button")].find((button) =>
+      button.textContent?.includes(TRY_AGAIN),
+    );
+    await act(async () => tryAgain!.click());
+    await vi.waitFor(() => expect(field()).toContain(SEAL_CODE_WORDS.welcomePackGranted));
+    expect(host.querySelector<HTMLInputElement>("[data-shop=code] input")!.value).toBe("");
+    await apply("SEAL2345");
+    await vi.waitFor(() => expect(field()).toContain(SHOP_WORDS.refused.seal_already_held));
   });
 
   it("updates Oath Reroll, Stamina Refill, and Fill Relics bag counts immediately after spend from NativeFactStore", () => {

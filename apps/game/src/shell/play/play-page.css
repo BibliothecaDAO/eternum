@@ -555,12 +555,15 @@
   padding-top: 0.75rem;
 }
 
-.seal-disclosure--held {
-  flex-direction: row;
-  align-items: center;
-  border: 1.5px solid rgb(var(--app-gold));
+.seal-disclosure[data-seal-code="held"] {
   border-radius: var(--app-radius-control);
   padding: 0.65rem 0.8rem;
+}
+
+.seal-disclosure__held {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
 }
 
 .seal-disclosure__held-text {

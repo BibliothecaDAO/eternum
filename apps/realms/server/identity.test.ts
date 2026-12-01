@@ -1415,6 +1415,9 @@ describe("identity Worker", () => {
   });
 
   it("holds one free Seal code on an account: case-blind, the same answer again, none from a taken, expired or unknown code, a code issued under the legacy hash, no code spent on an account that has the Seal, and three tries a minute", async () => {
+    const listedGames = "https://devices.realms.test/games";
+    heralds.set(listedGames, { chain: CHAIN_ID, games: [] });
+    onTestFinished(() => void heralds.delete(listedGames));
     const mintPlaytest = async () => {
       const response = await createBrowser().request("/api/operator/seal-codes", {
         body: { label: "playtest", count: 3, expiresAt: null },
@@ -1448,8 +1451,8 @@ describe("identity Worker", () => {
 
     expect(await first.held()).toEqual({ held: false });
     expect(await first.redeem(` ${alpha.toLowerCase()} `)).toEqual([200, { held: true, granted: "seal" }]);
-    expect(await first.redeem(alpha)).toEqual([200, { held: true }]);
-    expect(await first.redeem(brave)).toEqual([200, { held: true }]);
+    expect(await first.redeem(alpha)).toEqual([200, { held: true, redeemed: { kind: "seal", queued: false } }]);
+    expect(await first.redeem(brave)).toEqual([409, { error: "seal_already_held" }]);
     expect(await first.held()).toEqual({ held: true });
     expect(await second.redeem(alpha)).toEqual([410, { error: "code_unavailable" }]);
     expect(await second.held()).toEqual({ held: false });

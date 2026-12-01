@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 
 import { Icon } from "@/ui/design-system/icon";
-import { shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
@@ -38,7 +37,7 @@ export const SealCodeCard = ({
       ) : (
         <section data-seal-code={held.data.held ? "held" : "open"} className="app-well w-full gap-3 p-4 text-left">
           <SealHeading held={held.data.held} />
-          {!held.data.held && <RedeemForm {...form} />}
+          <RedeemForm {...form} />
         </section>
       )}
       {granted && <RedeemedReveal granted={granted} onCollect={() => setGranted(null)} />}
@@ -61,7 +60,7 @@ const EmbeddedSealCard = ({ held, form }: { held: boolean; form: RedeemFormProps
         {held && <span className="text-app-label text-app-muted">{SEAL_CODE_WORDS.heldLine}</span>}
       </span>
     </span>
-    {!held && <RedeemForm {...form} />}
+    <RedeemForm {...form} />
   </section>
 );
 
@@ -71,18 +70,17 @@ const CompactSealDisclosure = ({ held, form }: { held: boolean; form: RedeemForm
   useEffect(() => {
     if (initialCode !== "") setExpanded(true);
   }, [initialCode]);
-  if (held)
-    return (
-      <div data-seal-code="held" className="seal-disclosure seal-disclosure--held">
-        <Icon name="final-seal" size={24} />
-        <div className="seal-disclosure__held-text">
-          <span className="text-app-strong text-app-ink">{SEAL_CODE_WORDS.held}</span>
-          <span className="text-app-label text-app-muted">{SEAL_CODE_WORDS.heldLine}</span>
-        </div>
-      </div>
-    );
   return (
-    <div data-seal-code="open" className="seal-disclosure">
+    <div data-seal-code={held ? "held" : "open"} className="seal-disclosure">
+      {held && (
+        <div className="seal-disclosure__held">
+          <Icon name="final-seal" size={24} />
+          <div className="seal-disclosure__held-text">
+            <span className="text-app-strong text-app-ink">{SEAL_CODE_WORDS.held}</span>
+            <span className="text-app-label text-app-muted">{SEAL_CODE_WORDS.heldLine}</span>
+          </div>
+        </div>
+      )}
       <button
         type="button"
         className="seal-disclosure__toggle"
@@ -116,18 +114,13 @@ const SealHeading = ({ held }: { held: boolean }) => (
 );
 
 const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
-  const [code, setCode] = useState(initialCode);
-  const { redeem, refusalLine, grantedLine } = useRedeemSealCode(owner, onGranted);
-  const { reset } = redeem;
+  const { redeem, code, typeCode, apply, refusalLine, notice } = useRedeemSealCode(owner, { initialCode, onGranted });
   useEffect(() => {
-    if (initialCode !== "") {
-      setCode(initialCode);
-      reset();
-    }
-  }, [initialCode, reset]);
+    if (initialCode !== "") typeCode(initialCode);
+  }, [initialCode, typeCode]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    redeem.mutate(code);
+    apply();
   };
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>
@@ -141,10 +134,7 @@ const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
             spellCheck={false}
             value={code}
             error={refusalLine}
-            onChange={(event) => {
-              setCode(event.target.value);
-              reset();
-            }}
+            onChange={(event) => typeCode(event.target.value)}
           />
         </span>
         <AppButton
@@ -156,10 +146,8 @@ const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
           {SEAL_CODE_WORDS.redeem}
         </AppButton>
       </span>
-      {grantedLine && <AppNotice tone="good" icon={shopPackMeaning("Welcome")} line={grantedLine} />}
-      {redeem.isError && !refusalLine && (
-        <ServiceFailure service="season" error={redeem.error} retry={() => redeem.mutate(code)} />
-      )}
+      {notice && <AppNotice tone="good" icon={notice.icon} line={notice.line} />}
+      {redeem.isError && !refusalLine && <ServiceFailure service="season" error={redeem.error} retry={apply} />}
     </form>
   );
 };

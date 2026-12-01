@@ -235,7 +235,10 @@ it("credits a redeemed Welcome Pack code once and grants nothing on a second ent
   };
   expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
   games = [{ chainId: "0x1", gameId: 8 }];
-  expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false }]);
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([
+    200,
+    { held: false, redeemed: { kind: "welcome-pack", queued: false } },
+  ]);
   expect(creditPack).toHaveBeenCalledTimes(1);
   expect(await queued()).toEqual([]);
 });
@@ -259,6 +262,7 @@ it("refuses a Welcome Pack code, unspent, while the player's games cannot say wh
 it("keeps a held code's grant queued while a shard cannot say which games the account entered", async () => {
   const entered = vi
     .fn<EnteredGames>()
+    .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new Error("games directory answered 503"))
     .mockRejectedValueOnce(new Error("games directory answered 503"))
     .mockResolvedValue([GAME]);
@@ -270,6 +274,48 @@ it("keeps a held code's grant queued while a shard cannot say which games the ac
   await deliverQueuedSealGrants(world);
   expect(grantSeal.mock.calls).toEqual([[GAME, PLAYER]]);
   expect(await queued()).toEqual([]);
+});
+
+it("answers a code its own account already redeemed with what it gave, and whether it is still on its way", async () => {
+  const { creditPack, grantSeal, redeem, world, mint } = await sealCodes([GAME]);
+  const { codes } = (await (await mint({ label: "welcome-retry", count: 1, kind: "welcome-pack" })).json()) as {
+    codes: string[];
+  };
+  creditPack.mockResolvedValueOnce(Response.json({ error: "relay_unavailable" }, { status: 503 }));
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([200, { held: false, granted: "welcome-pack" }]);
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([
+    200,
+    { held: false, redeemed: { kind: "welcome-pack", queued: true } },
+  ]);
+  await deliverQueuedSealGrants(world);
+  expect(await redeem(PLAYER, codes[0]!)).toEqual([
+    200,
+    { held: false, redeemed: { kind: "welcome-pack", queued: false } },
+  ]);
+  expect(creditPack).toHaveBeenCalledTimes(2);
+
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([200, { held: true, granted: "seal" }]);
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([200, { held: true, redeemed: { kind: "seal", queued: false } }]);
+  expect(grantSeal).toHaveBeenCalledTimes(1);
+});
+
+it("refuses a Seal code, unspent, to a player whose every game already holds a Seal, or whose game cannot say", async () => {
+  const { db, readEntitlements, grantSeal, redeem } = await sealCodes([GAME, { chainId: "0x1", gameId: 8 }]);
+  const ownerOfCharm = async () =>
+    db
+      .prepare('SELECT "owner" FROM "seal_codes" WHERE "code_hash" = ?')
+      .bind(await legacyHash("CHARM234"))
+      .first();
+  const sealed = { sealHeld: true, claimedPacks: new Set<ShopPackId>() };
+  readEntitlements.mockResolvedValueOnce(sealed).mockResolvedValueOnce(sealed);
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([409, { error: "seal_already_held" }]);
+  expect(await ownerOfCharm()).toEqual({ owner: null });
+
+  readEntitlements.mockRejectedValueOnce(new Error("herald answered 503"));
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([503, { error: "seal_codes_unavailable" }]);
+  expect(await ownerOfCharm()).toEqual({ owner: null });
+  expect(grantSeal).not.toHaveBeenCalled();
+  expect(await holdsSeal(db, PLAYER)).toBe(false);
 });
 
 it("holds a code redeemed before the season without a grant: entering the game grants it", async () => {
@@ -696,7 +742,11 @@ it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Her
 it("treats permanent 409/400 Seal refusals as satisfied, delivers to remaining games, and clears seal_grants", async () => {
   const otherGame: NamedGame = { chainId: "0x1", gameId: 8 };
   const thirdGame: NamedGame = { chainId: "0x1", gameId: 9 };
-  const { grantSeal, redeem, world, queued } = await sealCodes([GAME, otherGame, thirdGame]);
+  const { grantSeal, readEntitlements, redeem, world, queued } = await sealCodes([GAME, otherGame, thirdGame]);
+  readEntitlements.mockImplementation(async (_realmsId, game) => ({
+    sealHeld: game.gameId === GAME.gameId,
+    claimedPacks: new Set<ShopPackId>(),
+  }));
 
   grantSeal
     .mockResolvedValueOnce(Response.json({ error: "seal_already_held" }, { status: 409 }))
@@ -760,7 +810,7 @@ it("keeps an account-wide Seal code held when the player already holds a Seal in
   expect(await holdsSeal(db, PLAYER)).toBe(true);
   expect(await queued()).toEqual([]);
 
-  expect(await redeem(PLAYER, "BRAVE234")).toEqual([200, { held: true }]);
+  expect(await redeem(PLAYER, "BRAVE234")).toEqual([409, { error: "seal_already_held" }]);
   expect(
     await db
       .prepare('SELECT "owner" FROM "seal_codes" WHERE "code_hash" = ?')
