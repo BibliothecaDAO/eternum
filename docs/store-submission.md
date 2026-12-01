@@ -430,7 +430,7 @@ App Store: Games, subcategory Strategy. Play: Games, Strategy.
 Realms is a fantasy strategy game. Build a realm, raise its armies and send them into the unknown.
 
 FRONTIER: A NEW MAP EVERY DAY
-Every day a new map opens around your realm, hidden in fog. Deploy your knights and walk them into the dark. What a tile holds is decided only when your army reveals it, so nobody can scout ahead. Trolls, rifts, ruins and beasts guard the land, and each shows its guard before you attack. No dice are rolled: a fight's forecast is its result, so you win by choosing your fights.
+Every day a new map opens around your realm, hidden in fog. Deploy your knights and walk them into the dark. What a tile holds is decided only when your army reveals it, so nobody can scout ahead. Orcs, rifts, ruins and beasts guard the land, and each shows its guard before you attack. No dice are rolled: a fight's forecast is its result, so you win by choosing your fights.
 
 When the day ends, the map and every army on it are gone. Your realm rises again on the next map with everything it holds: its buildings, castle, research, troops and stores.
 
