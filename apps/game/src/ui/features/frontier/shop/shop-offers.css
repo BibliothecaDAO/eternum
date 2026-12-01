@@ -234,7 +234,7 @@
 
 .shop-offers__shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, calc(50% - theme(spacing.1))), 1fr));
   gap: theme(spacing.2);
 }
 
@@ -244,7 +244,7 @@
   gap: inherit;
 }
 
-@media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
+@container (min-width: 1200px) {
   .shop-offers__shelves {
     flex-direction: row;
   }
