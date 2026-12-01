@@ -8,7 +8,7 @@ export const OathHeroFigure = ({ hero }: { hero: OathHero }) => {
   const [first, ...rest] = heroPieces(hero);
   if (rest.length === 0) return first;
   return (
-    <span className="oath-hero" data-oath-hero-change>
+    <span className="oath-hero">
       <span>{first}</span>
       {rest.map((piece) => (
         <Fragment key={piece}>

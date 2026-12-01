@@ -12,7 +12,7 @@ import { emptyTransferLoadout } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
-import { oathName, oathStatBadge } from "../army/oath-details";
+import { oathEffectDescription, oathName } from "../army/oath-details";
 import { relicBoostCompactStat } from "../relics/relic-catalog";
 
 import {
@@ -252,9 +252,8 @@ describe("a Deep site's card", () => {
     expect(ownPopover.textContent).toContain(`${formatExact(1_498)} / ${formatExact(9_000)}`);
     expect(ownPopover.textContent).toContain(DEEP_WORDS.slotShare(65, 1.3, "2m"));
     expect(ownPopover.textContent).toContain(expectedTime);
-    const vitriol = oathStatBadge(oaths.VITRIOL, { deepLossPerTick: LOSS });
     expect(ownPopover.querySelector(`[data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(
-      `${oathName(oaths.VITRIOL)}${vitriol.hero} ${vitriol.unit}`,
+      `${oathName(oaths.VITRIOL)}${oathEffectDescription(oaths.VITRIOL, { deepLossPerTick: LOSS })}`,
     );
     expect(ownPopover.textContent).toContain(`${UNIT_DETAILS_WORDS.rows.poison}${vitriolDrain}`);
     expect(ownPopover.textContent).toContain(oathName(oaths.PROTECTION));
@@ -631,9 +630,8 @@ describe("a Deep site's card", () => {
     draw({ ...DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"], rates: null });
     const guard = document.querySelector<HTMLElement>('[data-guard-slot][data-side="own"]')!;
     act(() => guard.click());
-    const badge = oathStatBadge(oaths.VITRIOL, {});
     expect(document.querySelector(`[data-unit-details-popover] [data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(
-      `${oathName(oaths.VITRIOL)}${badge.hero} ${badge.unit}`,
+      `${oathName(oaths.VITRIOL)}${oathEffectDescription(oaths.VITRIOL, {})}`,
     );
   });
 
