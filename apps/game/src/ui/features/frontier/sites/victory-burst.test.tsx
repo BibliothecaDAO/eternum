@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -54,9 +57,18 @@ const burst = (clear: SiteClear) => {
   act(() => showVictoryBurst(clear, AT));
   return host.querySelector<HTMLElement>("[data-victory-burst]");
 };
+const areaOf = (shown: HTMLElement) => {
+  const { left, top, width, height } = shown.parentElement!.style;
+  return {
+    left: parseFloat(left),
+    top: parseFloat(top),
+    right: parseFloat(left) + parseFloat(width),
+    bottom: parseFloat(top) + parseFloat(height),
+  };
+};
 const blockRect = (shown: HTMLElement, scale = 1) => {
-  const left = parseFloat(shown.style.left);
-  const top = parseFloat(shown.style.top);
+  const left = areaOf(shown).left + parseFloat(shown.style.left);
+  const top = areaOf(shown).top + parseFloat(shown.style.top);
   return {
     centre: (left + BLOCK.width / 2) * scale,
     left: left * scale,
@@ -70,12 +82,34 @@ const hudEdge = (mark: Record<string, string>, rect: () => Partial<DOMRect>) => 
   Object.entries(mark).forEach(([name, value]) => edge.setAttribute(name, value));
   edge.getBoundingClientRect = () => rect() as DOMRect;
   document.body.append(edge);
+  return edge;
 };
-const onPhone = (noticeBottom: () => number) => {
+const NO_NOTICE_BOTTOM = 60;
+const NOTICE_BOTTOM = 182;
+const FOOT_TOP = 436;
+const onPhone = ({ top = NO_NOTICE_BOTTOM, foot = FOOT_TOP }) => {
+  const edges = { top, foot };
   vi.stubGlobal("innerWidth", 384);
   vi.stubGlobal("innerHeight", 653);
-  hudEdge(HUD_TOP_MARK, () => ({ left: 8, right: 376, top: 8, bottom: noticeBottom() }));
-  hudEdge(HUD_FOOT_MARK, () => ({ left: 8, right: 376, top: 436, bottom: 645 }));
+  return {
+    edges,
+    topBand: hudEdge(HUD_TOP_MARK, () => ({ left: 8, right: 376, top: 8, bottom: edges.top })),
+    footBand: hudEdge(HUD_FOOT_MARK, () => ({ left: 8, right: 376, top: edges.foot, bottom: 645 })),
+  };
+};
+const watchResizes = () => {
+  const watched = new Map<Element, () => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly changed: () => void) {}
+      observe(edge: Element) {
+        watched.set(edge, this.changed);
+      }
+      disconnect() {}
+    },
+  );
+  return (edge: Element) => act(() => watched.get(edge)?.());
 };
 const PHONE_FIGHT = { x: 189, y: 303 };
 const burstOnPhone = () => {
@@ -117,37 +151,42 @@ it("keeps the whole burst on screen when the fight stands at the screen's edge",
 });
 
 it("stands under an open notice on a phone, drawn whole between it and the fight", () => {
-  onPhone(() => 182);
+  onPhone({ top: NOTICE_BOTTOM });
+  expect(blockRect(burstOnPhone())).toMatchObject({ centre: PHONE_FIGHT.x, top: 182, bottom: 252 });
+});
+
+it("draws nothing over the notice: the ring and the entrance are cut at the open map's edges", () => {
+  onPhone({ top: NOTICE_BOTTOM });
   const shown = burstOnPhone();
-  expect(blockRect(shown)).toMatchObject({ centre: PHONE_FIGHT.x, top: 182, bottom: 252 });
-  expect(shown.style.getPropertyValue("--victory-burst-drop")).toBe("0px");
+  expect(areaOf(shown)).toEqual({ left: 0, top: NOTICE_BOTTOM, right: 384, bottom: FOOT_TOP });
+  expect(shown.querySelector(".victory-burst__ring")?.closest(".victory-burst-area")).toBe(shown.parentElement);
+  const sheet = document.createElement("style");
+  sheet.textContent = readFileSync(join(__dirname, "victory-burst.css"), "utf8");
+  document.body.append(sheet);
+  expect(getComputedStyle(shown.parentElement!).overflow).toBe("hidden");
 });
 
 it("stands its lift over the fight on a phone with no notice open", () => {
-  onPhone(() => 60);
-  const shown = burstOnPhone();
-  expect(blockRect(shown)).toMatchObject({ centre: PHONE_FIGHT.x, top: 83, bottom: 153 });
-  expect(shown.style.getPropertyValue("--victory-burst-drop")).toBe("23px");
+  onPhone({});
+  expect(blockRect(burstOnPhone())).toMatchObject({ centre: PHONE_FIGHT.x, top: 83, bottom: 153 });
 });
 
 it("moves out from under a notice that opens while it plays", () => {
-  const resized: (() => void)[] = [];
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      constructor(changed: () => void) {
-        resized.push(changed);
-      }
-      observe() {}
-      disconnect() {}
-    },
-  );
-  let noticeBottom = 60;
-  onPhone(() => noticeBottom);
+  const resize = watchResizes();
+  const { edges, topBand } = onPhone({});
   const shown = burstOnPhone();
-  noticeBottom = 182;
-  act(() => resized.forEach((changed) => changed()));
-  expect(blockRect(shown).top).toBe(182);
+  edges.top = NOTICE_BOTTOM;
+  resize(topBand);
+  expect(blockRect(shown).top).toBe(NOTICE_BOTTOM);
+});
+
+it("rises off a foot that grows while it plays", () => {
+  const resize = watchResizes();
+  const { edges, footBand } = onPhone({});
+  const shown = burstOnPhone();
+  edges.foot = 140;
+  resize(footBand);
+  expect(blockRect(shown)).toMatchObject({ top: 70, bottom: 140 });
 });
 
 it("rises the troops the fight cost in red beside it", () => {

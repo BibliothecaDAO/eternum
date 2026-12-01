@@ -1,12 +1,17 @@
-.victory-burst {
+.victory-burst-area {
   position: fixed;
   z-index: 45;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.victory-burst {
+  position: absolute;
   display: flex;
   width: max-content;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  pointer-events: none;
   animation: victory-burst-goes var(--victory-burst-ms) var(--hud-ease) forwards;
 }
 .victory-burst__ring {
@@ -67,7 +72,7 @@
 @keyframes victory-burst-word {
   from {
     opacity: 0;
-    translate: 0 calc(-1 * var(--victory-burst-drop));
+    translate: 0 -40px;
   }
 }
 @keyframes victory-burst-goes {

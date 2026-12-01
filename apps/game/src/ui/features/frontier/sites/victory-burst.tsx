@@ -15,7 +15,6 @@ import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
 const ABOVE_THE_FIGHT_PX = 150;
-const DROP_PX = 40;
 
 interface Burst {
   clear: SiteClear;
@@ -51,44 +50,38 @@ const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   const opensPost = useClearOpenedPost(clear.siteId);
   const block = useRef<HTMLDivElement>(null);
   const place = usePlaceOverFight(block, at);
-  const placed = {
-    visibility: place ? undefined : "hidden",
-    left: place?.left,
-    top: place?.top,
-    "--victory-burst-ms": `${VICTORY_BURST_MS}ms`,
-    "--victory-burst-drop": `${place?.drop ?? 0}px`,
-  } as CSSProperties;
   return (
-    <div
-      ref={block}
-      role="status"
-      aria-label={`${FIGHT_RESULT.victory}: ${siteDisplayName(Number(clear.siteId))} ${FIGHT_RESULT.cleared}`}
-      className="victory-burst"
-      data-victory-burst
-      style={placed}
-    >
-      <span className="victory-burst__ring" aria-hidden="true" />
-      <b className="victory-burst__word">{FIGHT_RESULT.victory}</b>
-      {opensPost && (
-        <span className="victory-burst__figure" data-tone="gold">
-          <Icon name="flag" size={18} />
-          {SUPPLY_POST.open}
-        </span>
-      )}
-      {clear.troopsLost > 0 && (
-        <span className="victory-burst__figure" data-tone="bad" aria-label={TROOPS}>
-          <Icon name="troops" size={18} />
-          {formatShort(-clear.troopsLost, { signed: true })}
-        </span>
-      )}
+    <div className="victory-burst-area" style={place ? { visibility: "visible", ...place.area } : undefined}>
+      <div
+        ref={block}
+        role="status"
+        aria-label={`${FIGHT_RESULT.victory}: ${siteDisplayName(Number(clear.siteId))} ${FIGHT_RESULT.cleared}`}
+        className="victory-burst"
+        data-victory-burst
+        style={{ ...place?.block, "--victory-burst-ms": `${VICTORY_BURST_MS}ms` } as CSSProperties}
+      >
+        <span className="victory-burst__ring" aria-hidden="true" />
+        <b className="victory-burst__word">{FIGHT_RESULT.victory}</b>
+        {opensPost && (
+          <span className="victory-burst__figure" data-tone="gold">
+            <Icon name="flag" size={18} />
+            {SUPPLY_POST.open}
+          </span>
+        )}
+        {clear.troopsLost > 0 && (
+          <span className="victory-burst__figure" data-tone="bad" aria-label={TROOPS}>
+            <Icon name="troops" size={18} />
+            {formatShort(-clear.troopsLost, { signed: true })}
+          </span>
+        )}
+      </div>
     </div>
   );
 };
 
 interface Place {
-  left: number;
-  top: number;
-  drop: number;
+  area: { left: number; top: number; width: number; height: number };
+  block: { left: number; top: number };
 }
 
 const usePlaceOverFight = (block: RefObject<HTMLElement>, at: Burst["at"]): Place | null => {
@@ -98,18 +91,13 @@ const usePlaceOverFight = (block: RefObject<HTMLElement>, at: Burst["at"]): Plac
     () =>
       followOpenMapArea((area) => {
         const { offsetWidth: width, offsetHeight: height } = block.current!;
-        setPlace(
-          placeInOpenMap(
-            { x: toHud(at.x), y: toHud(at.y) },
-            { width, height },
-            {
-              left: toHud(area.left),
-              right: toHud(area.right),
-              top: toHud(area.top),
-              bottom: toHud(area.bottom),
-            },
-          ),
-        );
+        const open = {
+          left: toHud(area.left),
+          right: toHud(area.right),
+          top: toHud(area.top),
+          bottom: toHud(area.bottom),
+        };
+        setPlace(placeInOpenMap({ x: toHud(at.x), y: toHud(at.y) }, { width, height }, open));
       }),
     [block, at, toHud],
   );
@@ -117,9 +105,14 @@ const usePlaceOverFight = (block: RefObject<HTMLElement>, at: Burst["at"]): Plac
 };
 
 const placeInOpenMap = (fight: Burst["at"], block: { width: number; height: number }, open: ScreenArea): Place => {
-  const left = keptBetween(fight.x - block.width / 2, open.left, open.right - block.width);
-  const top = keptBetween(fight.y - ABOVE_THE_FIGHT_PX - block.height, open.top, open.bottom - block.height);
-  return { left, top, drop: keptBetween(top - open.top, 0, DROP_PX) };
+  const area = { left: open.left, top: open.top, width: open.right - open.left, height: open.bottom - open.top };
+  return {
+    area,
+    block: {
+      left: keptBetween(fight.x - open.left - block.width / 2, 0, area.width - block.width),
+      top: keptBetween(fight.y - open.top - ABOVE_THE_FIGHT_PX - block.height, 0, area.height - block.height),
+    },
+  };
 };
 
 const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));
