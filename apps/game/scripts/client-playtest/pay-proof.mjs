@@ -15,6 +15,18 @@ const WAIT_MS = 120_000;
 const DELIVERY_WAIT_MS = 600_000;
 const POLL_MS = 2_000;
 const FRAGMENTS = 100;
+const PURCHASES = {
+  fragments: { name: "pay", button: `[data-buy-fragments="${FRAGMENTS}"]`, delivers: String(FRAGMENTS), credits: true },
+  welcome: { name: "welcome-pack", button: '[data-direct-buy="pack:Welcome"]', delivers: "pack", credits: false },
+  seal: { name: "ancient-seal", button: '[data-direct-buy="seal"]', delivers: "seal", credits: false },
+  welcomeGift: {
+    name: "welcome-gift",
+    button: '[data-direct-buy="gift:pack:Welcome"]',
+    delivers: "pack",
+    credits: false,
+    gift: true,
+  },
+};
 const PROOF_WALLET = "Proof wallet";
 const EVM_WALLET = { name: "MetaMask", rdns: "io.metamask" };
 const WALLET_NAMES = { evm: EVM_WALLET.name, solana: PROOF_WALLET };
@@ -243,24 +255,23 @@ const fragmentsBalance = (browser) =>
     `JSON.stringify(document.querySelector("[data-fragments-balance]")?.getAttribute("aria-label") ?? null)`,
   );
 
-async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }) {
+async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, purchase }) {
   const wallets = proofWallets();
   const route = browser.read(`JSON.stringify({ origin: location.origin, path: location.pathname })`);
   const [, chain, game] = route.path.match(/^\/g\/([^/]+)\/(\d+)/) ?? [];
   if (!chain) return { blocked: "the run is not inside a game", route };
   const shop = `${route.origin}/shop?chain=${chain}&game=${game}`;
   browser.run(["open", shop]);
+  click(browser, "[data-fragments-delivered] button");
   const opened = await until(
-    () => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-buy-fragments]")))`),
+    () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(purchase.button)})))`),
     Date.now() + WAIT_MS,
   );
-  if (!opened) return { blocked: "the shop offers no Fragments to buy", shop };
-  click(browser, "[data-fragments-delivered] button");
+  if (!opened) return { blocked: `the shop offers no ${purchase.button}`, shop };
   const before = fragmentsBalance(browser);
   extraScreenshot("shop-before");
   browser.eval(walletScript(wallets));
-  if (!click(browser, `[data-buy-fragments="${FRAGMENTS}"]`))
-    return { blocked: `no ${FRAGMENTS} Fragments pack to buy`, before };
+  if (!click(browser, purchase.button)) return { blocked: `no ${purchase.button} to press`, before };
   await until(() => click(browser, `[data-shop-checkout-drawer] [data-rail="${rail}"]`), Date.now() + WAIT_MS);
   if (!click(browser, "[data-shop-checkout-drawer] .shop-checkout button"))
     return { failed: "no Pay button in the checkout", before };
@@ -293,11 +304,8 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
   );
   stages.mark("delivered");
   extraScreenshot("delivered");
-  const after = await until(() => {
-    const now = fragmentsBalance(browser);
-    return now !== before ? now : null;
-  }, Date.now() + WAIT_MS);
-  stages.mark("balanceShown");
+  const gift = purchase.gift ? await revealedGift(browser, stages, extraScreenshot) : undefined;
+  const after = purchase.credits ? await shownBalanceAfter(browser, before, stages) : undefined;
   const paid = sent.kind === "evm" ? sent.sent : base58(Uint8Array.from(sent.sent));
   const quote = quoteRequestTimes(browser);
   const server = await serverStages(browser, paid);
@@ -307,6 +315,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
     symbol,
     sent,
     delivered,
+    gift,
     before,
     after,
     stages: {
@@ -318,6 +327,30 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
       creditedOnServer: stages.since(server?.creditedAt),
     },
   };
+}
+
+async function revealedGift(browser, stages, extraScreenshot) {
+  const gift = await until(
+    () =>
+      browser.read(`JSON.stringify((() => {
+        const reveal = document.querySelector("[data-gift-code]");
+        const code = reveal?.getAttribute("data-gift-code");
+        return code ? { codeShown: true, actions: reveal.querySelectorAll("button").length } : null;
+      })())`),
+    Date.now() + WAIT_MS,
+  );
+  stages.mark("giftCodeShown");
+  extraScreenshot("gift-code");
+  return gift;
+}
+
+async function shownBalanceAfter(browser, before, stages) {
+  const after = await until(() => {
+    const now = fragmentsBalance(browser);
+    return now !== before ? now : null;
+  }, Date.now() + WAIT_MS);
+  stages.mark("balanceShown");
+  return after;
 }
 
 const quoteRequestTimes = (browser) =>
@@ -372,15 +405,20 @@ function stageClock() {
   };
 }
 
-export const payProofStep = ({ rail, symbol }) => ({
-  name: `pay-in-${symbol.toLowerCase()}`,
-  settleMs: 0,
-  play: (context) => payWithProofWallet(context, { rail, symbol }),
-  verify: ({ played }) => {
-    if (played.blocked) return blocked(played.blocked, played);
-    if (played.failed) return failed(played.failed, played);
-    if (played.delivered !== String(FRAGMENTS))
-      return failed(`the shop did not deliver ${FRAGMENTS} Fragments`, played);
-    return completed(played);
-  },
-});
+export const payProofStep = ({ rail, symbol, buys = "fragments" }) => {
+  const purchase = PURCHASES[buys];
+  return {
+    name: `${purchase.name}-in-${symbol.toLowerCase()}`,
+    settleMs: 0,
+    play: (context) => payWithProofWallet(context, { rail, symbol, purchase }),
+    verify: ({ played }) => {
+      if (played.blocked) return blocked(played.blocked, played);
+      if (played.failed) return failed(played.failed, played);
+      if (played.delivered !== purchase.delivers)
+        return failed(`the shop did not deliver ${purchase.delivers}`, played);
+      if (purchase.gift && played.gift?.actions !== 2)
+        return failed("the gift reveal shows no code with its two actions", played);
+      return completed(played);
+    },
+  };
+};
