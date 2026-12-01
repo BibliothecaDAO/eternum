@@ -443,6 +443,40 @@ async function readHoldings({ browser }) {
     : { failed: "the directory did not answer" };
 }
 
+async function capturePurchases({ browser, extraScreenshot }) {
+  const route = browser.read(`JSON.stringify(location.origin)`);
+  browser.run(["open", `${route}/profile#purchases`]);
+  const shown = await until(
+    () =>
+      browser.read(`JSON.stringify((() => {
+        const purchases = document.querySelectorAll("[data-purchases] [data-purchase]").length;
+        const gifts = document.querySelectorAll("[data-purchases] [data-gifted-code]").length;
+        return purchases > 0 && gifts > 0 ? { purchases, gifts, credits: document.querySelectorAll("[data-purchases] [data-credit]").length } : null;
+      })())`),
+    Date.now() + WAIT_MS,
+  );
+  if (!shown) return { failed: "the profile shows no purchases or gift codes" };
+  browser.eval(`(() => {
+    const section = document.querySelector("[data-purchases]");
+    section.style.scrollMarginTop = (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) + 16 + "px";
+    section.scrollIntoView({ block: "start" });
+    return true;
+  })()`);
+  extraScreenshot("purchases");
+  browser.eval(
+    `(document.querySelector("[data-purchases] [data-gifted-code]").scrollIntoView({ block: "center" }), true)`,
+  );
+  extraScreenshot("gift-codes");
+  return shown;
+}
+
+export const purchasesStep = {
+  name: "purchases-and-rewards",
+  settleMs: 0,
+  play: capturePurchases,
+  verify: ({ played }) => (played.failed ? failed(played.failed, played) : completed(played)),
+};
+
 export const holdingsStep = {
   name: "read-holdings",
   settleMs: 0,
