@@ -617,7 +617,7 @@ it.each([
     await draw(row());
     const named = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
     expect([named.textContent, named.getAttribute("data-aspect")]).toEqual(["Krump", "4"]);
-    expect(asked.filter((address) => /\/aspects\//.test(address))).toEqual([]);
+    expect(asked.filter((address) => address.includes("/aspects/"))).toEqual([]);
   },
 );
 
