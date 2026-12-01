@@ -7,12 +7,12 @@ import type { CombatPresentationCoordinator } from "@/three/combat/combat-presen
 import { getWorldPositionForHex } from "../utils";
 import { WorldmapCombatPresentation, type WorldmapCombatPresentationDeps } from "./worldmap-combat-presentation";
 
-const clips = (hit: Promise<void> = Promise.resolve()) => ({ hit, played: Promise.resolve() });
+const clips = (blow: Promise<void> = Promise.resolve()) => ({ blow, played: Promise.resolve() });
 
 function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
   const armyManager = {
     getArmy: vi.fn(() => ({ tier: TroopTier.T2, category: TroopType.Knight })),
-    playCombatClips: vi.fn(() => clips()),
+    playCombatClips: vi.fn((..._call: unknown[]) => clips()),
   } satisfies WorldmapCombatPresentationDeps["armyManager"];
 
   const combatPresentation = {
@@ -47,7 +47,7 @@ describe("WorldmapCombatPresentation", () => {
   });
 
   it("has both armies play the fight facing each other with attacker origin and defender target", () => {
-    const playCombatClips = vi.fn(() => clips());
+    const playCombatClips = vi.fn((..._call: unknown[]) => clips());
     const armyManager = { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }), playCombatClips };
     const h = createHarness({ armyManager });
 
@@ -113,7 +113,11 @@ describe("WorldmapCombatPresentation", () => {
 
     let landArrows = () => {};
     const archers = createHarness({
-      armyManager: { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Archer }), playCombatClips: () => clips(hit) },
+      armyManager: {
+        getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Archer }),
+        playCombatClips: (_attacker: number, _defender: number, _origin: unknown, _target: unknown, landing?: Promise<void>) =>
+          clips(landing ?? hit),
+      },
       getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
       getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
       onStructureCombat,
@@ -133,7 +137,7 @@ describe("WorldmapCombatPresentation", () => {
 
   it("turns both a beast attacker and a defending army toward each other", () => {
     const onStructureCombat = vi.fn();
-    const playCombatClips = vi.fn(() => clips());
+    const playCombatClips = vi.fn((..._call: unknown[]) => clips());
     const armyManager = {
       getArmy: vi.fn((id: number) => (id === 1 ? { tier: TroopTier.T1, category: TroopType.Knight } : undefined)),
       playCombatClips,

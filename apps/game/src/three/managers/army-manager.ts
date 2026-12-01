@@ -2831,12 +2831,18 @@ ${
     });
   }
 
-  public playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3): CombatClips {
+  public playCombatClips(
+    attackerId: ID,
+    defenderId: ID,
+    origin: Vector3,
+    target: Vector3,
+    landing?: Promise<void>,
+  ): CombatClips {
     const attacker = this.toNumericId(attackerId);
     const defender = this.toNumericId(defenderId);
     this.armyModel.setEntityFacing(attacker, target);
     this.armyModel.setEntityFacing(defender, origin);
-    return this.clipTroopArmyLayer.fight(attacker, defender, origin, target);
+    return this.clipTroopArmyLayer.fight(attacker, defender, origin, target, landing);
   }
 
   /**

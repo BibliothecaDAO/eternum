@@ -12,7 +12,7 @@ import { getWorldPositionForHex } from "../utils";
 
 type CombatPresentationArmies = {
   getArmy(entityId: ID): Pick<ArmyData, "category" | "tier"> | undefined;
-  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3): CombatClips;
+  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3, landing?: Promise<void>): CombatClips;
 };
 
 export interface StructureFight {
@@ -44,21 +44,20 @@ export class WorldmapCombatPresentation {
     if (!attackerHex || !defenderHex) return;
     const origin = getWorldPositionForHex(attackerHex);
     const target = getWorldPositionForHex(defenderHex);
-    const clips = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target);
-    const played = [clips.played];
     const effects = this.deps.getCombatPresentation();
-    let blowLands = clips.hit;
-    if (attacker && effects) {
-      const arrowsLand = new Promise<void>((landed) => {
-        const replayed = effects.replayIndexed(
-          { attackerId, defenderId, origin, target, tier: attacker.tier, troopType: attacker.category },
-          landed,
-        );
-        if (!replayed) landed();
-      });
-      played.push(arrowsLand);
-      if (attacker.category === TroopType.Archer) blowLands = arrowsLand;
-    }
+    const arrowsLand =
+      attacker && effects
+        ? new Promise<void>((landed) => {
+            const replayed = effects.replayIndexed(
+              { attackerId, defenderId, origin, target, tier: attacker.tier, troopType: attacker.category },
+              landed,
+            );
+            if (!replayed) landed();
+          })
+        : undefined;
+    const landing = attacker?.category === TroopType.Archer ? arrowsLand : undefined;
+    const clips = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, landing);
+    const played = arrowsLand ? [clips.played, arrowsLand] : [clips.played];
     if (attackerStructureHex && this.deps.onStructureCombat) {
       played.push(
         this.deps.onStructureCombat(attackerId, { targetPosition: target, defeated: winnerId === defenderId }),
@@ -69,7 +68,7 @@ export class WorldmapCombatPresentation {
         this.deps.onStructureCombat(defenderId, {
           targetPosition: origin,
           defeated: winnerId === attackerId,
-          fallsAt: blowLands,
+          fallsAt: clips.blow,
         }),
       );
     }

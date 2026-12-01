@@ -48,7 +48,7 @@ type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | und
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
 
 export interface CombatClips {
-  hit: Promise<void>;
+  blow: Promise<void>;
   played: Promise<void>;
 }
 
@@ -140,12 +140,13 @@ export class ClipTroopArmyLayer {
     return lit;
   }
 
-  fight(attackerId: number, defenderId: number, origin: Vector3, target: Vector3): CombatClips {
+  fight(attackerId: number, defenderId: number, origin: Vector3, target: Vector3, landing?: Promise<void>): CombatClips {
     let landHit = () => {};
     const hit = new Promise<void>((landed) => (landHit = landed));
     const struck = this.strike(attackerId, target, landHit);
-    const blown = hit.then(() => this.takeBlow(defenderId, origin));
-    return { hit, played: Promise.all([struck, blown]).then(() => undefined) };
+    const blow = landing ?? hit;
+    const blown = blow.then(() => this.takeBlow(defenderId, origin));
+    return { blow, played: Promise.all([struck, blown]).then(() => undefined) };
   }
 
   strike(entityId: number, target: Vector3, onHit?: () => void): Promise<void> {

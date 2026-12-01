@@ -107,16 +107,16 @@ export class ClipTroopActor {
   }
 
   playOnce(clip: string, onHit?: () => void): Promise<void> {
-    if (!this.actions.has(clip) || LOOPING_CLIPS.has(clip)) {
+    const action = this.actions.get(clip);
+    if (!action || LOOPING_CLIPS.has(clip)) {
       onHit?.();
       return Promise.resolve();
     }
-    this.play(clip);
-    if (onHit) this.hit = { action: this.playing!, at: strikeHitTime(this.playing!.getClip()), land: onHit };
-    return new Promise((resolve) => {
-      this.settle?.();
-      this.settle = resolve;
-    });
+    this.settleOneShot();
+    if (action === this.playing) action.reset().play();
+    else this.play(clip);
+    if (onHit) this.hit = { action, at: strikeHitTime(action.getClip()), land: onHit };
+    return new Promise((resolve) => (this.settle = resolve));
   }
 
   play(clip: string): void {

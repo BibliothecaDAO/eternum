@@ -241,7 +241,7 @@ export class RiggedBeastActor {
   private effectShown = false;
   private returnToIdleAfterOneShot = false;
   private settle: (() => void) | null = null;
-  private awaitingDeath = false;
+  private fall: (() => void) | null = null;
 
   constructor(
     template: GLTF,
@@ -326,27 +326,38 @@ export class RiggedBeastActor {
     this.returnToIdleAfterOneShot = Boolean(options.returnToIdle && !looping && action !== "death");
   }
 
-  public settleFight(): void {
-    const settle = this.settle;
-    this.settle = null;
-    settle?.();
+  public abandonFight(): void {
+    this.settleFight();
+    const fall = this.fall;
+    this.fall = null;
+    fall?.();
   }
 
   public isInCombat(): boolean {
-    return this.returnToIdleAfterOneShot || this.settle !== null || this.awaitingDeath;
+    return this.returnToIdleAfterOneShot || this.settle !== null || this.fall !== null;
   }
 
   public fallAt(blow: Promise<void>, targetPosition?: Readonly<Vector3>): Promise<void> {
-    this.awaitingDeath = true;
+    this.abandonFight();
     this.playAction("attack", { targetPosition, forceRestart: true });
-    return blow.then(() => {
-      this.awaitingDeath = false;
-      return this.playOnce("death", { targetPosition });
+    return new Promise((resolve) => {
+      this.fall = resolve;
+      void blow.then(() => {
+        if (this.fall !== resolve) return;
+        this.fall = null;
+        void this.playOnce("death", { targetPosition }).then(resolve);
+      });
     });
   }
 
   public awaitsDeath(): boolean {
-    return this.awaitingDeath;
+    return this.fall !== null;
+  }
+
+  private settleFight(): void {
+    const settle = this.settle;
+    this.settle = null;
+    settle?.();
   }
 
   public isPlayingDeath(): boolean {
@@ -376,7 +387,7 @@ export class RiggedBeastActor {
   }
 
   public dispose(): void {
-    this.settleFight();
+    this.abandonFight();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.removeFromParent();
@@ -613,7 +624,7 @@ export class RiggedBeastLayer {
   public setVisible(visible: boolean): void {
     this.visible = visible;
     this.group.visible = visible;
-    if (!visible) for (const actor of [...this.actors.values(), ...this.dying]) actor.settleFight();
+    if (!visible) for (const actor of [...this.actors.values(), ...this.dying]) actor.abandonFight();
     this.effects?.setVisible(visible);
     if (!visible) this.clearDying();
   }
