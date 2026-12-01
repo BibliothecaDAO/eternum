@@ -100,6 +100,18 @@ describe("TerrainPropPools", () => {
     expect(poolMesh(pools, "broadleaf").castShadow).toBe(true);
   });
 
+  it("carries its instance colours before its first page, so the pipelines compiled at load are the ones it draws", async () => {
+    const fresh = await TerrainPropPools.load();
+    const colours = TERRAIN_PROP_ARCHETYPE_IDS.map((archetype) => poolMesh(fresh, archetype).instanceColor);
+
+    fresh.writePage("east", instances("conifer", 3));
+
+    expect(colours.every((colour) => colour !== null)).toBe(true);
+    expect(TERRAIN_PROP_ARCHETYPE_IDS.map((archetype) => poolMesh(fresh, archetype).instanceColor)).toEqual(colours);
+    expect(poolMesh(fresh, "conifer").instanceColor).toBe(colours[TERRAIN_PROP_ARCHETYPE_IDS.indexOf("conifer")]);
+    fresh.dispose();
+  });
+
   it("packs pages into the live prefix and uploads only changed instances", () => {
     pools.writePage("east", instances("conifer", 3));
     pools.writePage("west", instances("conifer", 2));

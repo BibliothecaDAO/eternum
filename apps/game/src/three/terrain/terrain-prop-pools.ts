@@ -186,7 +186,7 @@ export class TerrainPropPools {
     const glow = new InstancedBufferAttribute(new Float32Array(capacity * GLOW_FLOATS), GLOW_FLOATS);
     const geometry = createOwnedPropGeometry(source.geometry, ecology, glow);
     const material = getTerrainPropRole(archetype) === "rigid" ? this.rigidMaterial : this.windMaterial;
-    const mesh = createInstancedMesh(geometry, material, capacity);
+    const mesh = createInstancedMesh(geometry, material, capacity, { coloured: true });
     mesh.name = `terrain-prop-pool:${archetype}`;
     mesh.count = 0;
     mesh.visible = false;
