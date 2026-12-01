@@ -59,48 +59,49 @@ export function resolveActionHighlightDescriptors(
   paths: Iterable<ActionPath[]>,
   feltCenter: number,
 ): ActionHighlightDescriptor[] {
-  const descriptors = new Map<string, HighlightAccumulator>();
+  const byColumn = new Map<number, Map<number, HighlightAccumulator>>();
+  const descriptors: HighlightAccumulator[] = [];
 
   for (const path of paths) {
-    const nonOriginSteps = path.slice(1);
-
-    nonOriginSteps.forEach((step, index) => {
+    const last = path.length - 1;
+    for (let index = 1; index <= last; index++) {
+      const step = path[index];
       const col = step.hex.col - feltCenter;
       const row = step.hex.row - feltCenter;
-      const key = `${col},${row}`;
-      const isEndpoint = index === nonOriginSteps.length - 1;
-      const pathDepth = index + 1;
-      const nextDescriptor: ActionHighlightDescriptor = {
-        hex: { col, row },
-        actionType: step.actionType,
-        kind: resolveHighlightKind(step.actionType, isEndpoint),
-        isEndpoint,
-        isSharedRoute: false,
-        pathDepth,
-      };
-
-      const existing = descriptors.get(key);
+      const isEndpoint = index === last;
+      let column = byColumn.get(col);
+      if (!column) byColumn.set(col, (column = new Map()));
+      const existing = column.get(row);
       if (!existing) {
-        descriptors.set(key, {
-          descriptor: nextDescriptor,
+        const added: HighlightAccumulator = {
+          descriptor: {
+            hex: { col, row },
+            actionType: step.actionType,
+            kind: resolveHighlightKind(step.actionType, isEndpoint),
+            isEndpoint,
+            isSharedRoute: false,
+            pathDepth: index,
+          },
           occurrences: 1,
-        });
-        return;
+        };
+        column.set(row, added);
+        descriptors.push(added);
+        continue;
       }
 
       existing.occurrences += 1;
-      existing.descriptor.isSharedRoute = existing.occurrences > 1;
-      existing.descriptor.pathDepth = Math.min(existing.descriptor.pathDepth, pathDepth);
+      existing.descriptor.isSharedRoute = true;
+      existing.descriptor.pathDepth = Math.min(existing.descriptor.pathDepth, index);
 
       if (shouldPromoteDescriptor(existing.descriptor, step.actionType, isEndpoint)) {
         existing.descriptor.actionType = step.actionType;
-        existing.descriptor.kind = nextDescriptor.kind;
+        existing.descriptor.kind = resolveHighlightKind(step.actionType, isEndpoint);
         existing.descriptor.isEndpoint = isEndpoint;
       }
-    });
+    }
   }
 
-  return Array.from(descriptors.values(), ({ descriptor, occurrences }) => ({
+  return descriptors.map(({ descriptor, occurrences }) => ({
     ...descriptor,
     isSharedRoute: occurrences > 1,
   }));
