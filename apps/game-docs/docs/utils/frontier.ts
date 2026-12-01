@@ -936,7 +936,7 @@ export const FRONTIER = {
     finishHeight: n(finishHeight),
     lordsPerHeight: n(ASPECT_REWARD.lordsPerHeight),
     finishBonus: n(ASPECT_REWARD.finishBonus),
-    maxFinishLords: n(aspectLordsWorth(finishHeight, true)),
+    maxFinishLords: n(aspectLordsWorth(finishHeight, 1)),
     maxSeasonLords: n(raceLordsCeiling(finishHeight)),
     gloryToShare: n(ASPECT_REWARD.gloryToShare),
     triumphTable,

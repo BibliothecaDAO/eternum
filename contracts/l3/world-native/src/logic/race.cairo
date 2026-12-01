@@ -289,9 +289,6 @@ pub mod RaceState {
         ) -> u32 {
             crate::logic::triumphs::site_beast_bps(site, home, timestamp)
         }
-        fn finish_expired_race(ref self: ComponentState<TContractState>, game_id: u32, timestamp: u64) {
-            super::finish_expired(game_id, timestamp);
-        }
         fn race_member(
             self: @ComponentState<TContractState>, key: crate::resources::ResourceKey,
         ) -> crate::race::RaceMember {

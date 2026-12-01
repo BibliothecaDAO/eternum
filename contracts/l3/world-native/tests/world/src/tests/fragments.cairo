@@ -59,6 +59,33 @@ fn only_the_ledger_operator_credits_a_direct_seal_once_per_receipt_and_refuses_a
     assert!(!credit_seal(d, game_id, SealCredit { id: 'seal-2', account: d.actor }));
 }
 
+fn deep_paid_to(d: super::Deployment, game_id: u32, tick: u64) {
+    snforge_std::interact_with_state(d.games, || crate::state::write().deep.paid_tick.write(game_id, Some(tick)));
+}
+
+#[test]
+fn credits_wait_while_the_deep_is_behind_the_clock_since_a_tick_there_can_end_the_season() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    super::entry::set_operator(d, super::authority());
+    let interval = snforge_std::interact_with_state(
+        d.games, || crate::clock::armies_tick_seconds(crate::logic::game::game(game_id)),
+    );
+    let now = (FIXTURE_START / interval + 3) * interval;
+    snforge_std::start_cheat_block_timestamp(d.games, now);
+    let pack = PackCredit { id: 'behind', account: d.actor, pack_id: ShopPackId::Refills10 };
+    let seal = SealCredit { id: 'behind', account: d.actor };
+    deep_paid_to(d, game_id, now / interval - 1);
+    assert!(!credit(d, game_id, friend(d, 'behind', 100)));
+    assert!(!credit_pack(d, game_id, pack));
+    assert!(!credit_seal(d, game_id, seal));
+    deep_paid_to(d, game_id, now / interval);
+    assert!(credit(d, game_id, friend(d, 'behind', 100)));
+    assert!(credit_pack(d, game_id, pack));
+    assert!(credit_seal(d, game_id, seal));
+    assert_eq!(balance(d, game_id), 100);
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), REFILL_PACK_QTY.into());
+}
+
 fn friend(d: super::Deployment, id: felt252, amount: u128) -> FragmentCredit {
     FragmentCredit { id, account: d.actor, amount }
 }
@@ -192,6 +219,36 @@ fn only_the_ledger_operator_credits_a_friend_s_fragments_once_for_each_credit_id
     assert_eq!(balance(d, game_id), 1100);
 }
 
+fn refusal(d: super::Deployment, game_id: u32, command: crate::commands::Command, at: u64) -> ByteArray {
+    let mut events = snforge_std::spy_events();
+    assert!(!super::resource_commands::execute_in_game(d, game_id, command, at));
+    super::play_fixture::rejection(ref events, d.games).reason
+}
+
+#[test]
+fn seals_sell_from_the_game_s_creation_until_its_end_while_items_wait_for_the_start() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    let game = snforge_std::interact_with_state(d.games, || crate::logic::game::game(game_id));
+    earn(d, game_id, SEAL_FRAGMENTS.into() * 3 + ITEM_PRICE_STAMINA_REFILL.into());
+    let before = game.start_main_at - 60;
+    let refill = crate::commands::Command::BuyItem(BuyItem { item_kind: ShopItemKind::StaminaRefill, quantity: 1 });
+    assert_eq!(refusal(d, game_id, refill, before), "game not started");
+    assert!(super::resource_commands::execute_in_game(d, game_id, crate::commands::Command::BuySeal(()), before));
+    assert!(super::resource_commands::execute_in_game(d, game_id, crate::commands::Command::BuyGiftSeal(()), before));
+    assert!(
+        super::resource_commands::execute_in_game(
+            d, game_id, crate::commands::Command::BuyGiftSeal(()), game.start_main_at + 10,
+        ),
+    );
+    for command in array![crate::commands::Command::BuySeal(()), crate::commands::Command::BuyGiftSeal(())] {
+        assert_eq!(refusal(d, game_id, command, game.end_at), "game ended");
+    }
+    assert_eq!(balance(d, game_id), ITEM_PRICE_STAMINA_REFILL.into());
+    assert_eq!(
+        snforge_std::interact_with_state(d.games, || crate::state::read().entry.gift_seal_count.read(game_id)), 2,
+    );
+}
+
 #[test]
 fn a_seal_costs_one_thousand_fragments() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();
@@ -306,6 +363,19 @@ fn packs_grant_expected_bundles_and_welcome_grants_fragments_and_five_day_boost_
     assert_eq!(
         held_items(d, game_id, ShopItemKind::FillRelics),
         EXPEDITION_PACK_FILL_RELICS.into() + FILL_RELICS_PACK_QTY.into(),
+    );
+}
+
+#[test]
+fn a_welcome_pack_bought_before_the_main_phase_boosts_five_days_from_its_start() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    super::entry::set_operator(d, super::authority());
+    let start = snforge_std::interact_with_state(d.games, || crate::logic::game::game(game_id).start_main_at);
+    snforge_std::start_cheat_block_timestamp(d.games, start - 100);
+    assert!(credit_pack(d, game_id, PackCredit { id: 'early', account: d.actor, pack_id: ShopPackId::Welcome }));
+    assert_eq!(
+        snforge_std::interact_with_state(d.games, || crate::logic::fragments::quest_boost_expires_at(game_id, d.actor)),
+        start + WELCOME_PACK_BOOST_SECONDS.into(),
     );
 }
 

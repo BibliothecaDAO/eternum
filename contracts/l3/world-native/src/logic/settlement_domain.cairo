@@ -127,7 +127,7 @@ pub mod SettlementLogic {
 
             let game = context.game.unbox();
             assert!(game.dev_mode_on || context.timestamp >= game.start_settling_at, "settling not started");
-            assert!(game.end_at == 0 || context.timestamp < game.end_at, "game ended");
+            crate::game::assert_not_ended(game, context.timestamp);
             self.settle_open_frontier(game_id, actor, command, context);
         }
     }

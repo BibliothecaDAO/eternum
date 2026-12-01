@@ -104,6 +104,10 @@ export function archiveOutgoingRelease(archive: readonly ReleaseFile[], outgoing
     throw new Error(
       `Release ${incoming.release} changes the game clock of release ${outgoing.release} (tick_config, day_unit_seconds, mode_rules), which a live game cannot follow`,
     );
+  if (raceTerms(outgoing) !== raceTerms(incoming))
+    throw new Error(
+      `Release ${incoming.release} changes the race terms of release ${outgoing.release} (stage_height, altar_threshold), which a live game's heights and altar bars cannot follow`,
+    );
   if (outgoing.release === incoming.release || archive.some(({ release }) => release === outgoing.release))
     return archive;
   return [...archive, outgoing].sort((left, right) => left.release - right.release);
@@ -112,6 +116,18 @@ export function archiveOutgoingRelease(archive: readonly ReleaseFile[], outgoing
 function gameClock({ definition }: ReleaseFile): string {
   const { tick_config, day_unit_seconds, mode_rules } = (definition as { rules: Record<string, unknown> }).rules;
   return JSON.stringify({ tick_config, day_unit_seconds, mode_rules });
+}
+
+interface RaceTermsDefinition {
+  economy?: { race?: { Some?: { stage_height?: number } }; deep?: { Some?: { altar_threshold?: number } } };
+}
+
+function raceTerms({ definition }: ReleaseFile): string {
+  const { economy } = definition as RaceTermsDefinition;
+  return JSON.stringify({
+    stage_height: economy?.race?.Some?.stage_height,
+    altar_threshold: economy?.deep?.Some?.altar_threshold,
+  });
 }
 
 export function releaseDefinition(definitions: ReleaseDefinitions, release: number): DecodedRecord {

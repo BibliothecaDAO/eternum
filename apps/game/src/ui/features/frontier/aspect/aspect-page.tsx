@@ -35,6 +35,7 @@ import {
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import {
   aspectLordsWorth,
+  raceFinishers,
   aspectRewardShare,
   aspects,
   catalogAspectId,
@@ -195,8 +196,12 @@ export function seasonBoard(
   identityOf: (home: bigint) => GloryIdentity | null,
   context: SeasonBoardContext = {},
 ): Omit<SeasonLeaderboardProps, "onClose" | "day" | "invite" | "goToDeep" | "names"> {
+  const finishers = raceFinishers(board.standings, board.result?.winner ?? null);
   const pools = new Map(
-    board.standings.map((row) => [row.aspect, aspectLordsWorth(row.height, board.result?.winner === row.aspect)]),
+    board.standings.map((row) => [
+      row.aspect,
+      aspectLordsWorth(row.height, finishers.includes(row.aspect) ? finishers.length : 0),
+    ]),
   );
   const places = globalPlaces(board.aspects);
   const finishHeight = board.rules.stage_height * nativeRaceConstants.STAGE_COUNT;
