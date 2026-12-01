@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import { FRONTIER_TROOP_TIER } from "@/ui/features/frontier/deploy/frontier-troops";
 import { strikeHitTime } from "@/three/utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
+import { ClipTroopActor } from "./clip-troop-actor";
 import { resolveClipTroopModel } from "./clip-troop-army-layer";
+import { fakeClipTroopTemplate } from "./clip-troop-fixtures";
 import { TROOP_CLIPS } from "./clip-troop-models";
 
 interface GlbAnimations {
@@ -32,6 +34,19 @@ const glbOf = (file: string) => {
     return new Float32Array(glb.buffer.slice(glb.byteOffset + start, glb.byteOffset + start + length * 4));
   };
   return { json, floats };
+};
+
+const TICK = 1 / 60;
+
+const landingOf = (actor: ClipTroopActor, strike: string): number => {
+  let elapsed = 0;
+  let landedAt: number | null = null;
+  actor.playOnce(strike, () => (landedAt = elapsed));
+  while (landedAt === null && elapsed < 5) {
+    elapsed += TICK;
+    actor.update(TICK);
+  }
+  return landedAt ?? Infinity;
 };
 
 const clipsIn = (file: string): string[] => (glbOf(file).json.animations ?? []).map(({ name }) => name);
@@ -64,24 +79,36 @@ describe("every Frontier troop's clips", () => {
   });
 
   it.each(FRONTIER_TROOPS)(
-    "every strike a Frontier %s plays releases inside its clip: a shot at its loose, any other blow at its arm's fastest turn",
+    "a Frontier %s lands every strike it plays inside its clip: a shot at its loose, any other blow at its arm's fastest turn",
     (category) => {
-      const { file, shots } = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false)!;
-      const variants = clipVariantsOf(clipsIn(file), TROOP_CLIPS.strike);
-      const strikes = shots ? Object.keys(shots) : variants;
-      expect(strikes.length).toBeGreaterThan(0);
-      for (const strike of strikes) {
-        expect(variants, `${category} ${strike}`).toContain(strike);
-        const clip = turnsIn(file, strike);
-        const release = shots?.[strike] ?? strikeHitTime(clip);
-        expect(release, `${category} ${strike}`).toBeGreaterThan(0);
+      const model = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false)!;
+      const variants = clipVariantsOf(clipsIn(model.file), TROOP_CLIPS.strike);
+      const clips = variants.map((strike) => turnsIn(model.file, strike));
+      const actor = new ClipTroopActor({ ...fakeClipTroopTemplate([]), clips, model });
+      expect(actor.strikeClips.length).toBeGreaterThan(0);
+      for (const strike of actor.strikeClips) {
+        const clip = clips.find(({ name }) => name === strike)!;
+        expect(clip, `${category} ${strike}`).toBeDefined();
+        const release = model.shots?.[strike] ?? strikeHitTime(clip);
         expect(release, `${category} ${strike}`).toBeLessThan(clip.duration);
+        expect(landingOf(actor, strike), `${category} ${strike}`).toBeCloseTo(release, 1);
       }
     },
   );
 
-  it("an Archer only shoots, and gives each shot the moment its arrow leaves the bow", () => {
-    const { shots } = resolveClipTroopModel(TroopType.Archer, FRONTIER_TROOP_TIER, false)!;
-    expect(Object.keys(shots ?? {}).length).toBeGreaterThan(0);
+  it("an Archer shoots with its shots alone, never the swing of its bow, and looses each as its arrow leaves the bow", () => {
+    const model = resolveClipTroopModel(TroopType.Archer, FRONTIER_TROOP_TIER, false)!;
+    const variants = clipVariantsOf(clipsIn(model.file), TROOP_CLIPS.strike);
+    const actor = new ClipTroopActor({
+      ...fakeClipTroopTemplate([]),
+      clips: variants.map((strike) => turnsIn(model.file, strike)),
+      model,
+    });
+    expect([...actor.strikeClips].sort()).toEqual(Object.keys(model.shots!).sort());
+    expect(actor.strikeClips.length).toBeLessThan(variants.length);
+    for (const shot of actor.strikeClips) {
+      const armTurn = strikeHitTime(turnsIn(model.file, shot));
+      expect(landingOf(actor, shot) - armTurn, shot).toBeGreaterThan(0.5);
+    }
   });
 });
