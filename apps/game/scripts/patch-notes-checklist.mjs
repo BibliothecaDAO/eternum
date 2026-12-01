@@ -184,8 +184,8 @@ function composedPresetsAt(ref, chosen) {
       ...[...chosen].map(([mode, id]) => `${mode}=${id}`),
     ];
     return JSON.parse(execFileSync(process.execPath, args, { cwd: tree, encoding: "utf8", maxBuffer: 1 << 28 }));
-  } catch {
-    return {};
+  } catch (error) {
+    throw new Error(`Composing the native presets at ${ref} failed: ${error.stderr || error.message}`);
   } finally {
     rmSync(tree, { recursive: true, force: true });
   }
