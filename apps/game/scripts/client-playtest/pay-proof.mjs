@@ -456,9 +456,16 @@ async function capturePurchases({ browser, extraScreenshot }) {
     Date.now() + WAIT_MS,
   );
   if (!shown) return { failed: "the profile shows no purchases or gift codes" };
-  browser.eval(`(document.querySelector("[data-purchases]").scrollIntoView({ block: "start" }), true)`);
+  browser.eval(`(() => {
+    const section = document.querySelector("[data-purchases]");
+    section.style.scrollMarginTop = (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) + 16 + "px";
+    section.scrollIntoView({ block: "start" });
+    return true;
+  })()`);
   extraScreenshot("purchases");
-  browser.eval(`(document.querySelector("[data-purchases] [data-gifted-code]").scrollIntoView({ block: "center" }), true)`);
+  browser.eval(
+    `(document.querySelector("[data-purchases] [data-gifted-code]").scrollIntoView({ block: "center" }), true)`,
+  );
   extraScreenshot("gift-codes");
   return shown;
 }
