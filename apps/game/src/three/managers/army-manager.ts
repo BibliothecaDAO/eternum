@@ -1,5 +1,4 @@
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import type { CombatClips } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
@@ -2840,7 +2839,7 @@ ${
     origin: Vector3,
     target: Vector3,
     landing?: Promise<void>,
-  ): CombatClips {
+  ): Promise<void> {
     const attacker = this.toNumericId(attackerId);
     const defender = this.toNumericId(defenderId);
     this.armyModel.setEntityFacing(attacker, target);

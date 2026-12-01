@@ -4,7 +4,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { findBankedCounter, flyToBankedCounter } from "@/ui/motion/moments/banked-flight";
 import { playHaptic } from "@/ui/motion/motion-settings";
 import { formatGain, resourceName } from "@bibliothecadao/types";
-import { showClearBanner } from "./fight-banner";
+import { showVictoryBurst } from "./victory-burst";
 import { payoutSprites, type SiteClear } from "./site-outcome";
 
 const GUARD_FALLS_MS = 300;
@@ -22,7 +22,7 @@ export const playSiteClear = ({
 }): void => {
   playHaptic(1);
   burst();
-  showClearBanner(clear);
+  showVictoryBurst(clear, at);
   // The payout's counter holds from now, as its balance arrives with the story.
   if (clear.reward) payHome(clear.reward, at);
 };

@@ -636,7 +636,7 @@ and deploy an army with three slots on desktop and phone. These are lab proofs; 
 capacity.
 
 An earned Oath offers three cards, drawn at random from the Oaths the army does not hold, and blocks that army's
-commands until answered. It waits as a shrine on the army's token (the clear's Victory banner goes by itself first) and
+commands until answered. It waits as a shrine on the army's token (after the clear's Victory burst at the fight) and
 opens when the army is picked. Choose a card and Swear it with the gold button; with full slots, choose the held Oath it
 replaces, or Discard the pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each
 card has one Swap: it replaces that card with an Oath neither held nor shown, for the Fragments its own button shows

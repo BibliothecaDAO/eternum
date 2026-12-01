@@ -232,22 +232,15 @@ describe("the clip troop army layer", () => {
     const origin = new Vector3(0, 0, 0);
     const target = new Vector3(4, 0, 0);
     const landed: string[] = [];
-    void layer.fight(1, 2, origin, target).blow.then(() => landed.push("first"));
+    void layer.fight(1, 2, origin, target).then(() => landed.push("first"));
     layer.update(0.1);
-    void layer.fight(1, 2, origin, target).blow.then(() => landed.push("second"));
+    void layer.fight(1, 2, origin, target).then(() => landed.push("second"));
     for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
     await Promise.resolve();
     expect(landed).toEqual(["first", "second"]);
 
-    let landArrows = () => {};
-    const arrows = new Promise<void>((done) => (landArrows = done));
-    const fight = layer.fight(1, 2, origin, target, arrows);
-    expect(fight.blow).toBe(arrows);
-    landArrows();
-    await Promise.resolve();
-    await Promise.resolve();
-    for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
-    await expect(fight.played).resolves.toBeUndefined();
+    const arrows = Promise.resolve();
+    expect(layer.fight(1, 2, origin, target, arrows)).toBe(arrows);
   });
 
   it("plays one of the troop's attack clips, picked at random, on each strike", async () => {
@@ -265,7 +258,7 @@ describe("the clip troop army layer", () => {
     const bodyX = () => Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x);
     const struck: number[] = [];
     for (let strike = 0; strike < 3; strike += 1) {
-      layer.strike(1, new Vector3(4, 0, 0));
+      void layer.fight(1, 2, new Vector3(0, 0, 0), new Vector3(4, 0, 0));
       layer.update(0.3);
       struck.push(bodyX());
       layer.update(1.5);
@@ -295,8 +288,9 @@ describe("the clip troop army layer", () => {
     expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(marchYaw);
     expect(drawnClip(scene, 2)!.rotation.y).toBeCloseTo(defenderStartYaw);
 
-    layer.strike(1, eastTarget);
-    layer.takeBlow(2, westOrigin);
+    void layer.fight(1, 2, westOrigin, eastTarget, Promise.resolve());
+    await Promise.resolve();
+    await Promise.resolve();
     layer.sync(armies);
     for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
     const attackerBattleYaw = worldYawBetween(westOrigin, eastTarget);
@@ -320,7 +314,7 @@ describe("the clip troop army layer", () => {
     layer.sync([{ ...army(1, "idle"), rotation: new Euler(0, nextWalkYaw, 0) }, armies[1]]);
     expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(nextWalkYaw);
 
-    layer.strike(1, westOrigin);
+    void layer.fight(1, 2, westOrigin, westOrigin);
     expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(nextWalkYaw);
   });
 

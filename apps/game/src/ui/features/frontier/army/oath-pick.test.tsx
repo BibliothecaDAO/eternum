@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   rerollsHeld: 0,
   canReroll: true,
   signer: { address: "0x111" },
+  gameStore: undefined as { get: () => undefined } | undefined,
   progress: {
     game_id: 1,
     explorer_id: 12n,
@@ -50,6 +51,7 @@ vi.mock("@/hooks/context/game-context", () => ({
   useGame: () => ({
     setup: {
       systemCalls: { choose_oath: state.chooseOath, reroll_oath: state.rerollOath },
+      store: state.gameStore,
     },
     account: { account: state.signer },
   }),
@@ -75,6 +77,8 @@ vi.mock("../pick-effect-text", async (importOriginal) => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { FrontierOathPick } from "./oath-pick";
+import { showVictoryBurst, VictoryBurst } from "../sites/victory-burst";
+import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -92,6 +96,7 @@ beforeEach(() => {
   root = createRoot(host);
   vi.clearAllMocks();
   state.fragments = 100;
+  state.gameStore = undefined;
   state.rerollsHeld = 0;
   state.canReroll = true;
   state.progress.oath_slots = 2;
@@ -105,6 +110,26 @@ afterEach(() => {
   host.remove();
   pickArmy(null);
   vi.unstubAllGlobals();
+});
+
+it("waits while the clear's Victory burst plays, and opens the moment a tap ends it", () => {
+  state.gameStore = { get: () => undefined };
+  setBlockTimestampSource(() => 1_000);
+  const tick = vi.spyOn(configManager, "getTick").mockReturnValue(60);
+  act(() =>
+    root.render(
+      <>
+        <VictoryBurst />
+        <FrontierOathPick realm={{ game_id: 1 } as never} />
+      </>,
+    ),
+  );
+  act(() => showVictoryBurst({ siteId: 1, kind: "Camp", reward: null, troopsLost: 0 }, { x: 200, y: 300 }));
+  expect(host.querySelector("[data-oath-pick]")).toBeNull();
+  act(() => window.dispatchEvent(new Event("pointerdown")));
+  expect(host.querySelector("[data-oath-pick]")).not.toBeNull();
+  setBlockTimestampSource(null);
+  tick.mockRestore();
 });
 
 it("waits on its army until the army is picked, then offers three compact cards and swears the one chosen by name", async () => {

@@ -244,8 +244,7 @@ export class RiggedBeastActor {
   private activeAction: BeastMotionAction = "idle";
   private effectShown = false;
   private returnToIdleAfterOneShot = false;
-  private settle: (() => void) | null = null;
-  private fall: (() => void) | null = null;
+  private waitingForBlow = false;
 
   constructor(
     template: GLTF,
@@ -292,22 +291,12 @@ export class RiggedBeastActor {
     });
   }
 
-  public playOnce(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): Promise<void> {
-    if (!this.hasAction(action) || action === "idle") return Promise.resolve();
-    this.playAction(action, options);
-    return new Promise((resolve) => {
-      this.settle?.();
-      this.settle = resolve;
-    });
-  }
-
   public playAction(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): void {
     const variant = action === "idle" ? action : (pickClipVariant([...this.clips.keys()], action) ?? action);
     const next = this.clips.get(variant) ?? this.clips.get("idle");
     if (!next) return;
     const busy = !options.forceRestart && this.playing === next && next.isRunning();
     if (busy) return;
-    this.settleFight();
     if (options.targetPosition) {
       this.combatTarget = (this.combatTarget ?? new Vector3()).copy(options.targetPosition);
       this.combatYaw = worldYawBetween(this.position, options.targetPosition, this.root.rotation.y);
@@ -330,49 +319,29 @@ export class RiggedBeastActor {
   }
 
   public abandonFight(): void {
-    this.settleFight();
-    this.landFall();
+    this.waitingForBlow = false;
   }
 
   public isInCombat(): boolean {
-    return this.returnToIdleAfterOneShot || this.settle !== null || this.fall !== null;
+    return this.returnToIdleAfterOneShot || this.waitingForBlow;
   }
 
-  public fallAt(blow: Promise<void> | null, targetPosition?: Readonly<Vector3>): Promise<void> {
-    this.abandonFight();
-    return new Promise((resolve) => {
-      this.fall = resolve;
-      if (!blow) return this.startFalling(targetPosition);
-      this.playAction("attack", { targetPosition, forceRestart: true });
-      void blow.then(() => {
-        if (this.fall === resolve) this.startFalling(targetPosition);
-      });
+  public fallAt(blow: Promise<void> | null, targetPosition?: Readonly<Vector3>): void {
+    if (!blow) return this.startFalling(targetPosition);
+    this.waitingForBlow = true;
+    this.playAction("attack", { targetPosition, forceRestart: true });
+    void blow.then(() => {
+      if (this.waitingForBlow) this.startFalling(targetPosition);
     });
   }
 
   private startFalling(targetPosition?: Readonly<Vector3>): void {
-    if (!this.hasAction("death")) return this.landFall();
-    this.playAction("death", { targetPosition });
-  }
-
-  private landFall(): void {
-    const fall = this.fall;
-    this.fall = null;
-    fall?.();
-  }
-
-  private hasFallLanded(): boolean {
-    return this.fall !== null && this.isPlayingDeath() && this.playing !== null && hasLanded(this.playing);
+    this.waitingForBlow = false;
+    if (this.hasAction("death")) this.playAction("death", { targetPosition });
   }
 
   public awaitsDeath(): boolean {
-    return this.fall !== null;
-  }
-
-  private settleFight(): void {
-    const settle = this.settle;
-    this.settle = null;
-    settle?.();
+    return this.waitingForBlow;
   }
 
   public hasAction(action: BeastMotionAction): boolean {
@@ -391,8 +360,6 @@ export class RiggedBeastActor {
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
     this.mixer.update(deltaSeconds);
-    if (this.hasFallLanded()) this.landFall();
-    if (this.playing && !this.playing.isRunning()) this.settleFight();
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
       this.combatTarget = null;
@@ -624,20 +591,16 @@ export class RiggedBeastLayer {
   public triggerCombat(
     entityId: ID,
     options: { targetPosition?: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void>; struck?: boolean },
-  ): Promise<void> | null {
+  ): boolean {
     const actor = this.actors.get(entityId);
-    if (!actor) return null;
+    if (!actor) return false;
     if (options.defeated) {
-      const fell = actor.fallAt(options.fallsAt ?? null, options.targetPosition);
-      return this.visible ? fell : Promise.resolve();
+      actor.fallAt(options.fallsAt ?? null, options.targetPosition);
+      return true;
     }
     const survived = options.struck && actor.hasAction("hit") ? "hit" : "attack";
-    const played = actor.playOnce(survived, {
-      targetPosition: options.targetPosition,
-      returnToIdle: true,
-      forceRestart: true,
-    });
-    return this.visible ? played : Promise.resolve();
+    actor.playAction(survived, { targetPosition: options.targetPosition, returnToIdle: true, forceRestart: true });
+    return true;
   }
 
   public forEachMountedEntityId(callback: (entityId: ID) => void): void {

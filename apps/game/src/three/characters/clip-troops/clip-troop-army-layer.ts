@@ -51,11 +51,6 @@ interface FallenTroop {
 type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | undefined>;
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
 
-export interface CombatClips {
-  blow: Promise<void>;
-  played: Promise<void>;
-}
-
 const STRIKE_ACTION = "attack";
 const BLOW_TAKEN_CLIP = "hit";
 const FALLEN_LINGER_SECONDS = 1.5;
@@ -156,39 +151,31 @@ export class ClipTroopArmyLayer {
     origin: Vector3,
     target: Vector3,
     landing?: Promise<void>,
-  ): CombatClips {
+  ): Promise<void> {
     let landHit = () => {};
     const hit = new Promise<void>((landed) => (landHit = landed));
-    const struck = this.strike(attackerId, target, landHit);
+    this.strike(attackerId, target, landHit);
     const blow = landing ?? hit;
-    const blown = blow.then(() => this.takeBlow(defenderId, origin));
-    return { blow, played: Promise.all([struck, blown]).then(() => undefined) };
+    void blow.then(() => this.takeBlow(defenderId, origin));
+    return blow;
   }
 
-  strike(entityId: number, target: Vector3, onHit?: () => void): Promise<void> {
+  private strike(entityId: number, target: Vector3, onHit: () => void): void {
     const record = this.actors.get(entityId);
-    if (!record) {
-      onHit?.();
-      return Promise.resolve();
-    }
+    if (!record) return onHit();
     const { position, rotation } = record.actor.object;
     record.combatYaw = worldYawBetween(position, target, rotation.y);
     rotation.set(0, record.combatYaw, 0);
-    return record.actor.playOnce(
-      pickClipVariant(record.actor.clipNames, STRIKE_ACTION, this.random) ?? STRIKE_ACTION,
-      onHit,
-    );
+    record.actor.playOnce(pickClipVariant(record.actor.clipNames, STRIKE_ACTION, this.random) ?? STRIKE_ACTION, onHit);
   }
 
-  takeBlow(entityId: number, attacker?: Vector3): Promise<void> {
+  private takeBlow(entityId: number, attacker: Vector3): void {
     const record = this.actors.get(entityId);
-    if (!record) return Promise.resolve();
-    if (attacker) {
-      const { position, rotation } = record.actor.object;
-      record.combatYaw = worldYawBetween(position, attacker, rotation.y);
-      rotation.set(0, record.combatYaw, 0);
-    }
-    return record.actor.playOnce(BLOW_TAKEN_CLIP);
+    if (!record) return;
+    const { position, rotation } = record.actor.object;
+    record.combatYaw = worldYawBetween(position, attacker, rotation.y);
+    rotation.set(0, record.combatYaw, 0);
+    record.actor.playOnce(BLOW_TAKEN_CLIP);
   }
 
   fall(entityId: number): void {
