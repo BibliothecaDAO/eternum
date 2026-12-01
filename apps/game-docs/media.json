@@ -489,6 +489,20 @@
         "wait": 2500
       },
       {
+        "clickText": "Skip tutorial",
+        "optional": true
+      },
+      {
+        "wait": 500
+      },
+      {
+        "clickText": "Skip tutorial",
+        "optional": true
+      },
+      {
+        "wait": 500
+      },
+      {
         "click": "[data-daily-quest-chip]"
       },
       {
@@ -522,9 +536,20 @@
       },
       {
         "tapUntil": {
+          "waitFor": "[data-slot-state=\"army\"][aria-pressed=\"false\"]",
+          "dismiss": null,
+          "offsets": [[0, 240]]
+        }
+      },
+      {
+        "wait": 1000
+      },
+      {
+        "tapUntil": {
           "waitFor": "[data-deep-site]",
           "dismiss": null,
           "offsets": [
+            [57, -35],
             [0, 0],
             [0, -40],
             [85, 0],
