@@ -24,11 +24,12 @@ const connectOnlyConfig = (chain: WalletChain): PrivyClientConfig => ({
   loginMethods: ["wallet"],
   appearance: { theme: "dark", walletChainType: WALLET_CHAIN_TYPES[chain] },
   embeddedWallets: { ethereum: { createOnLogin: "off" }, solana: { createOnLogin: "off" } },
+  externalWallets: { solana: { connectors: toSolanaWalletConnectors() } },
 });
 
 const PRIVY_CONFIGS: Record<WalletChain, PrivyClientConfig> = {
   ethereum: connectOnlyConfig("ethereum"),
-  solana: { ...connectOnlyConfig("solana"), externalWallets: { solana: { connectors: toSolanaWalletConnectors() } } },
+  solana: connectOnlyConfig("solana"),
 };
 
 export const PrivyWallets = ({
