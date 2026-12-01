@@ -119,24 +119,30 @@ const mountForHolder = async (options: { compact?: boolean; embedded?: boolean }
 const submitCode = (container: HTMLElement) =>
   act(async () => container.querySelector<HTMLFormElement>("form")!.requestSubmit());
 
-it.each(holderForms)("lets a Seal holder redeem a Welcome code from a link in the %s form", async (_, options, path) => {
-  const container = await mountForHolder(options, path, "WELC2345");
-  const redeem = vi
-    .spyOn(identityClient, "redeemSealCode")
-    .mockResolvedValue({ held: true, granted: "welcome-pack" });
-  await submitCode(container);
-  expect(redeem).toHaveBeenCalledWith("WELC2345");
-  await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.welcomePackGranted));
-  expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("");
-});
+it.each(holderForms)(
+  "lets a Seal holder redeem a Welcome code from a link in the %s form",
+  async (_, options, path) => {
+    const container = await mountForHolder(options, path, "WELC2345");
+    const redeem = vi
+      .spyOn(identityClient, "redeemSealCode")
+      .mockResolvedValue({ held: true, granted: "welcome-pack" });
+    await submitCode(container);
+    expect(redeem).toHaveBeenCalledWith("WELC2345");
+    await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.welcomePackGranted));
+    expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("");
+  },
+);
 
-it.each(holderForms)("tells a Seal holder a second Seal code gives nothing, in the %s form", async (_, options, path) => {
-  const container = await mountForHolder(options, path, "SEAL2345");
-  vi.spyOn(identityClient, "redeemSealCode").mockRejectedValue(new IdentityRequestError(409, "seal_already_held"));
-  await submitCode(container);
-  await vi.waitFor(() => expect(container.textContent).toContain(SHOP_WORDS.refused.seal_already_held));
-  expect(container.querySelector("input")).not.toBeNull();
-});
+it.each(holderForms)(
+  "tells a Seal holder a second Seal code gives nothing, in the %s form",
+  async (_, options, path) => {
+    const container = await mountForHolder(options, path, "SEAL2345");
+    vi.spyOn(identityClient, "redeemSealCode").mockRejectedValue(new IdentityRequestError(409, "seal_already_held"));
+    await submitCode(container);
+    await vi.waitFor(() => expect(container.textContent).toContain(SHOP_WORDS.refused.seal_already_held));
+    expect(container.querySelector("input")).not.toBeNull();
+  },
+);
 
 it.each<[string, SealCode, string]>([
   ["a Seal", { held: true, redeemed: { kind: "seal", queued: false } }, SEAL_CODE_WORDS.held],
