@@ -20,6 +20,7 @@ import { modelPath } from "../../utils/model-url";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
 import type { ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
+import { strikeHitTime } from "./strike-hit";
 
 export const RESTING_CLIP = "idle";
 const LOOPING_CLIPS: ReadonlySet<string> = new Set([RESTING_CLIP, "walk", "run"]);
@@ -68,6 +69,7 @@ export class ClipTroopActor {
   private playing: AnimationAction | null = null;
   private fallen = false;
   private settle: (() => void) | null = null;
+  private hit: { action: AnimationAction; at: number; land: () => void } | null = null;
 
   constructor(
     template: ClipTroopTemplate,
@@ -104,9 +106,13 @@ export class ClipTroopActor {
     return this.playing?.getClip().name ?? null;
   }
 
-  playOnce(clip: string): Promise<void> {
-    if (!this.actions.has(clip) || LOOPING_CLIPS.has(clip)) return Promise.resolve();
+  playOnce(clip: string, onHit?: () => void): Promise<void> {
+    if (!this.actions.has(clip) || LOOPING_CLIPS.has(clip)) {
+      onHit?.();
+      return Promise.resolve();
+    }
     this.play(clip);
+    if (onHit) this.hit = { action: this.playing!, at: strikeHitTime(this.playing!.getClip()), land: onHit };
     return new Promise((resolve) => {
       this.settle?.();
       this.settle = resolve;
@@ -129,6 +135,7 @@ export class ClipTroopActor {
 
   update(deltaSeconds: number): void {
     this.mixer.update(deltaSeconds);
+    if (this.hit && this.hit.action.time >= this.hit.at) this.landHit();
   }
 
   wear(headgear: Headgear): void {
@@ -161,7 +168,14 @@ export class ClipTroopActor {
     releaseDrawnObject(this.object);
   }
 
+  private landHit(): void {
+    const hit = this.hit;
+    this.hit = null;
+    hit?.land();
+  }
+
   private settleOneShot(): void {
+    this.landHit();
     const settle = this.settle;
     this.settle = null;
     settle?.();

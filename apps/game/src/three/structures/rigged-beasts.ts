@@ -241,6 +241,7 @@ export class RiggedBeastActor {
   private effectShown = false;
   private returnToIdleAfterOneShot = false;
   private settle: (() => void) | null = null;
+  private awaitingDeath = false;
 
   constructor(
     template: GLTF,
@@ -332,7 +333,20 @@ export class RiggedBeastActor {
   }
 
   public isInCombat(): boolean {
-    return this.returnToIdleAfterOneShot || this.settle !== null;
+    return this.returnToIdleAfterOneShot || this.settle !== null || this.awaitingDeath;
+  }
+
+  public fallAt(blow: Promise<void>, targetPosition?: Readonly<Vector3>): Promise<void> {
+    this.awaitingDeath = true;
+    this.playAction("attack", { targetPosition, forceRestart: true });
+    return blow.then(() => {
+      this.awaitingDeath = false;
+      return this.playOnce("death", { targetPosition });
+    });
+  }
+
+  public awaitsDeath(): boolean {
+    return this.awaitingDeath;
   }
 
   public isPlayingDeath(): boolean {
@@ -567,7 +581,7 @@ export class RiggedBeastLayer {
     const actor = this.actors.get(entityId);
     if (!actor) return;
     this.actors.delete(entityId);
-    if (actor.isPlayingDeath() && !actor.isDeathFinished() && this.visible) {
+    if (((actor.isPlayingDeath() && !actor.isDeathFinished()) || actor.awaitsDeath()) && this.visible) {
       this.dying.add(actor);
       return;
     }
@@ -576,10 +590,14 @@ export class RiggedBeastLayer {
 
   public triggerCombat(
     entityId: ID,
-    options: { targetPosition?: Readonly<Vector3>; defeated: boolean },
+    options: { targetPosition?: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void> },
   ): Promise<void> | null {
     const actor = this.actors.get(entityId);
     if (!actor) return null;
+    if (options.defeated && options.fallsAt) {
+      const fell = actor.fallAt(options.fallsAt, options.targetPosition);
+      return this.visible ? fell : Promise.resolve();
+    }
     const played = actor.playOnce(options.defeated ? "death" : "attack", {
       targetPosition: options.targetPosition,
       returnToIdle: !options.defeated,

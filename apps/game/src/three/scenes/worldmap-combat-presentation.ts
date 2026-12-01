@@ -1,6 +1,7 @@
 import { type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
-import { type HexPosition, type ID } from "@bibliothecadao/types";
+import { type HexPosition, type ID, TroopType } from "@bibliothecadao/types";
 
+import type { CombatClips } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import { fightPlays } from "@/ui/features/frontier/sites/fight-playback";
 import type { ArmyData } from "@/three/types/common";
@@ -11,18 +12,21 @@ import { getWorldPositionForHex } from "../utils";
 
 type CombatPresentationArmies = {
   getArmy(entityId: ID): Pick<ArmyData, "category" | "tier"> | undefined;
-  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3): Promise<void>;
+  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3): CombatClips;
 };
+
+export interface StructureFight {
+  targetPosition: Readonly<Vector3>;
+  defeated: boolean;
+  fallsAt?: Promise<void>;
+}
 
 export interface WorldmapCombatPresentationDeps {
   armyManager: CombatPresentationArmies;
   getCombatPresentation: () => CombatPresentationCoordinator | undefined;
   getArmyDisplayPosition: (entityId: ID) => HexPosition | undefined;
   getStructureHexPosition: (entityId: ID) => HexPosition | undefined;
-  onStructureCombat?: (
-    entityId: ID,
-    options: { targetPosition: Readonly<Vector3>; defeated: boolean },
-  ) => Promise<void>;
+  onStructureCombat?: (entityId: ID, options: StructureFight) => Promise<void>;
 }
 
 export class WorldmapCombatPresentation {
@@ -40,18 +44,20 @@ export class WorldmapCombatPresentation {
     if (!attackerHex || !defenderHex) return;
     const origin = getWorldPositionForHex(attackerHex);
     const target = getWorldPositionForHex(defenderHex);
-    const played = [this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target)];
+    const clips = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target);
+    const played = [clips.played];
     const effects = this.deps.getCombatPresentation();
+    let blowLands = clips.hit;
     if (attacker && effects) {
-      played.push(
-        new Promise<void>((landed) => {
-          const replayed = effects.replayIndexed(
-            { attackerId, defenderId, origin, target, tier: attacker.tier, troopType: attacker.category },
-            landed,
-          );
-          if (!replayed) landed();
-        }),
-      );
+      const arrowsLand = new Promise<void>((landed) => {
+        const replayed = effects.replayIndexed(
+          { attackerId, defenderId, origin, target, tier: attacker.tier, troopType: attacker.category },
+          landed,
+        );
+        if (!replayed) landed();
+      });
+      played.push(arrowsLand);
+      if (attacker.category === TroopType.Archer) blowLands = arrowsLand;
     }
     if (attackerStructureHex && this.deps.onStructureCombat) {
       played.push(
@@ -60,7 +66,11 @@ export class WorldmapCombatPresentation {
     }
     if (defenderStructureHex && this.deps.onStructureCombat) {
       played.push(
-        this.deps.onStructureCombat(defenderId, { targetPosition: origin, defeated: winnerId === attackerId }),
+        this.deps.onStructureCombat(defenderId, {
+          targetPosition: origin,
+          defeated: winnerId === attackerId,
+          fallsAt: blowLands,
+        }),
       );
     }
     fightPlays(

@@ -7,10 +7,12 @@ import type { CombatPresentationCoordinator } from "@/three/combat/combat-presen
 import { getWorldPositionForHex } from "../utils";
 import { WorldmapCombatPresentation, type WorldmapCombatPresentationDeps } from "./worldmap-combat-presentation";
 
+const clips = (hit: Promise<void> = Promise.resolve()) => ({ hit, played: Promise.resolve() });
+
 function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
   const armyManager = {
     getArmy: vi.fn(() => ({ tier: TroopTier.T2, category: TroopType.Knight })),
-    playCombatClips: vi.fn(),
+    playCombatClips: vi.fn(() => clips()),
   } satisfies WorldmapCombatPresentationDeps["armyManager"];
 
   const combatPresentation = {
@@ -45,7 +47,7 @@ describe("WorldmapCombatPresentation", () => {
   });
 
   it("has both armies play the fight facing each other with attacker origin and defender target", () => {
-    const playCombatClips = vi.fn();
+    const playCombatClips = vi.fn(() => clips());
     const armyManager = { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }), playCombatClips };
     const h = createHarness({ armyManager });
 
@@ -95,9 +97,43 @@ describe("WorldmapCombatPresentation", () => {
     expect(onStructureCombat).toHaveBeenLastCalledWith(2, expect.objectContaining({ defeated: true }));
   });
 
+  it("lets a defeated site's beast fall at the attacker's hit, and at an archer's arrows landing", () => {
+    let landHit = () => {};
+    const hit = new Promise<void>((landed) => (landHit = landed));
+    const onStructureCombat = vi.fn(() => Promise.resolve());
+    const knights = createHarness({
+      armyManager: { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }), playCombatClips: () => clips(hit) },
+      getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
+      getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
+      onStructureCombat,
+    });
+    knights.runtime.replayIndexed(battle(1, 2, 1));
+    expect(onStructureCombat).toHaveBeenCalledWith(2, expect.objectContaining({ defeated: true, fallsAt: hit }));
+    landHit();
+
+    let landArrows = () => {};
+    const archers = createHarness({
+      armyManager: { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Archer }), playCombatClips: () => clips(hit) },
+      getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
+      getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
+      onStructureCombat,
+    });
+    (archers.combatPresentation.replayIndexed as ReturnType<typeof vi.fn>).mockImplementation(
+      (_presentation: unknown, landed: () => void) => {
+        landArrows = landed;
+        return true;
+      },
+    );
+    archers.runtime.replayIndexed(battle(1, 2, 1));
+    const { fallsAt } = (onStructureCombat.mock.calls.at(-1) as unknown as [number, { fallsAt: Promise<void> }])[1];
+    expect(fallsAt).not.toBe(hit);
+    landArrows();
+    return expect(fallsAt).resolves.toBeUndefined();
+  });
+
   it("turns both a beast attacker and a defending army toward each other", () => {
     const onStructureCombat = vi.fn();
-    const playCombatClips = vi.fn();
+    const playCombatClips = vi.fn(() => clips());
     const armyManager = {
       getArmy: vi.fn((id: number) => (id === 1 ? { tier: TroopTier.T1, category: TroopType.Knight } : undefined)),
       playCombatClips,

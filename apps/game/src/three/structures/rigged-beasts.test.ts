@@ -279,6 +279,45 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
+  it("keeps a defeated beast standing, through its site's removal, until the blow lands, then lets it fall", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const layer = new RiggedBeastLayer(scene, {
+      getCamera: () => camera,
+      compilePipelines: async () => {},
+    });
+    await layer.ensureSpecies("wyvern");
+    layer.mount(42, {
+      species: "wyvern",
+      position: new Vector3(4, 0, 4),
+      rotationY: 0,
+      catalogScale: beastOfModel("wyvern").scale,
+      layer: 0,
+    });
+    let landBlow = () => {};
+    const blow = new Promise<void>((landed) => (landBlow = landed));
+    let fallen = false;
+    void layer
+      .triggerCombat(42, { targetPosition: new Vector3(0, 0, 4), defeated: true, fallsAt: blow })!
+      .then(() => (fallen = true));
+    layer.unmount(42);
+    expect(mountedIds(layer)).toEqual([]);
+    expect(layer.group.children).toHaveLength(1);
+    layer.update(1);
+    await Promise.resolve();
+    expect(layer.group.children).toHaveLength(1);
+    expect(fallen).toBe(false);
+    landBlow();
+    await Promise.resolve();
+    await Promise.resolve();
+    layer.update(3.5);
+    await Promise.resolve();
+    expect(fallen).toBe(true);
+    expect(layer.group.children).toHaveLength(0);
+    layer.dispose();
+  });
+
   it("mounts animated instances, faces combat targets, plays death across unmount, and culls offscreen", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const scene = new Scene();
