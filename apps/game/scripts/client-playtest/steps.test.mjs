@@ -1358,6 +1358,7 @@ describe("the Season 1 rehearsal", () => {
       "copy-the-invite-link",
       "ally:ally-founds-from-the-invite",
       "ally:ally-shares-the-aspect",
+      "ally:ally-on-map",
       "ally:ally-sends-an-army",
       "ally:ally-fights-on-the-surface",
       "ally:ally-opens-realm",
