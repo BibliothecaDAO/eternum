@@ -94,7 +94,7 @@ vi.mock("../profile/profile-pages", () => ({
   }) => (sessionSignedIn.current ? children("realms-1", "realms-1") : fallback(<div data-sign-in-card />)),
 }));
 
-import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
+import { splitLordsPayment } from "@realms-world/chain";
 import { IdentityRequestError } from "@realms-world/identity";
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
@@ -206,6 +206,11 @@ const press = (container: HTMLElement, text: string) =>
     [...container.querySelectorAll("button")].find((button) => button.textContent?.includes(text))!.click(),
   );
 
+const payInChosenToken = async (container: HTMLElement) => {
+  await settled(() => expect(container.querySelector("[data-starknet-pay]")).not.toBeNull());
+  await act(async () => container.querySelector<HTMLButtonElement>("[data-starknet-pay]")!.click());
+};
+
 const settled = async (check: () => void) => {
   await act(async () => {
     await import("../value/wallet-actions");
@@ -271,6 +276,7 @@ it("offers the store's Fragment bundles in dollars without steering Seal buyers 
     FRAGMENTS_PAGE_WORDS.veLordsSplit(lordsOf(QUOTE_SPLIT.treasuryWei), lordsOf(QUOTE_SPLIT.veLordsWei)),
   );
   expect(page.textContent).not.toContain("Paid as");
+  await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
   expect(wallet.transactions()[0]).toEqual([
     {
@@ -349,12 +355,17 @@ it("puts a sent payment on its quote again after the answer was lost, and after 
   expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
 });
 
-it("lists every mainnet payment token when the environment uses mainnet LORDS", async () => {
-  l2.lords = MAINNET_TOKENS.lords.address;
+it("asks the wallet nothing until the player presses Pay in the token it chose", async () => {
+  const wallet = installWallet("argentX", { account: WALLET });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
   const page = await mountOpenDrawer();
-  expect(page.textContent).toContain(
-    FRAGMENTS_PAGE_WORDS.payWithTokens(Object.values(MAINNET_TOKENS).map(({ symbol }) => symbol)),
+  await press(page, "Pay $5.00");
+  await settled(() =>
+    expect(page.querySelector("[data-starknet-pay]")?.textContent).toContain(FRAGMENTS_PAGE_WORDS.payIn(500, "LORDS")),
   );
+  expect(wallet.transactions()).toEqual([]);
+  await payInChosenToken(page);
+  await settled(() => expect(wallet.transactions()).toHaveLength(1));
 });
 
 it("offers to read the account's wallet again when its read failed, rather than waiting on it", async () => {
@@ -675,6 +686,7 @@ it("marks the Welcome Pack and the Ancient Seal owned from the player's director
   expect(drawer?.querySelector('[data-rail="stripe"]')).toBeNull();
 
   await press(page, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+  await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
   await settled(() => expect(document.querySelector('[data-gift-code="NEWB2345"]')).not.toBeNull());
   expect(document.body.textContent).toContain(SHOP_WORDS.giftReady);
@@ -775,6 +787,7 @@ it("runs direct checkout for Packs and Seal and handles 409 conflicts", async ()
   );
   await press(page, FRAGMENTS_PAGE_WORDS.pay(SHOP_PACK_PRICE_CENTS.FillRelics10));
   expect(price).toHaveBeenCalledWith(GAME, { kind: "pack", packId: "FillRelics10" });
+  await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
   await settled(() => expect(document.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());
   expect(document.body.textContent).toContain(SHOP_WORDS.opened(SHOP_WORDS.packs.FillRelics10));
@@ -808,6 +821,7 @@ it("emits both 95% treasury and 5% veLords transfers when a Starknet quote carri
   const wallet = installWallet("argentX", { account: WALLET });
   const page = await mountOpenDrawer();
   await press(page, FRAGMENTS_PAGE_WORDS.pay(500));
+  await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
   expect(wallet.transactions()[0]).toEqual([
     {
@@ -883,6 +897,7 @@ it("lets a player leave DirectCheckout back to buying Fragments and resets direc
   await act(async () => page.querySelector<HTMLButtonElement>('[data-direct-buy="pack:Welcome"]')!.click());
   expect(page.querySelector('[data-direct-checkout="pack:Welcome"]')).not.toBeNull();
   await press(page, FRAGMENTS_PAGE_WORDS.pay(SHOP_PACK_PRICE_CENTS.Welcome));
+  await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
   await settled(() => expect(document.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());
 

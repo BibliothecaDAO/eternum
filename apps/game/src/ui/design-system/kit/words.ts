@@ -1806,7 +1806,6 @@ export const FRAGMENTS_PAGE_WORDS = {
   pack: (fragments: number) => formatCount(fragments, FRAGMENT, FRAGMENTS),
   price: (cents: number) => formatDollars(cents),
   pay: (cents: number) => `Pay ${formatDollars(cents)}`,
-  payWithTokens: (symbols: readonly string[]) => `Pay with ${symbols.join(" · ")}`,
   pricing: "Getting your price…",
   treasuryReceives: (lords: number) => `The treasury receives ${formatExact(lords)} LORDS`,
   noPrice: "Price unavailable. Try again in a minute.",

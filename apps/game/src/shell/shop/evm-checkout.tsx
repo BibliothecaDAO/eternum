@@ -9,7 +9,7 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
 import { EvmChainRefusedError, EvmContractWalletEthError, sendEvmPayment } from "./evm-wallet";
-import { EXTERNAL_PAY_TOKEN_ICONS, ExternalPayTokens, PayingFrom } from "./external-pay-tokens";
+import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import {
   purchaseSummary,
   shopRefusalOf,
@@ -119,7 +119,13 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
             onChange={changeWallet}
           />
         )}
-        <ExternalPayTokens tokens={tokens} chosen={token} disabled={stage !== "idle"} onChoose={setToken} />
+        <PayTokenPicker
+          tokens={tokens}
+          chosenKey={token.key}
+          disabled={stage !== "idle"}
+          iconOf={({ key }) => EXTERNAL_PAY_TOKEN_ICONS[key]}
+          onChoose={setToken}
+        />
         {chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain(isTestnet)} />}
         {contractWallet && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmContractWalletEth} />}
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
