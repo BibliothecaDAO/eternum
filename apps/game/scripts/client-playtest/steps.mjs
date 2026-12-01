@@ -7018,6 +7018,16 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: payProofSteps({ rail: "solana", symbol: "SOL" }),
   },
+  "s1-pay-welcome": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: payProofSteps({ rail: "evm", symbol: "ETH", buys: "welcome" }),
+  },
+  "s1-pay-gift": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: payProofSteps({ rail: "evm", symbol: "ETH", buys: "welcomeGift" }),
+  },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },
   player: { game: FRONTIER, steps: PLAYER_STEPS },
