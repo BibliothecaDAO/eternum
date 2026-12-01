@@ -6,7 +6,7 @@ export const patchNotes = [
   {
     "date": "2026-12-02",
     "title": "Season 1",
-    "summary": "Frontier's first season opens on release 36. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
+    "summary": "Frontier's first season opens on release 37. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
     "modes": {
       "all": [
         {
@@ -30,8 +30,8 @@ export const patchNotes = [
         {
           "kind": "new",
           "icon": "final-seal",
-          "title": "The same words for the same reward",
-          "line": "The Ancient Seal and the Welcome Pack name their daily quest rewards alike: +50% daily quest rewards and +20 Fragments per daily quest, for the season or for 5 days."
+          "title": "One daily quest benefit",
+          "line": "The Ancient Seal and the Welcome Pack give the same benefit: +50% daily quest Labor and +20 Fragments per daily quest, for the season or for 5 days."
         }
       ],
       "frontier": [
@@ -127,6 +127,13 @@ export const patchNotes = [
         {
           "kind": "new",
           "group": "Shop and Fragments",
+          "icon": "pack-welcome",
+          "title": "Welcome Pack before the start",
+          "line": "Its 5 days count from the season's start if you buy it earlier."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
           "icon": "pack-expedition",
           "title": "Packs",
           "line": "Expedition Pack $2.99 (3 Stamina Refills, 3 Oath Rerolls, 1 Fill Relics); 10 Stamina Refills $7.99; 10 Oath Rerolls $1.99; 10 Fill Relics $4.99."
@@ -137,6 +144,20 @@ export const patchNotes = [
           "icon": "final-seal",
           "title": "The Seal pays back",
           "line": "With the Ancient Seal, each daily quest also pays 20 Fragments, and your Realm wears the Season 1 skin. Gift a Seal with a pass code."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "final-seal",
+          "title": "Seals before the start",
+          "line": "The Ancient Seal and gift Seals sell for Fragments before the season starts; Stamina Refills, Oath Rerolls and Fill Relics wait for the start."
+        },
+        {
+          "kind": "new",
+          "group": "Season and rewards",
+          "icon": "lords",
+          "title": "A shared finish",
+          "line": "Aspects that reach a height of 10,000 on the same tick split the 100,000 LORDS finish bonus equally."
         },
         {
           "kind": "balance",
