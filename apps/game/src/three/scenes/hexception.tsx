@@ -1431,8 +1431,7 @@ export default class HexceptionScene extends HexagonScene {
   private prepareShownPage(
     terrainMatricesByBiome: Record<BiomeType | "Empty" | string, Matrix4[]>,
   ): Promise<PreparedTerrainPage> {
-    const center = this.shownRealmBinding().center;
-    return this.preparePage(this.terrainPageRequest(terrainMatricesByBiome, this.buildings, center));
+    return this.preparePage(this.terrainPageRequest(terrainMatricesByBiome, this.buildings, this.shownRealmBinding()));
   }
 
   private preparePage(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
@@ -1451,7 +1450,7 @@ export default class HexceptionScene extends HexagonScene {
   private terrainPageRequest(
     terrainMatricesByBiome: Record<BiomeType | "Empty" | string, Matrix4[]>,
     buildings: readonly HexceptionBuilding[],
-    realmCenter: HexPosition,
+    { center: realmCenter, stage }: Pick<RealmBinding, "center" | "stage">,
   ) {
     const fallbackBiome = this.localBiomeAround(realmCenter, realmCenter.col, realmCenter.row);
     const cellsByKey = new Map<string, TerrainCellInput>();
@@ -1488,8 +1487,8 @@ export default class HexceptionScene extends HexagonScene {
       `hexception:${realmCenter.col},${realmCenter.row}`,
       {
         castle,
-        boardRadius: buildableRadius(this.structureStage),
-        paving: Math.min(3, Math.max(0, Number(this.structureStage))),
+        boardRadius: buildableRadius(stage),
+        paving: Math.min(3, Math.max(0, Number(stage))),
         built: [...builtKeys]
           .map((key) => key.split(":").map(Number))
           .map(([col, row]) => ({ col: col!, row: row! }))
@@ -1696,10 +1695,26 @@ export default class HexceptionScene extends HexagonScene {
     this.preparePageAhead(realm);
   }
 
+  public override prepareWhileIdle(): void {
+    const selected = this.game.store.get("Structure", {
+      game_id: configManager.getActiveGameId(),
+      entity_id: useUIStore.getState().structureEntityId,
+    });
+    const realm = selected && this.bindRealm(selected);
+    if (!realm) return;
+    this.startLocalAssets();
+    this.loadRealmModels(realm);
+    this.preparePageAhead(realm);
+  }
+
   private readRouteRealm(position: HexPosition): RealmBinding | undefined {
     const structure = this.readRouteStructure(position);
-    const site = structure && structureMapPosition(this.game.store, structure);
-    if (!structure || !site) return undefined;
+    return structure && this.bindRealm(structure);
+  }
+
+  private bindRealm(structure: NativeRows["Structure"]): RealmBinding | undefined {
+    const site = structureMapPosition(this.game.store, structure);
+    if (!site) return undefined;
     const realmId = safeInteger(structure.entity_id);
     const tiles = requireActiveGameClient().views.buildingTiles(realmId);
     return { tiles, realmId, center: { col: site.x, row: site.y }, stage: structureStage(tiles, realmId) };
@@ -1720,7 +1735,7 @@ export default class HexceptionScene extends HexagonScene {
       !this.isInitialized || this.gridIsStale || this.lastRealmKey !== `${binding.center.col},${binding.center.row}`;
     if (!rebuilds) return;
     const layout = this.layOutRealm(binding, this.hexceptionRadius);
-    const request = this.terrainPageRequest(layout.matrices, layout.buildings, binding.center);
+    const request = this.terrainPageRequest(layout.matrices, layout.buildings, binding);
     releaseGridMatrices(layout.matrices);
     const page = this.proceduralTerrain.preparePageAsync(request);
     page.catch(() => undefined);

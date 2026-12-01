@@ -7940,6 +7940,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private async runExploreAssetPrewarm(): Promise<void> {
     const steps: Array<() => Promise<void>> = [
+      async () => this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareWhileIdle(),
       () => this.mapSiteManager.prewarmExploreSites(),
       () => this.structureManager.prewarmExploreModels(),
       () => this.armyManager.prewarmExploreModels(),
