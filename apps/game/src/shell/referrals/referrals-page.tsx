@@ -12,7 +12,7 @@ import { openXPost } from "@/utils/x-post";
 
 import { PageFrame } from "../frame/page-frame";
 import { SignedInOnly } from "../profile/profile-pages";
-import { useInvitedFriends, useOwnInvite } from "../share/own-shares";
+import { useInvitedFriends, useOwnInvite, useShareTally } from "../share/own-shares";
 
 type Friend = InvitedFriends["friends"][number];
 
@@ -26,11 +26,16 @@ export const ReferralsPage = () => (
 
 const Referrals = () => {
   const read = useInvitedFriends();
+  const tally = useShareTally();
   return (
     <div className="referrals-host">
       <div className="referrals" data-referrals>
         <InviteCard />
-        <AppPanel title={REFERRALS_WORDS.friends} icon="person" className="referrals__friends">
+        <AppPanel
+          title={REFERRALS_WORDS.friends}
+          icon="person"
+          cue={tally && tally.friendsPaid > 0 && REFERRALS_WORDS.earned(tally.fragmentsEarned, tally.friendsPaid)}
+        >
           {read.isError ? (
             <ServiceFailure service="friends" error={read.error} retry={() => void read.refetch()} />
           ) : read.data ? (

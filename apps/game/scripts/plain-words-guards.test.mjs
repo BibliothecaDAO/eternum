@@ -218,13 +218,17 @@ describe("plain-words guard reads the player docs too", () => {
     const repo = docs({
       "apps/game/content/patch-notes/2026-12-01.md": "The Ancient Seal is here.\nBuy the battle pass today.\n",
       "apps/game-docs/docs/pages/frontier/shop.mdx": "# Shop\n\nThe Battle-Pass gives more.\n",
+      "apps/game-docs/docs/pages/frontier/wrapped.mdx": "- Anyone may buy the Battle\n  Pass in the shop.\n",
       "apps/game-docs/docs/pages/frontier/clean.mdx": "The Ancient Seal gives more.\n",
     });
     expect(
       findBannedInDocs(repo)
         .map(({ file, line, rule }) => [file, line, rule.banned])
         .sort(),
-    ).toEqual([["apps/game-docs/docs/pages/frontier/shop.mdx", 3, "Battle Pass"]]);
+    ).toEqual([
+      ["apps/game-docs/docs/pages/frontier/shop.mdx", 3, "Battle Pass"],
+      ["apps/game-docs/docs/pages/frontier/wrapped.mdx", 1, "Battle Pass"],
+    ]);
   });
 
   it("finds nothing in the repository's own player docs", () => {

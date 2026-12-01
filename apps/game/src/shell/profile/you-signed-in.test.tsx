@@ -222,6 +222,15 @@ const buttonsNamed = (page: ParentNode, name: string) =>
 it("opens Referrals from You's tab: the player's link to copy or post, the reward, and each friend with their Glory and how far they went", async () => {
   signedIn.games = [LIVE_SEASON];
   vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "CODE1234", aspect: 1 });
+  vi.spyOn(identityClient, "shareTally").mockResolvedValue({
+    links: 1,
+    posted: 1,
+    visits: 5,
+    joined: 3,
+    activated: 2,
+    friendsPaid: 1,
+    fragmentsEarned: 100,
+  });
   vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: FRIENDS });
   const you = await open("/profile", 1440);
   const tab = buttonsNamed(you, PROFILE_WORDS.referralsTab)[0]!;
@@ -232,6 +241,7 @@ it("opens Referrals from You's tab: the player's link to copy or post, the rewar
   expect(buttonsNamed(page, INVITE_WORDS.post)).toHaveLength(1);
   expect(page.textContent).toContain(REFERRALS_WORDS.reward);
   expect(page.textContent).toContain(REFERRALS_WORDS.startsIn("Prowess"));
+  await vi.waitFor(() => expect(page.textContent).toContain(REFERRALS_WORDS.earned(100, 1)));
   await vi.waitFor(() => expect(page.querySelectorAll("[data-friend-state]")).toHaveLength(3));
   expect([...page.querySelectorAll("[data-friend-state]")].map((row) => row.textContent)).toEqual([
     `${REFERRALS_WORDS.unnamed}${REFERRALS_WORDS.states.reached}${REFERRALS_WORDS.glory(120)}`,

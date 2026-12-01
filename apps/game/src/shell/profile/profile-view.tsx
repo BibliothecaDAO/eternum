@@ -75,8 +75,7 @@ export const useOwnSeasonStanding = (account: string) => {
   const chosenOrder = chosenOrderId !== null ? catalogOrder(chosenOrderId) : null;
   const order = standing.order ?? chosenOrder;
   const aspect = standing.aspect ?? order?.aspect ?? null;
-  const aspectPending = aspect === null && intent.isPending;
-  return { ...standing, order, aspect, aspectPending };
+  return { ...standing, order, aspect };
 };
 
 export const ProfileView = ({ account, own }: { account: string; own: boolean }) => {

@@ -51,7 +51,7 @@ export interface MomentReport extends ShareFunnel {
   kind: ShareKind;
   chainId: string | null;
   gameId: number | null;
-  moment: number;
+  moment: number | null;
 }
 
 /** One sharer's row of the operator's report. */
@@ -62,6 +62,9 @@ export interface SharerReport extends ShareFunnel {
 
 const INVITE: ShareKind = "aspect";
 const INVITE_MOMENT = 0;
+
+const OF_A_DAY = (column: "chain_id" | "game_id" | "moment") =>
+  `CASE WHEN l."kind" = '${INVITE}' THEN NULL ELSE l."${column}" END`;
 
 const NAMED_LINK = `l."sharer", l."kind", l."chain_id" AS "chainId", l."game_id" AS "gameId", l."moment", u."id", u."name", u."image"`;
 type NamedLinkRow = ShareMoment & { sharer: string; id: string; name: string; image: string | null };
@@ -395,9 +398,8 @@ export function createShareStore(db: D1Database) {
       await db
         .prepare(
           tallySelect(
-            `l."kind", l."chain_id" AS "chainId", l."game_id" AS "gameId", l."moment"`,
-            `GROUP BY l."kind", l."chain_id", l."game_id", l."moment"
-             ORDER BY l."game_id" DESC, l."moment" DESC`,
+            `l."kind", ${OF_A_DAY("chain_id")} AS "chainId", ${OF_A_DAY("game_id")} AS "gameId", ${OF_A_DAY("moment")} AS "moment"`,
+            "GROUP BY 1, 2, 3, 4 ORDER BY 3 DESC, 4 DESC",
           ),
         )
         .all<MomentReport>()

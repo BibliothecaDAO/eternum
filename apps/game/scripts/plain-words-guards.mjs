@@ -64,14 +64,21 @@ const ALL_BANNED = readBannedWords();
 const STRICT_BANNED = ALL_BANNED.filter((rule) => rule.zeroTolerance);
 const BASELINED_BANNED = ALL_BANNED.filter((rule) => !rule.zeroTolerance);
 
-const PLAYER_DOCS = ["apps/game-docs/docs/pages/**/*.{md,mdx}"];
+const PLAYER_DOCS = "apps/game-docs/docs/pages/**/*.{md,mdx}";
 
-export const findBannedInDocs = (repo, rules = STRICT_BANNED) =>
-  PLAYER_DOCS.flatMap((pattern) => globSync(pattern, { cwd: repo })).flatMap((file) =>
+const isBannedFrom = (pattern, line, next) =>
+  pattern.test(line) || (pattern.test(`${line.trim()} ${next.trim()}`) && !pattern.test(next));
+
+export const findBannedInDocs = (repo) =>
+  globSync(PLAYER_DOCS, { cwd: repo }).flatMap((file) =>
     readFileSync(`${repo}/${file}`, "utf8")
       .split("\n")
-      .flatMap((text, index) =>
-        rules.filter((rule) => rule.pattern.test(text)).map((rule) => ({ file, line: index + 1, rule })),
+      .flatMap((line, index, lines) =>
+        STRICT_BANNED.filter(({ pattern }) => isBannedFrom(pattern, line, lines[index + 1] ?? "")).map((rule) => ({
+          file,
+          line: index + 1,
+          rule,
+        })),
       ),
   );
 

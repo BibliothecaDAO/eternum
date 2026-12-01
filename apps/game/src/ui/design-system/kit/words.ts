@@ -1633,6 +1633,8 @@ export const REFERRALS_WORDS = {
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
   friends: "Your friends",
+  earned: (fragments: number, friends: number) =>
+    `${formatCount(fragments, FRAGMENT, FRAGMENTS)} from ${formatCount(friends, "friend")}`,
   noFriends: "Friends who join with your link show up here.",
   unnamed: "A friend",
   glory: DEEP_WORDS.glory,

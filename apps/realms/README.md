@@ -101,10 +101,11 @@ control.
   `{links, posted, visits, joined, activated, friendsPaid, fragmentsEarned}`, its joins settled first; the minute cron
   delivers the payouts they earn.
 - `GET /api/operator/shares` (operator token): every moment's funnel (`moments`: kind, chain, game, moment and its
-  counts), first visits from others' browsers by the tag their link carried (`firstVisitsByTag`: `x`, `system`, and null
-  for none), the sharers who brought the most (`topSharers`, `TOP_SHARERS` in `server/shares.ts`), `settledAt` and
-  `unsettledJoins`, the joins whose Herald could not answer. A tag names the button that made the link, not the app that
-  carried it, and posts are not counted per tag, so visits by tag are not a rate per post.
+  counts; every invite is one row, with no chain, game or moment), first visits from others' browsers by the tag their
+  link carried (`firstVisitsByTag`: `x`, `system`, and null for none), the sharers who brought the most (`topSharers`,
+  `TOP_SHARERS` in `server/shares.ts`), `settledAt` and `unsettledJoins`, the joins whose Herald could not answer. A tag
+  names the button that made the link, not the app that carried it, and posts are not counted per tag, so visits by tag
+  are not a rate per post.
 
 ```bash
 curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shares | jq '.moments[:7]'

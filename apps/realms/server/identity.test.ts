@@ -3821,6 +3821,25 @@ describe("shared links", () => {
     expect([added("x"), added("system"), added(null)]).toEqual([1, 2, 1]);
   });
 
+  it("reports every invite as one row, whatever game and Aspect an older one was kept with", async () => {
+    const sharer = await player("invite-report");
+    await inviteCode(sharer);
+    await env.DB.prepare(
+      `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at")
+       VALUES ('RPRT2345', ?, 'aspect', ?, ?, 2, 1)`,
+    )
+      .bind(sharer.realmsId, chainId, gameId)
+      .run();
+    const { moments } = (await (
+      await createBrowser().request("/api/operator/shares", { token: OPERATOR_TOKEN })
+    ).json()) as { moments: { kind: string; links: number }[] };
+    const invites = moments.filter(({ kind }) => kind === "aspect");
+    expect(invites).toHaveLength(1);
+    expect(invites[0]).toMatchObject({ chainId: null, gameId: null, moment: null });
+    const links = await env.DB.prepare(`SELECT COUNT(*) AS "links" FROM "share_links" WHERE "kind" = 'aspect'`).first();
+    expect(invites[0]!.links).toBe(links!.links);
+  });
+
   it("reports every moment's funnel to the operator only, and leaves joins whose Herald cannot answer for later", async () => {
     const sharer = await player("sharer-report");
     const code = await sharer.share(9);
