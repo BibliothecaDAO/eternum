@@ -232,6 +232,17 @@ const walletsOffered = (browser) =>
     buttons: [...document.querySelectorAll(${JSON.stringify(PRIVY_WALLET_BUTTON)})].map((button) => button.textContent.trim()),
   })`);
 
+const tileTitled = (symbol) =>
+  `[...document.querySelectorAll("[data-pay-tokens] button")].find((button) => button.querySelector(".app-choice__title")?.textContent === ${JSON.stringify(symbol)})`;
+
+const chooseToken = (browser, symbol) =>
+  browser.read(`JSON.stringify((() => {
+    const tile = ${tileTitled(symbol)};
+    if (!tile || tile.disabled) return false;
+    tile.click();
+    return true;
+  })())`);
+
 const clickContaining = (browser, selector, text) =>
   browser.read(`JSON.stringify((() => {
     const found = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
@@ -280,8 +291,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
     () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(checkout)})))`),
     Date.now() + WAIT_MS,
   );
-  if (!click(browser, `[data-external-pay-tokens] button`, symbol))
-    return { failed: `the checkout offers no ${symbol}`, before };
+  if (!chooseToken(browser, symbol)) return { failed: `the checkout offers no ${symbol}`, before };
   extraScreenshot(`checkout-${symbol.toLowerCase()}`);
   const key = symbol.toLowerCase();
   const stages = stageClock();
@@ -474,6 +484,49 @@ export const purchasesStep = {
   name: "purchases-and-rewards",
   settleMs: 0,
   play: capturePurchases,
+  verify: ({ played }) => (played.failed ? failed(played.failed, played) : completed(played)),
+};
+
+const LAB_SHOP = "/lab/app/fragments/shop?capture=1";
+
+async function captureLabPayPicker({ browser, extraScreenshot }) {
+  const origin = browser.read(`JSON.stringify(location.origin)`);
+  browser.run(["open", `${origin}${LAB_SHOP}`]);
+  const pack = '[data-buy-fragments="1000"]';
+  const opened = await until(
+    () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(pack)})))`),
+    Date.now() + WAIT_MS,
+  );
+  if (!opened) return { failed: "the lab shop offers no 1,000 Fragments pack" };
+  click(browser, pack);
+  await until(() => click(browser, '[data-shop-checkout-drawer] [data-rail="starknet"]'), Date.now() + WAIT_MS);
+  if (!click(browser, "[data-shop-checkout-drawer] .shop-checkout button"))
+    return { failed: "no Pay button in the Starknet checkout" };
+  const offered = await until(
+    () =>
+      browser.read(
+        `JSON.stringify(document.querySelector("[data-pay-tokens]") ? [...document.querySelectorAll("[data-pay-tokens] button")].map((button) => button.textContent) : null)`,
+      ),
+    Date.now() + WAIT_MS,
+  );
+  if (!offered) return { failed: "the Starknet checkout shows no token to pay in" };
+  extraScreenshot("pay-picker");
+  if (!chooseToken(browser, "ETH")) return { failed: "the Starknet picker offers no ETH tile to choose", offered };
+  const chosen = await until(
+    () =>
+      browser.read(
+        `JSON.stringify(${tileTitled("ETH")}?.getAttribute("aria-pressed") === "true" ? { action: document.querySelector("[data-wallet-action]")?.textContent ?? null } : null)`,
+      ),
+    Date.now() + WAIT_MS,
+  );
+  extraScreenshot("pay-in-eth");
+  return chosen ? { offered, action: chosen.action } : { failed: "choosing ETH did not select it", offered };
+}
+
+export const labPayPickerStep = {
+  name: "starknet-pay-picker",
+  settleMs: 0,
+  play: captureLabPayPicker,
   verify: ({ played }) => (played.failed ? failed(played.failed, played) : completed(played)),
 };
 

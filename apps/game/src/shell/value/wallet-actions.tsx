@@ -82,6 +82,7 @@ const ProofRows = ({ onProof }: { onProof: (proof: SignInOptions) => void }) => 
 export const WalletSign = (props: {
   owner: string;
   calls: Call[];
+  action?: string;
   onLanded: () => void;
   onSent?: (hash: string) => void;
   onFeeShort?: (spendable: bigint) => void;
@@ -113,6 +114,7 @@ export const WalletSign = (props: {
         onFeeShort={props.onFeeShort}
         onSendingChange={props.onSendingChange}
         lordsBought={props.lordsBought}
+        action={props.action}
       />
     ) : (
       <StarknetProvider>
@@ -245,6 +247,7 @@ type Priced =
 const PasskeySend = ({
   wallet,
   calls,
+  action,
   onLanded,
   onSent,
   onUnconfirmed,
@@ -254,6 +257,7 @@ const PasskeySend = ({
 }: {
   wallet: DefaultWallet;
   calls: Call[];
+  action?: string;
   onLanded: () => void;
   onSent?: (hash: string) => void;
   onUnconfirmed: () => void;
@@ -367,9 +371,10 @@ const PasskeySend = ({
                 ? VALUE_WORDS.confirming
                 : undefined
         }
+        data-wallet-action={action === undefined ? undefined : ""}
         onClick={() => priced.kind === "priced" && void confirm(priced.fee)}
       >
-        {WALLET_WORDS.confirmPasskey}
+        {action ?? WALLET_WORDS.confirmPasskey}
       </AppButton>
     </div>
   );
@@ -410,6 +415,7 @@ export const FeeLine = ({ fee }: { fee: WalletFee }) => (
 const OwnerSend = ({
   owner,
   calls,
+  action,
   onLanded,
   onSent,
   onUnconfirmed,
@@ -417,6 +423,7 @@ const OwnerSend = ({
 }: {
   owner: string;
   calls: Call[];
+  action?: string;
   onLanded: () => void;
   onSent?: (hash: string) => void;
   onUnconfirmed: () => void;
@@ -452,7 +459,8 @@ const OwnerSend = ({
     return () => onSendingChange?.(false);
   }, [onSendingChange, sending]);
   // Asked once, for the wallet this send was opened for.
-  const opening = useLatest({ owner, connectors, wallet });
+  const [pressed, setPressed] = useState(action === undefined);
+  const opening = useLatest({ owner, connectors, wallet, pressed });
   const asked = useRef(false);
   useEffect(() => {
     // Development replays effects on mount: the wallet is still prompted once.
@@ -461,11 +469,25 @@ const OwnerSend = ({
     const opened = opening.current;
     void connectorHolding(opened.owner, opened.connectors).then((found) => {
       setHolder(found ?? null);
-      if (found) void opened.wallet.open(found);
+      if (found && opened.pressed) void opened.wallet.open(found);
     });
   }, [opening]);
 
   if (holder === undefined) return <Loading />;
+  if (holder && !pressed)
+    return (
+      <AppButton
+        kind="primary"
+        size="lg"
+        data-wallet-action=""
+        onClick={() => {
+          setPressed(true);
+          void wallet.open(holder);
+        }}
+      >
+        {action}
+      </AppButton>
+    );
   const confirming = outcome?.kind === "confirming";
   return (
     <div className="flex w-full flex-col gap-2.5">

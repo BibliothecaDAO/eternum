@@ -52,10 +52,10 @@ const MAINNET_PAY_TOKENS: readonly PayToken[] = (Object.keys(MAINNET_TOKENS) as 
   ...MAINNET_TOKENS[key],
 }));
 
-export const payTokensForToken = (token: string): PayToken[] =>
-  isMainnetLords(token) ? [...MAINNET_PAY_TOKENS] : [{ key: "lords", ...MAINNET_TOKENS.lords, address: token }];
-
-export const payTokensFor = (quote: FragmentQuote): PayToken[] => payTokensForToken(quote.token);
+export const payTokensFor = (quote: FragmentQuote): PayToken[] =>
+  isMainnetLords(quote.token)
+    ? [...MAINNET_PAY_TOKENS]
+    : [{ key: "lords", ...MAINNET_TOKENS.lords, address: quote.token }];
 
 export const quoteSplitOf = (quote: FragmentQuote): QuoteSplit => {
   const totalWei = BigInt(quote.lordsWei);

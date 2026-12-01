@@ -8,7 +8,7 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
-import { EXTERNAL_PAY_TOKEN_ICONS, ExternalPayTokens, PayingFrom } from "./external-pay-tokens";
+import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import {
   purchaseSummary,
   shopRefusalOf,
@@ -101,7 +101,13 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
             onChange={changeWallet}
           />
         )}
-        <ExternalPayTokens tokens={tokens} chosen={token} disabled={stage !== "idle"} onChoose={setToken} />
+        <PayTokenPicker
+          tokens={tokens}
+          chosenKey={token.key}
+          disabled={stage !== "idle"}
+          iconOf={({ key }) => EXTERNAL_PAY_TOKEN_ICONS[key]}
+          onChoose={setToken}
+        />
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
         {error !== null && !refusal && <ServiceFailure service="season" error={error} retry={press} />}
         <div className="flex flex-wrap gap-2">

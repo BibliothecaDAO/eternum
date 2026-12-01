@@ -266,21 +266,6 @@
   padding: 0.9rem 1rem;
 }
 
-.shop-methods {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--app-text-label);
-  color: var(--app-muted);
-}
-
-.shop-methods__icons {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
 .shop-wallet-note {
   margin: 0;
   text-align: center;

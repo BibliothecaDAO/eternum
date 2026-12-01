@@ -1,5 +1,4 @@
 import type { ExternalPayTokenKey } from "@realms-world/chain";
-import type { OfferedPayToken } from "@realms-world/identity";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -12,26 +11,34 @@ export const EXTERNAL_PAY_TOKEN_ICONS = {
   sol: "brand-sol",
 } as const satisfies Record<ExternalPayTokenKey, IconMeaning>;
 
-export const ExternalPayTokens = ({
+export const PayTokenPicker = <T extends { readonly key: string; readonly symbol: string }>({
   tokens,
-  chosen,
-  disabled,
+  chosenKey,
+  disabled = false,
+  iconOf,
+  priceOf,
+  detailOf,
   onChoose,
 }: {
-  tokens: readonly OfferedPayToken[];
-  chosen: OfferedPayToken;
-  disabled: boolean;
-  onChoose: (token: OfferedPayToken) => void;
+  tokens: readonly T[];
+  chosenKey: string;
+  disabled?: boolean;
+  iconOf: (token: T) => IconMeaning;
+  priceOf?: (token: T) => string;
+  detailOf?: (token: T) => string;
+  onChoose: (token: T) => void;
 }) => (
-  <div className="flex flex-col gap-2" data-external-pay-tokens>
+  <div className="flex flex-col gap-2" data-pay-tokens>
     <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.chooseToken}</span>
     <div className="grid grid-cols-2 gap-2">
       {tokens.map((token) => (
         <AppChoice
           key={token.key}
-          icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
+          icon={iconOf(token)}
           title={token.symbol}
-          selected={token.key === chosen.key}
+          price={priceOf?.(token)}
+          detail={detailOf?.(token)}
+          selected={token.key === chosenKey}
           disabled={disabled}
           onClick={() => onChoose(token)}
         />

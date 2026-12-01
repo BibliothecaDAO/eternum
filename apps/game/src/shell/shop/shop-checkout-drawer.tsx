@@ -11,7 +11,6 @@ import { isCardPayable } from "@bibliothecadao/eternum/game-client";
 import { playSound } from "@/audio/sound-cues";
 import { identityClient } from "@/hooks/context/identity-session";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
-import { L2_LORDS } from "@/runtime/l2-rpc";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
@@ -54,7 +53,7 @@ import {
   type CheckoutSelection,
   type InGameShopCheckoutRequest,
 } from "./in-game-checkout-store";
-import { PAY_TOKEN_ICONS, payTokensForToken, quoteSplitOf, type FragmentQuote, type PayToken } from "./pay-tokens";
+import { quoteSplitOf, type FragmentQuote } from "./pay-tokens";
 import { PayWith } from "./pay-with";
 import { CheckoutProduct } from "@/ui/features/frontier/shop/shop-offers";
 import { GiftReveal, RewardReveal } from "@/ui/features/frontier/shop/reward-reveal";
@@ -629,7 +628,6 @@ const DirectCheckout = ({
   onPriced: (paying: Paying) => void;
   onClear: () => void;
 }) => {
-  const tokens = payTokensForToken(L2_LORDS);
   const summary = purchaseSummary(0, target);
   const showcase = purchaseShowcase(0, target, questBonusPercent);
   const cents = directTargetCents(target);
@@ -658,7 +656,7 @@ const DirectCheckout = ({
       {price.isError && !refusal && !isDailyCap(price.error) && (
         <ServiceFailure service="season" error={price.error} retry={pay} />
       )}
-      <CheckoutFoot summary={summary} activeRail={activeRail} tokens={tokens} wallet={wallet} busy={busy} onPay={pay} />
+      <CheckoutFoot summary={summary} activeRail={activeRail} wallet={wallet} busy={busy} onPay={pay} />
       <AppButton kind="quiet" className="w-full" data-clear-direct-target="" onClick={onClear}>
         {FRAGMENTS_PAGE_WORDS.buyFragmentsInstead}
       </AppButton>
@@ -681,7 +679,6 @@ const FragmentBundleCheckout = ({
   onPickFragments: (fragments: number) => void;
   onPriced: (paying: Paying) => void;
 }) => {
-  const tokens = payTokensForToken(L2_LORDS);
   const { rails, activeRail, setChosenRail, price, busy, pay } = useShopRailPay({
     game,
     wallet,
@@ -725,7 +722,6 @@ const FragmentBundleCheckout = ({
       <CheckoutFoot
         summary={purchaseSummary(fragments)}
         activeRail={activeRail}
-        tokens={tokens}
         wallet={wallet}
         busy={busy}
         onPay={pay}
@@ -766,14 +762,12 @@ const RailSelector = ({
 const CheckoutFoot = ({
   summary,
   activeRail,
-  tokens,
   wallet,
   busy,
   onPay,
 }: {
   summary: ReturnType<typeof purchaseSummary>;
   activeRail: PaymentRailKey;
-  tokens: readonly PayToken[];
   wallet: CheckoutWalletState;
   busy?: string;
   onPay: () => void;
@@ -781,16 +775,6 @@ const CheckoutFoot = ({
   const starknet = activeRail === "starknet";
   return (
     <div className="shop-checkout">
-      {starknet && (
-        <div className="shop-methods">
-          <span className="shop-methods__icons" aria-hidden="true">
-            {tokens.map(({ key }) => (
-              <Icon key={key} name={PAY_TOKEN_ICONS[key]} size={18} />
-            ))}
-          </span>
-          <span>{FRAGMENTS_PAGE_WORDS.payWithTokens(tokens.map(({ symbol }) => symbol))}</span>
-        </div>
-      )}
       {starknet && wallet.payer && (
         <p className="shop-wallet-connected">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(wallet.payer))}</p>
       )}

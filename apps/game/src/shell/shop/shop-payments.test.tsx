@@ -736,7 +736,7 @@ describe("native coin checkouts", () => {
         onCancel={() => {}}
       />,
     );
-    const ethChoice = [...host.querySelectorAll("[data-external-pay-tokens] button")].find(
+    const ethChoice = [...host.querySelectorAll("[data-pay-tokens] button")].find(
       (button) => button.textContent === "ETH",
     )!;
     await act(async () => (ethChoice as HTMLButtonElement).click());
@@ -792,7 +792,7 @@ describe("native coin checkouts", () => {
         onCancel={() => {}}
       />,
     );
-    const ethChoice = [...host.querySelectorAll("[data-external-pay-tokens] button")].find(
+    const ethChoice = [...host.querySelectorAll("[data-pay-tokens] button")].find(
       (button) => button.textContent === "ETH",
     )!;
     await act(async () => (ethChoice as HTMLButtonElement).click());

@@ -10,7 +10,7 @@ vi.mock("@/hooks/context/starknet-provider", async () => ({
 import { installWallet } from "@/ui/modules/identity/test-wallet";
 import { WalletPicker, WalletSign } from "./wallet-actions";
 import { rememberOpened } from "@/ui/modules/identity/wallet-holder";
-import { VALUE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { FRAGMENTS_PAGE_WORDS, VALUE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
 const LINKED = "0x04a1000000000000000000000000000000000000000000000000000000003e9f";
 const OTHER = "0x0777000000000000000000000000000000000000000000000000000000000001";
@@ -19,7 +19,7 @@ const CALLS = [{ contractAddress: "0x10e5", entrypoint: "mint", calldata: [LINKE
 const unmounts: (() => Promise<void>)[] = [];
 
 /** The send as a panel opens it once its button is pressed, under the development build's replayed effects. */
-const openSend = async (onFeeShort?: (spendable: bigint) => void) => {
+const openSend = async (onFeeShort?: (spendable: bigint) => void, action?: string) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const landed = vi.fn();
   const container = document.createElement("div");
@@ -28,7 +28,7 @@ const openSend = async (onFeeShort?: (spendable: bigint) => void) => {
   await act(async () =>
     root.render(
       <StrictMode>
-        <WalletSign owner={LINKED} calls={CALLS} onLanded={landed} onFeeShort={onFeeShort} />
+        <WalletSign owner={LINKED} calls={CALLS} action={action} onLanded={landed} onFeeShort={onFeeShort} />
       </StrictMode>,
     ),
   );
@@ -114,6 +114,18 @@ it("asks which wallet only where this browser never opened it, and opens it unas
   const second = await openSend();
   await settled(() => expect(second.landed).toHaveBeenCalledOnce());
   expect(again.transactions()).toHaveLength(1);
+});
+
+it("prompts the wallet only once the button named for the action is pressed", async () => {
+  rememberOpened(LINKED, "argentX");
+  const ready = installWallet("argentX", { account: LINKED, locked: true });
+  const action = FRAGMENTS_PAGE_WORDS.payIn(500, "ETH");
+  const { container, landed } = await openSend(undefined, action);
+  await settled(() => expect(buttonsOf(container)).toEqual([action]));
+  expect(ready.connections()).toEqual([]);
+  await press(container, action);
+  await settled(() => expect(landed).toHaveBeenCalledOnce());
+  expect(ready.transactions()).toHaveLength(1);
 });
 
 it("leaves one Try again when the wallet declines, which prompts the same wallet once more", async () => {

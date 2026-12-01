@@ -1,14 +1,15 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { l2Provider } from "@/runtime/l2-rpc";
-import { AppChoice, AppNotice } from "@/ui/design-system/kit/app-elements";
+import { AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 import { tokenBalanceOf } from "@/ui/modules/identity/wallet-send";
 
 import { Loading } from "../loading";
+import { PayTokenPicker } from "./external-pay-tokens";
 import { lordsOf } from "../value/ledger";
 import {
   PAY_TOKEN_ICONS,
@@ -42,6 +43,14 @@ export const PayWith = ({
 }) => {
   const tokens = payTokensFor(quote);
   const [chosen, setChosen] = useState<PayToken["key"] | null>(null);
+  const [sending, setSending] = useState(false);
+  const reportSending = useCallback(
+    (now: boolean) => {
+      setSending(now);
+      onSendingChange?.(now);
+    },
+    [onSendingChange],
+  );
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
   if (reading.pending) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
   if (reading.affordable.length === 0 && reading.failure)
@@ -57,29 +66,32 @@ export const PayWith = ({
       />
     );
   const paying = reading.paying;
+  const options = reading.affordable.map((option) => ({
+    ...option,
+    key: option.token.key,
+    symbol: option.token.symbol,
+  }));
   return (
     <div className="flex flex-col gap-3">
       <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(payer))}</span>
-      <div className="grid grid-cols-2 gap-2" data-pay-tokens>
-        {reading.affordable.map(({ token, estimate, held }) => (
-          <AppChoice
-            key={token.key}
-            icon={PAY_TOKEN_ICONS[token.key]}
-            title={token.symbol}
-            price={costOf(token, token.key === paying.key && reading.payment ? reading.payment.cost : estimate)}
-            detail={FRAGMENTS_PAGE_WORDS.holds(unitsOf(held, token))}
-            selected={token.key === paying.key}
-            onClick={() => setChosen(token.key)}
-          />
-        ))}
-      </div>
+      <PayTokenPicker
+        tokens={options}
+        chosenKey={paying.key}
+        disabled={sending}
+        iconOf={({ key }) => PAY_TOKEN_ICONS[key]}
+        priceOf={({ token, estimate }) =>
+          costOf(token, token.key === paying.key && reading.payment ? reading.payment.cost : estimate)
+        }
+        detailOf={({ token, held }) => FRAGMENTS_PAGE_WORDS.holds(unitsOf(held, token))}
+        onChoose={({ key }) => setChosen(key)}
+      />
       <ChosenPayment
         reading={reading}
         token={paying}
         cents={cents}
         payer={payer}
         onSent={onSent}
-        onSendingChange={onSendingChange}
+        onSendingChange={reportSending}
       />
     </div>
   );
@@ -111,6 +123,7 @@ const ChosenPayment = ({
         key={token.key}
         owner={payer}
         calls={reading.payment.calls}
+        action={FRAGMENTS_PAGE_WORDS.payIn(cents, token.symbol)}
         lordsBought={reading.payment.lordsBought}
         onSent={onSent}
         onSendingChange={onSendingChange}
