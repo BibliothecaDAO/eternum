@@ -500,7 +500,7 @@ export const frontierPhrases = (
         `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${(SEAL_PRICE_CENTS / 100).toFixed(2)}`,
         `Lasts the whole season. Gives +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor`,
         shopWords.sealPaysNext(Math.ceil(nativeFragments.SEAL_FRAGMENTS / nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)),
-        `Gift Pass Code`,
+        shopWords.giftPass,
         staminaRule,
         rerollRule,
         fillRelicsRule,

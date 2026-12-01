@@ -336,7 +336,7 @@ describe("the shop", () => {
     expect(buy_gift_seal).toHaveBeenCalledWith({ signer: expect.objectContaining({ address: PLAYER }) });
   });
 
-  it("buys individual items and a Gift Pass Code with Fragments, routes packs to direct checkout, and marks the Welcome Pack owned", () => {
+  it("buys individual items and a gift Ancient Seal with Fragments, routes packs to direct checkout, and marks the Welcome Pack owned", () => {
     const { onBuyItem, onDirectCheckout, onBuyGiftSeal: giftBeforeHeld } = view({ fragments: 1_500 });
     act(() => host.querySelector<HTMLButtonElement>('[data-buy-pack="Welcome"]')!.click());
     expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId: "Welcome" });

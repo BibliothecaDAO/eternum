@@ -1,4 +1,5 @@
 import {
+  ANCIENT_SEAL,
   aspectName,
   DEEP_BEASTS,
   DEEP_CAPTURE_LINES,
@@ -318,9 +319,9 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     if (id === null) throw new Error("Incomplete gift seal story");
     return {
       title: isViewer(event.ownerAddress, event.viewerAddress ?? null)
-        ? "Gift Seal bought"
-        : `${playerOf(event, components, resolvePlayerName)} bought a Gift Seal`,
-      description: "Pass code ready to share",
+        ? `${ANCIENT_SEAL} gift bought`
+        : `${playerOf(event, components, resolvePlayerName)} bought an ${ANCIENT_SEAL} gift`,
+      description: `${ANCIENT_SEAL} gift ready to share`,
       icon: "prize",
     };
   },
