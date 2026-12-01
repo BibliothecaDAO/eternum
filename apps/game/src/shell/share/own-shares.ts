@@ -1,12 +1,15 @@
 import {
+  IdentityRequestError,
   sharePathVia,
-  type JoinedShare,
-  type ShareChannel,
   type DayShareMoment,
+  type InvitedFriends,
+  type JoinedShare,
+  type LeaderGift,
+  type ShareChannel,
   type ShareTally,
 } from "@realms-world/identity";
 import { catalogAspectId } from "@bibliothecadao/types";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
@@ -105,13 +108,43 @@ export const useInvitedFriends = () => {
   });
 };
 
+const isRefused = (error: unknown) =>
+  error instanceof IdentityRequestError && error.status >= 400 && error.status < 500 && error.status !== 429;
+
 export const useGiveFragments = () => {
   const owner = useShareOwner();
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: (gift: { friend: number; fragments: number; id: string }) => identityClient.giveFragments(gift),
-    onSuccess: () => client.invalidateQueries({ queryKey: [OWN_SHARES, owner, "friends"] }),
+  const friendsKey = [OWN_SHARES, owner, "friends"];
+  const unansweredKey = [OWN_SHARES, owner, "unanswered-gift"];
+  const sendingKey = [OWN_SHARES, owner, "give"];
+  const { data: unanswered } = useQuery<LeaderGift | null>({
+    queryKey: unansweredKey,
+    queryFn: () => null,
+    initialData: null,
+    enabled: false,
+    gcTime: Infinity,
   });
+  const give = useMutation({
+    mutationKey: sendingKey,
+    mutationFn: async (gift: LeaderGift) => {
+      const held = client.getQueryData<LeaderGift | null>(unansweredKey);
+      const sent = held && held.friend === gift.friend && held.fragments === gift.fragments ? held : gift;
+      client.setQueryData(unansweredKey, sent);
+      return identityClient.giveFragments(sent);
+    },
+    onSuccess: ({ bank }) => {
+      client.setQueryData(unansweredKey, null);
+      client.setQueryData<InvitedFriends>(
+        friendsKey,
+        (read) => read && { ...read, leader: read.leader && { ...read.leader, ...bank } },
+      );
+    },
+    onError: (error) => {
+      if (isRefused(error)) client.setQueryData(unansweredKey, null);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: friendsKey }),
+  });
+  return { give, unanswered, sending: useIsMutating({ mutationKey: sendingKey }) > 0 };
 };
 
 /** What is known of the link the account came by: being read, unreadable (with a way to ask again), or read. */

@@ -196,6 +196,7 @@ const FRIEND_STATE_ICONS = { joined: "person", reached: "check", paid: "fragment
 
 const FriendRow = ({ friend, bank }: { friend: Friend; bank: LeaderBank | null }) => {
   const [giving, setGiving] = useState(false);
+  const { unanswered } = useGiveFragments();
   const name = friend.name ?? REFERRALS_WORDS.unnamed;
   return (
     <li className="referrals-friend" data-friend-state={friend.state} data-giving={giving || undefined}>
@@ -208,9 +209,14 @@ const FriendRow = ({ friend, bank }: { friend: Friend; bank: LeaderBank | null }
       {bank?.open && (
         <span className="referrals-friend__give">
           {giving ? (
-            <GivePicker friend={friend.id} name={name} left={bank.leftCents} onDone={() => setGiving(false)} />
+            <GivePicker friend={friend.id} name={name} bank={bank} onDone={() => setGiving(false)} />
           ) : (
-            <AppButton kind="secondary" icon="fragment" onClick={() => setGiving(true)}>
+            <AppButton
+              kind="secondary"
+              icon="fragment"
+              disabled={unanswered !== null && unanswered.friend !== friend.id}
+              onClick={() => setGiving(true)}
+            >
               {REFERRALS_WORDS.give}
             </AppButton>
           )}
@@ -223,17 +229,19 @@ const FriendRow = ({ friend, bank }: { friend: Friend; bank: LeaderBank | null }
 const GivePicker = ({
   friend,
   name,
-  left,
+  bank,
   onDone,
 }: {
   friend: number;
   name: string;
-  left: number;
+  bank: LeaderBank;
   onDone: () => void;
 }) => {
-  const give = useGiveFragments();
-  const [id] = useState(() => crypto.randomUUID());
+  const { give, unanswered, sending } = useGiveFragments();
   const sent = give.data?.fragments;
+  const toAnswer = unanswered?.friend === friend ? unanswered : null;
+  const canGive = (fragments: number) =>
+    unanswered ? toAnswer?.fragments === fragments : leaderGiftCents(fragments) <= bank.leftCents;
   return (
     <div className="referrals-give" data-referrals-give>
       <span className="text-app-strong text-app-ink">{REFERRALS_WORDS.giveTo(name)}</span>
@@ -244,9 +252,9 @@ const GivePicker = ({
               key={fragments}
               kind="secondary"
               icon="fragment"
-              disabled={leaderGiftCents(fragments) > left || give.isPending}
-              busy={give.isPending && give.variables?.fragments === fragments ? REFERRALS_WORDS.give : undefined}
-              onClick={() => give.mutate({ friend, fragments, id: `${id}-${fragments}` })}
+              disabled={sending || !canGive(fragments)}
+              busy={sending && toAnswer?.fragments === fragments ? REFERRALS_WORDS.give : undefined}
+              onClick={() => give.mutate({ friend, fragments, after: bank.gifts })}
             >
               {REFERRALS_WORDS.bundle(fragments, leaderGiftCents(fragments))}
             </AppButton>
@@ -255,7 +263,7 @@ const GivePicker = ({
       ) : (
         <AppNotice tone="good" line={REFERRALS_WORDS.given(sent, name)} />
       )}
-      {give.isError && <AppNotice tone="bad" line={REFERRALS_WORDS.giveFailed} />}
+      {(give.isError || (toAnswer && !sending)) && <AppNotice tone="bad" line={REFERRALS_WORDS.giveFailed} />}
       <AppButton kind="quiet" onClick={onDone}>
         {CLOSE}
       </AppButton>

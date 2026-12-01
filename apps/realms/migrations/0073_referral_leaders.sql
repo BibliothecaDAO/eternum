@@ -32,7 +32,7 @@ create table "referral_bank" (
   "fragments" integer,
   "chain_id" text not null,
   "game_id" integer not null,
-  "status" text not null default 'pending' check ("status" in ('pending', 'done')),
+  "status" text not null default 'pending' check ("status" in ('pending', 'done', 'refunded')),
   "created_at" integer not null
 );
 

@@ -134,14 +134,17 @@ holds only while the bank covers it.
   `LEADER_SEAL_CODES` Ancient Seal gift codes in the open Season game, ids `leader:<realmsId>:<n>` (once, however often
   it is sent; `409 no_season_game` while none is open). `DELETE` with the same body ends it: they earn and gift no more,
   and what they earned stays on the cash-out list.
-- `GET /api/shares/friends` answers a leader's `leader: {bands, earnedCents, leftCents, open, codes}` (`bands`: the
-  friends counted in each band; `codes`: the events of their own codes in `GET /api/seal-code/gifted`) beside their
-  friends.
-- `POST /api/referrals/gifts` (signed in, `{friend, fragments, id}`): a leader gives one of their own friends (`friend`,
-  the id the friends list gave) a shop bundle of Fragments (`STORE_PRODUCTS`), paid from the bank at `leaderGiftCents`
-  (half the shop's price), under `gift:<leader>:<id>`. The debit lands first; a relay that cannot take the credit yet
-  leaves it for the minute cron to send again under the same id, and one that refuses it for good gives the bank back.
-  No gift once their Season game is closed (`409 season_closed`).
+- `GET /api/shares/friends` answers a leader's `leader: {bands, earnedCents, leftCents, gifts, open, codes}` (`bands`:
+  the friends counted in each band; `gifts`: how many gifts they have made; `codes`: the events of their own codes in
+  `GET /api/seal-code/gifted`) beside their friends.
+- `POST /api/referrals/gifts` (signed in, `{friend, fragments, after}`): a leader gives one of their own friends
+  (`friend`, the id the friends list gave) a shop bundle of Fragments (`STORE_PRODUCTS`), paid from the bank at
+  `leaderGiftCents` (half the shop's price). `after` is the bank's `gifts` the leader gave from, and the gift is
+  `gift:<leader>:<after+1>`: the same request sent again, from another tab or after a lost answer, is that same gift,
+  and another gift from the same `gifts` answers `409 bank_moved`. The debit lands first; a relay that cannot take the
+  credit yet leaves it for the minute cron to send again under the same id, and one that refuses it for good gives the
+  bank back (`refunded`; its number is not used again, `409 gift_refused`). No gift once their Season game is closed
+  (`409 season_closed`).
 - `GET /api/operator/referral-cashouts` (operator token): each leader, removed ones included, with their season's
   `chainId` and `gameId`, `leftCents`, payout `wallet`, counted `friends` and whether they were `paid`, in `currency`
   (`LEADER_PAYOUT_CURRENCY`, 1 cent = 1 cent of it). Counted friends passed the browser and mailbox checks above. `POST`

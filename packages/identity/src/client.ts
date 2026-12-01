@@ -325,6 +325,7 @@ const leaderBankFields = {
   bands: Schema.Array(Schema.Number),
   earnedCents: Schema.Number,
   leftCents: Schema.Number,
+  gifts: Schema.Number,
 };
 const leaderBankSchema = Schema.Struct({
   ...leaderBankFields,
@@ -345,6 +346,11 @@ const invitedFriendsSchema = Schema.Struct({
   leader: Schema.NullOr(leaderBankSchema),
 });
 export type InvitedFriends = typeof invitedFriendsSchema.Type;
+export interface LeaderGift {
+  friend: number;
+  fragments: number;
+  after: number;
+}
 const leaderGiftSchema = Schema.Struct({
   id: Schema.String,
   fragments: Schema.Number,
@@ -919,7 +925,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
   const invitedFriends = async (): Promise<InvitedFriends> =>
     readJson(await request("/shares/friends", { method: "GET", cache: "no-store" }), decode(invitedFriendsSchema));
 
-  const giveFragments = async (gift: { friend: number; fragments: number; id: string }) =>
+  const giveFragments = async (gift: LeaderGift) =>
     readJson(
       await request("/referrals/gifts", { method: "POST", body: JSON.stringify(gift) }),
       decode(leaderGiftSchema),

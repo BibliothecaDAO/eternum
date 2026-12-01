@@ -398,6 +398,7 @@ const LAB_LEADER_BANK: LeaderBank = {
   bands: LAB_LEADER_BANDS,
   earnedCents: leaderEarnedCents(LAB_LEADER_BANDS),
   leftCents: leaderEarnedCents(LAB_LEADER_BANDS) - 1_250,
+  gifts: 5,
 };
 
 const labInviteOf = (screen: LabScreen, order: number | null) => {
@@ -424,9 +425,9 @@ const answerIdentity = (screen: LabScreen) => {
     friends: LAB_SHARE_TALLIES[screen] ? LAB_INVITED_FRIENDS : [],
     leader: bank,
   });
-  identityClient.giveFragments = async ({ fragments, id }) => {
-    bank = bank && { ...bank, leftCents: bank.leftCents - leaderGiftCents(fragments) };
-    return { id, fragments, bank: bank! };
+  identityClient.giveFragments = async ({ fragments, after }) => {
+    bank = bank && { ...bank, leftCents: bank.leftCents - leaderGiftCents(fragments), gifts: after + 1 };
+    return { id: `gift:lab:${after + 1}`, fragments, bank: bank! };
   };
   const baseIntent = labOrderIntent(screen);
   let intent =

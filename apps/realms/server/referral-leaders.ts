@@ -23,6 +23,7 @@ interface LeaderBank {
   bands: number[];
   earnedCents: number;
   leftCents: number;
+  gifts: number;
 }
 
 interface LeaderJoin {
@@ -43,7 +44,7 @@ interface BankEntry {
 }
 
 interface StoredEntry extends BankEntry {
-  status: "pending" | "done";
+  status: "pending" | "done" | "refunded";
 }
 
 export interface LeaderOperatorWorld extends Pick<ShareWorld, "db" | "seasonGames"> {
@@ -61,7 +62,7 @@ export interface LeaderFriendsWorld extends ShareWorld {
 }
 
 const HEX_ID = /^0x[0-9a-f]{1,64}$/i;
-const GIFT_ID = /^[A-Za-z0-9-]{8,64}$/;
+const SPENT_CENTS = `COALESCE(SUM(CASE WHEN "status" = 'refunded' THEN 0 ELSE "cents" END), 0)`;
 
 const ENTRY_COLUMNS = `"id", "leader", "kind", "cents", "friend", "fragments", "chain_id" AS "chainId", "game_id" AS "gameId", "status"`;
 
@@ -215,27 +216,30 @@ export const createLeaderStore = (db: D1Database) => {
   const bankOf = async (leader: string, season: NamedGame): Promise<LeaderBank> => {
     const row = await db
       .prepare(
-        `SELECT COALESCE(SUM("cents"), 0) AS "spent" FROM "referral_bank"
-         WHERE "leader" = ? AND "chain_id" = ? AND "game_id" = ?`,
+        `SELECT ${SPENT_CENTS} AS "spent",
+           (SELECT COUNT(*) FROM "referral_bank" WHERE "leader" = ?1 AND "kind" = 'gift') AS "gifts"
+         FROM "referral_bank" WHERE "leader" = ?1 AND "chain_id" = ?2 AND "game_id" = ?3`,
       )
       .bind(leader, season.chainId, season.gameId)
-      .first<{ spent: number }>();
+      .first<{ spent: number; gifts: number }>();
     if (!row) throw new Error("leader_bank_unanswered");
     const places = await placesOf(leader, season);
     const bands = LEADER_BAND_CENTS.map((_, band) => places.filter((place) => leaderBandOf(place) === band).length);
     const earnedCents = (await termOf(leader, season))?.fixedCents ?? leaderEarnedCents(bands);
-    return { bands, earnedCents, leftCents: Math.max(0, earnedCents - row.spent) };
+    return { bands, earnedCents, leftCents: Math.max(0, earnedCents - row.spent), gifts: row.gifts };
   };
 
-  const debit = async (entry: BankEntry, now: number) => {
+  const debit = async (entry: BankEntry, now: number, giftsBefore: number | null = null) => {
     const { earnedCents } = await bankOf(entry.leader, entry);
     await db
       .prepare(
         `INSERT OR IGNORE INTO "referral_bank"
            ("id", "leader", "kind", "cents", "friend", "fragments", "chain_id", "game_id", "created_at")
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
-         WHERE ?10 - (SELECT COALESCE(SUM("cents"), 0) FROM "referral_bank"
-                      WHERE "leader" = ?2 AND "chain_id" = ?7 AND "game_id" = ?8) >= ?4`,
+         WHERE ?10 - (SELECT ${SPENT_CENTS} FROM "referral_bank"
+                      WHERE "leader" = ?2 AND "chain_id" = ?7 AND "game_id" = ?8) >= ?4
+           AND (?11 IS NULL
+                OR ?11 = (SELECT COUNT(*) FROM "referral_bank" WHERE "leader" = ?2 AND "kind" = 'gift'))`,
       )
       .bind(
         entry.id,
@@ -248,6 +252,7 @@ export const createLeaderStore = (db: D1Database) => {
         entry.gameId,
         now,
         earnedCents,
+        giftsBefore,
       )
       .run();
     return entryOf(entry.id);
@@ -275,7 +280,10 @@ export const createLeaderStore = (db: D1Database) => {
       .first()) !== null;
 
   const refund = (id: string) =>
-    db.prepare(`DELETE FROM "referral_bank" WHERE "id" = ? AND "status" = 'pending'`).bind(id).run();
+    db
+      .prepare(`UPDATE "referral_bank" SET "status" = 'refunded' WHERE "id" = ? AND "status" = 'pending'`)
+      .bind(id)
+      .run();
 
   const markDone = (id: string) =>
     db.prepare(`UPDATE "referral_bank" SET "status" = 'done' WHERE "id" = ?`).bind(id).run();
@@ -407,7 +415,7 @@ export async function handleLeaderGift(leader: string, request: Request, world: 
   if (!friend) return json({ error: "friend_unknown" }, 404);
   if (!(await isOpen(world, season))) return json({ error: "season_closed" }, 409);
   const entry: BankEntry = {
-    id: `gift:${leader}:${gift.id}`,
+    id: `gift:${leader}:${gift.after + 1}`,
     leader,
     kind: "gift",
     cents: leaderGiftCents(gift.fragments),
@@ -416,9 +424,10 @@ export async function handleLeaderGift(leader: string, request: Request, world: 
     chainId: season.chainId,
     gameId: season.gameId,
   };
-  const held = await store.debit(entry, world.now());
+  const held = await store.debit(entry, world.now(), gift.after);
   if (!held) return json({ error: "bank_short" }, 409);
-  if (!isSameGift(held, entry)) return json({ error: "gift_id_taken" }, 409);
+  if (!isSameGift(held, entry)) return json({ error: "bank_moved" }, 409);
+  if (held.status === "refunded") return json({ error: "gift_refused" }, 409);
   const refused = held.status === "done" ? null : await sendGift(world, store, held);
   if (refused) return refused;
   return json({ id: held.id, fragments: held.fragments, bank: await store.bankOf(leader, season) });
@@ -585,10 +594,10 @@ const readSeason = (raw: unknown): NamedGame | null => {
   return { chainId, gameId };
 };
 
-const readGift = (raw: unknown): { friend: number; fragments: number; id: string } | null => {
-  const { friend, fragments, id } = (raw ?? {}) as Record<string, unknown>;
+const readGift = (raw: unknown): { friend: number; fragments: number; after: number } | null => {
+  const { friend, fragments, after } = (raw ?? {}) as Record<string, unknown>;
   if (typeof friend !== "number" || !Number.isSafeInteger(friend) || friend < 1) return null;
   if (typeof fragments !== "number" || !isStoreFragmentBundle(fragments)) return null;
-  if (typeof id !== "string" || !GIFT_ID.test(id)) return null;
-  return { friend, fragments, id };
+  if (typeof after !== "number" || !Number.isSafeInteger(after) || after < 0) return null;
+  return { friend, fragments, after };
 };

@@ -3909,10 +3909,17 @@ describe("shared links", () => {
   const friendsOf = async (who: Awaited<ReturnType<typeof player>>) =>
     (await (await who.browser.request("/api/shares/friends")).json()) as {
       friends: { id: number; name: string | null }[];
-      leader: { bands: number[]; earnedCents: number; leftCents: number; open: boolean; codes: string[] } | null;
+      leader: {
+        bands: number[];
+        earnedCents: number;
+        leftCents: number;
+        gifts: number;
+        open: boolean;
+        codes: string[];
+      } | null;
     };
-  const give = async (who: Awaited<ReturnType<typeof player>>, friend: number, fragments: number, id: string) => {
-    const response = await who.browser.request("/api/referrals/gifts", { body: { friend, fragments, id } });
+  const give = async (who: Awaited<ReturnType<typeof player>>, friend: number, fragments: number, after: number) => {
+    const response = await who.browser.request("/api/referrals/gifts", { body: { friend, fragments, after } });
     return [response.status, await response.json()] as [number, any];
   };
   const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -4056,7 +4063,7 @@ describe("shared links", () => {
     await leaderCron();
     const friend = async () => (await friendsOf(leader)).friends[0]!.id;
     const stays = await friend();
-    for (const id of ["gift-below-01", "gift-below-02"]) expect((await give(leader, stays, 100, id))[0]).toBe(200);
+    for (const after of [0, 1]) expect((await give(leader, stays, 100, after))[0]).toBe(200);
     await deleteAccountOf(brought.realmsIds[0]!);
     await leaderCron();
     relay.mockClear();
@@ -4066,15 +4073,15 @@ describe("shared links", () => {
       leftCents: 0,
       open: true,
     });
-    expect((await give(leader, stays, 100, "gift-below-03"))[1]).toEqual({ error: "bank_short" });
+    expect((await give(leader, stays, 100, 2))[1]).toEqual({ error: "bank_short" });
     glory.set(brought.accounts[1]!, FRIEND_GLORY);
     publishRace();
     await leaderCron();
-    expect((await give(leader, stays, 100, "gift-below-04"))[1]).toEqual({ error: "bank_short" });
+    expect((await give(leader, stays, 100, 2))[1]).toEqual({ error: "bank_short" });
     glory.set(brought.accounts[2]!, FRIEND_GLORY);
     publishRace();
     await leaderCron();
-    expect((await give(leader, stays, 100, "gift-below-05"))[1].bank).toMatchObject({
+    expect((await give(leader, stays, 100, 2))[1].bank).toMatchObject({
       earnedCents: 200,
       leftCents: 50,
     });
@@ -4173,7 +4180,7 @@ describe("shared links", () => {
     paidFriends.earn(1);
     await leaderCron();
     const stays = (await friendsOf(below)).friends[0]!.id;
-    expect((await give(below, stays, 100, "gift-out-0001"))[0]).toBe(200);
+    expect((await give(below, stays, 100, 0))[0]).toBe(200);
     await deleteAccountOf(belowFriends.realmsIds[0]!, Date.now() - 60_000);
     await closeSeason();
     expect(await cashouts(below.realmsId)).toEqual([409, { error: "nothing_left" }]);
@@ -4359,25 +4366,25 @@ describe("shared links", () => {
     expect(strangersFriend.realmsId).not.toBe(friend.realmsId);
 
     relay.mockClear();
-    expect((await give(leader, friendId, 500, "gift-one-0001"))[1]).toEqual({ error: "bank_short" });
-    expect((await give(leader, friendId, 250, "gift-one-0001"))[0]).toBe(400);
-    expect((await give(leader, strangersFriendId, 100, "gift-one-0001"))[0]).toBe(404);
-    expect((await give(stranger, strangersFriendId, 100, "gift-one-0001"))[1]).toEqual({ error: "not_leader" });
+    expect((await give(leader, friendId, 500, 0))[1]).toEqual({ error: "bank_short" });
+    expect((await give(leader, friendId, 250, 0))[0]).toBe(400);
+    expect((await give(leader, strangersFriendId, 100, 0))[0]).toBe(404);
+    expect((await give(stranger, strangersFriendId, 100, 0))[1]).toEqual({ error: "not_leader" });
     const left = 100 - leaderGiftCents(100);
     for (const _ of [1, 2])
-      expect(await give(leader, friendId, 100, "gift-one-0001")).toEqual([
+      expect(await give(leader, friendId, 100, 0)).toEqual([
         200,
         {
-          id: `gift:${leader.realmsId}:gift-one-0001`,
+          id: `gift:${leader.realmsId}:1`,
           fragments: 100,
-          bank: { bands: [1, 0, 0], earnedCents: 100, leftCents: left },
+          bank: { bands: [1, 0, 0], earnedCents: 100, leftCents: left, gifts: 1 },
         },
       ]);
     expect(fragmentCredits()).toEqual([
-      { id: `gift:${leader.realmsId}:gift-one-0001`, realmsId: friend.realmsId, chainId, gameId, amount: 100 },
+      { id: `gift:${leader.realmsId}:1`, realmsId: friend.realmsId, chainId, gameId, amount: 100 },
     ]);
-    await give(leader, friendId, 100, "gift-two-0002");
-    expect((await give(leader, friendId, 100, "gift-three-0003"))[1]).toEqual({ error: "bank_short" });
+    await give(leader, friendId, 100, 1);
+    expect((await give(leader, friendId, 100, 2))[1]).toEqual({ error: "bank_short" });
 
     await closeSeason();
     expect(await cashouts(leader.realmsId)).toEqual([409, { error: "nothing_left" }]);
@@ -4403,14 +4410,63 @@ describe("shared links", () => {
     const left = 100 - leaderGiftCents(100);
     relay.mockClear();
     relay.mockResolvedValueOnce(Response.json({ error: "settlement_not_open" }, { status: 503 }));
-    expect((await give(leader, id, 100, "gift-retry-01"))[1].bank.leftCents).toBe(left);
+    expect((await give(leader, id, 100, 0))[1].bank.leftCents).toBe(left);
     await deliverLeaderGifts(leaderWorld());
     await deliverLeaderGifts(leaderWorld());
-    const sent = `gift:${leader.realmsId}:gift-retry-01`;
+    const sent = `gift:${leader.realmsId}:1`;
     expect(fragmentCredits().map((credit) => credit.id)).toEqual([sent, sent]);
     relay.mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }));
-    expect(await give(leader, id, 100, "gift-refused-01")).toEqual([409, { error: "game_ended" }]);
-    expect((await friendsOf(leader)).leader?.leftCents).toBe(left);
+    expect(await give(leader, id, 100, 1)).toEqual([409, { error: "game_ended" }]);
+    expect((await friendsOf(leader)).leader).toMatchObject({ leftCents: left, gifts: 2 });
+    expect(await give(leader, id, 100, 1)).toEqual([409, { error: "gift_refused" }]);
+    expect((await give(leader, id, 100, 2))[1]).toMatchObject({ id: `gift:${leader.realmsId}:3`, bank: { gifts: 3 } });
+    expect(fragmentCredits().map((credit) => credit.id)).toEqual([
+      sent,
+      sent,
+      `gift:${leader.realmsId}:2`,
+      `gift:${leader.realmsId}:3`,
+    ]);
+  });
+
+  it("pays one gift once, however often it is sent from the same bank: after a lost answer, twice at once, or from a second tab", async () => {
+    const leader = await player("leader-once");
+    await leaders("POST", leader.realmsId);
+    const code = await inviteCode(leader);
+    for (const name of ["once-one", "once-two"]) (await joinBy(code, name)).earn(FRIEND_GLORY);
+    await leaderCron();
+    const { friends, leader: bank } = await friendsOf(leader);
+    expect(bank).toMatchObject({ leftCents: 200, gifts: 0 });
+    const [first, second] = friends.map(({ id }) => id);
+    relay.mockClear();
+    const answers = await Promise.all([1, 2, 3].map(() => give(leader, first!, 100, 0)));
+    answers.push(await give(leader, first!, 100, 0));
+    expect(answers.map(([status, { id }]) => [status, id])).toEqual(
+      answers.map(() => [200, `gift:${leader.realmsId}:1`]),
+    );
+    expect(new Set(fragmentCredits().map((credit) => credit.id))).toEqual(new Set([`gift:${leader.realmsId}:1`]));
+    const paid = { leftCents: 200 - leaderGiftCents(100), gifts: 1 };
+    expect((await friendsOf(leader)).leader).toMatchObject(paid);
+    expect(await give(leader, second!, 100, 0)).toEqual([409, { error: "bank_moved" }]);
+    expect(await give(leader, first!, 250, 0)).toEqual([400, { error: "invalid_gift" }]);
+    expect((await friendsOf(leader)).leader).toMatchObject(paid);
+    expect((await give(leader, first!, 100, 1))[1].bank).toMatchObject({ leftCents: 100, gifts: 2 });
+  });
+
+  it("gives nothing under a gift's old name, or from a bank the leader has not seen", async () => {
+    const leader = await player("leader-names");
+    await leaders("POST", leader.realmsId);
+    const friend = await joinBy(await inviteCode(leader), "leader-names-friend");
+    friend.earn(FRIEND_GLORY);
+    await leaderCron();
+    const { id } = (await friendsOf(leader)).friends[0]!;
+    relay.mockClear();
+    const unnamed = await leader.browser.request("/api/referrals/gifts", {
+      body: { friend: id, fragments: 100, id: "gift-old-0001" },
+    });
+    expect(unnamed.status).toBe(400);
+    expect((await give(leader, id, 100, 7))[0]).toBe(409);
+    expect(fragmentCredits()).toEqual([]);
+    expect((await friendsOf(leader)).leader).toMatchObject({ leftCents: 100, gifts: 0 });
   });
 
   it("deletes with an account every table column tied to it, but for the ones a deletion keeps by name", async () => {
@@ -4462,7 +4518,7 @@ describe("shared links", () => {
     await leaderCron();
     const id = (await friendsOf(leader)).friends.find(({ name }) => name === null)!.id;
     relay.mockResolvedValueOnce(Response.json({ error: "settlement_not_open" }, { status: 503 }));
-    expect((await give(leader, id, 100, "gift-left-0001"))[1].bank.leftCents).toBe(150);
+    expect((await give(leader, id, 100, 0))[1].bank.leftCents).toBe(150);
     const user = await env.DB.prepare('SELECT * FROM "user" WHERE "realmsId" = ?').bind(friend.realmsId).first<User>();
     await env.DB.batch(accountDeletion(env.DB, user!, friend.realmsId, Date.now()));
     await deliverLeaderGifts(leaderWorld());
@@ -4473,7 +4529,7 @@ describe("shared links", () => {
       leftCents: 100,
       open: true,
     });
-    expect(await give(leader, id, 100, "gift-left-0002")).toEqual([404, { error: "friend_unknown" }]);
+    expect(await give(leader, id, 100, 1)).toEqual([404, { error: "friend_unknown" }]);
   });
 
   it("stops a leader's gifts once no Season game is open", async () => {
@@ -4484,6 +4540,6 @@ describe("shared links", () => {
     await leaderCron();
     const { id } = (await friendsOf(leader)).friends[0]!;
     withoutSeasonGame();
-    expect(await give(leader, id, 100, "gift-closed-01")).toEqual([409, { error: "season_closed" }]);
+    expect(await give(leader, id, 100, 0)).toEqual([409, { error: "season_closed" }]);
   });
 });
