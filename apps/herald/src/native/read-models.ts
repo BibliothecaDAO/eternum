@@ -55,6 +55,7 @@ export const FINALIZED_GAME_MODELS: ReadonlySet<string> = new Set([
   "Structure",
   "RealmSkin",
   "Seal",
+  "GiftSealPurchase",
   "TileOccupancy",
   "PlayerEntry",
   "AspectRules",
