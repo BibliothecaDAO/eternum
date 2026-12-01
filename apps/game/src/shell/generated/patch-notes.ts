@@ -23,6 +23,12 @@ export const patchNotes = [
         },
         {
           "kind": "new",
+          "icon": "lords",
+          "title": "Payout wallets wait a day",
+          "line": "A payout wallet is paid once linked for 24 hours, your first wallet too. One that replaces another also waits 24 hours from its first payout request."
+        },
+        {
+          "kind": "new",
           "icon": "book",
           "title": "What's new",
           "line": "Every release is written out in full, newest first. Open it from Settings in You, or from the Menu in a game."
@@ -170,14 +176,14 @@ export const patchNotes = [
           "group": "Shop and Fragments",
           "icon": "final-seal",
           "title": "The Seal pays back",
-          "line": "With the Ancient Seal, each daily quest pays 50% more Labor and Essence and 20 Fragments, and your Realm wears the Season 1 skin. Gift a Seal with a pass code."
+          "line": "With the Ancient Seal, each daily quest pays 50% more Labor and Essence and 20 Fragments, and your Realm wears the Season 1 skin. Gift an Ancient Seal to a friend with a code."
         },
         {
           "kind": "new",
           "group": "Shop and Fragments",
           "icon": "final-seal",
           "title": "Seals before the start",
-          "line": "The Ancient Seal and gift Seals sell for Fragments before the season starts; Stamina Refills, Oath Rerolls and Fill Relics wait for the start."
+          "line": "The Ancient Seal, for you or as a gift, sells for Fragments before the season starts; Stamina Refills, Oath Rerolls and Fill Relics wait for the start."
         },
         {
           "kind": "new",
