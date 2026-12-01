@@ -1,5 +1,6 @@
 import { configManager } from "@bibliothecadao/eternum";
 import {
+  nativeFragmentConstants,
   SHOP_ITEM_PRICE,
   SHOP_PACK_CONTENTS,
   SHOP_PACK_IDS,
@@ -8,67 +9,98 @@ import {
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import { FRAGMENT_CENTS } from "@bibliothecadao/types";
+import { FRAGMENT_CENTS, RealmLevels } from "@bibliothecadao/types";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { REALM_SKINS, realmSkinIcon } from "@/three/cosmetics/realm-skins";
+import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
+import type { IconMeaning } from "@/ui/design-system/icon";
+import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 export const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
-
-export const welcomePackSummary = (questBonusPercent: number | null): string => {
-  const content = SHOP_PACK_CONTENTS.Welcome;
-  return SHOP_WORDS.welcomeSummary(
-    content.fragments,
-    packItemCount("Welcome", "StaminaRefill"),
-    packItemCount("Welcome", "OathReroll"),
-    content.boostDays,
-    questBonusPercent,
-    content.dailyDripFragments,
-  );
-};
 
 export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = SHOP_PACK_IDS.filter(
   (packId): packId is Exclude<ShopPackId, "Welcome"> => !SHOP_PACK_CONTENTS[packId].onceOnly,
 );
 
-const packItemCount = (packId: ShopPackId, kind: ShopItemKind): number =>
-  SHOP_PACK_CONTENTS[packId].items.find((entry) => entry.kind === kind)?.count ?? 0;
+export interface OfferItem {
+  readonly icon: IconMeaning;
+  readonly line: string;
+}
 
-const SHOP_PACK_DETAIL = {
-  Expedition: () =>
-    SHOP_WORDS.packExpeditionDetail(
-      packItemCount("Expedition", "StaminaRefill"),
-      packItemCount("Expedition", "OathReroll"),
-      packItemCount("Expedition", "FillRelics"),
-    ),
-  Refills10: () => {
-    const qty = packItemCount("Refills10", "StaminaRefill");
-    return SHOP_WORDS.packRefillsDetail(qty, Math.round(SHOP_PACK_PRICE_CENTS.Refills10 / qty));
-  },
-  Rerolls10: () => {
-    const qty = packItemCount("Rerolls10", "OathReroll");
-    return SHOP_WORDS.packRerollsDetail(qty, Math.round(SHOP_PACK_PRICE_CENTS.Rerolls10 / qty));
-  },
-  FillRelics10: () => {
-    const qty = packItemCount("FillRelics10", "FillRelics");
-    return SHOP_WORDS.packFillRelicsDetail(qty, Math.round(SHOP_PACK_PRICE_CENTS.FillRelics10 / qty));
-  },
-} as const satisfies Record<Exclude<ShopPackId, "Welcome">, () => string>;
+type ShopPurchase = { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: ShopPackId };
 
-export const shopPackDetail = (packId: Exclude<ShopPackId, "Welcome">): string => SHOP_PACK_DETAIL[packId]();
+const SEASON_ONE_REALM_SKINS = REALM_SKINS.filter((skin) => skin.family === "season-1");
 
-const packItemValueCents = (packId: ShopPackId): number =>
-  (SHOP_PACK_CONTENTS[packId].fragments +
-    SHOP_PACK_CONTENTS[packId].items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0)) *
-  FRAGMENT_CENTS;
+const questBonusItem = (percent: number | null, line: (percent: number) => string): OfferItem[] =>
+  percent !== null && percent > 0 ? [{ icon: "reward", line: line(percent) }] : [];
+
+const packItems = (packId: ShopPackId, questBonusPercent: number | null): readonly OfferItem[] => {
+  const content = SHOP_PACK_CONTENTS[packId];
+  const days = content.boostDays;
+  return [
+    ...(content.fragments > 0
+      ? [
+          {
+            icon: "fragment" as const,
+            line: FRAGMENTS_PAGE_WORDS.pack(content.fragments),
+          },
+        ]
+      : []),
+    ...content.items.map(({ kind, count }) => ({
+      icon: shopItemMeaning(kind),
+      line: SHOP_WORDS.itemCount(kind, count),
+    })),
+    ...(days > 0 ? questBonusItem(questBonusPercent, (percent) => SHOP_WORDS.welcomeBoost(days, percent)) : []),
+    ...(content.dailyDripFragments > 0
+      ? [
+          {
+            icon: "fragment" as const,
+            line: SHOP_WORDS.welcomeDrip(days, content.dailyDripFragments),
+          },
+        ]
+      : []),
+  ];
+};
+
+const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
+  ...questBonusItem(questBonusPercent, SHOP_WORDS.questBonus),
+  {
+    icon: "fragment",
+    line: SHOP_WORDS.sealDailyDrip(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS),
+  },
+  {
+    icon: realmSkinIcon(SEASON_ONE_REALM_SKINS[0]!, RealmLevels.Kingdom),
+    line: SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length),
+  },
+];
+
+export const purchaseItems = (purchase: ShopPurchase, questBonusPercent: number | null): readonly OfferItem[] =>
+  purchase.kind === "seal" ? sealItems(questBonusPercent) : packItems(purchase.packId, questBonusPercent);
+
+export const packHoldsSeveralKinds = (packId: ShopPackId): boolean =>
+  SHOP_PACK_CONTENTS[packId].items.length + (SHOP_PACK_CONTENTS[packId].fragments > 0 ? 1 : 0) > 1;
+
+export const packContents = (packId: ShopPackId): readonly { kind: ShopItemKind; count: number }[] =>
+  SHOP_PACK_CONTENTS[packId].items;
+
+export const packRetailCents = (packId: ShopPackId): number => {
+  const content = SHOP_PACK_CONTENTS[packId];
+  const items = content.items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
+  return (content.fragments + items + content.dailyDripFragments * content.boostDays) * FRAGMENT_CENTS;
+};
 
 export const packSavingsPercent = (packId: ShopPackId): number | null => {
-  const retail = packItemValueCents(packId);
+  const retail = packRetailCents(packId);
   const price = SHOP_PACK_PRICE_CENTS[packId];
   if (retail <= price || retail === 0) return null;
   return Math.round(((retail - price) / retail) * 100);
 };
+
+export const BEST_VALUE_PACK: ShopPackId = REPEATABLE_SHOP_PACKS.reduce((best, packId) =>
+  (packSavingsPercent(packId) ?? 0) > (packSavingsPercent(best) ?? 0) ? packId : best,
+);
 
 const readAccountItemCount = (
   store: Pick<NativeFactStore, "get">,
@@ -93,9 +125,6 @@ export const readPackClaimed = (
   account: bigint,
   packId: ShopPackId,
 ): boolean => store.get("PackClaimed", { game_id: gameId, account, pack_id: packId })?.claimed === true;
-
-export const readQuestBoostExpiresAt = (store: Pick<NativeFactStore, "get">, gameId: number, account: bigint): number =>
-  Number(store.get("QuestBoost", { game_id: gameId, account })?.expires_at ?? 0n);
 
 export const readGiftSealPurchaseCount = (
   store: Pick<NativeFactStore, "rows">,

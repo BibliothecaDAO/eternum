@@ -137,6 +137,10 @@ it("serves the player's Fragments and Ancient Seal per game, keeping positive ba
       { game_id: 2, account: "0x444", balance: 0n },
     ],
     Seal: [{ game_id: 1, account: "0x111", granted_at: 25n }],
+    PackClaimed: [
+      { game_id: 1, account: "0x222", pack_id: new CairoCustomEnum({ Welcome: {} }), claimed: true },
+      { game_id: 1, account: "0x111", pack_id: new CairoCustomEnum({ Expedition: {} }), claimed: true },
+    ],
   };
   const fold = {
     modelRows: (model: string) =>
@@ -153,6 +157,11 @@ it("serves the player's Fragments and Ancient Seal per game, keeping positive ba
   expect([state(2, "0x111").fragments, state(2, "0x111").ancient_seal]).toEqual([null, false]);
   expect([state(2, "0x333").fragments, state(2, "0x333").ancient_seal]).toEqual([15, false]);
   expect([state(2, "0x444").fragments, state(2, "0x444").ancient_seal]).toEqual([null, false]);
+  expect([state(1, "0x222").welcome_pack, state(1, "0x111").welcome_pack, state(2, "0x222").welcome_pack]).toEqual([
+    true,
+    false,
+    false,
+  ]);
   rows.GameRelease = [];
   expect(state(1, "0x111").fragments).toBe(1_500);
   expect(state(1, "0x222").fragments).toBeNull();

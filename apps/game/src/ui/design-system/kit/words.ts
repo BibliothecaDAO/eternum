@@ -661,8 +661,8 @@ const SHOP_PACK_WORDS = {
 } as const satisfies Record<ShopPackId, string>;
 export const SEAL_CODE_WORDS = {
   title: `Free ${ANCIENT_SEAL}?`,
-  haveCode: `Have an ${ANCIENT_SEAL} code?`,
-  line: "Quest bonus and a Realm skin. One code, one account.",
+  haveCode: "Have a code?",
+  line: `A code gives the ${ANCIENT_SEAL} or the ${SHOP_PACK_WORDS.Welcome}.`,
   label: "Your code",
   placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
   redeem: "Apply",
@@ -1686,38 +1686,25 @@ export const REFILL_FAILED = "Could not use stamina refill.";
 export const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${FRAGMENTS} ${formatExact(held)}`,
-  myBag: "My Bag",
   bagCount: (count: number) => `×${formatExact(count)}`,
   ownedCount: (count: number) => `Owned: ×${formatExact(count)}`,
-  welcomeOnceBadge: "Once only",
-  welcomeHeld: `${SHOP_PACK_WORDS.Welcome} active`,
-  welcomeSummary: (
-    fragments: number,
-    refills: number,
-    rerolls: number,
-    days: number,
-    bonusPercent: number | null,
-    dailyDrip: number,
-  ) =>
-    bonusPercent !== null && bonusPercent > 0
-      ? `${formatExact(fragments)} ${FRAGMENTS} · ${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${formatExact(days)}d +${formatExact(bonusPercent)}% daily quests · +${formatExact(dailyDrip)} ${FRAGMENTS}/day`
-      : `${formatExact(fragments)} ${FRAGMENTS} · ${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${formatExact(days)}d daily quest boost · +${formatExact(dailyDrip)} ${FRAGMENTS}/day`,
-  boostActive: (left: string) => `Quest boost · ${left} left`,
-  packsHeading: "Value Packs",
+  oncePerSeason: "Once per season",
+  owned: "Owned",
+  bestValue: "Best value",
+  itemCount: (kind: ShopItemKind, count: number) => `${formatExact(count)} ${SHOP_ITEM_WORDS[kind].name}`,
+  welcomeBoost: (days: number, percent: number) =>
+    `${formatExact(days)} days of +${formatExact(percent)}% daily quest rewards`,
+  welcomeDrip: (days: number, dailyDrip: number) =>
+    `+${formatCount(dailyDrip, FRAGMENT, FRAGMENTS)} per daily quest for ${formatExact(days)} days`,
+  packsHeading: "Packs",
+  fragmentsHeading: FRAGMENTS,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
-  packExpeditionDetail: (refills: number, rerolls: number, fill: number) =>
-    `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(refills)} · ${SHOP_ITEM_WORDS.OathReroll.short} ×${formatExact(rerolls)} · ${SHOP_ITEM_WORDS.FillRelics.short} ×${formatExact(fill)}`,
-  packRefillsDetail: (qty: number, eachCents: number) =>
-    `${formatExact(qty)}× full refill · ${formatDollars(eachCents)} each`,
-  packRerollsDetail: (qty: number, eachCents: number) =>
-    `${formatExact(qty)}× Oath swap · ${formatDollars(eachCents)} each`,
-  packFillRelicsDetail: (qty: number, eachCents: number) =>
-    `${formatExact(qty)}× Fill Relics · ${formatDollars(eachCents)} each`,
   buying: "Buying…",
   itemFailed: "Could not buy item.",
   giftPass: "Gift Pass Code",
+  giftShort: "Gift",
   gifting: "Creating…",
   giftFailed: `Could not buy gift ${ANCIENT_SEAL}.`,
   giftedCodesTitle: "Your Gift Pass Codes",
@@ -1728,13 +1715,10 @@ export const SHOP_WORDS = {
   copied: "Copied",
   refillItemShort: (held: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(held)}`,
   pass: ANCIENT_SEAL,
-  founderBadge: "S1 Founder",
-  passFor: "Whole season",
   questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
-  sealDailyDrip: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)} / daily quest`,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
+  sealDailyDrip: (fragments: number) => `+${formatCount(fragments, FRAGMENT, FRAGMENTS)} / daily quest`,
   directCheckoutNote: "Priced in dollars · no Fragments needed.",
-  cashOnly: "Priced in dollars",
   fragmentsOnly: `${FRAGMENTS} only`,
   skinsIncluded: (count: number) => `All ${formatCount(count, "Aspect skin", "Aspect skins")}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives this bonus`,
@@ -1742,20 +1726,10 @@ export const SHOP_WORDS = {
   passFailed: `Could not buy ${ANCIENT_SEAL}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
-  held: `You have the ${ANCIENT_SEAL}`,
-  haveCode: "Have a code?",
-  fragmentsLine: (cents: number) => `${formatCount(cents, "cent")} each. Items and the ${ANCIENT_SEAL}.`,
   getFragmentsShort: "+ Get",
   getSealShort: "Get Seal",
-  giftShort: "Gift",
   suppliesHeading: "Match Supplies",
   instantToBag: "Instant to bag",
-  tabs: {
-    featured: "Featured",
-    supplies: "Supplies",
-    packs: "Packs",
-    seal: "Seal",
-  },
   refused: {
     seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
     pack_already_claimed: "You already bought this once-only pack.",
@@ -1768,7 +1742,6 @@ export const SHOP_WORDS = {
 
 export const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${FRAGMENTS}`,
-  buyTab: `Buy ${FRAGMENTS}`,
   unitPrice: (cents: number) => `${formatCount(cents, "cent")} each`,
   selectedLabel: "Selected",
   noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
@@ -1804,14 +1777,10 @@ export const FRAGMENTS_PAGE_WORDS = {
   cancelCheckout: "Choose another amount",
   buyFragmentsInstead: `Buy ${FRAGMENTS} instead`,
   directCheckoutHeading: "Direct checkout",
-  buyDirect: (cents: number) => `Buy · ${formatDollars(cents)}`,
   veLordsSplit: (treasuryLords: number, veLords: number) =>
     `${formatExact(treasuryLords)} LORDS to treasury · ${formatExact(veLords)} LORDS to veLords`,
   sealCardTitle: `The ${ANCIENT_SEAL}`,
-  sealInGameNote: `Activate your ${ANCIENT_SEAL} inside your Realm once you hold enough ${FRAGMENTS}.`,
-  inGameUsesTitle: `In-game ${FRAGMENTS} uses`,
-  inGameItem: (kind: ShopItemKind, cost: number) =>
-    `${SHOP_ITEM_WORDS[kind].name} · ${SHOP_ITEM_WORDS[kind].detail} (${formatCount(cost, FRAGMENT, FRAGMENTS)})`,
+  sealInGameNote: (fragments: number) => `Or ${formatExact(fragments)} ${FRAGMENTS} inside the game`,
   closedTitle: `${FRAGMENTS} shop closed`,
   closedLine: `${FRAGMENTS} purchases and spends are closed right now. You can still use an ${ANCIENT_SEAL} code below.`,
   noLiveSeason: "No live Frontier season right now. Check back when the season opens.",

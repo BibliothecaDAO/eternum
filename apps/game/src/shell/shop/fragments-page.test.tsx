@@ -61,6 +61,7 @@ const directoryGames = vi.hoisted(() => ({
     clock_scale?: number;
     quest_bonus_percent?: number | null;
     clock: { start_main_at: number; end_at: number };
+    player_state?: { ancient_seal: boolean; welcome_pack: boolean; structures: never[]; fragments: number | null };
   }[],
   isError: false,
   error: null as unknown,
@@ -90,17 +91,10 @@ vi.mock("../profile/profile-pages", () => ({
 
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 import { IdentityRequestError } from "@realms-world/identity";
-import {
-  nativeFragmentConstants,
-  SEAL_EARN_BACK_DAYS,
-  SEAL_PRICE_CENTS,
-  SHOP_ITEM_KINDS,
-  SHOP_ITEM_PRICE,
-  SHOP_PACK_PRICE_CENTS,
-} from "@bibliothecadao/eternum/game-client";
+import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
-import { WELCOME_PACK_HERO_URL } from "@/ui/design-system/domain-icon-meaning";
-import { REPEATABLE_SHOP_PACKS, shopPackDetail, welcomePackSummary } from "@/ui/features/frontier/value/shop-items";
+import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
+import { packContents, REPEATABLE_SHOP_PACKS, purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet } from "@/ui/modules/identity/test-wallet";
 
 import { setViewportWidth } from "../frame/test-viewport";
@@ -110,7 +104,6 @@ import { lordsOf } from "../value/ledger";
 import { FragmentsPage } from "./fragments-page";
 import { FRAGMENTS_PATH } from "./fragments-route";
 import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "./in-game-checkout-store";
-import { SEASON_ONE_REALM_SKINS } from "./season-one-skins";
 import { InGameShopCheckoutHost } from "./shop-checkout-drawer";
 import {
   CLOSE,
@@ -392,39 +385,36 @@ it("resolves the active Frontier season on /shop, offers only the 3 preset Fragm
   const page = await mount("/shop");
   await vi.waitFor(() => expect(page.querySelector('[data-gifted-code="GIFT9999"]')).not.toBeNull());
   expect(page.querySelector('[data-gifted-code="GIFT9999"]')?.textContent).toContain(SHOP_WORDS.giftCodeReady);
-  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain("The Ancient Seal");
-  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.questBonus(50));
-  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(
-    SHOP_WORDS.sealDailyDrip(nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS),
+  const seal = page.querySelector('[data-shop-offer="seal"]');
+  const welcome = page.querySelector('[data-shop-offer="Welcome"]');
+  expect(seal?.textContent).toContain(SHOP_WORDS.pass);
+  for (const perk of purchaseItems({ kind: "seal" }, 50)) expect(seal?.textContent).toContain(perk.line);
+  for (const perk of purchaseItems({ kind: "pack", packId: "Welcome" }, 50))
+    expect(welcome?.textContent).toContain(perk.line);
+  expect(seal?.textContent).toContain(SHOP_WORDS.oncePerSeason);
+  expect(seal?.textContent).toContain(FRAGMENTS_PAGE_WORDS.sealInGameNote(nativeFragmentConstants.SEAL_FRAGMENTS));
+  expect(welcome?.textContent).toContain(SHOP_WORDS.oncePerSeason);
+  expect(page.querySelector("[data-shop-spend]")?.textContent).not.toContain("Founder");
+  expect(welcome?.querySelector("img")?.getAttribute("src")).toBe(shopPackArt("Welcome"));
+  expect(seal?.querySelector("img")?.getAttribute("src")).toBe(SEAL_ART_URL);
+  expect(page.querySelector('[data-shop-pack="FillRelics10"] img')?.getAttribute("src")).toBe(
+    shopPackArt("FillRelics10"),
   );
-  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS));
-  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.directCheckoutNote);
-  expect(page.querySelector("[data-app-welcome-pack]")?.textContent).toContain(welcomePackSummary(50));
-  expect(page.querySelector("[data-shop-spend]")?.textContent).toContain(
-    SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length),
-  );
-  expect(page.querySelector<HTMLImageElement>("[data-app-welcome-pack] img")?.getAttribute("src")).toBe(
-    WELCOME_PACK_HERO_URL,
-  );
-  expect(
-    page.querySelector<HTMLImageElement>('[data-app-shop-pack="FillRelics10"] img')?.getAttribute("src"),
-  ).toContain("pack-fill-relics-10");
-  expect(page.querySelectorAll("[data-app-shop-singles] [data-direct-buy]")).toHaveLength(0);
   expect(page.querySelector('[data-direct-buy="seal"]')).not.toBeNull();
   expect(page.querySelector('[data-direct-buy="pack:Welcome"]')).not.toBeNull();
   for (const packId of REPEATABLE_SHOP_PACKS) {
     expect(page.querySelector(`[data-direct-buy="pack:${packId}"]`)).not.toBeNull();
   }
-  const catalogText = page.querySelector("[data-app-shop-catalog]")?.textContent ?? "";
+  const catalog = page.querySelector("[data-app-shop-packs]");
   for (const packId of REPEATABLE_SHOP_PACKS) {
-    expect(catalogText).toContain(SHOP_WORDS.packs[packId]);
-    expect(catalogText).toContain(shopPackDetail(packId));
+    expect(catalog?.querySelector(`[data-shop-pack="${packId}"]`)?.textContent).toContain(SHOP_WORDS.packs[packId]);
   }
-  const singlesText = page.querySelector("[data-app-shop-singles]")?.textContent ?? "";
-  for (const kind of SHOP_ITEM_KINDS) {
-    expect(singlesText).toContain(FRAGMENTS_PAGE_WORDS.inGameItem(kind, SHOP_ITEM_PRICE[kind]));
+  expect(catalog?.textContent).not.toContain(SHOP_WORDS.packs.Welcome);
+  for (const { kind, count } of packContents("Expedition")) {
+    expect(catalog?.querySelector('[data-shop-pack="Expedition"]')?.innerHTML).toContain(
+      SHOP_WORDS.itemCount(kind, count),
+    );
   }
-  expect(catalogText).not.toContain(SHOP_WORDS.packs.Welcome);
   expect(page.querySelector("[data-fragment-custom]")).toBeNull();
   expect(
     [...page.querySelectorAll("[data-fragment-bundle]")].map((node) => node.getAttribute("data-fragment-bundle")),
@@ -503,7 +493,7 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
   ]);
 });
 
-it("lets a player without a linked wallet browse packs, view all 4 Season 1 skins, and apply a Seal code, prompting wallet link only at Pay", async () => {
+it("lets a player without a linked wallet browse packs and apply a Seal code, prompting wallet link only at Pay", async () => {
   setViewportWidth(1440);
   sessionWallet.address = null;
   defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
@@ -525,10 +515,7 @@ it("lets a player without a linked wallet browse packs, view all 4 Season 1 skin
   const price = vi.spyOn(identityClient, "priceFragments");
   const page = await mount("/shop");
 
-  const skins = [...page.querySelectorAll("[data-season-one-skin]")].map((node) =>
-    node.getAttribute("data-season-one-skin"),
-  );
-  expect(skins).toEqual(SEASON_ONE_REALM_SKINS.map((skin) => skin.id));
+  expect(page.querySelector('[data-shop-offer="seal"]')).not.toBeNull();
   expect(page.querySelector("[data-fragment-packs]")).not.toBeNull();
   expect(page.querySelector("[data-shop-link-wallet]")).not.toBeNull();
 
@@ -572,7 +559,7 @@ it("renders the Option B single-column gallery on phone and opens Checkout in a 
   const page = await mount("/shop");
 
   expect(page.querySelector("[data-shop-spend]")).not.toBeNull();
-  expect(page.querySelectorAll("[data-season-one-skin]")).toHaveLength(SEASON_ONE_REALM_SKINS.length);
+  expect(page.querySelector('[data-shop-offer="Welcome"]')).not.toBeNull();
   expect(page.querySelector("[data-fragment-packs]")).not.toBeNull();
   expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 
@@ -586,7 +573,37 @@ it("renders the Option B single-column gallery on phone and opens Checkout in a 
   expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 });
 
-it("displays the S1 Founder badge and hides all web checkout rails inside Google Play and App Store shells", async () => {
+it("marks the Welcome Pack and the Ancient Seal owned from the player's directory state, with no buy button", async () => {
+  setViewportWidth(1440);
+  directoryGames.games = [
+    {
+      chainId: GAME.chainId,
+      game_id: GAME.gameId,
+      name: "frontier-1795248000",
+      season_number: 1,
+      mode: "frontier",
+      status: "Live",
+      clock_scale: 1,
+      quest_bonus_percent: 50,
+      clock: { start_main_at: 100, end_at: 9_999_999_999 },
+      player_state: { ancient_seal: true, welcome_pack: true, structures: [], fragments: null },
+    },
+  ];
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: true });
+  const page = await mount("/shop");
+  for (const offer of ["seal", "Welcome"]) {
+    const card = page.querySelector(`[data-shop-offer="${offer}"]`);
+    expect(card?.hasAttribute("data-owned")).toBe(true);
+    expect(card?.textContent).toContain(SHOP_WORDS.owned);
+    expect(card?.textContent).not.toContain(SHOP_WORDS.oncePerSeason);
+    expect(card?.querySelector("[data-direct-buy]")).toBeNull();
+  }
+  for (const packId of REPEATABLE_SHOP_PACKS) {
+    expect(page.querySelector(`[data-direct-buy="pack:${packId}"]`)).not.toBeNull();
+  }
+});
+
+it("shows the Ancient Seal and hides all web checkout rails inside Google Play and App Store shells", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
@@ -599,7 +616,7 @@ it("displays the S1 Founder badge and hides all web checkout rails inside Google
   appChannel.current = "web";
   const webPage = await mountOpenDrawer();
   await vi.waitFor(() => expect(webPage.querySelector("[data-payment-rails]")).not.toBeNull());
-  expect(webPage.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.founderBadge);
+  expect(webPage.querySelector('[data-shop-offer="seal"]')).not.toBeNull();
   expect([...webPage.querySelectorAll("[data-rail]")].map((node) => node.getAttribute("data-rail"))).toEqual([
     "stripe",
     "starknet",
@@ -612,7 +629,7 @@ it("displays the S1 Founder badge and hides all web checkout rails inside Google
     appChannel.current = channel;
     const shellPage = await mount();
     expect(shellPage.querySelector("[data-store-shell]")).not.toBeNull();
-    expect(shellPage.querySelector("[data-shop-spend]")?.textContent).toContain(SHOP_WORDS.founderBadge);
+    expect(shellPage.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(SHOP_WORDS.pass);
     expect(shellPage.textContent).toContain(FRAGMENTS_PAGE_WORDS.webCheckoutOnly);
     expect(shellPage.querySelector("[data-fragment-packs]")).toBeNull();
     expect(shellPage.querySelector("[data-payment-rails]")).toBeNull();
@@ -620,7 +637,6 @@ it("displays the S1 Founder badge and hides all web checkout rails inside Google
     expect(shellPage.querySelector("[data-evm-checkout]")).toBeNull();
     expect(shellPage.querySelector("[data-solana-checkout]")).toBeNull();
     expect(shellPage.querySelector("[data-direct-buy]")).toBeNull();
-    expect(shellPage.textContent).not.toContain(SHOP_WORDS.directCheckoutNote);
   }
 });
 
@@ -795,7 +811,7 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
 
   const sealButton = page.querySelector<HTMLButtonElement>('[data-direct-buy="seal"]')!;
   expect(sealButton.disabled).toBe(false);
-  expect(sealButton.textContent).toContain(FRAGMENTS_PAGE_WORDS.buyDirect(SEAL_PRICE_CENTS));
+  expect(sealButton.textContent).toBe(FRAGMENTS_PAGE_WORDS.price(SEAL_PRICE_CENTS));
 
   await act(async () => sealButton.click());
   const drawer = page.querySelector("[data-shop-checkout-drawer]")!;
@@ -839,10 +855,9 @@ it("keeps every Buy button rendered (disabled) with inline off-season notice and
   expect(page.querySelector("[data-shop-offseason]")?.textContent).toContain(FRAGMENTS_PAGE_WORDS.noLiveSeason);
   expect(page.querySelector("[data-shop-link-wallet]")).not.toBeNull();
   await vi.waitFor(() => expect(page.querySelector('[data-seal-code="open"]')).not.toBeNull());
-  expect(page.querySelector("[data-app-seal-card]")?.textContent).toContain(
+  expect(page.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(
     FRAGMENTS_PAGE_WORDS.price(SEAL_PRICE_CENTS),
   );
-  expect(page.querySelector("[data-app-seal-card]")?.textContent).not.toContain(SHOP_WORDS.directCheckoutNote);
   const directButtons = [...page.querySelectorAll<HTMLButtonElement>("[data-direct-buy]")];
   const bundleButtons = [...page.querySelectorAll<HTMLButtonElement>("[data-buy-fragments]")];
   expect(directButtons).toHaveLength(2 + REPEATABLE_SHOP_PACKS.length);
@@ -852,7 +867,7 @@ it("keeps every Buy button rendered (disabled) with inline off-season notice and
   setViewportWidth(390);
   const phonePage = await mount("/shop");
   expect(phonePage.querySelector("[data-shop-offseason]")?.textContent).toContain(FRAGMENTS_PAGE_WORDS.noLiveSeason);
-  expect(phonePage.querySelector("[data-app-seal-card]")?.textContent).not.toContain(SHOP_WORDS.directCheckoutNote);
+  expect(phonePage.querySelectorAll("[data-direct-buy]")).toHaveLength(2 + REPEATABLE_SHOP_PACKS.length);
 });
 
 it("locks drawer Escape, backdrop, and header close while a payment rail is active", async () => {

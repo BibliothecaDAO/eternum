@@ -20,7 +20,6 @@ import {
   deepMapRadius,
   deepMapTileCount,
   deepSiteCount,
-  SEAL_EARN_BACK_DAYS,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
@@ -97,6 +96,8 @@ import {
 import { ETERNUM_CONFIG } from "./config";
 import { CONTRACT, depthRewardPercent } from "./contract-constants";
 import { SEASON_ONE_CALENDAR } from "./season-calendar";
+
+const SEAL_EARN_BACK_DAYS = Math.ceil(fragments.SEAL_FRAGMENTS / fragments.SEAL_DAILY_QUEST_FRAGMENTS);
 
 const frontierPreset = nativePresetForId(nativePresetIdFor("frontier"));
 const config = ETERNUM_CONFIG("frontier");

@@ -4,6 +4,7 @@ import {
   BuildingType,
   deepSites,
   getProducedResource,
+  type STORE_PRODUCTS,
   StructureType,
   TroopType,
   type AspectId,
@@ -261,4 +262,22 @@ export function shopPackMeaning(packId: ShopPackId): IconMeaning {
   return meaning;
 }
 
-export const WELCOME_PACK_HERO_URL = "/images/shop/welcome-pack-hero.webp";
+const SHOP_PACK_ART = {
+  Welcome: "/images/shop/pack-welcome.webp",
+  Expedition: "/images/shop/pack-expedition.webp",
+  Refills10: "/images/shop/pack-refills-10.webp",
+  Rerolls10: "/images/shop/pack-rerolls-10.webp",
+  FillRelics10: "/images/shop/pack-fill-relics-10.webp",
+} as const satisfies Record<ShopPackId, string>;
+
+export const shopPackArt = (packId: ShopPackId): string => SHOP_PACK_ART[packId];
+
+export const SEAL_ART_URL = "/images/shop/seal.webp";
+
+const FRAGMENT_BUNDLE_ART = {
+  "fragments-100": "/images/shop/fragments-100.webp",
+  "fragments-500": "/images/shop/fragments-500.webp",
+  "fragments-1000": "/images/shop/fragments-1000.webp",
+} as const satisfies Record<keyof typeof STORE_PRODUCTS, string>;
+
+export const fragmentBundleArt = (product: keyof typeof STORE_PRODUCTS): string => FRAGMENT_BUNDLE_ART[product];

@@ -43,6 +43,7 @@ import {
   StructureType,
 } from "@bibliothecadao/types";
 import { isCheckGame, resolveDirectoryStatus, type DirectoryInput } from "../game-directory";
+import { toJsonValue } from "../model-registry";
 import type { FoldRow } from "../types";
 
 /** The game-scoped facts a finalized game's directory entry and standings read; its review snapshot keeps the rest. */
@@ -135,6 +136,7 @@ interface DirectoryRows {
   releases: FoldRow[];
   fragments: FoldRow[];
   seals: FoldRow[];
+  packClaims: FoldRow[];
   homeAspects: FoldRow[];
   realmSkins: FoldRow[];
 }
@@ -207,6 +209,7 @@ function directoryRows(input: DirectoryInput): DirectoryRows {
     releases: rows("GameRelease"),
     fragments: rows("Fragments"),
     seals: rows("Seal"),
+    packClaims: rows("PackClaimed"),
     homeAspects: rows("HomeAspect"),
     realmSkins: rows("RealmSkin"),
   };
@@ -234,6 +237,9 @@ function directoryPlayerState(
     today_quest: todayQuestOf(number(game.game_id), structures, facts, input, player),
     fragments: fragmentsOf(game, facts, player),
     ancient_seal: gameRows(facts.seals, game.game_id).some((row) => address(row.account) === player),
+    welcome_pack: gameRows(facts.packClaims, game.game_id).some(
+      (row) => address(row.account) === player && toJsonValue(row.pack_id) === "Welcome" && row.claimed === true,
+    ),
   };
 }
 

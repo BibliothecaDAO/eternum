@@ -12,10 +12,6 @@ export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as
 
 export { SEAL_PRICE_CENTS };
 
-export const SEAL_EARN_BACK_DAYS = Math.ceil(
-  nativeFragmentConstants.SEAL_FRAGMENTS / nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS,
-);
-
 export const SHOP_ITEM_PRICE = {
   StaminaRefill: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
   OathReroll: nativeFragmentConstants.ITEM_PRICE_OATH_REROLL,

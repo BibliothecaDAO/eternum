@@ -2049,7 +2049,7 @@ it("displays held Fragments on the HUD realm card and closed shop when fragment 
     expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-chip`)?.getAttribute("aria-label")).toContain(
       SHOP_WORDS.fragments(15),
     );
-    expect(document.querySelector("[data-shop=pass]")).toBeNull();
+    expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
     expect(document.querySelector("[data-shop-get-fragments]")).toBeNull();
     expect(document.querySelector("[data-buy-seal-fragments]")).toBeNull();
   } finally {
