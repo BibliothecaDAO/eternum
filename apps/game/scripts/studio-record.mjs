@@ -1,7 +1,6 @@
-import { execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { createBrowserSession } from "./client-playtest/browser-session.mjs";
@@ -17,78 +16,96 @@ const fps = Number(arg("--fps", "30"));
 const out = resolve(arg("--out", `.context/studio-${Date.now()}`));
 const frameArg = arg("--frame", "all");
 const takeArg = arg("--take", "all");
-const RECORD_TIMEOUT_MS = 20 * 60 * 1000;
+const RECORD_TIMEOUT_MS = 5 * 60 * 1000;
+const POLL_MS = 2000;
 
 mkdirSync(out, { recursive: false });
 const transcript = { fps, clips: [] };
 
+function openEncoder(mp4) {
+  const ffmpeg = spawn(
+    "ffmpeg",
+    [
+      ...["-nostdin", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "png", "-framerate", String(fps)],
+      ...["-i", "pipe:0", "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p"],
+      ...["-threads", "4", "-movflags", "+faststart", mp4],
+    ],
+    { stdio: ["pipe", "ignore", "inherit"] },
+  );
+  const ended = new Promise((resolve, reject) => {
+    ffmpeg.once("error", reject);
+    ffmpeg.once("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg ended with ${code}`))));
+  });
+  ended.catch(() => {});
+  ffmpeg.stdin.on("error", () => {});
+  return {
+    write: (png) =>
+      new Promise((resolve, reject) => ffmpeg.stdin.write(png, (error) => (error ? reject(error) : resolve()))),
+    finish: () => {
+      ffmpeg.stdin.end();
+      return ended;
+    },
+    abandon: () => ffmpeg.kill(),
+  };
+}
+
 function receiveFrames() {
-  let directory = null;
+  let encoder = null;
   let received = 0;
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
     response.setHeader("Access-Control-Allow-Origin", "*");
     response.setHeader("Access-Control-Allow-Methods", "POST");
     response.setHeader("Access-Control-Allow-Headers", "*");
     response.setHeader("Access-Control-Allow-Private-Network", "true");
     if (request.method === "OPTIONS") return response.end();
     const index = Number(request.url.split("/").pop());
-    if (!directory || request.method !== "POST" || !Number.isInteger(index)) {
+    if (!encoder || request.method !== "POST" || index !== received) {
       response.statusCode = 400;
       return response.end();
     }
-    const chunks = [];
-    request.on("data", (chunk) => chunks.push(chunk));
-    request.on("end", () => {
-      writeFileSync(join(directory, `${String(index).padStart(5, "0")}.png`), Buffer.concat(chunks));
+    try {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      await encoder.write(Buffer.concat(chunks));
       received += 1;
-      response.end();
-    });
+    } catch {
+      response.statusCode = 500;
+    }
+    response.end();
   });
   return new Promise((ready) =>
     server.listen(0, "127.0.0.1", () =>
       ready({
         sink: `http://127.0.0.1:${server.address().port}/frame`,
         into: (next) => {
-          directory = next;
+          encoder = next;
           received = 0;
         },
         received: () => received,
-        close: () => new Promise((closed) => server.close(closed)),
+        close: () =>
+          new Promise((closed) => {
+            server.close(closed);
+            server.closeAllConnections();
+          }),
       }),
     ),
   );
 }
 
-function encode(framesDirectory, mp4) {
-  execFileSync(
-    "ffmpeg",
-    [
-      "-y",
-      "-framerate",
-      String(fps),
-      "-i",
-      join(framesDirectory, "%05d.png"),
-      "-c:v",
-      "libx264",
-      "-preset",
-      "slow",
-      "-crf",
-      "14",
-      "-pix_fmt",
-      "yuv420p",
-      "-movflags",
-      "+faststart",
-      mp4,
-    ],
-    { stdio: "ignore" },
-  );
+async function recordedResult(browser) {
+  const deadline = Date.now() + RECORD_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    await new Promise((resume) => setTimeout(resume, POLL_MS));
+    const result = browser.read(
+      "JSON.stringify(window.__recorded === undefined ? { error: 'the page reloaded during the recording' } : window.__recorded)",
+    );
+    if (result) return result;
+  }
+  return { error: `the recording did not end in ${RECORD_TIMEOUT_MS / 1000} s` };
 }
 
-function recordTake(browser, receiver, urlBase, take, frame, { width, height }) {
+async function recordTake(browser, receiver, urlBase, take, frame, { width, height }) {
   const name = `${take}-${frame}`;
-  const framesDirectory = join(out, `${name}-frames`);
-  mkdirSync(framesDirectory);
-  receiver.into(framesDirectory);
   browser.run(["set", "viewport", String(width), String(height)]);
   browser.run(["open", `${urlBase}/lab/studio?${new URLSearchParams({ clean: "1", capture: "1", hold: "1", frame })}`]);
   browser.run([
@@ -99,20 +116,24 @@ function recordTake(browser, receiver, urlBase, take, frame, { width, height }) 
     "180000",
   ]);
   browser.run(["wait", "2000"]);
-  const recording = { take, frame, fps, sink: receiver.sink };
-  browser.eval(
-    `(() => { window.__recorded = null; window.__studio.record(${JSON.stringify(recording)}).then((done) => (window.__recorded = done), (error) => (window.__recorded = { error: String(error) })); return true; })()`,
-  );
-  browser.run(["wait", "--fn", "window.__recorded !== null", "--timeout", String(RECORD_TIMEOUT_MS)]);
-  const result = browser.read(
-    "JSON.stringify(window.__recorded ?? { error: 'the page reloaded during the recording' })",
-  );
-  if (result.error) throw new Error(`${name}: ${result.error}`);
-  if (receiver.received() !== result.frames)
-    throw new Error(`${name}: the page sent ${result.frames} frames, the recorder kept ${receiver.received()}`);
   const mp4 = join(out, `${name}.mp4`);
-  encode(framesDirectory, mp4);
-  rmSync(framesDirectory, { recursive: true, force: true });
+  const encoder = openEncoder(mp4);
+  receiver.into(encoder);
+  const recording = { take, frame, fps, sink: receiver.sink };
+  let result;
+  try {
+    browser.eval(
+      `(() => { window.__recorded = null; window.__studio.record(${JSON.stringify(recording)}).then((done) => (window.__recorded = done), (error) => (window.__recorded = { error: String(error) })); return true; })()`,
+    );
+    result = await recordedResult(browser);
+    if (result.error) throw new Error(`${name}: ${result.error}`);
+    if (receiver.received() !== result.frames)
+      throw new Error(`${name}: the page sent ${result.frames} frames, the recorder kept ${receiver.received()}`);
+  } catch (error) {
+    encoder.abandon();
+    throw error;
+  }
+  await encoder.finish();
   transcript.clips.push({
     name,
     take,
@@ -129,7 +150,7 @@ try {
   const receiver = await receiveFrames();
   try {
     await withDevClient({ base, port, out }, async (urlBase) => {
-      const profile = mkdtempSync(join(tmpdir(), "studio-record-"));
+      const profile = mkdtempSync(join(out, "profile-"));
       const browser = createBrowserSession(`studio-${Date.now().toString(36)}`, { profile, headed: false });
       try {
         browser.run(["open", `${urlBase}/lab/studio?clean=1&capture=1`]);
@@ -138,7 +159,7 @@ try {
         const frames = browser.read("JSON.stringify(window.__studio.frames())");
         const frameNames = frameArg === "all" ? Object.keys(frames) : [frameArg];
         for (const take of takes)
-          for (const frame of frameNames) recordTake(browser, receiver, urlBase, take, frame, frames[frame]);
+          for (const frame of frameNames) await recordTake(browser, receiver, urlBase, take, frame, frames[frame]);
         const errors = browser.run(["errors"]);
         transcript.errors = errors;
         if (errors.trim()) throw new Error(`The page logged errors:\n${errors}`);

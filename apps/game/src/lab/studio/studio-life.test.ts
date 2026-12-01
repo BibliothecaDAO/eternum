@@ -169,13 +169,22 @@ describe("a recording", () => {
       }),
     );
     const sink = "http://127.0.0.1:1/frame";
+    const realNow = performance.now;
+    const realRandom = Math.random;
+    const stamps: number[] = [];
+    vi.mocked(world.capture).mockImplementation(async () => {
+      stamps.push(performance.now());
+      return new Blob();
+    });
     const result = await bridge.record({ take: "battle", frame: "landscape", fps: 30, sink });
     vi.unstubAllGlobals();
     const frames = Math.ceil((pathDuration(STUDIO_TAKES.battle.path(stage.places())) + 0.6) * 30);
     expect(result.frames).toBe(frames);
-    expect(vi.mocked(world.advance).mock.calls).toEqual(Array.from({ length: frames }, () => [1 / 30]));
+    expect(vi.mocked(world.advance).mock.calls).toEqual([[0], ...Array.from({ length: frames }, () => [1 / 30])]);
     expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
     expect(played).toEqual(["attack", "defeat"]);
     expect(world.resume).toHaveBeenCalledOnce();
+    expect(stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6)).toBe(true);
+    expect([performance.now, Math.random]).toEqual([realNow, realRandom]);
   });
 });

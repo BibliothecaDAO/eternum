@@ -72,14 +72,19 @@ export function createStudioBridge(
   };
   const record = async ({ take, frame, fps, sink }: StudioRecording) => {
     const random = Math.random;
+    const now = performance.now;
+    let recordedMs = performance.now();
     Math.random = seededRandom(RECORD_SEED);
+    performance.now = () => recordedMs;
     world.pause();
     world.setClock({ scale: 1 });
     try {
       const path = takeOnSet(take, frame);
       const frames = Math.ceil((pathDuration(path) + RECORD_TAIL_SECONDS) * fps);
       const played = roll(take, path);
+      world.advance(0);
       for (let index = 0; index < frames; index += 1) {
+        recordedMs += 1000 / fps;
         world.advance(1 / fps);
         const response = await fetch(`${sink}/${index}`, { method: "POST", body: await world.capture() });
         if (!response.ok) throw new Error(`The recorder refused frame ${index}: ${response.status}`);
@@ -89,6 +94,7 @@ export function createStudioBridge(
       return { frames, fps, seconds: frames / fps };
     } finally {
       Math.random = random;
+      performance.now = now;
       world.setClock(clock);
       world.resume();
     }
