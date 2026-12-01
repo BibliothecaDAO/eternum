@@ -32,6 +32,8 @@ export type EvmTransferVerification =
   | { status: "pending" }
   | { status: "confirming"; quoteMatched?: boolean; confirmations?: number }
   | { status: "reverted" }
+  | { status: "unmatched" }
+  | { status: "unrelated" }
   | { status: "unquoted"; payer: string; paidUnits: bigint; timestamp: number }
   | { status: "confirmed"; payer: string; paidUnits: bigint; timestamp: number };
 
@@ -144,7 +146,7 @@ export async function readEvmTransfer(options: {
   const transfer = isNativeEth(options.token)
     ? nativeEthTransfer(tx, options.treasury)
     : decodeEvmUsdcTransfers(receipt.logs ?? [], { usdc: options.token, treasury: options.treasury });
-  if (!transfer) return { status: "reverted" };
+  if (!transfer) return { status: namesTreasury(tx, receipt, options.treasury) ? "unmatched" : "unrelated" };
   const block = await call<{ timestamp?: string } | null>("eth_getBlockByNumber", [receipt.blockNumber, false]);
   const timestamp = parseHexNumber(block?.timestamp);
   if (timestamp === null) throw new Error("evm_rpc_block_missing");
@@ -173,6 +175,12 @@ const matchesQuote = (tx: EvmTransaction, quote: { token: string; quoteId: strin
     ? parseHexBigInt(tx.value) !== null &&
       parseHexBigInt(tx.value)! % ETH_QUOTE_TAG === quote.quotedUnits % ETH_QUOTE_TAG
     : hasMatchingEvmQuoteSuffix(tx.input, quote.quoteId);
+
+const namesTreasury = (tx: EvmTransaction | null, receipt: EvmReceipt, treasury: string) => {
+  const address = treasury.slice(2).toLowerCase();
+  const named = [tx?.to, tx?.input, ...(receipt.logs ?? []).flatMap(({ topics, data }) => [...topics, data])];
+  return named.some((value) => value?.toLowerCase().includes(address));
+};
 
 const nativeEthTransfer = (
   tx: EvmTransaction | null,

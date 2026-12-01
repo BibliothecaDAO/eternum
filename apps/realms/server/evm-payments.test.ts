@@ -304,7 +304,7 @@ describe("EVM USDC verification", () => {
           throw new Error(`unexpected ${method}`);
         },
       }),
-    ).toEqual({ status: "reverted" });
+    ).toEqual({ status: "unrelated" });
 
     expect(
       await readEvmTransfer({
@@ -373,13 +373,13 @@ describe("EVM USDC verification", () => {
           eth_chainId: "0x1",
           eth_getTransactionReceipt: { status: "0x1", blockNumber: "0x64", logs: [] },
           eth_blockNumber: `0x${(100 + EVM_MIN_CONFIRMATIONS).toString(16)}`,
-          eth_getTransactionByHash: { ...tx, input: "0x" },
+          eth_getTransactionByHash: { input: "0x", ...tx },
           eth_getBlockByNumber: { timestamp: "0x3e8" },
         };
         if (!(method in answers)) throw new Error(`unexpected ${method}`);
         return Response.json({ jsonrpc: "2.0", id: 1, result: answers[method] });
       };
-    const verify = (tx: { from: string; to: string; value: string }) =>
+    const verify = (tx: { from: string; to: string; value: string; input?: string }) =>
       readEvmTransfer({
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
@@ -405,7 +405,15 @@ describe("EVM USDC verification", () => {
       timestamp: 1_000,
     });
     const smartWallet = "0x2222222222222222222222222222222222222222";
-    expect(await verify({ from: PAYER, to: smartWallet, value: "0x0" })).toEqual({ status: "reverted" });
+    expect(
+      await verify({
+        from: PAYER,
+        to: smartWallet,
+        value: "0x0",
+        input: `0xb61d27f6${PROD_RAIL.treasury.slice(2).padStart(64, "0")}`,
+      }),
+    ).toEqual({ status: "unmatched" });
+    expect(await verify({ from: PAYER, to: smartWallet, value: "0x0" })).toEqual({ status: "unrelated" });
   });
 
   it("prices dollars in wei from the ETH/USD feed's latest round, refusing a stale or empty answer", async () => {

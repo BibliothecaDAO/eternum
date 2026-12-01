@@ -270,8 +270,223 @@ it("delivers a swap's LORDS the wallet then sent to the treasury, and refuses LO
   expect(credits.map(({ id, amount }) => [id, amount])).toEqual([["lords:0x5b", 1_000]]);
 });
 
+const operatorPost = async (db: D1Database, body: Record<string, string>) => {
+  const response = await handleShopRefunded(
+    new Request("https://realms.test/api/operator/shop/refunds", { method: "POST", body: JSON.stringify(body) }),
+    db,
+  );
+  return [response.status, await response.json()];
+};
+
+const refundOf = (db: D1Database, transactionHash: string, refundTransaction: string) =>
+  operatorPost(db, { transactionHash, refundTransaction });
+
+const delivered = [409, { error: "payment_settled", outcome: "fragments" }];
+
+const closing = (db: D1Database, transaction: string) => operatorPost(db, { close: transaction });
+
+const listed = async (db: D1Database, list: "refunds" | "reviews") =>
+  ((await (await handleShopRefunds(db)).json()) as Record<typeof list, Record<string, unknown>[]>)[list].map(
+    ({ rail, transactionHash, reason, owner }) => [rail, transactionHash, reason, owner],
+  );
+
+const reviewsOf = (db: D1Database) => listed(db, "reviews");
+const refundsOf = (db: D1Database) => listed(db, "refunds");
+
+it("keeps a refused transfer for review until it is closed, then owes its refund until one is recorded, and no quote is paid with it", async () => {
+  const { db, quote, pay, receipts, credits, settle } = await shop();
+  const [, { quote: first }] = await quote(100);
+  const [, { quote: second }] = await quote(100);
+  receipts.set("0xab", settle(paying(BigInt(first.lordsWei), "0xe5e")));
+  expect(await pay(first.id, "0xab")).toEqual([409, { error: "payment_refused" }]);
+  expect(await reviewsOf(db)).toEqual([["lords", "0xab", "refused", OWNER]]);
+  receipts.delete("0xab");
+  expect(await pay(second.id, "0xab")).toEqual([202, { state: "delivering" }]);
+  expect(await reviewsOf(db)).toEqual([["lords", "0xab", "refused", OWNER]]);
+  expect(await refundOf(db, "0xab", "0xf2")).toEqual([409, { error: "payment_open" }]);
+  expect(await closing(db, "0x00ab")).toEqual([200, { closed: "0xab" }]);
+  expect(await closing(db, "0xab")).toEqual([200, { closed: "0xab" }]);
+  expect(await operatorPost(db, { dismiss: "0xab" })).toEqual([
+    409,
+    { error: "payment_settled", outcome: "unfulfilled_closed" },
+  ]);
+  expect(await closing(db, "0xac")).toEqual([404, { error: "unknown_refund" }]);
+  expect(await reviewsOf(db)).toEqual([]);
+  expect(await refundsOf(db)).toEqual([["lords", "0xab", "unfulfilled_closed", OWNER]]);
+  receipts.set("0xab", settle(paying(BigInt(second.lordsWei))));
+  const closedToQuotes = [409, { error: "refund_due", refund: { token: TOKEN, wei: null } }];
+  expect(await pay(second.id, "0xab")).toEqual(closedToQuotes);
+  expect(await refundsOf(db)).toEqual([["lords", "0xab", "unfulfilled_closed", OWNER]]);
+  expect(await refundOf(db, "0xab", "0xf2")).toEqual([200, { refunded: "0xab", refundTransaction: "0xf2" }]);
+  expect(await refundOf(db, "0x00ab", "0x00f2")).toEqual([200, { refunded: "0xab", refundTransaction: "0xf2" }]);
+  expect(await refundOf(db, "0xab", "0xf3")).toEqual([409, { error: "already_refunded", refundTransaction: "0xf2" }]);
+  expect([await reviewsOf(db), await refundsOf(db)]).toEqual([[], []]);
+  expect(await pay(second.id, "0xab")).toEqual(closedToQuotes);
+  expect(credits).toEqual([]);
+});
+
+it("never lists or closes a delivered payment whose quote a stale read of an earlier payment freed", async () => {
+  const { db, quote, pay, receipts, settle, credits, world } = await shop();
+  const [, { quote: first }] = await quote(100);
+  const [, { quote: second }] = await quote(100);
+  receipts.set("0xb2", settle(paying(BigInt(first.lordsWei), "0xe5e")));
+  expect(await pay(first.id, "0xb2")).toEqual([409, { error: "payment_refused" }]);
+  expect(await pay(second.id, "0xa1")).toEqual([202, { state: "delivering" }]);
+  receipts.set("0xb2", settle(paying(BigInt(second.lordsWei))));
+  const read = world.readReceipt;
+  world.readReceipt = async (hash) => {
+    if (hash !== "0xa1") return read(hash);
+    world.readReceipt = read;
+    receipts.set("0xa1", settle(paying(1n, "0xe5e")));
+    expect(await pay(second.id, "0xa1")).toEqual([409, { error: "payment_refused" }]);
+    expect(await pay(second.id, "0xb2")).toEqual([200, deliveredFragments(100)]);
+    return read(hash);
+  };
+  await settleFragmentPayments(world);
+  expect(credits.map(({ id }) => id)).toEqual(["lords:0xb2"]);
+  expect(await reviewsOf(db)).toEqual([["lords", "0xa1", "refused", OWNER]]);
+  expect(await closing(db, "0xb2")).toEqual(delivered);
+});
+
+it("never lists or closes a payment delivered on a second claim of the same quote, when a read of its first frees it", async () => {
+  const { db, quote, pay, receipts, settle, credits, world } = await shop();
+  const [, { quote: offer }] = await quote(100);
+  let payers = ["0xe5e"];
+  world.payersOf = async () => payers;
+  expect(await pay(offer.id, "0xa1")).toEqual([202, { state: "delivering" }]);
+  const read = world.readReceipt;
+  world.readReceipt = async (hash) => {
+    world.readReceipt = read;
+    receipts.set(hash, settle(paying(BigInt(offer.lordsWei))));
+    expect(await pay(offer.id, hash)).toEqual([409, { error: "payment_refused" }]);
+    payers = [WALLET];
+    expect(await pay(offer.id, hash)).toEqual([200, deliveredFragments(100)]);
+    return read(hash);
+  };
+  await settleFragmentPayments(world);
+  expect(credits.map(({ id }) => id)).toEqual(["lords:0xa1"]);
+  expect(await reviewsOf(db)).toEqual([]);
+  expect(await closing(db, "0xa1")).toEqual(delivered);
+});
+
+it("delivers nothing on a payment the operator closes while its quote is being confirmed", async () => {
+  const { db, quote, pay, receipts, settle, credits, world } = await shop();
+  const [, { quote: first }] = await quote(100);
+  const [, { quote: second }] = await quote(100);
+  receipts.set("0xb3", settle(paying(BigInt(first.lordsWei), "0xe5e")));
+  expect(await pay(first.id, "0xb3")).toEqual([409, { error: "payment_refused" }]);
+  const read = world.readReceipt;
+  world.readReceipt = async () => {
+    expect(await closing(db, "0xb3")).toEqual([200, { closed: "0xb3" }]);
+    world.readReceipt = read;
+    return settle(paying(BigInt(second.lordsWei)));
+  };
+  expect((await pay(second.id, "0xb3"))[0]).toBe(409);
+  expect(credits).toEqual([]);
+  expect(await refundsOf(db)).toEqual([["lords", "0xb3", "unfulfilled_closed", OWNER]]);
+});
+
+const keptRow = (db: D1Database) =>
+  db
+    .prepare(
+      `INSERT INTO "refused_payments" ("receipt", "rail", "tx_hash", "owner", "refused_at") VALUES ('lords:0xa', 'lords', '0xa', NULL, 1)`,
+    )
+    .run();
+
+const receiptRow = (db: D1Database, outcome: string, refund: string | null = null) =>
+  db
+    .prepare(
+      `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "outcome", "refund_transaction") VALUES ('lords:0xa', 'lords', 1, ?, ?)`,
+    )
+    .bind(outcome, refund)
+    .run();
+
+it("holds a kept payment in one state: its tables and its lists refuse every other", async () => {
+  const { db, quote } = await shop();
+  await keptRow(db);
+  await expect(keptRow(db)).rejects.toThrow("UNIQUE");
+  expect(await refundOf(db, "0xa", "0xf")).toEqual([409, { error: "payment_open" }]);
+  for (const outcome of ["fragments", "pack", "seal", "unfulfilled_expired"])
+    await expect(receiptRow(db, outcome, "0xf")).rejects.toThrow("CHECK");
+
+  await receiptRow(db, "fragments");
+  await expect(receiptRow(db, "unfulfilled_closed")).rejects.toThrow("UNIQUE");
+  expect([await reviewsOf(db), await refundsOf(db)]).toEqual([[], []]);
+  expect(await closing(db, "0xa")).toEqual(delivered);
+  expect(await operatorPost(db, { dismiss: "0xa" })).toEqual(delivered);
+  expect(await refundOf(db, "0xa", "0xf")).toEqual(delivered);
+
+  await db.prepare(`DELETE FROM "store_receipts"`).run();
+  const [, { quote: offer }] = await quote(100);
+  await db.prepare(`UPDATE "fragment_quotes" SET "transaction_hash" = '0xa' WHERE "id" = ?`).bind(offer.id).run();
+  expect(await closing(db, "0xa")).toEqual([200, { closed: "0xa" }]);
+  expect(await refundsOf(db)).toEqual([["lords", "0xa", "unfulfilled_closed", null]]);
+  expect(await refundOf(db, "0xa", "0xf")).toEqual([200, { refunded: "0xa", refundTransaction: "0xf" }]);
+  expect(await refundsOf(db)).toEqual([]);
+  expect((await db.prepare(`SELECT "refund_transaction" AS "refund" FROM "fragment_quotes"`).all()).results).toEqual([
+    { refund: null },
+  ]);
+  await expect(db.prepare(`UPDATE "store_receipts" SET "outcome" = 'fragments'`).run()).rejects.toThrow("CHECK");
+
+  await db.prepare(`DELETE FROM "store_receipts"`).run();
+  await receiptRow(db, "unfulfilled_underpaid");
+  expect([await reviewsOf(db), await refundsOf(db)]).toEqual([[], [["lords", "0xa", "unfulfilled_underpaid", OWNER]]]);
+  expect(await refundOf(db, "0xa", "0xf")).toEqual([200, { refunded: "0xa", refundTransaction: "0xf" }]);
+  expect((await db.prepare(`SELECT "refund_transaction" AS "refund" FROM "store_receipts"`).all()).results).toEqual([
+    { refund: null },
+  ]);
+  expect(await refundsOf(db)).toEqual([]);
+});
+
+it("keeps no succeeded transaction that never paid the treasury", async () => {
+  const { db, quote, pay, receipts, settle } = await shop();
+  const [, { quote: offer }] = await quote(100);
+  const transfer = (from: string, to: string) => ({
+    ...paying(BigInt(offer.lordsWei)).events![0]!,
+    keys: [TRANSFER, from, to],
+  });
+  for (const [hash, event] of [
+    ["0xab", transfer(WALLET, ROUTER)],
+    ["0xac", transfer(ROUTER, VELORDS)],
+    ["0xad", transfer(TREASURY, WALLET)],
+  ] as const) {
+    receipts.set(hash, settle({ ...paying(BigInt(offer.lordsWei)), events: [event] }));
+    expect(await pay(offer.id, hash)).toEqual([409, { error: "payment_refused" }]);
+  }
+  expect(await reviewsOf(db)).toEqual([]);
+  receipts.set("0xae", settle({ ...paying(1n), events: [{ ...transfer(ROUTER, TREASURY), from_address: "0xbee" }] }));
+  expect(await pay(offer.id, "0xae")).toEqual([409, { error: "payment_refused" }]);
+  expect(await reviewsOf(db)).toEqual([["lords", "0xae", "refused", OWNER]]);
+  expect(await operatorPost(db, { dismiss: "0xae" })).toEqual([200, { dismissed: "0xae" }]);
+  expect(await closing(db, "0xae")).toEqual([404, { error: "unknown_refund" }]);
+  expect(await reviewsOf(db)).toEqual([]);
+  receipts.set("0xae", settle(paying(BigInt(offer.lordsWei))));
+  expect(await pay(offer.id, "0xae")).toEqual([200, deliveredFragments(100)]);
+});
+
+it("never drops a payment its chain shows, however late it settles, and frees a quote whose payment never shows", async () => {
+  const { db, quote, pay, receipts, settle, world } = await shop();
+  const [, { quote: shown }] = await quote(100);
+  const [, { quote: absent }] = await quote(100);
+  expect(await pay(shown.id, "0xab")).toEqual([202, { state: "delivering" }]);
+  expect(await pay(absent.id, "0xac")).toEqual([202, { state: "delivering" }]);
+  world.isTransactionSeen = async (hash) => hash === "0xab";
+  world.now = () => shown.expiresAt + 3_601;
+  await settleFragmentPayments(world);
+  expect(
+    (await db.prepare(`SELECT "id", "transaction_hash" AS "hash" FROM "fragment_quotes" ORDER BY "hash"`).all())
+      .results,
+  ).toEqual([
+    { id: absent.id, hash: null },
+    { id: shown.id, hash: "0xab" },
+  ]);
+  receipts.set("0xab", settle(paying(BigInt(shown.lordsWei), "0xe5e"), shown.expiresAt + 3_600));
+  await settleFragmentPayments(world);
+  expect(await reviewsOf(db)).toEqual([["lords", "0xab", "refused", OWNER]]);
+});
+
 it("refuses a payment that reverted or that no wallet of the account sent, and takes another transaction for the quote", async () => {
-  const { quote, pay, receipts, credits, settle } = await shop();
+  const { db, quote, pay, receipts, credits, settle } = await shop();
   const [, { quote: offer }] = await quote(100);
   const wei = BigInt(offer.lordsWei);
   receipts.set("0x2", settle(paying(wei, "0xe5e")));
@@ -282,6 +497,7 @@ it("refuses a payment that reverted or that no wallet of the account sent, and t
   expect(await pay(offer.id, "0x4")).toEqual([200, deliveredFragments(100)]);
   expect(await pay(offer.id, "0x5")).toEqual([409, { error: "quote_paid" }]);
   expect(credits).toHaveLength(1);
+  expect(await reviewsOf(db)).toEqual([["lords", "0x2", "refused", OWNER]]);
 });
 
 it("owes a refund for less than the quote or a payment after it expired, and the operator's list names it", async () => {
@@ -339,12 +555,15 @@ it("counts a refunded payment against no daily limit, and lists a payment whose 
 });
 
 it("lets the payer claim a transfer someone else claimed first without paying it", async () => {
-  const { quote, pay, receipts, settle } = await shop();
+  const { db, quote, pay, receipts, settle } = await shop();
   const [, { quote: theirs }] = await quote(100, OTHER);
   const [, { quote: mine }] = await quote(100);
   receipts.set("0x10", settle(paying(BigInt(mine.lordsWei))));
   expect(await pay(theirs.id, "0x10", OTHER)).toEqual([409, { error: "payment_refused" }]);
   expect(await pay(mine.id, "0x10")).toEqual([200, deliveredFragments(100)]);
+  expect(await reviewsOf(db)).toEqual([]);
+  expect(await closing(db, "0x10")).toEqual(delivered);
+  expect(await refundOf(db, "0x10", "0xf4")).toEqual(delivered);
 });
 
 it("delivers a transfer whose block opened before the quote was made", async () => {

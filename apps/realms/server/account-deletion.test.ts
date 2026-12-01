@@ -88,6 +88,11 @@ const seedAccount = (worker: Worker, realmsId: string) =>
       )
       .bind(realmsId),
     worker.db
+      .prepare(
+        `INSERT INTO "refused_payments" ("receipt", "rail", "tx_hash", "owner", "refused_at") VALUES ('lords:0x1', 'lords', '0x1', ?, 1)`,
+      )
+      .bind(realmsId),
+    worker.db
       .prepare(`INSERT INTO "wallet_link_history" ("account", "wallet", "linked_at") VALUES (?, '0xabc', 1)`)
       .bind(realmsId),
   ]);
@@ -143,6 +148,9 @@ it("deletes an account only with its emailed code: its old session opens nothing
   ).toEqual([
     { receipt: "apple:tx-bundle", owner: null },
     { receipt: "apple:tx-leaving", owner: null },
+  ]);
+  expect((await worker.db.prepare(`SELECT "tx_hash", "owner" FROM "refused_payments"`).all()).results).toEqual([
+    { tx_hash: "0x1", owner: null },
   ]);
   expect(await countOf(worker, "user", "email", LEAVING)).toBe(0);
   expect(await inbox.threadMessages(threadId, undefined, 10)).toBeNull();
