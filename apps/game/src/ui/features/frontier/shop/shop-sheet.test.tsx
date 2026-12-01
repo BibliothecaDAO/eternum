@@ -30,7 +30,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { IdentityRequestError } from "@realms-world/identity";
-import { identityClient } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { GameProvider } from "@/hooks/context/game-context";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -587,6 +587,36 @@ describe("the shop", () => {
     }
     expect(redeemSpy).toHaveBeenCalledTimes(4);
     expect(submit.textContent).toBe(SEAL_CODE_WORDS.redeem);
+  });
+
+  it("lists a gift Seal's code in the game it was bought in, once its purchase is minted", async () => {
+    const minted = {
+      eventId: "gift:0x1:1:1",
+      chainId: "0x1",
+      gameId: 1,
+      purchaseId: "1",
+      kind: "seal" as const,
+      redeemed: false,
+      redeemedAt: null,
+      code: "GAME-2345",
+    };
+    const list = vi
+      .spyOn(identityClient, "giftedSealCodes")
+      .mockResolvedValueOnce({ gifts: [] })
+      .mockResolvedValue({ gifts: [minted] });
+    useIdentitySessionStore.setState({
+      status: "signed-in",
+      session: { user: { realmsId: "0xa1" } } as never,
+      error: null,
+    });
+    renderShop([
+      { model: "GiftSealPurchase", key: "0x61f7", value: { game_id: 1, id: "1", buyer: PLAYER } },
+    ]);
+    await vi.waitFor(() => expect(host.querySelector('[data-gifted-code="GAME-2345"]')).not.toBeNull(), {
+      timeout: 4_500,
+    });
+    expect(list).toHaveBeenCalledTimes(2);
+    useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
   });
 
   it("lets a Seal holder redeem a Welcome code in the in-game shop, and refuses a second Seal code there", async () => {

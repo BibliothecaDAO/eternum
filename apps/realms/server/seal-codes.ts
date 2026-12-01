@@ -1,6 +1,7 @@
 import { Data, Effect } from "effect";
 import {
   fragmentGiftEventId,
+  normalizeStarknetAddress,
   REDEEM_CODE_KINDS,
   type RedeemCodeKind,
   type SealCodeRefusal,
@@ -9,7 +10,6 @@ import {
 
 import type { IdentityAuth } from "./auth";
 import { readSealStanding, type SealStanding } from "./day-open";
-import { directoryShardOf } from "./directory";
 import {
   deriveGiftSealCode,
   deriveSealCodes,
@@ -24,11 +24,12 @@ import { json, readBody } from "./http";
 import type { IdentityEnv } from "./env";
 import type { AwardCode } from "./operator-credits";
 import { accountKey, playerAccounts } from "./player-accounts";
+import { realmsIdsOfAccounts } from "./realms-accounts";
 import {
   enteredGamesOf,
+  frontierGames,
   namedGame,
   openFrontierGames,
-  openSeasonGames,
   shopEntitlementsOf,
   type EnteredGames,
   type NamedGame,
@@ -41,6 +42,7 @@ const OPERATOR_BODY_BYTES = 1024;
 const MAX_SEAL_CODE_MINT_COUNT = 200;
 const ROWS_PER_INSERT = 25;
 const GIFT_ROWS_PER_INSERT = 15;
+const BUYERS_PER_READ = 90;
 const GIFT_SEAL_LABEL = "gift-seal";
 const GIFT_EVENT_PATTERN = /^(?:gift|bought|award):(0x[0-9a-f]+):(\d+):(\d+)$/;
 const HERALD_TIMEOUT_MS = 5_000;
@@ -568,39 +570,25 @@ const buildInsertStatements = (db: D1Database, hashes: string[], order: MintOrde
   return statements;
 };
 
-interface GiftSealTarget extends NamedGame {
-  shardUrl: string;
-}
-
 export interface GiftSealWorld {
   db: D1Database;
   secret: string;
   hashKey: string;
   buyerAccount: (realmsId: string) => Promise<string>;
-  targetsFor: (game: NamedGame | null) => Promise<GiftSealTarget[]>;
+  games: () => Promise<ShardGame[]>;
   fetchShard: typeof fetch;
 }
 
 export const giftSealWorldOf = (
   env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET">,
   fetchShard: typeof fetch,
-  now: () => number = () => Math.floor(Date.now() / 1000),
-): GiftSealWorld => {
-  const accountOf = playerAccounts(env);
-  return {
-    db: env.DB,
-    ...sealCodeKeysOf(env),
-    buyerAccount: accountOf,
-    targetsFor: async (game) => {
-      if (game) {
-        const shard = await directoryShardOf(env.DB, game.chainId);
-        return shard ? [{ ...game, shardUrl: shard.url }] : [];
-      }
-      return openSeasonGames(env, fetchShard, now());
-    },
-    fetchShard,
-  };
-};
+): GiftSealWorld => ({
+  db: env.DB,
+  ...sealCodeKeysOf(env),
+  buyerAccount: playerAccounts(env),
+  games: () => frontierGames(env, fetchShard),
+  fetchShard,
+});
 
 interface HeraldGiftSealPurchase {
   id: string;
@@ -630,9 +618,11 @@ export async function handleGiftedSealCodes(
   if (!owner) return json({ error: "unauthorized" }, 401);
   const requested = readRequestedGiftGame(new URL(request.url));
   if (requested === "invalid") return json({ error: "invalid_game" }, 400);
-  await syncBuyerGiftSeals(world, owner, requested).catch((error: unknown) =>
-    console.warn("[seal-code] Fragments gifts wait for Herald; the stored codes are listed", owner, error),
-  );
+  try {
+    await mintBoughtGiftSeals(world, await world.buyerAccount(owner));
+  } catch (error) {
+    console.warn("[seal-code] Fragments gifts wait for Herald; the stored codes are listed", owner, error);
+  }
   try {
     return json({ gifts: await readBuyerGiftSeals(world, owner, requested) });
   } catch {
@@ -647,31 +637,67 @@ const readRequestedGiftGame = (url: URL): NamedGame | null | "invalid" => {
   return namedGame(chain, game) ?? "invalid";
 };
 
-const syncBuyerGiftSeals = async (world: GiftSealWorld, owner: string, requested: NamedGame | null): Promise<void> => {
-  const targets = await world.targetsFor(requested);
-  if (targets.length === 0) return;
-  const buyerAccount = await world.buyerAccount(owner);
-  const canonicalBuyer = accountKey(buyerAccount);
-  const pending: { codeHash: string; eventId: string }[] = [];
-  for (const target of targets) {
-    const purchases = await fetchConfirmedGiftSeals(world.fetchShard, target, buyerAccount, canonicalBuyer);
-    for (const purchase of purchases) {
-      const eventId = fragmentGiftEventId(target.chainId, target.gameId, purchase.id);
-      const code = await deriveGiftSealCode(world.secret, eventId);
-      pending.push({ codeHash: (await sealCodeHashes(readSealCode(code)!, world.hashKey)).keyed, eventId });
-    }
+export async function mintBoughtGiftSeals(world: GiftSealWorld, buyerAccount: string | null = null): Promise<void> {
+  const games = await world.games();
+  const minted = await Promise.allSettled(games.map((game) => mintGameGiftSeals(world, game, buyerAccount)));
+  const unread = games.flatMap((game, index) => {
+    const result = minted[index]!;
+    return result.status === "rejected" ? [`${game.gameId}: ${String(result.reason)}`] : [];
+  });
+  if (unread.length > 0) throw new Error(`gift_seals_unread: ${unread.join(", ")}`);
+}
+
+const mintGameGiftSeals = async (world: GiftSealWorld, game: ShardGame, buyerAccount: string | null) => {
+  const purchases = await fetchConfirmedGiftSeals(world.fetchShard, game, buyerAccount);
+  const unminted = await withoutCode(world.db, game, purchases);
+  const owners = await ownersOfBuyers(world.db, unminted);
+  const rows: GiftCodeRow[] = [];
+  for (const { eventId, buyer } of unminted) {
+    const owner = owners.get(normalizeStarknetAddress(buyer));
+    if (!owner) continue;
+    const code = await deriveGiftSealCode(world.secret, eventId);
+    rows.push({ codeHash: (await sealCodeHashes(readSealCode(code)!, world.hashKey)).keyed, eventId, owner });
   }
-  if (pending.length > 0) await world.db.batch(buildGiftInsertStatements(world.db, pending, owner));
+  if (rows.length > 0) await world.db.batch(buildGiftInsertStatements(world.db, rows));
+};
+
+interface UnmintedGift {
+  eventId: string;
+  buyer: string;
+}
+
+const withoutCode = async (
+  db: D1Database,
+  { chainId, gameId }: NamedGame,
+  purchases: readonly HeraldGiftSealPurchase[],
+): Promise<UnmintedGift[]> => {
+  if (purchases.length === 0) return [];
+  const { results } = await db
+    .prepare('SELECT "gift_event_id" AS "eventId" FROM "seal_codes" WHERE "gift_event_id" LIKE ?')
+    .bind(`${fragmentGiftEventId(chainId, gameId, "")}%`)
+    .all<{ eventId: string }>();
+  const minted = new Set(results.map(({ eventId }) => eventId));
+  return purchases
+    .map(({ id, buyer }) => ({ eventId: fragmentGiftEventId(chainId, gameId, id), buyer }))
+    .filter(({ eventId }) => !minted.has(eventId));
+};
+
+const ownersOfBuyers = async (db: D1Database, gifts: readonly UnmintedGift[]): Promise<Map<string, string>> => {
+  const buyers = [...new Set(gifts.map(({ buyer }) => normalizeStarknetAddress(buyer)))];
+  const owners = new Map<string, string>();
+  for (let start = 0; start < buyers.length; start += BUYERS_PER_READ)
+    for (const [address, realmsId] of await realmsIdsOfAccounts(db, buyers.slice(start, start + BUYERS_PER_READ)))
+      owners.set(address, realmsId);
+  return owners;
 };
 
 const fetchConfirmedGiftSeals = async (
   fetchShard: typeof fetch,
-  target: GiftSealTarget,
-  buyerAccount: string,
-  canonicalBuyer: string,
+  target: ShardGame,
+  buyerAccount: string | null,
 ): Promise<HeraldGiftSealPurchase[]> => {
   const url = new URL(`/games/${target.gameId}/gift-seals`, target.shardUrl);
-  url.searchParams.set("buyer", buyerAccount);
+  if (buyerAccount) url.searchParams.set("buyer", buyerAccount);
   const response = await fetchShard(url, { redirect: "manual", signal: AbortSignal.timeout(HERALD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`gift_seals_http_${response.status}`);
   const payload = (await response.json()) as {
@@ -693,23 +719,25 @@ const fetchConfirmedGiftSeals = async (
     const { id, buyer } = entry as { id?: unknown; buyer?: unknown };
     if (typeof id !== "string" || !/^\d+$/.test(id) || typeof buyer !== "string")
       throw new Error("gift_seals_invalid_entry");
-    if (accountKey(buyer) !== canonicalBuyer) throw new Error("gift_seals_buyer_mismatch");
+    if (buyerAccount && accountKey(buyer) !== accountKey(buyerAccount)) throw new Error("gift_seals_buyer_mismatch");
     verified.push({ id, buyer });
   }
   return verified;
 };
 
-const buildGiftInsertStatements = (
-  db: D1Database,
-  rows: { codeHash: string; eventId: string }[],
-  giftedBy: string,
-): D1PreparedStatement[] => {
+interface GiftCodeRow {
+  codeHash: string;
+  eventId: string;
+  owner: string;
+}
+
+const buildGiftInsertStatements = (db: D1Database, rows: readonly GiftCodeRow[]): D1PreparedStatement[] => {
   const statements: D1PreparedStatement[] = [];
   for (let start = 0; start < rows.length; start += GIFT_ROWS_PER_INSERT) {
     const chunk = rows.slice(start, start + GIFT_ROWS_PER_INSERT);
     const placeholders = chunk.map(() => "(?, ?, NULL, ?, ?)").join(", ");
     const params: string[] = [];
-    for (const row of chunk) params.push(row.codeHash, GIFT_SEAL_LABEL, row.eventId, giftedBy);
+    for (const row of chunk) params.push(row.codeHash, GIFT_SEAL_LABEL, row.eventId, row.owner);
     statements.push(
       db
         .prepare(

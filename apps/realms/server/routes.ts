@@ -181,7 +181,7 @@ export const routeIdentityRequest = async (
     });
   }
   if (pathname === "/api/seal-code/gifted")
-    return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard, nowSeconds));
+    return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard));
   if (pathname === "/api/operator/seal-codes") {
     if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleOperatorSealCodes(request, env.DB, sealCodeKeysOf(env), nowSeconds);

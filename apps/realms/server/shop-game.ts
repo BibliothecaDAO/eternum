@@ -57,20 +57,25 @@ export async function openSeasonGames(
   fetchShard: typeof fetch,
   now: number,
 ): Promise<ShardGame[]> {
-  return openGames(env, fetchShard, (games) => openSeasonGameIds(games, now));
+  return listedGames(env, fetchShard, (games) => openSeasonGameIds(games, now));
 }
 
 export const openFrontierGames = (
   env: Pick<IdentityEnv, "DB">,
   fetchShard: typeof fetch,
   now: number,
-): Promise<ShardGame[]> => openGames(env, fetchShard, (games) => openFrontierGameIds(games, now));
+): Promise<ShardGame[]> => listedGames(env, fetchShard, (games) => openFrontierGameIds(games, now));
+
+export const frontierGames = (env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch): Promise<ShardGame[]> =>
+  listedGames(env, fetchShard, (games) =>
+    games.filter((game) => game.mode === "frontier").map((game) => game.game_id),
+  );
 
 export interface ShardGame extends NamedGame {
   shardUrl: string;
 }
 
-const openGames = async (
+const listedGames = async (
   env: Pick<IdentityEnv, "DB">,
   fetchShard: typeof fetch,
   pick: (games: Awaited<ReturnType<typeof fetchShardGames>>) => number[],

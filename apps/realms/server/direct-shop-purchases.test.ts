@@ -1094,7 +1094,7 @@ it("sells a held Seal or claimed Welcome Pack again as a gift: the payment write
     secret: keys.OPERATOR_TOKEN,
     hashKey: keys.BETTER_AUTH_SECRET,
     buyerAccount: async () => WALLET,
-    targetsFor: async () => [],
+    games: async () => [],
     fetchShard: fetch,
   });
   const { gifts } = (await listed.json()) as {
