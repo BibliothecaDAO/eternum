@@ -229,7 +229,6 @@ import {
   toggleMapHexView,
   selectNextStructure as utilSelectNextStructure,
 } from "../utils/navigation";
-import { snapshotRendererFxCapabilities } from "../renderer-fx-capabilities";
 import { SceneShortcutManager } from "../utils/shortcuts";
 import { createWorldmapInteractionAdapter } from "./worldmap-interaction-adapter";
 import {
@@ -240,7 +239,6 @@ import {
 } from "./worldmap-interaction-owner";
 import { getLiveWorldmapEntityActions, resetWorldmapEntityActions } from "./worldmap-interaction-state";
 import { resolveWorldmapHexClickPlan } from "./worldmap-selection-routing";
-import { getMinEffectCleanupDelayMs } from "./travel-effect";
 import {
   createWorldmapHydratedRefreshQueueState,
   flushWorldmapHydratedChunkRefreshQueue,
@@ -330,13 +328,6 @@ import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/rea
 import { type PlacedOrderTip, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
 import { shouldQueueArmySelectionRecovery } from "./worldmap-army-tab-selection";
-import { shouldPlayArmyMovementFx } from "./worldmap-movement-fx-policy";
-import {
-  resolveExploreCompletionVisualCleanup,
-  shouldCleanupTrackedTravelEffect,
-  type MovementEffectClearReason,
-  type TravelEffectType,
-} from "./worldmap-travel-effect-policy";
 import {
   resolveEntityActionPathLookup,
   resolveEntityActionPathsTransitionTokenForForcedRefresh,
@@ -650,12 +641,10 @@ const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
-const MIN_TRAVEL_EFFECT_VISIBLE_MS = 600;
 /** A tile the selected army's routes never reached: out of reach, as the planner says of a target beyond its step. */
 const BEYOND_REACH: OrderRefusal = { reason: "too-far" };
 /** What a refused order says when its error names no reason. */
 const ORDER_NOT_SENT = "The order was not sent.";
-const MAX_TRAVEL_EFFECT_LIFETIME_MS = 90_000;
 const SHORTCUT_NAVIGATION_DURATION_SECONDS = 0;
 const WORLDMAP_CHUNK_PHASE_TIMEOUT_MS = 12_000;
 // Give an exact preparation that is already finishing one render opportunity
@@ -1057,9 +1046,6 @@ export default class WorldmapScene extends WarpTravel {
   private readonly terrainWorkUnitBudgetMs = 5.5;
   private readonly hexGridMinBatch = 120;
   private readonly hexGridMaxBatch = 900;
-  private travelEffects: Map<string, () => void> = new Map();
-  private travelEffectsByEntity: Map<ID, { key: string; cleanup: () => void; effectType: TravelEffectType }> =
-    new Map();
   private cancelHexGridComputation?: () => void;
 
   // Global chunk switching coordination
@@ -1216,7 +1202,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private initializeWorldmapSceneServices(): void {
-    this.fxManager = new FXManager(this.scene, 1, { compilePipelines: this.compilePipelines });
+    this.fxManager = new FXManager(this.scene);
     this.proceduralTerrain = new WorldmapProceduralTerrain(getGameModeId(), {
       compilePipelines: this.compilePipelines,
       scene: this.scene,
@@ -1571,8 +1557,6 @@ export default class WorldmapScene extends WarpTravel {
       return;
     }
 
-    if (current) this.completePendingExploreEffects(current.hexCoords);
-
     const normalized = Position.fromContract({ x: tile.hexCoords.col, y: tile.hexCoords.row }).getNormalized();
     if (!this.isHexInRetainedRenderArea(normalized.x, normalized.y)) {
       return;
@@ -1648,10 +1632,7 @@ export default class WorldmapScene extends WarpTravel {
       isCrossing: (from, to) => isArmyCrossing(this.game.store, configManager.getActiveGameId(), from, to),
       setLayer: (alt) => useUIStore.getState().setMapLayer(alt),
       lookThrough: (from, to) => this.viewThroughSpire(from, to),
-      finishMovement: (entityId) => {
-        this.completePendingArmyMovementVisuals(entityId);
-        this.disposePendingMovementVisualLifecycle(entityId);
-      },
+      finishMovement: (entityId) => this.disposePendingMovementVisualLifecycle(entityId),
       select: (entityId) => this.onArmySelection(entityId, this.getArmyOwnerAddress(entityId)),
     }).catch((error) => console.error("[WorldmapScene] Failed to follow army crossing", error));
   }
@@ -3238,7 +3219,6 @@ export default class WorldmapScene extends WarpTravel {
       return;
     }
 
-    const isTravelAction = actionType === ActionType.Move;
     if (actionPath.length > 0) {
       playUnitCommandSoundForWorldmapAction(actionType);
       if (actionType === ActionType.Move || actionType === ActionType.Explore) {
@@ -3248,7 +3228,6 @@ export default class WorldmapScene extends WarpTravel {
         });
       }
 
-      // Get the target position for the effect
       const targetHex = actionPath[actionPath.length - 1].hex;
       const exploreLatencyActionId =
         actionType === ActionType.Explore
@@ -3259,12 +3238,6 @@ export default class WorldmapScene extends WarpTravel {
               targetHex: { col: targetHex.col, row: targetHex.row },
             })
           : null;
-      const position = getWorldPositionForHex({
-        col: targetHex.col - FELT_CENTER(),
-        row: targetHex.row - FELT_CENTER(),
-      });
-
-      // Play effect based on action type: compass for exploring, travel for moving
       const key = this.resolveContractHexKey(targetHex);
       if (exploreLatencyActionId) {
         this.pendingExploreLatencyActions.set(selectedEntityId, { actionId: exploreLatencyActionId, targetKey: key });
@@ -3273,91 +3246,6 @@ export default class WorldmapScene extends WarpTravel {
       if (exploreLatencyActionId) {
         recordClientActionPhase(exploreLatencyActionId, "ghost_rendered");
       }
-      const effectType = isTravelAction ? "travel" : "compass";
-      const effectLabel = isTravelAction ? "Traveling" : "Exploring";
-      let cleanup = () => {};
-      const shouldPlayMovementFx = shouldPlayArmyMovementFx({
-        capabilities: snapshotRendererFxCapabilities(),
-        movementType: isTravelAction ? "travel" : "explore",
-      });
-
-      if (shouldPlayMovementFx) {
-        const existingEffect = this.travelEffects.get(key);
-        if (existingEffect) {
-          existingEffect();
-        }
-
-        const existingByEntity = this.travelEffectsByEntity.get(selectedEntityId);
-        if (existingByEntity) {
-          existingByEntity.cleanup();
-        }
-
-        const { end } = this.fxManager.playFxAtCoords(
-          effectType,
-          position.x,
-          position.y + 2.5,
-          position.z,
-          0.95,
-          effectLabel,
-          true,
-        );
-
-        let cleaned = false;
-        let unsubscribeFromMovementComplete: (() => void) | undefined;
-        const effectStartedAtMs = performance.now();
-        let delayedCleanupTimeout: ReturnType<typeof setTimeout> | undefined;
-        let maxLifetimeTimeout: ReturnType<typeof setTimeout> | undefined;
-        const runCleanupNow = () => {
-          if (cleaned) return;
-          cleaned = true;
-          if (delayedCleanupTimeout) {
-            clearTimeout(delayedCleanupTimeout);
-            delayedCleanupTimeout = undefined;
-          }
-          if (maxLifetimeTimeout) {
-            clearTimeout(maxLifetimeTimeout);
-            maxLifetimeTimeout = undefined;
-          }
-          end();
-          this.travelEffects.delete(key);
-          unsubscribeFromMovementComplete?.();
-          unsubscribeFromMovementComplete = undefined;
-
-          const tracked = this.travelEffectsByEntity.get(selectedEntityId);
-          if (tracked?.key === key) {
-            this.travelEffectsByEntity.delete(selectedEntityId);
-          }
-        };
-        cleanup = () => {
-          if (cleaned) return;
-          const delayMs = getMinEffectCleanupDelayMs(
-            effectStartedAtMs,
-            performance.now(),
-            MIN_TRAVEL_EFFECT_VISIBLE_MS,
-          );
-          if (delayMs === 0) {
-            runCleanupNow();
-            return;
-          }
-          if (delayedCleanupTimeout) {
-            return;
-          }
-          delayedCleanupTimeout = setTimeout(() => {
-            delayedCleanupTimeout = undefined;
-            runCleanupNow();
-          }, delayMs);
-        };
-
-        // Store the cleanup function with the hex coordinates as key
-        this.travelEffects.set(key, cleanup);
-        if (effectType === "travel") {
-          unsubscribeFromMovementComplete = this.armyManager.onMovementComplete(selectedEntityId, cleanup);
-        }
-
-        this.travelEffectsByEntity.set(selectedEntityId, { key, cleanup, effectType });
-        maxLifetimeTimeout = setTimeout(cleanup, MAX_TRAVEL_EFFECT_LIFETIME_MS);
-      }
-
       this.clearMovementActionOptionsForSelectedArmy(selectedEntityId);
       this.installPendingMovementVisualLifecycle({ entityId: selectedEntityId });
       recordArmyMovementLatencyPhase({
@@ -3405,7 +3293,7 @@ export default class WorldmapScene extends WarpTravel {
           dropNextOrder("refused", selectedEntityId);
           if (exploreLatencyActionId) recordClientActionFailed(exploreLatencyActionId, error);
           this.pendingExploreLatencyActions.delete(selectedEntityId);
-          this.handlePendingArmyMovementFailure(selectedEntityId, cleanup);
+          this.disposePendingMovementVisualLifecycle(selectedEntityId);
           toast.failed(error, ORDER_NOT_SENT);
           this.pointerOrderTip.sayRefusal(order.to, extractReadableErrorMessage(error, ORDER_NOT_SENT));
         },
@@ -3799,35 +3687,6 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
-  private clearEvictedArmyMovementVisuals(entityId: ID): void {
-    const trackedEffect = this.travelEffectsByEntity.get(entityId);
-    if (trackedEffect) {
-      trackedEffect.cleanup();
-    }
-  }
-
-  private handoffPendingArmyMovementToVisualLifecycle(entityId: ID): void {
-    const trackedEffect = this.travelEffectsByEntity.get(entityId);
-    if (!trackedEffect) {
-      return;
-    }
-
-    if (shouldCleanupTrackedTravelEffect({ trackedEffect, reason: "movement_started" })) {
-      trackedEffect.cleanup();
-    }
-  }
-
-  private clearPendingArmyMovementVisuals(entityId: ID, reason: MovementEffectClearReason = "cleanup_requested"): void {
-    const trackedEffect = this.travelEffectsByEntity.get(entityId);
-    if (trackedEffect && shouldCleanupTrackedTravelEffect({ trackedEffect, reason })) {
-      trackedEffect.cleanup();
-    }
-  }
-
-  private completePendingArmyMovementVisuals(entityId: ID): void {
-    this.clearPendingArmyMovementVisuals(entityId);
-  }
-
   private installPendingMovementVisualLifecycle(input: { entityId: ID }): void {
     const { entityId } = input;
 
@@ -3839,7 +3698,6 @@ export default class WorldmapScene extends WarpTravel {
         source: "worldmap",
         entityId,
       });
-      this.handoffPendingArmyMovementToVisualLifecycle(entityId);
     });
     const disposeMovementComplete = this.armyManager.onMovementComplete(entityId, () => {
       recordArmyMovementLatencyPhase({
@@ -3847,12 +3705,9 @@ export default class WorldmapScene extends WarpTravel {
         source: "worldmap",
         entityId,
       });
-      this.completePendingArmyMovementVisuals(entityId);
       this.disposePendingMovementVisualLifecycle(entityId);
     });
     const disposeMovementVisualCancel = this.armyManager.onMovementVisualCancel(entityId, () => {
-      this.completePendingArmyMovementVisuals(entityId);
-      this.clearEvictedArmyMovementVisuals(entityId);
       this.disposePendingMovementVisualLifecycle(entityId);
     });
 
@@ -3871,22 +3726,6 @@ export default class WorldmapScene extends WarpTravel {
     }
 
     dispose();
-  }
-
-  private handlePendingArmyMovementFailure(entityId: ID, cleanup: () => void): void {
-    this.clearPendingArmyMovementVisuals(entityId);
-    this.disposePendingMovementVisualLifecycle(entityId);
-    cleanup();
-  }
-
-  private hasPendingTravelEffectForHex(key: string): boolean {
-    for (const [entityId, trackedEffect] of this.travelEffectsByEntity.entries()) {
-      if (trackedEffect.key === key && this.pendingArmyMovementVisualLifecycleDisposers.has(entityId)) {
-        return true;
-      }
-    }
-
-    return false;
   }
 
   private resolveMovementStaminaForAction(input: {
@@ -4781,31 +4620,8 @@ export default class WorldmapScene extends WarpTravel {
     this.lastControlsCameraDistance = runtimeState.lastControlsCameraDistance;
     this.currentChunk = runtimeState.currentChunk;
 
-    // Cancel all travel effects and their internal timeouts (maxLifetimeTimeout up to 90s)
-    this.travelEffects.forEach((cleanup) => cleanup());
-    this.travelEffects.clear();
-    this.travelEffectsByEntity.clear();
-
     // Note: Don't clean up shortcuts here - they should persist across scene switches
     // Shortcuts will be cleaned up when the scene is actually destroyed
-  }
-
-  private completePendingExploreEffects(hexCoords: HexPosition): void {
-    const key = `${hexCoords.col},${hexCoords.row}`;
-    const pendingExploreEntities = resolveExploreCompletionVisualCleanup({
-      activeMovementVisuals: new Set(this.pendingArmyMovementVisualLifecycleDisposers.keys()),
-      exploredHexKey: key,
-      trackedEffectsByEntity: this.travelEffectsByEntity,
-    });
-    for (const entityId of pendingExploreEntities) {
-      this.clearPendingArmyMovementVisuals(entityId);
-      this.disposePendingMovementVisualLifecycle(entityId);
-    }
-
-    const endCompass = this.travelEffects.get(key);
-    if (endCompass && !this.hasPendingTravelEffectForHex(key)) {
-      endCompass();
-    }
   }
 
   /**

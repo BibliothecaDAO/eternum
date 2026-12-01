@@ -285,7 +285,7 @@ export class ArmyManager {
     this.chunkStride = Math.max(1, chunkStride ?? Math.floor(this.renderChunkSize.width / 2));
     this.visibilityManager = visibilityManager;
     this.hexagonScene = hexagonScene;
-    this.fxManager = new FXManager(scene, 1, { compilePipelines });
+    this.fxManager = new FXManager(scene);
     this.store = gameContext?.store as NativeFactStore | undefined;
     this.unsubscribeArmyProjection = worldSpatialProjection.subscribeArmies((changes) => {
       this.handleArmyProjectionChanges(projectionChangesForLayer(changes, activeMapLayer()));
@@ -413,7 +413,7 @@ export class ArmyManager {
     if (!renderable || renderable.hexCoords.alt !== activeMapLayer()) {
       const explorerTroops = this.resolveLiveExplorerTroopsComponent(entityId);
       const wasDefeated = !explorerTroops || explorerTroops.troops.count <= 0n;
-      this.removeArmy(entityId, { playDefeatFx: wasDefeated });
+      this.removeArmy(entityId, { defeated: wasDefeated });
       return;
     }
 
@@ -776,7 +776,7 @@ export class ArmyManager {
     console.log(`[Debug Spawner] Clearing ${count} debug armies...`);
 
     for (const entityId of this.debugSpawnedArmyIds) {
-      this.removeArmy(entityId, { playDefeatFx: false });
+      this.removeArmy(entityId, { defeated: false });
     }
 
     this.debugSpawnedArmyIds.clear();
@@ -1564,7 +1564,7 @@ export class ArmyManager {
     this.debugSpawnedArmyIds.forEach((entityId) => retained.add(entityId));
 
     const stalePresentations = [...this.armyPresentations.keys()].filter((entityId) => !retained.has(entityId));
-    stalePresentations.forEach((entityId) => this.removeArmy(entityId, { playDefeatFx: false }));
+    stalePresentations.forEach((entityId) => this.removeArmy(entityId, { defeated: false }));
   }
 
   private isArmyVisibleInCurrentChunk(army: ArmyData): boolean {
@@ -1916,8 +1916,8 @@ export class ArmyManager {
     this.runMovementCompleteListeners(numericEntityId);
   }
 
-  public removeArmy(entityId: ID, options: { playDefeatFx?: boolean } = {}) {
-    const { playDefeatFx = true } = options;
+  public removeArmy(entityId: ID, options: { defeated?: boolean } = {}) {
+    const { defeated = true } = options;
 
     if (!this.armyPresentations.has(entityId)) return;
 
@@ -1946,9 +1946,6 @@ export class ArmyManager {
       return;
     }
 
-    // console.debug(`[ArmyManager] Preparing world cleanup for entity ${entityId}`);
-    const worldPosition = this.getArmyWorldPosition(entityId, army.hexCoords);
-
     const removedSlot = this.removeVisibleArmy(entityId, { notifyMovementVisualCancel: true });
     if (removedSlot === null) {
       this.runMovementVisualCancelListeners(numericEntityId);
@@ -1963,31 +1960,7 @@ export class ArmyManager {
 
     this.armyModel.releaseEntity(numericEntityId);
 
-    if (!playDefeatFx) {
-      return;
-    }
-    this.clipTroopArmyLayer.fall(numericEntityId);
-
-    // console.debug(`[ArmyManager] Playing defeat FX for entity ${entityId}`);
-    const { promise, instance } = this.fxManager.playFxAtCoords(
-      "skull",
-      worldPosition.x,
-      worldPosition.y + 2,
-      worldPosition.z,
-      1,
-      "Defeated!",
-    );
-
-    if (!instance) {
-      promise.catch((error) => {
-        console.warn(`[ArmyManager] Defeat FX rejected for army ${entityId}:`, error);
-      });
-      return;
-    }
-
-    promise.catch((error) => {
-      console.warn(`[ArmyManager] Failed to play defeat FX for army ${entityId}:`, error);
-    });
+    if (defeated) this.clipTroopArmyLayer.fall(numericEntityId);
   }
 
   public getArmies() {
@@ -2938,7 +2911,7 @@ ${
     this.pendingRenderOptions = null;
     this.deferredArmyQueue.clear();
     this.preCommitArmyQueue.clear();
-    for (const entityId of this.armyPresentations.keys()) this.removeArmy(entityId, { playDefeatFx: false });
+    for (const entityId of this.armyPresentations.keys()) this.removeArmy(entityId, { defeated: false });
     this.hideAllLabels();
   }
 

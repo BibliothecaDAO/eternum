@@ -9,7 +9,6 @@ import {
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { ARMY_MODEL_SCALE } from "@/three/constants/army-constants";
 import { ArmyModel } from "@/three/managers/army-model";
-import { FXManager } from "@/three/managers/fx-manager";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { placePositionOnTerrain, type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { getWorldPositionForHexCoordsInto } from "@/three/utils/utils";
@@ -45,7 +44,6 @@ const EVERY_TROOP = Object.values(TroopType).flatMap((category) =>
 export class StudioArmies {
   private readonly model: ArmyModel;
   private readonly clipTroops: ClipTroopArmyLayer;
-  private readonly fx: FXManager;
   private readonly armies = new Map<number, StudioArmy>();
   private readonly articulated = new Set<number>();
   private readonly ready = new Set<number>();
@@ -60,7 +58,6 @@ export class StudioArmies {
     this.model.setShadowsEnabled(true);
     this.clipTroops = new ClipTroopArmyLayer(scene, compile);
     this.clipTroops.setShadowsEnabled(true);
-    this.fx = new FXManager(scene, 1);
   }
 
   async prepare(): Promise<void> {
@@ -111,10 +108,8 @@ export class StudioArmies {
   defeat(entityId: number): boolean {
     const army = this.armies.get(entityId);
     if (!army) return false;
-    const at = this.hexPosition(army.hex);
     this.clipTroops.fall(entityId);
     this.withdraw(entityId);
-    void this.fx.playFxAtCoords("skull", at.x, at.y + 2, at.z, 1, "Defeated!").promise.catch(() => {});
     return true;
   }
 
@@ -154,13 +149,11 @@ export class StudioArmies {
       this.model.requestBoundsUpdate();
       this.model.applyPendingBounds();
     }
-    this.fx.update(delta);
   }
 
   dispose(): void {
     this.clipTroops.dispose();
     this.model.dispose();
-    this.fx.destroy();
   }
 
   private clipTroopPresentations(): ClipTroopArmyPresentation[] {

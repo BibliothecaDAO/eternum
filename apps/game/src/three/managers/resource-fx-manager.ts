@@ -103,7 +103,6 @@ export class ResourceFXManager {
 
         return false;
       },
-      animateLabelDots: false,
       labelText: options.labelText,
       size: options.size ?? this.defaultSize,
       texture,

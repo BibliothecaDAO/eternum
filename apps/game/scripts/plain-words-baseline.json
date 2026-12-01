@@ -5,8 +5,6 @@
   "apps/game/src/runtime/app-api.ts": 1,
   "apps/game/src/services/realm-entry.ts": 1,
   "apps/game/src/shell/legal.tsx": 3,
-  "apps/game/src/three/managers/fx-manager.ts": 1,
-  "apps/game/src/three/scenes/worldmap.tsx": 4,
   "apps/game/src/three/utils/easing.ts": 1,
   "apps/game/src/ui/action-runners.tsx": 3,
   "apps/game/src/ui/components/transaction-center/types.ts": 10,

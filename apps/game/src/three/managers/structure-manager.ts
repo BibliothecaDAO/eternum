@@ -347,7 +347,7 @@ export class StructureManager {
     this.renderChunkSize = renderChunkSize;
     this.hexagonScene = hexagonScene;
     this.currentCameraView = hexagonScene?.getCurrentCameraView() ?? CameraView.Medium;
-    this.fxManager = fxManager || new FXManager(scene, 1.5, { compilePipelines });
+    this.fxManager = fxManager || new FXManager(scene);
     this.riggedBeasts = new RiggedBeastLayer(scene, {
       getCamera: () => this.hexagonScene?.getCamera(),
       compilePipelines,
