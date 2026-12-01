@@ -276,7 +276,13 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
   const stages = stageClock();
   if (!click(browser, `[data-external-pay="${key}"]`)) return { failed: `no button pays in ${symbol}`, before };
   const sent = await answerWalletRequests(browser, wallets, WALLET_NAMES[rail], Date.now() + WAIT_MS, stages);
-  if (!sent) return { failed: "the checkout asked the wallet for nothing", before, stages: stages.marks, offered: walletsOffered(browser) };
+  if (!sent)
+    return {
+      failed: "the checkout asked the wallet for nothing",
+      before,
+      stages: stages.marks,
+      offered: walletsOffered(browser),
+    };
   if (sent.error) return { failed: sent.error, sent, before, stages: stages.marks };
   const delivered = await until(
     () =>
