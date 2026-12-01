@@ -115,7 +115,9 @@ ID's wallet independently of Cloudflare. A different wallet is logged and refuse
 observation. Another observed candidate restarts the hold; observing the known wallet cancels it. A changed Realms ID
 for a known gameplay account is refused, so identity cannot bypass the hold by changing the cache key. Investigate
 `cosigner_wallet_change_waiting` and `cosigner_account_identity_changed` journal entries; do not delete the database to
-clear them. Ordinary unchanged wallets have no added delay. Rehearse a relink and restart before player funding.
+clear them. It also refuses any wallet, an account's first one too, until 24 hours after the player linked it, as
+identity reports. An unchanged wallet linked longer ago has no added delay. Rehearse a relink and restart before player
+funding.
 
 This is a hold based on observations during signing requests, not a player-signed wallet binding: first-seen account/ID
 bindings still trust identity, and an attacker controlling identity for 24 hours can satisfy a held wallet change.

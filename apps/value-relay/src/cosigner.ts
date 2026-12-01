@@ -1,5 +1,6 @@
 import { ec } from "starknet";
 import { raceRewardsBeside } from "@realms-world/chain";
+import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { isLoopbackHttp } from "./source-url";
 import { Effect } from "effect";
 import {
@@ -139,8 +140,11 @@ async function verifyPayoutWallet(
   const player = await identity(account);
   if (!player || BigInt(player.wallet) !== BigInt(wallet)) throw new Error("cosigner_wallet_differs");
   wallets.assertWallet(account, player.realmsId, player.wallet);
+  if (isNewlyLinked(player.linkedAt)) throw new CosignerWait();
   return player.realmsId;
 }
+const isNewlyLinked = (linkedAtMs: number) => Date.now() < linkedAtMs + PAYOUT_WALLET_CHANGE_SECONDS * 1000;
+
 function matchesReceipt(
   request: PayoutTerms,
   receipt: { seasonId: number; amount: string; prizeRank: number; prizeCount: number },
@@ -161,12 +165,15 @@ async function readPayoutIdentity(config: CosignerConfig, account: string, netwo
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error("cosigner_identity_unavailable");
-  const data = (await response.json()) as { identity: { realmsId: string; wallet: string } | null };
+  const data = (await response.json()) as {
+    identity: { realmsId: string; wallet: string; linkedAt: number } | null;
+  };
   if (data.identity === null) return null;
   if (
     !data.identity ||
     typeof data.identity.realmsId !== "string" ||
     typeof data.identity.wallet !== "string" ||
+    !Number.isSafeInteger(data.identity.linkedAt) ||
     BigInt(data.identity.realmsId) <= 0n ||
     BigInt(data.identity.wallet) <= 0n
   )

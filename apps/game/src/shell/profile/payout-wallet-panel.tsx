@@ -58,13 +58,6 @@ type Step =
   | { kind: "recover" }
   | { kind: "code"; change: Change };
 
-/**
- * The payout wallet (design 3): linking or replacing takes the new wallet's signature and a 6-digit code sent to the
- * account's email; unlinking takes the code alone, so a player who lost the wallet can still unlink it. The first wallet
- * receives at once; a replacement's first payout waits out the co-signer's hold. A player with no wallet makes the
- * default wallet: a Ready 0.5 account their passkey owns, with the Realms guardian (apps/realms/server/
- * default-wallet-plugin.ts). We hold no key that can move it.
- */
 export const PayoutWalletPanel = ({
   wallet,
   email,

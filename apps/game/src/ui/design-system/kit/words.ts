@@ -2284,8 +2284,8 @@ export const WALLET_WORDS = {
   newCode: "New code",
   confirmInWallet: "Confirm in your wallet",
   canReceive: "Ready",
-  /** The co-signer holds a replaced wallet's first payout (packages/value-ledger/src/payout-wallet.ts). */
-  newWalletWaits: (hours: number) => `Replace or relink: the new wallet's first Frontier payout waits ${hours} hours`,
+  newWalletWaits: (hours: number) =>
+    `A wallet is paid once linked for ${hours} hours, your first too. One that replaces another also waits ${hours} hours from its first payout request`,
   replace: "Replace",
   unlink: "Unlink",
   unlinkTitle: "Unlink wallet",
@@ -2359,11 +2359,10 @@ export const SEASON_REWARD_WORDS = {
   waitingCompact: (lords: string, left: string) => `${lords} LORDS · ${left}`,
   waitingSeason: (season: string) => `${season} reward · Unpaid`,
   waitingPanelNote: (lords: string, date: string) =>
-    `Link a wallet below and your ${lords} LORDS send automatically on the next payout tick. Closes ${date}.`,
-  firstWalletZeroHold: "First wallet linked receives at once.",
+    `Link a wallet below and your ${lords} LORDS send automatically once its wait is over. Closes ${date}.`,
   sendingTitle: "Sending payout automatically",
   sendingBody: (lords: string, address: string) =>
-    `Sending ${lords} LORDS to ${address} on the next payout tick. Nothing else to sign.`,
+    `Your ${lords} LORDS send to ${address} once its wait is over. Nothing else to sign.`,
   paidTitle: (lords: string) => `${lords} LORDS paid`,
   paidSub: (season: string, address: string) => `${season} reward received in ${address}`,
   paidChip: "Paid",

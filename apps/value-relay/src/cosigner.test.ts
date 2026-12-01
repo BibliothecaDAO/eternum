@@ -5,6 +5,7 @@ import { cosigningHash, raceCosigningHash, type PayoutTerms } from "@realms-worl
 import { response } from "../../../packages/value-ledger/test-support/abi";
 import { raceRewardsAbi } from "../../../packages/value-ledger/src/race-rewards-abi";
 import { createCosigner, handleCosignRequest, type CosignerConfig } from "./cosigner";
+import { CosignerWait } from "./cosigner-client";
 import { RelayFailure } from "./ports";
 
 const calls = vi.hoisted(() => ({
@@ -116,7 +117,32 @@ beforeEach(() => {
       { home: 9n, aspect: 2, amount: 20n, owner: "0x789" },
     ],
   });
-  identity.mockImplementation(async () => Response.json({ identity: { realmsId: "0x1", wallet: "0x123" } }));
+  identity.mockImplementation(async () =>
+    Response.json({ identity: { realmsId: "0x1", wallet: "0x123", linkedAt: Date.now() - 2 * 86_400_000 } }),
+  );
+});
+it("holds every payout to a wallet linked less than a day ago, an account's first wallet too, then signs", async () => {
+  const linkedAgo = (seconds: number) =>
+    identity.mockImplementation(async () =>
+      Response.json({ identity: { realmsId: "0x1", wallet: "0x123", linkedAt: Date.now() - seconds * 1000 } }),
+    );
+  const DAY = 24 * 3600;
+  for (const { terms, digest } of [
+    { terms: payment, digest: cosigningHash({ chainId: "0x1", ledger: "0x10", epoch: 2 }, payment) },
+    { terms: racePay, digest: raceCosigningHash(raceDomain, racePay) },
+  ]) {
+    for (const seconds of [0, 60, DAY / 2, DAY - 60]) {
+      linkedAgo(seconds);
+      await expect(run(terms)).rejects.toThrow(CosignerWait);
+    }
+    expect(wallets.assertWallet).toHaveBeenCalledWith("0x456", "0x1", "0x123");
+    linkedAgo(DAY + 60);
+    expect(signedBy(await run(terms), digest)).toBe(true);
+  }
+  identity.mockImplementation(async () =>
+    Response.json({ identity: { realmsId: "0x1", wallet: "0x123", linkedAt: null } }),
+  );
+  await expect(run(racePay)).rejects.toThrow("cosigner_identity_invalid");
 });
 it("serves an exact signature from independent sources in the request, without a clock delay", async () => {
   const signer = createCosigner(config, key, wallets, identity);
@@ -219,7 +245,7 @@ it.each(["rpcUrl", "heraldUrl"] as const)("refuses a public or DNS-selected %s b
 });
 it("withholds the HTTP signature and names the wait when the independent wallet record holds a change", async () => {
   wallets.assertWallet.mockImplementation(() => {
-    throw new Error("cosigner_wallet_change_waiting");
+    throw new CosignerWait();
   });
   const response = await handleCosignRequest(
     new Request("https://cosigner.test/sign", {
@@ -234,6 +260,26 @@ it("withholds the HTTP signature and names the wait when the independent wallet 
   expect(await response.json()).toEqual({ error: "cosigner_wallet_change_waiting" });
   expect(wallets.assertWallet).toHaveBeenCalledExactlyOnceWith("0x456", "0x1", "0x123");
 });
+
+it.each([payment, racePay])(
+  "answers a $kind to a newly linked wallet over HTTP with the wait and no signature",
+  async (terms) => {
+    identity.mockImplementation(async () =>
+      Response.json({ identity: { realmsId: "0x1", wallet: "0x123", linkedAt: Date.now() - 60_000 } }),
+    );
+    const answer = await handleCosignRequest(
+      new Request("https://cosigner.test/sign", {
+        method: "POST",
+        headers: { authorization: `Bearer ${config.requestToken}` },
+        body: JSON.stringify(terms),
+      }),
+      config,
+      createCosigner(config, key, wallets, identity),
+    );
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toEqual({ error: CosignerWait.reason });
+  },
+);
 
 it("names a permanent refusal to the relay, without a signature, so a finished race can record it", async () => {
   wallets.assertWallet.mockImplementation(() => {
