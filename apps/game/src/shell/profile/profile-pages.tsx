@@ -35,6 +35,7 @@ import { PlayerCard, ProfileView, RealmsShowcase, RecentGames, useOwnSeasonStand
 import { hubTabFromLocation, PROFILE_TAB_HASH, type ProfileHubTab } from "./settings-route";
 import { SharedDaysPanel } from "./shared-days-panel";
 import { useCurrentSeasonReward } from "../value/season-reward-context";
+import { WhatsNewRow } from "../news/whats-new-row";
 
 const HUB_TABS: readonly { key: ProfileHubTab; label: string; short: string; icon: IconMeaning; phone?: true }[] = [
   { key: "overview", label: PROFILE_WORDS.overviewTab, short: PROFILE_WORDS.overviewShort, icon: "realm" },
@@ -131,6 +132,9 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
             </AppPanel>
             <AppPanel flush>
               <AppSetting icon="music" name={PROFILE_WORDS.music} control={<MusicSwitch />} />
+            </AppPanel>
+            <AppPanel flush>
+              <WhatsNewRow />
             </AppPanel>
           </div>
         </div>

@@ -3,7 +3,7 @@ import "./phone-hud.css";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudPage } from "@/ui/design-system/kit/hud-elements";
 import { EXIT, MENU, SETTINGS, SHOP_WORDS, TODAY, unreadFeedEvents } from "@/ui/design-system/kit/words";
-import { HowToPlayTile } from "@/ui/modules/how-to-play";
+import { LeaveGameTiles } from "@/ui/modules/leave-game-links";
 import { formatAmount } from "@bibliothecadao/types";
 
 import { feedInBar, HUD_PLACES, useHudNavForm } from "./hud-places";
@@ -44,7 +44,7 @@ export const MenuPage = ({
         <MenuTile icon="calendar" label={TODAY} onClick={onToday} />
         {onShop && <MenuTile icon="shop" label={SHOP_WORDS.title} onClick={onShop} />}
         <MenuTile icon="settings" label={SETTINGS} onClick={onSettings} />
-        <HowToPlayTile guide={guide} className="menu-tile" />
+        <LeaveGameTiles guide={guide} className="menu-tile" />
         <MenuTile icon="exit" label={EXIT} onClick={onExit} />
       </nav>
     </HudPage>

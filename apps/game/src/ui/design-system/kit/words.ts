@@ -2412,16 +2412,13 @@ export const INVITE_WORDS = {
 /** What's new: its patch notes, and the legal pages' date. */
 export const NEWS_WORDS = {
   updated: "Updated",
-  /** A release's notes for players, one section per mode. */
-  patchNotes: "Patch notes",
   /** A release's first section: what changed in every mode. */
   allModes: "All modes",
   /** The kinds of change a mode's section groups. */
   kinds: { new: "New", balance: "Balance", fix: "Fixes" },
-  /** Every release's notes, newest first. */
-  releases: "Releases",
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
+  newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 
 /** The app's own states: install, update, offline, a page that does not exist. */
