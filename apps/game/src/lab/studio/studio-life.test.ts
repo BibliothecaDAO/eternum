@@ -186,7 +186,10 @@ describe("a recording", () => {
     expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
     expect(played).toEqual(["attack", "defeat"]);
     expect(world.resume).toHaveBeenCalledOnce();
-    expect(stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6)).toBe(true);
+    expect(
+      stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6) &&
+        stamps.length === frames + 1,
+    ).toBe(true);
     expect([performance.now, Math.random]).toEqual([realNow, realRandom]);
   });
 });

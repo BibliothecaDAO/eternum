@@ -143,11 +143,11 @@ export const STUDIO_TAKES = {
     portrait: { distance: 1.2, turn: 0 },
     path: ({ realm }) => ({
       keys: [
-        { t: 0, target: above(realm, 0.5), distance: 5.4, tilt: 76, turn: -34, fov: 30, bokeh: 1.4 },
-        { t: 2.2, target: above(realm, 0.6), distance: 6, tilt: 75, turn: -22 },
-        { t: 5, target: above(realm, 0.9), distance: 7.6, tilt: 74, turn: -6, ease: "linear" },
-        { t: 7.8, target: above(realm, 1.3), distance: 9.6, tilt: 73, turn: 12, ease: "linear" },
-        { t: 12, target: above(realm, 1.5), distance: 11, tilt: 71, turn: 30, ease: "out" },
+        { t: 0, target: above(realm, 0.9), distance: 5.2, tilt: 86, turn: -30, fov: 30, bokeh: 1.6 },
+        { t: 2.2, target: above(realm, 1), distance: 5.8, tilt: 85, turn: -20 },
+        { t: 4.8, target: above(realm, 1.2), distance: 6.8, tilt: 84, turn: -8, ease: "linear" },
+        { t: 7.4, target: above(realm, 1.5), distance: 7.8, tilt: 84, turn: 4, ease: "linear" },
+        { t: 10.4, target: above(realm, 1.6), distance: 8, tilt: 85, turn: 20, ease: "out" },
       ],
       cues: [2.2, 4.8, 7.4].map((at, index) => ({ at, trigger: "realm", args: { level: index + 1 } })),
     }),

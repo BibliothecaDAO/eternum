@@ -50,7 +50,10 @@ const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
 const REALM_FALL_SECONDS = 0.3;
 const REALM_RISE_SECONDS = 0.9;
-const REALM_DUST_SCALE = 2.2;
+const REALM_DUST_SCALE = 3;
+const REALM_DUST_PUFFS = 6;
+const REALM_DUST_REACH = 0.9;
+const REALM_LEAST_HEIGHT = 0.12;
 const REALM_OVERSHOOT = 1.7;
 
 export interface StudioContext {
@@ -359,21 +362,31 @@ export class StudioStage {
   private advanceGrowth(delta: number): void {
     const growth = this.growth;
     if (!growth) return;
+    if (growth.elapsed === 0) this.raiseDust();
     growth.elapsed += delta;
     const risen = growth.elapsed - REALM_FALL_SECONDS;
     if (risen >= 0 && !growth.shown) {
       growth.shown = true;
       this.setRealmLevel(growth.to);
-      this.dust?.dust(this.placeAt("realm"), REALM_DUST_SCALE);
+      this.raiseDust();
     }
     const height = risen < 0 ? 1 - (growth.elapsed / REALM_FALL_SECONDS) ** 3 : overshoot(risen / REALM_RISE_SECONDS);
     this.standRealm(height);
     if (risen >= REALM_RISE_SECONDS) this.growth = null;
   }
 
+  private raiseDust(): void {
+    const at = this.placeAt("realm");
+    for (let puff = 0; puff < REALM_DUST_PUFFS; puff += 1) {
+      const angle = (puff / REALM_DUST_PUFFS) * Math.PI * 2;
+      const reach = new Vector3(Math.cos(angle), 0, Math.sin(angle)).multiplyScalar(REALM_DUST_REACH);
+      this.dust?.dust(reach.add(at), REALM_DUST_SCALE);
+    }
+  }
+
   private standRealm(height: number): void {
     const asset = REALM_ASSETS[realmModelIndex(this.realmLevel, false)];
-    const tall = Math.max(0.001, height);
+    const tall = Math.max(REALM_LEAST_HEIGHT, height);
     const wide = 1 + (1 - Math.min(1, tall)) * 0.12;
     this.realms[this.realmLevel]?.setMatrixAt(
       0,

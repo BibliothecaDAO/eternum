@@ -210,13 +210,15 @@ function throughAir(colour: Node<"vec4">, viewZ: Node<"float">, lens: LensUnifor
   const upward = screenUV.y.mul(2).oneMinus();
   const ray = normalize(lens.forward.add(lens.right.mul(across)).add(lens.up.mul(upward)));
   const toSun = max(dot(ray, lens.sunDirection), 0);
-  const horizon = lens.horizon.add(lens.sun.mul(pow(toSun, 6).mul(0.25)));
+  const sun = vec3(lens.sun);
+  const low = vec3(lens.horizon);
+  const horizon = low.add(sun.mul(pow(toSun, 6).mul(0.25)));
   const drift = ray.xz.div(max(ray.y, 0.06)).mul(0.55).add(lens.seconds.mul(0.012));
   const cloud = smoothstep(0.02, 0.55, mx_fractal_noise_float(vec3(drift, lens.seconds.mul(0.01)), 4)).mul(
     smoothstep(0.03, 0.2, ray.y),
   );
-  const clear = mix(horizon, lens.zenith, smoothstep(0, 0.45, ray.y)).add(lens.sun.mul(pow(toSun, 64).mul(0.6)));
-  const sky = mix(clear, CLOUD_TINT.mul(lens.horizon.add(lens.sun.mul(0.35))), cloud.mul(0.75));
+  const clear = mix(horizon, vec3(lens.zenith), smoothstep(0, 0.45, ray.y)).add(sun.mul(pow(toSun, 64).mul(0.6)));
+  const sky = mix(clear, CLOUD_TINT.mul(low.add(sun.mul(0.35))), cloud.mul(0.75));
   const hazed = mix(colour.rgb, horizon, smoothstep(lens.hazeFrom, lens.hazeTo, distance));
   return vec4(mix(hazed, sky, step(lens.far.mul(SKY_FROM_FAR), distance)), 1);
 }

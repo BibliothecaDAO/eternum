@@ -84,6 +84,7 @@ export function createStudioBridge(
       const frames = Math.ceil((pathDuration(path) + RECORD_TAIL_SECONDS) * fps);
       const played = roll(take, path);
       world.advance(0);
+      await world.capture();
       for (let index = 0; index < frames; index += 1) {
         recordedMs += 1000 / fps;
         world.advance(1 / fps);
