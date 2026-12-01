@@ -1,3 +1,4 @@
+import { TransactionNoAnswerError, type waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
 import { TransactionNotSentError } from "@bibliothecadao/provider";
 
 import { requireActiveGameClient } from "./active-game-client";
@@ -32,6 +33,35 @@ export const untilApplied = async (sent: Promise<SentCommand>): Promise<string> 
   const outcome = await requireActiveGameClient().waitForAction(transactionHash);
   if (outcome.status !== "SUCCEEDED") throw new ActionNotAppliedError(outcome.revertReason);
   return transactionHash;
+};
+
+type ActionReceipt = Awaited<ReturnType<typeof waitForConfirmedActionReceipt>>;
+
+const RECEIPT_RETRY_MS = 3_000;
+
+export const untilAnswered = async <T>(
+  answer: Promise<T>,
+  askReceipt: (transactionHash: string) => Promise<ActionReceipt>,
+): Promise<T | ActionReceipt> => {
+  try {
+    return await answer;
+  } catch (error) {
+    if (!(error instanceof TransactionNoAnswerError)) throw error;
+    const receipt = await receiptOnceGiven(error.transactionHash, askReceipt);
+    if (receipt.status !== "SUCCEEDED") throw new ActionNotAppliedError(receipt.revertReason);
+    return receipt;
+  }
+};
+
+const receiptOnceGiven = async (
+  transactionHash: string,
+  askReceipt: (transactionHash: string) => Promise<ActionReceipt>,
+): Promise<ActionReceipt> => {
+  for (;;) {
+    const receipt = await askReceipt(transactionHash).catch(() => null);
+    if (receipt) return receipt;
+    await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
+  }
 };
 
 /**

@@ -1,5 +1,6 @@
 import type { ResolvedEntryContext } from "@/game-entry/context";
 import { attachGameClient } from "@/init/bootstrap";
+import { untilAnswered } from "@/sync/action-outcome";
 import type { GameClient } from "@bibliothecadao/eternum";
 import { TransactionNoAnswerError, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
 
@@ -10,15 +11,7 @@ export async function submitGameCommand(
 ) {
   const client = await attachGameClient(context, undefined, attachment);
   const startedAt = Date.now();
-  const result = await submit(client);
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    !("transaction_hash" in result) ||
-    typeof result.transaction_hash !== "string"
-  )
-    throw new Error("The command did not return its transaction identity");
-  const { transaction_hash: hash } = result;
+  const hash = transactionHashOf(await submit(client));
   const world = client.shard.worldAddress;
   const outcome = await client.waitForAction(hash).catch((error: unknown) => {
     if (!attachment || error instanceof TransactionNoAnswerError) throw error;
@@ -26,4 +19,28 @@ export async function submitGameCommand(
   });
   if (outcome.status !== "SUCCEEDED") throw new Error(outcome.revertReason ?? outcome.status);
   return { outcome, world, startedAt };
+}
+
+export async function submitGamePayment(
+  context: ResolvedEntryContext,
+  submit: (client: GameClient) => Promise<unknown>,
+): Promise<number | null> {
+  const client = await attachGameClient(context);
+  const answer = submit(client).then((sent) => client.waitForAction(transactionHashOf(sent)));
+  const outcome = await untilAnswered(answer, (hash) =>
+    waitForConfirmedActionReceipt(client.setup.network.provider.provider, client.shard.worldAddress, hash),
+  );
+  if (outcome.status !== "SUCCEEDED") throw new Error(outcome.revertReason ?? outcome.status);
+  return outcome.block;
+}
+
+function transactionHashOf(sent: unknown): string {
+  if (
+    typeof sent !== "object" ||
+    sent === null ||
+    !("transaction_hash" in sent) ||
+    typeof sent.transaction_hash !== "string"
+  )
+    throw new Error("The command did not return its transaction identity");
+  return sent.transaction_hash;
 }

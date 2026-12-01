@@ -337,7 +337,7 @@ const ShopGallery = ({
             buy={
               sealSale && {
                 target: offerTarget.direct(sealSale.target),
-                disabled: (!canBuyNow && sealSpend === null) || (sealSpend?.sending ?? null) !== null,
+                disabled: !canBuyNow && sealSpend === null,
                 onBuy: () => setSealFor(firstSealFor(sales)),
               }
             }

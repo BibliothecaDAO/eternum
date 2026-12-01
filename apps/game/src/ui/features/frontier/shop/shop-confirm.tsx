@@ -164,7 +164,7 @@ const sealPays = (sale: SealSale, fragments: number, onDollars: () => void): rea
         {
           kind: "dollars" as const,
           verb: FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS),
-          disabled: false,
+          disabled: sale.busy !== undefined,
           onPay: onDollars,
         },
       ]
