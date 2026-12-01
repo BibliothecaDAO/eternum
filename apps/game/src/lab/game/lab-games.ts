@@ -1,4 +1,5 @@
 import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scenario";
 import { TroopType } from "@bibliothecadao/types";
 import { oathPickScenario } from "./oath-pick-scenario";
 import { oathSlotsScenario } from "./oath-slots-scenario";
@@ -61,6 +62,8 @@ import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scen
 export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   spire: spireScenario,
   "discovered-spire": discoveredSpireScenario,
+  "spire-at-edge": spireAtEdgeScenario,
+  "spire-two-rings": spireTwoRingsScenario,
   "site-effects": siteEffectsScenario,
   deep: () => deepScenario(),
   "deep-grown": () => deepScenario("grown"),
