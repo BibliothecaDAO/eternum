@@ -29,6 +29,8 @@ export const LANDING_SCENARIOS = [
   "lab-cosmetics",
   "lab-hud-sheets",
   "lab-high-ground",
+  "lab-spire",
+  "lab-ethereal-1",
 ];
 
 const VIEWPORTS = ["1920x1080", "390x844"];

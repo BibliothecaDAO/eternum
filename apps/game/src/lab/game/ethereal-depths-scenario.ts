@@ -1,4 +1,4 @@
-import { readExpeditionRules } from "@bibliothecadao/eternum";
+import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import { BiomeType, getHexesWithinRadius, TileOccupier } from "@bibliothecadao/types";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { spireScenario, revealedTile } from "../../testing/frontier/spire-scenario";
@@ -40,6 +40,19 @@ export function etherealDepthsScenario(): LabScenario {
         is_structure: false,
       },
     });
+    if (depth < 3)
+      facts.push({
+        model: "ExpeditionSpire",
+        key: `0xee${depth}`,
+        value: {
+          game_id: 1,
+          structure_id: 7,
+          epoch: dayOf(rules, scenario.startsAt)!.index,
+          depth,
+          reveals: 3,
+          location: { x: arrival.col - 1, y: arrival.row - 1, alt: false },
+        },
+      });
   }
   store.applyFacts(facts as never);
   return scenario;

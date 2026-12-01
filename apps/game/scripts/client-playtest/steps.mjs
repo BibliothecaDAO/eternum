@@ -57,6 +57,8 @@ import { DESKTOP_MIN_WIDTH, judgeHudLayout, MAP_LEAST_SHARE } from "./hud-layout
  * evidence for what they name.
  */
 
+const VEIL = layerName(1);
+const HOLLOW = layerName(2);
 const T2_KNIGHT_STAMINA_MAX = release.definition.rules.troop_stamina_config.stamina_knight_max * 1.2;
 const KNIGHT_OATH_TIER_ONE_PRICE = release.definition.structures.research.find(
   ({ row, tier }) => row === researchRules.ROW_KNIGHT_OATHS && tier === 1,
@@ -364,11 +366,6 @@ const ACTION_STEPS = [
   clickToResultStep("build", "CreateBuilding", buildOnAnOpenPlot, builtBuilding),
 ];
 
-/**
- * Ethereal II entered through the spire (the lab's spire game): the army selected, the spire beside it tapped for its
- * card, then Enter on Ethereal II; the result is the view switched there with the army standing at its arrival, seen
- * on its figure (no walk crosses the void).
- */
 const SPIRE_ACTION_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
   { name: "select-army", play: selectTheReadiestArmy, settleMs: 1_500, verify: armySelected },
@@ -376,14 +373,14 @@ const SPIRE_ACTION_STEPS = [
   clickToResultStep(
     "enter-depth",
     "EnterDepth",
-    enterEtherealIIFromItsCard,
+    enterTheVeilFromItsCard,
     ({ played }) => played.armyId && { presented: `army-shown:${played.armyId}` },
   ),
 ];
 
-async function enterEtherealIIFromItsCard({ browser }) {
+async function enterTheVeilFromItsCard({ browser }) {
   const armyId = browser.observe().selection?.army?.id ?? null;
-  browser.click("Enter Hollow");
+  browser.click(`Enter ${VEIL}`);
   // The view switches to the arrival, so the army's place on screen is read once it stands there.
   const locate = () => {
     const armyAt = armyOnScreen(browser, armyId);
@@ -3010,29 +3007,18 @@ function judgeSentOrder(played) {
 
 const sameHex = (left, right) => left?.col === right?.col && left?.row === right?.row;
 
-/**
- * The lab's spire game (/lab/game?scenario=spire, src/lab/game): the game's own route, scenes, HUD and client on a
- * fixture chain held in the tab, whose account records each command the game signs and whose Herald answers it as the
- * contract applies it. Its realm's spire is lit with Ethereal I and II researched, and its army stands beside it.
- */
 const LAB_SPIRE = { mode: "frontier", lab: "spire", chainId: "0x1ab9", gameId: 1, card: FRONTIER.card };
 
-/**
- * A realm's spire as a player uses it, at either size: the army selected from the dock, the spire found beside it by
- * its hover, tapped for its card (the army kept as its actor, each researched depth with its stamina and Enter, the next
- * one's research, and what entering commits the army to), then Enter on Ethereal II: the command the game signs, and
- * the view switched with the army into Ethereal II.
- */
 const LAB_SPIRE_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheSpireArmy, settleMs: 1_500, verify: spireArmyPicked },
   { name: "army-panel", play: readTheArmyPanel, settleMs: 0, verify: armyPanelOffersSpire },
   { name: "spire-card", play: pressSpire, settleMs: 0, verify: spireCardOffersDepths },
-  { name: "enter-depth", play: enterEtherealII, settleMs: 0, verify: armyEnteredEtherealII },
+  { name: "enter-depth", play: enterLayer(VEIL), settleMs: 0, verify: armyEnteredTheVeil },
 ];
 
 const DISCOVERED_SPIRE_STEPS = [
-  { name: "enter-on-map", settleMs: 3_000, verify: inScene("map", "Veil") },
+  { name: "enter-on-map", settleMs: 3_000, verify: inScene("map", VEIL) },
   LAB_SPIRE_STEPS[1],
   LAB_SPIRE_STEPS[2],
   {
@@ -3044,15 +3030,15 @@ const DISCOVERED_SPIRE_STEPS = [
       return state.sheet === "Spire" &&
         state.army &&
         state.depths.length === 1 &&
-        state.depths[0].depth === "Hollow" &&
+        state.depths[0].depth === HOLLOW &&
         state.depths[0].enabled
         ? completed(state)
-        : failed("Discovered Spire must offer only Hollow", state);
+        : failed(`Discovered Spire must offer only ${HOLLOW}`, state);
     },
   },
   {
     name: "enter-next-layer",
-    play: enterEtherealII,
+    play: enterLayer(HOLLOW),
     settleMs: 0,
     verify: ({ played }) => {
       const { before, after, camera } = played;
@@ -3195,91 +3181,48 @@ async function openASiteCard(browser) {
   return { card: null, offered };
 }
 
-const ETHEREAL_DEPTHS = LAYER_NAMES.slice(1).map((_, index) => index + 1);
-
-/** Each proof starts on the surface and uses the same Spire entry as a Frontier player. */
-function etherealDepthSteps(depth) {
-  const label = layerName(depth);
-  return [
-    ...LAB_SPIRE_STEPS.slice(0, 3),
-    {
-      name: "spire-card",
-      play: pressSpire,
-      settleMs: 0,
-      verify: ({ played }) =>
-        played.state.depths.every((row) => row.button === "Enter" && row.enabled) &&
-        played.state.depths.length === ETHEREAL_DEPTHS.length
-          ? completed(played)
-          : failed("The Spire does not offer all researched depths", played),
+const LAB_VEIL_STEPS = [
+  ...LAB_SPIRE_STEPS,
+  {
+    name: "veil-look",
+    settleMs: 1500,
+    play: async ({ browser }) => {
+      const armyId = browser.observe().selection?.army?.id ?? null;
+      const terrain = await readUntil(
+        () => browser.read("JSON.stringify(window.__eternumMapSelection?.etherealTerrain ?? [])"),
+        (pages) => pages.some((page) => page.depth === 1 && page.instances > 0),
+        SPIRE_WAIT_MS,
+      );
+      for (let i = 0; i < ESCAPES_TO_DESELECT; i++) browser.press("Escape");
+      if (!onADesktop()) {
+        browser.run(["eval", "void window.__playtest.wheel(100, 4)"]);
+        await sleep(ZOOM_SETTLE_MS);
+      }
+      const subjects = browser.read(`JSON.stringify((() => {
+        const framed = element => {
+          if (!element) return false;
+          const rect = element.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+        };
+        return {
+          army: framed(document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-token')),
+          spire: [...document.querySelectorAll('.mp-at[data-key^="spire:"] .mp-token')].some(framed),
+          alternateLayer: window.__eternumMapSelection?.layer,
+        };
+      })())`);
+      return { terrain, subjects, look: VEIL };
     },
-    {
-      name: `ethereal-${depth}`,
-      settleMs: 1500,
-      play: async ({ browser }) => {
-        const before = browser.read(SPIRE_STATE);
-        browser.click(`Enter ${label}`);
-        const after = await readUntil(
-          () => browser.read(SPIRE_STATE),
-          (shown) => shown.sent.length > before.sent.length && shown.army?.hex.row !== before.army?.hex.row,
-          ORDER_OUTCOME_WAIT_MS,
-        );
-        const camera = await readUntil(
-          () => browser.read(MAP_CAMERA),
-          (camera) => camera && after.army && hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES,
-          SPIRE_WAIT_MS,
-        );
-        const terrain = await readUntil(
-          () => browser.read("JSON.stringify(window.__eternumMapSelection?.etherealTerrain ?? [])"),
-          (pages) => pages.some((page) => page.depth === depth && page.instances > 0),
-          SPIRE_WAIT_MS,
-        );
-        for (let i = 0; i < ESCAPES_TO_DESELECT; i++) browser.press("Escape");
-        if (!onADesktop()) {
-          browser.run(["eval", "void window.__playtest.wheel(100, 4)"]);
-          await sleep(ZOOM_SETTLE_MS);
-        }
-        const subjects = browser.read(`JSON.stringify((() => {
-          const framed = element => {
-            if (!element) return false;
-            const rect = element.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
-          };
-          return {
-            army: framed(document.querySelector('.mp-at[data-key="army:${before.army.id}"] .mp-token')),
-            spire: [...document.querySelectorAll('div')].some(element => element.children.length === 0 && element.textContent === "Spire" && framed(element)),
-            alternateLayer: window.__eternumMapSelection?.layer,
-          };
-        })())`);
-        return { before, after, camera, terrain, subjects, label, look: label };
-      },
-      verify: ({ played }) => {
-        const { before, after, camera, terrain, subjects } = played;
-        if (!subjects.army || !subjects.spire || subjects.alternateLayer !== false)
-          return failed("The Frontier still does not frame both the army and Spire", played);
-        const command = after.sent.at(-1);
-        if (
-          after.sent.length !== before.sent.length + 1 ||
-          command?.kind !== "EnterDepth" ||
-          Number(command.fields.depth) !== depth ||
-          Number(command.fields.explorer_id) !== before.army?.id
-        )
-          return failed("The Spire did not sign the chosen depth entry", played);
-        if (
-          after.army?.id !== before.army.id ||
-          after.army.hex.col !== before.army.hex.col ||
-          after.army.hex.row - before.army.hex.row !== depth * 100 ||
-          !camera ||
-          hexesApart(camera, after.army.hex) > FRAMED_WITHIN_HEXES
-        )
-          return failed("The army and view did not reach the chosen Frontier depth", played);
-        const rendered = terrain.filter((page) => page.depth === depth && page.instances > 0);
-        if (!rendered.length || rendered.some((page) => page.material !== `terrain-ethereal-depth-${depth}`))
-          return failed("The committed terrain does not render the chosen material", played);
-        return completed(played);
-      },
+    verify: ({ played }) => {
+      const { terrain, subjects } = played;
+      if (!subjects.army || !subjects.spire || subjects.alternateLayer !== false)
+        return failed(`The ${VEIL} does not frame both the army and its Spire`, played);
+      const rendered = terrain.filter((page) => page.depth === 1 && page.instances > 0);
+      if (!rendered.length || rendered.some((page) => page.material !== "terrain-layer-ground"))
+        return failed(`The ${VEIL}'s terrain does not render the layers' ground`, played);
+      return completed(played);
     },
-  ];
-}
+  },
+];
 
 const SPIRE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
@@ -3348,7 +3291,7 @@ function spireCardOffersDepths({ played, seen }) {
   if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
   if (!shown.army) return failed("Spire dropped the army", shown);
   const offered = shown.depths.map(({ depth, line, button, enabled }) => `${depth}|${line}|${button}|${enabled}`);
-  const expected = ["Veil|null|Enter|true", "Hollow|null|Enter|true", "Deep|null|Enter|true"];
+  const expected = [`${VEIL}|null|Enter|true`];
   if (JSON.stringify(offered) !== JSON.stringify(expected))
     return failed(`the card offers ${offered.join(", ")}`, shown);
   if (!/^.+ stays until the day ends \(.+\)$/.test(shown.commitment ?? ""))
@@ -3356,38 +3299,34 @@ function spireCardOffersDepths({ played, seen }) {
   return completed(shown);
 }
 
-/** Presses Enter on Ethereal II, then reads the card and the army once the command's answer has moved the army. */
-async function enterEtherealII({ browser }) {
-  const before = browser.read(SPIRE_STATE);
-  browser.click("Enter Hollow");
-  const moved = (shown) => shown.sent.length > before.sent.length && shown.army?.hex.row !== before.army?.hex.row;
-  const after = await readUntil(() => browser.read(SPIRE_STATE), moved, ORDER_OUTCOME_WAIT_MS);
-  const framed = (camera) => camera !== null && hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES;
-  const camera = await readUntil(() => browser.read(MAP_CAMERA), framed, SPIRE_WAIT_MS);
-  return { before, after, camera };
+function enterLayer(label) {
+  return async ({ browser }) => {
+    const before = browser.read(SPIRE_STATE);
+    browser.click(`Enter ${label}`);
+    const moved = (shown) => shown.sent.length > before.sent.length && shown.army?.hex.row !== before.army?.hex.row;
+    const after = await readUntil(() => browser.read(SPIRE_STATE), moved, ORDER_OUTCOME_WAIT_MS);
+    const framed = (camera) => camera !== null && hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES;
+    const camera = await readUntil(() => browser.read(MAP_CAMERA), framed, SPIRE_WAIT_MS);
+    return { before, after, camera };
+  };
 }
 
 /** Where the map's camera looks, as the page reports it. */
 const MAP_CAMERA = `JSON.stringify(window.__eternumMapSelection?.camera ?? null)`;
 
-/**
- * The command the game signed for the press, and the army it moved into Ethereal II, the view switched with it: the
- * camera looks at the army's arrival, two regions from the spire, and the army is still selected (owner, 2026-11-04:
- * "spire entering lmao we should just switch view like realm/world/ethereal no ?").
- */
-function armyEnteredEtherealII({ played }) {
+function armyEnteredTheVeil({ played }) {
   const { before, after } = played;
   const command = after.sent.at(-1);
   if (after.sent.length !== before.sent.length + 1 || command?.kind !== "EnterDepth")
     return failed("Enter sent no EnterDepth command", { before, after });
-  if (Number(command.fields.explorer_id) !== before.army?.id || command.fields.depth !== "2")
+  if (Number(command.fields.explorer_id) !== before.army?.id || command.fields.depth !== "1")
     return failed(`EnterDepth was sent for ${JSON.stringify(command.fields)}`, { before, after });
-  // Two regions of Frontier's hundred rows straight below where it stood.
-  if (after.army?.hex.col !== before.army.hex.col || after.army.hex.row - before.army.hex.row !== 200)
-    return failed("the army did not land in Hollow", { before, after });
+  if (after.army?.hex.col !== before.army.hex.col || after.army.hex.row - before.army.hex.row !== 100)
+    return failed(`the army did not land in the ${VEIL}`, { before, after });
   if (played.camera === null || hexesApart(played.camera, after.army.hex) > FRAMED_WITHIN_HEXES)
-    return failed("the view did not switch to the army in Hollow", { before, after, camera: played.camera });
-  if (after.army?.id !== before.army.id) return failed("the army is no longer selected in Hollow", { before, after });
+    return failed(`the view did not switch to the army in the ${VEIL}`, { before, after, camera: played.camera });
+  if (after.army?.id !== before.army.id)
+    return failed(`the army is no longer selected in the ${VEIL}`, { before, after });
   return completed({ command, before: before.army, after: after.army, camera: played.camera });
 }
 
@@ -3446,9 +3385,9 @@ function viewWentIntoTheEtherealBelow({ played, seen }) {
 
 const LAB_LAYERS_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
-  { name: "into-ethereal-ii", play: chooseLayer("Hollow"), settleMs: 0, verify: cameraInLayer(2) },
+  { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), settleMs: 0, verify: cameraInLayer(2) },
   { name: "back-to-world", play: chooseLayer(LAYER_NAMES[0]), settleMs: 0, verify: cameraInLayer(0) },
-  { name: "ethereal-ii-again", play: chooseLayer("Hollow"), settleMs: 0, verify: cameraInLayer(2) },
+  { name: "ethereal-ii-again", play: chooseLayer(HOLLOW), settleMs: 0, verify: cameraInLayer(2) },
   { name: "open-realm", play: goTo("Realm", "hex"), settleMs: 3_000, verify: inScene("hex") },
   { name: "open-map", play: goTo("Map", "map"), settleMs: 3_000, verify: inScene("map") },
 ];
@@ -7121,12 +7060,7 @@ export const STEP_SETS = {
   "lab-layers": { game: LAB_SPIRE, steps: LAB_LAYERS_STEPS },
   "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
   "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
-  ...Object.fromEntries(
-    ETHEREAL_DEPTHS.map((depth) => [
-      `lab-ethereal-${depth}`,
-      { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: etherealDepthSteps(depth) },
-    ]),
-  ),
+  "lab-ethereal-1": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAB_VEIL_STEPS },
   "lab-merge-loses-training": {
     game: labSpireGame("merge-loses-training"),
     steps: labMergeSteps(() => wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["1,498", "2,517 Knights"])),

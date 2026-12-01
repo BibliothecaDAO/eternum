@@ -1024,16 +1024,15 @@ Art → Terrain → Ethereal depths (`/lab/ethereal-depths`) previews the approv
 the same terrain renderer. `/lab/game?scenario=ethereal-depths` opens the real Frontier client with fixture facts: Spire
 lore learned, explored landing areas, and a Spire beside each arrival for scale. No live game is used.
 
-Reproduce all three Spire entries at desktop and phone sizes, with their stills and review page:
+A spire leads one layer down, so the Surface's Spire enters the Veil. Every landing plays that entry at desktop and
+phone sizes:
 
 ```sh
-pnpm --dir apps/game prove:ethereal-depths --port 4197 --out .context/ethereal-depths
+pnpm --dir apps/game playtest:landing lab-ethereal-1
 ```
 
-This wraps the standard `playtest` command’s `lab-ethereal-1`, `lab-ethereal-2` and `lab-ethereal-3` steps. It checks
-the signed command, army position, camera and committed material, then clears selection overlays for the still. Each
-browser closes after its proof. `captures.json`, per-run transcripts and `index.html` remain. One run per depth/device
-verifies routing and appearance; it is not a performance benchmark.
+It checks that the Spire offers the Veil alone, the signed command, army position, camera and the Veil's terrain, then
+clears selection overlays for the still. Each layer's look is proved by `--steps lab-layer-looks`.
 
 ## Production and resource delivery proof
 

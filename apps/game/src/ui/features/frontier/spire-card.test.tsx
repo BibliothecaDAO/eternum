@@ -288,7 +288,8 @@ describe("discovered expedition Spires", () => {
     const { store, rules } = discoveredSpireDay();
     expect(expeditionSpires(store, 1, NOW)).toHaveLength(1);
     expect(expeditionSpires(store, 1, expeditionDayEndsAt(rules, NOW))).toEqual([]);
-    store.applyFacts([{ model: "ExpeditionSpire", key: "0x5f01", value: null }]);
+    const discovered = [...store.rows("ExpeditionSpire")][0]!;
+    store.applyFacts([{ model: "ExpeditionSpire", key: store.wireKeyOf("ExpeditionSpire", discovered)!, value: null }]);
     expect(expeditionSpires(store, 1, NOW)).toEqual([]);
     expect(armyRealmSpire(store, 1, ARMY, NOW)).toBeNull();
   });

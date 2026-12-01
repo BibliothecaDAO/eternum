@@ -1,5 +1,11 @@
 import { installLabGame } from "@/testing/frontier/fixture-game";
-import { SPIRE_ARMY, SPIRE_DAY_NOW, applySpireDiscovery, spireDay } from "@/ui/features/frontier/spire-fixture";
+import {
+  SPIRE_ARMY,
+  SPIRE_DAY_NOW,
+  applySpireDiscovery,
+  recordSpire,
+  spireDay,
+} from "@/ui/features/frontier/spire-fixture";
 import { entityHomeNamespace, expeditionRealmSite, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
   BiomeType,
@@ -45,7 +51,11 @@ const frontierRules = (rules: NativeRows["SliceRules"]) => {
 export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
   // The HUD's whole game (its buildings, rules and recipes) on the spire's day.
   // Frontier's own regions, a hundred tiles wide (config/source/frontier/native.ts).
-  const store = installLabGame("frontier", false, () => spireDay({ spacing: 100 }));
+  const store = installLabGame("frontier", false, () => {
+    const day = spireDay({ spacing: 100 });
+    recordSpire(day.store, 0, day.spire);
+    return day;
+  });
   const rules = readExpeditionRules(store, 1)!;
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   const site = expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), SPIRE_DAY_NOW)!;
