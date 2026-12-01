@@ -11,7 +11,7 @@ const aspectCache = new WeakMap<
   { gameId: number; revision: number; byPlayer: ReadonlyMap<bigint, AspectId> }
 >();
 
-const parseFeltAddress = (address: string | bigint | null | undefined): bigint | null => {
+export const parseFeltAddress = (address: string | bigint | null | undefined): bigint | null => {
   if (typeof address === "bigint") return address === 0n ? null : address;
   if (typeof address !== "string") return null;
   const trimmed = address.trim();

@@ -105,6 +105,7 @@ const questReading = (reading: QuestReading, overflow: ReturnType<typeof questRe
   },
   overflow,
   state: reading.state,
+  boost: reading.boost,
 });
 
 const baneStanding = (

@@ -39,6 +39,7 @@ export interface ChatMap {
   /** A player's realm in this game, by their Realms id, as a place to open; none for a player with no realm here. */
   realmOf: (playerId: string) => SharedPlace | null;
   aspectOf: (playerId: string) => AspectId | null;
+  sealOf: (playerId: string) => boolean;
   /** The game's registered players with a claimed name, each with their portrait: whom chat mentions in a game. */
   players: readonly { name: string; portrait: string | null; aspect?: AspectId | null }[];
 }
@@ -50,6 +51,10 @@ export const useChatMap = () => useContext(ChatMapContext);
 const NO_ASPECT = (): AspectId | null => null;
 
 export const useChatPlayerAspect = (): ((playerId: string) => AspectId | null) => useChatMap()?.aspectOf ?? NO_ASPECT;
+
+const NO_SEAL = (): boolean => false;
+
+export const useChatPlayerSeal = (): ((playerId: string) => boolean) => useChatMap()?.sealOf ?? NO_SEAL;
 
 export const useGamePlayerAspect = (): ((playerId: string) => AspectId | null) => {
   const people = useChatPeople();

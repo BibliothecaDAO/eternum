@@ -24,7 +24,16 @@ export interface DayQuestReading {
   reward: { labor: number; essence: number; fragments?: QuestFragmentDrip };
   overflow?: QuestRewardOverflow;
   state: "running" | "done" | "collected" | "again";
+  boost?: QuestBoost | null;
 }
+
+type QuestBoost = { source: "seal" | "realm" | "boost"; percent: number };
+
+const QUEST_BOOST_ICON = {
+  seal: "final-seal",
+  boost: "pack-welcome",
+  realm: "realm",
+} as const satisfies Record<QuestBoost["source"], IconMeaning>;
 
 export interface BaneStanding extends BaneFace {
   standing: string;
@@ -114,6 +123,7 @@ export const QuestDockView = ({
             {reading.reward.fragments && reading.reward.fragments.max > 0 ? (
               <FragmentAmount drip={reading.reward.fragments} />
             ) : null}
+            {reading.boost && reading.state !== "collected" && <BoostMark boost={reading.boost} />}
             <End
               state={reading.state}
               bane={bane !== null}
@@ -214,6 +224,18 @@ const FragmentAmount = ({ drip }: { drip: QuestFragmentDrip }) => (
   >
     <Icon name="fragment" size={18} />
     {WORDS.fragmentRewardShort(drip)}
+  </span>
+);
+
+const BoostMark = ({ boost }: { boost: QuestBoost }) => (
+  <span
+    data-quest-boost={boost.source}
+    role="img"
+    aria-label={WORDS.questBoostFrom(boost.percent, boost.source)}
+    className="quest-dock__reward quest-dock__reward--boost"
+  >
+    <Icon name={QUEST_BOOST_ICON[boost.source]} size={18} />
+    {WORDS.questBoost(boost.percent)}
   </span>
 );
 

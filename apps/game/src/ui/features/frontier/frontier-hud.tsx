@@ -354,6 +354,7 @@ const FrontierHudBody = ({
       stocks={{
         stores: headerStores,
         realmName: shownName,
+        realmOwner: shown?.owner,
         realmOpen: realmVisible,
         onOpenRealm: () => setSurface(surface === "realm" ? null : "realm"),
       }}
@@ -635,6 +636,7 @@ const FrontierRealmCard = ({
   return (
     <RealmCard
       name={name}
+      owner={realm.owner}
       kind={kind}
       painting={painting}
       level={realm.base.level}

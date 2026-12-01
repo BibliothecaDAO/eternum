@@ -1,5 +1,6 @@
 import "./feed-line.css";
 import { HudAspectName, HudRanked } from "@/ui/design-system/kit/hud-elements";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 import { useGame } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { playerAspectOf, readHomeAspect, usePlayerAspects } from "@/hooks/use-player-aspect";
@@ -183,9 +184,12 @@ const ObjectWords = ({
       object.icon && <Icon name={object.icon} size={16} className="ui-feed-line__glyph" />
     )}
     {"player" in object ? (
-      <HudAspectName aspect={aspect} className="text-hud-strong">
-        {names(object.player)}
-      </HudAspectName>
+      <>
+        <HudAspectName aspect={aspect} className="text-hud-strong">
+          {names(object.player)}
+        </HudAspectName>{" "}
+        <SealHolderMark account={object.player} size={14} />
+      </>
     ) : (
       <HudRanked words={object.name} />
     )}

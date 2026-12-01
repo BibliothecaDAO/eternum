@@ -16,7 +16,7 @@ import { placeMetadata, placeOf } from "../../model/place";
 import { replyMetadata, replyOf } from "../../model/reply";
 import { PlaceChip } from "../shared/chat-map";
 import { useMute } from "../shared/player-card";
-import { useChatPlayerAspect } from "../shared/use-chat-map";
+import { useChatPlayerAspect, useChatPlayerSeal } from "../shared/use-chat-map";
 import { nextHistoryCursor } from "../../model/store";
 import { useStickToLatest } from "@/hooks/use-stick-to-latest";
 import { JumpToLatest } from "../shared/jump-to-latest";
@@ -76,6 +76,7 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
   const onlinePlayers = useRealtimeChatSelector((state) => state.onlinePlayers);
   const people = useChatPeople();
   const aspectOf = useChatPlayerAspect();
+  const sealOf = useChatPlayerSeal();
   const nameOf = (playerId: string) => people.nameOf(playerId, onlinePlayers[playerId]?.displayName);
   const recipientLabel = recipientId ? nameOf(recipientId) : undefined;
 
@@ -168,6 +169,7 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
                             ? {
                                 name: labelOf(message.senderId),
                                 aspect: aspectOf(message.senderId),
+                                sealed: sealOf(message.senderId),
                                 time: toDisplayTime(message),
                               }
                             : undefined

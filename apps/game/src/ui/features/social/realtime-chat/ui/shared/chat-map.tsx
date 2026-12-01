@@ -11,6 +11,7 @@ import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { type ReactNode, useMemo } from "react";
 
 import { placeKey, placeOnMap, type SharedPlace, sharedPlaceOf } from "../../model/place";
+import { readSealHolder } from "@/hooks/use-seal-holder";
 import { type ChatMap, ChatMapContext, useChatMap, useGamePlayerAspect, usePlaceReader } from "./use-chat-map";
 
 /**
@@ -59,6 +60,7 @@ export const GameChatMap = ({ children }: { children: ReactNode }) => {
       return null;
     },
     aspectOf,
+    sealOf: (playerId) => game !== null && readSealHolder(store, game.gameId, accountOf(playerId)),
   };
   return <ChatMapContext.Provider value={map}>{children}</ChatMapContext.Provider>;
 };

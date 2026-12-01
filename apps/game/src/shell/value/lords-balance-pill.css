@@ -21,21 +21,3 @@
   white-space: nowrap;
   color: var(--gold2);
 }
-
-.app-bar__seal {
-  padding: 0.25rem 0.45rem;
-}
-
-.app-bar__seal-label {
-  display: none;
-}
-
-@media (min-width: 640px) {
-  .app-bar__seal {
-    padding: 0.25rem 0.65rem;
-  }
-
-  .app-bar__seal-label {
-    display: inline;
-  }
-}

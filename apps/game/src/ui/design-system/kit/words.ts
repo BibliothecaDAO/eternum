@@ -1090,6 +1090,9 @@ export const DAY_BANNER_WORDS = {
       : min > 0
         ? `+${formatExact(min)}–${formatCount(max, FRAGMENT, FRAGMENTS)}`
         : `Up to +${formatCount(max, FRAGMENT, FRAGMENTS)}`,
+  questBoost: (percent: number) => `+${formatExact(percent)}%`,
+  questBoostFrom: (percent: number, source: "seal" | "realm" | "boost") =>
+    `+${formatExact(percent)}% from your ${source === "seal" ? ANCIENT_SEAL : source === "boost" ? SHOP_PACK_WORDS.Welcome : REALM}`,
   fragmentRewardShort: ({ min, max }: { min: number; max: number }) =>
     min === max
       ? `+${formatExact(max)}`
@@ -1692,6 +1695,7 @@ export const SHOP_WORDS = {
   youGet: "You get",
   opened: (name: string) => `${name} opened`,
   sealYours: `The ${ANCIENT_SEAL} is yours`,
+  sealHolder: `${ANCIENT_SEAL} holder`,
   fragmentsAdded: "Fragments added",
   collect: "Collect",
   owned: "Owned",

@@ -20,12 +20,14 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import { AppLink, AppTopBar } from "@/ui/design-system/kit/app-elements";
 import { Portrait } from "@/ui/design-system/kit/portrait";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 import { Lockup } from "./lockup";
 import { COSMETICS_PATH } from "../cosmetics/cosmetics-route";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { useRequestSignIn } from "../sign-in/connect";
 import { LordsBalancePill } from "../value/lords-balance-pill";
+import { useOwnSealHeld } from "../value/own-seal";
 import { RewardWaitingDot, RewardWaitingPill } from "../value/season-reward-surfaces";
 import { usePageAddress } from "./page-address";
 
@@ -116,18 +118,37 @@ const useSignedInPlayer = ():
 /** A place's mark: its icon, or on You the signed-in player's portrait. */
 const TabIcon = ({ tab, current, size }: { tab: Place; current: boolean; size: number }) => {
   const portrait = useSignedInPlayer();
-  if (tab === YOU_TAB && portrait)
-    return (
+  if (tab === YOU_TAB && portrait) return <YouTabPortrait portrait={portrait} current={current} size={size} />;
+  const Icon = tab.icon;
+  return <SemanticIcon name={Icon} size={size} className={current ? undefined : "brightness-[.8] grayscale-[.6]"} />;
+};
+
+const YouTabPortrait = ({
+  portrait,
+  current,
+  size,
+}: {
+  portrait: NonNullable<ReturnType<typeof useSignedInPlayer>>;
+  current: boolean;
+  size: number;
+}) => {
+  const sealed = useOwnSealHeld();
+  return (
+    <span className="relative inline-flex">
       <Portrait
         account={portrait.account}
         portrait={portrait.portrait}
         size={size}
         weight={2}
-        ring={current ? "lit" : "line"}
+        ring={sealed ? "seal" : current ? "lit" : "line"}
       />
-    );
-  const Icon = tab.icon;
-  return <SemanticIcon name={Icon} size={size} className={current ? undefined : "brightness-[.8] grayscale-[.6]"} />;
+      {sealed && (
+        <span className="absolute -bottom-1 -right-1">
+          <SealHolderMark held size={Math.round(size * 0.55)} />
+        </span>
+      )}
+    </span>
+  );
 };
 
 const PHONE_TAB =
@@ -208,9 +229,31 @@ export const TopBarEnd = ({ showRewardPill = false }: { showRewardPill?: boolean
 );
 
 export const DesktopBar = ({ notice }: { notice: ReactNode }) => {
+  const player = useSignedInPlayer();
+  return player ? (
+    <PlayerDesktopBar notice={notice} player={player} />
+  ) : (
+    <DesktopBarView notice={notice} player={undefined} sealed={false} />
+  );
+};
+
+type SignedInPlayer = NonNullable<ReturnType<typeof useSignedInPlayer>>;
+
+const PlayerDesktopBar = ({ notice, player }: { notice: ReactNode; player: SignedInPlayer }) => (
+  <DesktopBarView notice={notice} player={player} sealed={useOwnSealHeld()} />
+);
+
+const DesktopBarView = ({
+  notice,
+  player,
+  sealed,
+}: {
+  notice: ReactNode;
+  player: SignedInPlayer | undefined;
+  sealed: boolean;
+}) => {
   const active = useActiveTab([...DESKTOP_PLACES, YOU_TAB]);
   const { status } = useIdentitySession();
-  const player = useSignedInPlayer();
   const connect = useConnect();
   const placeOf = (tab: Place) => ({
     to: tab.to,
@@ -230,6 +273,7 @@ export const DesktopBar = ({ notice }: { notice: ReactNode }) => {
         ...(player && {
           label: player.name,
           portrait: player.url,
+          sealed,
           place: YOU_TAB.word,
           badge: <RewardWaitingDot className="absolute -right-0.5 -top-0.5" />,
         }),

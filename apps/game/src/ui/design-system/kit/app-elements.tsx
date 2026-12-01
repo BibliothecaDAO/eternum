@@ -19,6 +19,7 @@ import { paintingSources, type Painting } from "./paintings";
 import { HudPlaceMedal } from "./hud-elements";
 import { revealOwnPlace } from "./own-place";
 import { useModalLayer } from "./modal-layer";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
 /**
  * The app's elements: every page outside a game, each built only from the app scope of the token file (src/tokens.ts:
@@ -221,6 +222,7 @@ type AppBarPlace = {
   /** The place's own word where it shows the player ("You"): what assistive technology names it, with the player. */
   place?: string;
   badge?: ReactNode;
+  sealed?: boolean;
   current: boolean;
   pending?: boolean;
 };
@@ -292,8 +294,13 @@ const AppBarLink = ({ place }: { place: AppBarPlace }) =>
             {place.label}
           </span>
           <span className="relative inline-flex">
-            <AppPortrait src={place.portrait} name={place.label} size="sm" own />
+            <AppPortrait src={place.portrait} name={place.label} size="sm" own sealed={place.sealed} />
             {place.badge}
+            {place.sealed && (
+              <span className="absolute -bottom-1 -right-1">
+                <SealHolderMark held size={16} />
+              </span>
+            )}
           </span>
         </>
       ) : (
@@ -767,14 +774,22 @@ export const AppPortrait = ({
   name,
   size = "md",
   own = false,
+  sealed = false,
 }: {
   src?: string;
   name: string;
   /** fill: as wide as its cell (a picker's square). */
   size?: "sm" | "md" | "lg" | "fill";
   own?: boolean;
+  sealed?: boolean;
 }) => (
-  <span className="app-portrait" data-size={size} data-own={own || undefined} title={name}>
+  <span
+    className="app-portrait"
+    data-size={size}
+    data-own={own || undefined}
+    data-sealed={sealed || undefined}
+    title={name}
+  >
     {src ? <img src={src} alt="" /> : <span>{name.slice(0, 1).toUpperCase()}</span>}
   </span>
 );
