@@ -6,13 +6,14 @@ import { Icon } from "@/ui/design-system/icon";
 import { FIGHT_RESULT, SUPPLY_POST, TROOPS } from "@/ui/design-system/kit/words";
 import { configManager, isSupplyPost, siteDisplayName } from "@bibliothecadao/eternum";
 import { formatShort } from "@bibliothecadao/types";
-import { useEffect, type CSSProperties } from "react";
+import { useContext, useEffect, type CSSProperties } from "react";
 import { create } from "zustand";
 
+import { HudPopoverRoot } from "../hud/hud-popover";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
-const ABOVE_THE_FIGHT_PX = 96;
+const ABOVE_THE_FIGHT_PX = 150;
 const BURST_REACH = { side: 150, above: ABOVE_THE_FIGHT_PX + 140, below: 16 };
 
 interface Burst {
@@ -47,7 +48,8 @@ export const VictoryBurst = () => {
 
 const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   const opensPost = useClearOpenedPost(clear.siteId);
-  const { x, y } = keptOnScreen(at);
+  const { scale } = useContext(HudPopoverRoot);
+  const { x, y } = keptOnScreen(at, scale);
   const placed = {
     left: x,
     top: y,
@@ -80,9 +82,9 @@ const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   );
 };
 
-const keptOnScreen = ({ x, y }: Burst["at"]): Burst["at"] => ({
-  x: Math.min(Math.max(x, BURST_REACH.side), window.innerWidth - BURST_REACH.side),
-  y: Math.min(Math.max(y, BURST_REACH.above), window.innerHeight - BURST_REACH.below),
+const keptOnScreen = ({ x, y }: Burst["at"], hudScale: number): Burst["at"] => ({
+  x: Math.min(Math.max(x / hudScale, BURST_REACH.side), window.innerWidth / hudScale - BURST_REACH.side),
+  y: Math.min(Math.max(y / hudScale, BURST_REACH.above), window.innerHeight / hudScale - BURST_REACH.below),
 });
 
 const useClearOpenedPost = (siteId: SiteClear["siteId"]) => {

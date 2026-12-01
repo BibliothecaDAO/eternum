@@ -6,6 +6,7 @@ import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum"
 import { formatShort, ResourcesIds } from "@bibliothecadao/types";
 import { GameProvider } from "@/hooks/context/game-context";
 import { FIGHT_RESULT } from "@/ui/design-system/kit/words";
+import { HudPopoverRoot } from "../hud/hud-popover";
 import { showVictoryBurst, VictoryBurst } from "./victory-burst";
 import type { SiteClear } from "./site-outcome";
 
@@ -61,10 +62,24 @@ it("bursts Victory where the fight stood, as no panel and nothing a press can la
   expect(figures()).toEqual([]);
 });
 
+it("stands over the fight under the desktop HUD's scale, which shrinks every place set inside it", () => {
+  act(() =>
+    root.render(
+      <GameProvider value={{ store: { get: () => undefined } } as never} account={{} as never}>
+        <HudPopoverRoot.Provider value={{ node: null, scale: 0.8 }}>
+          <VictoryBurst />
+        </HudPopoverRoot.Provider>
+      </GameProvider>,
+    ),
+  );
+  const shown = burst(clearOf(null, 0))!;
+  expect([parseFloat(shown.style.left) * 0.8, parseFloat(shown.style.top) * 0.8]).toEqual([AT.x, AT.y]);
+});
+
 it("keeps the whole burst on screen when the fight stands at the screen's edge", () => {
   act(() => showVictoryBurst(clearOf(null, 0), { x: window.innerWidth + 40, y: 10 }));
   const shown = host.querySelector<HTMLElement>("[data-victory-burst]")!;
-  expect([shown.style.left, shown.style.top]).toEqual([`${window.innerWidth - 150}px`, "236px"]);
+  expect([shown.style.left, shown.style.top]).toEqual([`${window.innerWidth - 150}px`, "290px"]);
 });
 
 it("rises the troops the fight cost in red beside it", () => {
