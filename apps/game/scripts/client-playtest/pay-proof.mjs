@@ -405,6 +405,32 @@ function stageClock() {
   };
 }
 
+async function readHoldings({ browser }) {
+  browser.eval(`(void fetch("/api/directory", { cache: "no-store" })
+    .then((response) => response.json())
+    .then(({ shard }) => (window.__proofHoldings = (shard?.games ?? []).map((game) => ({
+      chainId: shard.chainId,
+      gameId: game.game_id,
+      name: game.name,
+      status: game.status,
+      ancientSeal: game.player_state?.ancient_seal ?? null,
+      welcomePack: game.player_state?.welcome_pack ?? null,
+      fragments: game.player_state?.fragments ?? null,
+    })))), true)`);
+  const games = await until(
+    () => browser.read(`JSON.stringify(window.__proofHoldings ?? null)`),
+    Date.now() + WAIT_MS,
+  );
+  return games ? { games } : { failed: "the directory did not answer" };
+}
+
+export const holdingsStep = {
+  name: "read-holdings",
+  settleMs: 0,
+  play: readHoldings,
+  verify: ({ played }) => (played.failed ? failed(played.failed, played) : completed(played)),
+};
+
 export const payProofStep = ({ rail, symbol, buys = "fragments" }) => {
   const purchase = PURCHASES[buys];
   return {
