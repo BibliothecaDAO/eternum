@@ -3,7 +3,7 @@ import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { collectArmyRelic } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { getNeighborHexes, StructureType } from "@bibliothecadao/types";
+import { getNeighborHexes, StructureType, TroopType } from "@bibliothecadao/types";
 
 import { siteAt } from "../../testing/frontier/after-battle-scenario";
 import {
@@ -30,7 +30,8 @@ const RELIC = { kind: "Blade", rank: 2 } as const;
 /** An attack's stamina, as the map's order line names it for this army. */
 const ATTACK_STAMINA = 50n;
 
-export const ruinFightScenario = (): LabScenario => ruinScenario(ARMY_TROOPS, GUARD_TROOPS, besideOnOpenLand);
+export const ruinFightScenario = (category?: TroopType): LabScenario =>
+  ruinScenario(ARMY_TROOPS, GUARD_TROOPS, besideOnOpenLand, category);
 
 export const ruinFightOathScenario = (): LabScenario => {
   const fight = ruinFightScenario();
@@ -63,6 +64,7 @@ const ruinScenario = (
   armyTroops: bigint,
   guardTroops: bigint,
   place: (store: NativeFactStore, army: { col: number; row: number }) => { col: number; row: number },
+  category?: TroopType,
 ): LabScenario => {
   const spire = spireScenario();
   const { store } = spire;
@@ -75,7 +77,10 @@ const ruinScenario = (
     {
       model: "ExplorerTroops",
       key: "0x74",
-      value: wire({ ...army, troops: { ...army.troops, count: armyTroops * PRECISION } }),
+      value: wire({
+        ...army,
+        troops: { ...army.troops, category: category ?? army.troops.category, count: armyTroops * PRECISION },
+      }),
     },
     {
       model: "ExpeditionDiscovery",
