@@ -1,7 +1,6 @@
 import { playerNamePresentation, usePlayerAspect } from "@/hooks/use-player-aspect";
 import { usePlayerName, usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
-import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon } from "@/ui/design-system/icon";
 import { HudAspectName, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { COSMETICS_WORDS, YOU } from "@/ui/design-system/kit/words";
@@ -60,11 +59,11 @@ export const LordName = ({
   const reading = usePlayerName(account)!;
   const resolvedAspect = usePlayerAspect(account, aspect);
   const name = you ? YOU : reading.text;
-  const { aspect: shownAspect, muted } = playerNamePresentation(reading, resolvedAspect, you);
+  const shownAspect = playerNamePresentation(reading, resolvedAspect, you);
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-2">
       {portrait && <HudPortrait src={playerPortraitUrl(account, profile.portrait)} label={name} />}
-      <HudAspectName aspect={shownAspect} className={cn("truncate", muted && "text-hud-muted")}>
+      <HudAspectName aspect={shownAspect} className="truncate">
         {name}
       </HudAspectName>
     </span>

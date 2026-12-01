@@ -272,7 +272,7 @@ it("colors actor and defender usernames by their NativeFactStore Aspect in deskt
   }
 });
 
-it("falls back cleanly to default username ink when a feed player has no Aspect in NativeFactStore", async () => {
+it("draws a feed player with no Aspect in NativeFactStore in the kit's muted grey", async () => {
   const sheet = installHudSheet();
   try {
     const worldRow = story(KRUMP, "ExplorationReward", {
@@ -286,7 +286,7 @@ it("falls back cleanly to default username ink when a feed player has no Aspect 
     expect(worldName.textContent).toBe("Krump");
     expect(worldName.hasAttribute("data-aspect")).toBe(false);
     expect(worldName.style.getPropertyValue("--hud-aspect")).toBe("");
-    expect(window.getComputedStyle(worldName).color).toBe("rgb(var(--hud-ink))");
+    expect(window.getComputedStyle(worldName).color).toBe("rgb(var(--kit-muted))");
 
     const ownRow = story(DJIZUS, "ExplorationReward", {
       explorer_id: 70,

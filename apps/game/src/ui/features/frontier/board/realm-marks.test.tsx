@@ -45,7 +45,7 @@ describe("a lord and a realm's Order on the HUD", () => {
   it("names an unclaimed lord by the account's last four, muted, and the player's own row You", () => {
     const unclaimed = render(<LordName account="0x1234" />);
     expect(unclaimed.textContent).toMatch(/1234/);
-    expect(unclaimed.querySelector(".text-hud-muted")).not.toBeNull();
+    expect(unclaimed.querySelector(".ui-aspect-name")?.hasAttribute("data-aspect")).toBe(false);
     expect(unclaimed.querySelector("img")).toBeNull();
     expect(render(<LordName account="0xabc" you />).textContent).toBe("You");
   });
@@ -62,7 +62,6 @@ describe("a lord and a realm's Order on the HUD", () => {
     const placeholder = unavailable.querySelector<HTMLElement>(".ui-aspect-name")!;
     expect(placeholder.textContent).toBe("—");
     expect(placeholder.hasAttribute("data-aspect")).toBe(false);
-    expect(placeholder.className).toContain("text-hud-muted");
   });
 
   it("shows a realm's rank by its castle, with its depth's painting as a badge, no numeral, and none before the first", () => {

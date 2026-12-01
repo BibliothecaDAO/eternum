@@ -1,7 +1,6 @@
 import { playerNamePresentation, usePlayerAspect } from "@/hooks/use-player-aspect";
 import { usePlayerName, usePlayerProfile } from "@/hooks/use-player-profile";
 import { readKnownPlayerName } from "@/services/identity/player-profiles";
-import { cn } from "@/ui/design-system/atoms/lib/utils";
 import type { AspectId } from "@bibliothecadao/types";
 
 import { HudAspectName } from "./hud-elements";
@@ -34,7 +33,7 @@ export const PlayerName = ({
   const resolvedAspect = usePlayerAspect(account, aspect);
   const reading = known ? readKnownPlayerName(account, known.name) : looked!;
   const shown = you || reading.state === "named";
-  const { aspect: shownAspect, muted } = playerNamePresentation(reading, resolvedAspect, you);
+  const shownAspect = playerNamePresentation(reading, resolvedAspect, you);
   const label = you ? YOU : reading.text;
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-2">
@@ -50,7 +49,7 @@ export const PlayerName = ({
         />
       )}
       {shown ? (
-        <HudAspectName aspect={shownAspect} className={cn("truncate", muted && "text-kit-muted")}>
+        <HudAspectName aspect={shownAspect} className="truncate">
           {label}
         </HudAspectName>
       ) : reading.state === "waiting" ? (

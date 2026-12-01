@@ -92,9 +92,4 @@ export const playerNamePresentation = (
   reading: PlayerNameReading,
   aspect: AspectId | null,
   you: boolean,
-): { aspect: AspectId | null; muted: boolean } => {
-  const shown = you || reading.state === "named";
-  const shownAspect = shown ? aspect : null;
-  const muted = !you && shownAspect === null && !(reading.state === "named" && reading.claimed);
-  return { aspect: shownAspect, muted };
-};
+): AspectId | null => (you || reading.state === "named" ? aspect : null);
