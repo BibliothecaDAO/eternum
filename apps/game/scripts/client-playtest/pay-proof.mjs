@@ -495,19 +495,22 @@ async function captureLabPayPicker({ browser, extraScreenshot }) {
   const offered = await until(
     () =>
       browser.read(
-        `JSON.stringify(document.querySelector("[data-wallet-action]") ? [...document.querySelectorAll("[data-pay-tokens] button")].map((button) => button.textContent) : null)`,
+        `JSON.stringify(document.querySelector("[data-pay-tokens]") ? [...document.querySelectorAll("[data-pay-tokens] button")].map((button) => button.textContent) : null)`,
       ),
     Date.now() + WAIT_MS,
   );
   if (!offered) return { failed: "the Starknet checkout shows no token to pay in" };
   extraScreenshot("pay-picker");
   click(browser, "[data-pay-tokens] button", "ETH");
-  const payIn = await until(
-    () => browser.read(`JSON.stringify(document.querySelector('[data-wallet-action]')?.textContent ?? null)`),
+  const chosen = await until(
+    () =>
+      browser.read(
+        `JSON.stringify(document.querySelector('[data-pay-tokens] button[aria-pressed="true"]')?.textContent?.includes("ETH") ? document.querySelector("[data-wallet-action]")?.textContent ?? "" : null)`,
+      ),
     Date.now() + WAIT_MS,
   );
   extraScreenshot("pay-in-eth");
-  return payIn ? { offered, payIn } : { failed: "choosing ETH names no Pay in ETH button", offered };
+  return chosen === null ? { failed: "choosing ETH did not select it", offered } : { offered, action: chosen };
 }
 
 export const labPayPickerStep = {
