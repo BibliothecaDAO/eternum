@@ -17,7 +17,14 @@ import {
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import { bundleForFragments, formatCharge, formatDollars, formatShort, STORE_PRODUCTS } from "@bibliothecadao/types";
+import {
+  ANCIENT_SEAL,
+  bundleForFragments,
+  formatCharge,
+  formatDollars,
+  formatShort,
+  STORE_PRODUCTS,
+} from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
@@ -219,6 +226,10 @@ export const ShopView = ({
               owned={welcomeClaimed}
               savings={packSavingsPercent("Welcome")}
               wasCents={packRetailCents("Welcome")}
+              note={
+                !welcomeClaimed &&
+                bonusHeld !== null && <HudNotice tone="good" line={SHOP_WORDS.bonusHeld(bonusHeld)} />
+              }
               actions={
                 webCheckout &&
                 (welcomeClaimed ? (
@@ -438,13 +449,14 @@ const SealBuyButtons = ({
       <HudButton
         kind="secondary"
         size="sm"
+        icon="fragment"
         data-buy-gift-seal=""
-        aria-label={SHOP_WORDS.giftPass}
+        aria-label={`${SHOP_WORDS.giftPass} · ${formatCharge(PASS_PRICE)}`}
         disabled={fragments < PASS_PRICE}
         busy={gifting ? SHOP_WORDS.gifting : undefined}
         onClick={onBuyGiftSeal}
       >
-        {SHOP_WORDS.giftShort}
+        {SHOP_WORDS.giftShort} · {formatCharge(PASS_PRICE)}
       </HudButton>
     )}
   </>
@@ -613,6 +625,11 @@ const useOpenShopCheckout = (questBonusPercent: number | null) => {
   };
 };
 
+const bonusHolderOf = (source: string | null | undefined): string | null => {
+  if (source === "realm") return REALM;
+  return source === "seal" ? ANCIENT_SEAL : null;
+};
+
 function useShopReading(
   realm: NativeRows["Structure"],
 ): Omit<ShopViewProps, "code" | "onGetFragments" | "onDirectCheckout" | "onClose"> | null {
@@ -670,6 +687,7 @@ function useShopReading(
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
 
   if (fragments === null) return null;
+  const bonusSource = readLaborBonus(setup.store, realm.game_id, Number(realm.entity_id), owner, now).known?.source;
   return {
     fragments,
     pass: seal.known
@@ -678,7 +696,7 @@ function useShopReading(
         : { held: false, buying: sendingSeal, onBuy: canBuySeal ? buySeal : null }
       : null,
     questBonus: quest ? questBonusPercent(quest) : null,
-    bonusHeld: freeBonusHolder(setup.store, realm, owner, now),
+    bonusHeld: bonusHolderOf(bonusSource),
     bag,
     welcomeClaimed,
     buyingItem,
@@ -687,14 +705,4 @@ function useShopReading(
     onBuyItem: canBuyItem ? buyItem : null,
     onBuyGiftSeal: canBuyGiftSeal ? buyGiftSeal : null,
   };
-}
-
-function freeBonusHolder(
-  store: ReturnType<typeof useGame>["setup"]["store"],
-  realm: NativeRows["Structure"],
-  owner: bigint,
-  now: number,
-): string | null {
-  const source = readLaborBonus(store, realm.game_id, Number(realm.entity_id), owner, now).known?.source;
-  return source === "realm" ? REALM : null;
 }

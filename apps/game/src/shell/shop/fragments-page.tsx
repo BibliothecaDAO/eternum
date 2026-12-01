@@ -1,7 +1,7 @@
 import "./fragments-page.css";
 
 import { useLocation, useNavigate } from "react-router-dom";
-import { STORE_PRODUCTS, formatDollars } from "@bibliothecadao/types";
+import { ANCIENT_SEAL, STORE_PRODUCTS, formatDollars } from "@bibliothecadao/types";
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
@@ -268,6 +268,11 @@ const SealFragmentsNote = () => (
 
 const GiftNote = () => <span className="shop-offers__section-cue">{SHOP_WORDS.giftNote}</span>;
 
+const WelcomeNote = ({ owned, showBuyAction }: { owned: OwnedOffers; showBuyAction: boolean }) => {
+  if (owned.welcome) return showBuyAction ? <GiftNote /> : null;
+  return owned.seal ? <span className="shop-offers__section-cue">{SHOP_WORDS.bonusHeld(ANCIENT_SEAL)}</span> : null;
+};
+
 const ShopGallery = ({
   owner,
   owned,
@@ -318,7 +323,7 @@ const ShopGallery = ({
                 />
               )
             }
-            note={owned.welcome && showBuyAction ? <GiftNote /> : undefined}
+            note={<WelcomeNote owned={owned} showBuyAction={showBuyAction} />}
           />
           <OfferCard
             offer="seal"

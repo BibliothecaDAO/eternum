@@ -1,3 +1,4 @@
+import { ANCIENT_SEAL } from "@bibliothecadao/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -594,6 +595,29 @@ it("renders the Option B single-column gallery on phone and opens Checkout in a 
     page.querySelector<HTMLButtonElement>(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)!.click(),
   );
   expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+});
+
+it("tells a Seal holder on the Welcome Pack that the Seal gives its quest rewards bonus already, and nobody else", async () => {
+  setViewportWidth(1440);
+  const seasonGame = (ancient_seal: boolean) => ({
+    chainId: GAME.chainId,
+    game_id: GAME.gameId,
+    name: "frontier-1795248000",
+    season_number: 1,
+    mode: "frontier",
+    status: "Live",
+    clock_scale: 1,
+    quest_bonus_percent: 50,
+    clock: { start_main_at: 100, end_at: 9_999_999_999 },
+    player_state: { ancient_seal, welcome_pack: false, structures: [] as never[], fragments: null },
+  });
+  for (const held of [true, false]) {
+    directoryGames.games = [seasonGame(held)];
+    const page = await mount("/shop");
+    const welcome = page.querySelector('[data-shop-offer="Welcome"]');
+    expect(welcome).not.toBeNull();
+    expect(welcome!.textContent!.includes(SHOP_WORDS.bonusHeld(ANCIENT_SEAL))).toBe(held);
+  }
 });
 
 it("marks the Welcome Pack and the Ancient Seal owned from the player's directory state, and offers each as a gift", async () => {

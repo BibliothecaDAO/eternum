@@ -45,7 +45,7 @@ import {
 } from "../value/shop-items";
 import { useInGameShopCheckoutStore, DEFAULT_FRAGMENT_BUNDLE } from "@/shell/shop/in-game-checkout-store";
 import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
-import { ANCIENT_SEAL, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { ANCIENT_SEAL, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   FRAGMENTS_PAGE_WORDS,
   INVITE_WORDS,
@@ -344,6 +344,9 @@ describe("the shop", () => {
     expect(onBuyItem).toHaveBeenCalledWith("FillRelics");
     act(() => host.querySelector<HTMLButtonElement>('[data-buy-pack="Expedition"]')!.click());
     expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId: "Expedition" });
+    expect(host.querySelector("[data-buy-gift-seal]")!.textContent).toContain(
+      `${SHOP_WORDS.giftShort} · ${formatCharge(nativeFragmentConstants.SEAL_FRAGMENTS)}`,
+    );
     act(() => host.querySelector<HTMLButtonElement>("[data-buy-gift-seal]")!.click());
     expect(giftBeforeHeld).toHaveBeenCalledOnce();
     const held = view({ fragments: 1_500, pass: { held: true } });
@@ -471,7 +474,21 @@ describe("the shop", () => {
   it("tells the holder of a Realm settled as this home that its Realm pays the quest bonus already", () => {
     renderShop([{ model: "SettledRealm", key: "0x5e7", value: { game_id: 1, realm_id: 42, home: "7" } }]);
     expect(card("seal")?.textContent).toContain(SHOP_WORDS.bonusHeld("Realm"));
+    expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.bonusHeld("Realm"));
     expect(getPass()).toBeDefined();
+  });
+
+  it("tells a Seal holder on the Welcome Pack that the Seal gives its quest bonus already, and nobody without one", () => {
+    renderShop([SEAL_ROW]);
+    expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.bonusHeld(ANCIENT_SEAL));
+    renderShop([]);
+    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld(ANCIENT_SEAL));
+    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld("Realm"));
+  });
+
+  it("gives no such notice on a Welcome Pack the player owns, which only offers a gift", () => {
+    view({ bonusHeld: "Realm", welcomeClaimed: true });
+    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld("Realm"));
   });
 
   it("offers only fragment-spend actions whose command bit is enabled in SliceRules.command_mask while keeping cash-only packs", () => {
