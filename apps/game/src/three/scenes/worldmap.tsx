@@ -53,7 +53,6 @@ import { parsePlayRoute } from "@/play/navigation/play-route";
 import { resolvePlayRouteWorldPosition } from "@/play/navigation/play-route-target";
 import { type DoubleClickTarget, runWorldmapDoubleClick } from "./worldmap-double-click";
 import { HEX_SIZE, WORLD_CHUNK_CONFIG } from "@/three/constants";
-import { ORDER_PACE } from "@/three/constants/army-constants";
 import { ArmyManager } from "@/three/managers/army-manager";
 import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import { BattleDirectionManager } from "@/three/managers/battle-direction-manager";
@@ -3219,7 +3218,6 @@ export default class WorldmapScene extends WarpTravel {
       if (actionType === ActionType.Move || actionType === ActionType.Explore) {
         this.armyManager.expectOrderedRoute(selectedEntityId, {
           hexes: actionPath.map(({ hex }) => Position.fromContract({ x: hex.col, y: hex.row })),
-          pace: actionType === ActionType.Explore ? ORDER_PACE.explore : ORDER_PACE.move,
         });
       }
 

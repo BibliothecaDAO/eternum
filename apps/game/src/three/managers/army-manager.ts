@@ -41,10 +41,9 @@ import {
   ARMY_PLATE_HEIGHT,
   isClipTroopModelType,
   isShipModel,
-  ORDER_PACE,
   TROOP_TO_SHIP_MODEL,
 } from "@/three/constants/army-constants";
-import { type ArmyInstanceData, type ArmyPace, ModelType } from "@/three/types/army";
+import { type ArmyInstanceData, ModelType } from "@/three/types/army";
 import { GRAPHICS_DEV_GUI_ENABLED, createGuiFolder } from "@/three/utils/gui-manager";
 import { isAddressEqualToAccount } from "@/three/utils/utils";
 import { getExplorerStaminaSnapshot } from "@/utils/explorer-stamina";
@@ -152,12 +151,10 @@ export interface ArmyMovementPlan {
   worldPath: Vector3[];
   armyCategory: TroopType;
   armyTier: TroopTier;
-  pace: ArmyPace;
 }
 
 interface OrderedRoute {
   hexes: Position[];
-  pace: ArmyPace;
 }
 
 interface AddArmyParams {
@@ -1795,7 +1792,7 @@ export class ArmyManager {
     const ordered = this.orderedRoutes.get(entityId);
     this.orderedRoutes.delete(entityId);
     const hexes = orderedRouteFor(ordered?.hexes, from, to);
-    return ordered && hexes ? { hexes, pace: ordered.pace } : null;
+    return hexes ? { hexes } : null;
   }
 
   public async computeMovementPlan(entityId: ID, hexCoords: Position): Promise<ArmyMovementPlan | null> {
@@ -1848,7 +1845,6 @@ export class ArmyManager {
       worldPath,
       armyCategory: armyData.category,
       armyTier: armyData.tier,
-      pace: orderedRoute?.pace ?? ORDER_PACE.move,
     };
   }
 
@@ -1892,7 +1888,7 @@ export class ArmyManager {
       : undefined;
     if (walkingFrom) worldPath[0] = walkingFrom;
     this.armyModel.setMovementCompleteCallback(numericEntityId, undefined);
-    this.armyModel.startMovement(numericEntityId, worldPath, matrixIndex, plan.armyCategory, plan.armyTier, plan.pace);
+    this.armyModel.startMovement(numericEntityId, worldPath, matrixIndex, plan.armyCategory, plan.armyTier);
     if (armyData.isMine) presentResult(`walk:${numericEntityId}`);
     this.armyModel.setMovementCompleteCallback(numericEntityId, () => {
       if (!this.armyPresentations.has(entityId)) return;
@@ -2287,7 +2283,7 @@ export class ArmyManager {
     presentation.category = army.category;
     presentation.color = heraldry.clothColor;
     presentation.shieldEmblem = heraldry.shieldEmblem;
-    presentation.motion = this.armyModel.getEntityPace(entityId) ?? "idle";
+    presentation.motion = this.armyModel.getEntityMotion(entityId);
     presentation.groundSpeed = this.armyModel.getEntityGroundSpeed(entityId) ?? 0;
     presentation.position = instance.position;
     presentation.rotation = instance.rotation;

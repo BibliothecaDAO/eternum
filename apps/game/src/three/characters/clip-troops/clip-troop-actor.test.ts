@@ -28,16 +28,16 @@ describe("a clip troop", () => {
   });
 
   it("stands at rest at the template's map scale", () => {
-    const actor = new ClipTroopActor(fakeClipTroopTemplate([RESTING_CLIP, "walk"]));
+    const actor = new ClipTroopActor(fakeClipTroopTemplate([RESTING_CLIP, "run"]));
     expect(actor.playingClip).toBe(RESTING_CLIP);
     expect(actor.object.scale.x).toBe(0.5);
   });
 
-  it("keeps walking for as long as it is asked", () => {
-    const actor = new ClipTroopActor(fakeClipTroopTemplate([RESTING_CLIP, "walk"]));
-    actor.play("walk");
+  it("keeps running for as long as it is asked", () => {
+    const actor = new ClipTroopActor(fakeClipTroopTemplate([RESTING_CLIP, "run"]));
+    actor.play("run");
     advance(actor, CLIP_SECONDS * 3);
-    expect(actor.playingClip).toBe("walk");
+    expect(actor.playingClip).toBe("run");
   });
 
   it("plays an attack once, then stands at rest again and says so", () => {
@@ -80,12 +80,12 @@ describe("a clip troop", () => {
   });
 
   it("does not move a copy when another copy of the same template plays", () => {
-    const shared = fakeClipTroopTemplate([RESTING_CLIP, "walk"]);
-    const walker = new ClipTroopActor(shared);
+    const shared = fakeClipTroopTemplate([RESTING_CLIP, "run"]);
+    const runner = new ClipTroopActor(shared);
     const stander = new ClipTroopActor(shared);
-    walker.play("walk");
-    advance(walker, 0.5);
-    expect(walker.object.getObjectByName("body")!.position.x).toBeCloseTo(2);
+    runner.play("run");
+    advance(runner, 0.5);
+    expect(runner.object.getObjectByName("body")!.position.x).toBeCloseTo(2);
     expect(stander.object.getObjectByName("body")!.position.x).toBe(0);
   });
 });

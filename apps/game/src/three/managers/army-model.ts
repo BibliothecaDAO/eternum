@@ -16,7 +16,7 @@ import {
   TROOP_TO_SHIP_MODEL,
   isShipModel,
 } from "../constants/army-constants";
-import { ArmyInstanceData, type ArmyPace, ModelData, ModelType, MovementData, SplineMovementData } from "../types/army";
+import { ArmyInstanceData, ModelData, ModelType, MovementData, SplineMovementData } from "../types/army";
 import { getHexForWorldPosition } from "../utils";
 import { applyEasing, EasingType } from "../utils/easing";
 import { getArmyGroundOffset, groundModelMatrix } from "../utils/model-grounding";
@@ -50,7 +50,8 @@ import { resolveRenderableBaseModel } from "./army-model-render-policy";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
 import { worldYawBetween, worldYawFromDirection, type HorizontalPoint } from "../utils/unit-facing";
-import { armyGroundSpeedOf } from "../characters/clip-troops/clip-troop-army-layer";
+import { armyGroundSpeedOf, type ClipTroopMotion } from "../characters/clip-troops/clip-troop-army-layer";
+import { TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
 
 const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 
@@ -1041,7 +1042,6 @@ export class ArmyModel {
     matrixIndex: number,
     category: TroopType,
     tier: TroopTier,
-    pace: ArmyPace,
   ): void {
     if (path.length < 2) return;
 
@@ -1091,7 +1091,6 @@ export class ArmyModel {
         isSettling: false,
         finalTangent: null,
         currentSpeedMultiplier: 1.0,
-        pace,
         category,
         tier,
         elapsedTime: 0,
@@ -1620,9 +1619,8 @@ export class ArmyModel {
     return this.movingInstances.has(entityId);
   }
 
-  public getEntityPace(entityId: number): ArmyPace | undefined {
-    if (!this.movingInstances.has(entityId)) return undefined;
-    return this.splineMovingInstances.get(entityId)?.pace ?? "walk";
+  public getEntityMotion(entityId: number): ClipTroopMotion {
+    return this.movingInstances.has(entityId) ? TROOP_CLIPS.run : TROOP_CLIPS.rest;
   }
 
   public getEntityGroundSpeed(entityId: number): number | undefined {
@@ -1633,7 +1631,7 @@ export class ArmyModel {
 
   private groundSpeedNow(entityId: number, spline: SplineMovementData): number {
     const sailing = isShipModel(this.entityModelMap.get(entityId));
-    return armyGroundSpeedOf(spline.category, spline.tier, sailing, spline.pace) * spline.currentSpeedMultiplier;
+    return armyGroundSpeedOf(spline.category, spline.tier, sailing) * spline.currentSpeedMultiplier;
   }
 
   /**

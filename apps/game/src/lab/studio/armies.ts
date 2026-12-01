@@ -97,7 +97,7 @@ export class StudioArmies {
     const from = this.model.getEntityWorldPosition(entityId)?.clone();
     const slot = this.model.getEntitySlot(entityId);
     if (!army || !from || slot === undefined) return;
-    this.model.startMovement(entityId, [from, this.hexPosition(to).clone()], slot, army.category, army.tier, "walk");
+    this.model.startMovement(entityId, [from, this.hexPosition(to).clone()], slot, army.category, army.tier);
     army.hex = to;
   }
 
@@ -165,7 +165,7 @@ export class StudioArmies {
         {
           entityId: army.entityId,
           category: army.category,
-          motion: this.model.getEntityPace(army.entityId) ?? "idle",
+          motion: this.model.getEntityMotion(army.entityId),
           groundSpeed: this.model.getEntityGroundSpeed(army.entityId) ?? 0,
           position: instance.position,
           rotation: instance.rotation,
