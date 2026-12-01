@@ -425,11 +425,10 @@ async function readHoldings({ browser }) {
       welcomePack: game.player_state?.welcome_pack ?? null,
       fragments: game.player_state?.fragments ?? null,
     })))), true)`);
-  const games = await until(
-    () => browser.read(`JSON.stringify(window.__proofHoldings ?? null)`),
-    Date.now() + WAIT_MS,
-  );
-  return games ? { player: new URL(asked).searchParams.get("player"), games } : { failed: "the directory did not answer" };
+  const games = await until(() => browser.read(`JSON.stringify(window.__proofHoldings ?? null)`), Date.now() + WAIT_MS);
+  return games
+    ? { player: new URL(asked).searchParams.get("player"), games }
+    : { failed: "the directory did not answer" };
 }
 
 export const holdingsStep = {
