@@ -322,10 +322,6 @@ export class RiggedBeastActor {
     this.returnToIdleAfterOneShot = Boolean(options.returnToIdle && !looping && action !== "death");
   }
 
-  public get playingClip(): string | null {
-    return this.playing?.getClip().name ?? null;
-  }
-
   public abandonFight(): void {
     this.waitingForBlow = false;
   }
