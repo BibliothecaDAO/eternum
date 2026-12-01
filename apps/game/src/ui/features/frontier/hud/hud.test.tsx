@@ -773,8 +773,6 @@ describe("the chat key", () => {
   });
 });
 
-describe("the HUD's panels", () => {});
-
 it.each([81, 84, 85])("shows the last %ih day with its real countdown and no tomorrow", (hours) => {
   const endAt = hours * 3600;
   const calendar = { seed: 0x5eedn, startMainAt: 0, scheduledEndAt: endAt, endAt, dayUnitSeconds: 7200 };

@@ -58,5 +58,3 @@ describe("inferRealmPreset", () => {
     ).toBe("idle");
   });
 });
-
-describe("REALM_PRESETS", () => {});

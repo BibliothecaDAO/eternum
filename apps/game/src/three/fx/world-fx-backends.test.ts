@@ -119,8 +119,6 @@ describe("createWorldFxBackend", () => {
   });
 });
 
-describe("world effect words", () => {});
-
 describe("webgpu billboard sizing", () => {
   it("preserves rectangular texture aspect ratio instead of forcing a square quad", () => {
     const scene = new THREE.Scene();

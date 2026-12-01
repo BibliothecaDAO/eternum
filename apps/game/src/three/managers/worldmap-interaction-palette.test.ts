@@ -10,7 +10,6 @@ import {
 } from "./worldmap-interaction-palette";
 
 describe("worldmap interaction palette", () => {
-
   it("keeps hover styling independent from frontier highlight colors", () => {
     const frontier = resolveHighlightLayerPalette("explore");
 

@@ -23,7 +23,6 @@ afterEach(() => {
 const buttons = () => [...host.querySelectorAll<HTMLButtonElement>("button")];
 
 describe("the castle", () => {
-
   const side = (level: number) => ({
     level,
     art: "realm-1" as const,

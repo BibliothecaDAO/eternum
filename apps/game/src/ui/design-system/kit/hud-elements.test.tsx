@@ -68,8 +68,6 @@ const menu = () => document.querySelector<HTMLElement>(".ui-select__layer .ui-me
 const key = (target: Element, name: string) =>
   act(() => target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true })));
 
-describe("a portrait", () => {});
-
 describe("a verb and what it costs (owner, sheet 2026-10-18: a button carries its verb only)", () => {
   // The button takes no price: typecheck fails here the day it does again. Its cost is the line beside it.
   // @ts-expect-error A HUD button has no prices.
@@ -427,8 +425,6 @@ describe("a transfer row", () => {
     ]);
   });
 });
-
-describe("a tab's count", () => {});
 
 describe("a chip", () => {
   it("drawn disabled is an inert press, with or without an action, and a plain tag otherwise", () => {

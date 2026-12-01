@@ -151,5 +151,3 @@ describe("a plate opened", () => {
     expect(marks(renderToStaticMarkup(<Plate plate={army} />))).toEqual([COMBAT_MARK_WORDS.blade]);
   });
 });
-
-describe("a Shrine's plate opened", () => {});

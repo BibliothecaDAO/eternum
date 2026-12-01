@@ -234,6 +234,4 @@ describe("useAutomationStore", () => {
       expect(useAutomationStore.getState().getRealmConfig("1")?.realmName).toBe("Alpha");
     });
   });
-
-  describe("DEFAULT_RESOURCE_AUTOMATION_PERCENTAGES", () => {});
 });

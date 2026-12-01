@@ -63,7 +63,6 @@ const stack = (host: HTMLElement, name: string) =>
   )!;
 
 describe("the deploy form on the sheet", () => {
-
   it("names no price, never Free, while the raise's cost is unknown or nothing is chosen", () => {
     const host = render(
       <HudWindow title="Military" onClose={() => undefined}>

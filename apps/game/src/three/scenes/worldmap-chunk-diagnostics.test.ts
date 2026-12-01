@@ -7,7 +7,6 @@ import {
 } from "./worldmap-chunk-diagnostics";
 
 describe("worldmap-chunk-diagnostics", () => {
-
   it("records event counters", () => {
     const diagnostics = createWorldmapChunkDiagnostics();
     const events: WorldmapChunkDiagnosticsEvent[] = [

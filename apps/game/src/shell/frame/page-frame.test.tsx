@@ -126,10 +126,6 @@ describe.each(SIZES)("every page at %i × %i keeps each control in its band", (w
   });
 });
 
-describe("a phone's top row", () => {});
-
-describe("a page's notice", () => {});
-
 describe.each(SIZES)("the current place at %i × %i", (width) => {
   const current = (container: HTMLElement) =>
     [...container.querySelectorAll<HTMLElement>('[data-role="tab"][aria-current="page"]')].map(
