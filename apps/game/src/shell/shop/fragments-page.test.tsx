@@ -980,7 +980,7 @@ it("keeps every Buy button rendered (disabled) with inline off-season notice and
   expect(phonePage.querySelectorAll("[data-direct-buy]")).toHaveLength(2 + REPEATABLE_SHOP_PACKS.length);
 });
 
-it("locks drawer Escape, backdrop, and header close while a payment rail is active", async () => {
+it("closes the drawer from its header on every step, the pay step too, and locks it only while a payment is being signed", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
@@ -1006,13 +1006,32 @@ it("locks drawer Escape, backdrop, and header close while a payment rail is acti
   await vi.waitFor(() => expect(page.querySelector('[data-rail="evm"]')).not.toBeNull());
   await act(async () => page.querySelector<HTMLButtonElement>('[data-rail="evm"]')!.click());
   await press(page, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+  await act(async () =>
+    page.querySelector<HTMLButtonElement>(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)!.click(),
+  );
+  expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+  await unmounts.pop()!();
 
-  expect(page.querySelector(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)).toBeNull();
+  paymentMethods.read = { starknet: true, evm: null, solana: null, stripe: null };
+  installWallet("argentX", { account: WALLET, signs: false });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
+    fragments: 0,
+    cents: SEAL_PRICE_CENTS,
+    target: { kind: "seal" },
+    quote: QUOTE,
+  });
+  const signing = await mount("/shop");
+  await act(async () => signing.querySelector<HTMLButtonElement>('[data-direct-buy="seal"]')!.click());
+  await press(signing, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+  await settled(() => expect(signing.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  await settled(() =>
+    expect(signing.querySelector(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)).toBeNull(),
+  );
   await act(async () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    page.querySelector<HTMLElement>("[data-shop-drawer-scrim]")!.click();
+    signing.querySelector<HTMLElement>("[data-shop-drawer-scrim]")!.click();
   });
-  expect(page.querySelector("[data-shop-checkout-drawer]")).not.toBeNull();
+  expect(signing.querySelector("[data-shop-checkout-drawer]")).not.toBeNull();
 });
 
 it("lets Starknet checkout cancel back to the offer and lets a failing Delivery drawer dismiss without losing the pending payment", async () => {
@@ -1042,6 +1061,18 @@ it("lets Starknet checkout cancel back to the offer and lets a failing Delivery 
   await settled(() => expect(page.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
   await press(page, FRAGMENTS_PAGE_WORDS.cancelCheckout);
   expect(page.querySelector("[data-drawer-fragment-packs]")).not.toBeNull();
+  vi.mocked(identityClient.priceFragments).mockResolvedValueOnce({
+    fragments: 0,
+    cents: SEAL_PRICE_CENTS,
+    target: { kind: "seal" },
+    quote: QUOTE,
+  });
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-direct-buy="seal"]')!.click());
+  await press(page, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+  await settled(() => expect(page.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  expect(page.textContent).not.toContain(FRAGMENTS_PAGE_WORDS.cancelCheckout);
+  await press(page, FRAGMENTS_PAGE_WORDS.goBack);
+  expect(page.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
   await unmounts.pop()!();
 
   const liveWallet = installWallet("argentX", { account: WALLET });

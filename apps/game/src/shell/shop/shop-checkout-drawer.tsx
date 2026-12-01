@@ -38,7 +38,10 @@ import {
   rememberPayment,
   sentPaymentOf,
   shopRefusalOf,
+  cancelCheckoutLabel,
+  PaymentBusyContext,
   purchaseShowcase,
+  useReportPaymentBusy,
   type PaymentRailKey,
   type SentPayment,
   type ShopGameRef,
@@ -65,7 +68,7 @@ const POLL_MS = 3_000;
 
 const RAIL_ICONS = {
   stripe: "fragment",
-  starknet: "lords",
+  starknet: "strk",
   evm: "brand-eth",
   solana: "brand-sol",
 } as const satisfies Record<PaymentRailKey, IconMeaning>;
@@ -103,6 +106,7 @@ export interface ShopCheckoutController {
   readonly openFragments: (fragments: number) => void;
   readonly select: (selection: CheckoutSelection | null) => void;
   readonly startPaying: (paying: Paying | null) => void;
+  readonly reportPaymentBusy: (busy: boolean) => void;
   readonly closeDrawer: () => void;
   readonly recordPayment: (payment: SentPayment) => void;
   readonly resetAfterDelivery: () => void;
@@ -133,6 +137,7 @@ export function useShopCheckout({
   const [sent, setSent] = useState<SentPayment | null>(() => sentPaymentOf(account));
   const [sentSettled, setSentSettled] = useState(false);
   const [deliveryDismissed, setDeliveryDismissed] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState(false);
   const methodsQuery = useQuery({
     queryKey: ["shopPaymentMethods"],
     queryFn: () => identityClient.shopPaymentMethods(),
@@ -144,10 +149,11 @@ export function useShopCheckout({
   const activeRailReady = canRenderActiveRail(paying, game, payer ?? null, methods);
   const drawerVisible =
     webCheckout && (sent !== null ? !deliveryDismissed : activeRailReady || (selection !== null && game !== null));
-  const canCloseDrawer = !activeRailReady;
+  const canCloseDrawer = !paymentBusy;
 
   const closeDrawer = useCallback(() => {
     if (!canCloseDrawer) return;
+    setPaying(null);
     setSelection(null);
     if (sent !== null) {
       if (sentSettled) {
@@ -235,6 +241,7 @@ export function useShopCheckout({
     openFragments,
     select: setSelection,
     startPaying: setPaying,
+    reportPaymentBusy: setPaymentBusy,
     closeDrawer,
     recordPayment,
     resetAfterDelivery,
@@ -262,47 +269,49 @@ export const ShopCheckoutDrawer = ({
   if (!checkout.drawerVisible) return null;
   return (
     <CheckoutDrawer phone={phone} canClose={checkout.canCloseDrawer} onClose={checkout.closeDrawer}>
-      {checkout.sent ? (
-        <Delivery
-          questBonusPercent={questBonusPercent}
-          sent={checkout.sent}
-          onSettled={checkout.settlePayment}
-          onAgain={checkout.resetAfterDelivery}
-          onDone={onDone}
-        />
-      ) : checkout.activeRailReady && checkout.paying ? (
-        <ActiveRailStep
-          game={game}
-          paying={checkout.paying}
-          payer={wallet.payer ?? null}
-          passkey={passkey}
-          methods={checkout.methods}
-          onPaid={checkout.recordPayment}
-          onCancel={() => checkout.startPaying(null)}
-        />
-      ) : checkout.selection && game ? (
-        checkout.selection.kind === "direct" ? (
-          <DirectCheckout
-            key={checkout.selection.target.kind === "seal" ? "seal" : checkout.selection.target.packId}
-            game={game}
+      <PaymentBusyContext.Provider value={checkout.reportPaymentBusy}>
+        {checkout.sent ? (
+          <Delivery
             questBonusPercent={questBonusPercent}
-            target={checkout.selection.target}
-            wallet={wallet}
-            methods={checkout.methods}
-            onPriced={checkout.startPaying}
-            onClear={() => checkout.select({ kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE })}
+            sent={checkout.sent}
+            onSettled={checkout.settlePayment}
+            onAgain={checkout.resetAfterDelivery}
+            onDone={onDone}
           />
-        ) : (
-          <FragmentBundleCheckout
+        ) : checkout.activeRailReady && checkout.paying ? (
+          <ActiveRailStep
             game={game}
-            fragments={checkout.selection.fragments}
-            wallet={wallet}
+            paying={checkout.paying}
+            payer={wallet.payer ?? null}
+            passkey={passkey}
             methods={checkout.methods}
-            onPickFragments={(fragments) => checkout.select({ kind: "fragments", fragments })}
-            onPriced={checkout.startPaying}
+            onPaid={checkout.recordPayment}
+            onCancel={() => checkout.startPaying(null)}
           />
-        )
-      ) : null}
+        ) : checkout.selection && game ? (
+          checkout.selection.kind === "direct" ? (
+            <DirectCheckout
+              key={checkout.selection.target.kind === "seal" ? "seal" : checkout.selection.target.packId}
+              game={game}
+              questBonusPercent={questBonusPercent}
+              target={checkout.selection.target}
+              wallet={wallet}
+              methods={checkout.methods}
+              onPriced={checkout.startPaying}
+              onClear={() => checkout.select({ kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE })}
+            />
+          ) : (
+            <FragmentBundleCheckout
+              game={game}
+              fragments={checkout.selection.fragments}
+              wallet={wallet}
+              methods={checkout.methods}
+              onPickFragments={(fragments) => checkout.select({ kind: "fragments", fragments })}
+              onPriced={checkout.startPaying}
+            />
+          )
+        ) : null}
+      </PaymentBusyContext.Provider>
     </CheckoutDrawer>
   );
 };
@@ -817,6 +826,7 @@ const Pay = ({
   onCancel: () => void;
 }) => {
   const [sending, setSending] = useState(false);
+  useReportPaymentBusy(sending);
   const split = quoteSplitOf(paying.quote);
   const summary = purchaseSummary(paying.fragments, paying.target);
   const label =
@@ -836,7 +846,7 @@ const Pay = ({
           onSendingChange={setSending}
         />
         <AppButton kind="quiet" disabled={sending} onClick={onCancel}>
-          {FRAGMENTS_PAGE_WORDS.cancelCheckout}
+          {cancelCheckoutLabel(paying.target)}
         </AppButton>
       </div>
     </AppPanel>

@@ -1793,6 +1793,7 @@ export const FRAGMENTS_PAGE_WORDS = {
   confirmingBlocks: (confirmations: number, needed: number) =>
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
   cancelCheckout: "Choose another amount",
+  goBack: "Go back",
   buyFragmentsInstead: `Buy ${FRAGMENTS} instead`,
   directCheckoutHeading: "Direct checkout",
   veLordsSplit: (treasuryLords: number, veLords: number) =>

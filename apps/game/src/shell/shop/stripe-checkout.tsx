@@ -6,7 +6,14 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
-import { purchaseSummary, shopRefusalOf, type SentPayment, type ShopGameRef } from "./fragment-payment";
+import {
+  purchaseSummary,
+  shopRefusalOf,
+  type SentPayment,
+  type ShopGameRef,
+  cancelCheckoutLabel,
+  useReportPaymentBusy,
+} from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { loadStripeJs, type StripeElements, type StripeInstance } from "./stripe-loader";
 
@@ -26,6 +33,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
   const [intent, setIntent] = useState<StripePaymentIntent | null>(null);
   const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  useReportPaymentBusy(submitting);
   const [decline, setDecline] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
@@ -121,7 +129,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
             {FRAGMENTS_PAGE_WORDS.pay(summary.cents)}
           </AppButton>
           <AppButton kind="quiet" disabled={submitting} onClick={onCancel}>
-            {FRAGMENTS_PAGE_WORDS.cancelCheckout}
+            {cancelCheckoutLabel(target)}
           </AppButton>
         </div>
       </form>
