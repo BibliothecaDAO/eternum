@@ -669,7 +669,9 @@ export const SEAL_CODE_WORDS = {
   redeem: "Apply",
   redeeming: "Applying…",
   held: `Your ${ANCIENT_SEAL} is held`,
-  heldLine: "It is yours when the season opens.",
+  heldLine: "Yours for one season: the first you enter.",
+  boundLine: "Yours for this season.",
+  usedFor: (season: string) => `Your ${ANCIENT_SEAL} for ${season}`,
   refused: {
     invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
     code_unavailable: "Code is used, expired, or invalid.",

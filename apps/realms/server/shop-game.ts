@@ -66,10 +66,14 @@ export async function openFrontierGames(
   env: Pick<IdentityEnv, "DB">,
   fetchShard: typeof fetch,
   now: number,
-): Promise<ShardGame[]> {
+): Promise<OpenFrontierGame[]> {
   const listing = await shardListing(env, fetchShard);
   if (!listing) return [];
-  return openFrontierGameIds(listing.games, now).map((gameId) => shardGame(listing.shard, gameId));
+  const seasons = new Set(openSeasonGameIds(listing.games, now));
+  return openFrontierGameIds(listing.games, now).map((gameId) => ({
+    ...shardGame(listing.shard, gameId),
+    season: seasons.has(gameId),
+  }));
 }
 
 export async function frontierGames(env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch): Promise<FrontierGame[]> {
@@ -82,6 +86,10 @@ export async function frontierGames(env: Pick<IdentityEnv, "DB">, fetchShard: ty
 
 export interface ShardGame extends NamedGame {
   shardUrl: string;
+}
+
+export interface OpenFrontierGame extends ShardGame {
+  season: boolean;
 }
 
 export interface FrontierGame extends ShardGame {

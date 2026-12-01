@@ -56,6 +56,7 @@ const roster = vi.hoisted(() => ({
   >,
 }));
 const SEALED_OWNER = "0x4c21";
+const NO_MEMBERS = { total: 0, members: [] };
 const rosterAnswer = (url: URL) => {
   roster.asked.push(`${url.pathname}${url.search}`);
   const aspect = Number(url.pathname.match(/\/aspects\/(\d+)\/members/)?.[1] ?? 1);
@@ -119,6 +120,7 @@ reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { setViewportWidth } from "../frame/test-viewport";
+import { heldLineOf } from "../play/seal-code";
 import { mergeAspectRosters } from "./glory-rows";
 import { SeasonPage } from "./season-page";
 import { DAY_BANNER_WORDS, POOL_NOT_PUBLISHED, SEASON_ERROR, SEASON_WORDS, WORDS } from "@/ui/design-system/kit/words";
@@ -373,6 +375,40 @@ it("with no season live, shows the last to end, and Past seasons lists the Playt
     ]);
     await act(async () => (pastPanel(container)!.querySelector("button.app-row") as HTMLButtonElement).click());
     expect(container.querySelector("[data-opened]")?.textContent).toBe(SEASON_ZERO_RESULTS);
+  } finally {
+    await unmount();
+  }
+});
+
+it("marks a finished Season 1's Seal holders on its Glory board once the viewer's own code for it no longer counts", async () => {
+  shards.open.mockImplementation(async () => ({ url: "http://herald.test", chainId: "0x52" }) as never);
+  const members = [
+    { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
+    { rank: 2, owner: SEALED_OWNER, realm: 7, glory: 260 },
+  ];
+  roster.byAspect = { 1: { total: 2, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  const seasonOne = {
+    ...ended(1, 1, ENDED_AT + 30 * 86_400),
+    player_count: 2,
+    aspect_members: { 1: 2, 2: 0, 3: 0, 4: 0 },
+    aspect_race: {
+      finish_height: 7_500,
+      season_days: 30,
+      heights: { 1: 7_500, 2: 4_100, 3: 100, 4: 0 },
+      triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
+      winner: 1,
+    },
+  };
+  reads.directory = { data: { games: [] }, isError: false, isPending: false };
+  reads.settled = { data: [seasonOne], isError: false, isPending: false };
+  reads.useRealBoard = true;
+  expect(heldLineOf({ held: true, season: { chainId: "0x52", gameId: 1 } }, [])).toBeNull();
+  const { container, unmount } = await mount(1440);
+  try {
+    const board = () => container.querySelector("[data-global-roster]");
+    await vi.waitFor(() => expect(board()?.textContent).toContain("Volcanic"));
+    const rows = [...board()!.querySelectorAll("li.app-board__item")];
+    expect(rows.map((row) => row.querySelector("[data-seal-holder]") !== null)).toEqual([false, true]);
   } finally {
     await unmount();
   }

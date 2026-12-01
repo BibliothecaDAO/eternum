@@ -1,5 +1,7 @@
 import { nativeIdentifiers, nativeReleaseConstants } from "../../../contracts/l3/world-native/schema/client.gen";
 import { Schema } from "effect";
+import { shortString } from "starknet";
+import { isSeasonGame } from "@bibliothecadao/types";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { ShardReader, sameFelt, type ShardConnection } from "./shard-rpc";
@@ -57,6 +59,11 @@ async function readHeldRealms(identity: HoldingsIdentity, realmsId: string): Pro
   });
 }
 
+interface CodeSeason {
+  chainId: string;
+  gameId: number;
+}
+
 interface RealmEntryTarget {
   connection: ShardConnection;
   heraldUrl: string;
@@ -66,7 +73,7 @@ interface RealmEntryTarget {
     accountForRealmsId(id: string): Promise<string | null>;
     linkedWallet(id: string): Promise<string | null>;
     holdsRealm(wallet: string, realmId: number): Promise<boolean>;
-    holdsSeal(realmsId: string): Promise<boolean>;
+    holdsSeal(realmsId: string, season: CodeSeason | null): Promise<boolean>;
   };
 }
 type Entitlement = { realm_id: bigint; metadata_1: bigint; metadata_2: bigint; metadata_3: bigint; pass_kind: bigint };
@@ -115,7 +122,7 @@ async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, e
     .find((model) => model.model === "Seal")!
     .rows.some(({ value }) => sameFelt(String(value.account), claim.account));
   if (granted) return;
-  const held = await target.identity.holdsSeal(claim.realmsId).catch(() => {
+  const held = await target.identity.holdsSeal(claim.realmsId, seasonOf(entry, claim)).catch(() => {
     throw new PlayerRequestError(503, "seal_check_unavailable");
   });
   if (!held) return;
@@ -130,6 +137,11 @@ async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, e
     throw mapped;
   }
 }
+
+const seasonOf = ({ snapshot }: OpenEntry, { chainId, gameId }: RealmEntryClaim): CodeSeason | null =>
+  isSeasonGame(shortString.decodeShortString(String(singleRow(snapshot, "GameRegistry").name)))
+    ? { chainId, gameId }
+    : null;
 
 async function registerHeldRealm(
   target: RealmEntryTarget,

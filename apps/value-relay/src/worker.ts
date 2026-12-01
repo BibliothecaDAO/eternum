@@ -61,7 +61,7 @@ interface RelayEnv extends RelaySettings {
     l2ChainId(): Promise<string>;
     holdsRealm(wallet: string, realmId: number): Promise<boolean>;
     heldRealmsWithMaps(wallet: string): Promise<HeldRealm[]>;
-    holdsSeal(realmsId: string): Promise<boolean>;
+    holdsSeal(realmsId: string, season: { chainId: string; gameId: number } | null): Promise<boolean>;
     recordPayDecisions(decisions: import("@realms-world/identity").LedgerPayDecision[]): Promise<void>;
     linkedWallet(id: string): Promise<string | null>;
     authenticate(cookie: string): Promise<{ realmsId: string } | null>;

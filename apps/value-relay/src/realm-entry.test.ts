@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { CairoOption, CairoOptionVariant, CallData, RpcProvider } from "starknet";
+import { CairoOption, CairoOptionVariant, CallData, RpcProvider, shortString } from "starknet";
+import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
 import { Effect } from "effect";
 import { nativeReleaseConstants } from "../../../contracts/l3/world-native/schema/client.gen";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
@@ -60,6 +61,7 @@ let registered: typeof entitlement | undefined;
 let entryRule: number;
 let settledHome: bigint;
 let release: number;
+const SEASON_NAME = shortString.encodeShortString(seasonGameName(1_900_000_000));
 let seals: Record<string, unknown>[];
 let gameRegistry: Record<string, unknown>;
 beforeEach(() => {
@@ -70,7 +72,7 @@ beforeEach(() => {
   settledHome = 0n;
   release = 8;
   seals = [];
-  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
   io.seal.mockResolvedValue(false);
   io.account.mockResolvedValue("0x123");
   io.wallet.mockResolvedValue("0x456");
@@ -129,7 +131,14 @@ it("grants a redeemed Seal once to its own claim, and no Seal to an entry, whate
   expect(io.admin.mock.calls.filter(([method]) => method === "grant_seal")).toEqual([
     ["grant_seal", { game_id: 7, account: "0x123" }],
   ]);
-  expect(io.seal).toHaveBeenCalledExactlyOnceWith("0x2");
+  expect(io.seal).toHaveBeenCalledExactlyOnceWith("0x2", { chainId: "0x1", gameId: 7 });
+});
+it("asks for a redeemed Seal in a rehearsal game without naming a season", async () => {
+  release = nativeReleaseConstants.SEAL_RELEASE;
+  gameRegistry.name = shortString.encodeShortString(testnetGameName(1_900_000_000));
+  io.seal.mockResolvedValue(true);
+  expect(await registerHomeSource(target, sealClaim)).toEqual({});
+  expect(io.seal).toHaveBeenCalledExactlyOnceWith("0x2", null);
 });
 it("grants no Seal in a game whose release has none, and enters it as before", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE - 1;
@@ -403,28 +412,29 @@ it("takes the shared entry without a Realm number through the HTTP route and reg
 
 it("honors dev_mode_on before start_settling_at, refuses non-dev pre-open with settlement_not_open, and refuses settled or ended games with settlement_closed", async () => {
   headTimestamp = 50;
-  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
   const notOpen = await handleRealmEntryRequest(request({ gameId: 7, realmId: 711 }), route());
   expect([notOpen.status, await notOpen.json()]).toEqual([409, { error: "settlement_not_open" }]);
   expect(io.admin).not.toHaveBeenCalled();
 
-  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: true };
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: true };
   expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
   expect(io.admin).toHaveBeenCalledTimes(1);
 
   registered = undefined;
   headTimestamp = 1000;
-  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: true };
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: true };
   await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_closed" });
 
   headTimestamp = 500;
-  gameRegistry = { start_settling_at: 100, end_at: 1000, settled: true, dev_mode_on: true };
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: true, dev_mode_on: true };
   await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_closed" });
 });
 
 it("decodes live Herald hex-encoded GameRegistry timestamps and flags accurately", async () => {
   headTimestamp = 1796027100;
   gameRegistry = {
+    name: SEASON_NAME,
     game_id: "0x3",
     settled: false,
     dev_mode_on: true,
@@ -435,6 +445,7 @@ it("decodes live Herald hex-encoded GameRegistry timestamps and flags accurately
 
   registered = undefined;
   gameRegistry = {
+    name: SEASON_NAME,
     game_id: "0x3",
     settled: "0x0",
     dev_mode_on: "0x1",
@@ -445,6 +456,7 @@ it("decodes live Herald hex-encoded GameRegistry timestamps and flags accurately
 
   registered = undefined;
   gameRegistry = {
+    name: SEASON_NAME,
     game_id: "0x3",
     settled: "0x0",
     dev_mode_on: "0x0",
@@ -454,6 +466,7 @@ it("decodes live Herald hex-encoded GameRegistry timestamps and flags accurately
   await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_not_open" });
 
   gameRegistry = {
+    name: SEASON_NAME,
     game_id: "0x3",
     settled: "0x1",
     dev_mode_on: "0x1",

@@ -194,10 +194,18 @@ export const giftCodeKindOf = (target: GiftTarget): RedeemCodeKind | null =>
       ? target.kind === "seal"
       : target.kind === "pack" && target.packId === granted.packId;
   }) ?? null;
+const codeSeasonSchema = Schema.Struct({ chainId: Schema.String, gameId: Schema.Number });
 const sealCodeSchema = Schema.Struct({
   held: Schema.Boolean,
+  season: Schema.optional(codeSeasonSchema),
   granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
-  redeemed: Schema.optional(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), queued: Schema.Boolean })),
+  redeemed: Schema.optional(
+    Schema.Struct({
+      kind: Schema.Literals(REDEEM_CODE_KINDS),
+      queued: Schema.Boolean,
+      season: Schema.optional(codeSeasonSchema),
+    }),
+  ),
 });
 const giftedSealCodeSchema = Schema.Struct({
   eventId: Schema.String,
