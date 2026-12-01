@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { raceLordsCeiling } from "../../../../../../packages/types/src/constants/aspects.ts";
+import { nativeRaceConstants } from "../../../../../l3/world-native/schema/balance.gen.ts";
+
 const LORDS_UNIT = 10n ** 18n;
 const UINT128 = 2n ** 128n;
 
@@ -18,7 +22,26 @@ export function buildRacePlan({ step, book, addresses, environment, options }) {
   if (step === "declare") return plan;
   if (step === "deploy") return { ...plan, constructorCalldata: [plan.ledger, plan.treasury] };
   const race = { ...plan, rewards: requireDeployed(plan.rewards, source), ...raceKey(options) };
-  return step === "fund" ? { ...race, calls: fundingCalls(race, wholeLords(options.amount)) } : race;
+  return step === "fund" ? { ...race, calls: fundingCalls(race, fundedLords(options.amount)) } : race;
+}
+
+export function raceFundingFloor(definition = releaseDefinition()) {
+  const race = definition.definition.economy.race?.Some;
+  if (!race) throw new Error("The release defines no race");
+  return raceLordsCeiling(race.stage_height * nativeRaceConstants.STAGE_COUNT);
+}
+
+function releaseDefinition() {
+  const path = new URL("../../../../../l3/world-native/schema/release-definition.json", import.meta.url);
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+function fundedLords(value) {
+  const amount = wholeLords(value);
+  const floor = raceFundingFloor();
+  if (amount < BigInt(floor) * LORDS_UNIT)
+    throw new Error(`--amount must be at least ${floor} LORDS, the most this race can owe; less would lock the pool`);
+  return amount;
 }
 
 export function assertLedgerTreasury(plan, storedTreasury) {

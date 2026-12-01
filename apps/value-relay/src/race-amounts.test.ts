@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { raceRewards, type RaceFacts } from "@bibliothecadao/types";
+import { raceLordsCeiling, raceRewards, type RaceFacts } from "@bibliothecadao/types";
 
 const LORDS = 10n ** 18n;
 const GLORY = 10n ** 9n;
@@ -81,6 +81,13 @@ describe("raceRewards", () => {
   it("pays no finish bonus when the season ends with no Aspect finished", () => {
     const members = [{ home: 1n, aspect: 1, glory: 100n * GLORY }];
     expect(raceRewards(facts({ heights: heights(9_999, 0, 0, 0), members })).total).toBe(99_990n * LORDS);
+  });
+
+  it("owes at most the ceiling a race is funded with: every Aspect at the finish height and the bonus", () => {
+    const members = [1, 2, 3, 4].map((aspect) => ({ home: BigInt(aspect), aspect, glory: 100n * GLORY }));
+    const all = raceRewards(facts({ winner: 3, heights: heights(10_000, 10_000, 10_000, 10_000), members }));
+    expect(all.total).toBe(BigInt(raceLordsCeiling(10_000)) * LORDS);
+    expect(all.total).toBe(500_000n * LORDS);
   });
 
   it.each<[string, Partial<RaceFacts>]>([

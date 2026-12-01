@@ -1,4 +1,5 @@
-import { aspectLordsWorth, aspectRewardShare, aspects, sharesAspectReward } from "./orders";
+import { aspectLordsWorth, aspects } from "./aspects";
+import { aspectRewardShare, sharesAspectReward } from "./orders";
 
 export interface RaceFacts {
   winner: number | null;
