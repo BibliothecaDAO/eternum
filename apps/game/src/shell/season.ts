@@ -19,7 +19,6 @@ import {
   SEASON,
   dayOfSeason,
   gameSpeed,
-  numberedSeason,
 } from "@/ui/design-system/kit/words";
 import type { RaceDeep } from "@/three/race/aspect-race-world";
 import { type DayClock, dayTone } from "@/ui/features/frontier/hud/day-clock";
@@ -79,7 +78,7 @@ export const seasonTitle = (
   const archived = archivedSeason({ chainId: season.chainId, gameId: season.game_id });
   if (archived?.name) return archived.name;
   if (isRehearsal(season)) return isAccelerated(season) ? PLAY_WORDS.rehearsal : PLAY_WORDS.finalTestnet;
-  return season.season_number != null ? numberedSeason(season.season_number) : SEASON;
+  return season.season_number != null ? `${SEASON} ${season.season_number}` : SEASON;
 };
 
 /** An ended season and the day it ended, "Playtest · Ended 31 Oct". */
