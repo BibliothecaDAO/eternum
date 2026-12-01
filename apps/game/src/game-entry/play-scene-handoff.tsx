@@ -7,10 +7,13 @@ import { buildPlayHref, parsePlayRoute } from "@/play/navigation/play-route";
 import { markGameEntryMilestone } from "@/ui/layouts/game-entry-timeline";
 import { Position } from "@bibliothecadao/eternum";
 import { usePlayerStructures } from "@/hooks/helpers/use-structures";
+import { useGame } from "@/hooks/context/game-context";
+import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { FIRST_BUILD_MODELS } from "@/ui/features/frontier/build/first-build";
 import { useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { resolveHexHandoff } from "./scene-handoff-target";
+import { opensRealmFirst, resolveHexHandoff } from "./scene-handoff-target";
 import { markWorldInteractive } from "./world-interactive";
 
 export const PlaySceneHandoff = () => {
@@ -21,6 +24,8 @@ export const PlaySceneHandoff = () => {
   const isSpectating = useUIStore((state) => state.isSpectating);
   const returnPosition = useUIStore((state) => state.worldMapReturnPosition);
   const playerStructures = usePlayerStructures();
+  const { setup } = useGame();
+  const buildingsRevision = useNativeRevision(FIRST_BUILD_MODELS);
   const destination = useEntryDestination();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -29,7 +34,6 @@ export const PlaySceneHandoff = () => {
   const overlayDismissedRef = useRef(false);
 
   const playRoute = useMemo(() => parsePlayRoute({ pathname, search }), [pathname, search]);
-  // A player's route with no hex opens the map on their first structure's site.
   useEffect(() => {
     if (playRoute == null || snapshot.resolvedRequest == null || snapshot.resolvedRequest.entryMode !== "player") {
       return;
@@ -40,18 +44,21 @@ export const PlaySceneHandoff = () => {
       return;
     }
 
+    const realmFirst = opensRealmFirst(setup.store, first);
+    if (realmFirst === undefined) return;
+
     const site = Position.fromContract({ x: first.position.x, y: first.position.y }).getNormalized();
     navigate(
       buildMapResumeHref({
         route: playRoute,
-        resumeScene: playRoute.resumeScene ?? null,
+        resumeScene: realmFirst ? "hex" : (playRoute.resumeScene ?? null),
         col: site.x,
         row: site.y,
       }),
       { replace: true },
     );
     window.dispatchEvent(new Event("urlChanged"));
-  }, [navigate, playRoute, playerStructures, snapshot.resolvedRequest]);
+  }, [navigate, playRoute, playerStructures, snapshot.resolvedRequest, setup.store, buildingsRevision]);
 
   useEffect(() => {
     if (!readiness.worldmapReady || worldmapReadyMilestoneRef.current) {

@@ -15,7 +15,6 @@ export const EMPTY_OPENING_CONTEXT: OpeningContext = {
   hasRealm: false,
   hasBarracks: false,
   troopsAtHome: 0,
-  fullArmy: 0,
   deployedArmies: 0,
   hasExplored: false,
   hasOpenOathPick: false,

@@ -7,7 +7,6 @@ export interface OpeningContext {
   readonly hasRealm: boolean;
   readonly hasBarracks: boolean;
   readonly troopsAtHome: number;
-  readonly fullArmy: number;
   readonly deployedArmies: number;
   readonly hasExplored: boolean;
   readonly hasOpenOathPick: boolean;
@@ -44,8 +43,6 @@ export interface OpeningContext {
 }
 
 type OpeningTeacher = AspectId | "own";
-
-const canFieldAnArmy = (ctx: OpeningContext): boolean => ctx.troopsAtHome > 0 && ctx.troopsAtHome * 2 >= ctx.fullArmy;
 
 interface OpeningEntry {
   readonly icon: IconMeaning;
@@ -87,7 +84,7 @@ export const OPENING = {
     asks: { sheet: DEPLOY, line: OPENING_WORDS.inSheet.deploy },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.deployedArmies > 0,
-    showsWhen: (ctx) => ctx.hasRealm && ctx.hasBarracks && canFieldAnArmy(ctx) && ctx.deployedArmies === 0,
+    showsWhen: (ctx) => ctx.hasRealm && ctx.hasBarracks && ctx.troopsAtHome > 0 && ctx.deployedArmies === 0,
     completesWhen: (ctx) => ctx.deployedArmies > 0,
   },
   explore: {

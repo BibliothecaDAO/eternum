@@ -1099,6 +1099,10 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
   Glory board shows from the start. One line says each moment, once per account. The speaker bar's **Skip tutorial**
   ends the lines and turns every part on. Reached moments and told lines are kept on the identity account
   (`/api/opening`).
+- A Frontier player whose realm has no Barracks yet enters from Play into their Realm view, where the Barracks plot is
+  lit for the first line; once the realm has a Barracks, entering opens the map at the realm. The Deploy line follows as
+  soon as the Barracks has trained its first troops. Lab: `/lab/game?scenario=settle` (Play founds a realm with none)
+  and `/lab/game?scenario=from-home` (a realm with its Barracks, Resume opens the map).
 - The first Deep line carries the offer **Alert me when a Deep site can be taken**; Turn on raises the notification
   level to Important and turns this device on.
 - The day banner heads with the player's active Triumph and shows the Aspect's bane bar.

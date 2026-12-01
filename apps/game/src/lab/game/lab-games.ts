@@ -43,7 +43,7 @@ import { LAB_LINKED_WALLET, type LabScenario } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
-import { realmScenario, realmWorldScenario } from "../../testing/frontier/realm-scenario";
+import { realmScenario, realmWorldScenario, withBarracks } from "../../testing/frontier/realm-scenario";
 import { supplyPostScenario } from "./supply-post-scenario";
 import { empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
@@ -80,7 +80,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   relics: relicsScenario,
   "ethereal-depths": etherealDepthsScenario,
   /** The spire's game opened on the home page, entered by its card's Resume: a way back home there is the app's own. */
-  "from-home": () => ({ ...spireScenario(), entersFromHome: true }),
+  "from-home": () => ({ ...withBarracks(spireScenario()), entersFromHome: true }),
   "wonder-skin": wonderSkinScenario,
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,

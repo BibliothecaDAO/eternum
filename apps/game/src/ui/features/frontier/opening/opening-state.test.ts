@@ -550,18 +550,16 @@ it("unlocks Research HUD parts on first Essence but holds the Research lesson un
   expect(activeOpeningMoment({ ...lowEssence, canResearch: true }, OPENING_RULES, new Set())).toBe("essence");
 });
 
-it("asks for a deploy only when half a full army waits at home, the castle's cap read from the rules", () => {
+it("asks for a deploy as soon as the Barracks has trained its first troops, and not before", () => {
   const atHome = (troopsAtHome: number): OpeningContext => ({
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
     hasBarracks: true,
     troopsAtHome,
-    fullArmy: 3_000,
   });
-  expect(activeOpeningMoment(atHome(27), OPENING_RULES, new Set(["barracks"]))).toBeNull();
-  expect(activeOpeningMoment(atHome(1_499), OPENING_RULES, new Set(["barracks"]))).toBeNull();
-  expect(activeOpeningMoment(atHome(1_500), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
-  expect(activeOpeningMoment(atHome(2_003), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
+  expect(activeOpeningMoment(atHome(0), OPENING_RULES, new Set(["barracks"]))).toBeNull();
+  expect(activeOpeningMoment(atHome(1), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
+  expect(activeOpeningMoment(atHome(27), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
 });
 
 it("teaches today's quest after the first reveal, and the Aspect race after it, while neither has been acted on", () => {
