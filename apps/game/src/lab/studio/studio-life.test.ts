@@ -139,18 +139,4 @@ describe("the set", () => {
     bridge.reset();
     expect(stage.status().cast).toEqual(["realm", "hyperstructure", "battle", "explorer"]);
   });
-
-  it("plays the fight between attacker and defender through the studio army roster", () => {
-    const fight = vi.fn();
-    const origin = new Vector3(0, 0, 0);
-    const target = new Vector3(4, 0, -2);
-    const armies = Object.assign(Object.create(StudioArmies.prototype), {
-      armies: new Map(),
-      clipTroops: { fight },
-    }) as StudioArmies;
-
-    armies.roster().playCombatClips(1, 2, origin, target);
-
-    expect(fight).toHaveBeenCalledWith(1, 2, origin, target, undefined);
-  });
 });

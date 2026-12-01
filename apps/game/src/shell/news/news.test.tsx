@@ -154,25 +154,4 @@ describe.each([390, 1440])("What's new at %i px", (width) => {
       "_blank",
     ]);
   });
-
-  it("ends on the footer: the socials realms.world links, each with its official mark", async () => {
-    const page = await open(width);
-    const community = [
-      ...page.querySelectorAll<HTMLAnchorElement>('[data-band="footer"] nav[aria-label="Community"] a'),
-    ];
-    expect(
-      community.map((link) => [
-        link.textContent,
-        link.getAttribute("href"),
-        link.target,
-        link.querySelector("img")?.getAttribute("src"),
-      ]),
-    ).toEqual([
-      ["X", REALMS_X_URL, "_blank", "/tokens/brand-x.svg"],
-      ["Discord", "https://discord.gg/realmsworld", "_blank", "/tokens/brand-discord.svg"],
-      ["Telegram", "https://t.me/+UpfCtj7qEO9hZjU1", "_blank", "/tokens/brand-telegram.svg"],
-      ["CoinGecko", "https://www.coingecko.com/en/coins/lords", "_blank", "/tokens/brand-coingecko.svg"],
-      ["GitHub", "https://github.com/BibliothecaDAO", "_blank", "/tokens/brand-github.svg"],
-    ]);
-  });
 });

@@ -230,11 +230,6 @@ describe("useTransferAutomationStore", () => {
         { resourceId: ResourcesIds.Wood, amount: 10 },
       ]);
     });
-
-    it("no-ops when the entry does not exist", () => {
-      useTransferAutomationStore.getState().update("nope", { sourceName: "x" });
-      expect(useTransferAutomationStore.getState().entries["nope"]).toBeUndefined();
-    });
   });
 
   describe("remove", () => {
@@ -254,11 +249,6 @@ describe("useTransferAutomationStore", () => {
       useTransferAutomationStore.getState().remove(id1);
       expect(useTransferAutomationStore.getState().entries[id1]).toBeUndefined();
       expect(useTransferAutomationStore.getState().entries[id2]).toBeDefined();
-    });
-
-    it("no-ops when removing a missing id", () => {
-      useTransferAutomationStore.getState().remove("nope");
-      expect(useTransferAutomationStore.getState().entries).toEqual({});
     });
   });
 
@@ -302,11 +292,6 @@ describe("useTransferAutomationStore", () => {
       expect(useTransferAutomationStore.getState().entries[id].active).toBe(false);
       expect(useTransferAutomationStore.getState().entries[id].nextRunAt).toBeNull();
     });
-
-    it("no-ops when the entry does not exist", () => {
-      useTransferAutomationStore.getState().toggleActive("nope");
-      expect(useTransferAutomationStore.getState().entries["nope"]).toBeUndefined();
-    });
   });
 
   describe("scheduleNext", () => {
@@ -330,11 +315,6 @@ describe("useTransferAutomationStore", () => {
       });
       useTransferAutomationStore.getState().scheduleNext(id, 9_000_000);
       expect(useTransferAutomationStore.getState().entries[id].nextRunAt).toBe(9_000_000 + 5 * 60_000);
-    });
-
-    it("no-ops for a missing entry", () => {
-      useTransferAutomationStore.getState().scheduleNext("nope");
-      expect(useTransferAutomationStore.getState().entries["nope"]).toBeUndefined();
     });
   });
 

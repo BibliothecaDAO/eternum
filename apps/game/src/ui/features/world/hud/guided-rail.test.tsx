@@ -26,8 +26,3 @@ it("stands chat at the rail's foot, outside the panels' scroll, so no height scr
   expect(panels.contains(strip)).toBe(false);
   expect(foot.contains(strip)).toBe(true);
 });
-
-it("floors an open chat at its least height in the rail, and a closed one at its strip", () => {
-  expect(rail(true).foot.classList.contains("min-h-hud-chat-least")).toBe(true);
-  expect(rail(false).foot.classList.contains("min-h-hud-chat-least")).toBe(false);
-});

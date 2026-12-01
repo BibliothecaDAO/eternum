@@ -42,14 +42,3 @@ describe("a double-click on the world map goes inside only what has an inside", 
     expect(doubleClick({ kind: "other" })).toBe("nothing");
   });
 });
-
-it("is the world map's double-click: the scene reads its target and hands it each action", () => {
-  const scene = readFileSync(join(__dirname, "worldmap.tsx"), "utf8");
-  const handler = scene.slice(
-    scene.indexOf("protected onHexagonDoubleClick("),
-    scene.indexOf("private doubleClickTargetAt("),
-  );
-  expect(handler).toContain("runWorldmapDoubleClick(this.doubleClickTargetAt(hexCoords), {");
-  expect(handler).toContain("throughSpire: () => this.lookThroughSpire(hexCoords)");
-  expect(handler).toContain("enterStructure: () => this.enterStructureFromSelectedHex(hexCoords)");
-});

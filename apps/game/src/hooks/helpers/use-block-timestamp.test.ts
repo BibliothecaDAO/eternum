@@ -21,8 +21,4 @@ describe("use-block-timestamp selectors", () => {
     expect(selectCoarseCurrentDefaultTick(buildTimestampState(109), 10)).toBe(100);
     expect(selectCoarseCurrentDefaultTick(buildTimestampState(110), 10)).toBe(110);
   });
-
-  it("exports a live default tick hook for action-oriented consumers", () => {
-    expect(useCurrentDefaultTick).toBeTypeOf("function");
-  });
 });

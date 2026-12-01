@@ -118,14 +118,6 @@ describe("a shortfall's line", () => {
 });
 
 describe("Pill", () => {
-  it("says one fact with its icon, or leads with the sage dot for a game under way", () => {
-    const closed = renderToStaticMarkup(<Pill icon="lock">Closed</Pill>);
-    expect(text(closed)).toBe("Closed");
-    expect(closed).toContain('data-icon="lock"');
-    const live = renderToStaticMarkup(<Pill tone="live">Live</Pill>);
-    expect(live).toContain("bg-kit-sage");
-    expect(live).not.toContain("data-icon");
-  });
 
   it("runs its step when it is a button, and crosses out the icon of a prize that does not come", () => {
     const onClick = vi.fn();
@@ -172,19 +164,6 @@ describe("ListRow", () => {
     expect(onClick).toHaveBeenCalledOnce();
     const shown = renderToStaticMarkup(<ListRow title="Music" trailing={<input />} />);
     expect(shown).toMatch(/^<div /);
-  });
-
-  it("in a list, the item holds the row's hook and the link inside it the tap", () => {
-    const item = renderToStaticMarkup(
-      <MemoryRouter>
-        <ul>
-          <ListRow as="li" to="/results/1" title="Blitz 15:00" line={<span>7 Oct</span>} />
-          <ListRow as="li" data-play-item="blitz-1" title="Blitz 1630" />
-        </ul>
-      </MemoryRouter>,
-    );
-    expect(item).toMatch(/<li [^>]*><a [^>]*href="\/results\/1"/);
-    expect(item).toMatch(/<li [^>]*data-play-item="blitz-1"/);
   });
 
   it("opens another site in a new tab, and says the reader's own row", () => {

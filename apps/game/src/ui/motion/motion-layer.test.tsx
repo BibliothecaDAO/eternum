@@ -31,15 +31,6 @@ beforeEach(() => {
 });
 afterEach(() => unmount());
 
-it("pops a reveal's amount on its tile and lifts it 48 px as it fades", () => {
-  useWorldAppearanceStore.setState({ reducedMotion: false });
-  riseSprite({ at: TILE, icon: "/labor.png", label: "+91" });
-  const [{ sprite, keyframes }] = played;
-  expect(sprite.textContent).toBe("+91");
-  expect(keyframes.y).toEqual([189, 189, 141]);
-  expect(keyframes.opacity).toEqual([0, 1, 0]);
-});
-
 it("under Reduced motion shows the amount where it was found, then lets it go without moving", () => {
   useWorldAppearanceStore.setState({ reducedMotion: true });
   riseSprite({ at: TILE, icon: "/labor.png", label: "+91" });

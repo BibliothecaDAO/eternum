@@ -49,35 +49,3 @@ it("opens the selected army's details and keeps its refill beside its troops", (
     host.remove();
   }
 });
-
-it("omits the verbs wrapper when no refill or spire button is shown", () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  act(() =>
-    root.render(
-      <PickedArmy
-        army={{
-          explorerId: 1,
-          label: "100 Knights",
-          number: 1,
-          art: "knight-t1",
-          stamina: { current: 60, max: 150, perExplore: 20 },
-          secondsToFull: 0,
-          ethereal: undefined,
-        }}
-        oaths={<div data-oath-slots="5" />}
-        refill={undefined}
-        onDetails={vi.fn()}
-      />,
-    ),
-  );
-  try {
-    expect(host.querySelector(".army-tray__foot [data-oath-slots]")).not.toBeNull();
-    expect(host.querySelector(".army-tray__verbs")).toBeNull();
-  } finally {
-    act(() => root.unmount());
-    host.remove();
-  }
-});

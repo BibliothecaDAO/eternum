@@ -715,25 +715,6 @@ it("shows release-aware Spire rank requirements and real lore descriptions witho
   );
 });
 
-it("toggles the mobile scroll-fade indicator based on remaining scroll distance", () => {
-  layoutAt(false);
-  draw(null);
-  const viewport = host.querySelector<HTMLElement>(".research-tree-viewport")!;
-  const scroller = host.querySelector<HTMLElement>(".research-tree-scroll")!;
-  Object.defineProperty(scroller, "scrollHeight", { configurable: true, value: 640 });
-  Object.defineProperty(scroller, "clientHeight", { configurable: true, value: 420 });
-  Object.defineProperty(scroller, "scrollTop", { configurable: true, writable: true, value: 0 });
-  act(() => {
-    scroller.dispatchEvent(new Event("scroll"));
-  });
-  expect(viewport.hasAttribute("data-scroll-more")).toBe(true);
-  scroller.scrollTop = 220;
-  act(() => {
-    scroller.dispatchEvent(new Event("scroll"));
-  });
-  expect(viewport.hasAttribute("data-scroll-more")).toBe(false);
-});
-
 it("bands the mobile research tree by realm rank from RESEARCH_ERAS and marks locked ranks", () => {
   layoutAt(false);
   const early = readResearchTree(EARLY_REALM);

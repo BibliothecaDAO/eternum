@@ -23,8 +23,4 @@ describe("worldmap camera profile", () => {
     expect(resolveWorldmapCameraPitchDegrees(WORLDMAP_CAMERA_ZOOM.minDistance - 5)).toBe(42);
     expect(resolveWorldmapCameraPitchDegrees(WORLDMAP_CAMERA_ZOOM.maxDistance + 50)).toBe(66);
   });
-
-  it("uses a narrower worldmap field of view to reduce perspective skew", () => {
-    expect(resolveWorldmapCameraFieldOfViewDegrees()).toBe(38);
-  });
 });

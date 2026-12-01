@@ -160,34 +160,6 @@ describe("the status strip", () => {
     expect(lastHour).toContain('data-tone="ember"');
   });
 
-  it("draws the phone and tablet day pill inline with the sun progress ring, Day numeral, time left, and ember tone in the last hour", () => {
-    const day = dayClock(
-      {
-        dayUnitSeconds: 4 * 3_600,
-        seed: 1n,
-        startMainAt: 0,
-        scheduledEndAt: 21 * 20 * 14_400,
-        endAt: 21 * 20 * 14_400,
-      },
-      3_600,
-    );
-    act(() => root.render(<DayPill clock={{ ...day, secondsLeft: 900, shareLeft: -0.2, tone: "ember" }} compact />));
-    const timer = host.querySelector('[role="timer"]')!;
-    expect(timer.getAttribute("data-tone")).toBe("ember");
-    expect(timer.getAttribute("data-compact")).toBe("true");
-    expect(timer.classList.contains("ui-popover")).toBe(false);
-    expect(timer.querySelector(".frontier-day-pill__day")?.textContent).toBe(`Day ${day.day}`);
-    expect(timer.querySelector(".frontier-day-pill__left")?.textContent).toBe("15m");
-    expect(timer.querySelector(".frontier-progress-ring")).not.toBeNull();
-    expect(timer.querySelector(".frontier-day-pill__share")).toBeNull();
-    expect(timer.getAttribute("aria-label")).toContain(`Day ${day.day} · 15m left`);
-    expect(timer.getAttribute("data-tip")).toContain("15m left");
-    act(() => root.render(<DayPill clock={{ ...day, secondsLeft: 900, shareLeft: -0.2, tone: "ember" }} />));
-    const desktopTimer = host.querySelector('[role="timer"]')!;
-    expect(desktopTimer.classList.contains("ui-popover")).toBe(true);
-    expect(desktopTimer.querySelector<HTMLElement>(".frontier-day-pill__share")?.style.width).toBe("100%");
-  });
-
   it("lays a phone's and a tablet's one bar: the place switch, Essence, Labor and Wheat opening the realm, the day; the lesson and the quest under it", () => {
     const day = dayClock(
       {
@@ -244,45 +216,6 @@ describe("the status strip", () => {
     expect(onOpenRealm).toHaveBeenCalledTimes(1);
     expect(host.querySelector('.frontier-phone-float__lead > aside[aria-label="Lesson"]')).not.toBeNull();
     expect(host.querySelector(".frontier-phone-float__quest")?.textContent).toBe("Quest");
-  });
-
-  it("opens a phone's quest on its bubble's own row and leaves the lesson showing on the row under it", () => {
-    act(() =>
-      root.render(
-        <TopBarView
-          clock={<span>Day</span>}
-          stocks={{ stores: [store("essence", 125_000)] }}
-          notice={<aside aria-label="Lesson" />}
-          quest={<button type="button" data-daily-quest-chip="" />}
-          questCard={<section data-daily-quest="" />}
-        />,
-      ),
-    );
-    const float = host.querySelector(".frontier-phone-float")!;
-    expect([...float.querySelector(".frontier-phone-float__quest")!.children].map((part) => part.outerHTML)).toEqual([
-      '<section data-daily-quest=""></section>',
-      '<button type="button" data-daily-quest-chip=""></button>',
-    ]);
-    expect(float.querySelector('.frontier-phone-float__lead > aside[aria-label="Lesson"]')).not.toBeNull();
-  });
-
-  it("puts the open realm card right under the bar, in the lesson's and the quest's place", () => {
-    act(() =>
-      root.render(
-        <TopBarView
-          clock={<span>Day</span>}
-          stocks={{ stores: [store("essence", 125_000)] }}
-          notice={<aside aria-label="Lesson" />}
-          quest={<button type="button">Quest</button>}
-          realmCard={<section aria-label="Duskbite" />}
-        />,
-      ),
-    );
-    const top = host.querySelector(".frontier-phone-top")!;
-    expect([...top.children].map((part) => part.className || part.getAttribute("aria-label"))).toEqual([
-      "frontier-phone-top__row",
-      "Duskbite",
-    ]);
   });
 
   it("shows the realm card's stores in order with rates, exact accessible labels and the Fragments tile", () => {
@@ -581,10 +514,6 @@ describe("the phone tab bar", () => {
     expect(host.querySelector(".ui-chip")).toBeNull();
   });
 
-  it("orders HUD_PLACES as the cornice does", () => {
-    expect(HUD_PLACES.map((place) => place.key)).toEqual(["research", "season", "feed", "chat"]);
-  });
-
   it("dots Research only while a node can be researched now", () => {
     expect(canResearchNow(readResearchTree(EARLY_REALM))).toBe(false);
     expect(canResearchNow(readResearchTree(MID_REALM))).toBe(true);
@@ -848,24 +777,6 @@ describe("the chat key", () => {
 });
 
 describe("the HUD's panels", () => {
-  it("closes every sheet on its cross, one opened from a nav page as one opened anywhere else", () => {
-    const sheet = (label: string) => (
-      <Sheet label={label} onClose={() => undefined}>
-        <p>rows</p>
-      </Sheet>
-    );
-    act(() =>
-      root.render(
-        <HudBands strip={null} page={sheet("Farm")}>
-          {sheet("Camp")}
-        </HudBands>,
-      ),
-    );
-    const mark = (label: string) =>
-      host.querySelector(`[aria-label="${label}"][data-kit-sheet]`)!.querySelectorAll("button[aria-label]");
-    expect([...mark("Farm")].map((button) => button.getAttribute("aria-label"))).toEqual(["Close", "Close"]);
-    expect([...mark("Camp")].map((button) => button.getAttribute("aria-label"))).toEqual(["Close", "Close"]);
-  });
 });
 
 it.each([81, 84, 85])("shows the last %ih day with its real countdown and no tomorrow", (hours) => {

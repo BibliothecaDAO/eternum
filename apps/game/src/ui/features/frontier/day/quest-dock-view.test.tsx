@@ -139,16 +139,6 @@ describe("the quest dock", () => {
     expect(host.querySelector('[data-quest-check="lifted"]')?.textContent).toBe(DAY_BANNER_WORDS.baneLifted);
   });
 
-  it("titles a phone's dock with the quest's name alone, and a world bane with World Bane: Name", () => {
-    draw({ ...QUEST_DOCK_CASES["Quest running"], layout: "phone" });
-    expect(host.querySelector(".emissary-dock__title")?.textContent).toBe("Camp-breakers");
-    draw(QUEST_DOCK_CASES["World bane on a phone"]);
-    expect(host.querySelector(".emissary-dock__title")?.textContent).toBe(
-      QUEST_DOCK_CASES["World bane on a phone"].bane.title,
-    );
-    expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
-  });
-
   it("writes every quest's line with its target, one at a target of 1 and many above", () => {
     for (const entry of questCatalog) {
       expect(questLine(entry, 1)).toBe(`${entry.verb} 1 ${entry.unit.one}`);

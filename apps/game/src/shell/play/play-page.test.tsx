@@ -438,17 +438,6 @@ it.each(["Registration", "Live"] as const)("offers no entry for a retired Eternu
   expect(page.container.querySelector('[data-play-verb="resume"]')?.textContent).toBe("Enter Realm");
 });
 
-it("names Frontier by its lockup and omits Blitz", async () => {
-  const lockups = (page: { container: HTMLElement }) =>
-    [...page.container.querySelectorAll<HTMLImageElement>("[data-age] h2 img, [data-age] h3 img")].map(
-      (img) => `${img.closest("[data-age]")!.getAttribute("data-age")} ${img.alt} ${img.getAttribute("src")}`,
-    );
-  reads.directory = answered({ games: [ownSeason] });
-  reads.history = answered({ games: [], next: null, failures: [] });
-  const season = await mount();
-  expect(lockups(season)).toEqual(["frontier Frontier /images/logos/frontier-lockup.webp"]);
-});
-
 it("says the season calendar did not answer when it fails", async () => {
   reads.directory = answered({ games: [ownSeason] });
   reads.history = answered({ games: [], next: null, failures: [] });

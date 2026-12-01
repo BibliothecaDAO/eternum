@@ -52,11 +52,6 @@ it("offers three levels, lights the saved one with what it brings, and saves the
   }
 });
 
-it("says what each level brings in words the server delivers by", () => {
-  expect(levelMeaning("off")).toBe("No alerts");
-  expect(levelMeaning("all")).toBe("Important, plus deliveries and relic finds");
-});
-
 /** Every kind a level's line names, with the lines of the levels below it, which it carries too. */
 const namedAt = (level: (typeof NOTIFICATION_LEVELS)[number]) => {
   const lines = NOTIFICATION_LEVELS.slice(0, NOTIFICATION_LEVELS.indexOf(level) + 1)

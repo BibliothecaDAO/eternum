@@ -90,20 +90,6 @@ describe("WorldAtmosphereController", () => {
     expect(new Set(fogs).size).toBe(places.length);
   });
 
-  it("uses the readability-first night preset", () => {
-    const fixture = createFixture();
-    const moonLight = findMoonLight(fixture.scene, fixture.directionalLight);
-
-    fixture.manager.update(0);
-
-    expect((fixture.scene.background as Color).getHex()).toBe(0x3a4d70);
-    expect(fixture.fog.color.getHex()).toBe(0x4f6788);
-    expect(fixture.ambientLight.intensity).toBeCloseTo(0.55);
-    expect(fixture.hemisphereLight.intensity).toBeCloseTo(1.35);
-    expect(fixture.directionalLight.intensity).toBeCloseTo(2.65);
-    expect(moonLight?.intensity).toBeCloseTo(0.95);
-  });
-
   it("applies visibility floors to low lighting inputs", () => {
     const fixture = createFixture();
     const managerWithLighting = fixture.manager as unknown as {

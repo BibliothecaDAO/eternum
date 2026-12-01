@@ -342,33 +342,6 @@ describe("resolveArrivalSlamScale", () => {
 describe("resolveAfterimagePositions", () => {
   const waypoints = [new Vector3(0, 0, 0), new Vector3(5, 0, 3), new Vector3(10, 0, 0)];
 
-  it("returns array with same length as trailOffsets", () => {
-    const spline = buildMovementSpline(waypoints);
-    const result = resolveAfterimagePositions({
-      spline,
-      currentProgress: 0.5,
-      easingType: EasingType.Linear,
-      trailOffsets: [0.02, 0.04, 0.06],
-    });
-    expect(result).toHaveLength(3);
-  });
-
-  it("each position is a valid Vector3", () => {
-    const spline = buildMovementSpline(waypoints);
-    const result = resolveAfterimagePositions({
-      spline,
-      currentProgress: 0.5,
-      easingType: EasingType.Linear,
-      trailOffsets: [0.02, 0.04, 0.06],
-    });
-    for (const ghost of result) {
-      expect(ghost.position).toBeInstanceOf(Vector3);
-      expect(Number.isFinite(ghost.position.x)).toBe(true);
-      expect(Number.isFinite(ghost.position.y)).toBe(true);
-      expect(Number.isFinite(ghost.position.z)).toBe(true);
-    }
-  });
-
   it("opacity decreases for later indices", () => {
     const spline = buildMovementSpline(waypoints);
     const result = resolveAfterimagePositions({

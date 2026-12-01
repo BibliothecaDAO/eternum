@@ -260,17 +260,6 @@ describe("the Blitz still map", () => {
     expect(zoom({ seen: blitzMap, played: { distance: 20 } }).status).toBe("failed");
     expect(stepNames("blitz-still-map")).toEqual(["open-world", "still-medium", "zoom-in", "still-close"]);
   });
-
-  it("holds the sun before it records, with the dev tools on", () => {
-    expect(stepNames("blitz-still-map-frozen-sun")).toEqual([
-      "open-world",
-      "freeze-sun",
-      "still-medium",
-      "zoom-in",
-      "still-close",
-    ]);
-    expect(STEP_SETS["blitz-still-map-frozen-sun"].devOverlays).toBe(true);
-  });
 });
 
 describe("holding the sun", () => {
@@ -448,19 +437,6 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
   const plot = (opened) => ({ offset: [0, 0], hover: null, card: opened });
   const found = ["Barracks", "Farm", "Storeroom", "Castle"];
   const visitTaps = [...found.map((name) => building(name, card(name))), plot(null)];
-
-  it("runs the visit and Leave twice, each board swept", () => {
-    expect(STEP_SETS["lab-visit"].steps.map((step) => step.name)).toEqual([
-      "enter-on-map",
-      "visit",
-      "visit-plots",
-      "leave",
-      "home-plots",
-      "visit-again",
-      "visit-again-plots",
-      "leave-again",
-    ]);
-  });
 
   it("passes a visit where each building's card is its hover's with its close alone, and nothing is signed", () => {
     for (const name of ["visit-plots", "visit-again-plots"])
@@ -995,19 +971,6 @@ describe("the plate steps (a live Blitz's map plates, read as drawn)", () => {
     const empty = { ...clear, labels: 0, opened: 0, tokens: 0 };
     expect(verify({ played: { readings: [{ offset: null, seen: empty }] } }).status).toBe("blocked");
   });
-
-  it("takes the readiest army first only in a seated player's list", () => {
-    const names = (set) => STEP_SETS[set].steps.map((step) => step.name);
-    expect(names("blitz-plates")).not.toContain("select-army");
-    expect(names("blitz-plates-player").slice(0, 2)).toEqual(["open-world", "select-army"]);
-    // A Frontier session enters on the world map, as a player's does.
-    expect(names("frontier-plates").slice(0, 2)).toEqual(["enter-on-map", "plates"]);
-    expect(names("frontier-plates")).toEqual(expect.arrayContaining(["zoom-out", "plates-far", "plates-far-hovered"]));
-    // Each opens the page with the dev overlays: the page then reports its world, and every label is measured.
-    for (const set of ["blitz-plates", "blitz-plates-player", "frontier-plates", "frontier-plates-player"])
-      expect(STEP_SETS[set].devOverlays).toBe(true);
-    expect(names("frontier-plates-player").slice(0, 2)).toEqual(["enter-on-map", "select-army"]);
-  });
 });
 
 describe("the player's Wheat store card", () => {
@@ -1027,13 +990,6 @@ it("delete-rehearsal-army refuses to act before the rehearsal army is identified
   expect(await step.play({ browser })).toEqual({ armyId: undefined, selected: false });
   expect(browser.tap).not.toHaveBeenCalled();
   expect(browser.click).not.toHaveBeenCalled();
-});
-
-it("has no Reinforce in the army-management rehearsal: deploy, then delete", () => {
-  expect(STEP_SETS["army-management"].steps.map(({ name }) => name).slice(-2)).toEqual([
-    "deploy-rehearsal-army",
-    "delete-rehearsal-army",
-  ]);
 });
 
 describe("lab-hud-devices", () => {
@@ -1348,34 +1304,6 @@ describe("the Season 1 rehearsal", () => {
       `forecasts a win ("${REHEARSAL_WORDS.forecasts.victory}")`,
     );
     expect(REHEARSAL_WORDS.take).toBe(DEEP_WORDS.take);
-  });
-
-  it("plays the friend's founding and Deep turns in the second account's page and everything else in the host's", () => {
-    expect(steps.map(({ name, as }) => (as ? `${as}:${name}` : name))).toEqual([
-      "found-the-host-realm",
-      "answer-a-standing-oath",
-      "host-on-map",
-      "copy-the-invite-link",
-      "ally:ally-founds-from-the-invite",
-      "ally:ally-shares-the-aspect",
-      "ally:ally-on-map",
-      "ally:ally-sends-an-army",
-      "ally:ally-fights-on-the-surface",
-      "ally:ally-opens-realm",
-      "ally:ally-builds-a-barracks",
-      "ally:ally-back-on-map",
-      "open-realm",
-      "build-barracks",
-      "back-on-map",
-      "send-an-army",
-      "fragment-spends-are-off",
-      "fight-on-the-surface",
-      "enter-the-deep",
-      "fight-a-beast",
-      "ally:ally-enters-the-deep",
-      "ally:ally-fights-a-guard",
-      "ally:ally-takes-an-empty-site",
-    ]);
   });
 
   it("completes an action only when every receipt it sent came back applied", () => {

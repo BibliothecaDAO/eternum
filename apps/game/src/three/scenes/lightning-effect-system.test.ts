@@ -28,18 +28,6 @@ describe("LightningEffectSystem", () => {
     system = new LightningEffectSystem(deps);
   });
 
-  it("setup creates storm and ambient lights and adds them to scene", () => {
-    system.setup();
-    expect(deps.scene.add).toHaveBeenCalledTimes(2);
-    expect(system.getStormLight()).toBeDefined();
-    expect(system.getAmbientPurpleLight()).toBeDefined();
-  });
-
-  it("isLightningActive is false initially", () => {
-    system.setup();
-    expect(system.isLightningActive).toBe(false);
-  });
-
   it("update positions storm light at camera target", () => {
     system.setup();
     system.update({

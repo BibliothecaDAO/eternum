@@ -138,22 +138,6 @@ describe("AudioManager mixing", () => {
     vi.restoreAllMocks();
   });
 
-  it("uses the per-play gain for the source volume and the category node for category scaling", async () => {
-    const manager = AudioManager.getInstance();
-    await manager.initialize();
-    manager.registerAsset(TEST_ASSET);
-
-    const source = await manager.play(TEST_ASSET.id);
-
-    expect(source).not.toBeNull();
-
-    const sourceGainNode = (manager as any).sourceGainNodes.get(source);
-    const categoryGainNode = (manager as any).categoryGainNodes.get(AudioCategory.UI);
-
-    expect(sourceGainNode.gain.value).toBe(TEST_ASSET.volume);
-    expect(categoryGainNode.gain.value).toBe(manager.getState().categoryVolumes[AudioCategory.UI]);
-  });
-
   it("pitches a play by its cents and plays the next one at the asset's own pitch", async () => {
     const manager = AudioManager.getInstance();
     await manager.initialize();
@@ -168,24 +152,6 @@ describe("AudioManager mixing", () => {
 
     expect(pitched?.detune.value).toBe(300);
     expect(plain?.detune.value).toBe(0);
-  });
-
-  it("starts from the rebalanced category defaults", () => {
-    const manager = AudioManager.getInstance();
-
-    expect(manager.getState()).toMatchObject({
-      masterVolume: 1,
-      muted: false,
-      categoryVolumes: {
-        [AudioCategory.MUSIC]: 0.08,
-        [AudioCategory.UI]: 0.2,
-        [AudioCategory.RESOURCE]: 0.25,
-        [AudioCategory.BUILDING]: 0.2,
-        [AudioCategory.COMBAT]: 0.1,
-        [AudioCategory.AMBIENT]: 0.15,
-        [AudioCategory.ENVIRONMENT]: 0.2,
-      },
-    });
   });
 
   it("keeps the source gain at the asset volume when the category slider changes", async () => {

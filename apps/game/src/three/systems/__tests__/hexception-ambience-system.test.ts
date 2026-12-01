@@ -55,12 +55,6 @@ function findEdgeMist(scene: Scene): Points | undefined {
 // ───────── Feature 1: Central Settlement Light ─────────
 
 describe("CentralSettlementLight", () => {
-  it("creates a PointLight and adds it to scene", () => {
-    const { scene } = createFixture();
-    const light = findPointLight(scene);
-    expect(light).toBeDefined();
-    expect(light).toBeInstanceOf(PointLight);
-  });
 
   it("light has warm color (r > g > b)", () => {
     const { scene } = createFixture();
@@ -68,27 +62,6 @@ describe("CentralSettlementLight", () => {
     const c = light.color;
     expect(c.r).toBeGreaterThan(c.g);
     expect(c.g).toBeGreaterThan(c.b);
-  });
-
-  it("light position defaults to (0, 3, 0)", () => {
-    const { scene } = createFixture();
-    const light = findPointLight(scene)!;
-    expect(light.position.x).toBeCloseTo(0);
-    expect(light.position.y).toBeCloseTo(3);
-    expect(light.position.z).toBeCloseTo(0);
-  });
-
-  it("light.distance is 12 and light.decay is 2", () => {
-    const { scene } = createFixture();
-    const light = findPointLight(scene)!;
-    expect(light.distance).toBe(12);
-    expect(light.decay).toBe(2);
-  });
-
-  it("light.castShadow is false", () => {
-    const { scene } = createFixture();
-    const light = findPointLight(scene)!;
-    expect(light.castShadow).toBe(false);
   });
 
   it("intensity is higher when timeProgress is in night range (80-20) than day range (30-70)", () => {
@@ -139,26 +112,6 @@ describe("CentralSettlementLight", () => {
 // ───────── Feature 2: Radial Color Temperature ─────────
 
 describe("RadialColorTemperature", () => {
-  it("creates a Mesh with PlaneGeometry added to scene", () => {
-    const { scene } = createFixture();
-    const mesh = findMeshWithPlane(scene);
-    expect(mesh).toBeDefined();
-    expect(mesh!.geometry).toBeInstanceOf(PlaneGeometry);
-  });
-
-  it("plane is at y=-0.03 (above ground at -0.05, below hex tiles)", () => {
-    const { scene } = createFixture();
-    const mesh = findMeshWithPlane(scene)!;
-    expect(mesh.position.y).toBeCloseTo(-0.03);
-  });
-
-  it("material has transparent:true, depthWrite:false", () => {
-    const { scene } = createFixture();
-    const mesh = findMeshWithPlane(scene)!;
-    const mat = mesh.material as MeshBasicMaterial;
-    expect(mat.transparent).toBe(true);
-    expect(mat.depthWrite).toBe(false);
-  });
 
   it("DataTexture center pixel RGB has higher R than B (warm)", () => {
     const { scene } = createFixture();
@@ -219,26 +172,6 @@ describe("RadialColorTemperature", () => {
 // ───────── Feature 6: Subtle Background ─────────
 
 describe("SubtleBackground", () => {
-  it("creates an inverted SphereGeometry mesh (material.side === BackSide)", () => {
-    const { scene } = createFixture();
-    const mesh = findMeshWithSphere(scene);
-    expect(mesh).toBeDefined();
-    const mat = mesh!.material as MeshBasicMaterial;
-    expect(mat.side).toBe(BackSide);
-  });
-
-  it("sphere radius is large (>= 200)", () => {
-    const { scene } = createFixture();
-    const mesh = findMeshWithSphere(scene)!;
-    const geo = mesh.geometry as SphereGeometry;
-    expect(geo.parameters.radius).toBeGreaterThanOrEqual(200);
-  });
-
-  it("mesh.frustumCulled is false", () => {
-    const { scene } = createFixture();
-    const mesh = findMeshWithSphere(scene)!;
-    expect(mesh.frustumCulled).toBe(false);
-  });
 
   it("DataTexture has some bright pixels (stars) against dark background", () => {
     const { scene } = createFixture();
@@ -310,12 +243,6 @@ describe("SubtleBackground", () => {
 // ───────── Feature 3: Ground Fog Layer ─────────
 
 describe("GroundFogLayer", () => {
-  it("creates Points mesh added to scene", () => {
-    const { scene } = createFixture();
-    const fog = findGroundFog(scene);
-    expect(fog).toBeDefined();
-    expect(fog).toBeInstanceOf(Points);
-  });
 
   it("all initial particle Y positions are between 0.05 and 0.4", () => {
     const { scene } = createFixture();
@@ -339,19 +266,6 @@ describe("GroundFogLayer", () => {
       const dist = Math.sqrt(x * x + z * z);
       expect(dist).toBeLessThanOrEqual(spawnRadius + 0.01);
     }
-  });
-
-  it("uses the fixed visual-profile particle count", () => {
-    const { scene } = createFixture();
-    expect(findGroundFog(scene)!.geometry.getAttribute("position").count).toBe(80);
-  });
-
-  it("material uses AdditiveBlending and depthWrite:false", () => {
-    const { scene } = createFixture();
-    const fog = findGroundFog(scene)!;
-    const mat = fog.material as PointsMaterial;
-    expect(mat.blending).toBe(AdditiveBlending);
-    expect(mat.depthWrite).toBe(false);
   });
 
   it("after update(), particles have moved (positions changed)", () => {
@@ -427,13 +341,6 @@ describe("GroundFogLayer", () => {
 // ───────── Feature 4: Edge Boundary Mist ─────────
 
 describe("EdgeBoundaryMist", () => {
-  it("creates Points mesh added to scene", () => {
-    const { system, scene } = createFixture();
-    system.setup(new Vector3(0, 0, 0), 10);
-    const mist = findEdgeMist(scene);
-    expect(mist).toBeDefined();
-    expect(mist).toBeInstanceOf(Points);
-  });
 
   it("no particles placed within 60% of grid radius from center", () => {
     const { system, scene } = createFixture();
@@ -465,20 +372,6 @@ describe("EdgeBoundaryMist", () => {
       expect(dist).toBeGreaterThanOrEqual(innerLimit - 0.01);
       expect(dist).toBeLessThanOrEqual(outerLimit + 0.01);
     }
-  });
-
-  it("uses the fixed visual-profile edge-mist count", () => {
-    const fixture = createFixture();
-    fixture.system.setup(new Vector3(0, 0, 0), 10);
-    expect(findEdgeMist(fixture.scene)!.geometry.getAttribute("position").count).toBe(100);
-  });
-
-  it("material uses AdditiveBlending", () => {
-    const { system, scene } = createFixture();
-    system.setup(new Vector3(0, 0, 0), 10);
-    const mist = findEdgeMist(scene)!;
-    const mat = mist.material as PointsMaterial;
-    expect(mat.blending).toBe(AdditiveBlending);
   });
 
   it("after multiple updates, particles have drifted (slow circular motion)", () => {

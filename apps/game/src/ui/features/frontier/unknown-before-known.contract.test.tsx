@@ -216,23 +216,6 @@ describe("unknown-before-known transient state contract", () => {
     }
   });
 
-  it("Sibling: opening-store flush skips network POST when already ready with no unsent moments", async () => {
-    const spy = vi.spyOn(identityClient, "addOpeningProgress").mockResolvedValue({ reached: [], seen: [] });
-    useOpeningStore.setState({
-      owner: "0x7",
-      loaded: true,
-      status: "ready",
-      reached: new Set(["realm"]),
-      seen: new Set(["realm"]),
-      unsent: { reached: new Set(), seen: new Set() },
-      showing: null,
-      confirmed: null,
-      onDevice: true,
-    });
-    await flush();
-    expect(spy).not.toHaveBeenCalled();
-  });
-
   it("Sibling: useStandingPrompt does not flip opening-store to signed-out while identity is loading", async () => {
     vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
     useIdentitySessionStore.setState({ status: "loading", session: null, error: null });

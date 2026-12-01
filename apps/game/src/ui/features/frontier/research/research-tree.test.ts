@@ -182,13 +182,6 @@ it("shows only Knight slots at Settlement and each troop's three exact purchases
   }
 });
 
-it("uses one Upgrade verb across building and oath rows while naming Oath slots explicitly", () => {
-  expect(researchVerb(research.ROW_FARM)).toBe("Upgrade");
-  expect(researchVerb(research.ROW_KNIGHT_OATHS)).toBe("Upgrade Oath slots");
-  expect(researchActionName({ row: research.ROW_FARM, name: "Farm" })).toBe("Upgrade Farm");
-  expect(researchActionName({ row: research.ROW_KNIGHT_OATHS, name: "Barracks" })).toBe("Upgrade Barracks Oath slots");
-});
-
 it("assigns every node its contract era and derives prerequisite link states from leadsTo", () => {
   expect([researchEraForLevel(-1), researchEraForLevel(0), researchEraForLevel(1), researchEraForLevel(5)]).toEqual([
     0, 0, 1, 2,

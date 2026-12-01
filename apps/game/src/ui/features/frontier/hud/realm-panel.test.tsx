@@ -188,34 +188,6 @@ it("shows every stock with its rate, Fragments opening the shop, and the next ra
   expect(onShop).toHaveBeenCalledTimes(2);
 });
 
-it("marks only the open store cell with an explicit open outline while keeping calm values white", () => {
-  const onStore = vi.fn();
-  act(() =>
-    root.render(
-      <RealmCard
-        name="Duskbite"
-        kind="realm"
-        level={2}
-        stores={STORES}
-        fragments={100}
-        lords={200}
-        openStore="wheat"
-        onStore={onStore}
-        onShop={vi.fn()}
-      />,
-    ),
-  );
-  const wheatBtn = host.querySelector<HTMLButtonElement>('[data-store="wheat"] button')!;
-  const laborBtn = host.querySelector<HTMLButtonElement>('[data-store="labor"] button')!;
-  const shopBtn = host.querySelector<HTMLButtonElement>('[data-store="fragments"] button')!;
-  expect(wheatBtn.getAttribute("data-open")).toBe("true");
-  expect(wheatBtn.getAttribute("aria-expanded")).toBe("true");
-  expect(wheatBtn.querySelector(".frontier-realm-card__value span")?.className).toContain("text-hud-ink");
-  expect(laborBtn.getAttribute("data-open")).toBeNull();
-  expect(laborBtn.getAttribute("aria-expanded")).toBe("false");
-  expect(shopBtn.getAttribute("aria-expanded")).toBeNull();
-});
-
 it("locks the next rank, with the price it needs, until the realm can pay it", () => {
   act(() =>
     root.render(

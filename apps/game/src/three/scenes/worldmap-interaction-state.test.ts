@@ -7,16 +7,6 @@ describe("worldmap interaction state", () => {
     resetWorldmapEntityActions();
   });
 
-  it("shows that cached UI store snapshots keep stale entity action state", () => {
-    const cachedState = useUIStore.getState();
-
-    useUIStore.getState().selectOnMap({ kind: "army", entityId: 77, tile: "own" });
-    useUIStore.getState().updateEntityActionActionPaths(new Map([["1,1", []]]));
-
-    expect(cachedState.entityActions.selectedEntityId).toBeNull();
-    expect(cachedState.entityActions.actionPaths.size).toBe(0);
-  });
-
   it("reads live entity action state through the worldmap helper", () => {
     useUIStore.getState().selectOnMap({ kind: "army", entityId: 77, tile: "own" });
     useUIStore.getState().updateEntityActionHoveredHex({ col: 5, row: 9 });

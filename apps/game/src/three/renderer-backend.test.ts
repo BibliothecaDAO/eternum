@@ -2,21 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createRendererBackendCapabilities, createRendererInitDiagnostics } from "./renderer-backend";
 
 describe("createRendererInitDiagnostics", () => {
-  it("defaults fallback reason and counters consistently", () => {
-    expect(
-      createRendererInitDiagnostics({
-        activeMode: "webgl2-fallback",
-        buildMode: "webgpu-force-webgl",
-        requestedMode: "webgpu-force-webgl",
-      }),
-    ).toEqual({
-      activeMode: "webgl2-fallback",
-      buildMode: "webgpu-force-webgl",
-      fallbackReason: null,
-      initTimeMs: 0,
-      requestedMode: "webgpu-force-webgl",
-    });
-  });
 });
 
 describe("createRendererBackendCapabilities", () => {

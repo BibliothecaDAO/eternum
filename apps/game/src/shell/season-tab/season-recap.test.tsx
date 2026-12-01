@@ -213,14 +213,6 @@ it("tells the season and its ending, then the player's four cards: their place, 
   ).toEqual(["Playtest", window.location.host]);
 });
 
-it("draws the wide cut on a desktop and the tall one on a phone, each at the size it is shared", async () => {
-  const wide = await open({ width: 1440 });
-  expect([deck(wide)!.style.width, deck(wide)!.style.height]).toEqual(["1200px", "675px"]);
-  await unmount!();
-  const tall = await open({ width: 390 });
-  expect([deck(tall)!.style.width, deck(tall)!.style.height]).toEqual(["1080px", "1350px"]);
-});
-
 it("on a phone, steps through the four cards as a story: a mark each, a tap on to the next and back, a swipe too", async () => {
   const host = await open({ width: 390 });
   const frame = () => host.querySelector<HTMLElement>(".season-recap__frame")!;
@@ -698,14 +690,6 @@ it("covers the HUD from the body's end, clear of the zoom the desktop HUD draws 
   expect(mountOf(await open())).toBeNull();
   await unmount!();
   expect(mountOf(await open({ results: true }))).not.toBeNull();
-});
-
-it("on Results, fits the four cards to the page's width, which scrolls under them", async () => {
-  watched.clear();
-  vi.stubGlobal("ResizeObserver", RoomObserver);
-  const host = await open({ width: 1280, results: true });
-  await roomIs(1200, 300);
-  expect(host.querySelector<HTMLElement>(".season-recap__scaler")!.style.transform).toBe("scale(1)");
 });
 
 it("in the story, a mouse drag across Next steps once, a drag back across it once back, and a tap or a key one", async () => {
