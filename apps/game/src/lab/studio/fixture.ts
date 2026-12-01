@@ -6,10 +6,20 @@ import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terra
 
 type Hex = { col: number; row: number };
 
-const COLUMNS = { from: -10, to: 34 };
-const ROWS = { from: -14, to: 26 };
-const WIDTH = COLUMNS.to - COLUMNS.from;
-const DEPTH = ROWS.to - ROWS.from;
+interface LandExtent {
+  colFrom: number;
+  rowFrom: number;
+  columns: number;
+  rows: number;
+}
+const OPEN_LAND: LandExtent = { colFrom: -8, rowFrom: -12, columns: 34, rows: 30 };
+const FOGGED_LAND: LandExtent = { colFrom: 0, rowFrom: 0, columns: 24, rows: 18 };
+
+export const isOnOpenLand = ({ col, row }: Hex): boolean =>
+  col >= OPEN_LAND.colFrom &&
+  col < OPEN_LAND.colFrom + OPEN_LAND.columns &&
+  row >= OPEN_LAND.rowFrom &&
+  row < OPEN_LAND.rowFrom + OPEN_LAND.rows;
 const EXPLORE_STEPS = 3;
 
 /**
@@ -33,13 +43,15 @@ export const STUDIO_PLACES = (() => {
 export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "exploreRoute">;
 
 /** The set's terrain with the first `revealed` steps of the explorer's route uncovered. */
-export function createStudioTerrainRequest(revealed: number): TerrainPageRequest {
-  const uncovered = new Set(STUDIO_PLACES.exploreRoute.slice(0, revealed).map(hexKey));
+export function createStudioTerrainRequest(revealed: number | null): TerrainPageRequest {
+  const fogged = revealed !== null;
+  const land = fogged ? FOGGED_LAND : OPEN_LAND;
+  const uncovered = new Set(STUDIO_PLACES.exploreRoute.slice(0, revealed ?? 0).map(hexKey));
   const occupied = new Set([STUDIO_PLACES.realm, STUDIO_PLACES.hyperstructure].map(hexKey));
-  const cells: TerrainCellInput[] = Array.from({ length: WIDTH * DEPTH }, (_, index) => {
-    const hex = { col: COLUMNS.from + (index % WIDTH), row: ROWS.from + Math.floor(index / WIDTH) };
+  const cells: TerrainCellInput[] = Array.from({ length: land.columns * land.rows }, (_, index) => {
+    const hex = { col: land.colFrom + (index % land.columns), row: land.rowFrom + Math.floor(index / land.columns) };
     const biome = studioBiomeAt(hex);
-    const explored = !isUnderFog(hex) || uncovered.has(hexKey(hex));
+    const explored = !fogged || !isUnderFog(hex) || uncovered.has(hexKey(hex));
     return {
       ...hex,
       biome: explored ? biome : null,
@@ -53,7 +65,7 @@ export function createStudioTerrainRequest(revealed: number): TerrainPageRequest
     climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 },
     halo: [],
     mapCenter: 0,
-    pageKey: `lab-studio:${revealed}`,
+    pageKey: `lab-studio:${revealed ?? "open"}`,
     roadSegments: [],
     settlementAnchors: [
       { ...STUDIO_PLACES.realm, level: 1, structureId: "studio-realm", structureType: StructureType.Realm },

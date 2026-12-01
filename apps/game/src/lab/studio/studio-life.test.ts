@@ -24,7 +24,8 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
   };
   Object.assign(stage, {
     context: { camera: new PerspectiveCamera(), controls: { target: new Vector3(), enabled: true }, terrain },
-    pages: [{}, {}, {}, {}],
+    openLand: {},
+    foggedLand: [{}, {}, {}, {}],
   });
   return stage;
 }

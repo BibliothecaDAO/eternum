@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 
@@ -18,6 +18,7 @@ const frameArg = arg("--frame", "all");
 const takeArg = arg("--take", "all");
 const RECORD_TIMEOUT_MS = 5 * 60 * 1000;
 const POLL_MS = 2000;
+const LEAST_AVAILABLE_KB = 8 * 1024 * 1024;
 
 mkdirSync(out, { recursive: false });
 const transcript = { fps, clips: [] };
@@ -92,10 +93,37 @@ function receiveFrames() {
   );
 }
 
-async function recordedResult(browser) {
+const availableKb = () => Number(/^MemAvailable:\s+(\d+)/m.exec(readFileSync("/proc/meminfo", "utf8"))[1]);
+
+function browserRssKb(profile) {
+  return readdirSync("/proc")
+    .filter((pid) => /^\d+$/.test(pid))
+    .map((pid) => {
+      try {
+        if (!readFileSync(`/proc/${pid}/cmdline`, "utf8").includes(`--user-data-dir=${profile}`)) return 0;
+        return Number(/^VmRSS:\s+(\d+)/m.exec(readFileSync(`/proc/${pid}/status`, "utf8"))?.[1] ?? 0);
+      } catch {
+        return 0;
+      }
+    })
+    .reduce((total, rss) => total + rss, 0);
+}
+
+const memory = { leastAvailableMb: Infinity, peakBrowserRssMb: 0 };
+
+function checkMemory(profile) {
+  const available = availableKb();
+  memory.leastAvailableMb = Math.min(memory.leastAvailableMb, Math.round(available / 1024));
+  memory.peakBrowserRssMb = Math.max(memory.peakBrowserRssMb, Math.round(browserRssKb(profile) / 1024));
+  if (available < LEAST_AVAILABLE_KB)
+    throw new Error(`Stopped: ${Math.round(available / 1024)} MB of memory available`);
+}
+
+async function recordedResult(browser, profile) {
   const deadline = Date.now() + RECORD_TIMEOUT_MS;
   while (Date.now() < deadline) {
     await new Promise((resume) => setTimeout(resume, POLL_MS));
+    checkMemory(profile);
     const result = browser.read(
       "JSON.stringify(window.__recorded === undefined ? { error: 'the page reloaded during the recording' } : window.__recorded)",
     );
@@ -104,7 +132,8 @@ async function recordedResult(browser) {
   return { error: `the recording did not end in ${RECORD_TIMEOUT_MS / 1000} s` };
 }
 
-async function recordTake(browser, receiver, urlBase, take, frame, { width, height }) {
+async function recordTake(browser, profile, receiver, urlBase, take, frame, { width, height }) {
+  checkMemory(profile);
   const name = `${take}-${frame}`;
   browser.run(["set", "viewport", String(width), String(height)]);
   browser.run(["open", `${urlBase}/lab/studio?${new URLSearchParams({ clean: "1", capture: "1", hold: "1", frame })}`]);
@@ -125,7 +154,7 @@ async function recordTake(browser, receiver, urlBase, take, frame, { width, heig
     browser.eval(
       `(() => { window.__recorded = null; window.__studio.record(${JSON.stringify(recording)}).then((done) => (window.__recorded = done), (error) => (window.__recorded = { error: String(error) })); return true; })()`,
     );
-    result = await recordedResult(browser);
+    result = await recordedResult(browser, profile);
     if (result.error) throw new Error(`${name}: ${result.error}`);
     if (receiver.received() !== result.frames)
       throw new Error(`${name}: the page sent ${result.frames} frames, the recorder kept ${receiver.received()}`);
@@ -159,7 +188,8 @@ try {
         const frames = browser.read("JSON.stringify(window.__studio.frames())");
         const frameNames = frameArg === "all" ? Object.keys(frames) : [frameArg];
         for (const take of takes)
-          for (const frame of frameNames) await recordTake(browser, receiver, urlBase, take, frame, frames[frame]);
+          for (const frame of frameNames)
+            await recordTake(browser, profile, receiver, urlBase, take, frame, frames[frame]);
         const errors = browser.run(["errors"]);
         transcript.errors = errors;
         if (errors.trim()) throw new Error(`The page logged errors:\n${errors}`);
@@ -171,12 +201,12 @@ try {
   } finally {
     await receiver.close();
   }
-  writeFileSync(join(out, "transcript.json"), JSON.stringify({ ok: true, ...transcript }, null, 2) + "\n");
+  writeFileSync(join(out, "transcript.json"), JSON.stringify({ ok: true, ...transcript, memory }, null, 2) + "\n");
   console.log(JSON.stringify({ ok: true, out, clips: transcript.clips.length }));
 } catch (error) {
   writeFileSync(
     join(out, "transcript.json"),
-    JSON.stringify({ ok: false, error: String(error), ...transcript }, null, 2) + "\n",
+    JSON.stringify({ ok: false, error: String(error), ...transcript, memory }, null, 2) + "\n",
   );
   console.error(error);
   process.exitCode = 1;

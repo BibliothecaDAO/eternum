@@ -71,6 +71,7 @@ export function createStudioBridge(
     return takePath(STUDIO_TAKES[name], stage.places(), frame);
   };
   const record = async ({ take, frame, fps, sink }: StudioRecording) => {
+    if (isStudioTake(take)) await stage.landFor(STUDIO_TAKES[take].cast);
     const random = Math.random;
     const now = performance.now;
     let recordedMs = performance.now();
@@ -102,7 +103,11 @@ export function createStudioBridge(
   return {
     version: 2,
     trigger,
-    take: (name: string) => roll(name, takeOnSet(name, view.frame())),
+    take: (name: string) => {
+      const ready = isStudioTake(name) ? stage.landFor(STUDIO_TAKES[name].cast) : null;
+      const start = () => roll(name, takeOnSet(name, view.frame()));
+      return ready ? ready.then(start) : start();
+    },
     takes: () => Object.keys(STUDIO_TAKES),
     frames: () => STUDIO_FRAMES,
     triggers: () => [...STUDIO_TRIGGERS],

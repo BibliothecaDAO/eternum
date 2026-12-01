@@ -24,7 +24,8 @@ vi.mock("./world", () => ({
           refreshPropOccupancy: vi.fn(),
         },
       },
-      pages: [{}],
+      openLand: {},
+      foggedLand: [{}],
     });
     return {
       world: {

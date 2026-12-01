@@ -69,7 +69,9 @@ export interface StudioContext {
  */
 export class StudioStage {
   private context: StudioContext | null = null;
-  private pages: PreparedTerrainPage[] = [];
+  private openLand: PreparedTerrainPage | null = null;
+  private foggedLand: PreparedTerrainPage[] = [];
+  private foggedFloor: Promise<void> | null = null;
   private readonly realms: SettlementModel[] = [];
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
@@ -103,12 +105,8 @@ export class StudioStage {
     const { scene, terrain, compile } = context;
     // The armies place themselves by the game's map centre, read from its rules.
     installLabGameRules(new NativeFactStore());
-    this.pages = await Promise.all(
-      Array.from({ length: STUDIO_EXPLORE_STEPS + 1 }, (_, revealed) =>
-        terrain.preparePageAsync(createStudioTerrainRequest(revealed)),
-      ),
-    );
-    terrain.present([this.pages[0]], await terrain.prepareFogMaskAsync([this.pages[0]]));
+    this.openLand = await terrain.preparePageAsync(createStudioTerrainRequest(null));
+    terrain.present([this.openLand], await terrain.prepareFogMaskAsync([this.openLand]));
     for (const level of BASE_REALM_KIT_LEVELS) {
       const asset = REALM_ASSETS[realmModelIndex(level, false)];
       const gltf = await gltfLoader.loadAsync(asset.path);
@@ -151,9 +149,16 @@ export class StudioStage {
     this.resetHyperstructure();
     this.explored = 0;
     this.context?.terrain.cancelShroudReveals();
-    this.context?.terrain.present([this.pages[0]]);
+    const land = this.foggedStands() ? this.foggedLand[0] : this.openLand;
+    if (land) this.context?.terrain.present([land]);
     this.defenderDown = false;
     this.placeArmies();
+  }
+
+  landFor(cast: readonly StudioSubject[]): Promise<void> | null {
+    if (!cast.includes("explorer") || this.foggedLand.length > 0) return null;
+    this.foggedFloor ??= this.prepareFoggedLand();
+    return this.foggedFloor;
   }
 
   trigger(name: Exclude<StudioTrigger, "strike">, args: Record<string, unknown> = {}): void {
@@ -319,8 +324,22 @@ export class StudioStage {
     const to = STUDIO_PLACES.exploreRoute[this.explored];
     this.explored += 1;
     terrain.queueShroudReveal(to.col, to.row, from);
-    terrain.present([this.pages[this.explored]]);
+    const uncovered = this.foggedLand[this.explored];
+    if (uncovered) terrain.present([uncovered]);
     this.armies?.march(EXPLORER, to);
+  }
+
+  private foggedStands(): boolean {
+    return this.cast.has("explorer") && this.foggedLand.length > 0;
+  }
+
+  private async prepareFoggedLand(): Promise<void> {
+    const { terrain } = this.requireContext();
+    this.foggedLand = await Promise.all(
+      Array.from({ length: STUDIO_EXPLORE_STEPS + 1 }, (_, revealed) =>
+        terrain.preparePageAsync(createStudioTerrainRequest(revealed)),
+      ),
+    );
   }
 
   private clearSightLines(path: StudioPath): void {

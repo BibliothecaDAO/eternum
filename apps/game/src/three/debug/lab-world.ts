@@ -24,12 +24,12 @@ import { configureRendererColorOutput } from "../renderer-color-output";
 import { ProceduralTerrain } from "../terrain/procedural-terrain";
 import type { TerrainPageRequest } from "../terrain/terrain-types";
 import { configureGltfTextureSupport } from "../utils/gltf-loader";
+import { HAZE_PAST_FOCUS } from "./lab-haze";
 import { WeatherLabRuntime } from "./weather-lab-runtime";
 
 const MAX_FRAME_SECONDS = 0.05;
 const SHADOW_HALF = { least: 6, most: 20 };
 const ZENITH = new Color(0.1, 0.3, 0.72);
-const HAZE = { from: 24, to: 46 };
 
 export interface LabLight {
   cycleProgress: number;
@@ -92,12 +92,12 @@ class LabGround {
     return true;
   }
 
-  air(): Air {
+  air(focus: number): Air {
     const sky = this.scene.background as Color;
     const sunDirection = this.sun.position.clone().sub(this.sun.target.position).normalize();
     return {
-      hazeFrom: HAZE.from,
-      hazeTo: HAZE.to,
+      hazeFrom: focus + HAZE_PAST_FOCUS.from,
+      hazeTo: focus + HAZE_PAST_FOCUS.to,
       horizon: sky.clone().lerp(this.sun.color, 0.3),
       zenith: sky.clone().multiply(ZENITH),
       sun: this.sun.color.clone(),

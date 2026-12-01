@@ -40,7 +40,7 @@ export async function mountStudio(
       stage.update(delta);
       const lens = stage.lens();
       lab.ground.fitShadowTo(lens.focus);
-      lab.setLens({ ...lens, air: lab.ground.air() });
+      lab.setLens({ ...lens, air: lab.ground.air(lens.focus) });
     },
     () => light,
   );
