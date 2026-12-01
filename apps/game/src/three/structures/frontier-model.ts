@@ -261,7 +261,7 @@ function layerColour(layer: Node<"float">, stop: "low" | "mid" | "hot") {
   );
 }
 
-export function createBeastPhoenixGlow(
+function createBeastPhoenixGlow(
   layer: Node<"float"> = beastLayerNode(),
   phaseOffset: Node<"float"> = phase,
   clock: Node<"float"> = time,
@@ -305,7 +305,7 @@ export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, lay
   return material;
 }
 
-export function createBeastEmberMaterial(
+function createBeastEmberMaterial(
   layer: Node<"float"> = beastLayerNode(),
   clock: Node<"float"> = time,
   strengthScale: Node<"float"> = float(1),
@@ -340,7 +340,7 @@ export function createBeastEmberMaterial(
   return material;
 }
 
-export function createBeastEmberGeometry(bounds: Box3, layer?: InstancedBufferAttribute): BufferGeometry {
+function createBeastEmberGeometry(bounds: Box3, layer?: InstancedBufferAttribute): BufferGeometry {
   const top = Math.max(0.45, bounds.isEmpty() ? 0.85 : bounds.max.y);
   const span = Math.max(
     0.24,

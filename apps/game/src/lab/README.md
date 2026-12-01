@@ -34,6 +34,7 @@ restore their network and identity overrides when you leave them.
 | Game   | Spire, Realm upgrade, Painted buildings | `/lab/game?scenario=spire`, `realm`, `painted-buildings`: the game itself on a lab chain            | Owner; `playtest --steps lab-spire`                     |
 | Game   | Day end                                 | `/lab/day-end`                                                                                      | Owner; `prove:day-end`                                  |
 | Art    | Biomes                                  | `/lab/biomes`: every layer, biome, army, beast, structure and site on the game's renderers          | Art; owner; `scripts/icons/render-models.mjs`           |
+| Art    | Motion                                  | `/lab/motion` (`subject`, `clip`, `biome`): every rigged troop and beast, each of its animations    | Art; owner; `prove:motion`                              |
 | Studio | Set                                     | `/lab/studio`: see Film studio below                                                                | Reels                                                   |
 
 `/lab/kit/standings` shows the Blitz player list. Open a player, then press Players to return; on desktop the list stays

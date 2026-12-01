@@ -70,17 +70,9 @@ paths = "contracts/ .tool-versions !contracts/l3/world-native/tests/capture/ !co
 cmd = "bash contracts/l3/check-native.sh test-blitz"
 paths = "contracts/ .tool-versions !contracts/l3/world-native/tests/capture/ !contracts/l3/world-native/tests/combat/ !contracts/l3/world-native/tests/discovery/ !contracts/l3/world-native/tests/discovery-roots/ !contracts/l3/world-native/tests/economy/ !contracts/l3/world-native/tests/lifecycle/ !contracts/l3/world-native/tests/registration/ !contracts/l3/world-native/tests/resources/ !contracts/l3/world-native/tests/world/"
 
-[kind.prove-beast-motion]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-beast-motion.mjs --out "$FLOW_TMP/proof"'
-paths = "apps/game/src/three/structures/beast-motion.ts apps/game/src/three/utils/instanced-motion.ts apps/game/src/lab/beast-motion/ apps/game/scripts/prove-beast-motion.mjs"
-
-[kind.prove-beast-families]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-beast-families.mjs --out "$FLOW_TMP/proof"'
-paths = "apps/game/src/three/structures/beast-motion.ts apps/game/src/three/structures/frontier-model.ts apps/game/src/three/utils/instanced-motion.ts apps/game/src/lab/beast-motion/ apps/game/scripts/prove-beast-families.mjs"
-
-[kind.prove-beast-roster]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-beast-roster.mjs --out "$FLOW_TMP/proof"'
-paths = "apps/game/src/three/structures/beast-motion.ts apps/game/src/three/structures/frontier-model.ts apps/game/src/three/utils/instanced-motion.ts apps/game/src/lab/beast-motion/ apps/game/scripts/prove-beast-roster.mjs"
+[kind.prove-motion]
+cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-motion.mjs --out "$FLOW_TMP/proof"'
+paths = "apps/game/scripts/prove-motion.mjs apps/game/src/lab/motion/ apps/game/src/three/debug/motion-lab-renderer.ts apps/game/src/three/debug/lab-world.ts apps/game/src/three/structures/rigged-beasts.ts apps/game/src/three/characters/clip-troops/clip-troop-actor.ts"
 
 [kind.prove-docs-layout]
 cmd = "pnpm run build:docs && pnpm --dir apps/game-docs test:layout"

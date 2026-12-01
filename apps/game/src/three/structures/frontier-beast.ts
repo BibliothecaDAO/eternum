@@ -49,7 +49,7 @@ export type RiggedBeastSpecies = {
   [K in FrontierSpecies]: (typeof FRONTIER_BEASTS)[K] extends { readonly rigged: true } ? K : never;
 }[FrontierSpecies];
 
-export type StaticBeastSpecies = Exclude<FrontierSpecies, RiggedBeastSpecies>;
+type StaticBeastSpecies = Exclude<FrontierSpecies, RiggedBeastSpecies>;
 
 const BEAST_ORDER = Object.keys(FRONTIER_BEASTS) as FrontierSpecies[];
 

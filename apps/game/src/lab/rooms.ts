@@ -328,13 +328,13 @@ export const ROOMS: LabRoom[] = [
         ],
       },
       {
-        title: "Beast motion",
+        title: "Motion",
         views: [
           view(
-            "Beast motion",
-            "/lab/beast-motion",
-            "beast-motion",
-            load(() => import("./beast-motion/beast-motion-view"), "BeastMotionView"),
+            "Motion",
+            "/lab/motion",
+            "motion",
+            load(() => import("./motion/motion-view"), "MotionView"),
           ),
         ],
       },

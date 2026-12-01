@@ -13,7 +13,8 @@ import {
   type BiomesLabSettings,
   type BiomesLabTime,
 } from "./biomes-lab-catalog";
-import "./biomes-lab-view.css";
+import { ChoiceButton } from "../choice-button";
+import "../lab-world.css";
 
 const STATS_REFRESH_MS = 500;
 
@@ -31,14 +32,6 @@ const CHECKS: readonly { toggle: Toggle; label: string }[] = [
   { toggle: "grid", label: "Hex overlay" },
   { toggle: "check", label: "Height-plane check" },
 ];
-
-function ChoiceButton({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: string }) {
-  return (
-    <button type="button" aria-pressed={pressed} onClick={onClick}>
-      {children}
-    </button>
-  );
-}
 
 export function BiomesLabView() {
   const [search, setSearch] = useSearchParams();
@@ -83,9 +76,9 @@ export function BiomesLabView() {
   const heightPlane = stats?.heightPlane;
 
   return (
-    <div className="biomes-lab" data-debug-route="biomes" data-ready={ready ? "true" : "false"}>
-      <div ref={stageRef} className="biomes-lab-stage" />
-      <aside className="biomes-lab-rail" aria-label="Biomes lab controls">
+    <div className="lab-world" data-debug-route="biomes" data-ready={ready ? "true" : "false"}>
+      <div ref={stageRef} className="lab-world-stage" />
+      <aside className="lab-world-rail" aria-label="Biomes lab controls">
         <section aria-label="Layer">
           <h2>Layer</h2>
           {BIOMES_LAB_LAYERS.map((layer) => (
@@ -147,7 +140,7 @@ export function BiomesLabView() {
             Ground camera
           </ChoiceButton>
         </section>
-        <section aria-label="Frame" className="biomes-lab-readout">
+        <section aria-label="Frame" className="lab-world-readout">
           {error && <p role="alert">{error}</p>}
           {stats && <p>{`${stats.subjects} subjects · ${stats.drawCalls} draws · ${stats.triangles} triangles`}</p>}
           {heightPlane && (

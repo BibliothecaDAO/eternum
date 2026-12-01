@@ -54,9 +54,7 @@
     "check:app-backgrounds": "node ./asset-sources/app-backgrounds/build.mjs --check",
     "inventory:map-context": "node ./scripts/sheet-map/inventory.mjs",
     "verify:beasts": "vitest run --config vitest.assets.config.ts scripts/frontier-beasts/beast-assets.test.mjs",
-    "prove:beast-motion": "node ./scripts/prove-beast-motion.mjs",
-    "prove:beast-families": "node ./scripts/prove-beast-families.mjs",
-    "prove:beast-roster": "node ./scripts/prove-beast-roster.mjs"
+    "prove:motion": "node ./scripts/prove-motion.mjs"
   },
   "dependencies": {
     "@bibliothecadao/eternum": "workspace:*",
