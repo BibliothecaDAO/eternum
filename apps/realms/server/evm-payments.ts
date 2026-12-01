@@ -6,7 +6,7 @@ const ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a116
 const LATEST_ROUND_DATA_SELECTOR = "0xfeaf968c";
 const ETH_USD_FEED_DECIMALS = 8n;
 const WEI_PER_ETH = 10n ** 18n;
-export const EVM_MIN_CONFIRMATIONS = 3;
+export const EVM_MIN_CONFIRMATIONS = 2;
 export const ETH_QUOTE_TAG = 10n ** 9n;
 
 export interface EvmLog {

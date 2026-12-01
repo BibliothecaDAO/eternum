@@ -157,7 +157,7 @@ describe("EVM USDC verification", () => {
     ).rejects.toThrow("evm_rpc_http_502");
   });
 
-  it("binds every EVM USDC transfer to the quote calldata suffix and verifies confirmed transfers on production mainnet (1) and staging Sepolia (11155111)", async () => {
+  it("binds every EVM USDC transfer to the quote calldata suffix and verifies confirmed transfers on production mainnet (1) and staging Sepolia (11155111), crediting a transfer at its second confirmation", async () => {
     expect(hasMatchingEvmQuoteSuffix(transferCalldata(PROD_RAIL.treasury, 5_000_000n, QUOTE_ID), QUOTE_ID)).toBe(true);
     expect(
       hasMatchingEvmQuoteSuffix(
@@ -340,6 +340,26 @@ describe("EVM USDC verification", () => {
         }),
       ).toEqual({ status: "confirmed", payer: PAYER, paidUnits: 5_000_000n, timestamp: 1_000 });
     }
+
+    const transferMinedIn100 = (latestBlock: number) =>
+      readEvmTransfer({
+        rpcUrl: "https://eth.example",
+        chainId: PROD_RAIL.chainId,
+        expectedChainId: PROD_RAIL.chainId,
+        token: PROD_RAIL.usdc,
+        treasury: PROD_RAIL.treasury,
+        quoteId: QUOTE_ID,
+        quotedUnits: 5_000_000n,
+        txHash: TX_HASH,
+        fetchImpl: makeRpc(PROD_RAIL, latestBlock),
+      });
+    expect(await transferMinedIn100(100)).toEqual({ status: "confirming", quoteMatched: true, confirmations: 1 });
+    expect(await transferMinedIn100(101)).toEqual({
+      status: "confirmed",
+      payer: PAYER,
+      paidUnits: 5_000_000n,
+      timestamp: 1_000,
+    });
   });
 
   it("verifies native ETH by the transaction's value to the treasury, tied to its quote by the amount's last 9 digits, and refuses a transaction that did not send it straight there", async () => {

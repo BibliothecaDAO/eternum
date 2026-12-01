@@ -10,7 +10,7 @@ import {
   settleExternalPayments,
   type ExternalPaymentWorld,
 } from "./external-payments";
-import { evmQuoteCalldataSuffix, type EvmTransferVerification } from "./evm-payments";
+import { EVM_MIN_CONFIRMATIONS, evmQuoteCalldataSuffix, type EvmTransferVerification } from "./evm-payments";
 import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
 import type { SolanaTransferVerification } from "./solana-payments";
 import { createTestD1, seedSettledFragments } from "./test-d1";
@@ -697,7 +697,10 @@ it("confirms a payment when its status is read, and says how many blocks an Ethe
   const offer = body.quote as { id: string };
   expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
   evmAnswers.set(EVM_HASH, { status: "confirming", quoteMatched: true, confirmations: 1 });
-  expect(await status(EVM_HASH)).toEqual([202, { state: "delivering", progress: { confirmations: 1, needed: 3 } }]);
+  expect(await status(EVM_HASH)).toEqual([
+    202,
+    { state: "delivering", progress: { confirmations: 1, needed: EVM_MIN_CONFIRMATIONS } },
+  ]);
   evmAnswers.set(EVM_HASH, {
     status: "confirmed",
     payer: "0x1111111111111111111111111111111111111111",
