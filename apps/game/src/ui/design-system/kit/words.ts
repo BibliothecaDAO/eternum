@@ -631,6 +631,7 @@ export const CASTLE_GIVES = {
   maxArmySize: MAX_ARMY_SIZE,
 } as const;
 export const SEASON = "Season";
+export const numberedSeason = (season: number): string => `${SEASON} ${season}`;
 /** The season board's columns, by their heads; the two number columns' full names on the heads' tooltip. */
 export const RANK = "Rank";
 export const SITES = "Sites";
@@ -671,7 +672,7 @@ export const SEAL_CODE_WORDS = {
   held: `Your ${ANCIENT_SEAL} is held`,
   heldLine: "Yours for one season: the first you enter.",
   boundLine: "Yours for this season.",
-  usedFor: (season: string) => `Your ${ANCIENT_SEAL} for ${season}`,
+  usedFor: (season: number) => `Your ${ANCIENT_SEAL} for ${numberedSeason(season)}`,
   refused: {
     invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
     code_unavailable: "Code is used, expired, or invalid.",
