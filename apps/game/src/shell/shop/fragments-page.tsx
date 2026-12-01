@@ -349,49 +349,47 @@ const ShopGallery = ({
             note={owned.seal ? showBuyAction && <GiftNote /> : <SealFragmentsNote />}
           />
         </OfferPair>
-        <div className="shop-offers__shelves">
-          <OfferSection title={SHOP_WORDS.packsHeading}>
-            <OfferShelf data-app-shop-packs="">
-              {REPEATABLE_SHOP_PACKS.map((packId) => (
-                <PackTile
-                  key={packId}
-                  packId={packId}
+        <OfferSection title={SHOP_WORDS.packsHeading}>
+          <OfferShelf data-app-shop-packs="">
+            {REPEATABLE_SHOP_PACKS.map((packId) => (
+              <PackTile
+                key={packId}
+                packId={packId}
+                actions={
+                  <DirectBuy
+                    {...buying}
+                    cents={SHOP_PACK_PRICE_CENTS[packId]}
+                    target={`pack:${packId}`}
+                    onBuy={() => onBuyDirect({ kind: "pack", packId })}
+                  />
+                }
+              />
+            ))}
+          </OfferShelf>
+        </OfferSection>
+        {showBuyAction && (
+          <OfferSection title={SHOP_WORDS.fragmentsHeading}>
+            <OfferShelf data-fragment-packs="">
+              {FRAGMENT_PRODUCTS.map(([product, pack]) => (
+                <FragmentTile
+                  key={product}
+                  product={product}
+                  fragments={pack.fragments}
                   actions={
-                    <DirectBuy
-                      {...buying}
-                      cents={SHOP_PACK_PRICE_CENTS[packId]}
-                      target={`pack:${packId}`}
-                      onBuy={() => onBuyDirect({ kind: "pack", packId })}
-                    />
+                    <AppButton
+                      kind="primary"
+                      disabled={!canBuyNow}
+                      data-buy-fragments={pack.fragments}
+                      onClick={() => onBuyFragments(pack.fragments)}
+                    >
+                      {formatDollars(pack.cents)}
+                    </AppButton>
                   }
                 />
               ))}
             </OfferShelf>
           </OfferSection>
-          {showBuyAction && (
-            <OfferSection title={SHOP_WORDS.fragmentsHeading}>
-              <OfferShelf data-fragment-packs="">
-                {FRAGMENT_PRODUCTS.map(([product, pack]) => (
-                  <FragmentTile
-                    key={product}
-                    product={product}
-                    fragments={pack.fragments}
-                    actions={
-                      <AppButton
-                        kind="primary"
-                        disabled={!canBuyNow}
-                        data-buy-fragments={pack.fragments}
-                        onClick={() => onBuyFragments(pack.fragments)}
-                      >
-                        {formatDollars(pack.cents)}
-                      </AppButton>
-                    }
-                  />
-                ))}
-              </OfferShelf>
-            </OfferSection>
-          )}
-        </div>
+        )}
       </ShopOffers>
       <div className="shop-code-column">
         <SealCodeCard owner={owner} embedded />
