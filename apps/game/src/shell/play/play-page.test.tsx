@@ -811,7 +811,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
   });
 });
 
-it("omits a dash on an unnumbered season, hides static LORDS claims, and renders Bring friends below Hyperstructures when signed out", async () => {
+it("omits a dash on an unnumbered season, hides static LORDS claims, and renders Invite friends below Hyperstructures when signed out", async () => {
   reads.signedIn = false;
   const activeSeason = game({
     season_number: null,
@@ -837,11 +837,10 @@ it("omits a dash on an unnumbered season, hides static LORDS claims, and renders
   expect(sidePanels).toHaveLength(2);
   expect(sidePanels[0]!.querySelectorAll(".hyper-tile")).toHaveLength(4);
   expect(sidePanels[1]!.querySelector("[data-play-invite]")).not.toBeNull();
-  const signInBtn = sidePanels[1]!.querySelector<HTMLButtonElement>("button")!;
-  expect(signInBtn.textContent).toBe("Sign in");
-  expect(signInBtn.dataset.kind).toBe("secondary");
-  await act(async () => signInBtn.click());
-  expect(useConnectStore.getState().request).not.toBeNull();
+  expect(sidePanels[1]!.textContent).toContain(REFERRALS_WORDS.reward);
+  const inviteButton = sidePanels[1]!.querySelector<HTMLButtonElement>("button")!;
+  expect(inviteButton.textContent).toBe(REFERRALS_WORDS.invite);
+  expect(inviteButton.dataset.kind).toBe("secondary");
 });
 
 it("renders a real-speed Final testnet card without a speed chip and with Play/Resume Final testnet CTAs", async () => {
