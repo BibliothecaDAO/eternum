@@ -145,7 +145,9 @@ const walletScript = (wallets) => `(() => {
       },
     },
   };
-  window.addEventListener("wallet-standard:app-ready", (event) => event.detail.register(wallet));
+  const register = ({ register }) => register(wallet);
+  window.addEventListener("wallet-standard:app-ready", (event) => register(event.detail));
+  window.dispatchEvent(new CustomEvent("wallet-standard:register-wallet", { detail: register }));
   return "ready";
 })()`;
 
