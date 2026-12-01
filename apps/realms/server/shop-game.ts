@@ -141,7 +141,6 @@ export const shopEntitlementsOf = (
   };
 };
 
-/** The shop's one rule: an open season game the account is enrolled in, from the game's creation to its end. */
 export const shopAccessOf = (
   env: Pick<IdentityEnv, "DB" | "GUARDIAN">,
   fetchShard: typeof fetch,
@@ -155,11 +154,6 @@ export const shopAccessOf = (
 const isEnrolled = async (shardUrl: string, gameId: number, account: string) =>
   (await readEnrolledAccounts(shardUrl, gameId)).some((owner) => BigInt(owner) === BigInt(account));
 
-/**
- * Every shop read goes through here: the signed-in account and its seat in the game the request names, or the response
- * that refuses it. No session is 401, no valid game 400, a shard that cannot say 503, and a game that is not open or
- * does not have this account as a player 404: there is no shop outside an open season game one is enrolled in.
- */
 export async function authorizeShop(
   request: Request,
   auth: IdentityAuth,

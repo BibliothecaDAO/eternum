@@ -1,4 +1,3 @@
-import { ANCIENT_SEAL } from "@bibliothecadao/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -74,8 +73,32 @@ vi.mock("@/audio/sound-cues", async (original) => ({
   ...(await original<typeof import("@/audio/sound-cues")>()),
   playSound: sounds.play,
 }));
+const gameCommands = vi.hoisted(() => ({
+  signer: { address: "0x5e1" },
+  awaitBlock: vi.fn(),
+  submitted: [] as { gameId: number; call: string; signer: unknown }[],
+  answer: { block: 41 as number | null } as { block: number | null } | Error,
+}));
+vi.mock("../gameplay-signer", () => ({ gameplaySignerFor: async () => gameCommands.signer }));
+vi.mock("@/services/game-command", () => ({
+  submitGameCommand: async (
+    context: { gameId: number },
+    submit: (client: unknown) => Promise<unknown>,
+  ): Promise<{ outcome: { block: number | null } }> => {
+    const call =
+      (name: string) =>
+      async ({ signer }: { signer: unknown }) => {
+        gameCommands.submitted.push({ gameId: context.gameId, call: name, signer });
+        return { transaction_hash: "0x5ea1" };
+      };
+    await submit({ setup: { systemCalls: { buy_seal: call("buy_seal"), buy_gift_seal: call("buy_gift_seal") } } });
+    if (gameCommands.answer instanceof Error) throw gameCommands.answer;
+    return { outcome: gameCommands.answer };
+  },
+}));
 vi.mock("../herald", async (original) => ({
   ...(await original<typeof import("../herald")>()),
+  useAwaitDirectoryBlock: () => gameCommands.awaitBlock,
   useDirectory: () => ({
     data: directoryGames.isError ? undefined : { games: directoryGames.games },
     isPending: false,
@@ -97,6 +120,7 @@ vi.mock("../profile/profile-pages", () => ({
 
 import { splitLordsPayment } from "@realms-world/chain";
 import { IdentityRequestError } from "@realms-world/identity";
+import { ANCIENT_SEAL, formatCharge } from "@bibliothecadao/types";
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
@@ -247,6 +271,9 @@ afterEach(async () => {
   directoryGames.isError = false;
   directoryGames.error = null;
   directoryGames.refetch = () => {};
+  gameCommands.awaitBlock.mockReset();
+  gameCommands.submitted = [];
+  gameCommands.answer = { block: 41 };
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -417,7 +444,6 @@ it("resolves the active Frontier season on /shop, offers only the 3 preset Fragm
   for (const perk of purchaseItems({ kind: "pack", packId: "Welcome" }, 50))
     expect(welcome?.textContent).toContain(perk.line);
   expect(seal?.textContent).toContain(SHOP_WORDS.oncePerSeason);
-  expect(seal?.textContent).toContain(FRAGMENTS_PAGE_WORDS.sealInGameNote(nativeFragmentConstants.SEAL_FRAGMENTS));
   expect(welcome?.textContent).toContain(SHOP_WORDS.oncePerSeason);
   expect(page.querySelector("[data-shop-spend]")?.textContent).not.toContain("Founder");
   expect(welcome?.querySelector("img")?.getAttribute("src")).toBe(shopPackArt("Welcome"));
@@ -626,6 +652,63 @@ it("tells a Seal holder on the Welcome Pack that the Seal gives its quest reward
     expect(welcome).not.toBeNull();
     expect(welcome!.textContent!.includes(SHOP_WORDS.bonusHeld(ANCIENT_SEAL))).toBe(held);
   }
+});
+
+const SEAL_FRAGMENTS = nativeFragmentConstants.SEAL_FRAGMENTS;
+
+const gameBeforeItsStart = (sealHeld: boolean, fragments: number) => ({
+  ...LIVE_GAME,
+  status: "Registration",
+  clock: { start_main_at: 9_000_000_000, end_at: 9_999_999_999 },
+  player_state: { ancient_seal: sealHeld, welcome_pack: false, structures: [], fragments },
+});
+
+const sealFragmentsBuy = (page: HTMLElement, call: "buy_seal" | "buy_gift_seal") =>
+  page.querySelector<HTMLButtonElement>(`[data-shop-offer="seal"] [data-buy-seal-fragments="${call}"]`);
+
+it("sells the Ancient Seal for Fragments from the app Shop in a game before its start, as the game's own command", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  const page = await mount("/shop");
+  const buy = sealFragmentsBuy(page, "buy_seal");
+  expect(buy?.textContent).toBe(formatCharge(SEAL_FRAGMENTS));
+  expect(buy?.disabled).toBe(false);
+  await act(async () => buy!.click());
+  await settled(() => expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41));
+  expect(gameCommands.submitted).toEqual([{ gameId: GAME.gameId, call: "buy_seal", signer: gameCommands.signer }]);
+  expect(page.querySelector('[data-shop-offer="seal"]')?.textContent).not.toContain(SHOP_WORDS.passFailed);
+});
+
+it("offers the Seal for Fragments only to a player holding its price, and says when the game refused it", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS - 1)];
+  const short = await mount("/shop");
+  expect(sealFragmentsBuy(short, "buy_seal")?.disabled).toBe(true);
+  expect(sealFragmentsBuy(short, "buy_gift_seal")?.disabled).toBe(true);
+  await unmounts.pop()!();
+
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  gameCommands.answer = new Error("seal already held");
+  const page = await mount("/shop");
+  await act(async () => sealFragmentsBuy(page, "buy_seal")!.click());
+  await settled(() => expect(page.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(SHOP_WORDS.passFailed));
+  expect(gameCommands.awaitBlock).not.toHaveBeenCalled();
+  expect(sealFragmentsBuy(page, "buy_seal")?.disabled).toBe(false);
+});
+
+it("gifts an Ancient Seal for Fragments from the app Shop once the player holds one, and lists the new code", async () => {
+  directoryGames.games = [gameBeforeItsStart(true, SEAL_FRAGMENTS)];
+  const codes = vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
+  const page = await mount("/shop");
+  await settled(() => expect(codes).toHaveBeenCalled());
+  const listed = codes.mock.calls.length;
+  expect(sealFragmentsBuy(page, "buy_seal")).toBeNull();
+  const gift = sealFragmentsBuy(page, "buy_gift_seal");
+  expect(gift?.textContent).toBe(`${SHOP_WORDS.giftPass} · ${formatCharge(SEAL_FRAGMENTS)}`);
+  await act(async () => gift!.click());
+  await settled(() => expect(codes.mock.calls.length).toBeGreaterThan(listed));
+  expect(gameCommands.submitted).toEqual([
+    { gameId: GAME.gameId, call: "buy_gift_seal", signer: gameCommands.signer },
+  ]);
+  expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41);
 });
 
 it("marks the Welcome Pack and the Ancient Seal owned from the player's directory state, and offers each as a gift", async () => {

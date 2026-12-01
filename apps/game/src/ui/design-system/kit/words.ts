@@ -1796,7 +1796,6 @@ export const FRAGMENTS_PAGE_WORDS = {
   buyFragmentsInstead: `Buy ${FRAGMENTS} instead`,
   directCheckoutHeading: "Direct checkout",
   sealCardTitle: `The ${ANCIENT_SEAL}`,
-  sealInGameNote: (fragments: number) => `Or ${formatExact(fragments)} ${FRAGMENTS} inside the game`,
   closedTitle: `${FRAGMENTS} shop closed`,
   closedLine: `${FRAGMENTS} purchases and spends are closed right now. You can still use an ${ANCIENT_SEAL} code below.`,
   noLiveSeason: "No live Frontier season right now. Check back when the season opens.",
