@@ -48,7 +48,7 @@
   letter-spacing: 0.06em;
   text-shadow:
     0 0 18px rgb(var(--hud-gold) / 0.75),
-    0 3px 0 rgb(0 0 0 / 0.65);
+    0 3px 0 rgb(var(--hud-dark) / 0.65);
   white-space: nowrap;
   animation: victory-burst-word 600ms 120ms var(--hud-ease) both;
 }
@@ -59,9 +59,9 @@
   gap: 6px;
   translate: 0 -58px;
   border-radius: var(--hud-radius-round);
-  background: rgb(0 0 0 / 0.55);
+  background: rgb(var(--hud-dark) / 0.55);
   padding: 3px 12px;
-  font-size: 18px;
+  font-size: var(--hud-text-strong);
   font-weight: 700;
   white-space: nowrap;
   animation: victory-burst-word 600ms 320ms var(--hud-ease) both;
@@ -108,5 +108,15 @@
   }
   100% {
     opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .victory-burst__ring {
+    display: none;
+  }
+  .victory-burst__crest,
+  .victory-burst__word,
+  .victory-burst__figure {
+    animation: none;
   }
 }
