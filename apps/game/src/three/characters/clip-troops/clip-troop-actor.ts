@@ -84,7 +84,9 @@ export class ClipTroopActor {
     this.mixer = new AnimationMixer(this.object);
     this.actions = new Map(template.clips.map((clip) => [clip.name, createClipAction(this.mixer, clip)]));
     this.shots = template.model.shots;
-    this.strikeClips = this.shots ? Object.keys(this.shots) : clipVariantsOf([...this.actions.keys()], TROOP_CLIPS.strike);
+    this.strikeClips = this.shots
+      ? Object.keys(this.shots)
+      : clipVariantsOf([...this.actions.keys()], TROOP_CLIPS.strike);
     this.headgear = findHeadgear(this.object);
     this.shieldLogo = findShieldLogo(this.object);
     this.mixer.addEventListener("finished", ({ action }) => this.returnToRest(action));
