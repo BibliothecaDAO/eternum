@@ -97,6 +97,7 @@ beforeEach(() => {
   root = createRoot(host);
   vi.clearAllMocks();
   state.fragments = 100;
+  state.pickBase.deepLossPerTick = 200;
   state.gameStore = undefined;
   state.rerollsHeld = 0;
   state.canReroll = true;
@@ -300,7 +301,8 @@ it("pairs compact Discard with a single-line truncatable Swear button across hud
 });
 
 it("tags 7 to 9 character arrow and word hero badges as compact long while keeping Selected on the chosen card", () => {
-  state.progress.oath_pick = oaths.DETECTION - 1 + ((oaths.ENLIGHTENMENT - 1) << 4) + ((oaths.REFLECTION - 1) << 8);
+  state.pickBase.deepLossPerTick = 2_000;
+  state.progress.oath_pick = oaths.DETECTION - 1 + ((oaths.VITRIOL - 1) << 4) + ((oaths.REFLECTION - 1) << 8);
   draw();
   expect(cards().map((card) => card.querySelector(".oath-choice__selected")?.textContent ?? null)).toEqual([
     OATH_PICK.selected,

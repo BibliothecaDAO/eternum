@@ -16,7 +16,7 @@ import {
   damageDealtEffect,
   damageTakenEffect,
   percentFromTo,
-  staminaRecoveryEffect,
+  staminaRegenEffect,
   type PickEffectBase,
 } from "../pick-effect-format";
 
@@ -30,7 +30,7 @@ const RELICS = {
   Plunder: (rank) =>
     percentFromTo(PICK_EFFECT_WORDS.clearedSiteRewards, 100, 100 + percentStep(rule.RELIC_PLUNDER_BPS, rank)),
   StaminaRegen: (rank, base) =>
-    staminaRecoveryEffect(base.staminaPerSecond, 10_000 + rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank * 100),
+    staminaRegenEffect(base.staminaPerSecond, 10_000 + rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank * 100),
   Antidote: (rank, base) => {
     if (base.deepLossPerTick === undefined) {
       return PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank));
@@ -56,7 +56,7 @@ const COMPACT_STATS = {
   Plunder: (rank) =>
     `${formatPercent(percentStep(rule.RELIC_PLUNDER_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.siteRewards}`,
   StaminaRegen: (rank) =>
-    `${formatPercent((rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.oathStaminaRecovery}`,
+    `${formatPercent((rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.oathStaminaRegen}`,
   Antidote: (rank) => PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank)),
 } satisfies Record<RelicKind, (rank: number) => string>;
 
