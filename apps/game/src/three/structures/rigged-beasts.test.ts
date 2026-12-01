@@ -14,7 +14,9 @@ import {
   Skeleton,
   SkinnedMesh,
   Uint16BufferAttribute,
-  Vector3, VectorKeyframeTrack } from "three";
+  Vector3,
+  VectorKeyframeTrack,
+} from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FrostedStandardNodeMaterial } from "@/three/effects/game-map-material-library";
