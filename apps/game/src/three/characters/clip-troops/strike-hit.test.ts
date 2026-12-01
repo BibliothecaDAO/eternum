@@ -11,6 +11,8 @@ it("hits where the striking hand turns fastest, and at the clip's end when no ha
     new QuaternionKeyframeTrack("mixamorigRightHand.quaternion", [0, 0.1, 0.2, 0.3], swing),
   ]);
   expect(strikeHitTime(strike)).toBeCloseTo(0.15);
-  const still = new AnimationClip("attack", 0.8, [new VectorKeyframeTrack("mixamorigHips.position", [0, 0.8], [0, 0, 0, 0, 1, 0])]);
+  const still = new AnimationClip("attack", 0.8, [
+    new VectorKeyframeTrack("mixamorigHips.position", [0, 0.8], [0, 0, 0, 0, 1, 0]),
+  ]);
   expect(strikeHitTime(still)).toBe(0.8);
 });

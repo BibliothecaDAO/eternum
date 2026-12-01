@@ -32,7 +32,12 @@ function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
 
 const battle = (attackerId: number, defenderId: number, winnerId = defenderId) =>
   ({
-    battleData: { attackerId, defenderId, attackerFell: winnerId === defenderId, defenderFell: winnerId === attackerId },
+    battleData: {
+      attackerId,
+      defenderId,
+      attackerFell: winnerId === defenderId,
+      defenderFell: winnerId === attackerId,
+    },
   }) as unknown as BattleEventSystemUpdate;
 
 describe("WorldmapCombatPresentation", () => {
@@ -104,7 +109,10 @@ describe("WorldmapCombatPresentation", () => {
     const hit = new Promise<void>((landed) => (landHit = landed));
     const onStructureCombat = vi.fn(() => Promise.resolve());
     const knights = createHarness({
-      armyManager: { getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }), playCombatClips: () => clips(hit) },
+      armyManager: {
+        getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Knight }),
+        playCombatClips: () => clips(hit),
+      },
       getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
       getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
       onStructureCombat,
@@ -117,8 +125,13 @@ describe("WorldmapCombatPresentation", () => {
     const archers = createHarness({
       armyManager: {
         getArmy: () => ({ tier: TroopTier.T1, category: TroopType.Archer }),
-        playCombatClips: (_attacker: number, _defender: number, _origin: unknown, _target: unknown, landing?: Promise<void>) =>
-          clips(landing ?? hit),
+        playCombatClips: (
+          _attacker: number,
+          _defender: number,
+          _origin: unknown,
+          _target: unknown,
+          landing?: Promise<void>,
+        ) => clips(landing ?? hit),
       },
       getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
       getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),

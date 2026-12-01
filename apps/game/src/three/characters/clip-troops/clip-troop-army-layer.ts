@@ -140,7 +140,13 @@ export class ClipTroopArmyLayer {
     return lit;
   }
 
-  fight(attackerId: number, defenderId: number, origin: Vector3, target: Vector3, landing?: Promise<void>): CombatClips {
+  fight(
+    attackerId: number,
+    defenderId: number,
+    origin: Vector3,
+    target: Vector3,
+    landing?: Promise<void>,
+  ): CombatClips {
     let landHit = () => {};
     const hit = new Promise<void>((landed) => (landHit = landed));
     const struck = this.strike(attackerId, target, landHit);
