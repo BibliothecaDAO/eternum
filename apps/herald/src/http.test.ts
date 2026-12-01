@@ -293,6 +293,24 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
     expect((await read("/games/7/aspects/1/members")).slice(0, 2)).toEqual([404, { error: "no_aspect_race" }]);
   });
 
+  it("reads an Aspect's stories by its members' owners, none for an Aspect with no member, and refuses one outside the catalog", async () => {
+    rows = seasonRows();
+    const queryEvents = vi.fn(async () => ({ items: [], total: 0, limit: 100, offset: 0, complete_through_block: 12 }));
+    const handler = createHeraldRequestHandler({
+      ...httpState,
+      confirmedBlock: () => head,
+      fold: { ...httpState.fold, modelRows: (model: string) => rows[model] ?? [] },
+      history: { ...httpState.history!, queryEvents },
+    });
+    const history = (query: string) => handler(new Request(`http://herald/games/7/history?${query}`));
+
+    expect(await (await history("aspect=1&limit=100")).json()).toMatchObject({ owners: ["0x120", "0x110", "0x130"] });
+    expect(queryEvents).toHaveBeenLastCalledWith(expect.objectContaining({ owner: ["0x120", "0x110", "0x130"] }));
+    expect(await (await history("aspect=3&limit=100")).json()).toMatchObject({ owners: [] });
+    expect(queryEvents).toHaveBeenLastCalledWith(expect.objectContaining({ owner: [] }));
+    expect((await history("aspect=9")).status).toBe(400);
+  });
+
   it("ranks once per confirmed head, and anew at the next one", async () => {
     rows = seasonRows();
     head = 20;

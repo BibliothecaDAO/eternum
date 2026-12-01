@@ -174,6 +174,7 @@ export interface HeraldHistoryPage {
   limit: number;
   offset: number;
   total: number;
+  owners?: string[];
 }
 
 export interface HeraldFrontierLeaderboardEntry {

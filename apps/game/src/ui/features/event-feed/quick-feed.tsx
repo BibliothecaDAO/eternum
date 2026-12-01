@@ -44,13 +44,9 @@ export const QuickFeedRows = () => {
   );
 };
 
-/**
- * Frontier's Feed's stories through one of its lenses (All, Important, Mine), newest first, read by what the lens shows.
- */
 export function useFeedStories(lens: FeedLens) {
-  const address = useAccountStore((state) => state.account?.address ?? null);
-  const { data, queries } = useStoryReads(feedReads(lens, address));
-  const stories = useMemo(() => selectFeedStories(data, lens, address), [data, lens, address]);
+  const { data, queries } = useStoryReads(feedReads(lens));
+  const stories = useMemo(() => selectFeedStories(data, lens), [data, lens]);
   const failed = queries.filter((query) => query.isError);
   const retry = () => failed.forEach((query) => void query.refetch());
   return { stories, isError: failed.length > 0, retry };
