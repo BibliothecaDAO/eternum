@@ -18,6 +18,7 @@ import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { AnimationVisibilityContext } from "@/three/types/animation";
+import { fallLandsTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
 import { worldYawBetween } from "@/three/utils/unit-facing";
@@ -50,7 +51,6 @@ export interface RiggedBeastSpec {
   readonly fitScale: number;
   readonly idleHeight: number;
   readonly attack: RiggedAttackEffect;
-  readonly fall: number;
   readonly aura?: { readonly school: SpellSchool; readonly bone: string };
 }
 
@@ -61,7 +61,6 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.35,
     idleHeight: 0.577,
     attack: { kind: "blow", at: 1.33, point: [-0.142, 0.143, 0.696] },
-    fall: 2.27,
   },
   golem: {
     species: "golem",
@@ -69,7 +68,6 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 1.5 / 0.85,
     idleHeight: 0.66,
     attack: { kind: "blow", at: 1.33, point: [-0.145, 0.343, 0.756] },
-    fall: 2.6,
   },
   wyvern: {
     species: "wyvern",
@@ -77,7 +75,6 @@ export const RIGGED_BEAST_SPECS = {
     fitScale: 0.85,
     idleHeight: 0.924,
     attack: { kind: "breath", bone: "mixamorigHead", mouth: [10.7, 5.3, -5.9], from: 0.85, to: 1.85 },
-    fall: 2.6,
   },
   "dark-fey": {
     species: "dark-fey",
@@ -92,7 +89,6 @@ export const RIGGED_BEAST_SPECS = {
       releaseAt: 1.0,
       endAt: 1.55,
     },
-    fall: 2.73,
     aura: { school: "fey", bone: "mixamorigSpine2" },
   },
   wraith: {
@@ -108,7 +104,6 @@ export const RIGGED_BEAST_SPECS = {
       releaseAt: 1.05,
       endAt: 1.6,
     },
-    fall: 2.87,
     aura: { school: "shade", bone: "mixamorigSpine2" },
   },
 } as const satisfies Record<RiggedBeastSpecies, RiggedBeastSpec>;
@@ -241,6 +236,7 @@ export class RiggedBeastActor {
   private effectShown = false;
   private returnToIdleAfterOneShot = false;
   private settle: (() => void) | null = null;
+  private fall: (() => void) | null = null;
 
   constructor(
     template: GLTF,
@@ -325,14 +321,52 @@ export class RiggedBeastActor {
     this.returnToIdleAfterOneShot = Boolean(options.returnToIdle && !looping && action !== "death");
   }
 
-  public settleFight(): void {
-    const settle = this.settle;
-    this.settle = null;
-    settle?.();
+  public abandonFight(): void {
+    this.settleFight();
+    this.landFall();
   }
 
   public isInCombat(): boolean {
-    return this.returnToIdleAfterOneShot || this.settle !== null;
+    return this.returnToIdleAfterOneShot || this.settle !== null || this.fall !== null;
+  }
+
+  public fallAt(blow: Promise<void> | null, targetPosition?: Readonly<Vector3>): Promise<void> {
+    this.abandonFight();
+    return new Promise((resolve) => {
+      this.fall = resolve;
+      if (!blow) return this.startFalling(targetPosition);
+      this.playAction("attack", { targetPosition, forceRestart: true });
+      void blow.then(() => {
+        if (this.fall === resolve) this.startFalling(targetPosition);
+      });
+    });
+  }
+
+  private startFalling(targetPosition?: Readonly<Vector3>): void {
+    const death = this.clips.death;
+    if (!death) return this.landFall();
+    this.playAction("death", { targetPosition });
+  }
+
+  private landFall(): void {
+    const fall = this.fall;
+    this.fall = null;
+    fall?.();
+  }
+
+  private hasFallLanded(): boolean {
+    const death = this.clips.death;
+    return this.fall !== null && death !== undefined && this.playing === death && hasLanded(death);
+  }
+
+  public awaitsDeath(): boolean {
+    return this.fall !== null;
+  }
+
+  private settleFight(): void {
+    const settle = this.settle;
+    this.settle = null;
+    settle?.();
   }
 
   public isPlayingDeath(): boolean {
@@ -347,6 +381,7 @@ export class RiggedBeastActor {
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
     this.mixer.update(deltaSeconds);
+    if (this.hasFallLanded()) this.landFall();
     if (this.playing && !this.playing.isRunning()) this.settleFight();
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
@@ -362,7 +397,7 @@ export class RiggedBeastActor {
   }
 
   public dispose(): void {
-    this.settleFight();
+    this.abandonFight();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.removeFromParent();
@@ -445,13 +480,14 @@ export class RiggedBeastActor {
   }
 
   private showFall(effects: RiggedBeastEffects): void {
-    if (this.effectShown || !this.playing || this.playing !== this.clips.death || this.playing.time < this.spec.fall) {
-      return;
-    }
+    const death = this.clips.death;
+    if (this.effectShown || !death || this.playing !== death || !hasLanded(death)) return;
     this.effectShown = true;
     effects.dust(this.position, this.renderScale);
   }
 }
+
+const hasLanded = (death: AnimationAction): boolean => death.time >= fallLandsTime(death.getClip());
 
 export interface WorldRiggedBeastPlacement {
   readonly species: RiggedBeastSpecies;
@@ -567,7 +603,7 @@ export class RiggedBeastLayer {
     const actor = this.actors.get(entityId);
     if (!actor) return;
     this.actors.delete(entityId);
-    if (actor.isPlayingDeath() && !actor.isDeathFinished() && this.visible) {
+    if (((actor.isPlayingDeath() && !actor.isDeathFinished()) || actor.awaitsDeath()) && this.visible) {
       this.dying.add(actor);
       return;
     }
@@ -576,13 +612,17 @@ export class RiggedBeastLayer {
 
   public triggerCombat(
     entityId: ID,
-    options: { targetPosition?: Readonly<Vector3>; defeated: boolean },
+    options: { targetPosition?: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void> },
   ): Promise<void> | null {
     const actor = this.actors.get(entityId);
     if (!actor) return null;
-    const played = actor.playOnce(options.defeated ? "death" : "attack", {
+    if (options.defeated) {
+      const fell = actor.fallAt(options.fallsAt ?? null, options.targetPosition);
+      return this.visible ? fell : Promise.resolve();
+    }
+    const played = actor.playOnce("attack", {
       targetPosition: options.targetPosition,
-      returnToIdle: !options.defeated,
+      returnToIdle: true,
       forceRestart: true,
     });
     return this.visible ? played : Promise.resolve();
@@ -595,7 +635,7 @@ export class RiggedBeastLayer {
   public setVisible(visible: boolean): void {
     this.visible = visible;
     this.group.visible = visible;
-    if (!visible) for (const actor of [...this.actors.values(), ...this.dying]) actor.settleFight();
+    if (!visible) for (const actor of [...this.actors.values(), ...this.dying]) actor.abandonFight();
     this.effects?.setVisible(visible);
     if (!visible) this.clearDying();
   }

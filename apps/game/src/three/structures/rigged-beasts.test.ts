@@ -15,6 +15,7 @@ import {
   SkinnedMesh,
   Uint16BufferAttribute,
   Vector3,
+  VectorKeyframeTrack,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -65,10 +66,13 @@ function makeRiggedGltf(species: RiggedBeastSpecies): GLTF {
 
   const clip = (name: string, duration: number) =>
     new AnimationClip(name, duration, [new NumberKeyframeTrack("mixamorigHips.position[1]", [0, duration], [0, 0.1])]);
+  const fallingDeath = new AnimationClip("death", 3, [
+    new VectorKeyframeTrack("mixamorigHips.position", [0, 1, 2, 3], [0, 1, 0, 0, 1, 0, 0, 0.05, 0, 0, 0, 0]),
+  ]);
 
   return {
     scene: root,
-    animations: [clip("idle", 2), clip("attack", 2.4), clip("hit", 1.2), clip("death", 3.0)],
+    animations: [clip("idle", 2), clip("attack", 2.4), clip("hit", 1.2), fallingDeath],
   } as unknown as GLTF;
 }
 
@@ -276,6 +280,75 @@ describe("rigged Frontier beasts runtime", () => {
     expect(after).toEqual(before);
     expect(after[0].intensity).toBe(0);
     expect(visibleLights()).toEqual(before);
+    layer.dispose();
+  });
+
+  it("keeps a defeated beast standing, through its site's removal, until the blow lands, and ends its fall when it hits the ground", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const layer = new RiggedBeastLayer(scene, {
+      getCamera: () => camera,
+      compilePipelines: async () => {},
+    });
+    await layer.ensureSpecies("wyvern");
+    layer.mount(42, {
+      species: "wyvern",
+      position: new Vector3(4, 0, 4),
+      rotationY: 0,
+      catalogScale: beastOfModel("wyvern").scale,
+      layer: 0,
+    });
+    let landBlow = () => {};
+    const blow = new Promise<void>((landed) => (landBlow = landed));
+    let fallen = false;
+    void layer
+      .triggerCombat(42, { targetPosition: new Vector3(0, 0, 4), defeated: true, fallsAt: blow })!
+      .then(() => (fallen = true));
+    layer.unmount(42);
+    expect(mountedIds(layer)).toEqual([]);
+    expect(layer.group.children).toHaveLength(1);
+    layer.update(1);
+    await Promise.resolve();
+    expect(layer.group.children).toHaveLength(1);
+    expect(fallen).toBe(false);
+    landBlow();
+    await new Promise((settled) => setTimeout(settled, 0));
+    layer.update(1.9);
+    await new Promise((settled) => setTimeout(settled, 0));
+    expect(fallen).toBe(false);
+    layer.update(0.2);
+    await new Promise((settled) => setTimeout(settled, 0));
+    expect(fallen).toBe(true);
+    expect(layer.group.children).toHaveLength(1);
+    layer.update(1);
+    expect(layer.group.children).toHaveLength(0);
+    layer.dispose();
+  });
+
+  it("ends a defeated beast's coming fall when the map is hidden before the blow lands", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
+    const layer = new RiggedBeastLayer(new Scene(), {
+      getCamera: () => new PerspectiveCamera(),
+      compilePipelines: async () => {},
+    });
+    await layer.ensureSpecies("wyvern");
+    layer.mount(42, {
+      species: "wyvern",
+      position: new Vector3(4, 0, 4),
+      rotationY: 0,
+      catalogScale: beastOfModel("wyvern").scale,
+      layer: 0,
+    });
+    let landBlow = () => {};
+    const blow = new Promise<void>((landed) => (landBlow = landed));
+    const fell = layer.triggerCombat(42, { targetPosition: new Vector3(0, 0, 4), defeated: true, fallsAt: blow })!;
+    layer.unmount(42);
+    layer.setVisible(false);
+    await expect(fell).resolves.toBeUndefined();
+    landBlow();
+    await Promise.resolve();
+    expect(layer.group.children).toHaveLength(0);
     layer.dispose();
   });
 

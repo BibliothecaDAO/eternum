@@ -122,11 +122,8 @@ export class StudioArmies {
   roster() {
     return {
       getArmy: (entityId: ID) => this.armies.get(Number(entityId)),
-      playCombatClips: (attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3) =>
-        Promise.all([
-          this.clipTroops.strike(Number(attackerId), target),
-          this.clipTroops.takeBlow(Number(defenderId), origin),
-        ]).then(() => undefined),
+      playCombatClips: (attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3, landing?: Promise<void>) =>
+        this.clipTroops.fight(Number(attackerId), Number(defenderId), origin, target, landing),
     };
   }
 

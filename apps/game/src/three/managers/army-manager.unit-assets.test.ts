@@ -197,8 +197,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
 it("turns both attacker and defender toward each other in playCombatClips and preserves existing heading across refreshArmyInstance", () => {
   const setEntityFacing = vi.fn();
   const updateInstance = vi.fn();
-  const strike = vi.fn();
-  const takeBlow = vi.fn();
+  const fight = vi.fn();
   const preservedRotation = new Euler(0, 1.35, 0);
   const origin = new Vector3(1, 0, 2);
   const target = new Vector3(5, 0, 2);
@@ -229,7 +228,7 @@ it("turns both attacker and defender toward each other in playCombatClips and pr
       isEntityMoving: () => false,
       getEntityWorldPosition: () => undefined,
     },
-    clipTroopArmyLayer: { strike, takeBlow },
+    clipTroopArmyLayer: { fight },
     resolveArmyPlacement: () => new Vector3(1, 0, 2),
     resolveArmyHeraldry: () => ({ clothColor: "#22aa44", shieldEmblem: undefined }),
     syncArmyAuxiliaryPresentation: vi.fn(),
@@ -238,8 +237,7 @@ it("turns both attacker and defender toward each other in playCombatClips and pr
   manager.playCombatClips(42, 77, origin, target);
   expect(setEntityFacing).toHaveBeenNthCalledWith(1, 42, target);
   expect(setEntityFacing).toHaveBeenNthCalledWith(2, 77, origin);
-  expect(strike).toHaveBeenCalledWith(42, target);
-  expect(takeBlow).toHaveBeenCalledWith(77, origin);
+  expect(fight).toHaveBeenCalledWith(42, 77, origin, target, undefined);
 
   (
     manager as unknown as { refreshArmyInstance(army: unknown, slot: number, modelType: ModelType): void }

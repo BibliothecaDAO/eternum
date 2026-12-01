@@ -147,7 +147,8 @@ export class WorldUpdateListener {
               defenderId,
               attackerOwner,
               defenderOwner,
-              winnerId,
+              attackerFell: fellWithNoTroopsLeft(battle.attacker),
+              defenderFell: fellWithNoTroopsLeft(battle.defender),
               maxReward,
               timestamp: integer(battle.timestamp),
             },
@@ -156,6 +157,12 @@ export class WorldUpdateListener {
     };
   }
 }
+
+const fellWithNoTroopsLeft = (side: unknown): boolean => {
+  const after = fields(side)?.after;
+  if (after === undefined) throw new Error("Malformed battle side");
+  return BigInt(String(after)) === 0n;
+};
 
 /** The transaction that emitted an event: what ties a payout to its battle on the wire. */
 const transactionOf = (event: Fields): string => {

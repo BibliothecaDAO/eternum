@@ -47,6 +47,11 @@ interface FallenTroop {
 type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | undefined>;
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
 
+export interface CombatClips {
+  blow: Promise<void>;
+  played: Promise<void>;
+}
+
 const STRIKE_CLIP = "attack";
 const BLOW_TAKEN_CLIP = "hit";
 const FALLEN_LINGER_SECONDS = 1.5;
@@ -135,13 +140,31 @@ export class ClipTroopArmyLayer {
     return lit;
   }
 
-  strike(entityId: number, target: Vector3): Promise<void> {
+  fight(
+    attackerId: number,
+    defenderId: number,
+    origin: Vector3,
+    target: Vector3,
+    landing?: Promise<void>,
+  ): CombatClips {
+    let landHit = () => {};
+    const hit = new Promise<void>((landed) => (landHit = landed));
+    const struck = this.strike(attackerId, target, landHit);
+    const blow = landing ?? hit;
+    const blown = blow.then(() => this.takeBlow(defenderId, origin));
+    return { blow, played: Promise.all([struck, blown]).then(() => undefined) };
+  }
+
+  strike(entityId: number, target: Vector3, onHit?: () => void): Promise<void> {
     const record = this.actors.get(entityId);
-    if (!record) return Promise.resolve();
+    if (!record) {
+      onHit?.();
+      return Promise.resolve();
+    }
     const { position, rotation } = record.actor.object;
     record.combatYaw = worldYawBetween(position, target, rotation.y);
     rotation.set(0, record.combatYaw, 0);
-    return record.actor.playOnce(STRIKE_CLIP);
+    return record.actor.playOnce(STRIKE_CLIP, onHit);
   }
 
   takeBlow(entityId: number, attacker?: Vector3): Promise<void> {

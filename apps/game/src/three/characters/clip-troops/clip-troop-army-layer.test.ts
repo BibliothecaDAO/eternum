@@ -170,6 +170,38 @@ describe("the clip troop army layer", () => {
     }
   });
 
+  it("lands every strike's blow, a second strike before the first ends included, and takes an archer's blow where its arrows land", async () => {
+    const scene = new Scene();
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "walk", "attack", "hit"]),
+    });
+    const armies = [army(1), army(2, "idle", 4)];
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync(armies);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    const origin = new Vector3(0, 0, 0);
+    const target = new Vector3(4, 0, 0);
+    const landed: string[] = [];
+    void layer.fight(1, 2, origin, target).blow.then(() => landed.push("first"));
+    layer.update(0.1);
+    void layer.fight(1, 2, origin, target).blow.then(() => landed.push("second"));
+    for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
+    await Promise.resolve();
+    expect(landed).toEqual(["first", "second"]);
+
+    let landArrows = () => {};
+    const arrows = new Promise<void>((done) => (landArrows = done));
+    const fight = layer.fight(1, 2, origin, target, arrows);
+    expect(fight.blow).toBe(arrows);
+    landArrows();
+    await Promise.resolve();
+    await Promise.resolve();
+    for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
+    await expect(fight.played).resolves.toBeUndefined();
+  });
+
   it("faces both attacker and defender toward each other in battle, holds battle facing while idle, and resumes walking heading on the next move", async () => {
     const scene = new Scene();
     const layer = new ClipTroopArmyLayer(scene, undefined, {
