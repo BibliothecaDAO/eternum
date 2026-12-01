@@ -291,6 +291,7 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
   }, Date.now() + WAIT_MS);
   stages.mark("balanceShown");
   const paid = sent.kind === "evm" ? sent.sent : base58(Uint8Array.from(sent.sent));
+  const quote = quoteRequestTimes(browser);
   const server = await serverStages(browser, paid);
   const includedAt = sent.kind === "evm" ? await evmIncludedAt(wallets, paid) : await solanaIncludedAt(paid);
   return {
@@ -302,12 +303,22 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol }
     after,
     stages: {
       ...stages.marks,
+      quoteAsked: stages.since(quote?.askedAt),
+      quoteAnswered: stages.since(quote?.answeredAt),
       included: stages.since(includedAt),
       confirmedOnServer: stages.since(server?.confirmedAt),
       creditedOnServer: stages.since(server?.creditedAt),
     },
   };
 }
+
+const quoteRequestTimes = (browser) =>
+  browser.read(`JSON.stringify((() => {
+    const asked = performance.getEntriesByType("resource").filter(({ name }) => name.includes("/shop/external/quote")).at(-1);
+    return asked
+      ? { askedAt: (performance.timeOrigin + asked.startTime) / 1_000, answeredAt: (performance.timeOrigin + asked.responseEnd) / 1_000 }
+      : null;
+  })())`);
 
 async function serverStages(browser, paid) {
   browser.eval(`(void fetch(${JSON.stringify(`/api/shop/external/pay/${paid}`)}, { cache: "no-store" })
