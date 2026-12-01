@@ -563,8 +563,8 @@ it("syncs confirmed Herald GiftSealPurchase rows idempotently, stores hash-only 
     ...KEYS,
     buyerAccount: async () => buyerAccount,
     games: async () => [
-      { chainId: "0x1", gameId: 7, shardUrl },
-      { chainId: "0x1", gameId: 8, shardUrl },
+      { chainId: "0x1", gameId: 7, shardUrl, settled: false },
+      { chainId: "0x1", gameId: 8, shardUrl, settled: false },
     ],
     fetchShard,
   };
@@ -795,9 +795,36 @@ it("keeps minting the games that answer while one is down, and mints that game's
   expect(await minted()).toEqual([]);
 
   down.clear();
+  down.add("/games/3/gift-seals");
+  await expect(mintBoughtGiftSeals(world)).rejects.toThrow("gift_seals_unread: 3");
+  expect(await minted()).toEqual(EVERY_FRONTIER_GIFT.filter(({ event }) => event !== "gift:0x1:3:1"));
+
+  down.clear();
+  await mintBoughtGiftSeals(world);
+  expect(await minted()).toEqual(EVERY_FRONTIER_GIFT);
+});
+
+it("does not fail for a settled game it cannot read, and fails naming only a running one that stops answering", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { world, down, minted } = await giftShard();
+  const unread = (gameId: number, settled: boolean) =>
+    JSON.stringify({
+      event: "gift_seals_unread",
+      chainId: "0x1",
+      gameId,
+      settled,
+      error: "Error: gift_seals_http_503",
+    });
   down.add("/games/4/gift-seals");
-  await expect(mintBoughtGiftSeals(world)).rejects.toThrow("gift_seals_unread: 4: Error: gift_seals_http_503");
+  await mintBoughtGiftSeals(world);
   expect(await minted()).toEqual(EVERY_FRONTIER_GIFT.filter(({ event }) => event !== "gift:0x1:4:1"));
+  expect(logged.mock.calls).toEqual([[unread(4, true)]]);
+
+  logged.mockClear();
+  down.add("/games/1/gift-seals");
+  await expect(mintBoughtGiftSeals(world)).rejects.toThrow(/^gift_seals_unread: 1$/);
+  expect(logged.mock.calls).toEqual([[unread(1, false)], [unread(4, true)]]);
+  logged.mockRestore();
 
   down.clear();
   await mintBoughtGiftSeals(world);
@@ -836,7 +863,7 @@ it("refuses unauthenticated, invalid-game, non-2xx, redirect, and mismatched Her
     db,
     ...KEYS,
     buyerAccount: async () => "0xa1",
-    games: async () => [{ chainId: "0x1", gameId: 7, shardUrl: "https://herald.realms.test" }],
+    games: async () => [{ chainId: "0x1", gameId: 7, shardUrl: "https://herald.realms.test", settled: false }],
     fetchShard,
   });
 

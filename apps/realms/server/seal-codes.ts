@@ -32,6 +32,7 @@ import {
   openFrontierGames,
   shopEntitlementsOf,
   type EnteredGames,
+  type FrontierGame,
   type NamedGame,
   type ReadShopEntitlements,
   type ShardGame,
@@ -575,7 +576,7 @@ export interface GiftSealWorld {
   secret: string;
   hashKey: string;
   buyerAccount: (realmsId: string) => Promise<string>;
-  games: () => Promise<ShardGame[]>;
+  games: () => Promise<FrontierGame[]>;
   fetchShard: typeof fetch;
 }
 
@@ -642,9 +643,12 @@ export async function mintBoughtGiftSeals(world: GiftSealWorld, buyerAccount: st
   const minted = await Promise.allSettled(games.map((game) => mintGameGiftSeals(world, game, buyerAccount)));
   const unread = games.flatMap((game, index) => {
     const result = minted[index]!;
-    return result.status === "rejected" ? [`${game.gameId}: ${String(result.reason)}`] : [];
+    return result.status === "rejected" ? [{ ...game, error: String(result.reason) }] : [];
   });
-  if (unread.length > 0) throw new Error(`gift_seals_unread: ${unread.join(", ")}`);
+  for (const { chainId, gameId, settled, error } of unread)
+    console.error(JSON.stringify({ event: "gift_seals_unread", chainId, gameId, settled, error }));
+  const unsettled = unread.filter(({ settled }) => !settled).map(({ gameId }) => gameId);
+  if (unsettled.length > 0) throw new Error(`gift_seals_unread: ${unsettled.join(", ")}`);
 }
 
 const mintGameGiftSeals = async (world: GiftSealWorld, game: ShardGame, buyerAccount: string | null) => {
