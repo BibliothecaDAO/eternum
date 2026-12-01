@@ -105,11 +105,10 @@ describe("createWorldFxBackend", () => {
 
     backend.spawnIconFx({
       animate: () => true,
-      isInfinite: true,
-      labelText: "traveling",
+      labelText: "Food",
       size: 1,
       texture: createTexture(),
-      type: "travel",
+      type: "resource",
       x: 0,
       y: 0,
       z: 0,
@@ -134,10 +133,9 @@ describe("webgpu billboard sizing", () => {
         fx.setOpacity(1);
         return true;
       },
-      isInfinite: true,
       size: 1.25,
       texture: createRectangularTexture(128, 64),
-      type: "travel",
+      type: "resource",
       x: 0,
       y: 0,
       z: 0,
@@ -163,10 +161,9 @@ describe("webgpu billboard sizing", () => {
         fx.setOpacity(1);
         return true;
       },
-      isInfinite: true,
       size: 1.25,
       texture: createNaturalDimensionTexture(128, 64),
-      type: "travel",
+      type: "resource",
       x: 0,
       y: 0,
       z: 0,
@@ -195,10 +192,9 @@ describe("legacy webgl billboard sizing", () => {
         fx.setScale(2.5, 1.25, 1);
         return true;
       },
-      isInfinite: true,
       size: 1.25,
       texture: createTexture(),
-      type: "travel",
+      type: "resource",
       x: 0,
       y: 0,
       z: 0,
@@ -240,10 +236,9 @@ describe.each([
         fx.setOpacity(1);
         return true;
       },
-      isInfinite: true,
       size: 1.25,
       texture: createTexture(),
-      type: "travel",
+      type: "resource",
       x: 4,
       y: 5,
       z: 6,
@@ -283,10 +278,9 @@ describe.each([
         fx.setOpacity(1);
         return true;
       },
-      isInfinite: true,
       size: 1.25,
       texture: createTexture(),
-      type: "travel",
+      type: "resource",
       x: 4,
       y: 5,
       z: 6,
@@ -319,10 +313,9 @@ describe("world fx promise teardown", () => {
 
     const handle = backend.spawnIconFx({
       animate: () => true,
-      isInfinite: true,
       size: 1,
       texture: createTexture(),
-      type: "travel",
+      type: "resource",
       x: 0,
       y: 0,
       z: 0,
@@ -344,10 +337,9 @@ describe("world fx promise teardown", () => {
 
     const first = backend.spawnIconFx({
       animate: () => true,
-      isInfinite: true,
       size: 1,
       texture: createTexture(),
-      type: "travel",
+      type: "resource",
       x: 0,
       y: 0,
       z: 0,

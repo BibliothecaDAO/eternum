@@ -359,7 +359,6 @@ describe("createPipelineCompiler", () => {
       },
     });
     await billboardBackend.warmIconTexture?.(texture, compile);
-    await billboardBackend.warmIconTexture?.(texture, compile, "ground");
 
     const legacyBackend = createWorldFxBackend({
       scene,
@@ -372,7 +371,7 @@ describe("createPipelineCompiler", () => {
     });
     await legacyBackend.warmIconTexture?.(texture, compile);
 
-    expect(compiledObjects).toHaveLength(3);
+    expect(compiledObjects).toHaveLength(2);
     const billboardMesh = compiledObjects[0] as Mesh;
     expect(billboardMesh).toBeInstanceOf(Mesh);
     expect(billboardMesh.material).toBeInstanceOf(MeshBasicMaterial);
@@ -384,17 +383,7 @@ describe("createPipelineCompiler", () => {
       depthWrite: false,
     });
 
-    const decalMesh = compiledObjects[1] as Mesh;
-    expect(decalMesh).toBeInstanceOf(Mesh);
-    expect(decalMesh.material).toMatchObject({
-      map: texture,
-      transparent: true,
-      side: DoubleSide,
-      depthTest: true,
-      depthWrite: false,
-    });
-
-    const legacySprite = compiledObjects[2] as Sprite;
+    const legacySprite = compiledObjects[1] as Sprite;
     expect(legacySprite).toBeInstanceOf(Sprite);
     expect(legacySprite.material).toBeInstanceOf(SpriteMaterial);
     expect(legacySprite.material).toMatchObject({

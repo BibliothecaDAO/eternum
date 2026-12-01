@@ -28,7 +28,6 @@ const REQUIRED_WARMUP_OWNERS = [
   "managers/deep-arena-manager.ts",
   "terrain/procedural-terrain.ts",
   "terrain/terrain-wildlife.ts",
-  "managers/fx-manager.ts",
   "managers/resource-fx-manager.ts",
   "managers/building-preview.ts",
   "scenes/hexception.tsx",
@@ -88,7 +87,6 @@ describe("model warm-up chokepoint guard", () => {
     const armyManagerSource = readFileSync(path.join(THREE_ROOT, "managers/army-manager.ts"), "utf8");
     const structureManagerSource = readFileSync(path.join(THREE_ROOT, "managers/structure-manager.ts"), "utf8");
     const requiredWorldmapWiring = [
-      /new FXManager\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new ResourceFXManager\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new WorldmapProceduralTerrain\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new MapSiteManager\([^;]*this\.compilePipelines/,

@@ -82,7 +82,6 @@ Important shared owners include:
 - `terrain/terrain-prop-asset-cache.ts` for the cached hybrid flora catalog (5 leaf-card GLBs + 17 runtime procedural
   archetypes in `terrain/flora-kit.ts`);
 - `cosmetics/asset-cache.ts` for cosmetic GLTFs and textures;
-- `managers/fx-manager.ts` for ref-counted built-in FX textures;
 - `utils/material-pool.ts` and the instanced attribute/matrix pools.
 
 Do not dispose cosmetic- or FX-cache-owned geometry or textures from a scene manager.
