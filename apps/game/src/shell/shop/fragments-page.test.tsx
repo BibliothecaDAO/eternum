@@ -689,7 +689,9 @@ it("offers the Seal for Fragments only to a player holding its price, and says w
   gameCommands.answer = new Error("seal already held");
   const page = await mount("/shop");
   await act(async () => sealFragmentsBuy(page, "buy_seal")!.click());
-  await settled(() => expect(page.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(SHOP_WORDS.passFailed));
+  await settled(() =>
+    expect(page.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(SHOP_WORDS.passFailed),
+  );
   expect(gameCommands.awaitBlock).not.toHaveBeenCalled();
   expect(sealFragmentsBuy(page, "buy_seal")?.disabled).toBe(false);
 });
@@ -705,9 +707,7 @@ it("gifts an Ancient Seal for Fragments from the app Shop once the player holds 
   expect(gift?.textContent).toBe(`${SHOP_WORDS.giftPass} · ${formatCharge(SEAL_FRAGMENTS)}`);
   await act(async () => gift!.click());
   await settled(() => expect(codes.mock.calls.length).toBeGreaterThan(listed));
-  expect(gameCommands.submitted).toEqual([
-    { gameId: GAME.gameId, call: "buy_gift_seal", signer: gameCommands.signer },
-  ]);
+  expect(gameCommands.submitted).toEqual([{ gameId: GAME.gameId, call: "buy_gift_seal", signer: gameCommands.signer }]);
   expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41);
 });
 

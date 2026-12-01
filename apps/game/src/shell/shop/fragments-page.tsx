@@ -389,7 +389,9 @@ const ShopGallery = ({
                   {sealSpend && (
                     <SealFragmentsBuy spend={sealSpend} call="buy_seal" label={formatCharge(SEAL_FRAGMENTS)} />
                   )}
-                  {sealSpend && <SealFragmentsBuy spend={sealSpend} call="buy_gift_seal" label={SHOP_WORDS.giftShort} />}
+                  {sealSpend && (
+                    <SealFragmentsBuy spend={sealSpend} call="buy_gift_seal" label={SHOP_WORDS.giftShort} />
+                  )}
                 </>
               )
             }
