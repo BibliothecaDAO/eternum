@@ -4,14 +4,6 @@ import { applyHexRingLook, createHexRingMaterials, createHexRingShapes, HEX_RING
 import { type HoverVisualPalette } from "./worldmap-interaction-palette";
 
 export type HoverVisualMode = "fill" | "outline";
-export interface HoverHexDebugState {
-  centerAlpha: number;
-  fillAttached: boolean;
-  isVisible: boolean;
-  materialType: string;
-  scanWidth: number;
-  visualMode: HoverVisualMode;
-}
 
 /**
  * Manages hover effects with rim lighting on hexagons
@@ -156,17 +148,6 @@ export class HoverHexManager {
 
     this.currentCameraView = cameraView;
     this.applyViewTuning();
-  }
-
-  public getDebugState(): HoverHexDebugState {
-    return {
-      centerAlpha: 0,
-      fillAttached: Boolean(this.hoverHex?.parent),
-      isVisible: this.isVisible,
-      materialType: this.materials.glow.type,
-      scanWidth: 0,
-      visualMode: this.visualMode,
-    };
   }
 
   /**
