@@ -7059,11 +7059,7 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: seatThen(purchasesStep),
   },
-  "s1-pay-picker-lab": {
-    game: { ...FRONTIER, entersFromHome: true },
-    answersStandingPrompts: true,
-    steps: seatThen(labPayPickerStep),
-  },
+  "s1-pay-picker-lab": { game: { ...FRONTIER, card: { verbs: ["resume"] } }, steps: [labPayPickerStep] },
   "s1-holdings": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
