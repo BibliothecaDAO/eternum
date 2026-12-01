@@ -66,7 +66,11 @@ export const PayWith = ({
       />
     );
   const paying = reading.paying;
-  const options = reading.affordable.map((option) => ({ ...option, key: option.token.key, symbol: option.token.symbol }));
+  const options = reading.affordable.map((option) => ({
+    ...option,
+    key: option.token.key,
+    symbol: option.token.symbol,
+  }));
   return (
     <div className="flex flex-col gap-3">
       <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(payer))}</span>

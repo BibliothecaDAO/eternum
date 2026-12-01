@@ -1116,6 +1116,7 @@ it("lets Starknet checkout cancel back to the offer and lets a failing Delivery 
   const settledVisit = await mount("/shop");
   await act(async () => settledVisit.querySelector<HTMLButtonElement>('[data-buy-fragments="500"]')!.click());
   await press(settledVisit, FRAGMENTS_PAGE_WORDS.pay(500));
+  await payInChosenToken(settledVisit);
   await settled(() => expect(document.querySelector("[data-fragments-delivered]")).not.toBeNull());
   await act(async () =>
     settledVisit.querySelector<HTMLButtonElement>(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)!.click(),
