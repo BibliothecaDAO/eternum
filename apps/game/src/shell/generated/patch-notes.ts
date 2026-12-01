@@ -6,7 +6,7 @@ export const patchNotes = [
   {
     "date": "2026-12-02",
     "title": "Season 1",
-    "summary": "Frontier's first season opens on release 37. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
+    "summary": "Frontier's first season opens on release 38. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
     "modes": {
       "all": [
         {
@@ -31,7 +31,7 @@ export const patchNotes = [
           "kind": "new",
           "icon": "final-seal",
           "title": "One daily quest benefit",
-          "line": "The Ancient Seal and the Welcome Pack give the same benefit: +50% daily quest Labor and +20 Fragments per daily quest, for the season or for 5 days."
+          "line": "The Ancient Seal and the Welcome Pack give the same benefit: +50% daily quest rewards and +20 Fragments per daily quest, for the season or for 5 days."
         },
         {
           "kind": "new",
@@ -149,7 +149,7 @@ export const patchNotes = [
           "group": "Shop and Fragments",
           "icon": "pack-welcome",
           "title": "Welcome Pack",
-          "line": "$4.99, once per account: 500 Fragments, 1 Stamina Refill, 1 Oath Reroll, and 5 days of +50% daily quest Labor and +20 Fragments per daily quest."
+          "line": "$4.99, once per account: 500 Fragments, 1 Stamina Refill, 1 Oath Reroll, and 5 days of +50% daily quest Labor and Essence and +20 Fragments per daily quest."
         },
         {
           "kind": "new",
@@ -170,7 +170,7 @@ export const patchNotes = [
           "group": "Shop and Fragments",
           "icon": "final-seal",
           "title": "The Seal pays back",
-          "line": "With the Ancient Seal, each daily quest also pays 20 Fragments, and your Realm wears the Season 1 skin. Gift a Seal with a pass code."
+          "line": "With the Ancient Seal, each daily quest pays 50% more Labor and Essence and 20 Fragments, and your Realm wears the Season 1 skin. Gift a Seal with a pass code."
         },
         {
           "kind": "new",
@@ -545,6 +545,24 @@ export const patchNotes = [
           "line": "Passing on an Oath pick no longer gives stamina.",
           "from": "20",
           "to": "0"
+        },
+        {
+          "kind": "balance",
+          "group": "Quests",
+          "icon": "realm",
+          "title": "Realm bonus",
+          "line": "A home settled on a Realm NFT gets +25% daily quest Labor and Essence, in place of +50% Labor alone.",
+          "from": "+50% Labor",
+          "to": "+25% both"
+        },
+        {
+          "kind": "balance",
+          "group": "Quests",
+          "icon": "reward",
+          "title": "Wonder and Seal bonus",
+          "line": "A home settled on a Wonder Realm, or the Ancient Seal, gives its +50% on Essence too. The highest bonus applies; they never add up.",
+          "from": "+50% Labor",
+          "to": "+50% both"
         },
         {
           "kind": "balance",
