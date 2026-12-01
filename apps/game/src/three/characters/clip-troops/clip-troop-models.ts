@@ -2,6 +2,7 @@ import { TroopType } from "@bibliothecadao/types";
 import type { ArmyPace } from "../../types/army";
 
 export interface ClipTroopModel {
+  shots?: Readonly<Record<string, number>>;
   file: string;
   worldScale: number;
   contactShadowWidth: number;
@@ -28,6 +29,7 @@ export const T1_CLIP_TROOP_MODELS: Record<TroopType, ClipTroopModel> = {
     strideSpeeds: { walk: 0.84, run: 1.68 },
   },
   [TroopType.Archer]: {
+    shots: { attack: 1.35, attack_3: 1.14 },
     file: "troops/archer-t1.glb",
     worldScale: FOOT_WORLD_SCALE,
     contactShadowWidth: 0.85,

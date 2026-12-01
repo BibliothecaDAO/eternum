@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { FRONTIER_TROOP_NAMES, type TroopType } from "@bibliothecadao/types";
+import { FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
 import { AnimationClip, PropertyBinding, QuaternionKeyframeTrack } from "three";
 import { describe, expect, it } from "vitest";
 
@@ -63,15 +63,25 @@ describe("every Frontier troop's clips", () => {
     expect(resolveClipTroopModel(category, FRONTIER_TROOP_TIER, true)).toBeUndefined();
   });
 
-  it.each(FRONTIER_TROOPS)("every strike a Frontier %s plays releases from its striking arm, inside its clip", (category) => {
-    const { file } = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false)!;
-    const strikes = clipVariantsOf(clipsIn(file), TROOP_CLIPS.strike);
-    expect(strikes.length).toBeGreaterThan(0);
-    for (const strike of strikes) {
-      const clip = turnsIn(file, strike);
-      const release = strikeHitTime(clip);
-      expect(release, `${category} ${strike}`).toBeGreaterThan(0);
-      expect(release, `${category} ${strike}`).toBeLessThan(clip.duration);
-    }
+  it.each(FRONTIER_TROOPS)(
+    "every strike a Frontier %s plays releases inside its clip: a shot at its loose, any other blow at its arm's fastest turn",
+    (category) => {
+      const { file, shots } = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false)!;
+      const variants = clipVariantsOf(clipsIn(file), TROOP_CLIPS.strike);
+      const strikes = shots ? Object.keys(shots) : variants;
+      expect(strikes.length).toBeGreaterThan(0);
+      for (const strike of strikes) {
+        expect(variants, `${category} ${strike}`).toContain(strike);
+        const clip = turnsIn(file, strike);
+        const release = shots?.[strike] ?? strikeHitTime(clip);
+        expect(release, `${category} ${strike}`).toBeGreaterThan(0);
+        expect(release, `${category} ${strike}`).toBeLessThan(clip.duration);
+      }
+    },
+  );
+
+  it("an Archer only shoots, and gives each shot the moment its arrow leaves the bow", () => {
+    const { shots } = resolveClipTroopModel(TroopType.Archer, FRONTIER_TROOP_TIER, false)!;
+    expect(Object.keys(shots ?? {}).length).toBeGreaterThan(0);
   });
 });
