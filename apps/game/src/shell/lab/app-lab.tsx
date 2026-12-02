@@ -14,7 +14,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 
-import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { answerIdentityInTab } from "./lab-identity";
 import {
   ACCOUNT_OPENING_MOMENTS,
   IdentityRequestError,
@@ -307,41 +308,15 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   const previousFetch = window.fetch;
   const previousWebSocket = window.WebSocket;
   const previousSession = useIdentitySessionStore.getState().session;
-  const identityMethods = [
-    "listSignInProviders",
-    "availableSignInProviders",
-    "sendSignInCode",
-    "unlinkWallet",
-    "linkWallet",
-    "shareTally",
-    "invitedFriends",
-    "giveFragments",
-    "chooseOrder",
-    "createInvite",
-    "readDefaultWallet",
-    "deleteAccount",
-    "priceFragments",
-    "payFragments",
-    "fragmentQuoteStatus",
-    "shopPaymentMethods",
-    "giftedSealCodes",
-    "accountHistory",
-  ];
-  const descriptors = identityMethods.map(
-    (name) => [name, Object.getOwnPropertyDescriptor(identityClient, name)] as const,
-  );
   answerAppReads(screen, field);
   answerLabChat({ history: () => LAB_GLOBAL_CHAT });
-  answerIdentity(screen);
+  const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
   return () => {
     restoreBalances();
     window.fetch = previousFetch;
     window.WebSocket = previousWebSocket;
-    for (const [name, descriptor] of descriptors) {
-      if (descriptor) Object.defineProperty(identityClient, name, descriptor);
-      else Reflect.deleteProperty(identityClient, name);
-    }
+    restoreIdentity();
     useIdentitySessionStore.getState().applySession(previousSession);
   };
 }
@@ -412,102 +387,102 @@ const labInviteOf = (screen: LabScreen, order: number | null) => {
   return { code: LAB_SHARE_CODE, aspect: intentAspect ?? LAB_INVITE.moment };
 };
 
-const answerIdentity = (screen: LabScreen) => {
-  identityClient.listSignInProviders = async () => ["discord"];
-  identityClient.availableSignInProviders = async () => [...SOCIAL_PROVIDERS];
-  identityClient.sendSignInCode = async () => ({ success: true, expires_at: Date.now() + 300_000 });
+const answerIdentity = (screen: LabScreen): (() => void) => {
   const spend = async (code: unknown) => {
     if (code !== LAB_EMAIL_CODE) throw new IdentityRequestError(400, "INVALID_OTP");
   };
-  identityClient.shareTally = async () => LAB_SHARE_TALLIES[screen] ?? LAB_NO_SHARES;
   let bank = LAB_SHARE_TALLIES[screen] ? LAB_LEADER_BANK : null;
-  identityClient.invitedFriends = async () => ({
-    friends: LAB_SHARE_TALLIES[screen] ? LAB_INVITED_FRIENDS : [],
-    leader: bank,
-  });
-  identityClient.giveFragments = async ({ fragments, after }) => {
-    bank = bank && { ...bank, leftCents: bank.leftCents - leaderGiftCents(fragments), gifts: after + 1 };
-    return { id: `gift:lab:${after + 1}`, fragments, bank: bank! };
-  };
   const baseIntent = labOrderIntent(screen);
   let intent =
     LAB_SHARE_TALLIES[screen] && baseIntent.order === null ? { ...baseIntent, order: LAB_INVITE.order } : baseIntent;
-  identityClient.getOrderIntent = async () => intent;
-  identityClient.chooseOrder = async (order) => {
-    intent = { ...intent, order };
-    return intent;
-  };
-  identityClient.createShare = async () => LAB_SHARE_CODE;
-  identityClient.createInvite = async () => labInviteOf(screen, intent.order);
-  identityClient.joinedShare = async () => labJoinedShare(screen);
-  identityClient.inviteClaimOpen = async () => labJoinedShare(screen) === null;
-  identityClient.openShare = async (code) => {
-    if (code !== LAB_SHARE_CODE) throw new IdentityRequestError(404, "share_unknown");
-    return LAB_INVITE;
-  };
   let sealCode = labSealCode(screen);
-  identityClient.getSealCode = async () => sealCode;
-  identityClient.redeemSealCode = async (code) => {
-    if (code.trim().toUpperCase() !== LAB_SEAL_CODE)
-      throw new IdentityRequestError(410, "code_unavailable" satisfies SealCodeRefusal);
-    sealCode = { held: true };
-    return { ...sealCode, granted: "seal" as const };
-  };
-  identityClient.priceFragments = async (_game, purchase) => {
-    const cents =
-      typeof purchase === "number"
-        ? purchase * FRAGMENT_CENTS
-        : purchase.kind === "seal"
-          ? directTargetCents({ kind: "seal" })
-          : directTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
-    const fragments = typeof purchase === "number" ? purchase : 0;
-    const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(cents)) / 1_000n;
-    const split = splitLordsPayment(total);
-    return {
-      fragments,
-      cents,
-      ...(typeof purchase === "number" ? {} : { target: purchase }),
-      quote: {
-        ...LAB_FRAGMENT_QUOTE,
-        lordsWei: String(total),
-        treasuryWei: String(split.treasuryWei),
-        veLordsWei: String(split.veLordsWei),
+  return answerIdentityInTab({
+    listSignInProviders: async () => ["discord"],
+    availableSignInProviders: async () => [...SOCIAL_PROVIDERS],
+    sendSignInCode: async () => ({ success: true, expires_at: Date.now() + 300_000 }),
+    shareTally: async () => LAB_SHARE_TALLIES[screen] ?? LAB_NO_SHARES,
+    invitedFriends: async () => ({
+      friends: LAB_SHARE_TALLIES[screen] ? LAB_INVITED_FRIENDS : [],
+      leader: bank,
+    }),
+    giveFragments: async ({ fragments, after }) => {
+      bank = bank && { ...bank, leftCents: bank.leftCents - leaderGiftCents(fragments), gifts: after + 1 };
+      return { id: `gift:lab:${after + 1}`, fragments, bank: bank! };
+    },
+    getOrderIntent: async () => intent,
+    chooseOrder: async (order) => {
+      intent = { ...intent, order };
+      return intent;
+    },
+    createShare: async () => LAB_SHARE_CODE,
+    createInvite: async () => labInviteOf(screen, intent.order),
+    joinedShare: async () => labJoinedShare(screen),
+    inviteClaimOpen: async () => labJoinedShare(screen) === null,
+    openShare: async (code) => {
+      if (code !== LAB_SHARE_CODE) throw new IdentityRequestError(404, "share_unknown");
+      return LAB_INVITE;
+    },
+    getSealCode: async () => sealCode,
+    redeemSealCode: async (code) => {
+      if (code.trim().toUpperCase() !== LAB_SEAL_CODE)
+        throw new IdentityRequestError(410, "code_unavailable" satisfies SealCodeRefusal);
+      sealCode = { held: true };
+      return { ...sealCode, granted: "seal" as const };
+    },
+    priceFragments: async (_game, purchase) => {
+      const cents =
+        typeof purchase === "number"
+          ? purchase * FRAGMENT_CENTS
+          : purchase.kind === "seal"
+            ? directTargetCents({ kind: "seal" })
+            : directTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
+      const fragments = typeof purchase === "number" ? purchase : 0;
+      const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(cents)) / 1_000n;
+      const split = splitLordsPayment(total);
+      return {
+        fragments,
+        cents,
+        ...(typeof purchase === "number" ? {} : { target: purchase }),
+        quote: {
+          ...LAB_FRAGMENT_QUOTE,
+          lordsWei: String(total),
+          treasuryWei: String(split.treasuryWei),
+          veLordsWei: String(split.veLordsWei),
+        },
+      };
+    },
+    payFragments: async () => ({ state: "delivering" }),
+    fragmentQuoteStatus: async () => ({
+      state: "delivered",
+      fragments: 1_000,
+      giftEventId: labGiftedCodes(screen)[0]?.eventId,
+    }),
+    shopPaymentMethods: async () => ({
+      starknet: true,
+      stripe: { publishableKey: "pk_test_lab" },
+      evm: {
+        chainId: 11155111,
+        tokens: [
+          { key: "usdc", symbol: "USDC", decimals: 6 },
+          { key: "eth", symbol: "ETH", decimals: 18 },
+        ],
+        privyAppId: "privy-lab-app",
       },
-    };
-  };
-  identityClient.payFragments = async () => ({ state: "delivering" });
-  identityClient.fragmentQuoteStatus = async () => ({
-    state: "delivered",
-    fragments: 1_000,
-    giftEventId: labGiftedCodes(screen)[0]?.eventId,
-  });
-  identityClient.shopPaymentMethods = async () => ({
-    starknet: true,
-    stripe: { publishableKey: "pk_test_lab" },
-    evm: {
-      chainId: 11155111,
-      tokens: [
-        { key: "usdc", symbol: "USDC", decimals: 6 },
-        { key: "eth", symbol: "ETH", decimals: 18 },
-      ],
-      privyAppId: "privy-lab-app",
-    },
-    solana: {
-      cluster: "devnet",
-      tokens: [
-        { key: "usdc", symbol: "USDC", decimals: 6 },
-        { key: "sol", symbol: "SOL", decimals: 9 },
-      ],
-      privyAppId: "privy-lab-app",
-    },
-  });
-  identityClient.giftedSealCodes = async () => ({ gifts: labGiftedCodes(screen) });
-  identityClient.accountHistory = async () => labAccountHistory(screen);
-  identityClient.readDefaultWallet = async () => null;
-  identityClient.addOpeningProgress = async () => ({ reached: [], seen: ACCOUNT_OPENING_MOMENTS });
-  Object.assign(identityClient, {
+      solana: {
+        cluster: "devnet",
+        tokens: [
+          { key: "usdc", symbol: "USDC", decimals: 6 },
+          { key: "sol", symbol: "SOL", decimals: 9 },
+        ],
+        privyAppId: "privy-lab-app",
+      },
+    }),
+    giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
+    accountHistory: async () => labAccountHistory(screen),
+    readDefaultWallet: async () => null,
+    addOpeningProgress: async () => ({ reached: [], seen: ACCOUNT_OPENING_MOMENTS }),
     unlinkWallet: spend,
-    linkWallet: async ({ code }: { code?: string }) => spend(code).then(() => LAB_PLAYER),
+    linkWallet: async ({ code }) => spend(code).then(() => LAB_PLAYER),
     deleteAccount: spend,
   });
 };

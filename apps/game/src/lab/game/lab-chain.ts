@@ -2,6 +2,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import type { HeldRealm, JoinedShare } from "@realms-world/identity";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { LAB_GUARDIAN, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
+import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import { answerLabChat } from "@/shell/lab/lab-chat";
 import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
 import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
@@ -359,18 +360,17 @@ const answerDirectory = (
  */
 const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare) => {
   const session = wallet ? { ...LAB_SESSION, user: { ...LAB_SESSION.user, address: wallet } } : LAB_SESSION;
-  identityClient.getSession = async () => session;
-  identityClient.readDefaultWallet = async () => null;
-  identityClient.joinedShare = async () => joined;
-  identityClient.createShare = async ({ kind, gameId, moment }) => `lab-${kind}-${gameId}-${moment}`;
-  identityClient.createInvite = async () => ({
-    code: `lab-aspect-${LAB_GAME.gameId}`,
-    aspect: 1,
+  answerIdentityInTab({
+    getSession: async () => session,
+    readDefaultWallet: async () => null,
+    joinedShare: async () => joined,
+    createShare: async ({ kind, gameId, moment }) => `lab-${kind}-${gameId}-${moment}`,
+    createInvite: async () => ({ code: `lab-aspect-${LAB_GAME.gameId}`, aspect: 1 }),
+    sharePosted: async () => undefined,
+    inviteClaimOpen: async () => false,
+    getOrderIntent: async () => ({ order: null, members: {} }),
+    addOpeningProgress: labOpeningProgress,
   });
-  identityClient.sharePosted = async () => undefined;
-  identityClient.inviteClaimOpen = async () => false;
-  identityClient.getOrderIntent = async () => ({ order: null, members: {} });
-  answerLabOpening();
   useIdentitySessionStore.getState().applySession(session);
 };
 
@@ -378,20 +378,18 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare) => {
  * The lab account's opening progress as its identity service keeps it: sets that only grow, kept for the tab (it outlives
  * a reload, as the account's service outlives a page).
  */
-const answerLabOpening = () => {
+const labOpeningProgress: typeof identityClient.addOpeningProgress = async (additions) => {
   const key = "lab:opening";
-  identityClient.addOpeningProgress = async (additions) => {
-    const held = JSON.parse(sessionStorage.getItem(key) ?? '{"reached":[],"seen":[]}') as {
-      reached: string[];
-      seen: string[];
-    };
-    const next = {
-      reached: [...new Set([...held.reached, ...(additions.reached ?? [])])],
-      seen: [...new Set([...held.seen, ...(additions.seen ?? [])])],
-    };
-    sessionStorage.setItem(key, JSON.stringify(next));
-    return next;
+  const held = JSON.parse(sessionStorage.getItem(key) ?? '{"reached":[],"seen":[]}') as {
+    reached: string[];
+    seen: string[];
   };
+  const next = {
+    reached: [...new Set([...held.reached, ...(additions.reached ?? [])])],
+    seen: [...new Set([...held.seen, ...(additions.seen ?? [])])],
+  };
+  sessionStorage.setItem(key, JSON.stringify(next));
+  return next;
 };
 
 /**
