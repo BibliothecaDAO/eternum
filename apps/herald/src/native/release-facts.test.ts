@@ -37,6 +37,7 @@ import {
   readReleaseDefinitions,
   releaseDefinitionText,
 } from "./release-definition";
+import releaseArchive from "./release-definitions.json";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 
 const registration = (presetId = 5, amend?: (definition: ReturnType<typeof buildNativePreset>) => void) =>
@@ -540,15 +541,20 @@ describe("a game's rule rows follow its release", () => {
     expect(clientBarracksPrice(replayed.fold)).toEqual([{ resource: ResourcesIds.Labor, amount: 500 }]);
   });
 
-  it("archives the outgoing release once when a new one is cut, and refuses a release older than the archive's", () => {
+  it("archives the outgoing release once, beside the releases that share its definition, and refuses a release older than the archive's", () => {
     const file = (release: number) => ({ release, definition: { rules: clockRules } });
-    const archive = [21, 22].map(file);
+    const archive = [{ releases: [21, 22], definition: { rules: clockRules } }];
     const outgoing = file(23);
     const cut = archiveOutgoingRelease(archive, outgoing, file(24));
-    expect(cut.map(({ release }) => release)).toEqual([21, 22, 23]);
+    expect(cut).toEqual([{ releases: [21, 22, 23], definition: { rules: clockRules } }]);
     expect(archiveOutgoingRelease(cut, outgoing, file(24))).toBe(cut);
     expect(archiveOutgoingRelease(archive, outgoing, file(23))).toBe(archive);
     expect(() => archiveOutgoingRelease(archive, outgoing, file(22))).toThrow("Release 22 cannot follow release 23");
+    const retuned = { release: 24, definition: { rules: { ...clockRules, extra: 1 } } };
+    expect(archiveOutgoingRelease(cut, retuned, file(25))).toEqual([
+      { releases: [21, 22, 23], definition: { rules: clockRules } },
+      { releases: [24], definition: { rules: { ...clockRules, extra: 1 } } },
+    ]);
   });
 
   it("refuses a release that changes the game clock a live game runs on", () => {
@@ -565,7 +571,7 @@ describe("a game's rule rows follow its release", () => {
       );
     expect(
       archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: { ...rules, extra: 1 } } }),
-    ).toEqual([outgoing]);
+    ).toEqual([{ releases: [33], definition: { rules } }]);
   });
 
   it("refuses a release that changes the race terms a live game's heights and altar bars were built on", () => {
@@ -582,7 +588,7 @@ describe("a game's rule rows follow its release", () => {
     const retuned = { ...economy, quests: { Some: { essence: 1000 } } };
     expect(
       archiveOutgoingRelease([], outgoing, { release: 37, definition: { rules: clockRules, economy: retuned } }),
-    ).toEqual([outgoing]);
+    ).toEqual([{ releases: [36], definition: { rules: clockRules, economy } }]);
   });
 
   it("holds a rule definition for every release from the oldest archived one through the current release", () => {
@@ -590,6 +596,11 @@ describe("a game's rule rows follow its release", () => {
     const oldest = releases[0]!;
     const current = NATIVE_RELEASES.frontier.release;
     expect(releases).toEqual(Array.from({ length: current - oldest + 1 }, (_, index) => oldest + index));
+  });
+
+  it("archives each distinct rule definition once", () => {
+    const definitions = releaseArchive.map(({ definition }) => JSON.stringify(definition));
+    expect(new Set(definitions).size).toBe(definitions.length);
   });
 
   it("folds a game the shard walks 22 to 23 to 24, one apply_release each, as a game launched on 24", () => {

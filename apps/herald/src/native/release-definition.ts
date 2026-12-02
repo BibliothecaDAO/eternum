@@ -34,11 +34,17 @@ export function readReleaseDefinitions(...files: unknown[]): ReleaseDefinitions 
   return definitions;
 }
 
-export const RELEASE_DEFINITIONS = readReleaseDefinitions(...releaseArchive, releaseFile);
-
 type ReleaseFile = { release: number; definition: unknown };
 
-function findArchivedRangedStaminaKey(archive: readonly ReleaseFile[]): string | null {
+type ArchivedDefinition = { releases: number[]; definition: unknown };
+
+function archivedReleaseFiles(archive: readonly ArchivedDefinition[]): ReleaseFile[] {
+  return archive.flatMap(({ releases, definition }) => releases.map((release) => ({ release, definition })));
+}
+
+export const RELEASE_DEFINITIONS = readReleaseDefinitions(...archivedReleaseFiles(releaseArchive), releaseFile);
+
+function findArchivedRangedStaminaKey(archive: readonly ArchivedDefinition[]): string | null {
   for (const file of archive) {
     const rules = (file.definition as { rules?: { troop_stamina_config?: Record<string, unknown> } }).rules;
     const stamina = rules?.troop_stamina_config;
@@ -97,7 +103,11 @@ export function normalizeArchivedTroopValues<T>(value: T): T {
   return (changed ? result : value) as T;
 }
 
-export function archiveOutgoingRelease(archive: readonly ReleaseFile[], outgoing: ReleaseFile, incoming: ReleaseFile) {
+export function archiveOutgoingRelease(
+  archive: readonly ArchivedDefinition[],
+  outgoing: ReleaseFile,
+  incoming: ReleaseFile,
+): readonly ArchivedDefinition[] {
   if (outgoing.release > incoming.release)
     throw new Error(`Release ${incoming.release} cannot follow release ${outgoing.release}`);
   if (gameClock(outgoing) !== gameClock(incoming))
@@ -108,9 +118,14 @@ export function archiveOutgoingRelease(archive: readonly ReleaseFile[], outgoing
     throw new Error(
       `Release ${incoming.release} changes the race terms of release ${outgoing.release} (stage_height, altar_threshold), which a live game's heights and altar bars cannot follow`,
     );
-  if (outgoing.release === incoming.release || archive.some(({ release }) => release === outgoing.release))
+  if (outgoing.release === incoming.release || archive.some(({ releases }) => releases.includes(outgoing.release)))
     return archive;
-  return [...archive, outgoing].sort((left, right) => left.release - right.release);
+  const definition = JSON.stringify(outgoing.definition);
+  const shared = archive.find((archived) => JSON.stringify(archived.definition) === definition);
+  if (!shared) return [...archive, { releases: [outgoing.release], definition: outgoing.definition }];
+  return archive.map((archived) =>
+    archived === shared ? { ...archived, releases: [...archived.releases, outgoing.release] } : archived,
+  );
 }
 
 function gameClock({ definition }: ReleaseFile): string {
