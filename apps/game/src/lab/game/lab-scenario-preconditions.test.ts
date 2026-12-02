@@ -39,7 +39,9 @@ const veilArrival = (game: LabScenario) => {
   const command = { kind: "EnterDepth", fields: { explorer_id: `${PICKED_ARMY}`, depth: `${VEIL}` }, span: [] };
   const moved = game
     .answer(command, chain, game.startsAt)
-    .find(({ model, value }) => model === "TileOccupancy" && (value as { entity_id?: unknown })?.entity_id !== undefined);
+    .find(
+      ({ model, value }) => model === "TileOccupancy" && (value as { entity_id?: unknown })?.entity_id !== undefined,
+    );
   return moved ? (moved.value as { col: number; row: number }) : null;
 };
 
